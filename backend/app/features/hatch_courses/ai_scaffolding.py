@@ -25,6 +25,31 @@ logger = logging.getLogger(__name__)
 MAX_QUESTIONS = 4
 MIN_QUESTIONS = 3
 
+# Default wizard output: company → role → ICP → sales process → skills (Task 5D).
+MODULE_GENERATION_ORDER: list[tuple[str, str, list[str]]] = [
+    (
+        "Company Overview & Mission",
+        "company_info",
+        ["intro", "read", "quiz", "complete"],
+    ),
+    ("Your Role & Impact", "role_impact", ["intro", "read", "quiz", "complete"]),
+    ("Ideal Customer Profile", "icp", ["intro", "read", "quiz", "complete"]),
+    ("Your Pitch", "pitch", ["intro", "read", "quiz", "activity_pitch_judge", "complete"]),
+    (
+        "Discovery Questions",
+        "discovery",
+        ["intro", "read", "quiz", "activity_discovery_call_scanner", "complete"],
+    ),
+    ("Pain Killers", "pain_killers", ["intro", "read", "quiz", "activity_so_what", "complete"]),
+    (
+        "Closing Techniques",
+        "close",
+        ["intro", "read", "quiz", "activity_push_or_pause", "complete"],
+    ),
+    ("Building Rapport", "rapport", ["intro", "read", "quiz", "complete"]),
+    ("Follow-Up Mastery", "follow_up", ["intro", "read", "quiz", "complete"]),
+]
+
 SALES_FRAMEWORK = [
     {
         "title": "Product Knowledge",
@@ -250,47 +275,41 @@ Return ONLY valid JSON. No extra text."""
             elif msg["role"] == "assistant":
                 conversation_text += f"Agent: {msg['content']}\n"
 
-        system_prompt = f"""You are a sales training curriculum architect. Generate a course scaffolding
-using a FIXED 9+1 MODULE LAYOUT (nine sales-process modules plus Conversation Arena), customized with the company's actual data.
+        n_mod = len(MODULE_GENERATION_ORDER)
+        layout_chunks: list[str] = []
+        schema_module_parts: list[str] = []
+        for i, (mod_title, _mod_type, flow) in enumerate(MODULE_GENERATION_ORDER, start=1):
+            flow_arrow = " → ".join(flow)
+            layout_chunks.append(
+                f'{i}) "{mod_title}"\n'
+                f"   - Focus: Customize from Company DNA + admin answers to match this stage.\n"
+                f"   - Example content flow: {flow_arrow}"
+            )
+            flow_json = json.dumps(flow)
+            schema_module_parts.append(
+                f"""        {{
+            "title": {json.dumps(mod_title)},
+            "description": "Module description (2-3 sentences)",
+            "content_types": {flow_json},
+            "has_milestone_call": false,
+            "has_assessment_quiz": false
+        }}"""
+            )
+        fixed_layout_text = "\n".join(layout_chunks)
+        schema_modules_body = ",\n".join(schema_module_parts)
 
-You MUST produce EXACTLY these 10 modules, in this order, with these titles.
+        system_prompt = f"""You are a sales training curriculum architect. Generate a course scaffolding
+using a FIXED {n_mod}-MODULE LAYOUT, customized with the company's actual data.
+
+You MUST produce EXACTLY {n_mod} modules, in this order, with these titles.
 You MAY only adjust the descriptions to fit the company and the admin conversation.
 You MUST keep the title strings exactly as written below.
 
 FIXED MODULE LAYOUT:
-1) "Company Info"
-   - Focus: What the company does, mission, product, and market position so the rep represents the business credibly first.
-   - Example content flow: intro → read → quiz → complete
-2) "Your Role & Impact"
-   - Focus: The rep's specific role, how it drives revenue, and why it matters to customers.
-   - Example content flow: intro → read → quiz → complete
-3) "Company ICP"
-   - Focus: Ideal customer, their problems, and how to recognize them in the wild.
-   - Example content flow: intro → read → quiz → complete
-4) "Your Pitch"
-   - Focus: Opening the conversation, a clear value proposition, and a strong first impression.
-   - Example content flow: intro → read → quiz → complete
-5) "Your Discovery Questions"
-   - Focus: Questions that uncover pain, context, and articulated need.
-   - Example content flow: intro → read → quiz → complete
-6) "Pain Killers"
-   - Focus: Connecting buyer-stated pain to the company's specific solutions (pain-to-product fit).
-   - Example content flow: intro → read → quiz → complete
-7) "Close"
-   - Focus: Asking for the sale, urgency, and late-stage objections at the decision moment.
-   - Example content flow: intro → read → quiz → complete
-8) "Building Rapport"
-   - Focus: Reading buyer style, adapting communication, and earning trust.
-   - Example content flow: intro → read → quiz → complete
-9) "Follow Up"
-   - Focus: Follow-up with intent after calls; avoiding lazy jargon; keeping pipeline momentum.
-   - Example content flow: intro → read → quiz → complete
-10) "Conversation Arena"
-   - Focus: End-to-end simulated conversation practice — pitch, discovery, objections, closing, then integrated capstone.
-   - content_types must be ["arena_intro"] for this module only.
+{fixed_layout_text}
 
-You MUST return 10 modules in this exact order with these exact title strings.
-Do NOT add, remove, or rename modules. Only customize descriptions and content_types.
+You MUST return {n_mod} modules in this exact order with these exact title strings.
+Do NOT add, remove, or rename modules. Only customize descriptions (and keep content_types compatible with the example flows).
 
 Module screen types (for the content_types array) MUST be chosen from the frontend ScreenType union:
 - "intro"
@@ -325,83 +344,14 @@ You MAY insert additional read/quiz pairs and activity_* screens from the list a
 
 - Milestone calls: Set has_milestone_call=true only when there will be a standalone pass/fail AI call scenario.
 - Assessment quizzes: Set has_assessment_quiz=true only when there will be a standalone multi-question quiz for this module.
-- For module 10 "Conversation Arena", set has_milestone_call=false and has_assessment_quiz=false.
+- If a module is titled "Conversation Arena", set has_milestone_call=false, has_assessment_quiz=false, and content_types to ["arena_intro"] only.
 
 Return ONLY valid JSON matching this exact schema:
 {{
     "title": "Course title",
     "description": "2-3 sentence course description",
     "modules": [
-        {{
-            "title": "Company Info",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Your Role & Impact",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Company ICP",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Your Pitch",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Your Discovery Questions",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Pain Killers",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Close",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Building Rapport",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Follow Up",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Conversation Arena",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["arena_intro"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }}
+{schema_modules_body}
     ]
 }}
 

@@ -6,12 +6,15 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth.dependencies import get_current_user
 
+from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
 from .schemas import (
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,
     CompleteTeamOnboardingPayload,
     IndividualOnboardingResponse,
+    OnboardingCoachHintsRequest,
+    OnboardingCoachHintsResponse,
     OnboardingPathSelection,
     OnboardingStatusResponse,
     TeamOnboardingResponse,
@@ -29,6 +32,21 @@ def onboarding_status(user=Depends(get_current_user)):
         return engine.get_status(user_id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
+
+
+@router.post(
+    "/coach-hints",
+    response_model=OnboardingCoachHintsResponse,
+)
+def onboarding_coach_hints(body: OnboardingCoachHintsRequest):
+    """
+    Returns short coaching copy for the unified onboarding experience.
+    Heuristic by default; optionally enriched with OpenAI when configured.
+
+    Intentionally unauthenticated: the client may not have a JWT yet during
+    anonymous onboarding, and the response is derived only from the request body.
+    """
+    return build_coach_hints(body.path, dict(body.payload or {}))
 
 
 @router.post("/select-path")

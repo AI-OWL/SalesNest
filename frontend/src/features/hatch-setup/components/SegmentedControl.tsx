@@ -17,7 +17,10 @@ export function SegmentedControl<T extends SegmentedValue>({
 }) {
   return (
     <div
-      className={cn('inline-flex overflow-hidden rounded-lg border border-border bg-card shadow-sm', className)}
+      className={cn(
+        'inline-flex overflow-hidden rounded-xl border border-border/70 bg-muted/20 shadow-sm dark:border-white/10 dark:bg-black/20',
+        className,
+      )}
       role="tablist"
     >
       {options.map((opt, i) => {
@@ -31,11 +34,11 @@ export function SegmentedControl<T extends SegmentedValue>({
             onClick={() => onChange(opt.value)}
             className={cn(
               'px-4 py-2 text-[13px] font-semibold transition-colors sm:px-5',
-              'focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-              i > 0 && 'border-l border-border',
+              'focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--sn-red)]/35',
+              i > 0 && 'border-l border-border/60 dark:border-white/10',
               selected
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-transparent text-foreground hover:bg-muted/80 dark:hover:bg-muted/50',
+                ? 'bg-[var(--sn-red)] text-white hover:bg-[var(--sn-red-hover)]'
+                : 'bg-transparent text-foreground hover:bg-muted/50 dark:hover:bg-white/[0.06]',
             )}
           >
             {opt.label}

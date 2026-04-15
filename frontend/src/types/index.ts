@@ -75,6 +75,9 @@ export interface ObjectionDetail {
   overcome: boolean
   rep_response: string
   better_response?: string | null
+  /** When present with `clip_end_ms`, UI may play this segment from the session recording. */
+  clip_start_ms?: number | null
+  clip_end_ms?: number | null
 }
 
 export interface ObjectionAnalysis {

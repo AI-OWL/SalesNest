@@ -416,7 +416,7 @@ export default function LeadsPage() {
                   <TrainingFlowBackButton href="/training" ariaLabel="Back to Practice Hub" />
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h1 className="text-2xl font-bold text-foreground tracking-tight md:text-3xl">
+                      <h1 className="sn-page-title text-foreground">
                         Lead Library
                       </h1>
                       <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">

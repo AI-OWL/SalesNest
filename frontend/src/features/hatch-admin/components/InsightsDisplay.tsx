@@ -16,10 +16,13 @@ interface InsightsDisplayProps {
   className?: string;
 }
 
+/** Restrained severity — left accent only; body text stays readable (not full red panels). */
 const SEVERITY_COLORS: Record<string, string> = {
-  high: 'bg-destructive/10 text-destructive border-destructive/30',
-  medium: 'bg-warning/10 text-warning border-warning/30',
-  low: 'bg-muted text-muted-foreground border-border',
+  high:
+    'border border-border/70 border-l-[3px] border-l-rose-500/70 bg-muted/25 text-foreground shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03]',
+  medium:
+    'border border-border/70 border-l-[3px] border-l-amber-500/60 bg-muted/25 text-foreground shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03]',
+  low: 'border border-border/70 bg-muted/20 text-foreground dark:border-white/[0.07] dark:bg-white/[0.03]',
 };
 
 export function InsightsDisplay({
@@ -43,43 +46,51 @@ export function InsightsDisplay({
       {objections && objections.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-warning" />
-            <h3 className="font-semibold text-foreground">
-              Generated Objections ({objections.length})
+            <AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
+              Likely objections ({objections.length})
             </h3>
           </div>
           <div className="space-y-2">
-            {objections.map((obj, i) => (
+            {objections.map((obj, i) => {
+              const sevKey = (obj.severity || 'low').toLowerCase();
+              return (
               <div
                 key={i}
                 className={cn(
-                  'p-3 rounded-lg border',
-                  SEVERITY_COLORS[obj.severity] || SEVERITY_COLORS.low,
+                  'rounded-xl border p-3.5',
+                  SEVERITY_COLORS[sevKey] || SEVERITY_COLORS.low,
                 )}
               >
                 <p className="text-sm font-medium">&ldquo;{obj.objection}&rdquo;</p>
-                <div className="flex gap-3 mt-2 text-xs">
-                  <span className="capitalize">Category: {obj.category}</span>
-                  <span className="capitalize">Severity: {obj.severity}</span>
-                  {obj.typical_role && <span>Role: {obj.typical_role}</span>}
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span className="capitalize">{obj.category}</span>
+                  <span className="capitalize">{obj.severity}</span>
+                  {obj.typical_role ? <span>{obj.typical_role}</span> : null}
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
         </div>
       )}
 
       {/* Industry Trends */}
       {industryTrends.length > 0 && (
-        <div className="space-y-2">
+        <div
+          className={cn(
+            'space-y-3 rounded-2xl border border-border/70 bg-muted/20 p-4 shadow-sm',
+            'dark:border-white/[0.06] dark:bg-white/[0.03] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+          )}
+        >
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-accent" />
-            <h3 className="font-semibold text-foreground">Industry Trends</h3>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <h3 className="font-semibold text-foreground">Industry trends</h3>
           </div>
           <ul className="space-y-1.5">
             {industryTrends.map((trend, i) => (
               <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
+                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-foreground/25" />
                 {trend}
               </li>
             ))}
@@ -89,15 +100,20 @@ export function InsightsDisplay({
 
       {/* Pain Points */}
       {painPoints.length > 0 && (
-        <div className="space-y-2">
+        <div
+          className={cn(
+            'space-y-3 rounded-2xl border border-border/70 bg-muted/20 p-4 shadow-sm',
+            'dark:border-white/[0.06] dark:bg-white/[0.03] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+          )}
+        >
           <div className="flex items-center gap-2">
-            <Lightbulb className="w-5 h-5 text-primary" />
-            <h3 className="font-semibold text-foreground">Common Pain Points</h3>
+            <Lightbulb className="h-4 w-4 text-muted-foreground" />
+            <h3 className="font-semibold text-foreground">Common pain points</h3>
           </div>
           <ul className="space-y-1.5">
             {painPoints.map((point, i) => (
               <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" />
+                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-foreground/25" />
                 {point}
               </li>
             ))}
@@ -107,11 +123,14 @@ export function InsightsDisplay({
 
       {/* Talk Tracks */}
       {talkTracks.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="font-semibold text-foreground">Recommended Talk Tracks</h3>
+        <div className="space-y-3">
+          <h3 className="font-semibold text-foreground">Recommended talk tracks</h3>
           <div className="space-y-3">
             {talkTracks.map((track, i) => (
-              <div key={i} className="p-3 rounded-lg bg-card border border-border">
+              <div
+                key={i}
+                className="rounded-xl border border-border/70 bg-muted/15 p-3.5 shadow-sm dark:border-white/[0.07] dark:bg-white/[0.04] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]"
+              >
                 <p className="text-sm font-medium text-foreground">{track.scenario}</p>
                 <p className="text-sm text-muted-foreground mt-1">{track.approach}</p>
               </div>

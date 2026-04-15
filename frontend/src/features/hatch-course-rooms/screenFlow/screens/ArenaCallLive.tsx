@@ -272,7 +272,7 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
       />
       {callEnded && (
         <motion.div
-          className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-background/90 backdrop-blur-sm"
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-background/95"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.2 }}
@@ -290,7 +290,7 @@ export function ArenaCallLive({ screen, onComplete }: ArenaCallLiveProps) {
           <SoundRing speaking={prospectSpeaking} colorVar={stageAccentVar} />
 
           <motion.div
-            className="relative z-10 w-32 h-32 rounded-full flex items-center justify-center text-4xl font-black text-foreground bg-card/90 backdrop-blur-sm border border-border/80 shadow-xl"
+            className="relative z-10 w-32 h-32 rounded-full flex items-center justify-center text-4xl font-black text-foreground bg-card border border-border/80 shadow-xl"
             animate={prospectSpeaking ? { scale: [1, 1.05, 1] } : {}}
             transition={{ duration: 0.5, repeat: Infinity }}
           >

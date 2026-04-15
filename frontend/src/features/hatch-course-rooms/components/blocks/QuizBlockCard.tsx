@@ -98,7 +98,7 @@ export function QuizBlockCard({
                 onClick={() => handleSelect(i)}
                 disabled={showFeedback}
                 className={cn(
-                  "w-full text-left rounded-xl py-4 px-5 sm:py-5 sm:px-6 flex items-center gap-5 border-2 transition-all duration-300 backdrop-blur-sm",
+                  "w-full text-left rounded-xl py-4 px-5 sm:py-5 sm:px-6 flex items-center gap-5 border-2 transition-all duration-300",
                   !showFeedback &&
                     (darkMode
                       ? "bg-muted/20 border-border hover:border-hatchFlow-accent/50 hover:bg-hatchFlow-accent/10 cursor-pointer"
@@ -165,7 +165,7 @@ export function QuizBlockCard({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               className={cn(
-                "mt-6 py-5 px-6 rounded-xl border-2 backdrop-blur-sm",
+                "mt-6 py-5 px-6 rounded-xl border-2",
                 isCorrect
                   ? darkMode
                     ? "bg-success/20 border-success "

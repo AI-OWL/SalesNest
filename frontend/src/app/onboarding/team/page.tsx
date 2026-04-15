@@ -1,0 +1,22 @@
+'use client';
+
+import { Suspense } from 'react';
+import { Loader2 } from 'lucide-react';
+import { TeamOnboardingFlow } from '@/features/onboarding/TeamOnboardingFlow';
+
+function Loading() {
+  return (
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+      <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+      <p className="text-sm text-muted-foreground">Loading team setup…</p>
+    </div>
+  );
+}
+
+export default function TeamOnboardingPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <TeamOnboardingFlow />
+    </Suspense>
+  );
+}

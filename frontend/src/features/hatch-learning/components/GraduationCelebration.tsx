@@ -45,7 +45,7 @@ export function GraduationCelebration({
       initial={{ opacity: 0, scale: 0.85 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, ease: 'easeOut' }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background/90"
     >
       <div className="relative mx-4 w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-elevated">
         <motion.div

@@ -254,7 +254,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
                     initial={{ opacity: 0, y: 14, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ type: "spring", stiffness: 320, damping: 28 }}
-                    className="rounded-xl border border-white/10 px-3.5 py-3 shadow-lg backdrop-blur-md"
+                    className="rounded-xl border border-white/10 px-3.5 py-3 shadow-lg"
                     style={{
                       background: `linear-gradient(135deg, hsl(var(${layer.cfg.bgVar}) / 0.92) 0%, hsl(var(${layer.cfg.bgVar}) / 0.75) 100%)`,
                       boxShadow: `0 8px 32px -8px hsl(var(${layer.cfg.accentVar}) / 0.35)`,

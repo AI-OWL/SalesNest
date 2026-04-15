@@ -43,6 +43,7 @@ export default function TrainingSessionPage() {
     connectionError,
     isAIThinking,
     isAISpeaking,
+    userSpeechActive,
     personaName,
     sessionSummary,
     frustrationLevel,
@@ -120,11 +121,9 @@ export default function TrainingSessionPage() {
     speechStartThreshold: 0.034,
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
-        // While bot audio is playing, skip uplink so room echo is not sent to VAD/STT.
-        // Barge-in still works via onSpeechStart → sendInterrupt (client path).
-        if (playbackBusyRef.current) {
-          return;
-        }
+        // Always uplink mic audio: gating on playback blocked the server from hearing you
+        // until the entire TTS queue finished (felt like ~30–60s+ latency). Echo is handled
+        // by getUserMedia constraints + server VAD / barge-in (onSpeechStart → sendInterrupt).
         sendAudio(base64Audio);
       }
     },
@@ -483,6 +482,12 @@ export default function TrainingSessionPage() {
 
           {/* Status indicator */}
           <div className="flex items-center justify-center gap-2">
+            {userSpeechActive && !isAISpeaking && !isLocalPlaybackActive && !isAIThinking && (
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                <Mic className="w-4 h-4 shrink-0" aria-hidden />
+                <span className="font-medium">I&apos;m with you — take your time.</span>
+              </div>
+            )}
             {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
               <div className="flex items-center gap-2 text-primary">
                 <div className="flex gap-1">
@@ -510,7 +515,7 @@ export default function TrainingSessionPage() {
                 <span className="font-medium">Speaking...</span>
               </div>
             )}
-            {!isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
+            {!userSpeechActive && !isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Mic className="w-4 h-4" />
                 <span className="font-medium">Listening to you...</span>

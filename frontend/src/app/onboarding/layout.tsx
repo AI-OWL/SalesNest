@@ -1,4 +1,5 @@
-import { OnboardingBackHeader } from '@/components/onboarding/OnboardingBackHeader';
+import { OnboardingChromeHeader } from '@/components/onboarding/OnboardingChromeHeader';
+import { OnboardingLayoutContent } from './OnboardingLayoutContent';
 
 export default function OnboardingLayout({
   children,
@@ -6,9 +7,9 @@ export default function OnboardingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <OnboardingBackHeader />
-      {children}
+    <div className="flex min-h-0 w-full flex-1 flex-col bg-background">
+      <OnboardingChromeHeader />
+      <OnboardingLayoutContent>{children}</OnboardingLayoutContent>
     </div>
   );
 }

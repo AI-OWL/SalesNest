@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
@@ -22,6 +22,8 @@ export default function ModuleLearningPage() {
     setJustCompletedModuleId,
   } = useHatchCourseRoomsStore();
 
+  const [completeError, setCompleteError] = useState<string | null>(null);
+
   const nextModuleId = course?.modules
     ? (() => {
         const i = course.modules.findIndex((m) => m.id === moduleId);
@@ -42,22 +44,27 @@ export default function ModuleLearningPage() {
   }, [moduleId, fetchModule]);
 
   const handleBack = useCallback(() => {
-    router.push('/hatch/learn');
+    router.push('/hatch/learn/training');
   }, [router]);
 
   const handleCompleteModule = useCallback(async () => {
-    await completeModule(moduleId);
+    setCompleteError(null);
+    const out = await completeModule(moduleId);
+    if (!out.ok) {
+      setCompleteError(out.error);
+      return;
+    }
     setJustCompletedModuleId(moduleId);
     if (nextModuleId) {
       router.push(`/hatch/learn/modules/${nextModuleId}`);
     } else {
-      router.push('/hatch/learn');
+      router.push('/hatch/learn/training');
     }
   }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router]);
 
   const handleViewSkillTree = useCallback(() => {
     setJustCompletedModuleId(moduleId);
-    router.push('/hatch/learn');
+    router.push('/hatch/learn/training');
   }, [moduleId, setJustCompletedModuleId, router]);
 
   if (moduleLoading) {
@@ -85,12 +92,27 @@ export default function ModuleLearningPage() {
   }
 
   return (
-    <ModuleRoom
-      courseId={course.id}
-      module={currentModule}
-      onBack={handleBack}
-      onCompleteModule={handleCompleteModule}
-      onViewSkillTree={handleViewSkillTree}
-    />
+    <div className="space-y-4">
+      {completeError && (
+        <div className="mx-auto max-w-2xl rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-center text-sm text-foreground">
+          {completeError}{' '}
+          <button
+            type="button"
+            className="font-medium text-primary underline"
+            onClick={() => setCompleteError(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      <ModuleRoom
+        courseId={course.id}
+        module={currentModule}
+        onBack={handleBack}
+        onCompleteModule={handleCompleteModule}
+        onViewSkillTree={handleViewSkillTree}
+        onRefreshModule={() => fetchModule(moduleId)}
+      />
+    </div>
   );
 }

@@ -2,32 +2,29 @@
 
 import { usePathname } from 'next/navigation';
 import { OnboardingProgressBar } from '../components/OnboardingProgressBar';
+import { OnboardingProgressSticky } from '../components/OnboardingProgressSticky';
 import { OnboardingContainer } from '../components/OnboardingContainer';
 
-const STEP_MAP: Record<string, number> = {
-  'step-1': 1,
-  'step-2': 2,
-  'step-3': 3,
-  'step-4': 4,
-  'hatch-decision': 5,
-  'step-5': 6,
-  'signup': 7,
-  'complete': 7,
+const LEGACY_STEP: Record<string, number> = {
+  complete: 7,
 };
 
-export default function TeamLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function TeamLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const segment = pathname.split('/').pop() || '';
-  const step = STEP_MAP[segment] ?? 1;
+  const unified = pathname === '/onboarding/team';
+  const step = LEGACY_STEP[segment] ?? 1;
+
+  if (unified) {
+    return <div className="flex w-full flex-col bg-background">{children}</div>;
+  }
 
   return (
     <>
-      <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Team Setup" />
-      <div className="flex-1 flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
+      <OnboardingProgressSticky>
+        <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Team Setup" />
+      </OnboardingProgressSticky>
+      <div className="flex flex-1 items-center justify-center px-4 pb-8 pt-8 md:pt-10">
         <OnboardingContainer title="Team Setup" subtitle="Set up your sales team">
           {children}
         </OnboardingContainer>

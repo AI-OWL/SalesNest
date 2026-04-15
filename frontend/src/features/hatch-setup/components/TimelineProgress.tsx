@@ -1,75 +1,86 @@
 'use client';
 
-import { Fragment } from 'react';
 import { Check, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface TimelineStep {
   key: string;
+  /** Full label (tooltip / accessibility) */
   label: string;
+  /** Compact label for horizontal stepper — avoids truncation */
+  shortLabel?: string;
   variant: 'success' | 'current' | 'pending';
 }
 
 export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; className?: string }) {
+  const display = (s: TimelineStep) => s.shortLabel?.trim() || s.label;
+
   return (
     <div className={cn('w-full', className)}>
-      {/* Desktop: horizontal */}
-      <div className="hidden w-full items-stretch md:flex">
-        {steps.map((s, i) => (
-          <Fragment key={s.key}>
-            <div
-              className={cn(
-                'flex h-20 min-w-0 flex-1 flex-col items-center justify-center rounded-lg border text-center shadow-sm',
-                s.variant === 'success' &&
-                  'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-100',
-                s.variant === 'current' &&
-                  'border-primary/35 bg-primary/10 text-foreground dark:border-primary/30 dark:bg-primary/15',
-                s.variant === 'pending' && 'border-border bg-muted/30 text-muted-foreground',
-              )}
-            >
-              {s.variant === 'success' ? (
-                <Check className="h-6 w-6" strokeWidth={2.5} />
-              ) : s.variant === 'current' ? (
-                <ArrowRight className="h-6 w-6" strokeWidth={2.5} />
-              ) : (
-                <span className="text-xs font-semibold tabular-nums opacity-70">—</span>
-              )}
-              <span className="mt-1 max-w-[120px] truncate px-1 text-[11px] font-medium uppercase tracking-wide">
-                {s.label}
+      {/* Desktop / tablet: equal columns, no truncation */}
+      <div
+        className="hidden w-full gap-2 md:grid lg:gap-3"
+        style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
+      >
+        {steps.map((s) => (
+          <div
+            key={s.key}
+            title={s.label}
+            className={cn(
+              'flex min-h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-1.5 py-2.5 text-center shadow-sm transition-[border-color,box-shadow]',
+              s.variant === 'success' &&
+                'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/45 dark:bg-emerald-950/40 dark:text-emerald-100',
+              s.variant === 'current' &&
+                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground shadow-md dark:shadow-[0_8px_30px_-12px_rgba(229,57,53,0.25)]',
+              s.variant === 'pending' &&
+                'border-border/70 bg-muted/25 text-muted-foreground dark:border-white/10 dark:bg-black/25',
+            )}
+          >
+            {s.variant === 'success' ? (
+              <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden />
+            ) : s.variant === 'current' ? (
+              <ArrowRight className="h-5 w-5 shrink-0 text-[var(--sn-red)]" strokeWidth={2.5} aria-hidden />
+            ) : (
+              <span className="text-xs font-semibold tabular-nums opacity-60" aria-hidden>
+                —
               </span>
-            </div>
-            {i < steps.length - 1 ? (
-              <div className="flex min-w-[8px] max-w-12 flex-1 items-center px-1" aria-hidden>
-                <div className="h-px w-full bg-border" />
-              </div>
-            ) : null}
-          </Fragment>
+            )}
+            <span className="line-clamp-3 w-full text-balance text-[10px] font-semibold uppercase leading-snug tracking-wide">
+              {display(s)}
+            </span>
+          </div>
         ))}
       </div>
-      {/* Mobile: vertical */}
+
+      {/* Mobile: vertical list with full labels */}
       <div className="flex flex-col gap-0 md:hidden">
         {steps.map((s, i) => (
           <div key={s.key} className="flex gap-3">
             <div
               className={cn(
-                'flex w-full flex-row items-center gap-3 rounded-lg border px-4 py-3 shadow-sm',
+                'flex w-full flex-row items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm',
                 s.variant === 'success' &&
-                  'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/30 dark:bg-emerald-950/20 dark:text-emerald-100',
+                  'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/45 dark:bg-emerald-950/40 dark:text-emerald-100',
                 s.variant === 'current' &&
-                  'border-primary/30 bg-primary/10 text-foreground dark:border-primary/25 dark:bg-primary/12',
-                s.variant === 'pending' && 'border-border bg-card text-muted-foreground',
+                  'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground',
+                s.variant === 'pending' &&
+                  'border-border/70 bg-muted/20 text-muted-foreground dark:border-white/10 dark:bg-black/25',
               )}
             >
               {s.variant === 'success' ? (
-                <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} />
+                <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden />
               ) : s.variant === 'current' ? (
-                <ArrowRight className="h-5 w-5 shrink-0" strokeWidth={2.5} />
+                <ArrowRight className="h-5 w-5 shrink-0 text-[var(--sn-red)]" strokeWidth={2.5} aria-hidden />
               ) : (
-                <span className="h-5 w-5 shrink-0 text-center text-xs">○</span>
+                <span className="h-5 w-5 shrink-0 text-center text-xs" aria-hidden>
+                  ○
+                </span>
               )}
-              <span className="text-left text-sm font-medium">{s.label}</span>
+              <span className="text-left text-sm font-medium leading-snug">{s.label}</span>
             </div>
-            {i < steps.length - 1 ? <div className="ml-6 h-4 w-px bg-border" aria-hidden /> : null}
+            {i < steps.length - 1 ? (
+              <div className="ml-6 h-3 w-px bg-border" aria-hidden />
+            ) : null}
           </div>
         ))}
       </div>

@@ -34,6 +34,7 @@ class HatchModule(Base):
     # When set, content generation must produce exactly these types in order.
     block_flow = Column(JSONB, nullable=True)  # list of strings (screen types)
     archetype = Column(String(32), nullable=True)  # 'arena' = Module 4 adaptive loop; null = static
+    module_metadata = Column(JSONB, nullable=False, default=dict)
     status = Column(String(20), nullable=False, default="draft")  # draft, published
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(

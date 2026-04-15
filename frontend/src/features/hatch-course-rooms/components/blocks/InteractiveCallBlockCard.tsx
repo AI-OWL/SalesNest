@@ -113,7 +113,7 @@ export function InteractiveCallBlockCard({
         {/* Scenario block — nested navy glass */}{" "}
         <div
           className={cn(
-            "rounded-xl border backdrop-blur-sm p-5 mb-5",
+            "rounded-xl border bg-card p-5 mb-5",
             darkMode
               ? "bg-card/60 border-border"
               : "bg-muted/30 border-border",

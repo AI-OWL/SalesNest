@@ -43,6 +43,8 @@ from .schemas import (
     InlineQuizSubmitRequest,
     ModuleCompleteResponse,
     ModuleDetailResponse,
+    ModulePracticeCompleteRequest,
+    ModulePracticeCompleteResponse,
     ProgressOverviewResponse,
     QuizResultResponse,
 )
@@ -237,7 +239,45 @@ async def complete_inline_call(
     return result
 
 
+# --- Module practice (Apply what you learned) ---
+
+
+@router.post(
+    "/modules/{module_id}/module-practice/start",
+    response_model=CallStartResponse,
+)
+async def start_module_practice_route(module_id: UUID, user=Depends(get_current_user)):
+    """Start voice session for end-of-module practice (when enabled in module metadata)."""
+    service = HatchLearningService()
+    result = service.start_module_practice(str(user.id), module_id)
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="Module practice is not enabled for this module or enrollment is missing.",
+        )
+    return result
+
+
 # --- Module Completion ---
+
+
+@router.post(
+    "/modules/{module_id}/module-practice/complete",
+    response_model=ModulePracticeCompleteResponse,
+)
+async def complete_module_practice(
+    module_id: UUID,
+    payload: ModulePracticeCompleteRequest,
+    user=Depends(get_current_user),
+):
+    """Record score for end-of-module voice practice gate."""
+    service = HatchLearningService()
+    result = service.complete_module_practice(
+        str(user.id), module_id, score=payload.score, passed=payload.passed
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Module not found or no enrollment")
+    return result
 
 
 @router.post(
@@ -250,7 +290,15 @@ async def complete_module(
 ):
     """Mark a module as completed."""
     service = HatchLearningService()
-    result = service.complete_module(str(user.id), module_id)
+    try:
+        result = service.complete_module(str(user.id), module_id)
+    except ValueError as e:
+        if str(e) == "module_practice_required":
+            raise HTTPException(
+                status_code=400,
+                detail="Complete the Apply What You Learned practice call first.",
+            ) from e
+        raise
     if not result:
         raise HTTPException(status_code=404, detail="Module not found or no enrollment")
     return result

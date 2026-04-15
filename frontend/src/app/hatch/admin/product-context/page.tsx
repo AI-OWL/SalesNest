@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Plus } from 'lucide-react';
@@ -15,7 +15,9 @@ import {
   PillTag,
   PillTagGroup,
   SetupSurfaceTextarea,
+  SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
+import { getProductMessagingCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
 import { HatchSetupAiActionButton } from '@/features/hatch-admin/components/hatchSetupFormPrimitives';
 import { cn } from '@/lib/utils';
 
@@ -58,6 +60,16 @@ export default function ProductContextPage() {
       setCommonBuyingScenarios(hatchConfig.common_buying_scenarios || []);
     }
   }, [hatchConfig]);
+
+  const productCoachInsight = useMemo(
+    () =>
+      getProductMessagingCoachInsight({
+        productFilled: !!productDescription.trim(),
+        valueFilled: !!coreValueProposition.trim(),
+        objectionCount: commonObjections.length,
+      }),
+    [productDescription, coreValueProposition, commonObjections.length],
+  );
 
   const handleSave = async () => {
     clearError();
@@ -112,7 +124,11 @@ export default function ProductContextPage() {
         <SetupChapterProgressBars activeIndex={1} className="lg:max-w-[200px] lg:justify-self-end" />
       </header>
 
-      <div className="hatch-setup-well rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8 dark:border-transparent dark:bg-transparent dark:shadow-none">
+      <div className="mb-6 lg:max-w-4xl">
+        <SetupAiCoachBanner>{productCoachInsight}</SetupAiCoachBanner>
+      </div>
+
+      <div className="p-0 sm:p-0">
         {error ? (
           <div
             role="alert"
@@ -124,7 +140,7 @@ export default function ProductContextPage() {
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
           <div className="space-y-6">
-            <div className="border-l-[3px] border-primary pl-4">
+            <div className="border-l-[3px] border-[var(--sn-red)]/70 pl-4">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Narrative</p>
               <p className="mt-2 text-[13px] font-normal leading-relaxed text-foreground">
                 {productDescription.trim()

@@ -61,6 +61,8 @@ interface BackendModuleDetail {
   blocks_completed: string[];
   block_flow?: string[] | null;
   archetype?: string | null;
+  end_of_module_practice?: Record<string, unknown> | null;
+  module_practice_progress?: Record<string, unknown> | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,7 +86,9 @@ interface HatchCourseRoomsState {
   fetchCourse: () => Promise<void>;
   fetchModule: (moduleId: string) => Promise<void>;
   completeBlock: (blockId: string) => void;
-  completeModule: (moduleId: string) => Promise<void>;
+  completeModule: (
+    moduleId: string
+  ) => Promise<{ ok: true } | { ok: false; error: string; status?: number }>;
   setJustCompletedModuleId: (moduleId: string | null) => void;
   reset: () => void;
 }
@@ -203,11 +207,20 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           course_completed: boolean;
         }>(`/api/hatch/learn/modules/${moduleId}/complete`);
 
-        if (result.data) {
-          set({ justCompletedModuleId: moduleId });
+        if (result.error || !result.data) {
+          return {
+            ok: false as const,
+            error: result.error ?? 'Could not complete module',
+            status: result.status,
+          };
         }
-      } catch {
-        // Non-critical — module is already complete in localStorage
+        set({ justCompletedModuleId: moduleId });
+        return { ok: true as const };
+      } catch (e) {
+        return {
+          ok: false as const,
+          error: e instanceof Error ? e.message : 'Could not complete module',
+        };
       }
     },
 

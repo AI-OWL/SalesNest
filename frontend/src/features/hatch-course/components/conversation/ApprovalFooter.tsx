@@ -28,7 +28,7 @@ export function ApprovalFooter({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={cn(
-        'sticky bottom-0 left-0 right-0 flex items-center justify-between gap-4 border-t border-border/80 bg-card/95 p-3 backdrop-blur-sm dark:border-white/[0.06] dark:bg-[var(--sn-bg-elevated)]/95',
+        'sticky bottom-0 left-0 right-0 flex items-center justify-between gap-4 border-t border-border/80 bg-card p-3 dark:border-white/[0.06] dark:bg-[var(--sn-bg-elevated)]',
         className,
       )}
     >

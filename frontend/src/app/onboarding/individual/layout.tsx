@@ -2,32 +2,30 @@
 
 import { usePathname } from 'next/navigation';
 import { OnboardingProgressBar } from '../components/OnboardingProgressBar';
+import { OnboardingProgressSticky } from '../components/OnboardingProgressSticky';
 import { OnboardingContainer } from '../components/OnboardingContainer';
 
-const STEP_MAP: Record<string, number> = {
-  'step-0': 1,
-  'step-1': 2,
-  'step-2': 3,
-  'step-3': 4,
-  'step-4': 5,
-  'step-5': 6,
-  'signup': 7,
+const LEGACY_STEP: Record<string, number> = {
   'first-action': 7,
 };
 
-export default function IndividualLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function IndividualLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const segment = pathname.split('/').pop() || '';
-  const step = STEP_MAP[segment] ?? 1;
+  const unified = pathname === '/onboarding/individual';
+  const step = LEGACY_STEP[segment] ?? 1;
+
+  if (unified) {
+    // Avoid min-h-screen + flex growth that leaves a huge empty band above the global footer.
+    return <div className="flex w-full flex-col bg-background">{children}</div>;
+  }
 
   return (
     <>
-      <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Nest Setup" />
-      <div className="flex-1 flex items-center justify-center px-4 pt-8 pb-8 md:pt-10">
+      <OnboardingProgressSticky>
+        <OnboardingProgressBar currentStep={step} totalSteps={7} pathLabel="Nest Setup" />
+      </OnboardingProgressSticky>
+      <div className="flex flex-1 items-center justify-center px-4 pb-8 pt-8 md:pt-10">
         <OnboardingContainer title="Nest Setup" subtitle="Personalize your training experience">
           {children}
         </OnboardingContainer>

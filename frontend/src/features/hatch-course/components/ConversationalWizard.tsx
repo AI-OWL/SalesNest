@@ -194,7 +194,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-sm text-destructive"
+            className="app-surface-card flex items-center gap-2 rounded-xl border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
           >
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
@@ -227,7 +227,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="space-y-6"
+            className="app-surface-card space-y-6 rounded-2xl p-4 sm:p-5"
           >
             <div className="space-y-4">
               <input
@@ -297,7 +297,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="space-y-6"
+            className="app-surface-card space-y-6 rounded-2xl p-4 sm:p-5"
           >
             <div className="flex items-center gap-3 p-4 rounded-xl bg-success/10 border border-success/30">
               <CheckCircle2 className="w-6 h-6 text-success" />

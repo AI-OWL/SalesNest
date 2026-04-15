@@ -55,3 +55,11 @@ class RepAnalysisResponse(BaseModel):
     strengths: List[str] = Field(default_factory=list)
     growth_areas: List[str] = Field(default_factory=list)
     recommendations: List[str] = Field(default_factory=list)
+
+
+class ModulePracticeScenarioRequest(BaseModel):
+    industry_id: str = Field(default="automobile", max_length=64)
+
+
+class ModulePracticeScenarioResponse(BaseModel):
+    scenario: dict = Field(default_factory=dict)

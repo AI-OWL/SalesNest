@@ -89,7 +89,7 @@ export function InlineModuleCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.08, ease: 'easeOut' }}
       className={cn(
-        'rounded-xl border border-border bg-card overflow-hidden transition-colors',
+        'app-surface-card overflow-hidden rounded-2xl transition-colors',
         isExpanded && 'border-primary/30',
         className
       )}

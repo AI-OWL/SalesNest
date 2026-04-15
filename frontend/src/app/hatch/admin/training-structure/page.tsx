@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Check, ListChecks, SkipForward, RotateCcw } from 'lucide-react';
@@ -14,7 +14,9 @@ import {
   SetupHeadline,
   SetupChapterProgressBars,
   IconCircle,
+  SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
+import { getConfigureTrainingCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
 
 type Duration = 'fast_track' | 'standard' | 'deep_ramp';
 
@@ -71,6 +73,11 @@ export default function TrainingStructurePage() {
     }
   }, [hatchConfig]);
 
+  const configureCoachInsight = useMemo(
+    () => getConfigureTrainingCoachInsight({ duration, mustCompleteAll }),
+    [duration, mustCompleteAll],
+  );
+
   const handleSave = async () => {
     clearError();
     const prevMix = (hatchConfig?.training_mix as Record<string, unknown> | undefined) || {};
@@ -103,7 +110,7 @@ export default function TrainingStructurePage() {
     {
       key: 'all',
       title: 'Must complete all modules',
-      description: 'Require new hires to finish every module before being marked complete.',
+      description: 'Require new reps to finish every module before being marked complete.',
       active: mustCompleteAll,
       onToggle: () => setMustCompleteAll(!mustCompleteAll),
       icon: ListChecks,
@@ -141,6 +148,10 @@ export default function TrainingStructurePage() {
         </div>
       </header>
 
+      <div className="mx-auto mb-6 max-w-3xl">
+        <SetupAiCoachBanner>{configureCoachInsight}</SetupAiCoachBanner>
+      </div>
+
       {error ? (
         <div
           role="alert"
@@ -152,10 +163,8 @@ export default function TrainingStructurePage() {
 
       <section className="mx-auto mb-6 max-w-5xl">
         <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-          <span className="h-2 w-2 rounded-full bg-emerald-500/90 shadow-[0_0_8px_rgba(16,185,129,0.45)]" aria-hidden />
-          <span className="bg-gradient-to-r from-emerald-700 to-violet-800 bg-clip-text text-transparent dark:from-emerald-300/90 dark:to-violet-300/90">
-            Completion rules
-          </span>
+          <span className="h-2 w-2 rounded-full bg-emerald-500/90" aria-hidden />
+          Completion rules
         </p>
         <div className="grid gap-3 md:grid-cols-3 md:gap-3">
           {rules.map((r) => {
@@ -169,7 +178,7 @@ export default function TrainingStructurePage() {
                   'hatch-setup-tile flex flex-col rounded-xl border bg-card p-3.5 text-left shadow-sm transition-[opacity,box-shadow,border-color] sm:p-4 dark:shadow-none',
                   r.active
                     ? 'border-emerald-500/35 opacity-100 ring-1 ring-emerald-500/20 dark:border-emerald-500/25'
-                    : 'border-border opacity-100 ring-1 ring-violet-600/20 dark:border-violet-500/20',
+                    : 'border-border/70 opacity-100 dark:border-white/10',
                 )}
               >
                 <IconCircle size={32} filled={r.active} className="mb-2 shrink-0">
@@ -186,7 +195,7 @@ export default function TrainingStructurePage() {
                     className={
                       r.active
                         ? 'font-semibold text-emerald-600 dark:text-emerald-400'
-                        : 'text-violet-900/90 dark:text-violet-300/70'
+                        : 'text-[var(--sn-red)]'
                     }
                   >
                     {r.active ? 'On' : 'Off'}
@@ -198,13 +207,13 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <section className="hatch-setup-well mx-auto max-w-5xl rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5 dark:border-transparent dark:bg-transparent dark:shadow-none">
+      <section className="mx-auto max-w-5xl p-0 sm:p-0">
         <ChapterLabel>Duration &amp; pacing</ChapterLabel>
         <p className="mt-1 text-xs font-normal leading-snug text-muted-foreground">
           Choose an intensity. You can change this later.
         </p>
 
-        <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/80 dark:border-white/10 sm:grid-cols-3">
           {(['fast_track', 'standard', 'deep_ramp'] as Duration[]).map((d) => {
             const meta = DURATION_META[d];
             const selected = duration === d;
@@ -216,12 +225,12 @@ export default function TrainingStructurePage() {
                 className={cn(
                   'relative flex flex-col items-center gap-1 px-3 py-3 text-center transition-colors sm:py-3.5',
                   selected
-                    ? 'bg-card shadow-sm ring-2 ring-inset ring-violet-600/55 dark:bg-card dark:ring-violet-400/35'
+                    ? 'bg-card shadow-sm ring-2 ring-inset ring-[var(--sn-red-border)] dark:bg-card'
                     : 'bg-background/80 dark:bg-muted/25',
                 )}
               >
                 {selected ? (
-                  <span className="absolute right-1.5 top-1.5 rounded border border-violet-500/40 bg-gradient-to-r from-violet-600 to-fuchsia-600 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-white shadow-sm">
+                  <span className="absolute right-1.5 top-1.5 rounded border border-[var(--sn-red-border)] bg-[var(--sn-red)] px-1.5 py-px text-[9px] font-semibold uppercase tracking-wide text-white shadow-sm">
                     Selected
                   </span>
                 ) : null}
@@ -235,7 +244,7 @@ export default function TrainingStructurePage() {
           })}
         </div>
 
-        <div className="hatch-setup-tile mt-3 space-y-4 rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
+        <div className="hatch-setup-tile mt-3 space-y-4 rounded-xl border border-border/70 bg-background p-4 shadow-md sm:p-5 dark:border-white/10">
           <div>
             <Label className="text-[13px] font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
             <p className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground">
@@ -265,7 +274,7 @@ export default function TrainingStructurePage() {
                   'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
                   dailyReminder
                     ? 'bg-emerald-600 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]'
-                    : 'bg-violet-950/50 dark:bg-violet-950/60',
+                    : 'bg-[var(--sn-red-soft)]',
                 )}
               >
                 <span
@@ -287,11 +296,11 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-5 flex max-w-5xl flex-col items-center gap-2 sm:flex-row sm:justify-between">
-        <Button variant="outline" asChild>
+      <footer className="mx-auto mt-8 flex max-w-5xl flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Button variant="outline" className="rounded-xl" asChild>
           <Link href={paths.messaging}>Back</Link>
         </Button>
-        <Button onClick={handleSave} disabled={saving}>
+        <Button className="rounded-xl" onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {saving ? 'Saving…' : 'Continue'}
         </Button>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Target, Rocket, MessageSquare, Award, ChevronRight, type LucideIcon } from 'lucide-react';
-import { getCallStatus } from '../progressStorage';
+import { isPipelineModuleComplete } from '../progressStorage';
 import type { Course } from '../types';
 
 const MISSION_ICONS: LucideIcon[] = [Target, Rocket, MessageSquare];
@@ -17,8 +17,8 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
   const missions = modules.slice(0, 5).map((module, index) => ({
     id: module.id,
     title: module.title,
-    completed: getCallStatus(courseId, module.id) === 'success',
-    progress: getCallStatus(courseId, module.id) === 'success' ? 1 : 0,
+    completed: isPipelineModuleComplete(courseId, module),
+    progress: isPipelineModuleComplete(courseId, module) ? 1 : 0,
     total: 1,
     icon: MISSION_ICONS[index % MISSION_ICONS.length],
   }));
@@ -26,8 +26,8 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
   const bonusXP = 200;
 
   const cardGlass = darkMode
-    ? 'bg-card/50 border-border backdrop-blur-md'
-    : 'bg-card/80 border-border backdrop-blur-sm shadow-sm';
+    ? 'bg-card border-border'
+    : 'bg-card border-border shadow-sm';
   const textPrimary = 'text-foreground';
   const textMuted = 'text-muted-foreground';
 

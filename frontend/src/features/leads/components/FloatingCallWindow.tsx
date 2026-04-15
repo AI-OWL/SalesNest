@@ -79,11 +79,11 @@ export function FloatingCallWindow({
 
   const handleAudioData = useCallback(
     (base64Audio: string) => {
-      if (!isMuted && isConnected && !playbackBusyRef.current) {
+      if (!isMuted && isConnected) {
         sendAudio(base64Audio)
       }
     },
-    [isMuted, isConnected, sendAudio, playbackBusyRef],
+    [isMuted, isConnected, sendAudio],
   )
 
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({

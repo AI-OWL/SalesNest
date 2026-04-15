@@ -62,7 +62,7 @@ class HatchCallIntegration:
             user_id: The user performing the call
             organization_id: The organization for Company DNA lookup
             call_config: Call configuration from module/block (objectives, persona_config, scenario)
-            call_type: Either "inline" or "milestone"
+            call_type: "inline", "milestone", or "module_practice"
             module_id: The module this call belongs to
             block_id: The block ID for inline calls
 

@@ -11,7 +11,7 @@ import { LB_CARD_OUTER, LB_METRIC_CELL } from '@/lib/hatchLearnDashboardChrome';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { authFetch } from '@/lib/api/authFetch';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
-import { getCallStatus, getModuleProgress } from '../progressStorage';
+import { getModuleProgress, isPipelineModuleComplete } from '../progressStorage';
 import { PipelineView } from './PipelineView';
 import type { Course } from '../types';
 
@@ -68,9 +68,7 @@ export function CourseRoomsOverview({
     staleTime: 45_000,
   });
 
-  const completedModuleCount = course.modules.filter(
-    (m) => getCallStatus(course.id, m.id) === 'success',
-  ).length;
+  const completedModuleCount = course.modules.filter((m) => isPipelineModuleComplete(course.id, m)).length;
   const courseProgressPercent = getCourseProgressPercent(course, course.id);
 
   const completedIndex = justCompletedModuleId

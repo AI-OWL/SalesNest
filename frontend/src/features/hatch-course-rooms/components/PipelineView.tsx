@@ -3,7 +3,7 @@
 import { Lock, MapPin, Check } from 'lucide-react';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
-import { getCallStatus } from '../progressStorage';
+import { isPipelineModuleComplete } from '../progressStorage';
 import type { Course, Module } from '../types';
 import { ModulePipelineNodeGraphic } from './ModulePipelineNodeGraphic';
 export { IsometricBuilding } from './pipelineBuildings';
@@ -46,10 +46,10 @@ export function PipelineView({
   const isMobile = useIsMobile();
   const { id: courseId, modules } = course;
 
-  const currentIndex = modules.findIndex((m) => getCallStatus(courseId, m.id) !== 'success');
+  const currentIndex = modules.findIndex((m) => !isPipelineModuleComplete(courseId, m));
   const currentModuleIndex = currentIndex >= 0 ? currentIndex : modules.length - 1;
 
-  const isCompleted = (i: number) => getCallStatus(courseId, modules[i].id) === 'success';
+  const isCompleted = (i: number) => isPipelineModuleComplete(courseId, modules[i]);
   const isLocked    = (i: number) => unlockAllModules ? false : i > 0 && !isCompleted(i - 1);
   const isActive    = (i: number) => unlockAllModules ? false : i === currentModuleIndex && !isCompleted(i);
 

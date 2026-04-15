@@ -6,6 +6,7 @@ import {
   setBlockCompleted as persistBlockCompleted,
   getCallStatus,
   setCallStatus as persistCallStatus,
+  isPipelineModuleComplete,
   type CallStatus,
 } from './progressStorage';
 import type { Course, Module, Block } from './types';
@@ -53,6 +54,7 @@ export function useHatchProgress(course: Course): UseHatchProgressResult {
 
   const courseId = course.id;
   const moduleOrder = useMemo(() => course.modules.map((m) => m.id), [course.modules]);
+  const moduleById = useMemo(() => new Map(course.modules.map((m) => [m.id, m] as const)), [course.modules]);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
@@ -71,9 +73,11 @@ export function useHatchProgress(course: Course): UseHatchProgressResult {
       const idx = moduleOrder.indexOf(moduleId);
       if (idx <= 0) return true;
       const prevModuleId = moduleOrder[idx - 1];
-      return getCallStatus(courseId, prevModuleId) === 'success';
+      const prev = moduleById.get(prevModuleId);
+      if (!prev) return getCallStatus(courseId, prevModuleId) === 'success';
+      return isPipelineModuleComplete(courseId, prev);
     },
-    [courseId, moduleOrder]
+    [courseId, moduleOrder, moduleById]
   );
 
   const isBlockUnlocked = useCallback(

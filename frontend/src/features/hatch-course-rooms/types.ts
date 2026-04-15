@@ -54,6 +54,12 @@ export interface Module {
   endOfModulePractice?: EndOfModulePracticeConfig | null;
   /** Learner progress for the end-of-module voice gate. */
   modulePracticeProgress?: ModulePracticeProgress | null;
+  /**
+   * From Hatch enrollment / module APIs (`progress_status`). When present, the training
+   * pipeline treats this as the source of truth for “module complete” instead of localStorage
+   * AI-call flags alone (avoids stale browser state showing a module done when the server has not).
+   */
+  progressStatus?: string | null;
 }
 
 // ---------------------------------------------------------------------------

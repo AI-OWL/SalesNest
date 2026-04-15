@@ -1,5 +1,5 @@
 """
-Reference course template: 7 defined modules (titles, descriptions, legacy block flows).
+Reference course template: 10 modules (9 sales-process modules + Conversation Arena).
 
 Module structure and manifest live in `course_manifest.py`. Live scaffolding is produced by
 `get_static_scaffolding` via `ai_flow_planner.plan_block_flows`.
@@ -10,130 +10,114 @@ Module structure and manifest live in `course_manifest.py`. Live scaffolding is 
 
 STATIC_COURSE_TEMPLATE = {
     "title": "Sales Fundamentals",
-    "description": "Build product knowledge, problem-fit qualifying, reading the buyer, timing follow-ups, objection mastery, and conversation practice. Content is personalized to your company.",
+    "description": (
+        "A process-based path from company context and your role through ICP, pitch, discovery, "
+        "solution fit, closing, rapport, and intentional follow-up — ending with full conversation "
+        "practice. Content is personalized to your company."
+    ),
     "modules": [
-        # Module 1 — Understanding the Product
         {
-            "title": "Understanding the Product",
-            "description": "Understand what the product actually does for the buyer and why it wins, by turning features into outcomes and judging strong vs weak pitches.",
+            "title": "Company Info",
+            "description": (
+                "What the company does, its mission, product, and position in the market. "
+                "The rep understands the company they represent before anything else."
+            ),
             "order_index": 1,
-            "content_types": [
-                "intro",
-                "read",
-                "quiz",
-                "activity_so_what",
-                "read",
-                "quiz",
-                "activity_pitch_judge",
-                "complete",
-            ],
+            "content_types": ["intro", "read", "quiz", "complete"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 2 — Who the Buyer Is
         {
-            "title": "Who the Buyer Is",
-            "description": "Qualify by problem-fit — not company demographics. Confirm who you serve, then practice spotting fit, personality, and approach.",
+            "title": "Your Role & Impact",
+            "description": (
+                "What the rep's specific role is, how it contributes to company revenue, "
+                "and why it matters to customers."
+            ),
             "order_index": 2,
-            "content_types": [
-                "intro",
-                "read",
-                "quiz",
-                "note_icp_verify",
-                "activity_qualification_funnel",
-                "read_personality_types",
-                "quiz",
-                "activity_personality_jukebox",
-                "note_icp_verify",
-                "activity_dressing_room",
-                "complete",
-            ],
+            "content_types": ["intro", "read", "quiz", "complete"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 3 — Reading the Buyer
         {
-            "title": "Reading the Buyer",
-            "description": "Read signals from profiles and LinkedIn, then from live conversation; finish with the iceberg — surface vs true motivation.",
+            "title": "Company ICP",
+            "description": (
+                "Who the ideal customer is, what problems they have, and how to recognize them in the wild."
+            ),
             "order_index": 3,
-            "content_types": [
-                "intro",
-                "read",
-                "quiz",
-                "activity_signal_decoder",
-                "read",
-                "quiz",
-                "activity_wire_tap",
-                "read",
-                "quiz",
-                "activity_iceberg_dig",
-                "complete",
-            ],
+            "content_types": ["intro", "read", "quiz", "complete"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 4 — Push, Back Off & Follow Up
         {
-            "title": "Push, Back Off & Follow Up",
-            "description": "When to advance vs pause, and how to follow up with intent — without lazy jargon.",
+            "title": "Your Pitch",
+            "description": (
+                "How to open a conversation, deliver the value proposition clearly, "
+                "and make a strong first impression."
+            ),
             "order_index": 4,
-            "content_types": [
-                "intro",
-                "read",
-                "quiz",
-                "activity_push_or_pause",
-                "read",
-                "quiz",
-                "complete",
-            ],
+            "content_types": ["intro", "read", "quiz", "complete"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 5 — Understanding Objections
         {
-            "title": "Understanding Objections",
-            "description": "What objections are, the five types reps actually hear, and the acknowledge → clarify → reframe muscle — before autopsy practice.",
+            "title": "Your Discovery Questions",
+            "description": (
+                "How to ask the right questions to uncover pain, understand the buyer's situation, "
+                "and get them to articulate their own need."
+            ),
             "order_index": 5,
-            "content_types": [
-                "intro",
-                "read",
-                "quiz",
-                "read",
-                "quiz",
-                "read",
-                "quiz",
-                "activity_objection_autopsy",
-                "complete",
-            ],
+            "content_types": ["intro", "read", "quiz", "complete"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 6 — Handling Objections Live
         {
-            "title": "Handling Objections Live",
-            "description": "Personality-aware mindset before live drills: same objection, different approach by type — then call simulators and autopsy.",
+            "title": "Pain Killers",
+            "description": (
+                "How to connect what the buyer said in discovery to the company's specific solutions — "
+                "matching pain to product."
+            ),
             "order_index": 6,
-            "content_types": [
-                "intro",
-                "read",
-                "quiz",
-                "note_personality_adapt",
-                "activity_call_kill",
-                "read",
-                "quiz",
-                "activity_objection_autopsy",
-                "quiz",
-                "activity_call_kill",
-                "complete",
-            ],
+            "content_types": ["intro", "read", "quiz", "complete"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,
         },
-        # Module 7 — Conversation Arena
+        {
+            "title": "Close",
+            "description": (
+                "How to ask for the sale, create urgency, and handle the final objections "
+                "that appear at the decision moment."
+            ),
+            "order_index": 7,
+            "content_types": ["intro", "read", "quiz", "complete"],
+            "has_milestone_call": False,
+            "has_assessment_quiz": False,
+        },
+        {
+            "title": "Building Rapport",
+            "description": (
+                "How to read personality types, adapt communication style, "
+                "and build trust with different kinds of buyers."
+            ),
+            "order_index": 8,
+            "content_types": ["intro", "read", "quiz", "complete"],
+            "has_milestone_call": False,
+            "has_assessment_quiz": False,
+        },
+        {
+            "title": "Follow Up",
+            "description": (
+                "How to follow up with intent after a call, without lazy jargon, "
+                "and how to maintain momentum in the pipeline."
+            ),
+            "order_index": 9,
+            "content_types": ["intro", "read", "quiz", "complete"],
+            "has_milestone_call": False,
+            "has_assessment_quiz": False,
+        },
         {
             "title": "Conversation Arena",
             "description": "Train the conversation end-to-end: your pitch, discovery, objection handling (reframe + solution), closing — then a final full call. Brief → practice call → mentor debrief after each stage.",
-            "order_index": 7,
+            "order_index": 10,
             "content_types": ["arena_intro"],
             "has_milestone_call": False,
             "has_assessment_quiz": False,

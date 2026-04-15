@@ -10,7 +10,12 @@ export function SetupHeadline({
   as?: 'h1' | 'h2';
 }) {
   return (
-    <Tag className={cn('text-[26px] font-bold leading-tight tracking-tight text-foreground', className)}>
+    <Tag
+      className={cn(
+        'text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-[26px]',
+        className,
+      )}
+    >
       {children}
     </Tag>
   );

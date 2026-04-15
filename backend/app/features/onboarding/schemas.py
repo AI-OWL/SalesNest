@@ -2,7 +2,7 @@
 Onboarding Schemas - Pydantic request/response DTOs
 """
 
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -126,3 +126,20 @@ class OnboardingStatusResponse(BaseModel):
     account_type: Optional[str] = None
     onboarding_path: Optional[str] = None
     onboarding_data: Optional[dict] = None
+
+
+# --- Coach hints (unified onboarding UI) ---
+
+
+class OnboardingCoachHintsRequest(BaseModel):
+    path: Literal["individual", "team"] = Field(..., description="Which onboarding flow is active")
+    payload: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Partial onboarding fields the client has collected so far",
+    )
+
+
+class OnboardingCoachHintsResponse(BaseModel):
+    source: Literal["heuristic", "ai"]
+    headline: str
+    bullets: list[str]

@@ -37,46 +37,75 @@ VALID_BLOCK_TYPES = (
 # One entry per module, course order (from STATIC_COURSE_TEMPLATE).
 MODULE_MANIFEST = [
     {
-        "title": "Understanding the Product",
-        "description": "Understand what the product actually does for the buyer and why it wins, by turning features into outcomes and judging strong vs weak pitches.",
-        "activities": ["activity_so_what", "activity_pitch_judge"],
+        "title": "Company Info",
+        "description": (
+            "What the company does, its mission, product, and position in the market. "
+            "The rep understands the company they represent before anything else."
+        ),
+        "activities": [],
     },
     {
-        "title": "Who the Buyer Is",
-        "description": "Qualify by problem-fit — not company demographics. Confirm who you serve, then practice spotting fit, personality, and approach.",
-        "activities": [
-            "note_icp_verify",
-            "activity_qualification_funnel",
-            "read_personality_types",
-            "activity_personality_jukebox",
-            "note_icp_verify",
-            "activity_dressing_room",
-        ],
+        "title": "Your Role & Impact",
+        "description": (
+            "What the rep's specific role is, how it contributes to company revenue, "
+            "and why it matters to customers."
+        ),
+        "activities": [],
     },
     {
-        "title": "Reading the Buyer",
-        "description": "Read signals from profiles and LinkedIn, then from live conversation; finish with the iceberg — surface vs true motivation.",
-        "activities": ["activity_signal_decoder", "activity_wire_tap", "activity_iceberg_dig"],
+        "title": "Company ICP",
+        "description": (
+            "Who the ideal customer is, what problems they have, and how to recognize them in the wild."
+        ),
+        "activities": [],
     },
     {
-        "title": "Push, Back Off & Follow Up",
-        "description": "When to advance vs pause, and how to follow up with intent — without lazy jargon.",
-        "activities": ["activity_push_or_pause"],
+        "title": "Your Pitch",
+        "description": (
+            "How to open a conversation, deliver the value proposition clearly, "
+            "and make a strong first impression."
+        ),
+        "activities": [],
     },
     {
-        "title": "Understanding Objections",
-        "description": "What objections are, the five types reps actually hear, and the acknowledge → clarify → reframe muscle — before autopsy practice.",
-        "activities": ["activity_objection_autopsy"],
+        "title": "Your Discovery Questions",
+        "description": (
+            "How to ask the right questions to uncover pain, understand the buyer's situation, "
+            "and get them to articulate their own need."
+        ),
+        "activities": [],
     },
     {
-        "title": "Handling Objections Live",
-        "description": "Personality-aware mindset before live drills: same objection, different approach by type — then call simulators and autopsy.",
-        "activities": [
-            "note_personality_adapt",
-            "activity_call_kill",
-            "activity_objection_autopsy",
-            "activity_call_kill",
-        ],
+        "title": "Pain Killers",
+        "description": (
+            "How to connect what the buyer said in discovery to the company's specific solutions — "
+            "matching pain to product."
+        ),
+        "activities": [],
+    },
+    {
+        "title": "Close",
+        "description": (
+            "How to ask for the sale, create urgency, and handle the final objections "
+            "that appear at the decision moment."
+        ),
+        "activities": [],
+    },
+    {
+        "title": "Building Rapport",
+        "description": (
+            "How to read personality types, adapt communication style, "
+            "and build trust with different kinds of buyers."
+        ),
+        "activities": [],
+    },
+    {
+        "title": "Follow Up",
+        "description": (
+            "How to follow up with intent after a call, without lazy jargon, "
+            "and how to maintain momentum in the pipeline."
+        ),
+        "activities": [],
     },
     {
         "title": "Conversation Arena",

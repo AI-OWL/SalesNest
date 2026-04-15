@@ -32,6 +32,8 @@ export interface ModuleSummary {
   progress_status: string;
   blocks_completed: number;
   blocks_total: number;
+  assessment_quiz_score?: number | null;
+  last_touched_at?: string | null;
 }
 
 export interface Enrollment {
@@ -49,6 +51,8 @@ export interface Enrollment {
   completed_modules: number;
   total_modules: number;
   progress_percent: number;
+  experience_level?: string;
+  veteran_fast_track_hint?: string | null;
 }
 
 export interface ModuleDetail {
@@ -71,6 +75,8 @@ export interface ModuleDetail {
   assessment_quiz_score: number | null;
   assessment_quiz_attempts: number;
   time_spent_seconds: number;
+  end_of_module_practice?: Record<string, unknown> | null;
+  module_practice_progress?: Record<string, unknown> | null;
 }
 
 export interface QuizAnswer {
@@ -181,6 +187,28 @@ export async function completeMilestoneCall(
 ) {
   return api.post<CallCompleteResult>(
     `/api/hatch/learn/modules/${moduleId}/milestone-call/complete`,
+    data
+  );
+}
+
+export async function startModulePractice(moduleId: string) {
+  return api.post<CallStartResult>(
+    `/api/hatch/learn/modules/${moduleId}/module-practice/start`
+  );
+}
+
+export interface ModulePracticeCompleteApiResult {
+  passed: boolean;
+  attempts: number;
+  last_score: number;
+}
+
+export async function completeModulePracticeApi(
+  moduleId: string,
+  data: { score: number; passed: boolean }
+) {
+  return api.post<ModulePracticeCompleteApiResult>(
+    `/api/hatch/learn/modules/${moduleId}/module-practice/complete`,
     data
   );
 }

@@ -5,7 +5,26 @@ import { Loader2 } from 'lucide-react';
 import { fetchHatchAdminProgress, type HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { Button } from '@/components/ui/button';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
-import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
+import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
+import { cn } from '@/lib/utils';
+import {
+  HATCH_DEEP_PANEL_CLASS,
+  HATCH_HUB_AMBIENT_STYLE,
+  HATCH_STAT_CARD_CLASSNAME,
+} from '@/components/hatch/hatchUiTokens';
+
+const PROGRESS_PANEL = cn('relative z-0 overflow-hidden p-0', HATCH_DEEP_PANEL_CLASS);
+
+function ProgressStatCard({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className={cn('relative overflow-hidden', HATCH_STAT_CARD_CLASSNAME)}>
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+      <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-foreground sm:mt-4 sm:text-3xl">
+        {value}
+      </p>
+    </div>
+  );
+}
 
 export default function HatchAdminProgressPage() {
   const [data, setData] = useState<{
@@ -38,21 +57,25 @@ export default function HatchAdminProgressPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-muted-foreground gap-2">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        Loading…
-      </div>
+      <HatchLeadLibraryPageChrome>
+        <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <span className="text-sm">Loading…</span>
+        </div>
+      </HatchLeadLibraryPageChrome>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="text-center py-16 space-y-4">
-        <p className="text-destructive text-sm">{error || 'No data'}</p>
-        <Button variant="outline" onClick={() => window.location.reload()}>
-          Retry
-        </Button>
-      </div>
+      <HatchLeadLibraryPageChrome>
+        <div className="mx-auto max-w-md space-y-4 rounded-xl border border-border bg-card p-8 text-center shadow-sm">
+          <p className="text-sm text-destructive">{error || 'No data'}</p>
+          <Button variant="outline" className="rounded-xl" onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        </div>
+      </HatchLeadLibraryPageChrome>
     );
   }
 
@@ -60,125 +83,122 @@ export default function HatchAdminProgressPage() {
     data.reps.length > 0 ? Math.max(...data.reps.map((r) => r.total_modules || 0), 1) : 1;
   const avgCompletion =
     data.reps.length > 0
-      ? Math.round(
-          data.reps.reduce((a, r) => a + (r.progress_percent || 0), 0) / data.reps.length,
-        )
+      ? Math.round(data.reps.reduce((a, r) => a + (r.progress_percent || 0), 0) / data.reps.length)
       : 0;
   const avgScore =
     data.reps.length > 0
-      ? Math.round(
-          data.reps.reduce((a, r) => a + (r.avg_score ?? 0), 0) / data.reps.length,
-        )
+      ? Math.round(data.reps.reduce((a, r) => a + (r.avg_score ?? 0), 0) / data.reps.length)
       : 0;
 
   return (
-    <div className="space-y-8 overflow-visible">
-      <HatchPageHeader
-        badge="Progress"
-        title="Team progress"
-        description="Enrollment-based progress through the published Hatch course."
-      />
+    <HatchLeadLibraryPageChrome>
+      <div className="space-y-6 sm:space-y-8">
+        <HatchPageHeader
+          badge="Progress"
+          title="Team progress"
+          description="Enrollment-based progress through the published Hatch course."
+        />
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {[
-          { label: 'Enrolled', value: data.total_enrolled },
-          { label: 'Avg completion', value: `${avgCompletion}%` },
-          { label: 'Typical modules', value: totalModules },
-          { label: 'Avg score', value: avgScore },
-        ].map((s) => (
-          <div key={s.label} className={hatchElevatedCard('space-y-1 p-4')}>
-            <p className="text-2xl font-semibold text-foreground">{s.value}</p>
-            <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-              {s.label}
-            </p>
-          </div>
-        ))}
-      </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+          <ProgressStatCard label="Enrolled" value={data.total_enrolled} />
+          <ProgressStatCard label="Avg completion" value={`${avgCompletion}%`} />
+          <ProgressStatCard label="Typical modules" value={totalModules} />
+          <ProgressStatCard label="Avg score" value={avgScore} />
+        </div>
 
-      <div className={hatchSectionSurface('overflow-hidden p-0')}>
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/40">
-              <th className="px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Rep
-              </th>
-              <th className="px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Progress
-              </th>
-              <th className="px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Modules
-              </th>
-              <th className="px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Avg score
-              </th>
-              <th className="px-4 py-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Last active
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.reps.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
-                  No enrollments yet. Publish a course and invite reps to see progress here.
-                </td>
-              </tr>
-            ) : (
-              data.reps.map((rep) => {
-                const name = rep.full_name?.trim() || rep.email || 'User';
-                const pct = Math.round(rep.progress_percent || 0);
-                const score = rep.avg_score ?? 0;
-                const scoreColor =
-                  score >= 75 ? '#22C55E' : score >= 55 ? '#F59E0B' : score > 0 ? '#EF4444' : undefined;
-                return (
-                  <tr key={rep.user_id} className="border-b border-border/60 last:border-0">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold text-white shrink-0"
-                          style={{ background: 'var(--sn-red)' }}
-                        >
-                          {(name[0] || '?').toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-medium text-foreground truncate">{name}</p>
-                          {rep.email && (
-                            <p className="text-[11px] text-muted-foreground truncate">{rep.email}</p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2 max-w-[140px]">
-                        <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
-                          <div
-                            className="h-full rounded-full bg-primary transition-all"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <span className="text-xs tabular-nums text-muted-foreground w-8">{pct}%</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground tabular-nums">
-                      {rep.completed_modules ?? 0}/{rep.total_modules ?? 0}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="font-medium tabular-nums" style={{ color: scoreColor }}>
-                        {score > 0 ? score : '—'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">
-                      {rep.last_active_at
-                        ? new Date(rep.last_active_at).toLocaleDateString()
-                        : '—'}
+        <section className={PROGRESS_PANEL}>
+          <div
+            className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.22]"
+            style={HATCH_HUB_AMBIENT_STYLE}
+            aria-hidden
+          />
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border/70 bg-muted/25 dark:border-white/10 dark:bg-white/[0.04]">
+                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                    Rep
+                  </th>
+                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                    Progress
+                  </th>
+                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                    Modules
+                  </th>
+                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                    Avg score
+                  </th>
+                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                    Last active
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.reps.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-muted-foreground sm:px-5">
+                      No enrollments yet. Publish a course and invite reps to see progress here.
                     </td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                ) : (
+                  data.reps.map((rep) => {
+                    const name = rep.full_name?.trim() || rep.email || 'User';
+                    const pct = Math.round(rep.progress_percent || 0);
+                    const score = rep.avg_score ?? 0;
+                    const scoreColor =
+                      score >= 75 ? '#22C55E' : score >= 55 ? '#F59E0B' : score > 0 ? '#EF4444' : undefined;
+                    return (
+                      <tr
+                        key={rep.user_id}
+                        className="border-b border-border/50 transition-colors last:border-0 hover:bg-muted/20 dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
+                      >
+                        <td className="px-4 py-3 sm:px-5">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                              style={{ background: 'var(--sn-red)' }}
+                            >
+                              {(name[0] || '?').toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate font-medium text-foreground">{name}</p>
+                              {rep.email ? (
+                                <p className="truncate text-[11px] text-muted-foreground">{rep.email}</p>
+                              ) : null}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 sm:px-5">
+                          <div className="flex max-w-[160px] items-center gap-2">
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                              <div
+                                className="h-full rounded-full bg-[var(--sn-red)] transition-all"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{pct}%</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-muted-foreground sm:px-5">
+                          {rep.completed_modules ?? 0}/{rep.total_modules ?? 0}
+                        </td>
+                        <td className="px-4 py-3 sm:px-5">
+                          <span className="font-medium tabular-nums" style={{ color: scoreColor }}>
+                            {score > 0 ? score : '—'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground sm:px-5">
+                          {rep.last_active_at ? new Date(rep.last_active_at).toLocaleDateString() : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
-    </div>
+    </HatchLeadLibraryPageChrome>
   );
 }

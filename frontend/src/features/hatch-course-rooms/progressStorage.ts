@@ -127,6 +127,26 @@ function callStatusKey(courseId: string, moduleId: string): string {
 
 export type CallStatus = 'success' | 'pending' | null;
 
+function normalizeProgressStatus(raw: string | null | undefined): 'completed' | 'in_progress' | 'not_started' | null {
+  if (raw == null || raw === '') return null;
+  const s = raw.toLowerCase().replace(/-/g, '_');
+  if (s === 'completed') return 'completed';
+  if (s === 'in_progress') return 'in_progress';
+  return 'not_started';
+}
+
+/**
+ * Whether the My training / pipeline map should show a module as fully complete.
+ * Prefer server `progress_status` from enrollment when present so stale localStorage
+ * (`hatch-course-rooms-call-status-*`) cannot mark a module done ahead of the backend.
+ */
+export function isPipelineModuleComplete(courseId: string, module: { id: string; progressStatus?: string | null }): boolean {
+  const ps = normalizeProgressStatus(module.progressStatus ?? null);
+  if (ps === 'completed') return true;
+  if (ps === 'in_progress' || ps === 'not_started') return false;
+  return getCallStatus(courseId, module.id) === 'success';
+}
+
 export function getCallStatus(courseId: string, moduleId: string): CallStatus {
   if (typeof window === 'undefined') return null;
   try {

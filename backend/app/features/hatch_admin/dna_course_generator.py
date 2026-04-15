@@ -42,14 +42,17 @@ async def build_scaffolding_from_dna(
 Hatch product / training config (JSON):
 {cfg_json}
 
-We use exactly six fixed training tracks (in order): product depth, ideal buyer, buyer signals, objections, live objection handling, and a capstone arena.
+We use exactly nine fixed training tracks (in order), matching the Sales Fundamentals process:
+(1) Company Info, (2) Your Role & Impact, (3) Company ICP, (4) Your Pitch,
+(5) Your Discovery Questions, (6) Pain Killers, (7) Close, (8) Building Rapport, (9) Follow Up.
+The capstone Conversation Arena module is fixed separately — do NOT include it in the modules array.
 Return JSON with this shape:
 {{
   "course_title": "short title including company name",
   "course_description": "one paragraph",
   "modules": [
     {{"title": "string", "description": "1-2 sentences"}},
-    ... exactly 6 objects in the order above
+    ... exactly 9 objects in the order above
   ]
 }}"""
 
@@ -76,13 +79,18 @@ Return JSON with this shape:
         parsed = json.loads(raw)
 
     modules_ai: List[dict] = parsed.get("modules") or []
-    if len(modules_ai) != 6:
-        raise ValueError(f"Expected 6 modules from LLM, got {len(modules_ai)}")
+    if len(modules_ai) != 9:
+        raise ValueError(f"Expected 9 modules from LLM, got {len(modules_ai)}")
 
     static_modules = STATIC_COURSE_TEMPLATE["modules"]
     merged_modules = []
-    for i, sm in enumerate(static_modules):
-        am = modules_ai[i] if i < len(modules_ai) else {}
+    ai_idx = 0
+    for sm in static_modules:
+        if sm.get("archetype") == "arena":
+            am = {}
+        else:
+            am = modules_ai[ai_idx] if ai_idx < len(modules_ai) else {}
+            ai_idx += 1
         title = (am.get("title") or "").strip() or sm["title"]
         desc = (am.get("description") or "").strip() or sm["description"]
         merged_modules.append(

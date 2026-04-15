@@ -48,7 +48,7 @@ def _row_to_scenario(d: dict[str, Any]) -> PredefinedScenario:
     return PredefinedScenario(
         id=d["id"],
         title=d["title"],
-        industry=Industry.REAL_ESTATE,
+        industry=Industry.GENERIC,
         focus_area=_FOCUS[d["focus"]],
         difficulty=_DIFF[d["diff"]],
         personality_type=_DISC[d["disc"]],
@@ -195,7 +195,16 @@ def _load_all_scenarios() -> list[PredefinedScenario]:
     return out
 
 
-ALL_SCENARIOS: list[PredefinedScenario] = _load_all_scenarios()
+def _merge_automobile() -> list[PredefinedScenario]:
+    try:
+        from training_hub.data.automobile_scenarios import AUTOMOBILE_SCENARIOS
+
+        return list(AUTOMOBILE_SCENARIOS)
+    except ImportError:
+        return []
+
+
+ALL_SCENARIOS: list[PredefinedScenario] = _load_all_scenarios() + _merge_automobile()
 
 
 def get_scenarios_by_focus(focus_area: FocusArea) -> list[PredefinedScenario]:

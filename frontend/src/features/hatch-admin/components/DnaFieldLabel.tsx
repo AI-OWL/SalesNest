@@ -6,7 +6,10 @@ import { cn } from '@/lib/utils';
 interface DnaFieldLabelProps {
   htmlFor?: string;
   children: React.ReactNode;
+  /** Show a single typographic required marker (no loud pills). */
   required?: boolean;
+  /** Append muted “(optional)” — use instead of repeating “optional” in the label text. */
+  optional?: boolean;
   className?: string;
 }
 
@@ -14,23 +17,27 @@ export function DnaFieldLabel({
   htmlFor,
   children,
   required,
+  optional,
   className,
 }: DnaFieldLabelProps) {
   return (
     <Label
       htmlFor={htmlFor}
-      className={cn('flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground', className)}
+      className={cn(
+        'flex flex-wrap items-baseline gap-x-1.5 gap-y-0 text-[13.5px] font-semibold leading-snug tracking-tight text-foreground',
+        className,
+      )}
     >
       <span>{children}</span>
       {required ? (
-        <span className="rounded-md border border-border bg-muted/60 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Required
+        <span className="text-destructive" aria-hidden>
+          *
         </span>
-      ) : (
-        <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Optional
-        </span>
-      )}
+      ) : null}
+      {optional ? (
+        <span className="text-[13px] font-normal text-muted-foreground">(optional)</span>
+      ) : null}
+      {required ? <span className="sr-only">(required)</span> : null}
     </Label>
   );
 }

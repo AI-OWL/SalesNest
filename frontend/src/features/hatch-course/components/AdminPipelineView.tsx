@@ -2,8 +2,9 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Trash2, GripVertical, Layers, Check, Pencil, X } from 'lucide-react';
-import { IsometricBuilding } from '@/features/hatch-course-rooms/components/PipelineView';
+import { Plus, Trash2, GripVertical, Layers, Check, Pencil, X, FileStack } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { ModulePipelineNodeGraphic } from '@/features/hatch-course/components/modulePipelineNodeGraphic';
 import type { Module } from '@/store/hatchCourseStore';
 
 // Layout constants
@@ -123,6 +124,7 @@ interface AdminPipelineViewProps {
   onAddModule: (afterIndex: number) => void;
   onDeleteModule: (moduleId: string) => void;
   onUpdateModule: (moduleId: string, data: Partial<Pick<Module, 'title' | 'description' | 'is_required'>>) => void;
+  onQuickModuleFromDoc?: () => void;
 }
 
 export function AdminPipelineView({
@@ -132,6 +134,7 @@ export function AdminPipelineView({
   onAddModule,
   onDeleteModule,
   onUpdateModule,
+  onQuickModuleFromDoc,
 }: AdminPipelineViewProps) {
   const [hoveredModule, setHoveredModule] = useState<number | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -251,6 +254,14 @@ export function AdminPipelineView({
           <Plus className="w-4 h-4" />
           Add First Module
         </button>
+        {onQuickModuleFromDoc ? (
+          <div className="mt-6 flex flex-col items-center gap-2 border-t border-border pt-6 w-full max-w-sm">
+            <Button type="button" variant="outline" size="sm" className="gap-2" onClick={onQuickModuleFromDoc}>
+              <FileStack className="h-4 w-4" />
+              Quick module from doc
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -277,7 +288,7 @@ export function AdminPipelineView({
               ))}
           </svg>
 
-          {/* "+" buttons between buildings */}
+          {/* "+" buttons between module stops */}
           {midpoints.map((mid, i) => (
             <AddModuleButton
               key={`add-${i}`}
@@ -287,14 +298,14 @@ export function AdminPipelineView({
             />
           ))}
 
-          {/* Building nodes */}
+          {/* Module nodes (car or building — see PIPELINE_MODULE_VISUAL) */}
           {sortedModules.map((module, index) => {
             const pos = positions[index];
             const isHovered = hoveredModule === index;
             const isDragging = dragIndex === index;
             const isEditing = editingModuleId === module.id;
             const blockCount = module.content_blocks?.length ?? 0;
-            const buildingVariant = STATUS_TO_VARIANT[module.status] ?? 'locked';
+            const nodeVariant = STATUS_TO_VARIANT[module.status] ?? 'locked';
             const capsuleClass = CAPSULE_STYLES[module.status] ?? CAPSULE_STYLES.draft;
 
             return (
@@ -316,7 +327,7 @@ export function AdminPipelineView({
                   setConfirmDeleteId(null);
                 }}
               >
-                {/* Building */}
+                {/* Module graphic (K5 car by default — switch via PIPELINE_MODULE_VISUAL) */}
                 <motion.button
                   type="button"
                   onClick={() => onEnterModule(module.id)}
@@ -324,13 +335,12 @@ export function AdminPipelineView({
                   whileHover={{ scale: 1.05, y: -5 }}
                   whileTap={{ scale: 0.96 }}
                 >
-                  <div className="relative z-10 flex items-center justify-center mb-1" style={{ height: BUILDING_RENDER_H }}>
-                    <IsometricBuilding
-                      variant={buildingVariant}
-                      size={BUILDING_SIZE}
-                      index={index}
-                    />
-                    {/* Ready puck — green checkmark badge to the left of the building */}
+                  <div
+                    className="relative z-10 mb-1 flex min-w-0 items-center justify-center overflow-visible"
+                    style={{ minHeight: BUILDING_RENDER_H }}
+                  >
+                    <ModulePipelineNodeGraphic variant={nodeVariant} size={BUILDING_SIZE} index={index} />
+                    {/* Ready puck — green checkmark badge to the left of the node */}
                     {module.status === 'ready' && (
                       <div className="absolute -left-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-7 h-7 rounded-full bg-success shadow-lg shadow-success/30 border-2 border-white">
                         <Check className="w-4 h-4 text-white" strokeWidth={3} />
@@ -507,6 +517,15 @@ export function AdminPipelineView({
           )}
         </div>
       </div>
+
+      {onQuickModuleFromDoc ? (
+        <div className="mt-6 flex justify-center border-t border-border pt-4">
+          <Button type="button" variant="outline" size="sm" className="gap-2" onClick={onQuickModuleFromDoc}>
+            <FileStack className="h-4 w-4" />
+            Quick module from doc
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

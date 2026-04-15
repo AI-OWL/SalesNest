@@ -163,29 +163,6 @@ class OpenAIRealtimeProvider(AIProvider):
         if not self.is_connected or not self.websocket:
             raise RuntimeError("Not connected to OpenAI Realtime API")
 
-        # Debug: Check audio format
-        if len(audio_chunk) > 0:
-            # PCM16 should have pairs of bytes (16-bit samples)
-            num_samples = len(audio_chunk) // 2
-            duration_ms = (num_samples / 24000) * 1000  # 24kHz sample rate
-            print(
-                f"[OpenAI] Sending audio chunk: {len(audio_chunk)} bytes, {num_samples} samples, ~{duration_ms:.1f}ms"
-            )
-
-            # Check if audio has any non-zero values (is not silent)
-            import struct
-
-            has_audio = False
-            for i in range(0, min(len(audio_chunk), 100), 2):  # Check first 50 samples
-                if len(audio_chunk) >= i + 2:
-                    sample = struct.unpack("<h", audio_chunk[i : i + 2])[
-                        0
-                    ]  # Little-endian signed short
-                    if abs(sample) > 100:  # Threshold to detect non-silence
-                        has_audio = True
-                        break
-            print(f"[OpenAI] Audio contains non-silence: {has_audio}")
-
         # Encode audio as base64
         audio_base64 = base64.b64encode(audio_chunk).decode("utf-8")
 
@@ -470,7 +447,9 @@ class OpenAIRealtimeProvider(AIProvider):
             event: Parsed JSON event from WebSocket
         """
         event_type = event.get("type")
-        print(f"[OpenAI] Received event: {event_type}")
+        # Avoid logging high-frequency streaming events — synchronous prints add noticeable latency.
+        if event_type not in ("response.audio.delta", "response.audio_transcript.delta"):
+            print(f"[OpenAI] Received event: {event_type}")
 
         # Audio delta - streaming audio chunks
         if event_type == "response.audio.delta":

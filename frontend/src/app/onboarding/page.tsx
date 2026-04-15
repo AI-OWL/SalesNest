@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
-import { OnboardingContainer } from './components/OnboardingContainer';
-import { OnboardingProgressBar } from './components/OnboardingProgressBar';
+import { cn } from '@/lib/utils';
+import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
 import { PathSelector } from './components/PathSelector';
 import type { OnboardingPath } from '@/types/onboarding';
 
@@ -56,9 +56,11 @@ export default function OnboardingPage() {
     }
 
     if (path === 'individual') {
-      router.push('/onboarding/individual/step-0');
+      router.push('/onboarding/individual');
+    } else if (path === 'team') {
+      router.push('/onboarding/team');
     } else {
-      router.push('/onboarding/team/step-1');
+      router.push('/lp/request-demo?source=onboarding');
     }
   }
 
@@ -75,18 +77,26 @@ export default function OnboardingPage() {
 
   return (
     <>
-      <OnboardingProgressBar currentStep={0} totalSteps={6} pathLabel="Getting Started" />
-      <div className="flex-1 flex items-center justify-center px-4 pt-20 pb-8">
-        <OnboardingContainer>
+      <div className="relative flex flex-1 flex-col overflow-x-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_60%_at_50%_-15%,hsl(var(--primary)/0.11),transparent_55%)]"
+          aria-hidden
+        />
+        <div
+          className={cn(
+            'relative flex flex-1 flex-col pb-10 pt-6 md:pb-14 md:pt-8',
+            onboardingShellRowClass({ reserveRail: false })
+          )}
+        >
           <PathSelector onSelect={handlePathSelect} />
-        </OnboardingContainer>
+        </div>
       </div>
-      <p className="text-center text-xs text-muted-foreground dark:text-white pb-6">
+      <p className="pb-8 text-center text-xs text-muted-foreground">
         Already have an account?{' '}
         <button
           type="button"
           onClick={() => router.push('/auth/login')}
-          className="underline font-medium text-inherit hover:opacity-90 transition-opacity"
+          className="font-medium text-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
         >
           Sign in
         </button>

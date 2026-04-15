@@ -46,11 +46,16 @@ from app.features.hatch_admin import monitoring_routes as hatch_monitoring_route
 from app.features.hatch_admin import routes as hatch_admin_routes
 from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
+from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
 from app.features.hatch_learning import routes as hatch_learning_routes
 from app.features.hatch_placement import routes as hatch_placement_routes
 from app.features.health import routes as health_routes
 from app.features.heatmap import routes as heatmap_routes
 from app.features.intelligence import routes as intelligence_routes
+from app.features.intelligence.company_intelligence_routes import (
+    router as company_intelligence_router,
+)
+from app.features.intelligence.location_routes import router as location_intel_router
 from app.features.invitations import routes as invitation_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.personality import routes as personality_routes
@@ -58,6 +63,7 @@ from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
+from app.features.user import routes as user_routes
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from training_hub.routes import router as training_hub_router
 from voice.compat_router import router as voice_compat_router
@@ -204,11 +210,15 @@ async def cors_test():
 
 # Include feature routers
 app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(training_hub_router, prefix="/api/training-hub", tags=["Training Hub"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
+app.include_router(
+    location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]
+)
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])
@@ -219,7 +229,17 @@ app.include_router(
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
+app.include_router(
+    company_intelligence_router,
+    prefix="/api/hatch/admin",
+    tags=["Hatch Company Intelligence"],
+)
 app.include_router(hatch_ai_routes.router, prefix="/api/hatch/ai", tags=["Hatch AI"])
+app.include_router(
+    hatch_leaderboard_routes.router,
+    prefix="/api/hatch",
+    tags=["Hatch Leaderboard"],
+)
 app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
 app.include_router(
     hatch_monitoring_routes.router,

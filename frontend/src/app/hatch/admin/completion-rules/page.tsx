@@ -62,7 +62,7 @@ export default function CompletionRulesPage() {
       <HatchPageHeader
         badge="Rules"
         title="Completion rules"
-        description="Configure how new hires progress through the training program."
+        description="Configure how new reps progress through the training program."
       />
 
       {error && (
@@ -79,7 +79,7 @@ export default function CompletionRulesPage() {
               Must Complete All Modules
             </Label>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Require new hires to finish every module before being marked complete.
+              Require new reps to finish every module before being marked complete.
             </p>
           </div>
           <button
@@ -106,7 +106,7 @@ export default function CompletionRulesPage() {
               Can Skip Optional Modules
             </Label>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Allow new hires to skip modules marked as optional.
+              Allow new reps to skip modules marked as optional.
             </p>
           </div>
           <button
@@ -133,7 +133,7 @@ export default function CompletionRulesPage() {
               Can Retry Failed Modules
             </Label>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Allow new hires to retry modules they didn&apos;t pass.
+              Allow new reps to retry modules they didn&apos;t pass.
             </p>
           </div>
           <button

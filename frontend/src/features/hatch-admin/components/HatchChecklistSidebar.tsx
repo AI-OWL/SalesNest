@@ -71,7 +71,7 @@ export function HatchChecklistSidebar() {
       {checklist.all_completed && (
         <div className="p-3 rounded-lg bg-success/10 border border-success/30">
           <p className="text-sm font-medium text-success">
-            All steps complete! You can now invite new hires.
+            All steps complete! You can now invite reps.
           </p>
         </div>
       )}

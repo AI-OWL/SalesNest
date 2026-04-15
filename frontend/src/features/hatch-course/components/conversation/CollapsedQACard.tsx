@@ -26,7 +26,7 @@ export function CollapsedQACard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={cn(
-        'flex items-start gap-3 rounded-lg border border-border/70 bg-muted/15 px-3 py-2.5 dark:border-white/[0.06] dark:bg-white/[0.03]',
+        'app-surface-card flex items-start gap-3 rounded-xl px-3 py-2.5',
         className,
       )}
     >

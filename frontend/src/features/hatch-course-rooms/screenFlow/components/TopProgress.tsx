@@ -36,7 +36,7 @@ export function TopProgress({
   return (
     <header
       className={cn(
-        "flex flex-col shrink-0 border-b border-border bg-card/95 backdrop-blur-sm shadow-soft",
+        "flex flex-col shrink-0 border-b border-border bg-card shadow-soft",
         minimal && "py-3",
         className
       )}

@@ -162,6 +162,7 @@ class ModuleResponse(BaseModel):
     has_assessment_quiz: bool
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
+    module_metadata: Optional[Dict[str, Any]] = None
     status: str
     content_blocks: List[ContentBlockResponse] = []
     created_at: str
@@ -293,6 +294,22 @@ class GenerateContentRequest(BaseModel):
 class GenerateContentResponse(BaseModel):
     modules_generated: int
     modules: List[ModuleResponse]
+
+
+# ============================================================
+# Quick module from document
+# ============================================================
+
+
+class CreateModuleFromDocumentRequest(BaseModel):
+    document_text: str = Field(..., min_length=50, max_length=200_000)
+    title_hint: Optional[str] = Field(None, max_length=500)
+    block_count: Optional[int] = Field(
+        default=6,
+        ge=5,
+        le=7,
+        description="Number of screens in the module (intro through complete).",
+    )
 
 
 # ============================================================

@@ -23,8 +23,11 @@ from app.config import settings
 from app.database import get_db_session
 from app.features.personas.dto import PersonaResponse
 from app.features.personas.engine import PersonaEngine
+from app.features.sector.sector_registry import get_sector_context_injection
 from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
+from app.models.company_dna import CompanyDna
+from app.models.profiles import Profile
 from voice.training_call_direction import normalize_call_direction
 
 log = structlog.get_logger(__name__)
@@ -261,6 +264,37 @@ def voice_persona_bundle(
     return v, ocean, display
 
 
+def _inject_industry_into_voice_persona(pv: Dict[str, Any], user_id_str: str) -> None:
+    """Prepend sector + optional company DNA context to prospect backstory."""
+    try:
+        uid = PyUUID(str(user_id_str))
+    except ValueError:
+        return
+    iid = "automobile"
+    dna_dict: Optional[Dict[str, Any]] = None
+    with get_db_session() as db:
+        prof = db.query(Profile).filter(Profile.id == uid).first()
+        if not prof:
+            return
+        od = prof.onboarding_data or {}
+        iid = str(od.get("industry_context") or "automobile").strip().lower() or "automobile"
+        if prof.organization_id:
+            dna = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == prof.organization_id)
+                .first()
+            )
+            if dna:
+                dna_dict = {
+                    "company_name": dna.company_name,
+                    "icp_description": dna.icp_description,
+                    "sales_methodology": dna.sales_methodology,
+                }
+    block = get_sector_context_injection(iid, dna_dict)
+    back = (pv.get("backstory") or "").strip()
+    pv["backstory"] = f"{block}\n\n{back}"[:20_000]
+
+
 def _apply_speech_rate_modifier(voice_params: Dict[str, Any], modifier: float) -> None:
     """Scale speech_rate 'NNN%' by modifier (scenario catalog speech_rate_modifier)."""
     sr = voice_params.get("speech_rate") or "100%"
@@ -325,6 +359,7 @@ async def prepare_human_agent_session(
         persona = engine._build_generic_persona()
 
     pv, ocean, display_name = voice_persona_bundle(persona)
+    _inject_industry_into_voice_persona(pv, str(ts.user_id))
 
     session_metadata: Dict[str, Any] = {}
     if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):

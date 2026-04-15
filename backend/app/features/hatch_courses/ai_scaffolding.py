@@ -22,8 +22,33 @@ from .context_builder import build_company_context
 
 logger = logging.getLogger(__name__)
 
-MAX_QUESTIONS = 3
-MIN_QUESTIONS = 2
+MAX_QUESTIONS = 4
+MIN_QUESTIONS = 3
+
+# Default wizard output: company → role → ICP → sales process → skills (Task 5D).
+MODULE_GENERATION_ORDER: list[tuple[str, str, list[str]]] = [
+    (
+        "Company Overview & Mission",
+        "company_info",
+        ["intro", "read", "quiz", "complete"],
+    ),
+    ("Your Role & Impact", "role_impact", ["intro", "read", "quiz", "complete"]),
+    ("Ideal Customer Profile", "icp", ["intro", "read", "quiz", "complete"]),
+    ("Your Pitch", "pitch", ["intro", "read", "quiz", "activity_pitch_judge", "complete"]),
+    (
+        "Discovery Questions",
+        "discovery",
+        ["intro", "read", "quiz", "activity_discovery_call_scanner", "complete"],
+    ),
+    ("Pain Killers", "pain_killers", ["intro", "read", "quiz", "activity_so_what", "complete"]),
+    (
+        "Closing Techniques",
+        "close",
+        ["intro", "read", "quiz", "activity_push_or_pause", "complete"],
+    ),
+    ("Building Rapport", "rapport", ["intro", "read", "quiz", "complete"]),
+    ("Follow-Up Mastery", "follow_up", ["intro", "read", "quiz", "complete"]),
+]
 
 SALES_FRAMEWORK = [
     {
@@ -164,7 +189,10 @@ or anything else already present in the company context. You already have this d
 ONLY ask about:
 1. The biggest mistakes or challenges new hires make in their first month (institutional knowledge)
 2. Any existing training materials, playbooks, or call scripts they want incorporated
-3. Optionally: anything specific about their sales process not captured above (catch-all)
+3. The team's biggest sales challenge right now and what winning looks like in 90 days
+   (example challenge themes: low discovery conversion, objection handling issues, weak value articulation,
+   deals stalling after first call, long ramp time)
+4. Optionally: anything specific about their sales process not captured above (catch-all)
 
 You have asked {answer_count} questions so far. You should ask between {MIN_QUESTIONS} and {MAX_QUESTIONS} total.
 
@@ -247,35 +275,41 @@ Return ONLY valid JSON. No extra text."""
             elif msg["role"] == "assistant":
                 conversation_text += f"Agent: {msg['content']}\n"
 
-        system_prompt = f"""You are a sales training curriculum architect. Generate a course scaffolding
-using a FIXED 6-MODULE LAYOUT, customized with the company's actual data.
+        n_mod = len(MODULE_GENERATION_ORDER)
+        layout_chunks: list[str] = []
+        schema_module_parts: list[str] = []
+        for i, (mod_title, _mod_type, flow) in enumerate(MODULE_GENERATION_ORDER, start=1):
+            flow_arrow = " → ".join(flow)
+            layout_chunks.append(
+                f'{i}) "{mod_title}"\n'
+                f"   - Focus: Customize from Company DNA + admin answers to match this stage.\n"
+                f"   - Example content flow: {flow_arrow}"
+            )
+            flow_json = json.dumps(flow)
+            schema_module_parts.append(
+                f"""        {{
+            "title": {json.dumps(mod_title)},
+            "description": "Module description (2-3 sentences)",
+            "content_types": {flow_json},
+            "has_milestone_call": false,
+            "has_assessment_quiz": false
+        }}"""
+            )
+        fixed_layout_text = "\n".join(layout_chunks)
+        schema_modules_body = ",\n".join(schema_module_parts)
 
-You MUST produce EXACTLY these 6 modules, in this order, with these titles.
+        system_prompt = f"""You are a sales training curriculum architect. Generate a course scaffolding
+using a FIXED {n_mod}-MODULE LAYOUT, customized with the company's actual data.
+
+You MUST produce EXACTLY {n_mod} modules, in this order, with these titles.
 You MAY only adjust the descriptions to fit the company and the admin conversation.
 You MUST keep the title strings exactly as written below.
 
 FIXED MODULE LAYOUT:
-1) "Understanding the Product"
-   - Focus: What the product actually does for the buyer and why it wins; turn features into outcomes and judge strong vs weak pitches.
-   - Example content flow: intro → read → quiz → activity_so_what → read → quiz → activity_pitch_judge → complete
-2) "Who the Buyer Is"
-   - Focus: ICP and person-level qualification (need, buying style, personal stake), disqualification, and reading buyer style (DISC) — not firmographics-first.
-   - Example content flow: intro → read → quiz → activity_qualification_funnel → read → quiz → activity_personality_jukebox → read → quiz → activity_dressing_room → read → quiz → activity_qualification_funnel → complete
-3) "Reading the Buyer"
-   - Focus: Buying signals, live-call listening, LinkedIn research, and what's beneath the surface.
-   - Example content flow: intro → read → quiz → activity_signal_decoder → read → quiz → activity_wire_tap → read → quiz → activity_linkedin_autopsy → read → quiz → activity_iceberg_dig → read → quiz → activity_signal_decoder → complete
-4) "Understanding Objections"
-   - Focus: Types of objections and frameworks for breaking them down.
-   - Example content flow: intro → read → quiz → activity_objection_autopsy → read → quiz → activity_objection_autopsy → complete
-5) "Handling Objections Live"
-   - Focus: Live objection handling under pressure — timing (push vs pause) and call recovery.
-   - Example content flow: intro → read → quiz → activity_push_or_pause → read → quiz → activity_call_kill → read → quiz → activity_objection_autopsy → quiz → activity_call_kill → complete
-6) "Conversation Arena"
-   - Focus: Full simulated conversation — pitch, discovery, objections, closing, then a final integrated practice call.
-   - content_types must be ["arena_intro"] for this module.
+{fixed_layout_text}
 
-You MUST return 6 modules in this exact order with these exact title strings.
-Do NOT add, remove, or rename modules. Only customize descriptions and content_types.
+You MUST return {n_mod} modules in this exact order with these exact title strings.
+Do NOT add, remove, or rename modules. Only customize descriptions (and keep content_types compatible with the example flows).
 
 Module screen types (for the content_types array) MUST be chosen from the frontend ScreenType union:
 - "intro"
@@ -295,6 +329,9 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "activity_push_or_pause"
 - "activity_wire_tap"
 - "activity_dressing_room"
+- "read_personality_types"
+- "note_icp_verify"
+- "note_personality_adapt"
 - "arena_intro"
 - "situation_brief"
 - "situation_brief_2"
@@ -302,65 +339,23 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "arena_mentor"
 - "complete"
 
-For each module, content_types must list EVERY screen in order for that module (same sequence as the example flows above),
-including activity_personality_jukebox, activity_dressing_room, activity_wire_tap, activity_iceberg_dig, and activity_push_or_pause
-where those modules call for them. Do not omit screens from the template flows.
+For modules 1–9, use ["intro", "read", "quiz", "complete"] as the default content_types baseline.
+You MAY insert additional read/quiz pairs and activity_* screens from the list above when the admin conversation clearly calls for deeper practice — keep order logical (intro first, complete last).
 
 - Milestone calls: Set has_milestone_call=true only when there will be a standalone pass/fail AI call scenario.
 - Assessment quizzes: Set has_assessment_quiz=true only when there will be a standalone multi-question quiz for this module.
-- For module 6 "Conversation Arena", set has_milestone_call=false and has_assessment_quiz=false.
+- If a module is titled "Conversation Arena", set has_milestone_call=false, has_assessment_quiz=false, and content_types to ["arena_intro"] only.
 
 Return ONLY valid JSON matching this exact schema:
 {{
     "title": "Course title",
     "description": "2-3 sentence course description",
     "modules": [
-        {{
-            "title": "Understanding the Product",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_so_what", "activity_pitch_judge", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Who the Buyer Is",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_qualification_funnel", "read", "quiz", "activity_personality_jukebox", "read", "quiz", "activity_dressing_room", "read", "quiz", "activity_qualification_funnel", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Reading the Buyer",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_signal_decoder", "read", "quiz", "activity_wire_tap", "read", "quiz", "activity_linkedin_autopsy", "read", "quiz", "activity_iceberg_dig", "read", "quiz", "activity_signal_decoder", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Understanding Objections",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_objection_autopsy", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Handling Objections Live",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["intro", "read", "quiz", "activity_push_or_pause", "read", "quiz", "activity_call_kill", "read", "quiz", "activity_objection_autopsy", "quiz", "activity_call_kill", "complete"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }},
-        {{
-            "title": "Conversation Arena",
-            "description": "Module description (2-3 sentences)",
-            "content_types": ["arena_intro"],
-            "has_milestone_call": false,
-            "has_assessment_quiz": false
-        }}
+{schema_modules_body}
     ]
 }}
 
-Every module should have at least one "read" screen plus at least one interactive screen (e.g. "quiz" or an "activity_*" type)."""
+For modules 1–9, every module should include at least one "read" and at least one interactive screen ("quiz" and/or an "activity_*" type) before "complete". Conversation Arena uses only ["arena_intro"]."""
 
         user_prompt = f"""COMPANY CONTEXT:
 {company_context}

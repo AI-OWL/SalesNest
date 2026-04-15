@@ -48,6 +48,8 @@ class ModuleSummary(BaseModel):
     blocks_total: int = 0
     archetype: Optional[str] = None
     arena_progress: Optional[ArenaProgressSummary] = None
+    assessment_quiz_score: Optional[float] = None
+    last_touched_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -75,6 +77,8 @@ class ModuleDetailResponse(BaseModel):
     assessment_quiz_score: Optional[float] = None
     assessment_quiz_attempts: int = 0
     time_spent_seconds: int = 0
+    end_of_module_practice: Optional[dict] = None
+    module_practice_progress: Optional[dict] = None
 
     class Config:
         from_attributes = True
@@ -98,6 +102,8 @@ class EnrollmentResponse(BaseModel):
     completed_modules: int = 0
     total_modules: int = 0
     progress_percent: float = 0.0
+    experience_level: str = "fresher"
+    veteran_fast_track_hint: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -117,6 +123,17 @@ class InlineQuizSubmitRequest(BaseModel):
 
 class AssessmentQuizSubmitRequest(BaseModel):
     answers: list[QuizAnswer]
+
+
+class ModulePracticeCompleteRequest(BaseModel):
+    score: float
+    passed: bool = True
+
+
+class ModulePracticeCompleteResponse(BaseModel):
+    passed: bool
+    attempts: int
+    last_score: float
 
 
 class QuizResultResponse(BaseModel):
@@ -175,6 +192,12 @@ class ProgressOverviewResponse(BaseModel):
     total_modules: int = 0
     progress_percent: float = 0.0
     total_time_spent_seconds: int = 0
+
+
+class CoachingNudgeResponse(BaseModel):
+    message: str
+    action_label: str
+    action_href: str
 
 
 # --- Graduation ---

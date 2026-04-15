@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Zap, Mic } from 'lucide-react';
+import { ChevronRight, X, Target, Trophy, Flame, CheckCircle2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { LB_CARD_OUTER, LB_METRIC_CELL } from '@/lib/hatchLearnDashboardChrome';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { authFetch } from '@/lib/api/authFetch';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
-import { getCallStatus, getModuleProgress } from '../progressStorage';
+import { getModuleProgress, isPipelineModuleComplete } from '../progressStorage';
 import { PipelineView } from './PipelineView';
 import type { Course } from '../types';
 
@@ -20,15 +22,12 @@ export interface CourseRoomsOverviewProps {
   headerAction?: React.ReactNode;
   justCompletedModuleId?: string | null;
   onClearJustCompleted?: () => void;
-  /** Demo / QA: unlock every module on the map and light the full path. */
   demoUnlockAllModules?: boolean;
 }
 
 function getCourseProgressPercent(course: Course, courseId: string): number {
   if (course.modules.length === 0) return 0;
-  const total = course.modules.reduce((acc, m) => {
-    return acc + getModuleProgress(courseId, m.id, m.blocks.length);
-  }, 0);
+  const total = course.modules.reduce((acc, m) => acc + getModuleProgress(courseId, m.id, m.blocks.length), 0);
   return Math.round(total / course.modules.length);
 }
 
@@ -53,6 +52,12 @@ export function CourseRoomsOverview({
 }: CourseRoomsOverviewProps) {
   const router = useRouter();
   const { darkMode } = useHatchLearnTheme();
+
+  const goToPreviousPage = useCallback(() => {
+    if (typeof window !== 'undefined' && window.history.length > 1) router.back();
+    else router.push('/home');
+  }, [router]);
+
   const { data: capstone } = useQuery({
     queryKey: ['hatch-capstone-eligibility'],
     queryFn: async () => {
@@ -62,9 +67,8 @@ export function CourseRoomsOverview({
     },
     staleTime: 45_000,
   });
-  const completedModuleCount = course.modules.filter(
-    (m) => getCallStatus(course.id, m.id) === 'success',
-  ).length;
+
+  const completedModuleCount = course.modules.filter((m) => isPipelineModuleComplete(course.id, m)).length;
   const courseProgressPercent = getCourseProgressPercent(course, course.id);
 
   const completedIndex = justCompletedModuleId
@@ -83,112 +87,112 @@ export function CourseRoomsOverview({
 
   useEffect(() => {
     if (nextStepIndex < 0) return;
-    const id = `pipeline-node-${nextStepIndex}`;
     const timer = setTimeout(() => {
-      const el = document.getElementById(id);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById(`pipeline-node-${nextStepIndex}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 400);
     return () => clearTimeout(timer);
   }, [nextStepIndex, justCompletedModuleId]);
 
-  // Subtle floating surfaces (used for pipeline shell only; header + stats are now lighter)
-  const panelShell = darkMode
-    ? 'bg-background/10 border-border/40 backdrop-blur-sm shadow-[0_18px_45px_rgba(0,0,0,0.55)]'
-    : 'bg-card/70 border-border/70 backdrop-blur-sm shadow-[0_24px_60px_rgba(15,23,42,0.16)]';
+  const stats = [
+    {
+      icon: CheckCircle2,
+      label: 'Completed',
+      value: `${completedModuleCount}/${course.modules.length}`,
+      hint: `${courseProgressPercent}% done`,
+      accent: '#22c55e',
+      progress: courseProgressPercent,
+    },
+    {
+      icon: Flame,
+      label: 'Day Streak',
+      value: `${Math.max(1, completedModuleCount)}d`,
+      hint: 'Keep going!',
+      accent: '#f59e0b',
+    },
+    {
+      icon: Trophy,
+      label: 'XP Earned',
+      value: (completedModuleCount * 100).toLocaleString(),
+      hint: completedModuleCount < course.modules.length ? '+200 XP for completing all' : 'All complete!',
+      accent: '#e53935',
+    },
+  ];
 
-  const textPrimary = 'text-foreground';
-  const textSecondary = 'text-muted-foreground';
-  const textMuted = 'text-muted-foreground';
-  const accentText = 'text-hatchFlow-accent';
-
-  const statTheme = (color: string) => {
-    if (color === 'success') return { bg: 'bg-success/10', text: 'text-success' };
-    if (color === 'streak') return { bg: 'bg-streak/10', text: 'text-streak' };
-    if (color === 'accent') return { bg: 'bg-accent/10', text: 'text-accent' };
-    return { bg: 'bg-muted', text: 'text-muted-foreground' };
-  };
+  const statCellShell = [
+    cn(LB_METRIC_CELL, 'border-l-[3px] border-l-emerald-500'),
+    cn(LB_METRIC_CELL, 'border-l-[3px] border-l-amber-500'),
+    cn(LB_METRIC_CELL, 'border-l-[3px] border-l-primary'),
+  ];
 
   return (
-    <div id={skillTreeRefId} className={cn(darkMode && 'dark')}>
-      <div className={cn('relative min-h-screen overflow-hidden', 'bg-background')}>
-      {/* Gradient mesh (only in dark mode) */}
-      {darkMode && (
-        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
-          <div className="absolute rounded-full" style={{ top: '-15%', left: '-10%', width: '55%', height: '45%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-1) / 0.45) 0%, transparent 70%)', filter: 'blur(80px)' }} />
-          <div className="absolute rounded-full" style={{ top: '5%', right: '-8%', width: '45%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-2) / 0.4) 0%, transparent 70%)', filter: 'blur(70px)' }} />
-          <div className="absolute rounded-full" style={{ top: '35%', left: '20%', width: '50%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-3) / 0.35) 0%, transparent 70%)', filter: 'blur(90px)' }} />
-          <div className="absolute rounded-full" style={{ top: '60%', left: '-5%', width: '40%', height: '35%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-4) / 0.3) 0%, transparent 70%)', filter: 'blur(80px)' }} />
-          <div className="absolute rounded-full" style={{ top: '70%', right: '0%', width: '40%', height: '30%', background: 'radial-gradient(ellipse, hsl(var(--mesh-blob-5) / 0.35) 0%, transparent 70%)', filter: 'blur(75px)' }} />
-        </div>
-      )}
-      <div className="relative z-10 mx-auto flex w-full flex-col gap-4 px-0 py-4 sm:gap-6 sm:py-6">
-
-        {/* ── Course Header (no heavy card; just content floating on background) ── */}
-        <motion.header
+    <div id={skillTreeRefId} className={cn(darkMode && 'dark', 'flex min-h-screen min-w-0 flex-1 flex-col')}>
+      <HatchLearnDashboardShell className="min-h-0 flex-1" innerClassName="gap-5 pb-10 pt-4 sm:gap-6 sm:pt-5">
+        {/* ── HERO HEADER CARD (aligned with Hatch Learn overview) ── */}
+        <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="px-1 pb-2 sm:px-2 sm:pb-3"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
-            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-              <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" className="mt-0.5 shrink-0" />
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-hatchFlow-accent flex items-center justify-center shadow-lg shadow-hatch-flow flex-shrink-0">
-                <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-hatchFlow-foreground fill-hatchFlow-foreground" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h1 className={`text-lg sm:text-2xl font-bold tracking-tight truncate sm:truncate-none ${textPrimary}`}>
-                  {course.title}
-                </h1>
-                {course.description && (
-                  <p className={`mt-0.5 text-xs sm:text-sm line-clamp-2 ${textSecondary}`}>{course.description}</p>
-                )}
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                  <span className={`font-semibold ${accentText}`}>Discovery Pro</span>
-                  <span className={textMuted}>
-                    · {completedModuleCount} of {course.modules.length} modules
-                  </span>
+          <div className={cn(LB_CARD_OUTER, 'border-l-[3px] border-l-primary')}>
+            <div className="sn-aurora-hero pointer-events-none absolute inset-0 opacity-[0.14] dark:opacity-[0.28]" />
+            <div className="sn-panel-dark-only relative bg-gradient-to-br from-slate-100 via-card to-slate-200/50 px-5 py-5 sm:px-7 sm:py-6 dark:from-slate-950 dark:via-card dark:to-slate-900/70">
+              <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <TrainingFlowBackButton onBack={goToPreviousPage} ariaLabel="Back" className="mt-1 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-black uppercase tracking-[0.22em] text-primary/90">Active course</p>
+                    <h1 className="mt-1 truncate text-xl font-black tracking-tight text-foreground dark:text-zinc-100 sm:text-2xl">
+                      {course.title}
+                    </h1>
+                    {course.description && (
+                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground sm:text-sm">{course.description}</p>
+                    )}
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span className="font-bold text-primary">Discovery Pro</span>
+                      <span>· {completedModuleCount} of {course.modules.length} modules</span>
+                    </div>
+                  </div>
                 </div>
+                {headerAction && <div className="shrink-0">{headerAction}</div>}
               </div>
-            </div>
 
-            <div className="flex flex-shrink-0 items-center gap-3 self-start sm:self-auto">
-              {/* Progress pill — minimal, floating on background */}
-              <div className="flex items-center gap-2 sm:gap-3 rounded-full px-3 sm:px-4 py-2 sm:py-2.5 bg-background/10 border border-border/40 backdrop-blur-sm">
-                <span className={`text-xs sm:text-sm font-semibold ${textPrimary}`}>
-                  {courseProgressPercent}%
-                </span>
-                <div className="w-20 sm:w-28 h-1.5 sm:h-2 rounded-full overflow-hidden bg-muted">
+              <div className="relative mt-4 sm:mt-5">
+                <div className="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>
+                    {completedModuleCount} of {course.modules.length} modules
+                  </span>
+                  <span className="font-black text-foreground dark:text-zinc-100">{courseProgressPercent}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted dark:bg-white/10">
                   <motion.div
-                    className="h-full rounded-full"
-                    style={{
-                      background: courseProgressPercent === 100
-                        ? 'linear-gradient(90deg, hsl(var(--success)), hsl(var(--success) / 0.9))'
-                        : 'linear-gradient(90deg, hsl(var(--hatch-flow-accent)), hsl(var(--hatch-flow-accent) / 0.9))',
-                    }}
+                    className={cn(
+                      'h-full rounded-full',
+                      courseProgressPercent === 100
+                        ? 'bg-emerald-500'
+                        : 'bg-gradient-to-r from-primary to-red-400 dark:from-primary dark:to-red-400/90',
+                    )}
                     initial={{ width: 0 }}
                     animate={{ width: `${courseProgressPercent}%` }}
-                    transition={{ duration: 0.6, ease: 'easeOut' }}
+                    transition={{ duration: 0.7, ease: 'easeOut' }}
                   />
                 </div>
               </div>
-              {headerAction}
             </div>
           </div>
-        </motion.header>
+        </motion.div>
 
-        {/* ── Completion banner ── */}
+          {/* ── COMPLETION BANNER ── */}
         <AnimatePresence>
           {justCompletedModuleId && (
             <motion.div
               initial={{ opacity: 0, y: -8, height: 0 }}
               animate={{ opacity: 1, y: 0, height: 'auto' }}
               exit={{ opacity: 0, y: -4, height: 0 }}
-              className="rounded-xl border border-success/40 bg-success/10 px-5 py-3.5 flex items-center justify-between gap-3"
+              className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] px-5 py-3.5 dark:border-emerald-500/25 dark:bg-emerald-500/10"
             >
-              <div className="flex items-center gap-2.5 text-success">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-success/20">
-                  <ChevronRight className="h-5 w-5 text-success" />
+              <div className="flex items-center gap-2.5 text-emerald-700 dark:text-emerald-400">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 dark:bg-emerald-500/20">
+                  <ChevronRight className="h-5 w-5" />
                 </div>
                 <span className="text-sm font-semibold">Moving to next module</span>
               </div>
@@ -196,7 +200,7 @@ export function CourseRoomsOverview({
                 <button
                   type="button"
                   onClick={onClearJustCompleted}
-                  className="rounded-full p-1.5 text-success hover:bg-success/20 transition-colors"
+                  className="rounded-full p-1.5 text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
                   aria-label="Dismiss"
                 >
                   <X className="h-4 w-4" />
@@ -206,103 +210,69 @@ export function CourseRoomsOverview({
           )}
         </AnimatePresence>
 
-        {/* ── Stats Row (soft floating chips instead of heavy cards) ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-          {[
-            {
-              icon: CheckCircle2,
-              color: 'success',
-              label: 'Completed',
-              value: completedModuleCount,
-              sub: `of ${course.modules.length} modules`,
-              progress: courseProgressPercent,
-            },
-            {
-              icon: Flame,
-              color: 'streak',
-              label: 'Day Streak',
-              value: Math.max(1, completedModuleCount),
-              sub: 'Keep going!',
-            },
-            {
-              icon: Trophy,
-              color: 'accent',
-              label: 'XP Earned',
-              value: completedModuleCount * 100,
-              sub:
-                completedModuleCount < course.modules.length
-                  ? '+200 XP for completing all'
-                  : 'All missions complete!',
-            },
-          ].map((stat, i) => {
-            const Icon = stat.icon;
-            return (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.1 + i * 0.08 }}
-                className="rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 bg-background/10 border border-border/40 backdrop-blur-sm"
-              >
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div
-                    className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl flex items-center justify-center flex-shrink-0 ${statTheme(stat.color).bg}`}
-                  >
-                    <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${statTheme(stat.color).text}`} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className={`text-xl sm:text-2xl font-bold leading-none truncate ${textPrimary}`}>{stat.value}</p>
-                    <p className={`text-[10px] sm:text-xs font-medium mt-0.5 ${textMuted}`}>{stat.label}</p>
-                  </div>
+        {/* ── STAT CARDS ── */}
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          {stats.map((s, i) => (
+            <motion.div
+              key={s.label}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.1 + i * 0.07 }}
+              className={cn(statCellShell[i], 'relative overflow-hidden p-3 sm:p-4')}
+            >
+              <div className="relative">
+                <div className="mb-2 flex items-center justify-between gap-1">
+                  <span className="text-[9px] font-black uppercase tracking-[0.18em]" style={{ color: s.accent }}>
+                    {s.label}
+                  </span>
+                  <s.icon className="h-3.5 w-3.5 opacity-80" style={{ color: s.accent }} />
                 </div>
-                {stat.progress !== undefined ? (
-                  <div className="mt-3 w-full h-1.5 rounded-full overflow-hidden bg-muted">
-                    <div
-                      className="h-full bg-success rounded-full transition-all duration-500"
-                      style={{ width: `${stat.progress}%` }}
-                    />
+                <p className="text-xl font-black tabular-nums text-foreground dark:text-zinc-100 sm:text-2xl">{s.value}</p>
+                {s.progress !== undefined ? (
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted dark:bg-white/10">
+                    <div className="h-full rounded-full transition-all" style={{ width: `${s.progress}%`, background: s.accent }} />
                   </div>
                 ) : (
-                  <p className={`text-[11px] mt-2 ${
-                    stat.color === 'accent' && completedModuleCount < course.modules.length
-                      ? statTheme(stat.color).text
-                      : textMuted
-                  }`}>
-                    {stat.sub}
-                  </p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{s.hint}</p>
                 )}
-              </motion.div>
-            );
-          })}
+              </div>
+            </motion.div>
+          ))}
         </div>
 
-        {/* ── Final certification (voice exam) ── */}
+        {/* ── CAPSTONE ── */}
         {capstone && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35 }}
-            className={`rounded-2xl border px-4 py-4 sm:px-5 sm:py-5 ${
+            className={cn(
+              'rounded-2xl border px-4 py-4 sm:px-5 sm:py-5',
               capstone.eligible
-                ? 'border-violet-500/35 bg-gradient-to-r from-violet-500/10 to-fuchsia-500/5'
-                : 'border-border/50 bg-background/10'
-            }`}
+                ? 'border-primary/25 bg-primary/[0.04] dark:border-primary/30 dark:bg-primary/10'
+                : 'border-border bg-muted/40 dark:bg-white/[0.04]',
+            )}
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className={`text-xs font-bold uppercase tracking-wider ${capstone.eligible ? 'text-violet-300' : textMuted}`}>
+                <p
+                  className={cn(
+                    'text-xs font-bold uppercase tracking-wider',
+                    capstone.eligible ? 'text-primary' : 'text-muted-foreground',
+                  )}
+                >
                   Final certification
                 </p>
-                <p className={`mt-1 text-sm font-semibold ${textPrimary}`}>
+                <p className="mt-1 text-sm font-semibold text-foreground dark:text-zinc-100">
                   {capstone.eligible
                     ? 'Voice exam unlocked — prove the playbook on a live customer call.'
                     : 'Voice certification (customer roleplay with curriculum-aware AI).'}
                 </p>
                 {!capstone.eligible && capstone.reason && (
-                  <p className={`mt-1 text-xs ${textSecondary}`}>{capstone.reason}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{capstone.reason}</p>
                 )}
                 {capstone.eligible && (
-                  <p className={`mt-1 text-xs ${textMuted}`}>
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Pass target: {capstone.passing_score}%+ · Same reporting as Training Hub.
                   </p>
                 )}
@@ -310,11 +280,12 @@ export function CourseRoomsOverview({
               <button
                 type="button"
                 onClick={() => router.push('/hatch/learn/capstone')}
-                className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-colors ${
+                className={cn(
+                  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-all',
                   capstone.eligible
-                    ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md hover:brightness-110'
-                    : 'border border-border bg-card/80 text-foreground hover:bg-muted'
-                }`}
+                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary/90'
+                    : 'border border-border bg-background text-foreground hover:bg-muted dark:border-white/10 dark:bg-white/5',
+                )}
               >
                 <Mic className="h-4 w-4" />
                 {capstone.eligible ? 'Start exam' : 'Details'}
@@ -323,45 +294,32 @@ export function CourseRoomsOverview({
           </motion.div>
         )}
 
-        {/* ── Main Content: Pipeline Hero ── */}
-        <div className="flex flex-col gap-4 sm:gap-6 items-stretch">
-          {/* Pipeline (hero — no outer card, just header + path on background) */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="flex-1 w-full min-w-0 space-y-2 sm:space-y-3"
-          >
-            {/* Pipeline section header */}
-            <div className="px-1 sm:px-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-hatchFlow-accent/10">
-                  <Target className={`w-4.5 h-4.5 ${accentText}`} />
-                </div>
-                <div>
-                  <h2 className={`text-base font-bold ${textPrimary}`}>Your Journey</h2>
-                  <p className={`text-xs ${textMuted}`}>
-                    {demoUnlockAllModules
-                      ? 'Demo mode: every module is open — open any building to test.'
-                      : 'Complete each module to unlock the next'}
-                  </p>
-                </div>
-              </div>
-            </div>
-            {/* Pipeline path */}
-            <div className="px-0 sm:px-1 overflow-x-hidden">
-              <PipelineView
-                course={course}
-                onEnterModule={onEnterModule}
-                darkMode={darkMode}
-                unlockAllModules={demoUnlockAllModules}
-              />
-            </div>
-          </motion.div>
-
+        {/* ── JOURNEY SECTION HEADER ── */}
+        <div className="flex items-center gap-3 px-1">
+          <div className="h-[18px] w-[3px] shrink-0 rounded-sm bg-primary" />
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">Your journey</p>
+            <p className="text-xs text-muted-foreground">
+              {demoUnlockAllModules ? 'Demo mode — every module is open.' : 'Complete each module to unlock the next.'}
+            </p>
+          </div>
         </div>
-      </div>
-      </div>
+
+        {/* ── PIPELINE MAP ── */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="w-full overflow-x-hidden"
+        >
+          <PipelineView
+            course={course}
+            onEnterModule={onEnterModule}
+            darkMode={darkMode}
+            unlockAllModules={demoUnlockAllModules}
+          />
+        </motion.div>
+      </HatchLearnDashboardShell>
     </div>
   );
 }

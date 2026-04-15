@@ -52,7 +52,7 @@ interface HatchAdminState {
   fetchDashboard: () => Promise<void>;
   fetchEnhancedDashboard: () => Promise<void>;
   fetchChecklist: () => Promise<void>;
-  fetchCompanyDna: (opts?: { silent?: boolean }) => Promise<void>;
+  fetchCompanyDna: (opts?: { silent?: boolean; prefetch?: boolean }) => Promise<void>;
   fetchHatchConfig: () => Promise<void>;
   fetchCoursePreview: () => Promise<void>;
 
@@ -154,22 +154,23 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     }
   },
 
-  fetchCompanyDna: async (opts?: { silent?: boolean }) => {
+  fetchCompanyDna: async (opts?: { silent?: boolean; prefetch?: boolean }) => {
+    const prefetch = Boolean(opts?.prefetch);
     const silent = Boolean(opts?.silent && get().companyDna != null);
-    if (!silent) set({ loading: true, error: null });
+    if (!silent && !prefetch) set({ loading: true, error: null });
     try {
       const result = await getCompanyDna();
       if (result.status === 404) {
-        set({ companyDna: null, ...(silent ? {} : { loading: false }) });
+        set({ companyDna: null, ...(!silent && !prefetch ? { loading: false } : {}) });
         return;
       }
       if (result.error) {
-        set({ error: result.error, ...(silent ? {} : { loading: false }) });
+        set({ error: result.error, ...(!silent && !prefetch ? { loading: false } : {}) });
         return;
       }
-      set({ companyDna: result.data, ...(silent ? {} : { loading: false }) });
+      set({ companyDna: result.data, ...(!silent && !prefetch ? { loading: false } : {}) });
     } catch {
-      set({ error: 'Failed to load Company DNA', ...(silent ? {} : { loading: false }) });
+      set({ error: 'Failed to load Company DNA', ...(!silent && !prefetch ? { loading: false } : {}) });
     }
   },
 

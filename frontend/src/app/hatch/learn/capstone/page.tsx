@@ -70,11 +70,12 @@ export default function HatchCapstonePage() {
       <div
         className={cn(
           'overflow-hidden rounded-3xl border p-6 shadow-xl sm:p-10',
-          'border-violet-500/25 bg-gradient-to-br from-[#161c2c] via-card to-[#121826]',
+          'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)]',
+          '',
         )}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--sn-red)]">
             <Sparkles className="h-3.5 w-3.5" />
             Final certification
           </span>
@@ -94,7 +95,7 @@ export default function HatchCapstonePage() {
             Same voice engine as Training Hub — full scoring and detailed report after you hang up.
           </li>
           <li className="flex gap-2">
-            <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
+            <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sn-red)]" />
             The buyer&apos;s lines reference your curriculum (summarized for the model — not a test of memorization).
           </li>
           <li className="flex gap-2">
@@ -142,7 +143,7 @@ export default function HatchCapstonePage() {
           <Button
             size="lg"
             disabled={!data?.eligible || startCall.isPending}
-            className="rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-8 font-bold text-white shadow-lg shadow-violet-900/30 hover:brightness-110"
+            className="rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(229,58,54,0.55)] hover:bg-[var(--sn-red-hover)]"
             onClick={() => startCall.mutate()}
           >
             {startCall.isPending ? (

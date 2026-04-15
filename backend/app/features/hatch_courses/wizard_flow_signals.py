@@ -25,7 +25,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "spf",
             "need analysis",
         ),
-        ("Who the Buyer Is", "Reading the Buyer"),
+        ("Your Discovery Questions", "Company ICP"),
     ),
     (
         (
@@ -38,7 +38,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "target account",
             "disqualif",
         ),
-        ("Who the Buyer Is",),
+        ("Company ICP",),
     ),
     (
         (
@@ -50,7 +50,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "messaging",
             "so what",
         ),
-        ("Understanding the Product",),
+        ("Your Pitch", "Company Info"),
     ),
     (
         (
@@ -62,7 +62,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "motivation",
             "profile",
         ),
-        ("Reading the Buyer",),
+        ("Building Rapport", "Your Discovery Questions"),
     ),
     (
         (
@@ -74,11 +74,11 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "back off",
             "push",
         ),
-        ("Push, Back Off & Follow Up",),
+        ("Follow Up", "Close"),
     ),
     (
         ("objection", "reframe", "pushback", "stall"),
-        ("Understanding Objections", "Handling Objections Live"),
+        ("Pain Killers", "Close"),
     ),
     (
         (
@@ -91,7 +91,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "closing",
             "negotiat",
         ),
-        ("Handling Objections Live", "Conversation Arena"),
+        ("Close", "Conversation Arena"),
     ),
 )
 
@@ -125,6 +125,44 @@ _PROCESS_HINTS = (
     "sequence",
     "handoff",
 )
+
+_PAIN_TAG_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
+    ("objection handling", ("objection", "pushback", "rebuttal")),
+    ("discovery", ("discovery", "uncover", "questioning", "disco")),
+    ("value prop", ("value prop", "articulate value", "positioning", "pitch")),
+    ("ramp time", ("ramp", "onboarding", "new hire", "time to productivity")),
+    ("follow up", ("follow up", "follow-up", "followup", "stall", "pipeline")),
+    ("qualifying", ("qualify", "qualification", "icp", "wrong customer", "bad fit")),
+    ("rapport", ("rapport", "trust", "relationship")),
+)
+
+_GOAL_TAG_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
+    ("faster ramp", ("faster ramp", "ramp faster", "shorter ramp", "onboard faster")),
+    ("higher close rate", ("higher close", "close rate", "win rate", "more wins")),
+    ("better discovery", ("better discovery", "stronger discovery", "improve discovery")),
+    ("shorter sales cycle", ("shorter cycle", "sales cycle", "faster cycle", "reduce cycle")),
+)
+
+_PAIN_TO_MODULES: Dict[str, Tuple[str, ...]] = {
+    "objection handling": ("Close", "Pain Killers"),
+    "discovery": ("Your Discovery Questions",),
+    "value prop": ("Your Pitch",),
+    "rapport": ("Building Rapport",),
+    "follow up": ("Follow Up",),
+    "qualifying": ("Company ICP",),
+    "ramp time": (
+        "Company Info",
+        "Your Role & Impact",
+        "Company ICP",
+        "Your Pitch",
+        "Your Discovery Questions",
+        "Pain Killers",
+        "Close",
+        "Building Rapport",
+        "Follow Up",
+        "Conversation Arena",
+    ),
+}
 
 
 def _user_text_blob(messages: List[dict]) -> str:
@@ -207,6 +245,15 @@ def _snippets_for_nuance(
     return out[:max_snippets]
 
 
+def _collect_tags(text: str, mapping: Tuple[Tuple[str, Tuple[str, ...]], ...]) -> List[str]:
+    out: List[str] = []
+    low = _normalize(text)
+    for tag, kws in mapping:
+        if any(kw in low for kw in kws):
+            out.append(tag)
+    return out
+
+
 def extract_wizard_flow_signals(messages: Optional[List[dict]]) -> Dict[str, Any]:
     """
     Build lightweight signals from creation wizard messages.
@@ -228,14 +275,32 @@ def extract_wizard_flow_signals(messages: Optional[List[dict]]) -> Dict[str, Any
             blob,
             allow_generic_fallback=not emphasis and materials is None,
         )
+        team_pain_points = _collect_tags(lower, _PAIN_TAG_KEYWORDS)
+        team_goals = _collect_tags(lower, _GOAL_TAG_KEYWORDS)
+
+        merged_emphasis: List[str] = []
+        seen_modules: Set[str] = set()
+        for module in emphasis:
+            if module not in seen_modules:
+                seen_modules.add(module)
+                merged_emphasis.append(module)
+        for pain_tag in team_pain_points:
+            for module in _PAIN_TO_MODULES.get(pain_tag, ()):
+                if module not in seen_modules:
+                    seen_modules.add(module)
+                    merged_emphasis.append(module)
 
         result: Dict[str, Any] = {}
-        if emphasis:
-            result["emphasis_modules"] = emphasis
+        if merged_emphasis:
+            result["emphasis_modules"] = merged_emphasis
         if materials is not None:
             result["has_training_materials"] = materials
         if snippets:
             result["admin_snippets"] = snippets
+        if team_pain_points:
+            result["team_pain_points"] = team_pain_points
+        if team_goals:
+            result["team_goals"] = team_goals
 
         return result
     except Exception:
@@ -272,6 +337,22 @@ def format_wizard_signals_for_prompt(signals: Optional[Dict[str, Any]]) -> str:
     snips = signals.get("admin_snippets")
     if isinstance(snips, list) and snips:
         lines.append("Process / nuance notes from the admin: " + " | ".join(str(s) for s in snips))
+
+    pain_points = signals.get("team_pain_points")
+    if isinstance(pain_points, list) and pain_points:
+        lines.append(
+            "The team specifically struggles in these areas: "
+            + ", ".join(str(p) for p in pain_points if isinstance(p, str))
+            + " — modules that address these should go deeper in reasoning and block count."
+        )
+
+    goals = signals.get("team_goals")
+    if isinstance(goals, list) and goals:
+        lines.append(
+            "These are the outcomes the admin wants in 90 days: "
+            + ", ".join(str(g) for g in goals if isinstance(g, str))
+            + " — the reasoning field for relevant modules should reference them."
+        )
 
     if not lines:
         return ""

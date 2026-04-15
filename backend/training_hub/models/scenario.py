@@ -24,10 +24,13 @@ class FocusArea(str, Enum):
     WHOLESALER = "wholesaler"
     INVESTOR = "investor"
     RE_FINANCE = "re_finance"
+    AUTOMOTIVE_RETAIL = "automotive_retail"
 
 
 class Industry(str, Enum):
     REAL_ESTATE = "real_estate"
+    GENERIC = "generic"
+    AUTOMOBILE = "automobile"
 
 
 @dataclass

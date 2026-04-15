@@ -23,6 +23,7 @@ from .schemas import (
     CourseCreate,
     CourseResponse,
     CourseUpdate,
+    CreateModuleFromDocumentRequest,
     CreateSnapshotRequest,
     GenerateContentRequest,
     GenerateContentResponse,
@@ -173,6 +174,26 @@ async def update_course(
         UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
     )
     return course
+
+
+@router.delete("/{course_id}")
+async def delete_course(
+    course_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Delete a draft or archived course (not published)."""
+    service = HatchCourseService()
+    cid = _require_uuid(course_id, "course_id")
+    try:
+        service.delete_course(cid, auth.org_id)
+        return {"message": "Course deleted successfully"}
+    except ValueError as e:
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=404, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
 
 
 @router.post("/{course_id}/publish", response_model=PublishResponse)
@@ -351,6 +372,45 @@ async def generate_content(
     except Exception as e:
         logger.error(f"Content generation failed: {e}")
         raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
+
+
+@router.post("/{course_id}/modules/from-document", response_model=ModuleResponse)
+async def create_module_from_document(
+    course_id: str,
+    payload: CreateModuleFromDocumentRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Create a draft module from pasted document text (two-pass AI, document-grounded)."""
+    service = HatchCourseService()
+    cid = _require_uuid(course_id, "course_id")
+    course = service.get_course_for_org(cid, auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+
+    try:
+        from app.features.hatch_courses.document_module_generator import (
+            create_module_from_document as run_document_module,
+        )
+
+        module = await run_document_module(
+            course_id=cid,
+            organization_id=auth.org_id,
+            document_text=payload.document_text,
+            title_hint=payload.title_hint,
+            block_count=payload.block_count or 6,
+        )
+        return module
+    except ValueError as e:
+        msg = str(e)
+        lowered = msg.lower()
+        if "not found" in lowered:
+            raise HTTPException(status_code=404, detail=msg) from e
+        if "openai_api_key" in lowered or "not configured" in lowered:
+            raise HTTPException(status_code=503, detail=msg) from e
+        raise HTTPException(status_code=400, detail=msg) from e
+    except Exception as e:
+        logger.error(f"Document module creation failed: {e}")
+        raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}") from e
 
 
 # ============================================================

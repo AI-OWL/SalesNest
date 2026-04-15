@@ -1,7 +1,8 @@
 """
 LLM-based block flow planning for Hatch static scaffolding.
 
-Produces the same dict shape as the former hardcoded `get_static_scaffolding` output.
+The model returns per-module `reasoning` (logged only) plus `content_types`. The public return
+dict matches legacy `get_static_scaffolding`: title, description, modules with content_types only.
 """
 
 import json
@@ -165,14 +166,19 @@ async def plan_block_flows(
     if wizard_block:
         wizard_system_extra = (
             "\n\nWhen ADMIN WIZARD SIGNALS appear in the user message:\n"
-            "1. Add extra read+quiz pairs AND additional activity_* blocks between activities "
-            "in the named emphasis modules — go deeper there than you would by default.\n"
-            "2. Keep all other modules at minimum depth — do not add extra blocks to non-emphasized modules.\n"
+            "1. In the named emphasis modules, add extra read+quiz pairs AND additional activity_* "
+            "blocks beyond what complexity alone would suggest — go deeper there.\n"
+            "2. In other modules, still apply the reasoning framework: include every activity the "
+            "module truly needs for its skills; do not add filler only to match emphasis length, "
+            "and do not strip activities from a complex module just because it is not emphasized.\n"
             "3. If existing training materials are mentioned, reference them in read block content "
             "for the relevant modules.\n"
             "4. Never omit, duplicate incorrectly, or reorder required manifest activities.\n"
-            "5. The contrast matters — emphasized modules should visibly have more read+quiz pairs "
-            "than non-emphasized ones."
+            "5. Emphasized modules should still read as deeper than sibling modules when their "
+            "natural complexity is similar — the gap should be visible in read+quiz depth and practice.\n"
+            "6. If team_pain_points are present, modules that directly address those pains should "
+            "go deeper even when not explicitly listed in emphasis_modules.\n"
+            "7. If team_goals are present, reference those goals in the reasoning for relevant modules."
         )
         logger.info(
             "[FlowPlanner] Wizard signals injected into prompt | emphasis_modules=%s",
@@ -189,22 +195,31 @@ MODULE MANIFEST (non-arena modules only, in course order — do NOT include Conv
 VALID BLOCK TYPES (the ONLY strings allowed inside any content_types array):
 {valid_types_str}
 
-Your task: output a JSON object with key "modules" whose value is an array of EXACTLY {len(manifest_slice)} objects, one per manifest module IN THE SAME ORDER. Each object must have only:
-{{ "content_types": [ ... ] }}
+Before you finalize content_types for each module, think step by step (and write this in the "reasoning" field for that module):
+- What core skill or outcome must this module deliver for the rep?
+- How many read+quiz cycles does that complexity warrant (simple focused topic → fewer; several distinct sub-skills → more)?
+- Which activity_* (and note_* / read_personality_types if needed) from VALID BLOCK TYPES best let the rep practice that specific skill — use multiple activities when the module genuinely covers multiple distinct practice needs, and fewer when one focused practice block suffices?
+- What total block count fits that complexity (shorter flows for tight modules, longer flows when multiple skills need separate practice)?
+
+Your reasoning must be consistent with and justify the content_types you choose.
+
+Your task: output a JSON object with key "modules" whose value is an array of EXACTLY {len(manifest_slice)} objects, one per manifest module IN THE SAME ORDER. Each object must have:
+{{ "reasoning": "<brief paragraph tying the four points above to this module>", "content_types": [ ... ] }}
+
+Do NOT include keys has_milestone_call, has_assessment_quiz, title, or description inside each module object.
 
 Rules for EVERY non-arena module's content_types array:
 1. First element MUST be "intro". Last element MUST be "complete".
 2. Every string in that module's "activities" list from the manifest MUST appear in content_types, in the SAME RELATIVE ORDER as listed in the manifest (hard requirements).
 3. Immediately before EACH activity from the manifest (each activity_* , note_* , or read_personality_types), there MUST be at least one "read" followed immediately by one "quiz" (i.e. ... "read", "quiz", <that activity>, ...). If the activity is itself a note_* or read_personality_types, the same rule applies: read → quiz → that block.
 4. You MAY insert additional "read" and/or "quiz" blocks between activities for pacing; use judgment from activity complexity and company context.
-5. You MAY also insert additional activity_* blocks from VALID BLOCK TYPES where they reinforce the module's learning goal — not just read/quiz blocks. For example, adding a second activity_objection_autopsy or an activity_call_kill in an objection-focused module is valid if it adds value.
+5. You MAY also insert additional activity_* blocks from VALID BLOCK TYPES where they reinforce the module's learning goal — not just read/quiz blocks. Choose as many distinct activities as the module truly needs; a multi-skill module may require several activity blocks, a narrow module may need only one.
 6. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
 7. Use ONLY values from VALID BLOCK TYPES — no other strings.
-8. Do NOT include keys has_milestone_call, has_assessment_quiz, title, or description inside each module object — only content_types.
 
 Do NOT output the Conversation Arena module. It will be appended separately.
 
-Return ONLY valid JSON: {{ "modules": [ {{ "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
+Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
 
     user_prompt_parts = [
         f"COMPANY CONTEXT:\n{company_context}",
@@ -265,6 +280,24 @@ Return ONLY valid JSON: {{ "modules": [ {{ "content_types": [...] }}, ... ] }}{w
     for manifest_mod, llm_mod in zip(manifest_slice, llm_modules):
         if not isinstance(llm_mod, dict):
             raise ValueError("Each LLM module must be an object")
+        reasoning_raw = llm_mod.get("reasoning")
+        if reasoning_raw is None or (isinstance(reasoning_raw, str) and not reasoning_raw.strip()):
+            logger.warning(
+                "[FlowPlanner] Module %r — missing or empty 'reasoning' from LLM; continuing with content_types only",
+                manifest_mod["title"],
+            )
+        else:
+            reasoning_text = (
+                reasoning_raw.strip()
+                if isinstance(reasoning_raw, str)
+                else str(reasoning_raw).strip()
+            )
+            logger.info(
+                "[FlowPlanner] Module %r — reasoning: %s",
+                manifest_mod["title"],
+                reasoning_text,
+            )
+
         content_types = llm_mod.get("content_types")
         if not isinstance(content_types, list) or not content_types:
             raise ValueError(f"Invalid content_types for module {manifest_mod['title']!r}")

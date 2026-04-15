@@ -47,7 +47,7 @@ export function CreationProgress({ steps, currentStepIndex, className }: Creatio
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
       className={cn(
-        'space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5',
+        'app-surface-card space-y-4 rounded-2xl p-4 sm:p-5',
         className,
       )}
       role="status"
@@ -128,8 +128,8 @@ export function CreationProgress({ steps, currentStepIndex, className }: Creatio
                       'relative flex items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors',
                       isDone &&
                         'border-emerald-500/25 bg-emerald-500/[0.06] dark:border-emerald-500/20 dark:bg-emerald-500/[0.08]',
-                      isActive && 'border-primary/45 bg-primary/[0.08] ring-2 ring-primary/25 dark:bg-primary/10',
-                      isPending && 'border-border/80 bg-muted/30 dark:bg-muted/15',
+                      isActive && 'border-primary/45 bg-primary/[0.08] ring-2 ring-primary/25',
+                      isPending && 'border-border/70 bg-card/70',
                     )}
                   >
                     <span className="mt-0.5 shrink-0" aria-hidden>

@@ -27,6 +27,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { api, authFetch } from '@/lib/api/authFetch'
+import { IndustryContextBadge } from '@/components/layout/IndustryContextBadge'
 import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -676,10 +677,7 @@ export default function Home() {
           >
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h1
-                  className="font-bold tracking-tight text-[26px] leading-tight md:text-[28px]"
-                  style={{ color: 'var(--sn-dash-text-primary, var(--foreground))', fontWeight: 700 }}
-                >
+                <h1 className="sn-page-title" style={{ color: 'var(--sn-dash-text-primary, var(--foreground))' }}>
                   {welcomeHeading}
                 </h1>
                 <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
@@ -693,7 +691,8 @@ export default function Home() {
               </p>
             </div>
             {dashboardContentReady ? (
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                <IndustryContextBadge />
                 <div
                   className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
                   style={{
@@ -888,13 +887,13 @@ export default function Home() {
 
           {/* ── Main layout: primary column + sidebar, then leaderboard + weekly, then Recent + Daily ── */}
           <div className="mt-6 flex flex-col gap-5">
-          <div className="grid shrink-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)]">
-            <div className="flex min-h-0 min-w-0 flex-col gap-5">
+          <div className="grid shrink-0 grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)]">
+            <div className="flex h-full min-h-0 min-w-0 flex-col gap-5">
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
-              className="flex shrink-0 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 pb-0 pt-0 shadow-elevated backdrop-blur-sm"
+              className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 pb-0 pt-0 shadow-elevated backdrop-blur-sm"
             >
                 <div
                   className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between px-6 py-3.5`}
@@ -950,9 +949,10 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Skill radar + focus area */}
-                <div className="grid min-h-0 grid-cols-1 gap-3 px-6 pb-6 md:grid-cols-2 md:items-stretch">
-                  <div className="flex min-h-[240px] flex-col rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
+                {/* Skill radar + focus area — grows so the card fills the row beside the taller right column */}
+                <div className="flex min-h-0 flex-1 flex-col px-6 pb-6">
+                <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2 md:items-stretch">
+                  <div className="flex min-h-[240px] flex-1 flex-col rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
                     <p
                       className="mb-3 text-xs font-semibold normal-case tracking-normal"
                       style={{ color: 'var(--sn-text-2)' }}
@@ -977,7 +977,7 @@ export default function Home() {
                       <SkillRadar data={skillRadar ?? undefined} loading={skillRadarLoading} compact />
                     )}
                   </div>
-                  <div className="flex min-h-[240px] flex-col gap-3 rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
+                  <div className="flex min-h-[240px] flex-1 flex-col gap-3 rounded-[10px] border border-border bg-muted p-4 md:min-h-[260px]">
                     <div className="flex items-start gap-2.5">
                       <div
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border"
@@ -1027,10 +1027,11 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
+                </div>
               </motion.div>
             </div>
 
-            <aside className="flex min-h-0 min-w-0 flex-col gap-4">
+            <aside className="flex min-h-0 min-w-0 flex-col gap-4 lg:h-full">
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}

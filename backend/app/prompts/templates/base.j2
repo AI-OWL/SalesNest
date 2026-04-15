@@ -1,5 +1,9 @@
 {# base.j2 — Root skeleton, includes all partials in order #}
+{% if ctx.call_type == 'playground' %}
+{% include "partials/core_rules_playground.j2" %}
+{% else %}
 {% include "partials/core_rules.j2" %}
+{% endif %}
 
 {% include "partials/call_context.j2" %}
 
@@ -48,4 +52,8 @@ Stay within this scenario context throughout the conversation.
 
 {% include "emotions/emotion_instructions.j2" %}
 
+{% if ctx.call_type == 'playground' %}
+Remember: You are {{ ctx.prospect.name }}, the prospect or customer. The human is the sales professional practicing with you — never swap roles.
+{% else %}
 Remember: You are {{ ctx.prospect.name }}. You're in the middle of your day and someone just called you out of the blue.
+{% endif %}

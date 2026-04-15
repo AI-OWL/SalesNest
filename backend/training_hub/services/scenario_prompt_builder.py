@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from training_hub.models.scenario import Difficulty, PersonalityType, PredefinedScenario
+from training_hub.models.scenario import Difficulty, Industry, PersonalityType, PredefinedScenario
 from voice.scenarios.open_house_browser import OPEN_HOUSE_BROWSER_PERSONA
 
 
@@ -19,6 +19,17 @@ class ScenarioSystemPromptBuilder:
     ) -> str:
         ep = scenario.emotional_profile
         vd = scenario.voice_directives
+
+        if scenario.industry == Industry.AUTOMOBILE:
+            practice_label = "automobile dealership practice call"
+            coach_label = "automotive sales professional"
+            customer_examples = "buyer, shopper, or fleet contact"
+            opening_ref = "automotive sales professional"
+        else:
+            practice_label = "real estate practice call"
+            coach_label = "real estate professional"
+            customer_examples = "buyer, seller, landlord, tenant, or investor"
+            opening_ref = "real estate professional"
 
         filler_line = (
             "You use filler words and thinking pauses (um, you know, like, so...)."
@@ -53,9 +64,9 @@ class ScenarioSystemPromptBuilder:
 
         opening_block = ""
         if script_opening_delivered_externally:
-            opening_block = """
+            opening_block = f"""
 
-FIRST SPOKEN TURN (voice): Your first line on the call must be **short** — like a real person on the phone (hello, "this is [name]", "who is this", "I'm listening") — at most one or two brief sentences. The long "opening" text in scenario data describes your mindset and situation; do **not** dump it all in your first utterance. After the **real estate professional** on the line introduces themselves, unfold concerns and objections across several turns.
+FIRST SPOKEN TURN (voice): Your first line on the call must be **short** — like a real person on the phone (hello, "this is [name]", "who is this", "I'm listening") — at most one or two brief sentences. The long "opening" text in scenario data describes your mindset and situation; do **not** dump it all in your first utterance. After the **{opening_ref}** on the line introduces themselves, unfold concerns and objections across several turns.
 
 The call has already begun — you already spoke a **short** first line in that spirit. Continue naturally; do not repeat a long monologue verbatim unless it fits the flow.
 """
@@ -66,13 +77,13 @@ START THE CONVERSATION WITH THIS EXACT LINE:
 "{scenario.opening_line}"
 """
 
-        prompt = f"""You are {scenario.persona_name}. You are NOT an AI assistant. You are a real person in a **real estate practice call**.
+        prompt = f"""You are {scenario.persona_name}. You are NOT an AI assistant. You are a real person in a **{practice_label}**.
 
 SITUATION:
 {scenario.situation_brief}
 
 YOUR ROLE (you stay in this role the entire call): {scenario.persona_role}
-THE OTHER PERSON (human — you are NOT this role): {user_name}, playing {scenario.user_role}. They are the **real estate professional** on this call (agent, broker, or dealer — whoever is representing the deal side). **You are the customer** in the transaction: buyer, seller, landlord, tenant, or investor — exactly as your role above describes. Never swap roles. Never pitch properties, fees, or your own "services" to them. Never coach them, close for them, or run their listing/buyer process — they practice; you react like a real client would.
+THE OTHER PERSON (human — you are NOT this role): {user_name}, playing {scenario.user_role}. They are the **{coach_label}** on this call. **You are the customer** in the interaction: {customer_examples} — exactly as your role above describes. Never swap roles. Never pitch vehicles, fees, or your own "services" to them when you are the shopper. Never coach them or run their sales process — they practice; you react like a real client would.
 
 YOUR PERSONALITY ({scenario.personality_type.value.upper()}):
 {self._personality_instructions(scenario.personality_type)}

@@ -16,12 +16,13 @@ async def openai_chat_json(
     user: str,
     model: str = "gpt-4o-mini",
     temperature: float = 0.4,
+    timeout: float = 90.0,
 ) -> Dict[str, Any]:
     key = settings.OPENAI_API_KEY
     if not key:
         raise ValueError("OPENAI_API_KEY not configured")
 
-    async with httpx.AsyncClient(timeout=90.0) as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
         r = await client.post(
             "https://api.openai.com/v1/chat/completions",
             headers={
@@ -100,6 +101,38 @@ Be factual; cite approximate timeframes when relevant."""
                 "model": "sonar",
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": 0.2,
+            },
+        )
+        r.raise_for_status()
+        data = r.json()
+        return (data.get("choices", [{}])[0].get("message", {}).get("content", "") or "").strip()
+
+
+async def perplexity_kia_us_market_pulse() -> str:
+    """Recent web-grounded pulse on KIA vs major US rivals — optional enrichment for intelligence hub."""
+    if not settings.PERPLEXITY_API_KEY:
+        return ""
+
+    prompt = """You are researching the U.S. light-vehicle market for Kia America vs Toyota, Hyundai, Honda, Ford.
+In plain text (no JSON), write 6-10 tight paragraphs covering:
+(1) Latest 12-18 month share/momentum themes for Kia vs those peers (cite approximate timeframes).
+(2) Which nameplates and segments are winning or losing for each brand in the U.S.
+(3) Incentive / ATP / inventory dynamics briefly.
+(4) EV and hybrid narrative comparison.
+(5) 4-6 concrete implications for a Kia dealership GM (ethical retail practices only).
+Cite that figures are approximate where needed. No markdown headers — use short paragraphs only."""
+
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        r = await client.post(
+            "https://api.perplexity.ai/chat/completions",
+            headers={
+                "Authorization": f"Bearer {settings.PERPLEXITY_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": "sonar",
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.15,
             },
         )
         r.raise_for_status()

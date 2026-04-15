@@ -163,7 +163,7 @@ export function ArenaMentorDebrief({
       />
       <div className="relative z-10 grid grid-cols-[340px_1fr] gap-5 w-full max-w-[1100px] h-[560px]">
         {/* ── LEFT: Call transcript — glass ── */}
-        <div className="flex flex-col h-full min-h-0 bg-card/50 backdrop-blur-md border border-border/50 p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-sm">
+        <div className="flex flex-col h-full min-h-0 bg-card border border-border/50 p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-sm">
           <div className="text-[10px] font-black tracking-widest text-hatchFlow-accent uppercase mb-2">
             Call transcript
           </div>
@@ -196,12 +196,12 @@ export function ArenaMentorDebrief({
         </div>
 
         {/* ── RIGHT: AI Mentor chat — glass ── */}
-        <div className="flex flex-col h-full min-h-0 p-6 bg-card/40 backdrop-blur-md border border-border/50 relative rounded-2xl shadow-sm">
+        <div className="flex flex-col h-full min-h-0 p-6 bg-card border border-border/50 relative rounded-2xl shadow-sm">
           <div className="flex items-center gap-4 mb-8">
             <motion.div
               animate={{ scale: [1, 1.05, 1], opacity: [0.9, 1, 0.9] }}
               transition={{ duration: 3, repeat: Infinity }}
-              className="w-12 h-12 rounded-full bg-hatchFlow-accent/15 backdrop-blur-sm border border-hatchFlow-accent/40 flex items-center justify-center text-2xl shadow-lg"
+              className="w-12 h-12 rounded-full bg-hatchFlow-accent/20 border border-hatchFlow-accent/40 flex items-center justify-center text-2xl shadow-lg"
             >
               🧠
             </motion.div>
@@ -265,7 +265,7 @@ export function ArenaMentorDebrief({
             ))}
           </div>
 
-          <div className="bg-card/60 backdrop-blur-sm border border-border/60 p-4 rounded-xl flex items-center gap-4">
+          <div className="bg-muted/50 border border-border/60 p-4 rounded-xl flex items-center gap-4">
             <span className="text-hatchFlow-accent font-black text-lg">{">"}</span>
             <input
               type="text"

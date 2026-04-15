@@ -1,40 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Plus, Sparkles, Send, BookOpen, Loader2, GraduationCap } from 'lucide-react';
+import { Suspense, useEffect } from 'react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useHatchCourseStore } from '@/store/hatchCourseStore';
-import { AdminPipelineView } from '@/features/hatch-course/components/AdminPipelineView';
-import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal';
-import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
-import { devSelfEnroll } from '@/features/hatch-admin/api';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
+import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import { CourseHub } from '@/features/hatch-course/components/CourseHub';
+import { CourseSelector } from '@/features/hatch-course/components/CourseSelector';
+import { CourseAudienceContextBanner } from '@/features/hatch-admin/components/CourseAudienceContextBanner';
 
 export default function CourseOverviewPage() {
-  const router = useRouter();
   const {
     course,
     courses,
     loading,
-    saving,
-    publishing,
     error,
     initialized,
     fetchCourse,
     fetchAllCourses,
     fetchCourseWithFallback,
-    addModule,
-    updateModule,
-    deleteModule,
-    reorderModules,
-    publishCourse,
     clearError,
   } = useHatchCourseStore();
-
-  const [showPublishModal, setShowPublishModal] = useState(false);
-  const [enrolling, setEnrolling] = useState(false);
-  const [learnerError, setLearnerError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!initialized && !loading) {
@@ -42,139 +29,65 @@ export default function CourseOverviewPage() {
     }
   }, [initialized, loading, fetchCourseWithFallback]);
 
-  // Always fetch course list independently — initialized guard above
-  // only covers the single-course fetch, but we need the full list for the selector
   useEffect(() => {
     fetchAllCourses();
   }, [fetchAllCourses]);
 
-  const handleAddModule = async (afterIndex: number) => {
-    if (!course) return;
-    const sorted = [...course.modules].sort((a, b) => a.order_index - b.order_index);
-    // Compute order_index so the new module lands after afterIndex
-    let orderIndex: number;
-    if (afterIndex < 0 || sorted.length === 0) {
-      orderIndex = 0;
-    } else if (afterIndex >= sorted.length - 1) {
-      orderIndex = (sorted[sorted.length - 1]?.order_index ?? 0) + 1;
-    } else {
-      // Insert between afterIndex and afterIndex+1
-      orderIndex = Math.floor(
-        (sorted[afterIndex].order_index + sorted[afterIndex + 1].order_index) / 2,
-      );
-      // If the gap is 0, push to afterIndex + 1 and rely on backend ordering
-      if (orderIndex === sorted[afterIndex].order_index) {
-        orderIndex = sorted[afterIndex].order_index + 1;
-      }
-    }
-    await addModule(course.id, {
-      title: 'New Module',
-      description: 'Module description',
-      order_index: orderIndex,
-    });
-  };
-
-  const handleDeleteModule = async (moduleId: string) => {
-    if (!course) return;
-    await deleteModule(course.id, moduleId);
-  };
-
-  const handleReorder = async (items: { id: string; order_index: number }[]) => {
-    if (!course) return;
-    await reorderModules(course.id, items);
-  };
-
-  const handlePublish = async () => {
-    if (!course) return;
-    const success = await publishCourse(course.id);
-    if (success) {
-      setShowPublishModal(false);
-    }
-  };
-
-  const handleTryAsLearner = async () => {
-    if (!course || enrolling) return;
-    setEnrolling(true);
-    setLearnerError(null);
-    try {
-      const result = await devSelfEnroll(course.id);
-      if (result.error || !result.data?.success) {
-        setLearnerError(result.error || result.data?.message || 'Failed to start learner view');
-        return;
-      }
-      router.push('/hatch/learn');
-    } catch {
-      setLearnerError('Failed to start learner view');
-    } finally {
-      setEnrolling(false);
-    }
-  };
-
-  if (loading) {
+  if (loading && !initialized) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <HatchLeadLibraryPageChrome>
+        <div className="flex min-h-[40vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </HatchLeadLibraryPageChrome>
     );
   }
-
-  // Empty state - no course exists
-  if (!course) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <BookOpen className="h-16 w-16 text-muted-foreground mb-4" />
-        <h2 className="text-2xl font-semibold mb-2">No Course Yet</h2>
-        <p className="text-muted-foreground mb-6 max-w-md">
-          Create your first sales training course using our AI-powered wizard.
-          It will guide you through designing the perfect onboarding curriculum.
-        </p>
-        <Button
-          onClick={() => router.push('/hatch/admin/course/create')}
-          className="bg-gradient-primary"
-          size="lg"
-        >
-          <Sparkles className="h-5 w-5 mr-2" />
-          Create Course with AI
-        </Button>
-      </div>
-    );
-  }
-
-  const allModulesReady = course.modules.every((m) => m.status === 'ready');
-  const canPublish = course.status === 'draft' && allModulesReady && course.modules.length > 0;
 
   return (
-    <div className="space-y-6">
+    <HatchLeadLibraryPageChrome>
       {error && (
-        <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-4 flex items-center justify-between">
+        <div
+          className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 shadow-sm"
+          style={{
+            background: 'var(--sn-danger-soft)',
+            borderColor: 'var(--sn-danger-border)',
+          }}
+        >
           <p className="text-sm text-destructive">{error}</p>
-          <Button variant="ghost" size="sm" onClick={clearError}>
+          <Button variant="ghost" size="sm" className="rounded-xl" onClick={clearError}>
             Dismiss
           </Button>
         </div>
       )}
 
       <HatchPageHeader
-        badge="Course builder"
-        title={course.title}
-        description={
-          course.description ||
-          'Arrange modules, publish when ready, and preview the learner path.'
-        }
+        badge="Curriculum"
+        badgeIcon={<Sparkles className="h-3 w-3" />}
+        badgeClassName="border-primary/35 bg-gradient-to-r from-primary/14 via-fuchsia-500/12 to-primary/14 text-primary shadow-sm dark:border-primary/25 dark:from-primary/18 dark:via-fuchsia-500/16 dark:to-primary/18"
+        title="Course hub"
+        description="See what is live, edit your draft, and publish when you are ready."
+        backHref="/hatch/dashboard"
+        backLabel="Back to Hatch dashboard"
         actions={
-          <>
-            <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                course.status === 'published'
-                  ? 'bg-success/20 text-success'
-                  : course.status === 'draft'
-                    ? 'bg-muted text-muted-foreground'
-                    : 'bg-warning/20 text-warning'
-              }`}
-            >
-              {course.status}
-            </span>
-            <span className="shrink-0 text-sm text-muted-foreground">v{course.version}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {course ? (
+              <>
+                <span
+                  className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                    course.status === 'published'
+                      ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-900 shadow-sm dark:border-emerald-400/25 dark:bg-emerald-950/40 dark:text-emerald-200'
+                      : course.status === 'draft'
+                        ? 'border-amber-500/30 bg-amber-500/[0.08] text-amber-950 dark:border-amber-400/20 dark:bg-amber-950/35 dark:text-amber-200'
+                        : 'border-transparent bg-warning/20 text-warning'
+                  }`}
+                >
+                  {course.status}
+                </span>
+                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                  v{String(course.version)}
+                </span>
+              </>
+            ) : null}
             {courses.length > 1 && (
               <CourseSelector
                 courses={courses}
@@ -182,74 +95,15 @@ export default function CourseOverviewPage() {
                 onSelect={(id) => fetchCourse(id)}
               />
             )}
-          </>
+          </div>
         }
       />
 
-      {/* Pipeline Path */}
-      <AdminPipelineView
-        modules={course.modules}
-        onEnterModule={(moduleId) => router.push(`/hatch/admin/course/modules/${moduleId}`)}
-        onReorder={handleReorder}
-        onAddModule={handleAddModule}
-        onDeleteModule={handleDeleteModule}
-        onUpdateModule={(moduleId, data) => updateModule(course.id, moduleId, data)}
-      />
+      <Suspense fallback={null}>
+        <CourseAudienceContextBanner />
+      </Suspense>
 
-      {/* Bottom Bar */}
-      <div className="flex flex-col gap-2 border-t border-border pt-4">
-        {learnerError && (
-          <p className="text-sm text-destructive" role="alert">
-            {learnerError}
-          </p>
-        )}
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-        <p className="text-sm text-muted-foreground">
-          {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
-        </p>
-        <div className="flex items-center gap-2">
-          {course.status === 'published' && (
-            <Button
-              variant="outline"
-              onClick={handleTryAsLearner}
-              className="gap-2"
-              disabled={enrolling}
-            >
-              {enrolling ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <GraduationCap className="h-4 w-4" />
-              )}
-              {enrolling ? 'Preparing…' : 'Try as learner'}
-            </Button>
-          )}
-          <Button onClick={() => handleAddModule(course.modules.length - 1)} disabled={saving} variant="outline">
-            <Plus className="h-4 w-4 mr-2" />
-            Add Module
-          </Button>
-          {canPublish && (
-            <Button
-              onClick={() => setShowPublishModal(true)}
-              className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-btn-3d"
-            >
-              <Send className="h-4 w-4 mr-2" />
-              Publish
-            </Button>
-          )}
-        </div>
-        </div>
-      </div>
-
-      {/* Publish Modal */}
-      {showPublishModal && (
-        <CoursePublishModal
-          course={course}
-          isOpen={showPublishModal}
-          onClose={() => setShowPublishModal(false)}
-          onPublish={handlePublish}
-          publishing={publishing}
-        />
-      )}
-    </div>
+      <CourseHub />
+    </HatchLeadLibraryPageChrome>
   );
 }

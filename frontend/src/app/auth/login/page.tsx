@@ -1,9 +1,7 @@
 'use client';
 
 /**
- * Login/Signup Page
- *
- * Gamified auth experience with the new brand theme
+ * Sign-in page — Google OAuth and email. New accounts are created via onboarding.
  */
 
 import { useState, useEffect, Suspense } from 'react';
@@ -15,35 +13,33 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Zap, Loader2, ArrowLeft, Flame, Play, ChevronRight, Eye, EyeOff } from 'lucide-react';
-import { cn } from '@/lib/utils';
-
+import {
+  Zap,
+  Loader2,
+  ArrowLeft,
+  Flame,
+  Play,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  Lock,
+} from 'lucide-react';
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get('redirect');
   const message = searchParams.get('message');
-  const { signIn, signUp, signInWithGoogle, signInWithSlack, user, initialize, initialized } = useAuthStore();
+  const { signIn, signInWithGoogle, initialize, initialized } = useAuthStore();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // Signup form state
-  const [signupEmail, setSignupEmail] = useState('');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
-  const [signupName, setSignupName] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [slackLoading, setSlackLoading] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [showSignupPassword, setShowSignupPassword] = useState(false);
-  const [showSignupConfirmPassword, setShowSignupConfirmPassword] = useState(false);
   /** Set when NEXT_PUBLIC_SITE_URL (Docker/GitHub) ≠ browser origin — causes Supabase → wrong host → bad_oauth_state */
   const [authOriginMismatch, setAuthOriginMismatch] = useState<string | null>(null);
 
@@ -108,33 +104,6 @@ function LoginPageContent() {
     }
   };
 
-  const handleSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    if (signupPassword.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
-    if (signupPassword !== signupConfirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    setLoading(true);
-
-    const { error } = await signUp(signupEmail, signupPassword, signupName);
-
-    if (error) {
-      setError(error.message || 'Failed to create account');
-      setLoading(false);
-    } else {
-      setSuccess('Account created! Please check your email to verify your account.');
-      setLoading(false);
-    }
-  };
-
   const handleGoogleClick = async () => {
     setGoogleLoading(true);
     setError(null);
@@ -145,20 +114,10 @@ function LoginPageContent() {
     }
   };
 
-  const handleSlackClick = async () => {
-    setSlackLoading(true);
-    setError(null);
-    const { error } = await signInWithSlack(redirectTo || undefined);
-    if (error) {
-      setError(error.message || 'Could not sign in with Slack');
-      setSlackLoading(false);
-    }
-  };
-
   return (
-    <div className="h-screen overflow-hidden bg-background flex flex-col lg:flex-row">
-      {/* Left Side - Branding & Product Preview */}
-      <div className="hidden lg:flex lg:w-[45%] lg:h-screen lg:flex-shrink-0 bg-background flex-col p-6 lg:p-8 relative overflow-hidden border-r border-border">
+    <div className="grid min-h-0 h-[100dvh] max-h-[100dvh] w-full grid-cols-1 overflow-y-auto bg-background lg:grid-cols-2 lg:overflow-hidden">
+      {/* Left — brand + preview (50% on large screens, fits viewport) */}
+      <div className="relative hidden min-h-0 overflow-hidden border-border lg:flex lg:flex-col lg:border-r">
         {/* Grid pattern overlay */}
         <div className="absolute inset-0 pointer-events-none"
           style={{
@@ -170,28 +129,32 @@ function LoginPageContent() {
         <div className="absolute -bottom-20 -right-20 w-[500px] h-[500px] rounded-full opacity-[0.07] pointer-events-none blur-3xl"
           style={{ background: 'radial-gradient(circle, hsl(var(--accent)) 0%, transparent 70%)' }} />
 
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col px-6 py-5 lg:px-8 lg:py-6">
         {/* Logo + Hero */}
         <div className="relative z-10 flex-shrink-0">
-          <p className="text-4xl font-bold mb-8"><span className="font-extrabold text-foreground">Sales</span><span className="font-medium text-primary">Nest</span></p>
-          <h1 className="text-3xl font-bold text-foreground mb-2">
+          <p className="mb-4 text-3xl font-bold lg:mb-5 lg:text-4xl">
+            <span className="font-extrabold text-foreground">Sales</span>
+            <span className="font-medium text-primary">Nest</span>
+          </p>
+          <h1 className="mb-1.5 text-2xl font-bold leading-tight text-foreground lg:text-3xl">
             Train smarter. <span className="text-primary">Close more.</span>
           </h1>
-          <p className="text-muted-foreground">
-            AI roleplay, real-time scoring, and gamified practice — so your team is always getting better.
+          <p className="max-w-xl text-sm leading-snug text-muted-foreground lg:text-[0.9375rem]">
+            AI roleplay, scoring, and practice—built for revenue teams.
           </p>
         </div>
 
         {/* Browser-frame dashboard mockup */}
-        <div className="relative z-10 my-6 rounded-2xl border border-border shadow-elevated bg-card overflow-hidden flex-1 min-h-0 flex flex-col">
-          <div className="flex items-center gap-2 px-4 py-2.5 bg-surface border-b border-border flex-shrink-0">
+        <div className="relative z-10 my-4 min-h-0 flex-1 rounded-xl border border-border bg-card shadow-elevated flex flex-col overflow-hidden lg:my-5">
+          <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-2">
             <div className="flex gap-1.5">
               <div className="w-2.5 h-2.5 rounded-full bg-destructive/70" />
               <div className="w-2.5 h-2.5 rounded-full bg-warning/70" />
               <div className="w-2.5 h-2.5 rounded-full bg-success/70" />
             </div>
-            <span className="text-[10px] text-muted-foreground ml-2 font-medium">SalesNest</span>
+            <span className="ml-2 text-[10px] font-medium text-muted-foreground">SalesNest</span>
           </div>
-          <div className="p-4 space-y-3.5 flex-1 min-h-0 overflow-auto">
+          <div className="min-h-0 flex-1 space-y-2.5 overflow-hidden p-3 lg:space-y-3 lg:p-3.5">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-bold text-foreground">Welcome back, Alex</p>
@@ -216,7 +179,7 @@ function LoginPageContent() {
                 <div className="h-full w-3/5 bg-accent rounded-full" />
               </div>
             </div>
-            <div className="grid grid-cols-[1fr_140px] gap-3">
+            <div className="grid min-h-0 grid-cols-[1fr_minmax(0,7.5rem)] gap-2 lg:grid-cols-[1fr_140px] lg:gap-3">
               <div className="space-y-3">
                 <div className="bg-primary rounded-lg p-3 flex items-center gap-2.5 shadow-btn-3d">
                   <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
@@ -228,11 +191,10 @@ function LoginPageContent() {
                   </div>
                   <ChevronRight className="h-4 w-4 text-white/60 flex-shrink-0" />
                 </div>
-                <div className="bg-surface rounded-lg p-3 space-y-2">
+                <div className="space-y-1.5 rounded-lg bg-surface p-2.5 lg:space-y-2 lg:p-3">
                   <p className="text-[10px] font-semibold text-foreground">Recent Sessions</p>
                   {[
                     { name: 'Sarah Chen', company: 'Acme Corp', score: 92, xp: 500 },
-                    { name: 'Mike Ross', company: 'TechFlow', score: 78, xp: 300 },
                   ].map((s) => (
                     <div key={s.name} className="flex items-center gap-2">
                       <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-muted-foreground flex-shrink-0">
@@ -292,46 +254,67 @@ function LoginPageContent() {
         </div>
 
         {/* Stats bar */}
-        <div className="relative z-10 flex gap-6 flex-shrink-0 pt-2">
+        <div className="relative z-10 mt-3 flex flex-shrink-0 gap-4 pt-1 lg:mt-4 lg:gap-6 lg:pt-2">
           <div>
-            <p className="text-2xl font-bold text-primary">10K+</p>
-            <p className="text-xs text-muted-foreground">Sessions completed</p>
+            <p className="text-xl font-bold text-primary lg:text-2xl">10K+</p>
+            <p className="text-[11px] text-muted-foreground lg:text-xs">Sessions completed</p>
           </div>
           <div>
-            <p className="text-2xl font-bold text-primary">500+</p>
-            <p className="text-xs text-muted-foreground">Sales reps trained</p>
+            <p className="text-xl font-bold text-primary lg:text-2xl">500+</p>
+            <p className="text-[11px] text-muted-foreground lg:text-xs">Sales reps trained</p>
           </div>
           <div>
-            <p className="text-2xl font-bold text-primary">23%</p>
-            <p className="text-xs text-muted-foreground">Avg improvement</p>
+            <p className="text-xl font-bold text-primary lg:text-2xl">23%</p>
+            <p className="text-[11px] text-muted-foreground lg:text-xs">Avg improvement</p>
           </div>
+        </div>
         </div>
       </div>
 
-      {/* Right Side - Auth Form */}
-      <div className="flex-1 min-h-0 flex items-center justify-center p-4 lg:p-8 overflow-y-auto">
-        <div className="w-full max-w-md py-4">
-          {/* Mobile Logo */}
-          <div className="lg:hidden text-center mb-8">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+      {/* Right — sign-in (50% width, uses full column; desktop: no scroll) */}
+      <div className="relative flex min-h-[100dvh] flex-col items-stretch justify-center px-5 py-8 sm:px-8 lg:min-h-0 lg:h-full lg:max-h-[100dvh] lg:justify-center lg:overflow-hidden lg:px-10 xl:px-14 2xl:px-16">
+        <div
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_55%_at_50%_-10%,hsl(var(--primary)/0.07),transparent_58%)]"
+          aria-hidden
+        />
+        <div className="relative z-10 mx-auto w-full max-w-2xl lg:max-w-none">
+          {/* Mobile brand */}
+          <div className="mb-8 text-center lg:hidden">
+            <div className="mb-4 flex items-center justify-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary shadow-lg shadow-primary/25">
                 <Zap className="h-7 w-7 text-white" />
               </div>
-              <h1 className="text-3xl font-bold text-primary">SalesNest</h1>
+              <span className="text-2xl font-bold">
+                <span className="text-foreground">Sales</span>
+                <span className="text-primary">Nest</span>
+              </span>
             </div>
-            <p className="text-muted-foreground">AI-powered sales training platform</p>
+            <p className="text-sm text-muted-foreground">AI-powered sales training and coaching</p>
           </div>
 
-          {/* Back to home */}
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
+            className="group mb-6 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />
             Back to home
           </Link>
 
-          {/* Success message (e.g. after password reset) */}
+          <header className="mb-6 space-y-2 text-balance sm:text-left">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Sign in</p>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl sm:leading-snug">
+              Access your workspace
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Pick up AI practice, Training Hub, and Hatch where you left off.
+            </p>
+            {isLocalMode && (
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                Local development: use email and password only (OAuth disabled).
+              </p>
+            )}
+          </header>
+
           {message && (
             <Alert className="mb-4 bg-success/10 border-success/30">
               <AlertDescription className="text-success">{message}</AlertDescription>
@@ -346,335 +329,189 @@ function LoginPageContent() {
             <Alert variant="destructive" className="mb-4 border-amber-500/50 bg-amber-500/10">
               <AlertDescription className="text-amber-200 text-sm leading-relaxed">
                 {authOriginMismatch}
-                <span className="block mt-2 text-xs opacity-90">
-                  Full checklist: repo file <code className="rounded bg-black/30 px-1">docs/AUTH_AWS_SUPABASE.md</code>
+                <span className="mt-2 block text-xs opacity-90">
+                  Full checklist: repo file{' '}
+                  <code className="rounded bg-black/30 px-1">docs/AUTH_AWS_SUPABASE.md</code>
                 </span>
               </AlertDescription>
             </Alert>
           )}
 
-          {/* Auth Card */}
-          <Card variant="elevated" className="border border-border-strong">
-            <CardHeader className="text-center pb-1">
-              <CardTitle className="text-xl font-semibold">Welcome</CardTitle>
-              <CardDescription className="text-muted-foreground text-sm">
-                Sign in or create an account with Google, Slack, or email. New to SalesNest?{' '}
-                <Link href="/onboarding" className="font-medium text-primary hover:underline underline-offset-2">
-                  Get SalesNest free
-                </Link>
-                .
-              </CardDescription>
+          {/* Form only: modest inset vs full column; keep header / onboarding strip / legal unchanged */}
+          <div className="mx-auto w-full max-w-lg">
+          <Card className="overflow-hidden rounded-2xl border border-border/80 bg-card/95 shadow-xl shadow-black/10 backdrop-blur-sm dark:border-border/60 dark:bg-card/90">
+            <CardHeader className="space-y-1 border-b border-border/40 bg-muted/25 px-4 pb-3 pt-4 sm:px-5">
+              <div className="flex items-start gap-2.5">
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
+                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <CardTitle className="text-left text-sm font-semibold leading-tight sm:text-base">Secure sign-in</CardTitle>
+                  <CardDescription className="text-left text-xs leading-snug text-muted-foreground sm:text-sm">
+                    {!isLocalMode ? (
+                      <>
+                        Google or work email. Encrypted in transit; never shared with other users.
+                      </>
+                    ) : (
+                      'Use your local dev email and password.'
+                    )}
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className="space-y-4 px-4 pb-5 pt-4 sm:px-5 sm:pb-5">
               {!isLocalMode && (
                 <>
-                  <div className="space-y-2">
+                  <div>
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full h-11 bg-white hover:bg-gray-50 text-gray-700 dark:bg-white dark:hover:bg-gray-100 dark:text-gray-800 border border-gray-300 dark:border-gray-300 shadow-sm font-medium"
-                      size="lg"
+                      className="h-11 w-full rounded-xl border border-gray-300 bg-white text-[15px] font-medium text-gray-800 shadow-sm hover:bg-gray-50 dark:border-gray-300 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100"
                       onClick={handleGoogleClick}
                       disabled={googleLoading || loading}
                     >
                       {googleLoading ? (
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin text-gray-600" />
+                        <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin text-gray-600" />
                       ) : (
-                        <svg className="w-5 h-5 mr-3 flex-shrink-0" viewBox="0 0 24 24">
-                          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        <svg className="mr-3 h-5 w-5 shrink-0" viewBox="0 0 24 24" aria-hidden>
+                          <path
+                            fill="#4285F4"
+                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                          />
+                          <path
+                            fill="#EA4335"
+                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                          />
                         </svg>
                       )}
-                      {googleLoading ? 'Redirecting...' : 'Continue with Google'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full h-11 bg-white hover:bg-gray-50 text-gray-700 dark:bg-white dark:hover:bg-gray-100 dark:text-gray-800 border border-gray-300 dark:border-gray-300 shadow-sm font-medium"
-                      size="lg"
-                      onClick={handleSlackClick}
-                      disabled={slackLoading || loading}
-                    >
-                      {slackLoading ? (
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin text-gray-600" />
-                      ) : (
-                        <svg className="w-5 h-5 mr-3 flex-shrink-0" viewBox="0 0 24 24">
-                          <path fill="#E01E5A" d="M5.042 15.165H2.522a2.528 2.528 0 0 1-2.52-2.523 2.527 2.527 0 0 1 2.52-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.521-2.523 2.526 2.526 0 0 1 2.521-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" />
-                        </svg>
-                      )}
-                      {slackLoading ? 'Redirecting...' : 'Continue with Slack'}
+                      {googleLoading ? 'Redirecting…' : 'Continue with Google'}
                     </Button>
                   </div>
-                  <div className="relative my-5">
-                    <div className="absolute inset-0 flex items-center">
-                      <span className="w-full border-t border-border" />
+                  <div className="relative py-1">
+                    <div className="absolute inset-0 flex items-center" aria-hidden>
+                      <span className="w-full border-t border-border/80" />
                     </div>
-                    <div className="relative flex justify-center">
-                      <span className="bg-card px-3 text-xs text-muted-foreground">or with email</span>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-card px-3 font-medium text-muted-foreground">Or use work email</span>
                     </div>
                   </div>
                 </>
               )}
-              <Tabs defaultValue="login" className="w-full">
-                <TabsList
-                  className={cn(
-                    'grid h-11 w-full grid-cols-2 gap-1 rounded-full p-1',
-                    'border border-border bg-muted/80',
-                    'dark:bg-muted/20 dark:border-border/80',
-                  )}
+
+              <form onSubmit={handleLogin} className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="login-email" className="text-sm font-medium">
+                    Work email
+                  </Label>
+                  <Input
+                    id="login-email"
+                    type="email"
+                    placeholder="name@company.com"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    required
+                    disabled={loading}
+                    autoComplete="email"
+                    className="h-11"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="login-password" className="text-sm font-medium">
+                      Password
+                    </Label>
+                    <Link
+                      href="/auth/forgot-password"
+                      className="text-xs font-medium text-primary hover:underline hover:underline-offset-4"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      id="login-password"
+                      type={showLoginPassword ? 'text' : 'password'}
+                      placeholder="Enter your password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      required
+                      disabled={loading}
+                      className="h-11 pr-10"
+                      autoComplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showLoginPassword}
+                      onClick={() => setShowLoginPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:pointer-events-none"
+                      disabled={loading}
+                    >
+                      {showLoginPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {error && (
+                  <Alert variant="destructive" className="border-destructive/60">
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+
+                <Button
+                  type="submit"
+                  variant="default"
+                  className="h-11 w-full text-base font-semibold shadow-btn-3d transition-all duration-100 hover:shadow-btn-3d hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[2px]"
+                  disabled={loading}
                 >
-                  <TabsTrigger
-                    value="login"
-                    className={cn(
-                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
-                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
-                      /* Inactive: readable in light + dark */
-                      'data-[state=inactive]:text-muted-foreground',
-                      'data-[state=inactive]:hover:bg-background/60 data-[state=inactive]:hover:text-foreground',
-                      'dark:data-[state=inactive]:text-muted-foreground/85',
-                      'dark:data-[state=inactive]:hover:bg-muted/40 dark:data-[state=inactive]:hover:text-foreground',
-                      /* Active: neutral elevation (overrides TabsTrigger primary shadow-soft) */
-                      'data-[state=active]:bg-background data-[state=active]:text-foreground',
-                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.08)] data-[state=active]:ring-1 data-[state=active]:ring-border/70',
-                      'dark:data-[state=active]:bg-card dark:data-[state=active]:text-foreground',
-                      'dark:data-[state=active]:shadow-[0_1px_4px_rgb(0_0_0/0.5)] dark:data-[state=active]:ring-border/60',
-                    )}
-                  >
-                    Sign in
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="signup"
-                    className={cn(
-                      'rounded-full border-0 text-sm font-semibold shadow-none transition-all duration-200',
-                      'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0',
-                      'data-[state=inactive]:text-muted-foreground',
-                      'data-[state=inactive]:hover:bg-background/60 data-[state=inactive]:hover:text-foreground',
-                      'dark:data-[state=inactive]:text-muted-foreground/85',
-                      'dark:data-[state=inactive]:hover:bg-muted/40 dark:data-[state=inactive]:hover:text-foreground',
-                      'data-[state=active]:bg-background data-[state=active]:text-foreground',
-                      'data-[state=active]:shadow-[0_1px_2px_rgb(15_23_42/0.08)] data-[state=active]:ring-1 data-[state=active]:ring-border/70',
-                      'dark:data-[state=active]:bg-card dark:data-[state=active]:text-foreground',
-                      'dark:data-[state=active]:shadow-[0_1px_4px_rgb(0_0_0/0.5)] dark:data-[state=active]:ring-border/60',
-                    )}
-                  >
-                    Create account
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* Login Tab */}
-                <TabsContent value="login" className="mt-5">
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="login-email">Email</Label>
-                      <Input
-                        id="login-email"
-                        type="email"
-                        placeholder="you@example.com"
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        required
-                        disabled={loading}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="login-password">Password</Label>
-                      <div className="relative">
-                        <Input
-                          id="login-password"
-                          type={showLoginPassword ? 'text' : 'password'}
-                          placeholder="••••••••"
-                          value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
-                          required
-                          disabled={loading}
-                          className="pr-10"
-                          autoComplete="current-password"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                          aria-pressed={showLoginPassword}
-                          onClick={() => setShowLoginPassword((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
-                          disabled={loading}
-                        >
-                          {showLoginPassword ? (
-                            <EyeOff className="h-4 w-4" aria-hidden />
-                          ) : (
-                            <Eye className="h-4 w-4" aria-hidden />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <Link
-                        href="/auth/forgot-password"
-                        className="text-sm text-muted-foreground hover:text-primary transition-colors"
-                      >
-                        Forgot password?
-                      </Link>
-                    </div>
-
-                    {error && (
-                      <Alert variant="destructive">
-                        <AlertDescription>{error}</AlertDescription>
-                      </Alert>
-                    )}
-
-                    <Button
-                      type="submit"
-                      variant="default"
-                      className="w-full shadow-btn-3d translate-y-0 hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
-                      size="lg"
-                      disabled={loading}
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Signing in...
-                        </>
-                      ) : (
-                        'Sign In'
-                      )}
-                    </Button>
-                  </form>
-                </TabsContent>
-
-                {/* Signup Tab */}
-                <TabsContent value="signup" className="mt-5">
-                  <form onSubmit={handleSignup} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-name">Full Name</Label>
-                      <Input
-                        id="signup-name"
-                        type="text"
-                        placeholder="John Doe"
-                        value={signupName}
-                        onChange={(e) => setSignupName(e.target.value)}
-                        required
-                        disabled={loading}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-email">Email</Label>
-                      <Input
-                        id="signup-email"
-                        type="email"
-                        placeholder="you@example.com"
-                        value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
-                        required
-                        disabled={loading}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-password">Password</Label>
-                      <div className="relative">
-                        <Input
-                          id="signup-password"
-                          type={showSignupPassword ? 'text' : 'password'}
-                          placeholder="••••••••"
-                          value={signupPassword}
-                          onChange={(e) => setSignupPassword(e.target.value)}
-                          required
-                          disabled={loading}
-                          minLength={6}
-                          className="pr-10"
-                          autoComplete="new-password"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                          aria-pressed={showSignupPassword}
-                          onClick={() => setShowSignupPassword((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
-                          disabled={loading}
-                        >
-                          {showSignupPassword ? (
-                            <EyeOff className="h-4 w-4" aria-hidden />
-                          ) : (
-                            <Eye className="h-4 w-4" aria-hidden />
-                          )}
-                        </button>
-                      </div>
-                      <p className="text-xs text-muted-foreground">At least 6 characters</p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-confirm-password">Confirm Password</Label>
-                      <div className="relative">
-                        <Input
-                          id="signup-confirm-password"
-                          type={showSignupConfirmPassword ? 'text' : 'password'}
-                          placeholder="••••••••"
-                          value={signupConfirmPassword}
-                          onChange={(e) => setSignupConfirmPassword(e.target.value)}
-                          required
-                          disabled={loading}
-                          minLength={6}
-                          className="pr-10"
-                          autoComplete="new-password"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showSignupConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                          aria-pressed={showSignupConfirmPassword}
-                          onClick={() => setShowSignupConfirmPassword((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
-                          disabled={loading}
-                        >
-                          {showSignupConfirmPassword ? (
-                            <EyeOff className="h-4 w-4" aria-hidden />
-                          ) : (
-                            <Eye className="h-4 w-4" aria-hidden />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {error && (
-                      <Alert variant="destructive">
-                        <AlertDescription>{error}</AlertDescription>
-                      </Alert>
-                    )}
-
-                    {success && (
-                      <Alert className="bg-success/10 border-success/30">
-                        <AlertDescription className="text-success">{success}</AlertDescription>
-                      </Alert>
-                    )}
-
-                    <Button
-                      type="submit"
-                      variant="default"
-                      className="w-full shadow-btn-3d translate-y-0 hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110 active:shadow-btn-3d-active active:translate-y-[3px] transition-all duration-100"
-                      size="lg"
-                      disabled={loading}
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          Creating account...
-                        </>
-                      ) : (
-                        'Create Account'
-                      )}
-                    </Button>
-                  </form>
-                </TabsContent>
-              </Tabs>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Signing in…
+                    </>
+                  ) : (
+                    'Sign in'
+                  )}
+                </Button>
+              </form>
             </CardContent>
           </Card>
+          </div>
 
-          {/* Footer */}
-          <p className="text-center text-[11px] text-muted-foreground/90 mt-6">
-            By continuing, you agree to our Terms of Service and Privacy Policy
+          <div className="mt-5 flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/25 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-3.5">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">New here?</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Onboarding sets your vertical and goals—free to start.
+              </p>
+            </div>
+            <Link
+              href="/onboarding"
+              className="inline-flex shrink-0 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/15"
+            >
+              Start onboarding
+              <ChevronRight className="ml-0.5 h-4 w-4" aria-hidden />
+            </Link>
+          </div>
+
+          <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground/90 lg:mt-8">
+            By continuing, you agree to our{' '}
+            <span className="underline decoration-border/80 underline-offset-2">Terms of Service</span>
+            {' · '}
+            <span className="underline decoration-border/80 underline-offset-2">Privacy Policy</span>
           </p>
         </div>
       </div>

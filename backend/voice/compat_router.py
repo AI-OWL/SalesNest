@@ -161,6 +161,9 @@ async def voice_agent_websocket(
     # One consolidated session_ended from this router's finally (see conversation_closer).
     session._compat_training_ws = True  # type: ignore[attr-defined]
     session._persona_display_name = display_name  # type: ignore[attr-defined]
+    session._voice_send_timing = bool(  # type: ignore[attr-defined]
+        getattr(voice_settings, "VOICE_SEND_TIMING_TO_CLIENT", False)
+    )
     from voice.frustration.integration import attach_frustration_engine
 
     attach_frustration_engine(session, session_metadata=prep.get("session_metadata") or {})
@@ -253,9 +256,10 @@ async def voice_agent_websocket(
             )
     _hatch_digest = str(meta.get("hatch_curriculum_digest") or "").strip()
     if _hatch_digest:
+        _digest_cap = int(getattr(voice_settings, "TRAINING_HATCH_DIGEST_MAX_CHARS", 4000) or 4000)
         system_prompt = (
             f"{system_prompt}\n\n## What the rep studied (Hatch curriculum — reference only)\n"
-            f"{_hatch_digest[:12000]}\n\n"
+            f"{_hatch_digest[:_digest_cap]}\n\n"
             "Use themes, vocabulary, and objections that fit this curriculum. "
             "You are still the **customer** on a live call — test whether they apply what they learned "
             "(discovery, positioning, handling concerns) without lecturing or breaking character."
@@ -316,6 +320,16 @@ async def voice_agent_websocket(
         if not call_live:
             return
         session.mark_speech_event()
+        try:
+            await _send(
+                ws,
+                {
+                    "type": "user_speech_started",
+                    "message": "Listening — go ahead.",
+                },
+            )
+        except Exception:
+            pass
 
     async def on_speech_end(audio_16k: np.ndarray) -> None:
         if not call_live:

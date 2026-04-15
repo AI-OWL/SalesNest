@@ -27,6 +27,11 @@ export interface PlaygroundScenario {
   created_at: string;
   /** Typical voice session length (predefined hub scenarios). */
   estimated_duration_minutes?: number | null;
+  /** First line the prospect may lead with (catalog scenarios). */
+  opening_line?: string | null;
+  situation_brief?: string | null;
+  /** `predefined` = Training Hub catalog (slug id). */
+  source?: string | null;
 }
 
 export interface PlaygroundScenariosResponse {

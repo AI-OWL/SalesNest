@@ -172,6 +172,19 @@ class HatchCourseService:
             db.flush()
             return self._serialize_course(course)
 
+    def delete_course(self, course_id: UUID, organization_id: UUID) -> None:
+        """Delete a draft or archived course. Published courses cannot be deleted."""
+        with get_db_session() as db:
+            course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
+            if not course:
+                raise ValueError("Course not found")
+            if course.organization_id != organization_id:
+                raise PermissionError("Course does not belong to this organization")
+            if course.status == "published":
+                raise ValueError("Cannot delete a published course")
+            db.delete(course)
+            db.flush()
+
     def publish_course(self, course_id: UUID, organization_id: UUID) -> dict:
         with get_db_session() as db:
             course = (
@@ -912,6 +925,7 @@ class HatchCourseService:
             "archetype": getattr(module, "archetype", None),
             "milestone_call_config": module.milestone_call_config,
             "assessment_quiz_config": module.assessment_quiz_config,
+            "module_metadata": getattr(module, "module_metadata", None) or {},
             "status": module.status,
             "content_blocks": (
                 [

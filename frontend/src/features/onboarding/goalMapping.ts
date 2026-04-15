@@ -68,7 +68,6 @@ export function getGoalsForOutreachTypes(outreachTypes: string[]): string[] {
       goalSet.add(goal);
     }
   }
-  // If no types selected, show all goals
   if (goalSet.size === 0) {
     return ALL_GOALS;
   }

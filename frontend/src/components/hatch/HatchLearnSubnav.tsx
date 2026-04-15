@@ -2,19 +2,30 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, History, LayoutDashboard } from 'lucide-react';
+import { BookOpen, History, LayoutDashboard, Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useHatchLearnTheme } from '@/app/hatch/learn/HatchLearnThemeContext';
+import { useAuthStore } from '@/store/authStore';
 
-const LINKS = [
+const BASE_LINKS = [
   { href: '/hatch/learn', label: 'Overview', icon: LayoutDashboard, end: true },
   { href: '/hatch/learn/training', label: 'My training', icon: BookOpen, end: false },
   { href: '/hatch/learn/history', label: 'History & performance', icon: History, end: false },
 ] as const;
 
+const REP_LEADERBOARD = {
+  href: '/hatch/learn/leaderboard',
+  label: 'Leaderboard',
+  icon: Trophy,
+  end: false,
+} as const;
+
 export function HatchLearnSubnav() {
   const pathname = usePathname() || '';
   const { hideNav } = useHatchLearnTheme();
+  const role = useAuthStore((s) => s.role);
+  const showLeaderboard = role === 'salesrep';
+  const LINKS = showLeaderboard ? [...BASE_LINKS, REP_LEADERBOARD] : [...BASE_LINKS];
 
   const immersiveLearn =
     pathname.includes('/hatch/learn/modules/') ||

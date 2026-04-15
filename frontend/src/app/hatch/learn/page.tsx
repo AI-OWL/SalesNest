@@ -5,7 +5,135 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, History, Loader2, Sparkles, TrendingUp } from 'lucide-react';
 import { getProgress, type ProgressOverview } from '@/features/hatch-learning/api';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { api } from '@/lib/api/authFetch';
+import { useAuthStore } from '@/store/authStore';
+
+interface FlashLearningResponse {
+  headline: string;
+  coaching_points: { module: string; point: string }[];
+  next_module: string;
+}
+
+function FlashLearningCard() {
+  const role = useAuthStore((s) => s.role);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<FlashLearningResponse | null>(null);
+
+  if (role !== 'salesrep') {
+    return null;
+  }
+
+  const chips = [
+    'Handling price objections',
+    'Opening a cold call',
+    'Closing a hesitant buyer',
+  ] as const;
+
+  const onPrep = async () => {
+    const q = query.trim();
+    if (!q) {
+      setError('Describe your situation first.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setResult(null);
+    const res = await api.post<FlashLearningResponse>('/api/hatch/flash-learning', { query: q });
+    setLoading(false);
+    if (res.error || !res.data) {
+      setError(res.error || 'Something went wrong. Try again.');
+      return;
+    }
+    setResult(res.data);
+  };
+
+  return (
+    <section
+      className={cn(
+        'rounded-2xl border p-5 shadow-sm sm:p-6',
+        'border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.02)]',
+        'dark:border-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.02)]',
+      )}
+    >
+      <p
+        className="text-[10px] font-bold uppercase tracking-[0.2em]"
+        style={{ color: 'var(--sn-red, rgb(var(--sn-brand-red-rgb)))' }}
+      >
+        ⚡ Flash learning
+      </p>
+      <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground sm:text-xl">Prep for your next call</h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        Describe your situation and get instant coaching pulled from your training
+      </p>
+
+      <Textarea
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="e.g. I have a call with a CFO in 10 min who's skeptical about ROI..."
+        className="mt-4 min-h-[100px] rounded-xl border-[rgba(255,255,255,0.08)] bg-background/80 text-foreground placeholder:text-muted-foreground"
+        disabled={loading}
+      />
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        {chips.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setQuery(c)}
+            className="rounded-full border border-border/80 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted dark:border-white/10 dark:bg-white/5"
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <Button
+        type="button"
+        className="mt-4 w-full rounded-xl sm:w-auto"
+        style={{ background: 'var(--sn-red, rgb(var(--sn-brand-red-rgb)))' }}
+        onClick={onPrep}
+        disabled={loading}
+      >
+        {loading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+            Preparing…
+          </>
+        ) : (
+          'Prep me'
+        )}
+      </Button>
+
+      {error && (
+        <p className="mt-3 text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+
+      {result && (
+        <div className="mt-6 space-y-4 border-t border-white/10 pt-6">
+          <p className="text-base font-semibold text-foreground">{result.headline}</p>
+          <ul className="space-y-3 text-sm text-muted-foreground">
+            {result.coaching_points.map((cp, i) => (
+              <li key={i} className="leading-relaxed">
+                <span className="font-semibold text-foreground">From {cp.module}: </span>
+                {cp.point}
+              </li>
+            ))}
+          </ul>
+          <div className="rounded-xl border border-[rgba(255,255,255,0.08)] bg-muted/20 p-4 dark:bg-black/20">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Next module to strengthen this skill</p>
+            <p className="mt-1 text-sm font-medium text-foreground">{result.next_module}</p>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function HatchLearnOverviewPage() {
   const [progress, setProgress] = useState<ProgressOverview | null>(null);
@@ -83,6 +211,7 @@ export default function HatchLearnOverviewPage() {
           </p>
         </div>
       ) : (
+        <>
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm lg:col-span-2">
             <div className="flex items-start gap-3">
@@ -117,6 +246,9 @@ export default function HatchLearnOverviewPage() {
             </p>
           </div>
         </div>
+
+        <FlashLearningCard />
+        </>
       )}
 
       <div className="flex flex-wrap gap-3">

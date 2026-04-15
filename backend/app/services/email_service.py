@@ -43,7 +43,7 @@ def _normalize_email_address(raw: str) -> str:
 
 def _invite_email_html(
     inviter_name: str,
-    org_name: str,
+    _org_name: str,
     role: str,
     invite_url: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
@@ -60,7 +60,7 @@ def _invite_email_html(
 <html>
 <head><meta charset="utf-8"><title>Team Invitation</title></head>
 <body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <p>{inviter_name} has invited you to join <strong>{org_name}</strong> on {_html_escape(_public_app_label())} as a <strong>{role_label}</strong>.</p>
+  <p>{_html_escape(inviter_name)} has invited you to <strong>SalesNest</strong> as a <strong>{role_label}</strong>.</p>
   <p>Click the link below to accept the invitation. This link expires in {expiry_days} days.</p>
   <p><a href="{invite_url}" style="display: inline-block; background: #2563eb; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px;">Accept invitation</a></p>
   <p style="word-break: break-all; font-size: 14px; color: #666;">Or copy this link: {invite_url}</p>
@@ -100,7 +100,7 @@ def send_invite_email(
         resend.api_key = settings.RESEND_API_KEY
         html = _invite_email_html(
             inviter_name=inviter_name,
-            org_name=org_name,
+            _org_name=org_name,
             role=role,
             invite_url=invite_url,
             expiry_days=expiry_days,
@@ -109,7 +109,7 @@ def send_invite_email(
         params = {
             "from": settings.EMAIL_FROM,
             "to": [to_email],
-            "subject": f"You're invited to join {org_name} on {_public_app_label()}",
+            "subject": "You're invited to SalesNest",
             "html": html,
         }
         resend.Emails.send(params)

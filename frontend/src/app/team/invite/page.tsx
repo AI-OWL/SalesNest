@@ -8,7 +8,7 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { SnHatchPageCanvas } from '@/components/hatch/SnHatchPageCanvas';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, Loader2, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Loader2, Users } from 'lucide-react';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import {
   InviteEmailForm,
@@ -29,12 +29,14 @@ function InvitePageInner() {
     loading,
     sending,
     error,
+    successMessage,
     fetchInvitations,
     sendInvitations,
     createInviteLink,
     revokeInvitation,
     checkPaywall,
     clearError,
+    clearSuccess,
   } = useInvitationsStore();
 
   useEffect(() => {
@@ -102,6 +104,28 @@ function InvitePageInner() {
             </div>
           ) : null}
 
+          {successMessage ? (
+            <div
+              role="status"
+              className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-950 dark:text-emerald-50"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex items-start gap-2">
+                  <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                  <span>{successMessage}</span>
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-emerald-900 hover:text-emerald-950 dark:text-emerald-100 dark:hover:text-white"
+                  onClick={clearSuccess}
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           {paywallBlocking ? (
             <div className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex gap-2 text-sm text-foreground">
@@ -124,9 +148,9 @@ function InvitePageInner() {
             <ChapterLabel>Invite by email</ChapterLabel>
             <InviteEmailForm
               initialEmail={presetInviteEmail}
-              onSend={async (emails, role, hatchRequired) => {
-                await sendInvitations(emails, role, hatchRequired);
-              }}
+              onSend={(emails, role, hatchRequired) =>
+                sendInvitations(emails, role, hatchRequired)
+              }
               sending={sending}
               disabled={paywallBlocking}
             />

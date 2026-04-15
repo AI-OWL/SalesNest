@@ -6,9 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Send, X } from 'lucide-react';
+import type { SendInvitationsResponse } from '@/features/invitations/api';
 
 interface InviteEmailFormProps {
-  onSend: (emails: string[], role: string, hatchRequired: boolean) => Promise<void>;
+  onSend: (
+    emails: string[],
+    role: string,
+    hatchRequired: boolean
+  ) => Promise<SendInvitationsResponse | null>;
   sending: boolean;
   disabled?: boolean;
   /** Prefill from query (e.g. Hatch setup → /team/invite?email=) */
@@ -72,9 +77,12 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
     const allEmails = emailInput.trim()
       ? [...emails, emailInput.trim().toLowerCase()]
       : emails;
-    await onSend(allEmails, role, hatchRequired);
-    setEmails([]);
-    setEmailInput('');
+    const result = await onSend(allEmails, role, hatchRequired);
+    const failed = result?.failed ?? [];
+    if (failed.length === 0) {
+      setEmails([]);
+      setEmailInput('');
+    }
   };
 
   return (

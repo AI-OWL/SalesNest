@@ -80,6 +80,14 @@ export interface SendInvitationsResponse {
   requires_payment: boolean;
 }
 
+/** Join per-email errors from POST /invitations/send (HTTP 200 with failed[]). */
+export function formatInvitationSendFailures(
+  failed: SendInvitationsResponse['failed'] | undefined
+): string {
+  if (!failed?.length) return '';
+  return failed.map((f) => `${f.email}: ${f.error}`).join(' · ');
+}
+
 export interface PersonalSetupResponse {
   success: boolean;
   profile_id?: string | null;

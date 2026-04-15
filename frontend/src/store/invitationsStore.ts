@@ -11,6 +11,7 @@ import {
   type InviteLinkResponse,
   type PaywallCheckResponse,
   type SendInvitationsResponse,
+  formatInvitationSendFailures,
   listInvitations,
   sendInvitations as sendInvitationsApi,
   createInviteLink as createInviteLinkApi,
@@ -31,6 +32,7 @@ interface InvitationsState {
   loading: boolean;
   sending: boolean;
   error: string | null;
+  successMessage: string | null;
   initialized: boolean;
 
   // Actions
@@ -49,6 +51,7 @@ interface InvitationsState {
   revokeInvitation: (id: string) => Promise<boolean>;
   checkPaywall: () => Promise<void>;
   clearError: () => void;
+  clearSuccess: () => void;
   reset: () => void;
 }
 
@@ -63,6 +66,7 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
   loading: false,
   sending: false,
   error: null,
+  successMessage: null,
   initialized: false,
 
   fetchInvitations: async () => {
@@ -92,24 +96,58 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
   },
 
   sendInvitations: async (emails, role, hatchRequired) => {
-    set({ sending: true, error: null });
+    set({ sending: true, error: null, successMessage: null });
     try {
       const result = await sendInvitationsApi(emails, role, hatchRequired);
       if (result.error) {
-        set({ error: result.error, sending: false });
+        set({ error: result.error, sending: false, successMessage: null });
         return null;
       }
-      set({ sending: false, initialized: false });
+      const data = result.data;
+      if (!data) {
+        set({ error: 'Failed to send invitations', sending: false, successMessage: null });
+        return null;
+      }
+      if (data.requires_payment) {
+        set({ sending: false, initialized: false });
+        await get().checkPaywall();
+        return data;
+      }
+      const failed = data.failed ?? [];
+      const failureMsg = formatInvitationSendFailures(failed) || null;
+      const sentCount = data.sent?.length ?? 0;
+      const sentAny = sentCount > 0;
+      const inviteSuccessCopy =
+        sentCount === 1
+          ? '1 invitation sent successfully.'
+          : `${sentCount} invitations sent successfully.`;
+      if (failureMsg) {
+        set({
+          error: failureMsg,
+          successMessage: sentAny ? inviteSuccessCopy : null,
+          sending: false,
+          initialized: false,
+        });
+        if (sentAny) {
+          get().fetchInvitations();
+        }
+        return data;
+      }
+      set({
+        sending: false,
+        initialized: false,
+        successMessage: sentAny ? inviteSuccessCopy : null,
+      });
       get().fetchInvitations();
-      return result.data;
+      return data;
     } catch {
-      set({ error: 'Failed to send invitations', sending: false });
+      set({ error: 'Failed to send invitations', sending: false, successMessage: null });
       return null;
     }
   },
 
   createInviteLink: async (config) => {
-    set({ sending: true, error: null });
+    set({ sending: true, error: null, successMessage: null });
     try {
       const result = await createInviteLinkApi(config);
       if (result.error) {
@@ -155,6 +193,8 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
 
   clearError: () => set({ error: null }),
 
+  clearSuccess: () => set({ successMessage: null }),
+
   reset: () => {
     set({
       invitations: [],
@@ -166,6 +206,7 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
       loading: false,
       sending: false,
       error: null,
+      successMessage: null,
       initialized: false,
     });
   },

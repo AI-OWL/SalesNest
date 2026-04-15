@@ -12,6 +12,8 @@ from app.features.gamification.dto import (
     LeaderboardRankInsightRequest,
     LeaderboardRankInsightResponse,
 )
+from app.features.hatch_learning.schemas import CoachingNudgeResponse
+from app.features.hatch_learning.service import HatchLearningService
 from app.models.profiles import Profile
 
 from .leaderboard_ai import generate_hatch_peer_insight_llm, generate_hatch_rank_insight_llm
@@ -25,6 +27,10 @@ from .service import (
 )
 
 router = APIRouter()
+
+
+def _fetch_coaching_nudge(user_id: str):
+    return HatchLearningService().get_coaching_nudge(user_id)
 
 
 def _require_salesrep(user) -> None:
@@ -118,3 +124,12 @@ async def hatch_flash_learning(
     if not ctx:
         raise HTTPException(status_code=404, detail="No active Hatch enrollment or no training content found")
     return await generate_flash_learning_llm(body.query.strip(), ctx)
+
+
+@router.get("/coaching-nudge", response_model=CoachingNudgeResponse)
+async def hatch_coaching_nudge(current_user=Depends(get_current_user)):
+    _require_salesrep(current_user)
+    nudge = await run_in_threadpool(_fetch_coaching_nudge, str(current_user.id))
+    if not nudge:
+        raise HTTPException(status_code=404, detail="No active enrollment")
+    return nudge

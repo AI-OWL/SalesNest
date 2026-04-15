@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
@@ -211,6 +212,13 @@ export function Sidebar() {
 
   /** Hatch admin/setup/owner routes use a dedicated Hatch sidebar; SalesNest rail stays icon-only. */
   const isHatchShellRoute = Boolean(pathname?.startsWith('/hatch'));
+  const hidePrimaryRailForImmersiveHatchLearn =
+    isHatchShellRoute && hatchLearnIsImmersivePathname(pathname ?? '');
+
+  if (hidePrimaryRailForImmersiveHatchLearn) {
+    return null;
+  }
+
   const effectiveExpanded = isHatchShellRoute ? false : isExpanded;
   const sidebarW = isHatchShellRoute ? 56 : isExpanded ? 220 : 64;
 

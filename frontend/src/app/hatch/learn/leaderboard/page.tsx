@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
-  TrendingUp, TrendingDown, Minus, Flame,
   Search, Sparkles, Target, ArrowUpRight, Zap, Loader2, UserCircle,
-  Trophy, BarChart3, Gauge, Crown, BookOpen, Layers,
+  Trophy, Gauge, BookOpen,
 } from 'lucide-react'
 import Link from 'next/link'
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
@@ -20,6 +19,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -439,169 +439,112 @@ function RankBadge({ rank }: { rank: number }) {
   )
 }
 
-function ChangeIndicator({ change }: { change: number }) {
-  if (change > 0) return (
-    <div className="flex items-center gap-1 text-xs font-bold text-success">
-      <TrendingUp className="h-3 w-3" /><span>+{change}</span>
-    </div>
-  )
-  if (change < 0) return (
-    <div className="flex items-center gap-1 text-xs font-bold text-destructive">
-      <TrendingDown className="h-3 w-3" /><span>{change}</span>
-    </div>
-  )
+function TopRankCircle({ rank }: { rank: 1 | 2 | 3 }) {
+  const styles =
+    rank === 1
+      ? 'bg-gradient-to-br from-amber-400 to-amber-700 text-amber-950 ring-2 ring-amber-300/50'
+      : rank === 2
+        ? 'bg-gradient-to-br from-slate-300 to-slate-500 text-slate-900 ring-2 ring-slate-400/40'
+        : 'bg-gradient-to-br from-amber-700 to-amber-900 text-amber-100 ring-2 ring-amber-800/40'
   return (
-    <div className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
-      <Minus className="h-3 w-3" /><span>0</span>
+    <div
+      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-black tabular-nums shadow-inner ${styles}`}
+    >
+      {rank === 1 ? <span className="text-xl leading-none">👑</span> : <span>#{rank}</span>}
     </div>
   )
 }
 
-function HatchPodiumCard({
+function TopRepRowCard({
   p,
   isMe,
-  podiumPlace,
+  rankOrder,
   onOpen,
 }: {
   p: HatchLeaderboardEntry
   isMe: boolean
-  podiumPlace: 1 | 2 | 3
+  rankOrder: 1 | 2 | 3
   onOpen: () => void
 }) {
-  const placeStyles =
-    podiumPlace === 1
-      ? 'border-amber-500/35 bg-gradient-to-b from-amber-500/[0.12] to-transparent shadow-[0_0_40px_-8px_rgba(245,158,11,0.35)] md:min-h-[320px] md:scale-[1.02] md:z-10'
-      : podiumPlace === 2
-        ? 'border-slate-500/25 bg-gradient-to-b from-slate-500/[0.08] to-transparent md:min-h-[280px]'
-        : 'border-amber-800/30 bg-gradient-to-b from-amber-950/20 to-transparent md:min-h-[260px]'
-
+  const modPct = Math.round(Math.min(100, (100 * p.modules_completed) / Math.max(1, p.total_modules)))
+  const isFirst = rankOrder === 1
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`
-        relative flex w-full flex-col justify-between rounded-2xl border p-5 text-left shadow-lg
-        transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
-        ${placeStyles}
-        ${isMe ? 'ring-1 ring-primary/30' : ''}
-      `}
+      className={cn(
+        'group relative w-full rounded-2xl border border-white/[0.08] p-4 text-left transition-colors',
+        'hover:bg-[rgba(229,57,53,0.04)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+        isMe && 'border-l-[3px] border-l-[#e53935]',
+        isFirst && 'border-l-amber-400/80 bg-[rgba(245,158,11,0.08)] py-5',
+      )}
     >
-      <div className="mb-4 flex items-center gap-2">
-        <span
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
-            podiumPlace === 1
-              ? 'bg-amber-500/20 text-amber-300'
-              : podiumPlace === 2
-                ? 'bg-slate-500/20 text-slate-300'
-                : 'bg-amber-900/40 text-amber-600 dark:text-amber-500'
-          }`}
-          aria-hidden
-        >
-          {podiumPlace === 1 ? <Crown className="h-4 w-4" /> : <Trophy className="h-4 w-4" />}
-        </span>
-        <RankBadge rank={p.rank} />
-        {isMe && (
-          <span className="ml-auto rounded-full bg-primary/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-            You
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <TopRankCircle rank={rankOrder} />
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+              {initials(p.name)}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate font-bold text-foreground">{p.name}</p>
+                {isMe ? (
+                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                    You
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {p.modules_completed} modules · {p.blocks_completed} blocks
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs font-bold text-[#e53935]">
+            {p.hatch_xp.toLocaleString()} XP
           </span>
-        )}
-      </div>
-
-      <div className="mb-5 flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <div
-            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-white shadow-inner ${
-              podiumPlace === 1 ? 'bg-gradient-to-br from-amber-500 to-amber-700' : 'bg-gradient-to-br from-primary to-primary/80'
-            }`}
+          <span
+            className={cn(
+              'rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs font-bold tabular-nums',
+              p.quiz_avg_score > 0 ? scoreHueClass(Math.round(p.quiz_avg_score)) : 'text-muted-foreground',
+            )}
           >
-            {initials(p.name)}
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold tracking-tight text-foreground">{p.name}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
-              <Layers className="h-3 w-3 opacity-70" />
-              {p.modules_completed} modules · {p.blocks_completed} blocks
-            </p>
-          </div>
+            {p.quiz_avg_score > 0 ? `${Math.round(p.quiz_avg_score)}% quiz` : '— quiz'}
+          </span>
+          <span className="rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs font-semibold text-foreground/90 tabular-nums">
+            {p.modules_completed}/{p.total_modules} modules
+          </span>
         </div>
       </div>
-
-      <div className="space-y-3 rounded-xl border border-border/70 dark:border-white/5 bg-muted/35 dark:bg-black/20 p-3">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="flex items-center gap-1 font-medium text-muted-foreground">
-            <BookOpen className="h-3.5 w-3.5 opacity-70" /> Modules done
-          </span>
-          <span className="font-bold tabular-nums text-foreground">{p.modules_completed}</span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="flex items-center gap-1 font-medium text-muted-foreground">
-            <Gauge className="h-3.5 w-3.5 opacity-70" /> Avg quiz
-          </span>
-          <span className={`font-bold tabular-nums ${scoreHueClass(Math.round(p.quiz_avg_score))}`}>
-            {p.quiz_avg_score > 0 ? `${Math.round(p.quiz_avg_score)}%` : '—'}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-muted-foreground">Hatch XP</span>
-          <span className="font-bold tabular-nums text-primary">{p.hatch_xp.toLocaleString()}</span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="text-muted-foreground">Blocks done</span>
-          <span className="font-semibold tabular-nums text-foreground/90 dark:text-zinc-300">{p.blocks_completed.toLocaleString()}</span>
-        </div>
-        <div className="flex items-center justify-between border-t border-border/70 dark:border-white/5 pt-2 text-xs">
-          <span className="font-medium text-muted-foreground">Rank Δ</span>
-          <ChangeIndicator change={p.change} />
-        </div>
+      <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-amber-500/80 to-primary"
+          style={{ width: `${modPct}%` }}
+        />
       </div>
-      <p className="mt-3 text-center text-[10px] font-medium text-muted-foreground/80">Tap for AI profile</p>
     </button>
   )
 }
 
-function PodiumSkeleton() {
+function TopThreeSkeleton() {
   return (
-    <div className="mb-8">
-      <div className="mb-4 h-5 w-48 animate-pulse rounded bg-muted" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className={`space-y-4 rounded-2xl border border-border bg-card/80 p-6 shadow-sm ${i === 2 ? 'md:min-h-[300px]' : 'md:min-h-[260px]'}`}
-          >
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-muted animate-pulse" />
-              <div className="h-5 w-12 rounded bg-muted animate-pulse" />
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="h-14 w-14 rounded-2xl bg-muted animate-pulse" />
-              <div className="flex-1 space-y-2">
-                <div className="h-5 w-28 rounded bg-muted animate-pulse" />
-                <div className="h-3 w-20 rounded bg-muted animate-pulse" />
-              </div>
-            </div>
-            <div className="space-y-2 rounded-xl border border-border/50 bg-muted/30 p-3">
-              {[1, 2, 3, 4].map((j) => (
-                <div key={j} className="flex justify-between">
-                  <div className="h-3 w-20 rounded bg-muted animate-pulse" />
-                  <div className="h-3 w-10 rounded bg-muted animate-pulse" />
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+    <div className="mb-8 space-y-3">
+      <div className="h-5 w-40 animate-pulse rounded bg-muted" />
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-24 animate-pulse rounded-2xl border border-border bg-muted/30" />
+      ))}
     </div>
   )
 }
 
 export default function HatchLeaderboardPage() {
-  const { user } = useAuthStore()
+  const { user, role } = useAuthStore()
   const [leaderboardData, setLeaderboardData] = useState<HatchLeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const [uiRange, setUiRange] = useState<'week' | 'month' | 'year'>('week')
   const [leaderboardPage, setLeaderboardPage] = useState(1)
   const LEADERBOARD_PER_PAGE = 12
 
@@ -669,26 +612,16 @@ export default function HatchLeaderboardPage() {
     [leaderboardData],
   )
 
-  const podiumSteps = useMemo(() => {
+  const topStack = useMemo(() => {
     const sorted = [...top3].sort((a, b) => a.rank - b.rank)
-    if (sorted.length === 3) {
-      return [
-        { entry: sorted[1]!, place: 2 as const },
-        { entry: sorted[0]!, place: 1 as const },
-        { entry: sorted[2]!, place: 3 as const },
-      ]
-    }
-    if (sorted.length === 2) {
-      return [
-        { entry: sorted[1]!, place: 2 as const },
-        { entry: sorted[0]!, place: 1 as const },
-      ]
-    }
-    if (sorted.length === 1) {
-      return [{ entry: sorted[0]!, place: 1 as const }]
-    }
-    return []
+    return sorted.map((entry, i) => ({
+      entry,
+      rankOrder: (i + 1) as 1 | 2 | 3,
+    }))
   }, [top3])
+
+  const smallCohort = !loading && leaderboardData.length > 0 && leaderboardData.length <= 2
+  const isAdminish = role === 'admin' || role === 'owner'
 
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -920,28 +853,64 @@ export default function HatchLeaderboardPage() {
         )}
 
         {loading ? (
-          <PodiumSkeleton />
-        ) : (
-          <div className="mb-8">
-            <div className="mb-4 flex items-end justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Top performers</h2>
-                <p className="mt-1 text-sm text-muted-foreground/90 dark:text-zinc-400">
-                  Center = rank #1. Open any card for an AI breakdown of their edge and your playbook.
-                </p>
+          <TopThreeSkeleton />
+        ) : smallCohort ? (
+          <div className="mb-8 space-y-4">
+            <div className="rounded-2xl border border-dashed border-violet-500/30 bg-violet-500/[0.06] p-6 text-center sm:p-8">
+              <p className="text-sm font-medium text-foreground dark:text-zinc-100">
+                Your team is just getting started — you&apos;re one of the first reps in this cohort
+              </p>
+            </div>
+            {myEntry && (
+              <div className="rounded-2xl border border-white/[0.08] bg-muted/30 p-5 dark:bg-black/25">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Your stats</p>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Rank</p>
+                    <p className="text-xl font-bold text-primary">#{myEntry.rank}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Hatch XP</p>
+                    <p className="text-xl font-bold text-[#e53935]">{myEntry.hatch_xp.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Modules</p>
+                    <p className="text-xl font-bold tabular-nums">
+                      {myEntry.modules_completed}/{myEntry.total_modules}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Streak</p>
+                    <p className="text-xl font-bold tabular-nums">{myEntry.streak}d</p>
+                  </div>
+                </div>
               </div>
+            )}
+            {isAdminish ? (
+              <Button asChild className="rounded-xl" variant="secondary">
+                <Link href="/hatch/admin/invite">Invite teammates to compete</Link>
+              </Button>
+            ) : (
+              <p className="text-center text-sm text-muted-foreground">Ask your manager to invite more teammates</p>
+            )}
+          </div>
+        ) : (
+          <div className="mb-8 space-y-3">
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Top performers</h2>
+              <p className="mt-1 text-sm text-muted-foreground/90 dark:text-zinc-400">
+                Tap a row for an AI profile — strengths, Hatch momentum, and your playbook.
+              </p>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
-              {podiumSteps.map(({ entry: p, place }) => (
-                <HatchPodiumCard
-                  key={p.user_id}
-                  p={p}
-                  isMe={p.user_id === currentUserId}
-                  podiumPlace={place}
-                  onOpen={() => openPeerProfile(p)}
-                />
-              ))}
-            </div>
+            {topStack.map(({ entry: p, rankOrder }) => (
+              <TopRepRowCard
+                key={p.user_id}
+                p={p}
+                isMe={p.user_id === currentUserId}
+                rankOrder={rankOrder}
+                onOpen={() => openPeerProfile(p)}
+              />
+            ))}
           </div>
         )}
 
@@ -984,28 +953,9 @@ export default function HatchLeaderboardPage() {
           </div>
         )}
 
-        <div className="rounded-2xl border border-border bg-card overflow-hidden">
-          <div className="flex flex-col items-center justify-between gap-4 border-b border-border p-5 md:flex-row">
-            <div className="flex items-center rounded-full bg-muted p-1 gap-1">
-              {(['week', 'month', 'year'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setUiRange(k)}
-                  className={`
-                      rounded-full px-5 py-1.5 text-sm font-semibold transition-all duration-150
-                      ${uiRange === k
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-card'
-                      }
-                    `}
-                >
-                  {k.charAt(0).toUpperCase() + k.slice(1)}
-                </button>
-              ))}
-            </div>
-
-            <div className="relative w-full md:w-64">
+        <div className="rounded-2xl border border-border bg-card overflow-hidden dark:border-white/10">
+          <div className="flex flex-col gap-4 border-b border-border p-5 dark:border-white/10 md:flex-row md:items-center md:justify-end">
+            <div className="relative w-full md:max-w-xs md:shrink-0">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
@@ -1017,98 +967,95 @@ export default function HatchLeaderboardPage() {
             </div>
           </div>
 
-          <p className="border-b border-border px-5 py-2 text-center text-[11px] text-muted-foreground md:text-left">
+          <p className="border-b border-border px-5 py-2 text-center text-[11px] text-muted-foreground md:text-left dark:border-white/10">
             <UserCircle className="mr-1 inline h-3.5 w-3.5 align-text-bottom opacity-70" />
-            Tap any row for an <strong className="text-foreground">AI coach profile</strong> — strengths, Hatch momentum,
+            Tap any card for an <strong className="text-foreground">AI coach profile</strong> — strengths, Hatch momentum,
             and your playbook to close the gap.
           </p>
 
-          <div className="overflow-x-auto">
+          <div className="space-y-2 p-4">
             {loading ? (
-              <div className="p-6">
+              <div className="py-4">
                 <SkeletonLeaderboard rows={8} />
               </div>
             ) : (
               <>
-                <table className="w-full min-w-[640px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/50">
-                      <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rank</th>
-                      <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Name</th>
-                      <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Modules</th>
-                      <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Avg quiz</th>
-                      <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Hatch XP</th>
-                      <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Blocks</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedLeaderboardRows.map((row, idx) => {
-                      const isMe = row.user_id === currentUserId
-                      return (
-                        <tr
-                          key={row.user_id || `${row.rank}-${idx}`}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => openPeerProfile(row)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault()
-                              openPeerProfile(row)
-                            }
-                          }}
-                          className={`
-                              cursor-pointer border-b border-border/40 transition-colors
-                              ${isMe ? 'bg-primary/[0.06] hover:bg-primary/[0.12]' : 'even:bg-muted/20 hover:bg-muted/70'}
-                            `}
-                        >
-                          <td className="px-5 py-3.5 align-middle">
-                            <RankBadge rank={row.rank} />
-                          </td>
-                          <td className="px-5 py-3.5 align-middle">
-                            <div className="flex min-w-0 items-center gap-3">
-                              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                                {initials(row.name)}
+                {paginatedLeaderboardRows.map((row, idx) => {
+                  const isMe = row.user_id === currentUserId
+                  const modPct = Math.round(
+                    Math.min(100, (100 * row.modules_completed) / Math.max(1, row.total_modules)),
+                  )
+                  return (
+                    <div
+                      key={row.user_id || `${row.rank}-${idx}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openPeerProfile(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          openPeerProfile(row)
+                        }
+                      }}
+                      className={cn(
+                        'cursor-pointer rounded-xl border border-border/80 bg-card/80 p-4 transition-colors dark:border-white/10 dark:bg-black/20',
+                        'hover:bg-[rgba(229,57,53,0.04)]',
+                        isMe && 'border-l-[3px] border-l-[#e53935]',
+                      )}
+                    >
+                      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <RankBadge rank={row.rank} />
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                            {initials(row.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <span className={`truncate font-semibold ${isMe ? 'text-primary' : 'text-foreground'}`}>
+                              {row.name}
+                              {isMe ? (
+                                <span className="ml-2 text-[10px] font-black uppercase tracking-wide text-primary/80">
+                                  (You)
+                                </span>
+                              ) : null}
+                            </span>
+                            <div className="mt-2 max-w-md">
+                              <div className="mb-0.5 flex justify-between text-[10px] text-muted-foreground">
+                                <span>
+                                  {row.modules_completed}/{row.total_modules} modules
+                                </span>
+                                <span>{modPct}%</span>
                               </div>
-                              <span
-                                className={`truncate text-sm font-semibold ${isMe ? 'text-primary' : 'text-foreground'}`}
-                              >
-                                {row.name}
-                                {isMe && (
-                                  <span className="ml-1.5 text-[10px] font-black uppercase tracking-wide text-primary/80">
-                                    (You)
-                                  </span>
-                                )}
-                              </span>
+                              <div className="h-1.5 overflow-hidden rounded-full bg-muted dark:bg-white/10">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-primary to-fuchsia-500"
+                                  style={{ width: `${modPct}%` }}
+                                />
+                              </div>
                             </div>
-                          </td>
-                          <td className="px-5 py-3.5 align-middle tabular-nums text-sm text-muted-foreground">
-                            {row.modules_completed}/{row.total_modules}
-                          </td>
-                          <td className="px-5 py-3.5 align-middle tabular-nums">
-                            {row.quiz_avg_score > 0 ? (
-                              <span className="text-sm font-medium text-foreground">{Math.round(row.quiz_avg_score)}%</span>
-                            ) : (
-                              <span className="text-sm text-muted-foreground">—</span>
-                            )}
-                          </td>
-                          <td className="px-5 py-3.5 align-middle">
-                            <span className="text-sm font-bold tabular-nums text-foreground">{row.hatch_xp.toLocaleString()}</span>
-                          </td>
-                          <td className="px-5 py-3.5 align-middle tabular-nums text-sm text-muted-foreground">
-                            {row.blocks_completed}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                    {filteredRows.length === 0 && !loading && (
-                      <tr>
-                        <td colSpan={6} className="py-14 text-center text-sm text-muted-foreground">
-                          {searchQuery ? `No results for "${searchQuery}"` : fetchError ? 'Unable to load leaderboard.' : 'No leaderboard data yet.'}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+                          <span className="text-sm font-black tabular-nums text-[#e53935]">
+                            {row.hatch_xp.toLocaleString()} XP
+                          </span>
+                          {row.quiz_avg_score > 0 ? (
+                            <span className={`text-sm font-semibold tabular-nums ${scoreHueClass(Math.round(row.quiz_avg_score))}`}>
+                              {Math.round(row.quiz_avg_score)}% avg
+                            </span>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">— avg</span>
+                          )}
+                          <span className="text-sm tabular-nums text-muted-foreground">{row.blocks_completed} blocks</span>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+                {filteredRows.length === 0 && !loading && (
+                  <div className="py-14 text-center text-sm text-muted-foreground">
+                    {searchQuery ? `No results for "${searchQuery}"` : fetchError ? 'Unable to load leaderboard.' : 'No leaderboard data yet.'}
+                  </div>
+                )}
                 <DataTablePagination
                   currentPage={leaderboardPage}
                   totalPages={leaderboardTotalPages}

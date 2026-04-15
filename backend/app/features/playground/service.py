@@ -9,6 +9,7 @@ from typing import List, Optional
 from uuid import UUID
 
 import httpx
+from sqlalchemy.orm import joinedload
 
 from app.config import settings
 from app.database import get_db_session
@@ -1034,6 +1035,25 @@ def _default_objections_for_hub(hub_id: str) -> List[str]:
     ]
 
 
+def _normalize_persona_gender(raw: Optional[str]) -> Optional[str]:
+    """Coerce to personas_gender_check values: male, female, non-binary, or None."""
+    if raw is None:
+        return None
+    g = str(raw).strip().lower()
+    if not g:
+        return None
+    if g in ("male", "female", "non-binary"):
+        return g
+    if g in ("nonbinary", "non binary", "nb"):
+        return "non-binary"
+    if g in ("man", "m", "male-identifying"):
+        return "male"
+    if g in ("woman", "w", "f", "female-identifying"):
+        return "female"
+    # e.g. mixed, both, couple — not representable as a single enum value
+    return None
+
+
 def _coerce_custom_persona_payload(
     raw: dict, custom_prompt: str, hub_id: str = "real-estate"
 ) -> dict:
@@ -1046,9 +1066,7 @@ def _coerce_custom_persona_payload(
     if disc not in ("D", "I", "S", "C"):
         disc = "I"
     industry = str(raw.get("industry") or "").strip() or _default_industry_for_hub(hub_id)
-    gender = raw.get("gender")
-    if gender not in ("male", "female", "non-binary"):
-        gender = None
+    gender = _normalize_persona_gender(raw.get("gender"))
     tone = str(raw.get("tone") or "").strip() or None
     background = str(raw.get("background") or "").strip() or None
     objections = raw.get("objection_patterns") or raw.get("objections") or []
@@ -1142,26 +1160,28 @@ class PlaygroundService:
         self, org_id: Optional[UUID], user_id: Optional[UUID]
     ) -> PlaygroundScenariosListResponse:
         """Get scenarios; bootstrap AI-generated cards for the user's hub when none match."""
-        profile: Optional[Profile] = None
+        hub_id = "real-estate"
         if user_id:
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == user_id).first()
-
-        hub_id = self._hub_id_from_profile(profile)
+                hub_id = self._hub_id_from_profile(profile)
         predefined_cards = self._predefined_playground_cards(hub_id)
 
         if org_id is None:
             return PlaygroundScenariosListResponse(
                 scenarios=predefined_cards,
                 has_company_dna=False,
+                hub_id=hub_id,
             )
 
         archetype_responses = self._ensure_archetypes(org_id)
 
-        def _load_active() -> List:
+        def _load_active_responses() -> List[PlaygroundScenarioResponse]:
+            """Materialize rows inside the DB session so ORM instances are not detached later."""
             with get_db_session() as db:
-                return (
+                rows = (
                     db.query(PlaygroundScenario)
+                    .options(joinedload(PlaygroundScenario.persona))
                     .filter(
                         PlaygroundScenario.organization_id == org_id,
                         PlaygroundScenario.is_active == True,
@@ -1169,28 +1189,26 @@ class PlaygroundService:
                     .order_by(PlaygroundScenario.sort_order)
                     .all()
                 )
+                return [self._scenario_to_response(s) for s in rows]
 
-        scenarios = _load_active()
-        has_hub_match = any(scenario_belongs_hub(s.tags or [], hub_id) for s in scenarios)
+        scenario_responses = _load_active_responses()
+        has_hub_match = any(scenario_belongs_hub(r.tags or [], hub_id) for r in scenario_responses)
 
         if not has_hub_match:
             try:
                 await self.generate_scenarios(org_id, hub_id=hub_id, user_id=user_id)
-                scenarios = _load_active()
+                scenario_responses = _load_active_responses()
             except Exception as e:
                 logger.exception("Hub bootstrap scenario generation failed: %s", e)
 
-        ai_scenarios = []
-        for s in scenarios:
-            tags = s.tags or []
-            if "archetype" not in tags:
-                ai_scenarios.append(self._scenario_to_response(s))
+        ai_scenarios = [r for r in scenario_responses if "archetype" not in (r.tags or [])]
 
         all_scenarios = predefined_cards + archetype_responses + ai_scenarios
 
         return PlaygroundScenariosListResponse(
             scenarios=all_scenarios,
             has_company_dna=self._has_company_dna(org_id),
+            hub_id=hub_id,
         )
 
     def _ensure_archetypes(self, org_id: UUID) -> List[PlaygroundScenarioResponse]:
@@ -1216,7 +1234,7 @@ class PlaygroundService:
                         persona.name = archetype["name"]
                         persona.industry = archetype["industry"]
                         persona.disc_type = archetype["disc_type"]
-                        persona.gender = archetype.get("gender")
+                        persona.gender = _normalize_persona_gender(archetype.get("gender"))
                         persona.tone = archetype.get("tone")
                         persona.objection_patterns = archetype.get("objection_patterns", [])
                         persona.background = archetype.get("background")
@@ -1233,7 +1251,7 @@ class PlaygroundService:
                     name=archetype["name"],
                     industry=archetype["industry"],
                     disc_type=archetype["disc_type"],
-                    gender=archetype.get("gender"),
+                    gender=_normalize_persona_gender(archetype.get("gender")),
                     tone=archetype.get("tone"),
                     objection_patterns=archetype.get("objection_patterns", []),
                     background=archetype.get("background"),
@@ -1280,7 +1298,7 @@ class PlaygroundService:
         if hub_id is None and user_id:
             with get_db_session() as db:
                 prof = db.query(Profile).filter(Profile.id == user_id).first()
-            hub_id = self._hub_id_from_profile(prof)
+                hub_id = self._hub_id_from_profile(prof)
         if not hub_id:
             hub_id = "real-estate"
 
@@ -1312,7 +1330,7 @@ class PlaygroundService:
                     name=p["name"],
                     industry=p.get("industry", "General"),
                     disc_type=p.get("disc_type", "D"),
-                    gender=p.get("gender"),
+                    gender=_normalize_persona_gender(p.get("gender")),
                     tone=p.get("tone"),
                     objection_patterns=p.get("objection_patterns", []),
                     background=p.get("background"),
@@ -1487,7 +1505,7 @@ class PlaygroundService:
         """Start session from a custom user prompt."""
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
-        hub_id = self._hub_id_from_profile(profile)
+            hub_id = self._hub_id_from_profile(profile)
         company_context = self._get_company_context(org_id, hub_id=hub_id)
         persona_data = await self._generate_custom_persona(
             company_context, custom_prompt, hub_id=hub_id
@@ -1498,7 +1516,7 @@ class PlaygroundService:
                 name=persona_data["name"],
                 industry=persona_data.get("industry", "General"),
                 disc_type=persona_data.get("disc_type", "D"),
-                gender=persona_data.get("gender"),
+                gender=_normalize_persona_gender(persona_data.get("gender")),
                 tone=persona_data.get("tone"),
                 objection_patterns=persona_data.get("objection_patterns", []),
                 background=persona_data.get("background"),
@@ -1641,14 +1659,18 @@ class PlaygroundService:
                             {"role": "user", "content": user_prompt},
                         ],
                         "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                        "temperature": 0.8,
+                        # gpt-5-mini rejects unsupported sampling params (e.g. temperature) on chat/completions.
+                        "reasoning_effort": "low",
                     },
                 )
                 response.raise_for_status()
                 data = response.json()
                 content = json.loads(data["choices"][0]["message"]["content"])
                 return content.get("personas", []) if isinstance(content, dict) else []
+        except httpx.HTTPStatusError as e:
+            detail = (e.response.text or "")[:1500]
+            logger.error("OpenAI scenario JSON failed: %s | response=%s", e, detail)
+            return []
         except Exception as e:
             logger.error(f"OpenAI scenario JSON failed: {e}")
             return []
@@ -1907,8 +1929,7 @@ Generate one client persona matching the request and the vertical "{hid}"."""
                             {"role": "user", "content": user_prompt},
                         ],
                         "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                        "temperature": 0.7,
+                        "reasoning_effort": "low",
                     },
                 )
                 response.raise_for_status()

@@ -88,6 +88,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const router = useRouter();
   const queryClient = useQueryClient();
   const appliedCoachPreset = useRef(false);
+  /** Once per login, align industry/focus with API hub so filters match scenario tags. */
+  const appliedHubFromApi = useRef(false);
   const { user, getToken } = useAuthStore();
   const activeIndustryContext = useIndustryContextStore((s) => s.activeContext);
   const setIndustryContext = useIndustryContextStore((s) => s.setContext);
@@ -126,6 +128,24 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     enabled: Boolean(user?.id),
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    appliedHubFromApi.current = false;
+  }, [user?.id]);
+
+  useEffect(() => {
+    const hid = data?.hub_id?.trim();
+    if (!hid || appliedHubFromApi.current) return;
+    if (coachPreset?.industryId && coachPreset?.focusId) {
+      appliedHubFromApi.current = true;
+      return;
+    }
+    const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hid);
+    if (!cat?.subcategories.length) return;
+    setIndustryId(hid);
+    setFocusId(cat.subcategories[0]!.id);
+    appliedHubFromApi.current = true;
+  }, [data?.hub_id, coachPreset?.industryId, coachPreset?.focusId]);
 
   useEffect(() => {
     if (!isPending) {
@@ -188,7 +208,10 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
     if (!sub) return [];
     const inCat = filterScenariosByCategory(scenarios, category);
-    return filterScenariosBySubcategory(inCat, sub);
+    const bySub = filterScenariosBySubcategory(inCat, sub);
+    // Focus chips can be stricter than tags; still show cards for the vertical when nothing matches.
+    if (bySub.length === 0 && inCat.length > 0) return inCat;
+    return bySub;
   }, [scenarios, category, effectiveFocusId]);
 
   const gridLoading = isPending;
@@ -223,16 +246,17 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     }
   }, [coachPreset]);
 
-  /** Keep hub aligned with dashboard Industry Context (home) unless a coach preset locked industry+focus. */
+  /** Keep hub aligned with dashboard Industry Context (home) unless API or coach already fixed the vertical. */
   useEffect(() => {
     if (coachPreset?.industryId && coachPreset?.focusId) return;
+    if (data?.hub_id) return;
     const hubId = DASHBOARD_INDUSTRY_TO_HUB[activeIndustryContext.id];
     if (!hubId) return;
     const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
     if (!cat) return;
     setIndustryId(hubId);
     setFocusId(cat.subcategories[0]?.id ?? '');
-  }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId]);
+  }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId, data?.hub_id]);
 
   const handleConfirmPreviewStart = useCallback(async () => {
     if (!previewScenario) return;

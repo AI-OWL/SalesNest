@@ -43,5 +43,5 @@ export function HatchSetupAiActionButton({
 }
 
 export function HatchSetupFieldGroup({ children }: { children: React.ReactNode }) {
-  return <div className="space-y-2">{children}</div>;
+  return <div className="space-y-1.5">{children}</div>;
 }

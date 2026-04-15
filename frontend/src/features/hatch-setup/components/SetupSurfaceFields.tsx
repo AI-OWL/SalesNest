@@ -3,9 +3,9 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-/** Matches `hatchSetupFormPrimitives` + Hatch admin cards (Team Progress, dashboard). */
+/** Dense, readable controls — avoids oversized “hero” inputs on long setup forms. */
 const surfaceBase =
-  'w-full rounded-xl border border-input bg-background text-sm leading-normal text-foreground shadow-sm placeholder:text-muted-foreground ' +
+  'w-full rounded-lg border border-input bg-background text-[13px] leading-snug text-foreground shadow-sm placeholder:text-muted-foreground ' +
   'transition-colors ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
@@ -14,7 +14,7 @@ export interface SetupSurfaceInputProps extends React.InputHTMLAttributes<HTMLIn
 
 export const SetupSurfaceInput = React.forwardRef<HTMLInputElement, SetupSurfaceInputProps>(
   ({ className, type = 'text', ...props }, ref) => (
-    <input ref={ref} type={type} className={cn(surfaceBase, 'h-10 px-3.5', className)} {...props} />
+    <input ref={ref} type={type} className={cn(surfaceBase, 'h-9 px-3', className)} {...props} />
   ),
 );
 SetupSurfaceInput.displayName = 'SetupSurfaceInput';
@@ -26,7 +26,7 @@ export const SetupSurfaceTextarea = React.forwardRef<HTMLTextAreaElement, SetupS
     <textarea
       ref={ref}
       rows={rows}
-      className={cn(surfaceBase, 'min-h-[120px] resize-y px-3.5 py-2.5', className)}
+      className={cn(surfaceBase, 'min-h-[88px] resize-y px-3 py-2 text-[13px] leading-relaxed', className)}
       {...props}
     />
   ),
@@ -37,7 +37,7 @@ export interface SetupSurfaceSelectProps extends React.SelectHTMLAttributes<HTML
 
 export const SetupSurfaceSelect = React.forwardRef<HTMLSelectElement, SetupSurfaceSelectProps>(
   ({ className, children, ...props }, ref) => (
-    <select ref={ref} className={cn(surfaceBase, 'h-10 cursor-pointer px-3.5 pr-9', className)} {...props}>
+    <select ref={ref} className={cn(surfaceBase, 'h-9 cursor-pointer px-3 pr-9', className)} {...props}>
       {children}
     </select>
   ),

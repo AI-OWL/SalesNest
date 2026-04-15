@@ -1,6 +1,9 @@
 export { ChapterLabel } from './ChapterLabel';
 export { SetupHeadline, SetupHeroHeadline } from './SetupHeadline';
 export { SetupChapterProgressBars } from './SetupChapterProgressBars';
+export { DnaStepTabNav } from './DnaStepTabNav';
+export type { DnaStepTab } from './DnaStepTabNav';
+export { DnaFormSection, DnaLiveAiTips } from './DnaFormSections';
 export { BorderlessInput } from './BorderlessInput';
 export { BorderlessTextarea } from './BorderlessTextarea';
 export { BorderlessSelect } from './BorderlessSelect';

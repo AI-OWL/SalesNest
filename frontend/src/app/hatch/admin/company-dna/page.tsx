@@ -4,18 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Loader2,
-  Sparkles,
-  ChevronRight,
-  ChevronLeft,
-  Building2,
-  FileText,
-  Target,
-  TrendingUp,
-  ArrowRight,
-  X,
-} from 'lucide-react';
+import { Loader2, Sparkles, ChevronRight, ChevronLeft, ArrowRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
@@ -27,28 +16,24 @@ import { useIndustryContextStore } from '@/store/industryContextStore';
 import { DnaFieldLabel } from '@/features/hatch-admin/components/DnaFieldLabel';
 import { CompanyDocInput } from '@/features/hatch-admin/components/CompanyDocInput';
 import {
-  HATCH_SETUP_SELECT_CLASS as selectClass,
   HatchSetupFieldGroup as FieldGroup,
   HatchSetupAiActionButton,
 } from '@/features/hatch-admin/components/hatchSetupFormPrimitives';
 import {
   ChapterLabel,
   SetupHeadline,
-  SetupChapterProgressBars,
-  DnaSectionNav,
+  DnaStepTabNav,
+  DnaFormSection,
+  DnaLiveAiTips,
   SetupSurfaceInput,
   SetupSurfaceTextarea,
   SetupSurfaceSelect,
   SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
-import { getDnaCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
+import { getDnaCoachInsight, getDnaLiveAiTipLines } from '@/features/hatch-setup/lib/hatchSetupInsights';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
-import {
-  HATCH_DEEP_PANEL_CLASS,
-  HATCH_HUB_AMBIENT_STYLE,
-  HATCH_NESTED_INSET_TILE_CLASS,
-} from '@/components/hatch/hatchUiTokens';
+import { HATCH_NESTED_INSET_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
   buildCustomMethodology,
   CUSTOM_METHODOLOGY_MIN_LENGTH,
@@ -78,10 +63,10 @@ const INDUSTRIES = [
 ];
 
 const STEPS = [
-  { key: 'basics', label: 'Basics', short: 'Name & industry', icon: Building2 },
-  { key: 'about', label: 'About', short: 'Story & docs', icon: FileText },
-  { key: 'target', label: 'Target', short: 'ICP & roles', icon: Target },
-  { key: 'sales', label: 'Sales & AI', short: 'Method & insights', icon: TrendingUp },
+  { key: 'basics', label: 'Basics', short: 'Name & industry' },
+  { key: 'about', label: 'About', short: 'Story & docs' },
+  { key: 'target', label: 'Target', short: 'ICP & roles' },
+  { key: 'sales', label: 'Sales & AI', short: 'Method & insights' },
 ] as const;
 type StepKey = (typeof STEPS)[number]['key'];
 
@@ -92,10 +77,17 @@ const STEP_CONTENT: Record<StepKey, { title: string; subtitle: string }> = {
   sales: { title: 'Sales approach & AI', subtitle: 'Your methodology and AI-generated coaching insights.' },
 };
 
-const DNA_MAIN_SHELL = cn('relative z-0 overflow-hidden rounded-2xl', HATCH_DEEP_PANEL_CLASS);
+/** Match Hatch dashboard / overview: full canvas band (SnHatchPageCanvas max ~1380px), not a narrow column. */
+const DNA_CONTENT_MAX = 'max-w-7xl';
+
+const DNA_MAIN_SHELL = cn(
+  'relative z-0 w-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm',
+  'dark:border-white/[0.08] dark:shadow-[0_24px_56px_-32px_rgba(0,0,0,0.55)]',
+);
 const DNA_FOOTER_BAR = cn(
-  'mx-auto flex w-full max-w-4xl flex-col-reverse gap-3 rounded-xl border border-border/80 bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5',
-  'dark:border-white/[0.08] dark:shadow-[0_16px_40px_-24px_rgba(0,0,0,0.65)]',
+  'mx-auto flex w-full flex-col-reverse gap-3 rounded-2xl border border-border/60 bg-card/90 px-5 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between',
+  'dark:border-white/[0.07] dark:bg-card/80',
+  DNA_CONTENT_MAX,
 );
 
 export default function CompanyDnaPage() {
@@ -194,15 +186,6 @@ export default function CompanyDnaPage() {
     (form.icp_description || '').trim().length > 0 && (form.prospect_roles || []).length > 0;
   const canProceedSales = isSalesMethodologyComplete(form.sales_methodology);
 
-  const completedStepIds = useMemo(() => {
-    const s = new Set<string>();
-    if (canProceedBasics) s.add('basics');
-    if (canProceedAbout) s.add('about');
-    if (canProceedTarget) s.add('target');
-    if (canProceedSales) s.add('sales');
-    return s;
-  }, [canProceedBasics, canProceedAbout, canProceedTarget, canProceedSales]);
-
   const stepCanProceed = (k: StepKey) => {
     if (k === 'basics') return canProceedBasics;
     if (k === 'about') return canProceedAbout;
@@ -273,17 +256,30 @@ export default function CompanyDnaPage() {
     [step, form.company_name, form.company_website, form.company_description],
   );
 
-  const sectionNavItems = useMemo(
+  const dnaLiveTipLines = useMemo(
     () =>
-      STEPS.map((s) => ({
-        key: s.key,
-        label: s.label,
-        short: s.short,
-        icon: s.icon,
-        done: completedStepIds.has(s.key),
-        active: s.key === step,
-      })),
-    [step, completedStepIds],
+      getDnaLiveAiTipLines({
+        step,
+        companyName: form.company_name,
+        industry: form.industry || '',
+        companyWebsite: form.company_website || '',
+        companyDescription: form.company_description || '',
+        companyOnePager: form.company_one_pager || '',
+        icpDescription: form.icp_description || '',
+        prospectRolesCount: (form.prospect_roles || []).length,
+        salesMethodology: form.sales_methodology || '',
+      }),
+    [
+      step,
+      form.company_name,
+      form.industry,
+      form.company_website,
+      form.company_description,
+      form.company_one_pager,
+      form.icp_description,
+      form.prospect_roles,
+      form.sales_methodology,
+    ],
   );
 
   if (loading && !companyDna) {
@@ -299,50 +295,29 @@ export default function CompanyDnaPage() {
   }
 
   const pageBody = (
-    <div className="w-full">
-      <header className="mb-6 grid gap-6 lg:mb-8 lg:grid-cols-[2fr_minmax(0,1fr)] lg:items-end lg:gap-8">
-        <div className="space-y-2">
-          <ChapterLabel>Chapter one</ChapterLabel>
-          <SetupHeadline>Define your company DNA</SetupHeadline>
-          <p className="max-w-xl text-sm font-normal leading-snug text-muted-foreground">
-            Tell us who you are, who you sell to, and how your team wins—so Hatch can personalize every module.
-          </p>
-        </div>
-        <SetupChapterProgressBars activeIndex={0} className="lg:max-w-[200px] lg:justify-self-end" />
+    <div className={cn('mx-auto w-full', DNA_CONTENT_MAX)}>
+      <header className="mb-8 space-y-3">
+        <ChapterLabel>Company setup</ChapterLabel>
+        <SetupHeadline className="text-balance text-[1.625rem] font-semibold sm:text-[1.75rem]">
+          Define your company DNA
+        </SetupHeadline>
+        <p className="max-w-3xl text-[15px] font-normal leading-relaxed text-muted-foreground">
+          Tell us who you are, who you sell to, and how your team wins—so Hatch can personalize every module.
+        </p>
       </header>
 
-      <div className="mb-6 lg:max-w-4xl">
+      <div className="mb-6">
         <SetupAiCoachBanner>{dnaCoachInsight}</SetupAiCoachBanner>
       </div>
 
-      <div className={cn('mb-6 space-y-2 p-4 shadow-sm lg:hidden', HATCH_NESTED_INSET_TILE_CLASS)}>
-        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Section</p>
-        <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{stepIndex + 1}</span> of {STEPS.length}
-        </p>
-        <label htmlFor="dna-step-mobile" className="sr-only">
-          Company DNA section
-        </label>
-        <select
-          id="dna-step-mobile"
-          value={step}
-          onChange={(e) => setStep(e.target.value as StepKey)}
-          className={cn(selectClass, 'mt-2 rounded-xl')}
-        >
-          {STEPS.map((s) => (
-            <option key={s.key} value={s.key}>
-              {s.label} — {s.short}
-            </option>
-          ))}
-        </select>
-      </div>
+      <DnaStepTabNav
+        steps={STEPS.map((s) => ({ key: s.key, label: s.label }))}
+        activeKey={step}
+        onStepChange={(k) => setStep(k as StepKey)}
+        className="mb-8 border-b border-border/60 dark:border-white/[0.06]"
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[200px_1fr] lg:items-start lg:gap-8">
-        <aside className="hidden w-[200px] min-w-[200px] max-w-[200px] shrink-0 lg:sticky lg:top-24 lg:block lg:self-start">
-          <DnaSectionNav items={sectionNavItems} onSelect={(k) => setStep(k as StepKey)} />
-        </aside>
-
-        <div className="min-h-[600px] w-full min-w-0 lg:min-h-[70vh]">
+      <div className="min-h-[560px] w-full min-w-0 pb-4 sm:min-h-[65vh]">
           {error ? (
             <div
               role="alert"
@@ -361,22 +336,14 @@ export default function CompanyDnaPage() {
               transition={{ duration: 0.2 }}
               className="flex w-full flex-col gap-6"
             >
-              <div className={cn('mx-auto w-full max-w-4xl', DNA_MAIN_SHELL)}>
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-[0.16] dark:opacity-[0.2]"
-                  style={HATCH_HUB_AMBIENT_STYLE}
-                  aria-hidden
-                />
-                <div className="relative space-y-6 p-5 sm:p-6">
-                <div className="flex w-full shrink-0 flex-wrap items-end justify-between gap-3 border-b border-border/60 pb-4 dark:border-white/10">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">
-                      Step {stepIndex + 1} of {STEPS.length}
-                    </p>
-                    <h2 className="mt-1 text-base font-semibold tracking-tight text-foreground">
+              <div className={DNA_MAIN_SHELL}>
+                <div className="relative space-y-5 p-5 sm:p-6">
+                <div className="flex w-full flex-wrap items-start justify-between gap-4 border-b border-border/50 pb-6 dark:border-white/[0.06]">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                       {STEP_CONTENT[step].title}
                     </h2>
-                    <p className="mt-1 text-[13px] font-normal leading-snug text-muted-foreground">
+                    <p className="text-[14px] font-normal leading-relaxed text-muted-foreground">
                       {STEP_CONTENT[step].subtitle}
                     </p>
                   </div>
@@ -386,11 +353,14 @@ export default function CompanyDnaPage() {
                       Saving
                     </span>
                   ) : companyDna && companyDna.is_prefilled !== true ? (
-                    <span className="shrink-0 text-xs font-medium text-muted-foreground">Saved</span>
+                    <span className="shrink-0 rounded-full border border-border/60 bg-muted/30 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground dark:border-white/[0.08]">
+                      Saved
+                    </span>
                   ) : null}
                 </div>
 
-                <div className="space-y-6">
+                <div className="space-y-5">
+                <DnaLiveAiTips lines={dnaLiveTipLines} />
                 {step === 'basics' && (
                   <>
                     {companyDna?.is_prefilled === true && !prefillBannerDismissed ? (
@@ -415,19 +385,24 @@ export default function CompanyDnaPage() {
                         </button>
                       </div>
                     ) : null}
-                    <FieldGroup>
-                      <DnaFieldLabel htmlFor="company_name" required>
-                        Company name
-                      </DnaFieldLabel>
-                      <SetupSurfaceInput
-                        id="company_name"
-                        value={form.company_name}
-                        onChange={(e) => updateField('company_name', e.target.value)}
-                        placeholder="Your company name"
-                        autoComplete="organization"
-                      />
-                    </FieldGroup>
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8">
+                    <DnaFormSection
+                      variant="attention"
+                      icon="lightbulb"
+                      title="Start here — required"
+                      subtitle="Used to label personas, emails, and practice scenarios."
+                    >
+                      <FieldGroup>
+                        <DnaFieldLabel htmlFor="company_name" required>
+                          Company name
+                        </DnaFieldLabel>
+                        <SetupSurfaceInput
+                          id="company_name"
+                          value={form.company_name}
+                          onChange={(e) => updateField('company_name', e.target.value)}
+                          placeholder="Your company name"
+                          autoComplete="organization"
+                        />
+                      </FieldGroup>
                       <FieldGroup>
                         <DnaFieldLabel htmlFor="industry" required>
                           Industry
@@ -437,7 +412,7 @@ export default function CompanyDnaPage() {
                           list="hatch-industry-list"
                           value={form.industry || ''}
                           onChange={(e) => updateField('industry', e.target.value)}
-                          placeholder="e.g., SaaS, Healthcare"
+                          placeholder="e.g., Automotive, SaaS"
                         />
                         <datalist id="hatch-industry-list">
                           {INDUSTRIES.map((ind) => (
@@ -445,226 +420,279 @@ export default function CompanyDnaPage() {
                           ))}
                         </datalist>
                       </FieldGroup>
+                    </DnaFormSection>
+                    <DnaFormSection
+                      variant="optional"
+                      icon="sparkles"
+                      title="Optional — enriches AI"
+                      subtitle="Benchmarking and a quick public blurb when you add a URL."
+                    >
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <FieldGroup>
+                          <DnaFieldLabel htmlFor="company_size" optional>
+                            Company size
+                          </DnaFieldLabel>
+                          <SetupSurfaceSelect
+                            id="company_size"
+                            value={form.company_size || ''}
+                            onChange={(e) => updateField('company_size', e.target.value)}
+                          >
+                            <option value="">Select size</option>
+                            {COMPANY_SIZES.map((s) => (
+                              <option key={s} value={s}>
+                                {s} employees
+                              </option>
+                            ))}
+                          </SetupSurfaceSelect>
+                        </FieldGroup>
+                        <FieldGroup>
+                          <DnaFieldLabel htmlFor="company_website" optional>
+                            Website URL
+                          </DnaFieldLabel>
+                          <SetupSurfaceInput
+                            id="company_website"
+                            value={form.company_website || ''}
+                            onChange={(e) => updateField('company_website', e.target.value)}
+                            onBlur={runWebsiteEnrich}
+                            placeholder="https://…"
+                            inputMode="url"
+                          />
+                          {enrichingSite ? (
+                            <p className="mt-1.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              Fetching public context…
+                            </p>
+                          ) : null}
+                        </FieldGroup>
+                      </div>
+                    </DnaFormSection>
+                  </>
+                )}
+
+                {step === 'about' && (
+                  <>
+                    <DnaFormSection
+                      variant="optional"
+                      icon="sparkles"
+                      title="Optional shortcut"
+                      subtitle="Drop a deck or one-pager — we’ll pull text into the fields below."
+                    >
                       <FieldGroup>
-                        <DnaFieldLabel htmlFor="company_size">Company size</DnaFieldLabel>
+                        <DnaFieldLabel optional>Upload company doc</DnaFieldLabel>
+                        <CompanyDocInput
+                          disabled={saving}
+                          onExtractedText={(text) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              company_one_pager: text,
+                              company_description: (prev.company_description || '').trim()
+                                ? prev.company_description
+                                : text.slice(0, 2000),
+                            }))
+                          }
+                        />
+                      </FieldGroup>
+                    </DnaFormSection>
+                    <DnaFormSection
+                      variant="attention"
+                      icon="lightbulb"
+                      title="What you do"
+                      subtitle="Voice drills quote this — keep it concrete (buyer + outcome)."
+                    >
+                      <FieldGroup>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <DnaFieldLabel htmlFor="company_description" required>
+                            What does your company do?
+                          </DnaFieldLabel>
+                          <HatchSetupAiActionButton
+                            label="Polish with AI"
+                            loadingLabel="Improving…"
+                            loading={improvingField === 'desc'}
+                            onClick={async () => {
+                              const t = (form.company_description || '').trim();
+                              if (!t) return;
+                              setImprovingField('desc');
+                              const res = await postHatchImproveText({
+                                text: t,
+                                context: 'Company DNA description',
+                              });
+                              setImprovingField(null);
+                              if (res.data?.improved) updateField('company_description', res.data.improved);
+                            }}
+                          />
+                        </div>
+                        <SetupSurfaceTextarea
+                          id="company_description"
+                          value={form.company_description || ''}
+                          onChange={(e) => updateField('company_description', e.target.value)}
+                          placeholder="Briefly describe what your company does..."
+                          rows={3}
+                        />
+                      </FieldGroup>
+                    </DnaFormSection>
+                    <DnaFormSection
+                      variant="optional"
+                      icon="sparkles"
+                      title="Why you win"
+                      subtitle="Optional — sharpens objection handling and differentiation in scenarios."
+                    >
+                      <FieldGroup>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <DnaFieldLabel htmlFor="company_one_pager" optional>
+                            What makes you different?
+                          </DnaFieldLabel>
+                          <HatchSetupAiActionButton
+                            label="Polish with AI"
+                            loadingLabel="Improving…"
+                            loading={improvingField === 'onepager'}
+                            onClick={async () => {
+                              const t = (form.company_one_pager || '').trim();
+                              if (!t) return;
+                              setImprovingField('onepager');
+                              const res = await postHatchImproveText({
+                                text: t,
+                                context: 'Core value proposition',
+                              });
+                              setImprovingField(null);
+                              if (res.data?.improved) updateField('company_one_pager', res.data.improved);
+                            }}
+                          />
+                        </div>
+                        <SetupSurfaceTextarea
+                          id="company_one_pager"
+                          value={form.company_one_pager || ''}
+                          onChange={(e) => updateField('company_one_pager', e.target.value)}
+                          placeholder="Core value proposition — what makes you the obvious choice?"
+                          rows={3}
+                        />
+                      </FieldGroup>
+                    </DnaFormSection>
+                  </>
+                )}
+
+                {step === 'target' && (
+                  <>
+                    <DnaFormSection
+                      variant="attention"
+                      icon="lightbulb"
+                      title="Ideal buyer"
+                      subtitle="Titles and ICP drive who shows up in simulations."
+                    >
+                      <FieldGroup>
+                        <DnaFieldLabel required>Target roles &amp; industries</DnaFieldLabel>
+                        <DynamicListInput
+                          items={form.prospect_roles || []}
+                          onChange={(roles) => updateField('prospect_roles', roles)}
+                          placeholder="Add a role (e.g., CTO, VP Sales)..."
+                          maxItems={10}
+                        />
+                      </FieldGroup>
+                      <FieldGroup>
+                        <DnaFieldLabel htmlFor="icp_description" required>
+                          Ideal customer profile (ICP)
+                        </DnaFieldLabel>
+                        <SetupSurfaceTextarea
+                          id="icp_description"
+                          value={form.icp_description || ''}
+                          onChange={(e) => updateField('icp_description', e.target.value)}
+                          placeholder="Describe your ideal customer — pain points, triggers, company traits..."
+                          rows={3}
+                        />
+                      </FieldGroup>
+                    </DnaFormSection>
+                    <DnaFormSection
+                      variant="optional"
+                      icon="sparkles"
+                      title="Deal size signal"
+                      subtitle="Optional — aligns scenarios to the accounts your reps actually run."
+                    >
+                      <FieldGroup>
+                        <DnaFieldLabel htmlFor="prospect_company_size_range" optional>
+                          Target company size
+                        </DnaFieldLabel>
                         <SetupSurfaceSelect
-                          id="company_size"
-                          value={form.company_size || ''}
-                          onChange={(e) => updateField('company_size', e.target.value)}
+                          id="prospect_company_size_range"
+                          value={form.prospect_company_size_range || ''}
+                          onChange={(e) => updateField('prospect_company_size_range', e.target.value)}
+                          className="max-w-xs"
                         >
-                          <option value="">Select size</option>
-                          {COMPANY_SIZES.map((s) => (
+                          <option value="">Select target size</option>
+                          {PROSPECT_SIZES.map((s) => (
                             <option key={s} value={s}>
                               {s} employees
                             </option>
                           ))}
                         </SetupSurfaceSelect>
                       </FieldGroup>
-                    </div>
-                    <FieldGroup>
-                      <DnaFieldLabel htmlFor="company_website">
-                        Website URL{' '}
-                        <span className="font-normal text-xs text-muted-foreground">(optional)</span>
-                      </DnaFieldLabel>
-                      <SetupSurfaceInput
-                        id="company_website"
-                        value={form.company_website || ''}
-                        onChange={(e) => updateField('company_website', e.target.value)}
-                        onBlur={runWebsiteEnrich}
-                        placeholder="https://yourcompany.com"
-                        inputMode="url"
-                      />
-                      {enrichingSite ? (
-                        <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          Fetching company intel…
-                        </p>
-                      ) : (
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          
-                        </p>
-                      )}
-                    </FieldGroup>
-                  </>
-                )}
-
-                {step === 'about' && (
-                  <>
-                    <FieldGroup>
-                      <DnaFieldLabel>
-                        Upload company doc{' '}
-                        <span className="font-normal text-xs text-muted-foreground">(optional)</span>
-                      </DnaFieldLabel>
-                      <CompanyDocInput
-                        disabled={saving}
-                        onExtractedText={(text) =>
-                          setForm((prev) => ({
-                            ...prev,
-                            company_one_pager: text,
-                            company_description: (prev.company_description || '').trim()
-                              ? prev.company_description
-                              : text.slice(0, 2000),
-                          }))
-                        }
-                      />
-                    </FieldGroup>
-                    <FieldGroup>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <DnaFieldLabel htmlFor="company_description" required>
-                          What does your company do?
-                        </DnaFieldLabel>
-                        <HatchSetupAiActionButton
-                          label="Improve with AI"
-                          loadingLabel="Improving…"
-                          loading={improvingField === 'desc'}
-                          onClick={async () => {
-                            const t = (form.company_description || '').trim();
-                            if (!t) return;
-                            setImprovingField('desc');
-                            const res = await postHatchImproveText({
-                              text: t,
-                              context: 'Company DNA description',
-                            });
-                            setImprovingField(null);
-                            if (res.data?.improved) updateField('company_description', res.data.improved);
-                          }}
-                        />
-                      </div>
-                      <SetupSurfaceTextarea
-                        id="company_description"
-                        value={form.company_description || ''}
-                        onChange={(e) => updateField('company_description', e.target.value)}
-                        placeholder="Briefly describe what your company does..."
-                        rows={4}
-                      />
-                    </FieldGroup>
-                    <FieldGroup>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <DnaFieldLabel htmlFor="company_one_pager">What makes you different?</DnaFieldLabel>
-                        <HatchSetupAiActionButton
-                          label="Improve with AI"
-                          loadingLabel="Improving…"
-                          loading={improvingField === 'onepager'}
-                          onClick={async () => {
-                            const t = (form.company_one_pager || '').trim();
-                            if (!t) return;
-                            setImprovingField('onepager');
-                            const res = await postHatchImproveText({
-                              text: t,
-                              context: 'Core value proposition',
-                            });
-                            setImprovingField(null);
-                            if (res.data?.improved) updateField('company_one_pager', res.data.improved);
-                          }}
-                        />
-                      </div>
-                      <SetupSurfaceTextarea
-                        id="company_one_pager"
-                        value={form.company_one_pager || ''}
-                        onChange={(e) => updateField('company_one_pager', e.target.value)}
-                        placeholder="Core value proposition — what makes you the obvious choice?"
-                        rows={4}
-                      />
-                    </FieldGroup>
-                  </>
-                )}
-
-                {step === 'target' && (
-                  <>
-                    <FieldGroup>
-                      <DnaFieldLabel required>Target roles &amp; industries</DnaFieldLabel>
-                      <DynamicListInput
-                        items={form.prospect_roles || []}
-                        onChange={(roles) => updateField('prospect_roles', roles)}
-                        placeholder="Add a role (e.g., CTO, VP Sales)..."
-                        maxItems={10}
-                      />
-                    </FieldGroup>
-                    <FieldGroup>
-                      <DnaFieldLabel htmlFor="icp_description" required>
-                        Ideal customer profile (ICP)
-                      </DnaFieldLabel>
-                      <SetupSurfaceTextarea
-                        id="icp_description"
-                        value={form.icp_description || ''}
-                        onChange={(e) => updateField('icp_description', e.target.value)}
-                        placeholder="Describe your ideal customer — pain points, triggers, company traits..."
-                        rows={4}
-                      />
-                    </FieldGroup>
-                    <FieldGroup>
-                      <DnaFieldLabel htmlFor="prospect_company_size_range">Target company size</DnaFieldLabel>
-                      <SetupSurfaceSelect
-                        id="prospect_company_size_range"
-                        value={form.prospect_company_size_range || ''}
-                        onChange={(e) => updateField('prospect_company_size_range', e.target.value)}
-                        className="max-w-xs"
-                      >
-                        <option value="">Select target size</option>
-                        {PROSPECT_SIZES.map((s) => (
-                          <option key={s} value={s}>
-                            {s} employees
-                          </option>
-                        ))}
-                      </SetupSurfaceSelect>
-                    </FieldGroup>
+                    </DnaFormSection>
                   </>
                 )}
 
                 {step === 'sales' && (
                   <>
-                    <FieldGroup>
-                      <DnaFieldLabel htmlFor="sales_methodology" required>
-                        Sales methodology
-                      </DnaFieldLabel>
-                      <SetupSurfaceSelect
-                        id="sales_methodology"
-                        value={getMethodologySelectValue(form.sales_methodology)}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          if (v === 'Custom') {
-                            updateField('sales_methodology', 'Custom');
-                          } else {
-                            updateField('sales_methodology', v);
-                          }
-                        }}
-                        className="max-w-md"
-                      >
-                        <option value="">Select methodology</option>
-                        {METHODOLOGY_SELECT_VALUES.map((m) => (
-                          <option key={m} value={m}>
-                            {METHODOLOGY_OPTION_LABELS[m] ?? m}
-                          </option>
-                        ))}
-                      </SetupSurfaceSelect>
-                      <p className="text-xs text-muted-foreground">
-                        Many teams blend frameworks (e.g. discovery questions from one method, qualification
-                        from another). Choose <span className="font-medium text-foreground">Custom / mixed</span>{' '}
-                        to describe your real process.
-                      </p>
-                      {getMethodologySelectValue(form.sales_methodology) === 'Custom' ? (
-                        <div className="mt-3 space-y-2">
-                          <DnaFieldLabel htmlFor="sales_methodology_custom" required>
-                            Describe your approach
-                          </DnaFieldLabel>
-                          <SetupSurfaceTextarea
-                            id="sales_methodology_custom"
-                            value={getCustomMethodologyDetail(form.sales_methodology)}
-                            onChange={(e) =>
-                              updateField('sales_methodology', buildCustomMethodology(e.target.value))
+                    <DnaFormSection
+                      variant="attention"
+                      icon="lightbulb"
+                      title="How your team sells"
+                      subtitle="Coaching and drills align to the motion you pick."
+                    >
+                      <FieldGroup>
+                        <DnaFieldLabel htmlFor="sales_methodology" required>
+                          Sales methodology
+                        </DnaFieldLabel>
+                        <SetupSurfaceSelect
+                          id="sales_methodology"
+                          value={getMethodologySelectValue(form.sales_methodology)}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            if (v === 'Custom') {
+                              updateField('sales_methodology', 'Custom');
+                            } else {
+                              updateField('sales_methodology', v);
                             }
-                            placeholder="e.g. SPIN-style questions early, Challenger-style teaching in demos, MEDDIC for enterprise deals…"
-                            rows={4}
-                          />
-                          <p className="text-xs text-muted-foreground">
-                            At least {CUSTOM_METHODOLOGY_MIN_LENGTH} characters so Hatch can personalize
-                            coaching. Continue stays disabled until this is filled.
-                          </p>
-                        </div>
-                      ) : null}
-                    </FieldGroup>
+                          }}
+                          className="max-w-md"
+                        >
+                          <option value="">Select methodology</option>
+                          {METHODOLOGY_SELECT_VALUES.map((m) => (
+                            <option key={m} value={m}>
+                              {METHODOLOGY_OPTION_LABELS[m] ?? m}
+                            </option>
+                          ))}
+                        </SetupSurfaceSelect>
+                        <p className="text-[12px] leading-relaxed text-muted-foreground">
+                          Many teams blend frameworks. Choose{' '}
+                          <span className="font-medium text-foreground">Custom / mixed</span> to describe your
+                          real process.
+                        </p>
+                        {getMethodologySelectValue(form.sales_methodology) === 'Custom' ? (
+                          <div className="mt-2 space-y-2">
+                            <DnaFieldLabel htmlFor="sales_methodology_custom" required>
+                              Describe your approach
+                            </DnaFieldLabel>
+                            <SetupSurfaceTextarea
+                              id="sales_methodology_custom"
+                              value={getCustomMethodologyDetail(form.sales_methodology)}
+                              onChange={(e) =>
+                                updateField('sales_methodology', buildCustomMethodology(e.target.value))
+                              }
+                              placeholder="e.g. SPIN-style questions early, Challenger-style teaching in demos, MEDDIC for enterprise deals…"
+                              rows={3}
+                            />
+                            <p className="text-[11px] text-muted-foreground">
+                              At least {CUSTOM_METHODOLOGY_MIN_LENGTH} characters to personalize coaching.
+                            </p>
+                          </div>
+                        ) : null}
+                      </FieldGroup>
+                    </DnaFormSection>
                     {form.sales_methodology === 'Custom' && (
-                      <>
+                      <DnaFormSection
+                        variant="optional"
+                        icon="sparkles"
+                        title="Customize your blend"
+                        subtitle="Optional detail — helps the AI mirror your vocabulary."
+                      >
                         <FieldGroup>
                           <DnaFieldLabel htmlFor="custom_methodology_desc">
                             Describe your sales methodology or blend
@@ -674,11 +702,11 @@ export default function CompanyDnaPage() {
                             value={customMethodologyNotes}
                             onChange={(e) => setCustomMethodologyNotes(e.target.value)}
                             placeholder="e.g. Challenger for discovery + internal MEDDIC for forecasting…"
-                            rows={4}
+                            rows={3}
                           />
                         </FieldGroup>
                         <FieldGroup>
-                          <DnaFieldLabel>Frameworks you mix (optional)</DnaFieldLabel>
+                          <DnaFieldLabel optional>Frameworks you mix</DnaFieldLabel>
                           <div className="flex flex-wrap gap-2">
                             {['SPIN Selling', 'Challenger', 'Consultative', 'MEDDIC', 'Sandler', 'Solution Selling', 'Inbound'].map(
                               (name) => {
@@ -693,10 +721,10 @@ export default function CompanyDnaPage() {
                                       )
                                     }
                                     className={cn(
-                                      'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                      'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
                                       on
-                                        ? 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]'
-                                        : 'border-border/70 bg-muted/30 text-muted-foreground hover:bg-muted/50 dark:border-white/10',
+                                        ? 'border-foreground/25 bg-muted/80 text-foreground shadow-sm dark:border-white/20 dark:bg-white/[0.08]'
+                                        : 'border-border/70 bg-muted/20 text-muted-foreground hover:bg-muted/45 dark:border-white/10',
                                     )}
                                   >
                                     {name}
@@ -706,27 +734,22 @@ export default function CompanyDnaPage() {
                             )}
                           </div>
                         </FieldGroup>
-                      </>
+                      </DnaFormSection>
                     )}
-                    <div
-                      className={cn(
-                        'rounded-xl border border-border bg-card p-5 shadow-sm',
-                      )}
+                    <DnaFormSection
+                      variant="ai"
+                      icon="sparkles"
+                      title="Coaching & objections"
+                      subtitle="Generate after save — pulls from your profile and methodology."
                     >
-                      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">
-                            AI insights
-                          </p>
-                          <p className="mt-1 text-sm font-semibold text-foreground">Coaching &amp; objections</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground">
-                            Objections and coaching notes from your saved profile.
-                          </p>
-                        </div>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <p className="max-w-md text-[12px] leading-relaxed text-muted-foreground">
+                          Objections and talk tracks update here when you run generate.
+                        </p>
                         <Button
                           variant="outline"
                           size="sm"
-                          className="shrink-0 gap-2 rounded-xl border-border/70 dark:border-white/10"
+                          className="shrink-0 gap-2 rounded-lg border-border/70 dark:border-white/10"
                           onClick={async () => {
                             clearError();
                             await generateInsights();
@@ -746,7 +769,7 @@ export default function CompanyDnaPage() {
                         </Button>
                       </div>
                       {!companyDna || companyDna.is_prefilled === true ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-[13px] text-muted-foreground">
                           Save your Company DNA first to generate insights.
                         </p>
                       ) : (
@@ -755,7 +778,7 @@ export default function CompanyDnaPage() {
                           insights={companyDna?.ai_insights || null}
                         />
                       )}
-                    </div>
+                    </DnaFormSection>
                     <p
                       className={cn(
                         'rounded-xl px-4 py-3 text-xs leading-relaxed text-muted-foreground shadow-sm',
@@ -814,7 +837,6 @@ export default function CompanyDnaPage() {
             </motion.div>
           </AnimatePresence>
         </div>
-      </div>
     </div>
   );
 

@@ -40,6 +40,7 @@ import { DASHBOARD_INDUSTRY_TO_HUB } from './industryContextMapping';
 import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
 import { CallDirectionSelector, type CallDirection } from './components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from './components/TrainingCaseSelector';
+import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const FIRST_FOCUS_ID = FIRST_INDUSTRY.subcategories[0]?.id ?? '';
@@ -111,6 +112,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [showGeneratingScenariosBanner, setShowGeneratingScenariosBanner] = useState(false);
   const [showRegeneratingBanner, setShowRegeneratingBanner] = useState(false);
+  const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
+  const [previewStarting, setPreviewStarting] = useState(false);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
@@ -231,23 +234,31 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     setFocusId(cat.subcategories[0]?.id ?? '');
   }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId]);
 
-  const handleSelectScenario = useCallback(
-    async (scenario: PlaygroundScenario) => {
+  const handleConfirmPreviewStart = useCallback(async () => {
+    if (!previewScenario) return;
+    setPreviewStarting(true);
+    try {
       const token = await getToken();
       if (!token) return;
       useVoiceSessionStore.getState().disconnect();
       const result = await startPlaygroundSession(
         {
-          scenario_id: scenario.id,
+          scenario_id: previewScenario.id,
           call_direction: callPracticeDirection,
           training_case: trainingPracticeCase,
         },
         token
       );
+      setPreviewScenario(null);
       router.push(`/training/${result.session_id}?mode=ai-practice`);
-    },
-    [getToken, router, callPracticeDirection, trainingPracticeCase]
-  );
+    } finally {
+      setPreviewStarting(false);
+    }
+  }, [previewScenario, getToken, router, callPracticeDirection, trainingPracticeCase]);
+
+  const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
+    setPreviewScenario(scenario);
+  }, []);
 
   const handleCustomSubmit = useCallback(
     async (prompt: string) => {
@@ -523,7 +534,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           </div>
         )}
         {gridLoading ? (
-          <ScenarioGrid scenarios={[]} loading onSelect={handleSelectScenario} />
+          <ScenarioGrid scenarios={[]} loading onSelect={openScenarioPreview} />
         ) : filteredPlaygroundForView.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-6 py-12 text-center sm:px-10">
             <p className="text-sm font-bold text-foreground">No scenarios for this focus yet</p>
@@ -535,7 +546,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           <ScenarioGrid
             scenarios={filteredPlaygroundForView}
             loading={false}
-            onSelect={handleSelectScenario}
+            onSelect={openScenarioPreview}
           />
         )}
 
@@ -560,6 +571,16 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           </div>
         )}
       </section>
+
+      <ScenarioPreviewDialog
+        scenario={previewScenario}
+        open={previewScenario !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreviewScenario(null);
+        }}
+        onStart={handleConfirmPreviewStart}
+        starting={previewStarting}
+      />
     </div>
   );
 }

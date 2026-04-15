@@ -396,13 +396,25 @@ class HatchAdminService:
 
             course_summary = CourseSummary()
             if course:
-                module_count = len(course.modules)
-                has_content = any(len(m.content_blocks) > 0 for m in course.modules)
+                module_count = (
+                    db.query(func.count(HatchModule.id))
+                    .filter(HatchModule.course_id == course.id)
+                    .scalar()
+                    or 0
+                )
+                has_content = (
+                    db.query(HatchModuleContentBlock.id)
+                    .join(HatchModule, HatchModuleContentBlock.module_id == HatchModule.id)
+                    .filter(HatchModule.course_id == course.id)
+                    .limit(1)
+                    .first()
+                    is not None
+                )
                 course_summary = CourseSummary(
                     id=course.id,
                     title=course.title,
                     status=course.status,
-                    module_count=module_count,
+                    module_count=int(module_count),
                     has_content=has_content,
                 )
 
@@ -418,24 +430,33 @@ class HatchAdminService:
                 completed = sum(1 for e in enrollments if e.status == "completed")
                 graduated = sum(1 for e in enrollments if e.status == "graduated")
 
-                # Calculate average progress from module_progress table
+                # Average progress: one grouped query instead of N per enrollment
                 avg_progress = 0.0
                 if total_enrolled > 0:
-                    total_modules = len(course.modules)
+                    total_modules = (
+                        db.query(func.count(HatchModule.id))
+                        .filter(HatchModule.course_id == course.id)
+                        .scalar()
+                        or 0
+                    )
                     if total_modules > 0:
-                        progress_sum = 0.0
-                        for enrollment in enrollments:
-                            # Count completed modules for this enrollment
-                            completed_modules = (
-                                db.query(func.count(HatchModuleProgress.id))
-                                .filter(
-                                    HatchModuleProgress.enrollment_id == enrollment.id,
-                                    HatchModuleProgress.status == "completed",
-                                )
-                                .scalar()
+                        enrollment_ids = [e.id for e in enrollments]
+                        rows = (
+                            db.query(
+                                HatchModuleProgress.enrollment_id,
+                                func.count(HatchModuleProgress.id),
                             )
-                            user_progress = (completed_modules / total_modules) * 100
-                            progress_sum += user_progress
+                            .filter(
+                                HatchModuleProgress.enrollment_id.in_(enrollment_ids),
+                                HatchModuleProgress.status == "completed",
+                            )
+                            .group_by(HatchModuleProgress.enrollment_id)
+                            .all()
+                        )
+                        completed_map = {row[0]: int(row[1]) for row in rows}
+                        progress_sum = sum(
+                            (completed_map.get(e.id, 0) / total_modules) * 100 for e in enrollments
+                        )
                         avg_progress = progress_sum / total_enrolled
 
                 team_stats = TeamStats(

@@ -14,6 +14,9 @@ Frontend-expected message shapes:
   {type: "session_ended",    data: {...}}
   {type: "error",            message: "..."}
   {type: "pong"}
+  {type: "user_speech_started", message: "..."}   ← rep began speaking (training compat WS)
+  {type: "agent_processing"}                       ← STT done; LLM turn starting (training)
+  {type: "voice_listen_resume"}                    ← utterance dropped / no reply; UI back to idle
 """
 
 import json

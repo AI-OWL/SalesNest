@@ -22,16 +22,14 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();
-    void fetchCompanyDna({ silent: true });
-    void fetchChecklist();
+    void Promise.all([fetchCompanyDna({ prefetch: true }), fetchChecklist()]);
   }, []);
 
   useEffect(() => {
     const run = () => {
       if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
       const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();
-      void fetchCompanyDna({ silent: true });
-      void fetchChecklist();
+      void Promise.all([fetchCompanyDna({ prefetch: true }), fetchChecklist()]);
     };
     const schedule = () => {
       if (refreshTimer.current) clearTimeout(refreshTimer.current);

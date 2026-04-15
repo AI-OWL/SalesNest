@@ -30,6 +30,8 @@ export interface VoiceSessionState {
   // AI state
   isAIThinking: boolean;
   isAISpeaking: boolean;
+  /** True after server `user_speech_started` until processing / dropped / user transcript (training WS). */
+  userSpeechActive: boolean;
 
   // Transcript (stored but not displayed during call)
   transcript: TranscriptEntry[];
@@ -131,6 +133,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     personaName: null,
     isAIThinking: false,
     isAISpeaking: false,
+    userSpeechActive: false,
     transcript: [],
     sessionSummary: null,
     prospectHungUp: false,
@@ -174,6 +177,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       transcript: [],  // Clear previous transcript
       isAIThinking: false,
       isAISpeaking: false,
+      userSpeechActive: false,
       frustrationLevel: 0,
       frustrationScore: 0,
       frustrationDirection: 'stable',
@@ -271,7 +275,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
                 break;
               }
               // Emit audio event for playback
-              set({ isAISpeaking: true, isAIThinking: false });
+              set({ isAISpeaking: true, isAIThinking: false, userSpeechActive: false });
 
               // Dispatch custom event with audio data
               const audioEvent = new CustomEvent('ai-audio', {
@@ -293,7 +297,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
               // Update AI state
               if (message.role === 'assistant') {
-                set({ isAISpeaking: true, isAIThinking: false });
+                set({ isAISpeaking: true, isAIThinking: false, userSpeechActive: false });
+              }
+              if (message.role === 'user') {
+                set({ userSpeechActive: false });
               }
               break;
 
@@ -305,7 +312,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
             case 'barge_in':
               // User started speaking while AI was speaking. Stop playback immediately.
               setSuppressWindow(900);
-              set({ isAISpeaking: false, isAIThinking: true });
+              set({ isAISpeaking: false, isAIThinking: true, userSpeechActive: false });
               window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'barge_in' } }));
               break;
 
@@ -337,6 +344,18 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
             /** Server may insert a thinking beat before LLM; no UI handler required. */
             case 'thinking_sound':
+              break;
+
+            case 'user_speech_started':
+              set({ userSpeechActive: true });
+              break;
+
+            case 'agent_processing':
+              set({ userSpeechActive: false, isAIThinking: true });
+              break;
+
+            case 'voice_listen_resume':
+              set({ userSpeechActive: false });
               break;
 
             case 'call_lost':
@@ -412,6 +431,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
             ws: null,
             isAIThinking: false,
             isAISpeaking: false,
+            userSpeechActive: false,
             // Graceful end (e.g. idle timeout goodbye): clear error so UI doesn't show "disconnected" as failure
             connectionError: hadSessionEnded ? null : get().connectionError,
           });
@@ -465,6 +485,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       isWsReady: false,
       isAIThinking: false,
       isAISpeaking: false,
+      userSpeechActive: false,
       sessionSummary: null,
       prospectHungUp: false,
       sessionId: null,
@@ -513,7 +534,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       type: 'interrupt',
     }));
 
-    set({ isAISpeaking: false, isAIThinking: false });
+    set({ isAISpeaking: false, isAIThinking: false, userSpeechActive: false });
     setSuppressWindow(900);  // Longer window to avoid dual answers / trailing AI audio after interrupt
     window.dispatchEvent(new CustomEvent('ai-interrupt', { detail: { reason: 'manual' } }));
   },
@@ -603,6 +624,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       personaName: null,
       isAIThinking: false,
       isAISpeaking: false,
+      userSpeechActive: false,
       transcript: [],
       sessionSummary: null,
       prospectHungUp: false,

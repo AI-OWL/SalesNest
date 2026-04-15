@@ -320,6 +320,16 @@ async def voice_agent_websocket(
         if not call_live:
             return
         session.mark_speech_event()
+        try:
+            await _send(
+                ws,
+                {
+                    "type": "user_speech_started",
+                    "message": "Listening — go ahead.",
+                },
+            )
+        except Exception:
+            pass
 
     async def on_speech_end(audio_16k: np.ndarray) -> None:
         if not call_live:

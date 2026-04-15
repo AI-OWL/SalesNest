@@ -33,6 +33,7 @@ import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryP
 import { HatchAdminTrainingPaths } from '@/features/hatch-admin/components/HatchAdminTrainingPaths';
 import { greetingWithName } from '@/lib/timeGreeting';
 import type { ChecklistItemData } from '@/features/hatch-admin/api';
+import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
 import {
   HATCH_BENTO_TILE_CLASS,
   HATCH_HUB_AMBIENT_STYLE,
@@ -138,7 +139,7 @@ export default function HatchDashboard() {
   }, [enhancedDashboard]);
 
   if (loading && !enhancedDashboard) {
-    return <HatchDashboardSkeleton />;
+    return <HatchAdminPageSkeleton label="Loading dashboard" />;
   }
 
   if (error) {
@@ -414,75 +415,6 @@ export default function HatchDashboard() {
           />
         </div>
       </section>
-    </HatchLeadLibraryPageChrome>
-  );
-}
-
-function HatchDashboardSkeleton() {
-  const pulse =
-    'animate-pulse motion-reduce:animate-none rounded-xl bg-zinc-200 dark:bg-zinc-700';
-  return (
-    <HatchLeadLibraryPageChrome>
-      <div className="space-y-6" aria-busy aria-label="Loading dashboard">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-        <div className={`h-10 w-10 shrink-0 ${pulse}`} />
-        <div className="min-w-0 flex-1 space-y-3">
-          <div className={`h-4 w-40 ${pulse}`} />
-          <div className={`h-9 w-full max-w-md ${pulse}`} />
-          <div className={`h-4 w-full max-w-xl ${pulse}`} />
-        </div>
-        <div className={`h-9 w-28 shrink-0 self-start rounded-full ${pulse}`} />
-      </div>
-      <div className={cn(DASH_CALM_PANEL, 'space-y-4')}>
-        <div className={`h-4 w-2/3 max-w-sm ${pulse}`} />
-        <div className={`h-2 w-full overflow-hidden rounded-full ${pulse}`} />
-        <div className="flex flex-wrap gap-2">
-          <div className={`h-8 w-32 ${pulse}`} />
-          <div className={`h-8 w-36 ${pulse}`} />
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className={cn('h-[148px] overflow-hidden', HATCH_STAT_CARD_CLASSNAME)}
-          >
-            <div className="space-y-3">
-              <div className={`h-3 w-24 ${pulse}`} />
-              <div className={`h-8 w-16 ${pulse}`} />
-              <div className={`h-3 w-full ${pulse}`} />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="grid gap-5 xl:grid-cols-2">
-        <div className={`${DASH_PANEL} h-[280px] p-5 md:p-6`}>
-          <div className={`mb-4 h-5 w-40 ${pulse}`} />
-          <div className={`h-3 w-full max-w-xs ${pulse}`} />
-          <div className="mt-8 flex flex-col items-center gap-3 py-6">
-            <div className={`h-12 w-12 rounded-full ${pulse}`} />
-            <div className={`h-4 w-48 ${pulse}`} />
-            <div className={`h-9 w-40 ${pulse}`} />
-          </div>
-        </div>
-        <div className={`${DASH_PANEL} h-[280px] p-5 md:p-6`}>
-          <div className={`mb-4 h-5 w-44 ${pulse}`} />
-          <div className={`h-3 w-full max-w-sm ${pulse}`} />
-          <div className="mt-8 space-y-3">
-            <div className={`h-14 w-full ${pulse}`} />
-            <div className={`h-14 w-full ${pulse}`} />
-          </div>
-        </div>
-      </div>
-      <div className={`${DASH_PANEL} p-5 md:p-6`}>
-        <div className={`mb-4 h-5 w-36 ${pulse}`} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className={`h-[72px] w-full ${pulse}`} />
-          ))}
-        </div>
-      </div>
-      </div>
     </HatchLeadLibraryPageChrome>
   );
 }

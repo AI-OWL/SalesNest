@@ -41,10 +41,6 @@ class PlaygroundScenarioResponse(BaseModel):
 class PlaygroundScenariosListResponse(BaseModel):
     scenarios: List[PlaygroundScenarioResponse]
     has_company_dna: bool = False
-    hub_id: str = Field(
-        "real-estate",
-        description="Training Hub vertical id from signup/profile (matches frontend catalog ids).",
-    )
 
 
 class PlaygroundStartRequest(BaseModel):

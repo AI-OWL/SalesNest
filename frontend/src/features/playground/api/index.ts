@@ -37,8 +37,6 @@ export interface PlaygroundScenario {
 export interface PlaygroundScenariosResponse {
   scenarios: PlaygroundScenario[];
   has_company_dna: boolean;
-  /** Backend Training Hub vertical; aligns scenario tags with the industry picker. */
-  hub_id?: string;
 }
 
 export interface PlaygroundStartResponse {

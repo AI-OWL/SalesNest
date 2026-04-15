@@ -5,6 +5,68 @@
 
 export type DnaStepKey = 'basics' | 'about' | 'target' | 'sales';
 
+/** Short, contextual tips (no API) — shown beside the form to guide the next keystroke. */
+export function getDnaLiveAiTipLines(input: {
+  step: DnaStepKey;
+  companyName: string;
+  industry: string;
+  companyWebsite: string;
+  companyDescription: string;
+  companyOnePager: string;
+  icpDescription: string;
+  prospectRolesCount: number;
+  salesMethodology: string;
+}): string[] {
+  const lines: string[] = [];
+  switch (input.step) {
+    case 'basics': {
+      if (!input.companyName.trim()) {
+        lines.push('Use the name customers see on contracts — it anchors personas and scenarios.');
+      }
+      if (!input.industry.trim()) {
+        lines.push('Industry steers vocabulary in drills (e.g. Automotive → lot talk, financing).');
+      } else if (!input.companyWebsite.trim()) {
+        lines.push('Paste your site and leave the field — we can pull a public blurb to seed “About”.');
+      } else {
+        lines.push('Company size is optional but helps benchmark cohorts similar to yours.');
+      }
+      break;
+    }
+    case 'about': {
+      if (!input.companyDescription.trim()) {
+        lines.push('Three sentences beat a novel: what you sell, for whom, and the outcome they get.');
+      } else if (!input.companyOnePager.trim()) {
+        lines.push('“What makes you different?” is the line reps repeat on calls — make it concrete.');
+      } else {
+        lines.push('Use “Improve with AI” to tighten wording without losing your voice.');
+      }
+      break;
+    }
+    case 'target': {
+      if (input.prospectRolesCount === 0) {
+        lines.push('Add 2–4 real titles (e.g. VP Ops, CFO) — not departments.');
+      }
+      if (!input.icpDescription.trim()) {
+        lines.push('ICP = firmographics + pain + trigger — one short paragraph is enough.');
+      } else {
+        lines.push('Match target company size to deals your team actually works.');
+      }
+      break;
+    }
+    case 'sales': {
+      if (!input.salesMethodology.trim()) {
+        lines.push('Pick the closest framework, then customize — coaching aligns to what you select.');
+      } else {
+        lines.push('Generate insights after save — objections reflect your saved DNA + methodology.');
+      }
+      break;
+    }
+    default:
+      break;
+  }
+  return lines.slice(0, 3);
+}
+
 export function getDnaCoachInsight(input: {
   step: DnaStepKey;
   companyName: string;

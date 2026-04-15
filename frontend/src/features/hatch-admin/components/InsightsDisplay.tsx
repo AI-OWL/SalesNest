@@ -16,12 +16,13 @@ interface InsightsDisplayProps {
   className?: string;
 }
 
+/** Restrained severity — left accent only; body text stays readable (not full red panels). */
 const SEVERITY_COLORS: Record<string, string> = {
   high:
-    'border-destructive/25 bg-destructive/[0.08] text-destructive shadow-sm dark:border-white/[0.06] dark:bg-destructive/10 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+    'border border-border/70 border-l-[3px] border-l-rose-500/70 bg-muted/25 text-foreground shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03]',
   medium:
-    'border-warning/30 bg-warning/[0.08] text-warning shadow-sm dark:border-white/[0.06] dark:bg-warning/10 dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
-  low: 'border-border/60 bg-muted/30 text-muted-foreground dark:border-white/[0.06] dark:bg-white/[0.03]',
+    'border border-border/70 border-l-[3px] border-l-amber-500/60 bg-muted/25 text-foreground shadow-sm dark:border-white/[0.07] dark:bg-white/[0.03]',
+  low: 'border border-border/70 bg-muted/20 text-foreground dark:border-white/[0.07] dark:bg-white/[0.03]',
 };
 
 export function InsightsDisplay({
@@ -45,9 +46,9 @@ export function InsightsDisplay({
       {objections && objections.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-warning" />
-            <h3 className="font-semibold text-foreground">
-              AI-generated objections ({objections.length})
+            <AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden />
+            <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
+              Likely objections ({objections.length})
             </h3>
           </div>
           <div className="space-y-2">
@@ -62,10 +63,10 @@ export function InsightsDisplay({
                 )}
               >
                 <p className="text-sm font-medium">&ldquo;{obj.objection}&rdquo;</p>
-                <div className="flex gap-3 mt-2 text-xs">
-                  <span className="capitalize">Category: {obj.category}</span>
-                  <span className="capitalize">Severity: {obj.severity}</span>
-                  {obj.typical_role && <span>Role: {obj.typical_role}</span>}
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span className="capitalize">{obj.category}</span>
+                  <span className="capitalize">{obj.severity}</span>
+                  {obj.typical_role ? <span>{obj.typical_role}</span> : null}
                 </div>
               </div>
             );
@@ -83,13 +84,13 @@ export function InsightsDisplay({
           )}
         >
           <div className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[var(--sn-red)] opacity-90" />
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
             <h3 className="font-semibold text-foreground">Industry trends</h3>
           </div>
           <ul className="space-y-1.5">
             {industryTrends.map((trend, i) => (
               <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--sn-red)]/55" />
+                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-foreground/25" />
                 {trend}
               </li>
             ))}
@@ -106,13 +107,13 @@ export function InsightsDisplay({
           )}
         >
           <div className="flex items-center gap-2">
-            <Lightbulb className="h-5 w-5 text-amber-400/90" />
+            <Lightbulb className="h-4 w-4 text-muted-foreground" />
             <h3 className="font-semibold text-foreground">Common pain points</h3>
           </div>
           <ul className="space-y-1.5">
             {painPoints.map((point, i) => (
               <li key={i} className="text-sm text-muted-foreground flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[var(--sn-red)]/45" />
+                <span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-foreground/25" />
                 {point}
               </li>
             ))}

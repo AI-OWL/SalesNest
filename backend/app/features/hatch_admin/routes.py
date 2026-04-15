@@ -7,6 +7,7 @@ import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from app.features.auth import AuthContext, require_admin
 from app.features.hatch_courses.service import HatchCourseService
@@ -63,7 +64,7 @@ async def get_company_dna(
 ):
     """Get Company DNA for the organization."""
     service = HatchAdminService()
-    dna = service.get_company_dna(auth.org_id)
+    dna = await run_in_threadpool(service.get_company_dna, auth.org_id)
     if not dna:
         raise HTTPException(status_code=404, detail="Company DNA not found")
     return dna
@@ -218,8 +219,7 @@ async def get_hatch_config(
 ):
     """Get Hatch configuration for the organization."""
     service = HatchAdminService()
-    config = service.get_or_create_config(auth.org_id)
-    return config
+    return await run_in_threadpool(service.get_or_create_config, auth.org_id)
 
 
 # --- Checklist ---
@@ -231,7 +231,7 @@ async def get_checklist(
 ):
     """Get setup checklist progress."""
     service = HatchAdminService()
-    return service.get_checklist(auth.org_id)
+    return await run_in_threadpool(service.get_checklist, auth.org_id)
 
 
 # --- Curriculum Generation (Stub for Plan 4) ---
@@ -267,7 +267,7 @@ async def get_dashboard(
 ):
     """Get aggregated dashboard data: checklist status, org info, invited count."""
     service = HatchAdminService()
-    return service.get_dashboard(auth.org_id)
+    return await run_in_threadpool(service.get_dashboard, auth.org_id)
 
 
 @router.get("/dashboard/enhanced", response_model=EnhancedDashboardResponse)
@@ -276,7 +276,7 @@ async def get_enhanced_dashboard(
 ):
     """Get enhanced dashboard data with team stats and course summary."""
     service = HatchAdminService()
-    return service.get_enhanced_dashboard(auth.org_id)
+    return await run_in_threadpool(service.get_enhanced_dashboard, auth.org_id)
 
 
 # --- Course Preview ---
@@ -288,7 +288,7 @@ async def get_course_preview(
 ):
     """Get active course with all modules and content for admin preview."""
     service = HatchAdminService()
-    preview = service.get_course_preview(auth.org_id)
+    preview = await run_in_threadpool(service.get_course_preview, auth.org_id)
     if not preview:
         raise HTTPException(status_code=404, detail="No active course found")
     return preview

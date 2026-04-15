@@ -48,9 +48,10 @@ class VoiceAgentSettings(BaseSettings):
     # Longer VAD_SILENCE_MS waits for a full thought before STT (fewer mid-sentence cuts).
     VAD_THRESHOLD: float = 0.82
     VAD_SILENCE_MS: int = 800
-    # Shorter end-of-utterance wait on training WS only — faster turns without changing prod VAD.
-    # Slightly shorter pause after speech end → faster turns on training WS (was 520).
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 360
+    # Training WS: balance “don’t cut me off mid-thought” (short thinking pauses) vs snappy reply
+    # after the rep truly stops. ~620ms trailing silence ≈ natural micro-pause tolerance without
+    # waiting several seconds after every sentence (idle while thinking is handled separately).
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 620
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_MIN_UTTERANCE_MS: int = 450
     VAD_ENERGY_FLOOR_DBFS: float = -38.0
@@ -84,10 +85,11 @@ class VoiceAgentSettings(BaseSettings):
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
     # Longer grace = bot is less likely to cancel itself when the user is still finishing a word.
-    BARGE_IN_GRACE_MS: int = 480
+    # Slightly longer so the model is less likely to treat trailing syllables as a false barge-in.
+    BARGE_IN_GRACE_MS: int = 520
     # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
-    # Shorter echo guard so the rep can answer sooner after the bot finishes (training WS).
-    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.30
+    # Slightly longer guard reduces false “user spoke” segments from speaker echo without large delay.
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.42
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).

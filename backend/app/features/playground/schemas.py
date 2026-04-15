@@ -26,6 +26,13 @@ class PlaygroundScenarioResponse(BaseModel):
     persona_disc_type: Optional[str] = None
     sort_order: int = 0
     created_at: datetime
+    estimated_duration_minutes: Optional[int] = None
+    opening_line: Optional[str] = None
+    situation_brief: Optional[str] = None
+    source: Optional[str] = Field(
+        None,
+        description="predefined = Training Hub catalog (slug id); omit for AI/org cards.",
+    )
 
     class Config:
         from_attributes = True

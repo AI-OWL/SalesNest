@@ -43,6 +43,19 @@ def _vd() -> VoiceDirectives:
     )
 
 
+def _vd_female() -> VoiceDirectives:
+    return VoiceDirectives(
+        speech_rate_modifier=1.0,
+        pitch_tendency="medium",
+        filler_frequency="medium",
+        interrupts_user=False,
+        long_silences=False,
+        talks_over_emotions=False,
+        preferred_tts_voice="nova",
+        gender="female",
+    )
+
+
 def _objs(*texts: str) -> list[ScenarioObjection]:
     out: list[ScenarioObjection] = []
     for t in texts:
@@ -276,5 +289,231 @@ AUTOMOBILE_SCENARIOS: list[PredefinedScenario] = [
         coaching_tips=["Quantify TCO", "Reference fleet references", "Clear implementation plan"],
         estimated_duration_minutes=16,
         tags=["automobile", "fleet", "b2b"],
+    ),
+    # --- Shopper archetypes & common stalls (Training Hub / AI Practice) ---
+    PredefinedScenario(
+        id="auto_payment_monthly_focus",
+        title="Payment Shopper: Monthly Budget First",
+        industry=Industry.AUTOMOBILE,
+        focus_area=FocusArea.AUTOMOTIVE_RETAIL,
+        difficulty=Difficulty.EASY,
+        personality_type=PersonalityType.CONSCIENTIOUS,
+        persona_name="Alex",
+        persona_age=32,
+        persona_gender="male",
+        card_description=(
+            "Only wants to talk payment and monthly number — price, rate, and term before trim or color."
+        ),
+        situation_brief=(
+            "Alex has a firm monthly ceiling (~$450). Compares every quote to online calculators. "
+            "Suspicious of add-ons and long finance terms."
+        ),
+        user_role="sales consultant",
+        persona_role="payment-first buyer",
+        goals=["Clarify total cost", "Build trust on math", "Earn a test drive or next step"],
+        win_conditions=["Alex accepts a transparent payment breakdown or agrees to revisit"],
+        fail_conditions=["Walks over a payment gap without a path"],
+        emotional_profile=_ep(),
+        voice_directives=_vd(),
+        objections=_objs(
+            "What's my actual monthly with everything in?",
+            "That payment is higher than the website calculator",
+            "Can you get the rate down or stretch the term?",
+        ),
+        opening_line=(
+            "Hey — I don't want to waste your time. I need to stay at or under about $450 a month all-in. "
+            "What can you actually do on that before we talk options?"
+        ),
+        knowledge_context="Monthly budget cap; watched payment videos; wary of dealer fees and markups.",
+        topics_to_avoid=["Dodging the payment question", "Pushing MSRP before monthly"],
+        coaching_tips=["Lead with transparency", "Separate price, rate, term", "Offer 2–3 payment paths"],
+        estimated_duration_minutes=12,
+        tags=["automobile", "payment-focus", "price", "monthly-payment", "lease"],
+    ),
+    PredefinedScenario(
+        id="auto_tiktok_research_junkie",
+        title="TikTok-Trained: 'How to Talk to a Car Salesman'",
+        industry=Industry.AUTOMOBILE,
+        focus_area=FocusArea.AUTOMOTIVE_RETAIL,
+        difficulty=Difficulty.MEDIUM,
+        personality_type=PersonalityType.CONSCIENTIOUS,
+        persona_name="Riley",
+        persona_age=24,
+        persona_gender="female",
+        card_description=(
+            "Short-form video 'expert' — quotes doc fees, holdback, and 'dealer tricks'; tests your honesty."
+        ),
+        situation_brief=(
+            "Riley binged TikTok and Reddit on dealership tactics, searched 'how to talk to a car salesman.' "
+            "Wants straight answers and will challenge scripted lines."
+        ),
+        user_role="sales consultant",
+        persona_role="hyper-informed skeptic",
+        goals=["Earn credibility", "Replace suspicion with clarity", "Move to value and drive"],
+        win_conditions=["Riley relaxes and engages past 'gotcha' mode"],
+        fail_conditions=["Debate spirals; Riley leaves feeling validated in distrust"],
+        emotional_profile=_ep(),
+        voice_directives=_vd_female(),
+        objections=_objs(
+            "What's your doc fee and why is it that amount?",
+            "I read dealers get holdback — is that in your price?",
+            "Are you quoting me the same as the next person walking in?",
+        ),
+        opening_line=(
+            "Okay, full transparency — I've watched a ton of videos on what dealers do. "
+            "Before we go further: what's your documentation fee, and is that negotiable?"
+        ),
+        knowledge_context="Social clips on fees, holdback, four-square, 'manager' theatrics; wants respect, not speeches.",
+        topics_to_avoid=["Mocking TikTok/YouTube", "Patronizing tone"],
+        coaching_tips=["Acknowledge their research", "Explain fees clearly", "Differentiate your store"],
+        estimated_duration_minutes=14,
+        tags=["automobile", "research-savvy", "tiktok", "walk-in", "objections"],
+    ),
+    PredefinedScenario(
+        id="auto_just_looking_browser",
+        title="Just Looking: Price Browser",
+        industry=Industry.AUTOMOBILE,
+        focus_area=FocusArea.AUTOMOTIVE_RETAIL,
+        difficulty=Difficulty.EASY,
+        personality_type=PersonalityType.STEADY,
+        persona_name="Chris",
+        persona_age=45,
+        persona_gender="male",
+        card_description="Not buying today — gathering out-the-door numbers and 'seeing what's out there.'",
+        situation_brief=(
+            "Chris is early in the process, low urgency, polite but vague. Will share rough budget only if pressed gently."
+        ),
+        user_role="sales consultant",
+        persona_role="early-stage browser",
+        goals=["Stay helpful without pressure", "Plant a reason to return", "Capture light qualification"],
+        win_conditions=["Chris takes a card, brochure, or follow-up slot"],
+        fail_conditions=["Feels chased; exits quickly"],
+        emotional_profile=_ep(),
+        voice_directives=_vd(),
+        objections=_objs(
+            "I'm not buying anything today",
+            "I'm just comparing prices right now",
+            "Don't need a test drive yet",
+        ),
+        opening_line=(
+            "Hey — I'm just driving through, not buying today. What are you roughly asking out the door on this one, "
+            "ballpark?"
+        ),
+        knowledge_context="Browsing multiple brands; no trade today; timeline weeks out.",
+        topics_to_avoid=["Hard closing", "Guilt trips"],
+        coaching_tips=["Respect the stage", "Offer value (safety, warranty) without pressure", "Book soft follow-up"],
+        estimated_duration_minutes=10,
+        tags=["automobile", "just-looking", "walk-in", "browse", "price"],
+    ),
+    PredefinedScenario(
+        id="auto_kia_vs_honda_cross_shop",
+        title="Cross-Shop: Kia vs Honda",
+        industry=Industry.AUTOMOBILE,
+        focus_area=FocusArea.AUTOMOTIVE_RETAIL,
+        difficulty=Difficulty.MEDIUM,
+        personality_type=PersonalityType.CONSCIENTIOUS,
+        persona_name="Morgan",
+        persona_age=35,
+        persona_gender="female",
+        card_description="Narrowed to compact SUV; wants a fair Kia vs Honda comparison — not a slogan.",
+        situation_brief=(
+            "Morgan cross-shops Sportage-class Kia vs CR-V / HR-V class Honda. Values reliability reputation vs "
+            "warranty and features. Will leave if she hears pure pitch."
+        ),
+        user_role="sales consultant",
+        persona_role="cross-shopping buyer",
+        goals=["Consultative compare", "Differentiate on fit", "Invite drive to feel the difference"],
+        win_conditions=["Morgan sees you as credible and schedules a drive"],
+        fail_conditions=["Sounds like a brochure; she leaves for the other store"],
+        emotional_profile=_ep(),
+        voice_directives=_vd_female(),
+        objections=_objs(
+            "Honda's resale and reliability are legendary — why Kia?",
+            "The Honda quote was close — what am I gaining here?",
+            "I've heard Kias depreciate more — true?",
+        ),
+        opening_line=(
+            "I'm cross-shopping this Kia against a Honda CR-V — same class, different vibe. "
+            "Honestly, why would I pick Kia over Honda for my situation?"
+        ),
+        knowledge_context="Read IIHS, warranty length, local reviews; price within a few hundred across dealers.",
+        topics_to_avoid=["Trash-talking Honda", "Unsupported claims"],
+        coaching_tips=["Side-by-side facts", "Warranty + feature story", "Offer back-to-back test slots"],
+        estimated_duration_minutes=14,
+        tags=["automobile", "cross-shop", "objections", "kia-honda", "consultative"],
+    ),
+    PredefinedScenario(
+        id="auto_spouse_decision_stall",
+        title="Think About It / Talk to My Spouse",
+        industry=Industry.AUTOMOBILE,
+        focus_area=FocusArea.AUTOMOTIVE_RETAIL,
+        difficulty=Difficulty.MEDIUM,
+        personality_type=PersonalityType.STEADY,
+        persona_name="Taylor",
+        persona_age=40,
+        persona_gender="male",
+        card_description="Likes the car but won't commit solo — needs partner buy-in; classic overnight stall.",
+        situation_brief=(
+            "Taylor is interested but always decides with a spouse. Uses 'I need to talk to my wife' as a real boundary, "
+            "not always an excuse — but timing can kill the deal."
+        ),
+        user_role="sales consultant",
+        persona_role="co-buyer deferring to spouse",
+        goals=["Respect the process", "Equip them to sell at home", "Secure a concrete next step"],
+        win_conditions=["Books a joint visit or follow-up with shared info"],
+        fail_conditions=["Open-ended 'I'll call you' with no plan"],
+        emotional_profile=_ep(),
+        voice_directives=_vd(),
+        objections=_objs(
+            "I never buy without my wife seeing it",
+            "I need to sleep on it",
+            "Can you hold the car until tomorrow?",
+        ),
+        opening_line=(
+            "I really like it — but I don't pull the trigger without my wife. I need to run everything by her tonight. "
+            "What's realistic on timing?"
+        ),
+        knowledge_context="Joint decision; spouse cares about payment and safety; may share your text thread.",
+        topics_to_avoid=["Pressure to sign tonight", "Dismissing the spouse"],
+        coaching_tips=["Offer joint appointment", "Send a one-page summary for the partner", "Clarify hold policy"],
+        estimated_duration_minutes=11,
+        tags=["automobile", "spouse-stall", "objections", "timing", "retention"],
+    ),
+    PredefinedScenario(
+        id="auto_parent_teen_safety_first",
+        title="Parents Buying for a Teen: Safety First",
+        industry=Industry.AUTOMOBILE,
+        focus_area=FocusArea.AUTOMOTIVE_RETAIL,
+        difficulty=Difficulty.EASY,
+        personality_type=PersonalityType.STEADY,
+        persona_name="Linda",
+        persona_age=52,
+        persona_gender="female",
+        card_description="First car for a 17-year-old — IIHS, airbags, crash scores matter more than horsepower.",
+        situation_brief=(
+            "Linda and her partner want a dependable used or new entry with top safety ratings — not a fast car. "
+            "Budget moderate; anxiety about teen driving is high."
+        ),
+        user_role="sales consultant",
+        persona_role="safety-focused parent buyer",
+        goals=["Lead with safety proof", "Right-size vehicle", "Earn trust on total cost"],
+        win_conditions=["Parents feel heard on safety and agree to next step"],
+        fail_conditions=["Pushes performance or dismisses safety concerns"],
+        emotional_profile=_ep(),
+        voice_directives=_vd_female(),
+        objections=_objs(
+            "What's the IIHS rating and crash test story?",
+            "I don't want something with a ton of horsepower for a teenager",
+            "What safety tech actually helps new drivers?",
+        ),
+        opening_line=(
+            "We're looking for our daughter's first car. Honestly we care about safety more than anything else — "
+            "not speed. What would you put us in?"
+        ),
+        knowledge_context="Teen driver; insurance cost sensitivity; prefers blind spot, AEB, good side scores.",
+        topics_to_avoid=["Performance bragging", "Minimizing parental worry"],
+        coaching_tips=["Lead with IIHS/NHTSA", "Package driver-assist clearly", "Discuss insurance class"],
+        estimated_duration_minutes=13,
+        tags=["automobile", "family-safety", "family", "safety", "walk-in", "first-time"],
     ),
 ]

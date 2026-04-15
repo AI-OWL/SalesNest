@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RefreshCw, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
@@ -15,6 +15,7 @@ import { ScenarioGrid } from './ScenarioGrid';
 import { CustomScenarioInput } from './CustomScenarioInput';
 import { CallDirectionSelector, type CallDirection } from '@/features/training/components/CallDirectionSelector';
 import { TrainingCaseSelector, type TrainingCallCase } from '@/features/training/components/TrainingCaseSelector';
+import { ScenarioPreviewDialog } from '@/features/training/components/ScenarioPreviewDialog';
 
 export function PlaygroundView() {
   const router = useRouter();
@@ -27,6 +28,8 @@ export function PlaygroundView() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
+  const [previewStarting, setPreviewStarting] = useState(false);
 
   const fetchScenarios = useCallback(async () => {
     try {
@@ -74,20 +77,31 @@ export function PlaygroundView() {
     }
   };
 
-  const handleSelectScenario = async (scenario: PlaygroundScenario) => {
-    const token = await getToken();
-    if (!token) return;
-    useVoiceSessionStore.getState().disconnect(); // Clear stale session state
-    const result = await startPlaygroundSession(
-      {
-        scenario_id: scenario.id,
-        call_direction: callPracticeDirection,
-        training_case: trainingPracticeCase,
-      },
-      token
-    );
-    router.push(`/training/${result.session_id}?mode=ai-practice`);
-  };
+  const handleConfirmPreviewStart = useCallback(async () => {
+    if (!previewScenario) return;
+    setPreviewStarting(true);
+    try {
+      const token = await getToken();
+      if (!token) return;
+      useVoiceSessionStore.getState().disconnect();
+      const result = await startPlaygroundSession(
+        {
+          scenario_id: previewScenario.id,
+          call_direction: callPracticeDirection,
+          training_case: trainingPracticeCase,
+        },
+        token
+      );
+      setPreviewScenario(null);
+      router.push(`/training/${result.session_id}?mode=ai-practice`);
+    } finally {
+      setPreviewStarting(false);
+    }
+  }, [previewScenario, getToken, router, callPracticeDirection, trainingPracticeCase]);
+
+  const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
+    setPreviewScenario(scenario);
+  }, []);
 
   const handleCustomSubmit = async (prompt: string) => {
     const token = await getToken();
@@ -180,7 +194,7 @@ export function PlaygroundView() {
       <ScenarioGrid
         scenarios={scenarios}
         loading={loading || generating}
-        onSelect={handleSelectScenario}
+        onSelect={openScenarioPreview}
       />
 
       {/* Refresh link — only show when scenarios already loaded */}
@@ -197,6 +211,16 @@ export function PlaygroundView() {
           </button>
         </div>
       )}
+
+      <ScenarioPreviewDialog
+        scenario={previewScenario}
+        open={previewScenario !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreviewScenario(null);
+        }}
+        onStart={handleConfirmPreviewStart}
+        starting={previewStarting}
+      />
     </div>
   );
 }

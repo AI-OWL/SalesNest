@@ -181,7 +181,8 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
   {
     id: 'automobile',
     label: 'Automobile',
-    description: 'Dealership retail — showroom, digital leads, trade-ins, EV, lease, fleet.',
+    description:
+      'Dealership retail — showroom, digital leads, trade-ins, EV, lease, fleet, shopper archetypes.',
     iconId: 'car',
     scenarioBelongs: isAutomobileScenario,
     subcategories: [
@@ -190,6 +191,20 @@ export const TRAINING_HUB_CATEGORIES: TrainingHubCategory[] = [
         label: 'Showroom & walk-ins',
         description: 'First-time buyers and lot conversations',
         matchTags: ['walk-in', 'first-time'],
+      },
+      {
+        id: 'auto-shopper-archetypes',
+        label: 'Shopper archetypes & stalls',
+        description:
+          'Payment-first buyers, TikTok researchers, browsers, cross-shops, spouse stalls, family safety',
+        matchTags: [
+          'payment-focus',
+          'research-savvy',
+          'just-looking',
+          'cross-shop',
+          'spouse-stall',
+          'family-safety',
+        ],
       },
       {
         id: 'auto-digital',

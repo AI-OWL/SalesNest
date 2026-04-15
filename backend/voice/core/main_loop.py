@@ -220,6 +220,11 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
     session._pipeline_ingest_ms = int((time.monotonic() - _ing0) * 1000)  # type: ignore[attr-defined]
     if pending is None:
         clear_pipeline_ms(session)
+        if getattr(session, "_compat_training_ws", False):
+            try:
+                await session.ws.send_json({"type": "voice_listen_resume"})
+            except Exception:
+                pass
         return
     # Only preempt when something is actually running. Unconditional cancel_bot_speech()
     # could cancel the same turn / clear state paths the opening just finished and led to mute.
@@ -314,9 +319,16 @@ async def _handle_utterance_ingest(
             pass  # Emotion analysis must never break the call
 
     # ── STT ────────────────────────────────────────────────────────────────────
+    # Training: global English (`en`) tends to generalize better across accents than a locale
+    # like en-US; production sessions keep the configured locale.
+    _stt_lang = (
+        "en"
+        if getattr(session, "_compat_training_ws", False)
+        else session.stt_language
+    )
     stt = DeepgramSTTClient(
         api_key=voice_settings.DEEPGRAM_API_KEY,
-        language=session.stt_language,
+        language=_stt_lang,
         sample_rate=16_000,
     )
     _stt0 = time.monotonic()
@@ -343,7 +355,7 @@ async def _handle_utterance_ingest(
     else:
         transcript = clean_transcript(raw_tr)
     if _compat:
-        _min_conf = 0.38 if voice_settings.STT_ACCENT_FRIENDLY else 0.45
+        _min_conf = 0.33 if voice_settings.STT_ACCENT_FRIENDLY else 0.41
     else:
         base = float(voice_settings.STT_CONFIDENCE_MIN)
         _min_conf = min(base, 0.64) if voice_settings.STT_ACCENT_FRIENDLY else base
@@ -613,6 +625,11 @@ async def process_full_utterance(
     await send_state(session.ws, State.PROCESSING)
 
     training_cap = bool(getattr(session, "_compat_training_ws", False))
+    if training_cap:
+        try:
+            await session.ws.send_json({"type": "agent_processing"})
+        except Exception:
+            pass
 
     timer = getattr(session, "_response_timer", None) or ResponseTimer()
     emo_id = (
@@ -622,21 +639,24 @@ async def process_full_utterance(
     )
     wc = len(transcript.split())
     is_q = transcript.strip().endswith("?")
-    delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
-    delay_ms = min(delay_ms, voice_settings.VOICE_PRE_RESPONSE_DELAY_CAP_MS)
-    pconf = get_phase_config(_elapsed_sec)
-    # Phase "min wait" is for human-like pacing on prod leads; it was overriding the cap above and
-    # added 600–1200ms every turn (felt like a frozen/broken agent on training WS).
-    if not training_cap:
+    if training_cap:
+        delay_ms = 0
+        extra = 0
+    else:
+        delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
+        delay_ms = min(delay_ms, voice_settings.VOICE_PRE_RESPONSE_DELAY_CAP_MS)
+        pconf = get_phase_config(_elapsed_sec)
+        # Phase "min wait" is for human-like pacing on prod leads; it was overriding the cap above and
+        # added 600–1200ms every turn (felt like a frozen/broken agent on training WS).
         delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
         if pd is not None:
             delay_ms = max(delay_ms, pd.min_wait_ms_floor())
-    if delay_ms > 0:
-        await asyncio.sleep(delay_ms / 1000.0)
-    extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
-    extra = min(extra, voice_settings.VOICE_EXTRA_START_DELAY_CAP_MS)
-    if extra > 0:
-        await asyncio.sleep(extra / 1000.0)
+        if delay_ms > 0:
+            await asyncio.sleep(delay_ms / 1000.0)
+        extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
+        extra = min(extra, voice_settings.VOICE_EXTRA_START_DELAY_CAP_MS)
+        if extra > 0:
+            await asyncio.sleep(extra / 1000.0)
 
     tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
     full_response = ""

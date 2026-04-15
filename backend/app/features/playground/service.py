@@ -4,7 +4,7 @@ Playground Service - Business logic for scenario generation and session creation
 
 import json
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 from uuid import UUID
 
@@ -1085,22 +1085,74 @@ class PlaygroundService:
         raw = str(od.get("industry_context") or od.get("industry_id") or "").strip().lower()
         return self._INDUSTRY_CONTEXT_TO_HUB.get(raw, "real-estate")
 
+    _HUB_TO_CATALOG_INDUSTRY: dict[str, Optional[str]] = {
+        "automobile": "automobile",
+        "real-estate": "real_estate",
+    }
+
+    def _predefined_playground_cards(self, hub_id: str) -> List[PlaygroundScenarioResponse]:
+        """Training Hub catalog scenarios (e.g. automobile retail) merged into Playground list."""
+        from training_hub.data.real_estate_scenarios import ALL_SCENARIOS
+        from training_hub.models.scenario import Industry
+        from training_hub.scenario_voice_start import persona_disc_letter
+
+        industry_val = self._HUB_TO_CATALOG_INDUSTRY.get(hub_id)
+        picked: list = []
+        if industry_val:
+            picked = [s for s in ALL_SCENARIOS if s.industry.value == industry_val]
+        if not picked:
+            picked = [s for s in ALL_SCENARIOS if s.industry == Industry.GENERIC]
+        if not picked:
+            picked = list(ALL_SCENARIOS)
+
+        now = datetime.now(timezone.utc)
+        out: List[PlaygroundScenarioResponse] = []
+        for i, s in enumerate(picked):
+            brief = (s.situation_brief or "")[:2400]
+            out.append(
+                PlaygroundScenarioResponse(
+                    id=s.id,
+                    title=s.title,
+                    description=s.card_description,
+                    difficulty=s.difficulty.value,
+                    tags=list(s.tags),
+                    persona_name=s.persona_name,
+                    persona_disc_type=persona_disc_letter(s),
+                    sort_order=-500 + i,
+                    created_at=now,
+                    estimated_duration_minutes=s.estimated_duration_minutes,
+                    opening_line=s.opening_line,
+                    situation_brief=brief or None,
+                    source="predefined",
+                )
+            )
+        return out
+
+    def _practice_user_display_name(self, user_id: UUID) -> Optional[str]:
+        with get_db_session() as db:
+            p = db.query(Profile).filter(Profile.id == user_id).first()
+        if not p or not p.full_name:
+            return None
+        name = str(p.full_name).strip()
+        return name or None
+
     async def get_or_generate_scenarios(
         self, org_id: Optional[UUID], user_id: Optional[UUID]
     ) -> PlaygroundScenariosListResponse:
         """Get scenarios; bootstrap AI-generated cards for the user's hub when none match."""
-        if org_id is None:
-            return PlaygroundScenariosListResponse(
-                scenarios=[],
-                has_company_dna=False,
-            )
-
         profile: Optional[Profile] = None
         if user_id:
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == user_id).first()
 
         hub_id = self._hub_id_from_profile(profile)
+        predefined_cards = self._predefined_playground_cards(hub_id)
+
+        if org_id is None:
+            return PlaygroundScenariosListResponse(
+                scenarios=predefined_cards,
+                has_company_dna=False,
+            )
 
         archetype_responses = self._ensure_archetypes(org_id)
 
@@ -1132,7 +1184,7 @@ class PlaygroundService:
             if "archetype" not in tags:
                 ai_scenarios.append(self._scenario_to_response(s))
 
-        all_scenarios = archetype_responses + ai_scenarios
+        all_scenarios = predefined_cards + archetype_responses + ai_scenarios
 
         return PlaygroundScenariosListResponse(
             scenarios=all_scenarios,
@@ -1320,11 +1372,14 @@ class PlaygroundService:
         custom_prompt: Optional[str] = None,
         call_direction: str = "outbound",
         training_case: str = "typical",
+        auth_token: Optional[str] = None,
     ) -> PlaygroundStartResponse:
         """Start a playground training session."""
         if not scenario_id and not custom_prompt:
             raise ValueError("Either scenario_id or custom_prompt is required")
 
+        from training_hub.data.real_estate_scenarios import get_scenario_by_id
+        from training_hub.scenario_voice_start import start_predefined_scenario_session
         from voice.training_call_case import normalize_training_case
         from voice.training_call_direction import normalize_call_direction
 
@@ -1332,6 +1387,30 @@ class PlaygroundService:
         tcase = normalize_training_case(training_case)
 
         if scenario_id:
+            predefined = get_scenario_by_id(scenario_id)
+            if predefined:
+                if not auth_token or not str(auth_token).strip():
+                    raise ValueError(
+                        "Sign in again to start this scenario, or use Describe your own below."
+                    )
+                uname = self._practice_user_display_name(user_id)
+                try:
+                    sid, _pid = await start_predefined_scenario_session(
+                        user_id=user_id,
+                        token=auth_token,
+                        scenario_id=scenario_id,
+                        user_display_name=uname,
+                        call_direction=direction,
+                        training_case=tcase,
+                    )
+                except ValueError as e:
+                    raise ValueError(str(e)) from e
+                except RuntimeError as e:
+                    raise ValueError(str(e)) from e
+                return PlaygroundStartResponse(
+                    session_id=sid,
+                    persona_name=predefined.persona_name,
+                )
             if org_id is None:
                 raise ValueError(
                     "Scenario cards need a team workspace. Use Describe your own below, "
@@ -1348,10 +1427,15 @@ class PlaygroundService:
         call_direction: str = "outbound",
         training_case: str = "typical",
     ) -> PlaygroundStartResponse:
-        """Start session from a pre-generated scenario card."""
+        """Start session from a pre-generated scenario card (org DB UUID)."""
+        try:
+            sid_uuid = UUID(scenario_id)
+        except ValueError as e:
+            raise ValueError("Scenario not found") from e
+
         with get_db_session() as db:
             scenario = (
-                db.query(PlaygroundScenario).filter(PlaygroundScenario.id == scenario_id).first()
+                db.query(PlaygroundScenario).filter(PlaygroundScenario.id == sid_uuid).first()
             )
             if not scenario:
                 raise ValueError("Scenario not found")

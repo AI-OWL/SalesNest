@@ -7,6 +7,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth import AuthContext, get_auth_context, require_org
+from app.features.auth.routes import get_token
 
 from .schemas import (
     PlaygroundScenariosListResponse,
@@ -46,6 +47,7 @@ async def generate_scenarios(
 async def start_session(
     payload: PlaygroundStartRequest,
     auth: AuthContext = Depends(get_auth_context),
+    token: str = Depends(get_token),
 ):
     """Start a playground training session from a scenario card or custom prompt."""
     if not payload.scenario_id and not payload.custom_prompt:
@@ -63,6 +65,7 @@ async def start_session(
             custom_prompt=payload.custom_prompt,
             call_direction=payload.call_direction,
             training_case=payload.training_case,
+            auth_token=token,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))

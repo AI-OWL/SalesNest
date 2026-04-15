@@ -1,9 +1,21 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
-/** Uppercase chapter kicker — matches Hatch admin section labels (brand red). */
-export function ChapterLabel({ children }: { children: ReactNode }) {
+/** Small kicker above setup headlines — restrained, not a loud brand stripe. */
+export function ChapterLabel({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <p className="mb-0 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)] sm:text-[11px]">
+    <p
+      className={cn(
+        'mb-0 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs',
+        className,
+      )}
+    >
       {children}
     </p>
   );

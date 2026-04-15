@@ -24,6 +24,7 @@ from .schemas import (
     BlockCompleteResponse,
     CallCompleteResponse,
     CallStartResponse,
+    CoachingNudgeResponse,
     ContentBlockResponse,
     EnrollmentResponse,
     GraduateResponse,
@@ -133,6 +134,10 @@ class HatchLearningService:
                         blocks_total=blocks_total,
                         archetype=archetype,
                         arena_progress=arena_progress,
+                        assessment_quiz_score=float(p.assessment_quiz_score)
+                        if p and p.assessment_quiz_score is not None
+                        else None,
+                        last_touched_at=p.updated_at if p else None,
                     )
                 )
 
@@ -834,6 +839,10 @@ class HatchLearningService:
                         progress_status=progress_status,
                         blocks_completed=blocks_completed,
                         blocks_total=blocks_total,
+                        assessment_quiz_score=float(p.assessment_quiz_score)
+                        if p and p.assessment_quiz_score is not None
+                        else None,
+                        last_touched_at=p.updated_at if p else None,
                     )
                 )
 
@@ -850,6 +859,88 @@ class HatchLearningService:
                 progress_percent=round(progress_percent, 1),
                 total_time_spent_seconds=total_time,
             )
+
+    def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:
+        """Rule-based coaching prompt for the Hatch Overview (no LLM)."""
+        from app.features.hatch_leaderboard.service import build_hatch_leaderboard
+
+        overview = self.get_progress(user_id)
+        if not overview:
+            return None
+
+        first_mod = overview.modules[0] if overview.modules else None
+        first_href = f"/hatch/learn/modules/{first_mod.id}" if first_mod else "/hatch/learn/training"
+
+        total_mods = max(1, overview.total_modules or 1)
+        completed = overview.completed_modules
+
+        if completed >= total_mods:
+            return CoachingNudgeResponse(
+                message="You've finished the course — head to the Arena to sharpen your skills",
+                action_label="Go to My training",
+                action_href="/hatch/learn/training",
+            )
+
+        if completed == 0:
+            return CoachingNudgeResponse(
+                message="Your course is ready — start Module 1 to earn your first 100 XP",
+                action_label="Start Module 1",
+                action_href=first_href,
+            )
+
+        lb = build_hatch_leaderboard(user_id)
+        if not lb:
+            return CoachingNudgeResponse(
+                message="Keep going — every module you finish adds Hatch XP.",
+                action_label="My training",
+                action_href="/hatch/learn/training",
+            )
+
+        rows, _ = lb
+        me = next((r for r in rows if r.user_id == str(user_id)), None)
+        if not me:
+            return CoachingNudgeResponse(
+                message="Keep going — every module you finish adds Hatch XP.",
+                action_label="My training",
+                action_href="/hatch/learn/training",
+            )
+
+        others = [r for r in rows if r.user_id != str(user_id)]
+        cohort_avg = sum(r.modules_completed for r in others) / len(others) if others else 0.0
+
+        if others and me.modules_completed < cohort_avg:
+            return CoachingNudgeResponse(
+                message="Your teammates are ahead — complete one module today to close the gap",
+                action_label="My training",
+                action_href="/hatch/learn/training",
+            )
+
+        if me.quiz_avg_score > 0 and me.quiz_avg_score < 70:
+            weakest_title = "your weakest quiz module"
+            weak_href = "/hatch/learn/training"
+            for m in overview.modules:
+                if m.assessment_quiz_score is not None and m.assessment_quiz_score < 70:
+                    weakest_title = m.title
+                    weak_href = f"/hatch/learn/modules/{m.id}"
+                    break
+            return CoachingNudgeResponse(
+                message=f"Your quiz average is below 70% — revisit {weakest_title} before moving on",
+                action_label="Open module",
+                action_href=weak_href,
+            )
+
+        if me.streak == 0:
+            return CoachingNudgeResponse(
+                message="You haven't practiced in a while — even 10 minutes today keeps your streak alive",
+                action_label="Continue learning",
+                action_href="/hatch/learn/training",
+            )
+
+        return CoachingNudgeResponse(
+            message="Nice momentum — finish the next module to stack more Hatch XP.",
+            action_label="Continue",
+            action_href="/hatch/learn/training",
+        )
 
     # --- Graduation ---
 

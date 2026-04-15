@@ -233,6 +233,7 @@ export function adaptModuleDetail(
     blocks,
     block_flow: detail.block_flow ?? null,
     archetype: detail.archetype ?? null,
+    progressStatus: detail.progress_status ?? null,
     endOfModulePractice:
       eomp && typeof eomp === 'object' && !Array.isArray(eomp)
         ? (eomp as EndOfModulePracticeConfig)
@@ -255,6 +256,7 @@ function adaptModuleSummary(
     difficulty: estimateDifficulty(summary.order_index, totalModules),
     estMinutes: Math.max(5, summary.blocks_total * 3),
     blocks: [],
+    progressStatus: summary.progress_status ?? null,
   };
 }
 

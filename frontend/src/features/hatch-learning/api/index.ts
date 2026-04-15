@@ -32,6 +32,8 @@ export interface ModuleSummary {
   progress_status: string;
   blocks_completed: number;
   blocks_total: number;
+  assessment_quiz_score?: number | null;
+  last_touched_at?: string | null;
 }
 
 export interface Enrollment {

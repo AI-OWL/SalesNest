@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { CourseRoomsOverview } from '@/features/hatch-course-rooms';
 
@@ -29,29 +30,33 @@ export default function HatchLearnTrainingPage() {
 
   if (loading || !initialized) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <HatchLearnDashboardShell innerClassName="flex min-h-[50vh] items-center justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+      </HatchLearnDashboardShell>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center">
-        <p className="text-destructive">{error}</p>
-      </div>
+      <HatchLearnDashboardShell innerClassName="py-8">
+        <div className="rounded-xl border border-destructive/25 bg-destructive/5 px-5 py-4 text-center text-sm text-destructive">
+          {error}
+        </div>
+      </HatchLearnDashboardShell>
     );
   }
 
   if (!course) {
     return (
-      <div className="rounded-2xl border border-border/80 bg-card/80 p-8 text-center shadow-sm ring-1 ring-black/[0.04] dark:bg-card/60 dark:ring-white/[0.06]">
-        <p className="text-base font-medium text-foreground">No course assigned yet</p>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Your admin generates Hatch curricula and enrolls your team. When a course is assigned to you, your
-          modules will appear here.
-        </p>
-      </div>
+      <HatchLearnDashboardShell innerClassName="py-6">
+        <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-xl dark:border-white/10">
+          <p className="text-base font-medium text-foreground">No course assigned yet</p>
+          <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
+            Your admin generates Hatch curricula and enrolls your team. When a course is assigned to you, your modules
+            will appear here.
+          </p>
+        </div>
+      </HatchLearnDashboardShell>
     );
   }
 

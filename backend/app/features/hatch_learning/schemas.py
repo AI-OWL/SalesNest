@@ -48,6 +48,8 @@ class ModuleSummary(BaseModel):
     blocks_total: int = 0
     archetype: Optional[str] = None
     arena_progress: Optional[ArenaProgressSummary] = None
+    assessment_quiz_score: Optional[float] = None
+    last_touched_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
@@ -190,6 +192,12 @@ class ProgressOverviewResponse(BaseModel):
     total_modules: int = 0
     progress_percent: float = 0.0
     total_time_spent_seconds: int = 0
+
+
+class CoachingNudgeResponse(BaseModel):
+    message: str
+    action_label: str
+    action_href: str
 
 
 # --- Graduation ---

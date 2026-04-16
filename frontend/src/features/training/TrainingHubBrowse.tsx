@@ -43,7 +43,6 @@ import { TrainingCaseSelector, type TrainingCallCase } from './components/Traini
 import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
-const FIRST_FOCUS_ID = FIRST_INDUSTRY.subcategories[0]?.id ?? '';
 
 const CATEGORY_ICONS: Record<TrainingHubIndustryIconId, typeof Building2> = {
   car: Car,
@@ -107,7 +106,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
-  const [focusId, setFocusId] = useState<string>(FIRST_FOCUS_ID);
+  /** Empty string = no focus chip selected; show all scenarios for the hub category. */
+  const [focusId, setFocusId] = useState<string>('');
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [showGeneratingScenariosBanner, setShowGeneratingScenariosBanner] = useState(false);
@@ -171,23 +171,20 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   );
 
   const effectiveFocusId = useMemo(() => {
-    return (
-      category.subcategories.find((s) => s.id === focusId)?.id ??
-      category.subcategories[0]?.id ??
-      ''
-    );
+    return category.subcategories.find((s) => s.id === focusId)?.id ?? '';
   }, [category, focusId]);
 
   useLayoutEffect(() => {
-    if (!category.subcategories.some((s) => s.id === focusId) && category.subcategories[0]) {
-      setFocusId(category.subcategories[0].id);
+    if (focusId && !category.subcategories.some((s) => s.id === focusId)) {
+      setFocusId('');
     }
   }, [category, focusId]);
 
   const filteredPlaygroundForView = useMemo(() => {
-    const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
-    if (!sub) return [];
     const inCat = filterScenariosByCategory(scenarios, category);
+    if (!effectiveFocusId) return inCat;
+    const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
+    if (!sub) return inCat;
     return filterScenariosBySubcategory(inCat, sub);
   }, [scenarios, category, effectiveFocusId]);
 
@@ -231,7 +228,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
     if (!cat) return;
     setIndustryId(hubId);
-    setFocusId(cat.subcategories[0]?.id ?? '');
+    setFocusId('');
   }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId]);
 
   const handleConfirmPreviewStart = useCallback(async () => {

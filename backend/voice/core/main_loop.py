@@ -738,6 +738,13 @@ async def process_full_utterance(
         except Exception:
             pass
 
+    _suf_cap = int(getattr(voice_settings, "VOICE_TRAINING_SUFFIX_MAX_CHARS", 0) or 0)
+    if training_cap and _lat and _suf_cap > 0 and len(system_suffix) > _suf_cap:
+        system_suffix = (
+            system_suffix[:_suf_cap].rstrip()
+            + "\n\n[Persona cues truncated for latency — stay in character; short spoken lines.]"
+        )
+
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
     if training_cap:

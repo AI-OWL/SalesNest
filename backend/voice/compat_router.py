@@ -380,9 +380,42 @@ async def voice_agent_websocket(
 
     session.transition(State.IDLE)
     opening_task: Optional[asyncio.Task] = None
+    max_duration_task: Optional[asyncio.Task] = None
+
+    async def _session_max_duration_watch() -> None:
+        cap = float(getattr(voice_settings, "VOICE_SESSION_MAX_DURATION_SEC", 0.0) or 0.0)
+        if cap <= 0:
+            return
+        try:
+            await asyncio.sleep(cap)
+        except asyncio.CancelledError:
+            return
+        if session.state in (State.ENDED, State.CLOSING):
+            return
+        log.info("event.session_max_duration", session_id=session_id, max_sec=cap)
+        from voice.intelligence.conversation_closer import close_conversation
+
+        await close_conversation(
+            session,
+            user_initiated=False,
+            play_farewell_audio=True,
+            idle_timeout=False,
+            max_duration_timeout=True,
+        )
+
+    def _ensure_max_duration_watch() -> None:
+        nonlocal max_duration_task
+        if max_duration_task is not None:
+            return
+        cap = float(getattr(voice_settings, "VOICE_SESSION_MAX_DURATION_SEC", 0.0) or 0.0)
+        if cap <= 0:
+            return
+        session.session_start_ts = time.monotonic()
+        max_duration_task = asyncio.create_task(_session_max_duration_watch())
 
     if call_live:
         opening_task = asyncio.create_task(_run_opening())
+        _ensure_max_duration_watch()
 
     try:
         while session.state != State.ENDED:
@@ -470,6 +503,7 @@ async def voice_agent_websocket(
 
             elif mtype == "pickup":
                 call_live = True
+                _ensure_max_duration_watch()
                 if not opening_started:
                     opening_task = asyncio.create_task(_run_opening())
 
@@ -478,6 +512,8 @@ async def voice_agent_websocket(
     except Exception as exc:
         log.error("session.error", session_id=session_id, error=str(exc))
     finally:
+        if max_duration_task and not max_duration_task.done():
+            max_duration_task.cancel()
         session.silence_handler.stop()
         if opening_task and not opening_task.done():
             opening_task.cancel()

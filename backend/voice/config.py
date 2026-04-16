@@ -38,9 +38,7 @@ class VoiceAgentSettings(BaseSettings):
     TTS_OPENAI_DEFAULT_VOICE: str = "nova"
     # Only used with gpt-4o-mini-tts — guides natural, non-robotic delivery
     TTS_NATURAL_INSTRUCTIONS: str = (
-        "Sound like a real person on a casual phone call: warm, natural intonation, "
-        "conversational rhythm—not robotic, not like a newsreader or GPS. "
-        "Vary pace slightly between phrases; brief pauses between thoughts are fine."
+        "Natural phone conversation: warm, concise sentences; not robotic."
     )
 
     # ── STT (Deepgram primary; see voice/core/stt_client.py) ─────────────────
@@ -62,9 +60,10 @@ class VoiceAgentSettings(BaseSettings):
     VAD_SILENCE_MS: int = 800
     # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
     # compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80) when FAST_TURN_MODE is on.
-    # max(FLOOR, TRAINING−80): ~max(220,260)=260ms trailing silence before STT.
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 340
-    VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
+    # max(FLOOR, TRAINING−80): ~max(200,220)=220ms trailing silence before STT.
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 300
+    # Split very long monologues so STT still runs. Cap at 10 min continuous speech before forced flush.
+    VAD_MAX_UTTERANCE_SEC: float = 600.0
     # Allow short backchannels (“yeah”, “ok”) to finalize without waiting for a long minimum.
     VAD_MIN_UTTERANCE_MS: int = 300
     VAD_ENERGY_FLOOR_DBFS: float = -37.0
@@ -78,8 +77,11 @@ class VoiceAgentSettings(BaseSettings):
     # One timer only — no stacked “take your time / check-in / LLM” prompts (reduces dual audio + robotic clutter).
     # Longer pause before auto hangup so reps can think without losing the call (~1 min felt too tight).
     SILENCE_IDLE_CLOSE_SEC: float = 90.0
-    # SalesNest training WebSocket (/api/voice/agent/ws/…) — stay connected while the rep thinks/speaks
-    TRAINING_COMPAT_IDLE_CLOSE_SEC: float = 600.0
+    # SalesNest training WebSocket (/api/voice/agent/ws/…) — no mic/speech activity before auto hangup (resets on VAD speech).
+    TRAINING_COMPAT_IDLE_CLOSE_SEC: float = 1200.0  # 20 min
+
+    # Hard wall-clock cap for training compat sessions (seconds). Graceful goodbye at limit; 0 disables.
+    VOICE_SESSION_MAX_DURATION_SEC: float = 1200.0  # 20 min
 
     # Legacy names (silence handler v1) — unused when single-tier idle close is enabled
     SILENCE_HOLD_SEC: float = 5.0
@@ -94,10 +96,10 @@ class VoiceAgentSettings(BaseSettings):
     # Override LLM_MODEL in .env — gpt-4o-mini reduces time-to-first-token vs gpt-4o for voice turns.
     LLM_MODEL: str = "gpt-4o-mini"
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
-    LLM_MAX_TOKENS: int = 120
-    LLM_TEMPERATURE: float = 0.75
+    LLM_MAX_TOKENS: int = 100
+    LLM_TEMPERATURE: float = 0.72
     # Smaller window = faster LLM (less prompt to process each turn).
-    LLM_HISTORY_WINDOW: int = 8  # last N messages kept in context
+    LLM_HISTORY_WINDOW: int = 6  # last N messages kept in context
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
@@ -106,7 +108,7 @@ class VoiceAgentSettings(BaseSettings):
     BARGE_IN_GRACE_MS: int = 520
     # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
     # Slightly longer guard reduces false “user spoke” segments from speaker echo without large delay.
-    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.26
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.18
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).
@@ -117,10 +119,9 @@ class VoiceAgentSettings(BaseSettings):
     VOICE_ENABLE_PHASE_MIN_WAIT: bool = False
 
     # Training / compat WS — huge system prompts (e.g. Hatch digest) blow up LLM time-to-first-token.
-    TRAINING_HATCH_DIGEST_MAX_CHARS: int = 1200
+    TRAINING_HATCH_DIGEST_MAX_CHARS: int = 800
     # Hard cap on combined system message for training voice (chars). Excess is truncated with a short note.
-    # Lower = faster first token (target ~2s end-to-end with STT+LLM+TTS); raise if replies lose persona context.
-    TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 4500
+    TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 3200
     # When true, each completed bot turn sends WebSocket {type:"timing", data:{...}} for debugging in the browser console.
     VOICE_SEND_TIMING_TO_CLIENT: bool = False
     # Emit structured `voice.pipeline` logs (structlog) for STT → LLM → TTS debugging.
@@ -132,10 +133,10 @@ class VoiceAgentSettings(BaseSettings):
     # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
     FAST_TURN_MODE: bool = True
     # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
-    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 220
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 200
     # Earlier first TTS chunk: lower min/max chars for training clause flush.
-    FAST_TURN_FLUSH_MIN_CHARS: int = 8
-    FAST_TURN_FLUSH_MAX_CHARS: int = 40
+    FAST_TURN_FLUSH_MIN_CHARS: int = 6
+    FAST_TURN_FLUSH_MAX_CHARS: int = 32
 
     # ── Staged acknowledgment (realism + perceived responsiveness) ─────────
     # "prompt" = LLM-only lead-in (no extra TTS round-trip). "tts" = short template TTS before stream.
@@ -151,14 +152,16 @@ class VoiceAgentSettings(BaseSettings):
 
     # ── LLM guards (anti-assistant, anti-monologue) ──────────────────────────
     VOICE_LLM_ANTI_PATTERN_GUARD: bool = True
-    # Training compat WS: skip extra prompt layers + shorter system cap for sub‑2s perceived replies.
+    # Training compat WS: skip extra prompt layers + shorter system cap for faster replies.
     VOICE_LATENCY_OPTIMIZED: bool = True
+    # Max chars for emotion/persona suffix appended before LLM (training + latency mode). 0 = no extra cap.
+    VOICE_TRAINING_SUFFIX_MAX_CHARS: int = 1400
 
     # ── Barge-in & echo ─────────────────────────────────────────────────────
     AGGRESSIVE_BARGE_IN: bool = False
     # Extra VAD probability boost after post-TTS ignore window (softer than hard mute).
     PLAYBACK_AWARE_VAD: bool = True
-    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.16
+    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.12
     PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.05
     # Optional; when True, can drop legitimate mic audio if it correlates with recent TTS — keep off unless echo is severe.
     ECHO_CORRELATION_FILTER: bool = False

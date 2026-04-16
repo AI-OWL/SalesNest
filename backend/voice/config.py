@@ -62,8 +62,8 @@ class VoiceAgentSettings(BaseSettings):
     VAD_SILENCE_MS: int = 800
     # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
     # compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80) when FAST_TURN_MODE is on.
-    # ~360/260 → max(260,280)=280ms trailing silence before STT (was ~360ms).
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 360
+    # max(FLOOR, TRAINING−80): ~max(220,260)=260ms trailing silence before STT.
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 340
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     # Allow short backchannels (“yeah”, “ok”) to finalize without waiting for a long minimum.
     VAD_MIN_UTTERANCE_MS: int = 300
@@ -94,10 +94,10 @@ class VoiceAgentSettings(BaseSettings):
     # Override LLM_MODEL in .env — gpt-4o-mini reduces time-to-first-token vs gpt-4o for voice turns.
     LLM_MODEL: str = "gpt-4o-mini"
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
-    LLM_MAX_TOKENS: int = 150
-    LLM_TEMPERATURE: float = 0.85
-    # Smaller window = slightly faster LLM time-to-first-token on long calls.
-    LLM_HISTORY_WINDOW: int = 14  # last N messages kept in context
+    LLM_MAX_TOKENS: int = 120
+    LLM_TEMPERATURE: float = 0.75
+    # Smaller window = faster LLM (less prompt to process each turn).
+    LLM_HISTORY_WINDOW: int = 8  # last N messages kept in context
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
@@ -110,16 +110,17 @@ class VoiceAgentSettings(BaseSettings):
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).
-    VOICE_PRE_RESPONSE_DELAY_CAP_MS: int = 35
-    VOICE_EXTRA_START_DELAY_CAP_MS: int = 12
-    VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS: int = 8
+    VOICE_PRE_RESPONSE_DELAY_CAP_MS: int = 15
+    VOICE_EXTRA_START_DELAY_CAP_MS: int = 5
+    VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS: int = 0
     # When True, non-training voice applies call-phase min wait (600–1200ms) before LLM — feels slow / uneven.
     VOICE_ENABLE_PHASE_MIN_WAIT: bool = False
 
     # Training / compat WS — huge system prompts (e.g. Hatch digest) blow up LLM time-to-first-token.
-    TRAINING_HATCH_DIGEST_MAX_CHARS: int = 4000
+    TRAINING_HATCH_DIGEST_MAX_CHARS: int = 1200
     # Hard cap on combined system message for training voice (chars). Excess is truncated with a short note.
-    TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 14000
+    # Lower = faster first token (target ~2s end-to-end with STT+LLM+TTS); raise if replies lose persona context.
+    TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 4500
     # When true, each completed bot turn sends WebSocket {type:"timing", data:{...}} for debugging in the browser console.
     VOICE_SEND_TIMING_TO_CLIENT: bool = False
     # Emit structured `voice.pipeline` logs (structlog) for STT → LLM → TTS debugging.
@@ -131,10 +132,10 @@ class VoiceAgentSettings(BaseSettings):
     # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
     FAST_TURN_MODE: bool = True
     # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
-    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 260
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 220
     # Earlier first TTS chunk: lower min/max chars for training clause flush.
-    FAST_TURN_FLUSH_MIN_CHARS: int = 12
-    FAST_TURN_FLUSH_MAX_CHARS: int = 52
+    FAST_TURN_FLUSH_MIN_CHARS: int = 8
+    FAST_TURN_FLUSH_MAX_CHARS: int = 40
 
     # ── Staged acknowledgment (realism + perceived responsiveness) ─────────
     # "prompt" = LLM-only lead-in (no extra TTS round-trip). "tts" = short template TTS before stream.
@@ -150,6 +151,8 @@ class VoiceAgentSettings(BaseSettings):
 
     # ── LLM guards (anti-assistant, anti-monologue) ──────────────────────────
     VOICE_LLM_ANTI_PATTERN_GUARD: bool = True
+    # Training compat WS: skip extra prompt layers + shorter system cap for sub‑2s perceived replies.
+    VOICE_LATENCY_OPTIMIZED: bool = True
 
     # ── Barge-in & echo ─────────────────────────────────────────────────────
     AGGRESSIVE_BARGE_IN: bool = False

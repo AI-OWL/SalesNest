@@ -617,6 +617,9 @@ async def process_full_utterance(
     LLM → TTS pipeline for a real user message.
     Sentence-level streaming: first sentence sent to TTS as soon as it's complete.
     """
+    training_cap = bool(getattr(session, "_compat_training_ws", False))
+    _lat = bool(getattr(voice_settings, "VOICE_LATENCY_OPTIMIZED", True)) and training_cap
+
     if topic_change:
         session.history.add_user(transcript)
     else:
@@ -693,7 +696,7 @@ async def process_full_utterance(
     # ── User emotion detection + persona emotional reaction ───────────────────
     _user_detector = getattr(session, "_user_emotion_detector", None)
     _persona_reactor = getattr(session, "_persona_emotion_reactor", None)
-    if _user_detector is not None and _persona_reactor is not None:
+    if not _lat and _user_detector is not None and _persona_reactor is not None:
         try:
             _user_emo = _user_detector.detect(transcript)
             _persona_emo = _persona_reactor.react(_user_emo)
@@ -723,21 +726,20 @@ async def process_full_utterance(
         except Exception:
             pass
 
-    if voice_settings.CUSTOMER_REALISM_LAYER_ENABLED:
+    if voice_settings.CUSTOMER_REALISM_LAYER_ENABLED and not _lat:
         try:
             system_suffix = (system_suffix + realism_suffix(session)).strip()
         except Exception:
             pass
-    try:
-        if should_inject_prompt_ack(session, transcript):
-            system_suffix = (system_suffix + build_prompt_ack_suffix(session, transcript)).strip()
-    except Exception:
-        pass
+    if not _lat:
+        try:
+            if should_inject_prompt_ack(session, transcript):
+                system_suffix = (system_suffix + build_prompt_ack_suffix(session, transcript)).strip()
+        except Exception:
+            pass
 
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
-
-    training_cap = bool(getattr(session, "_compat_training_ws", False))
     if training_cap:
         try:
             await session.ws.send_json({"type": "agent_processing"})

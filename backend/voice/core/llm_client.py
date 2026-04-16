@@ -281,7 +281,11 @@ async def stream_llm(
             msgs = [{"role": "system", "content": suf}] + msgs
 
     msgs = _maybe_cap_training_system_messages(msgs, session)
-    msgs = _maybe_append_anti_pattern_guard(msgs)
+    _skip_guard = bool(getattr(voice_settings, "VOICE_LATENCY_OPTIMIZED", False)) and getattr(
+        session, "_compat_training_ws", False
+    )
+    if not _skip_guard:
+        msgs = _maybe_append_anti_pattern_guard(msgs)
 
     try:
         gen = _stream_openai(msgs, session)

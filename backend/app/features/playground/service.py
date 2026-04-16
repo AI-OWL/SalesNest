@@ -1083,7 +1083,7 @@ class PlaygroundService:
     def _hub_id_from_profile(self, profile: Optional[Profile]) -> str:
         """Map Profile.onboarding_data industry_context to Training Hub category id."""
         if not profile or not profile.onboarding_data:
-             return "automobile"
+            return "automobile"
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         raw = str(od.get("industry_context") or od.get("industry_id") or "").strip().lower()
         return self._INDUSTRY_CONTEXT_TO_HUB.get(raw, "automobile")
@@ -1097,45 +1097,71 @@ class PlaygroundService:
         """Training Hub catalog scenarios merged into Playground list (real-estate static pack only)."""
         hid = (hub_id or "real-estate").strip().lower()
 
-        # Predefined static scenarios only exist for real-estate
-        if hid != "real-estate":
-            return []
+        if hid == "automobile":
+            from training_hub.data.automobile_scenarios import AUTOMOBILE_SCENARIOS
+            from training_hub.scenario_voice_start import persona_disc_letter
 
-        from training_hub.data.real_estate_scenarios import ALL_SCENARIOS
-        from training_hub.models.scenario import Industry
-        from training_hub.scenario_voice_start import persona_disc_letter
-
-        industry_val = self._HUB_TO_CATALOG_INDUSTRY.get(hub_id)
-        picked: list = []
-        if industry_val:
-            picked = [s for s in ALL_SCENARIOS if s.industry.value == industry_val]
-        if not picked:
-            picked = [s for s in ALL_SCENARIOS if s.industry == Industry.GENERIC]
-        if not picked:
-            picked = list(ALL_SCENARIOS)
-
-        now = datetime.now(timezone.utc)
-        out: List[PlaygroundScenarioResponse] = []
-        for i, s in enumerate(picked):
-            brief = (s.situation_brief or "")[:2400]
-            out.append(
-                PlaygroundScenarioResponse(
-                    id=s.id,
-                    title=s.title,
-                    description=s.card_description,
-                    difficulty=s.difficulty.value,
-                    tags=list(s.tags),
-                    persona_name=s.persona_name,
-                    persona_disc_type=persona_disc_letter(s),
-                    sort_order=-500 + i,
-                    created_at=now,
-                    estimated_duration_minutes=s.estimated_duration_minutes,
-                    opening_line=s.opening_line,
-                    situation_brief=brief or None,
-                    source="predefined",
+            now = datetime.now(timezone.utc)
+            out: List[PlaygroundScenarioResponse] = []
+            for i, s in enumerate(AUTOMOBILE_SCENARIOS):
+                brief = (s.situation_brief or "")[:2400]
+                out.append(
+                    PlaygroundScenarioResponse(
+                        id=s.id,
+                        title=s.title,
+                        description=s.card_description,
+                        difficulty=s.difficulty.value,
+                        tags=list(s.tags),
+                        persona_name=s.persona_name,
+                        persona_disc_type=persona_disc_letter(s),
+                        sort_order=-500 + i,
+                        created_at=now,
+                        estimated_duration_minutes=s.estimated_duration_minutes,
+                        opening_line=s.opening_line,
+                        situation_brief=brief or None,
+                        source="predefined",
+                    )
                 )
-            )
-        return out
+            return out
+
+        if hid == "real-estate":
+            from training_hub.data.real_estate_scenarios import ALL_SCENARIOS
+            from training_hub.models.scenario import Industry
+            from training_hub.scenario_voice_start import persona_disc_letter
+
+            industry_val = self._HUB_TO_CATALOG_INDUSTRY.get(hub_id)
+            picked: list = []
+            if industry_val:
+                picked = [s for s in ALL_SCENARIOS if s.industry.value == industry_val]
+            if not picked:
+                picked = [s for s in ALL_SCENARIOS if s.industry == Industry.GENERIC]
+            if not picked:
+                picked = list(ALL_SCENARIOS)
+
+            now = datetime.now(timezone.utc)
+            out: List[PlaygroundScenarioResponse] = []
+            for i, s in enumerate(picked):
+                brief = (s.situation_brief or "")[:2400]
+                out.append(
+                    PlaygroundScenarioResponse(
+                        id=s.id,
+                        title=s.title,
+                        description=s.card_description,
+                        difficulty=s.difficulty.value,
+                        tags=list(s.tags),
+                        persona_name=s.persona_name,
+                        persona_disc_type=persona_disc_letter(s),
+                        sort_order=-500 + i,
+                        created_at=now,
+                        estimated_duration_minutes=s.estimated_duration_minutes,
+                        opening_line=s.opening_line,
+                        situation_brief=brief or None,
+                        source="predefined",
+                    )
+                )
+            return out
+
+        return []
 
     def _practice_user_display_name(self, user_id: UUID) -> Optional[str]:
         with get_db_session() as db:
@@ -1212,7 +1238,7 @@ class PlaygroundService:
         ai_scenarios = []
         for s in scenarios:
             tags = s.tags or []
-            if "archetype" not in tags:
+            if "archetype" not in tags and scenario_belongs_hub(tags, hub_id):
                 ai_scenarios.append(self._scenario_to_response(s))
         logger.info("[PLAYGROUND] ai_scenarios count: %s", len(ai_scenarios))
 
@@ -1301,22 +1327,7 @@ class PlaygroundService:
 
         return responses
 
-    async def generate_scenarios(
-        self,
-        org_id: UUID,
-        hub_id: Optional[str] = None,
-        user_id: Optional[UUID] = None,
-    ) -> PlaygroundScenariosListResponse:
-        """Generate AI scenario cards for this org's Training Hub vertical (see PLAYGROUND_AI_GENERATED_COUNT)."""
-        if hub_id is None and user_id:
-            with get_db_session() as db:
-                prof = db.query(Profile).filter(Profile.id == user_id).first()
-                hub_id = self._hub_id_from_profile(prof)
-        if not hub_id:
-            hub_id = "real-estate"
-        logger.info("[GENERATE] starting generate_scenarios | org_id: %s | hub_id: %s", org_id, hub_id)
-
-        # Deactivate only non-archetype scenarios that belong to this hub (keep other verticals' packs)
+    async def _generate_and_save(self, org_id: UUID, hub_id: str) -> None:
         with get_db_session() as db:
             rows = (
                 db.query(PlaygroundScenario)
@@ -1332,17 +1343,12 @@ class PlaygroundService:
                     continue
                 if scenario_belongs_hub(tags, hub_id):
                     s.is_active = False
+            db.commit()
 
-        logger.info("[GENERATE] deactivation pass complete")
         company_context = self._get_company_context(org_id, hub_id=hub_id)
 
         personas_data = await self._generate_scenario_personas(company_context, hub_id=hub_id)
-        logger.info("[GENERATE] personas_data count from OpenAI: %s", len(personas_data))
-        if personas_data:
-            logger.info(
-                "[GENERATE] first persona sample: %s",
-                {k: v for k, v in personas_data[0].items() if k != "system_prompt"},
-            )
+        logger.info("[GENERATE] personas_data=%s hub=%s", len(personas_data), hub_id)
 
         with get_db_session() as db:
             for i, p in enumerate(personas_data):
@@ -1371,12 +1377,28 @@ class PlaygroundService:
                 )
                 db.add(scenario)
             db.commit()
-        logger.info("[GENERATE] committed %s personas+scenarios to DB", len(personas_data))
+        logger.info("[GENERATE] committed %s scenarios for hub=%s", len(personas_data), hub_id)
+
+    async def generate_scenarios(
+        self,
+        org_id: UUID,
+        hub_id: Optional[str] = None,
+        user_id: Optional[UUID] = None,
+    ) -> PlaygroundScenariosListResponse:
+        """Generate AI scenario cards for this org's Training Hub vertical (see PLAYGROUND_AI_GENERATED_COUNT)."""
+        if hub_id is None and user_id is not None:
+            with get_db_session() as db:
+                prof = db.query(Profile).filter(Profile.id == user_id).first()
+                hub_id = self._hub_id_from_profile(prof)
+        if not hub_id:
+            hub_id = "automobile"
+
+        await self._generate_and_save(org_id, hub_id)
 
         predefined_cards = self._predefined_playground_cards(hub_id)
         archetype_responses = self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
 
-        def _load_active_inner() -> List:
+        def _load_active() -> List:
             with get_db_session() as db:
                 rows = (
                     db.query(PlaygroundScenario)
@@ -1391,11 +1413,13 @@ class PlaygroundService:
                 db.expunge_all()
                 return rows
 
-        scenarios = _load_active_inner()
+        scenarios = _load_active()
+
         ai_scenarios = [
             self._scenario_to_response(s)
             for s in scenarios
             if "archetype" not in (s.tags or [])
+            and scenario_belongs_hub(s.tags or [], hub_id)
         ]
 
         return PlaygroundScenariosListResponse(

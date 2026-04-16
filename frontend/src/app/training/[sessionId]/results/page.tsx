@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,9 @@ interface SessionData {
     mode?: string;
     scenario_title?: string;
     scenario_id?: string;
+    prospect_name?: string;
+    prospect_role?: string;
+    module_title?: string;
   };
 }
 
@@ -930,15 +933,69 @@ function ScoreBar({ label, value, color }: { label: string; value: number; color
   );
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
+/** Internal navigation only — avoids open redirects via return_to. */
+function parseSafeReturnTo(raw: string | null): string | null {
+  if (raw == null || typeof raw !== 'string') return null;
+  const s = raw.trim();
+  if (!s) return null;
+  let d = s;
+  try {
+    d = decodeURIComponent(s);
+  } catch {
+    d = s;
+  }
+  d = d.trim();
+  if (!d.startsWith('/') || d.startsWith('//')) return null;
+  if (d.includes('://') || d.includes('\\')) return null;
+  return d;
+}
 
-export default function ResultsPage({ params }: { params: { sessionId?: string } }) {
+/** Fallback when return_to is missing but training URL carried module_id (Hatch module assessment). */
+function hatchReturnPathFromModuleIdQuery(raw: string | null): string | null {
+  if (raw == null || typeof raw !== 'string') return null;
+  const id = raw.trim();
+  if (!id || id.length > 80 || !/^[a-zA-Z0-9_-]+$/.test(id)) return null;
+  return `/hatch/learn/modules/${id}?assessment_done=true`;
+}
+
+/** Merge session_id into a safe in-app return path (path + query only). */
+function appendSessionIdToReturnPath(pathWithQuery: string, sessionId: string): string {
+  const qIndex = pathWithQuery.indexOf('?');
+  const path = qIndex >= 0 ? pathWithQuery.slice(0, qIndex) : pathWithQuery;
+  const qs = qIndex >= 0 ? pathWithQuery.slice(qIndex + 1) : '';
+  const sp = new URLSearchParams(qs);
+  sp.set('session_id', sessionId);
+  return `${path}?${sp.toString()}`;
+}
+
+// ── Main component (parent must wrap in Suspense — useSearchParams) ───────────
+
+function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const router        = useRouter();
   const searchParams  = useSearchParams();
+  const routeParams   = useParams();
   const { getToken }  = useAuthStore();
   const { refresh: refreshGamification } = useGamificationStore();
 
-  const sessionId = params?.sessionId || searchParams.get('sessionId');
+  /** Client pages must read dynamic segments from useParams — props.params is often empty here. */
+  const routeSessionId = routeParams?.sessionId;
+  const sessionIdFromRoute =
+    typeof routeSessionId === 'string'
+      ? routeSessionId
+      : Array.isArray(routeSessionId)
+        ? routeSessionId[0] ?? ''
+        : '';
+  const sessionId =
+    sessionIdFromRoute ||
+    params?.sessionId ||
+    searchParams.get('sessionId') ||
+    '';
+  const safeReturnTo = useMemo(
+    () => parseSafeReturnTo(searchParams.get('return_to')),
+    [searchParams],
+  );
+  const urlMode = searchParams.get('mode');
+  const urlHatchModuleAssessment = urlMode === 'hatch_module_assessment';
 
   const [session,           setSession]           = useState<SessionData | null>(null);
   const [lead,              setLead]              = useState<LeadData | null>(null);
@@ -953,6 +1010,19 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const [showObjDetails,    setShowObjDetails]    = useState(false);
 
   const scoreTriggeredRef = useRef(false);
+
+  /** Hatch module assessment: never show Training Hub results — send rep back into the module flow. */
+  useLayoutEffect(() => {
+    if (!urlHatchModuleAssessment || !sessionId) return;
+    const base =
+      parseSafeReturnTo(searchParams.get('return_to')) ??
+      hatchReturnPathFromModuleIdQuery(searchParams.get('module_id'));
+    if (!base) {
+      router.replace('/training');
+      return;
+    }
+    router.replace(appendSessionIdToReturnPath(base, sessionId));
+  }, [urlHatchModuleAssessment, sessionId, searchParams, router]);
 
   useInvalidateTrainingDashboardOnScores(sessionId, scoreData?.scores?.overall);
 
@@ -1021,6 +1091,10 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   // ── Fetch everything ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!sessionId) { setLoadError('No session ID'); setIsLoading(false); return; }
+    if (searchParams.get('mode') === 'hatch_module_assessment') {
+      setIsLoading(false);
+      return;
+    }
 
     const load = async () => {
       try {
@@ -1076,7 +1150,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     };
 
     void load();
-  }, [sessionId, getToken, triggerScoring]);
+  }, [sessionId, getToken, triggerScoring, searchParams]);
 
   // Poll for persisted scores while the transcript flushes or scoring finishes in the background.
   useEffect(() => {
@@ -1114,20 +1188,31 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   }, [sessionId, session?.status, isLoading, scoreData]);
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+  const sessionMeta = session?.metadata as Record<string, unknown> | undefined;
   const isScenarioPractice = session?.metadata?.mode === 'scenario_practice';
+  const isHatchModuleAssessment =
+    urlMode === 'hatch_module_assessment' || sessionMeta?.mode === 'hatch_module_assessment';
   const scenarioTitle =
     typeof session?.metadata?.scenario_title === 'string'
       ? session.metadata.scenario_title
       : undefined;
+  const hatchProspectName =
+    typeof sessionMeta?.prospect_name === 'string' ? sessionMeta.prospect_name.trim() : '';
 
   const customerName = isScenarioPractice
     ? persona?.name || 'Prospect'
-    : lead
-      ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name
-      : 'Customer';
+    : isHatchModuleAssessment && hatchProspectName
+      ? hatchProspectName
+      : lead
+        ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name
+        : 'Customer';
   const companyName = isScenarioPractice
     ? scenarioTitle || 'Scenario practice'
-    : lead?.company_name || 'Company';
+    : isHatchModuleAssessment
+      ? (typeof sessionMeta?.module_title === 'string' && sessionMeta.module_title.trim()) ||
+        scenarioTitle ||
+        'Module assessment'
+      : lead?.company_name || 'Company';
 
   const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
     const raw = scoreData?.metrics?.user_turn_coaching;
@@ -1199,6 +1284,18 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     [transcript],
   );
 
+  // ── Hatch module assessment: spinner only (redirect runs in useLayoutEffect) ─
+  if (urlHatchModuleAssessment) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div
+          className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
+          aria-hidden
+        />
+      </div>
+    );
+  }
+
   // ── Loading ────────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
@@ -1220,9 +1317,19 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           <div className="text-center max-w-md bg-card rounded-2xl p-8 border border-border">
             <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Results</h2>
             <p className="text-muted-foreground mb-6">{loadError || 'Session not found'}</p>
-            <Button onClick={() => router.push('/training')} className="bg-primary text-white">
-              Back to Training
-            </Button>
+            <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+              {safeReturnTo && (
+                <Button
+                  onClick={() => router.push(safeReturnTo)}
+                  className="bg-primary text-white"
+                >
+                  Back to module
+                </Button>
+              )}
+              <Button onClick={() => router.push('/training')} className="bg-primary text-white">
+                Back to Training
+              </Button>
+            </div>
           </div>
         </div>
       </AppShell></ProtectedRoute>
@@ -1234,20 +1341,19 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
   const tier = scoreTier(overall);
 
   return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
-      </div>
-    }>
     <ProtectedRoute><AppShell>
       <div className="w-full max-w-7xl mx-auto p-6 lg:px-8 space-y-6">
 
         {/* ── Header ── */}
         <div className="flex items-start justify-between">
           <div>
-            <button onClick={() => router.push('/training')}
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3">
-              <ArrowLeft className="w-4 h-4" /> Back to Training
+            <button
+              type="button"
+              onClick={() => (safeReturnTo ? router.push(safeReturnTo) : router.push('/training'))}
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3"
+            >
+              <ArrowLeft className="w-4 h-4" />{' '}
+              {safeReturnTo ? 'Back to module' : 'Back to Training'}
             </button>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Your practice analysis</h1>
             <p className="text-muted-foreground mt-1 text-sm">
@@ -1715,7 +1821,11 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
                           >
                             <div className="mb-1 flex items-center justify-between gap-4">
                               <span className="text-[10px] font-bold uppercase opacity-70">
-                                {msg.speaker === 'user' ? 'You' : persona?.name || 'AI Persona'}
+                                {msg.speaker === 'user'
+                                  ? 'You'
+                                  : isHatchModuleAssessment && hatchProspectName
+                                    ? hatchProspectName
+                                    : persona?.name || 'AI Persona'}
                               </span>
                               <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
                             </div>
@@ -1747,34 +1857,81 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
           )}
         </div>
 
-        {/* ── Practice Again / Back ── */}
-        <div className="flex gap-3 pb-4">
-          <Button
-            onClick={() => router.push('/training')}
-            variant="outline"
-            className="border-border text-foreground hover:bg-muted"
-          >
-            Back to Training
-          </Button>
-          <Button
-            onClick={() => {
-              const isAiPractice =
-                session?.metadata?.flow === 'ai_practice' || lead?.source === 'ai_practice';
-              if (session?.lead_id && !isAiPractice) {
-                router.push(`/training/preparation?leadId=${session.lead_id}&mode=lead`);
-              } else if (isScenarioPractice) {
-                router.push('/training');
-              } else {
-                router.push('/training/preparation?mode=ai-practice');
-              }
-            }}
-            className="bg-primary text-white font-bold hover:bg-primary-hover"
-          >
-            Practice Again
-          </Button>
+        {/* ── Practice Again / Back / Continue module ── */}
+        <div className="flex flex-wrap gap-3 pb-4">
+          {isHatchModuleAssessment && safeReturnTo ? (
+            <>
+              <Button
+                type="button"
+                onClick={() => router.push(safeReturnTo)}
+                className="bg-primary text-white font-bold hover:bg-primary-hover"
+              >
+                Continue module →
+              </Button>
+              <Button
+                type="button"
+                onClick={() => router.push('/training')}
+                variant="outline"
+                className="border-border text-foreground hover:bg-muted"
+              >
+                Back to Training
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                onClick={() => router.push('/training')}
+                variant="outline"
+                className="border-border text-foreground hover:bg-muted"
+              >
+                Back to Training
+              </Button>
+              {safeReturnTo && (
+                <Button
+                  type="button"
+                  onClick={() => router.push(safeReturnTo)}
+                  variant="outline"
+                  className="border-border text-foreground hover:bg-muted"
+                >
+                  Back to module
+                </Button>
+              )}
+              <Button
+                type="button"
+                onClick={() => {
+                  const isAiPractice =
+                    session?.metadata?.flow === 'ai_practice' || lead?.source === 'ai_practice';
+                  if (session?.lead_id && !isAiPractice) {
+                    router.push(`/training/preparation?leadId=${session.lead_id}&mode=lead`);
+                  } else if (isScenarioPractice) {
+                    router.push('/training');
+                  } else {
+                    router.push('/training/preparation?mode=ai-practice');
+                  }
+                }}
+                className="bg-primary text-white font-bold hover:bg-primary-hover"
+              >
+                Practice Again
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </AppShell></ProtectedRoute>
+  );
+}
+
+export default function ResultsPage({ params }: { params: { sessionId?: string } }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-background">
+          <div className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary" />
+        </div>
+      }
+    >
+      <ResultsPageInner params={params} />
     </Suspense>
   );
 }

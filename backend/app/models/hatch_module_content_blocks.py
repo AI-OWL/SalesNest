@@ -4,6 +4,7 @@ HatchModuleContentBlock Model - Maps to hatch_module_content_blocks table
 
 import uuid
 from datetime import datetime
+from typing import Optional
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -37,3 +38,18 @@ class HatchModuleContentBlock(Base):
 
     # Relationships
     module = relationship("HatchModule", back_populates="content_blocks")
+
+
+HATCH_MODULE_CONTENT_BLOCK_TITLE_MAX_LEN = 255
+
+
+def clamp_hatch_block_title(value: Optional[str]) -> Optional[str]:
+    """Clamp block title to DB column length (VARCHAR(255)); LLM planner topics can be longer."""
+    if value is None:
+        return None
+    s = str(value).strip()
+    if not s:
+        return None
+    if len(s) <= HATCH_MODULE_CONTENT_BLOCK_TITLE_MAX_LEN:
+        return s
+    return s[:HATCH_MODULE_CONTENT_BLOCK_TITLE_MAX_LEN]

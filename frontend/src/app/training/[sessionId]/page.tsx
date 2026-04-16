@@ -34,6 +34,8 @@ export default function TrainingSessionPage() {
   const searchParams = useSearchParams();
   const sessionId = params.sessionId as string;
   const mode = searchParams.get('mode');
+  const returnToParam = searchParams.get('return_to');
+  const moduleIdParam = searchParams.get('module_id');
 
   // Zustand store
   const {
@@ -205,10 +207,15 @@ export default function TrainingSessionPage() {
       if (sessionEndedRef.current) return;
       sessionEndedRef.current = true;
       disconnect();
-      const dest = `/training/${sessionId}/results${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`;
+      const qs = new URLSearchParams();
+      if (mode) qs.set('mode', mode);
+      if (returnToParam) qs.set('return_to', returnToParam);
+      if (moduleIdParam) qs.set('module_id', moduleIdParam);
+      const q = qs.toString();
+      const dest = `/training/${sessionId}/results${q ? `?${q}` : ''}`;
       router.push(dest);
     }
-  }, [sessionSummary, sessionId, mode, router, disconnect]);
+  }, [sessionSummary, sessionId, mode, returnToParam, moduleIdParam, router, disconnect]);
 
   // Toggle mute
   const toggleMute = useCallback(() => {

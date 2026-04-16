@@ -11,9 +11,13 @@ from uuid import UUID
 
 from app.config import settings
 from app.database import get_db_session
-from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.hatch_module_content_blocks import (
+    HatchModuleContentBlock,
+    clamp_hatch_block_title,
+)
 from app.models.hatch_modules import HatchModule
 
+from .ai_flow_planner import _ensure_module_assessment_before_complete
 from .ai_content_generator import _call_llm, generate_single_screen, plan_module_content
 from .context_builder import build_company_context
 from .course_manifest import VALID_BLOCK_TYPES
@@ -48,12 +52,12 @@ Return JSON only:
 {
   "title": "Short module title (max 120 chars)",
   "description": "1-2 sentences what the learner will get from this module",
-  "block_flow": ["intro", ... , "complete"]
+  "block_flow": ["intro", ... , "module_assessment", "module_assessment_report", "complete"]
 }
 
 Hard rules:
 1. block_flow[0] MUST be "intro"
-2. The LAST element MUST be "complete"
+2. The LAST element MUST be "complete". The last three elements MUST be "module_assessment", "module_assessment_report", "complete" (voice assessment, in-flow report, completion).
 3. Total length of block_flow MUST equal target_block_count exactly
 4. Every block_flow[i] MUST be one of the allowed types provided in the user message (verbatim)
 5. For every screen type that starts with "activity_", the two screens immediately before it MUST be
@@ -78,9 +82,16 @@ def _truncate_document(text: str) -> str:
 
 
 def _validate_block_flow(flow: Sequence[str]) -> bool:
-    if not flow or len(flow) < 5:
+    if not flow or len(flow) < 6:
         return False
     if flow[0] != "intro" or flow[-1] != "complete":
+        return False
+    if (
+        len(flow) < 4
+        or flow[-1] != "complete"
+        or flow[-2] != "module_assessment_report"
+        or flow[-3] != "module_assessment"
+    ):
         return False
     allowed = set(DOC_QUICK_ALLOWED)
     for bt in flow:
@@ -97,13 +108,36 @@ def _validate_block_flow(flow: Sequence[str]) -> bool:
 
 
 def _default_block_flow(block_count: int) -> List[str]:
-    """Satisfy intro, complete, read+quiz before any activity."""
-    if block_count == 5:
-        return ["intro", "read", "quiz", "activity_so_what", "complete"]
+    """Satisfy intro, read+quiz before any activity, assessment + report before complete."""
     if block_count == 6:
-        return ["intro", "read", "quiz", "activity_so_what", "read", "complete"]
-    # 7
-    return ["intro", "read", "quiz", "read", "quiz", "activity_so_what", "complete"]
+        return [
+            "intro",
+            "read",
+            "quiz",
+            "module_assessment",
+            "module_assessment_report",
+            "complete",
+        ]
+    if block_count == 7:
+        return [
+            "intro",
+            "read",
+            "quiz",
+            "activity_so_what",
+            "module_assessment",
+            "module_assessment_report",
+            "complete",
+        ]
+    return [
+        "intro",
+        "read",
+        "quiz",
+        "activity_so_what",
+        "read",
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
 
 
 async def _plan_flow_with_llm(
@@ -172,8 +206,11 @@ async def create_module_from_document(
     if not api_key:
         raise ValueError("OPENAI_API_KEY not configured")
 
-    if block_count not in (5, 6, 7):
-        block_count = 6
+    # Flows include module_assessment_report before complete (one extra block vs legacy counts).
+    if block_count in (5, 6, 7):
+        block_count = block_count + 1
+    if block_count not in (6, 7, 8):
+        block_count = 7
 
     doc = _truncate_document(document_text)
     if len(doc) < 50:
@@ -190,6 +227,7 @@ async def create_module_from_document(
         t, d, flow = await _plan_flow_with_llm(
             api_key, doc, company_context, title_hint, block_count
         )
+        flow = _ensure_module_assessment_before_complete([str(x) for x in flow])
         if len(flow) != block_count or not _validate_block_flow(flow):
             logger.warning(
                 "Document module planner produced invalid flow (len=%s); using default",
@@ -340,7 +378,9 @@ async def _fill_module_blocks_document_grounded(
                 module_id=module.id,
                 block_type=block_data["type"],
                 order_index=order,
-                title=(str(block_data.get("title"))[:255] if block_data.get("title") else None),
+                title=clamp_hatch_block_title(
+                    str(block_data["title"]) if block_data.get("title") is not None else None
+                ),
                 content=block_data.get("content", {}),
             )
             db.add(block)

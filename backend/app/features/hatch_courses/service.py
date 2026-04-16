@@ -17,7 +17,10 @@ from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
-from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.hatch_module_content_blocks import (
+    HatchModuleContentBlock,
+    clamp_hatch_block_title,
+)
 from app.models.hatch_module_snapshots import HatchModuleSnapshot
 from app.models.hatch_modules import HatchModule
 from app.models.profiles import Profile
@@ -433,6 +436,8 @@ class HatchCourseService:
                     if starter:
                         content = starter
             data = {**data, "content": content}
+            if "title" in data:
+                data["title"] = clamp_hatch_block_title(data.get("title"))
 
             block = HatchModuleContentBlock(module_id=module_id, **data)
             db.add(block)
@@ -451,6 +456,8 @@ class HatchCourseService:
 
             for key, value in data.items():
                 if value is not None and hasattr(block, key):
+                    if key == "title":
+                        value = clamp_hatch_block_title(value)  # type: ignore[arg-type]
                     setattr(block, key, value)
             db.flush()
             return self._serialize_block(block)

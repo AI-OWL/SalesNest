@@ -177,12 +177,11 @@ class HatchLearningService:
     def get_module_detail(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
-
             module = data.get_module_by_id(module_id)
-            if not module or str(module.course_id) != str(enrollment.course_id):
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
 
             progress = data.get_module_progress(enrollment.id, module_id)
@@ -244,12 +243,11 @@ class HatchLearningService:
     def start_module(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
-
             module = data.get_module_by_id(module_id)
-            if not module or str(module.course_id) != str(enrollment.course_id):
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
 
             # Update enrollment status to in_progress if first module start
@@ -276,12 +274,14 @@ class HatchLearningService:
     def complete_block(self, user_id: str, block_id: UUID) -> Optional[BlockCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
-
             block = data.get_content_block_by_id(block_id)
             if not block:
+                return None
+            module = data.get_module_by_id(block.module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
 
             progress = data.get_module_progress(enrollment.id, block.module_id)
@@ -305,7 +305,10 @@ class HatchLearningService:
     ) -> Optional[QuizResultResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
             if not enrollment:
                 return None
 
@@ -354,12 +357,11 @@ class HatchLearningService:
     ) -> Optional[QuizResultResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
-
             module = data.get_module_by_id(module_id)
             if not module or not module.has_assessment_quiz:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
 
             progress = data.get_module_progress(enrollment.id, module_id)
@@ -398,12 +400,11 @@ class HatchLearningService:
     def start_milestone_call(self, user_id: str, module_id: UUID) -> Optional[CallStartResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
-
             module = data.get_module_by_id(module_id)
             if not module or not module.has_milestone_call:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
 
             progress = data.get_module_progress(enrollment.id, module_id)
@@ -451,12 +452,11 @@ class HatchLearningService:
         """Start voice practice for end-of-module gate (Apply what you learned)."""
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
-
             module = data.get_module_by_id(module_id)
-            if not module or str(module.course_id) != str(enrollment.course_id):
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
 
             meta = getattr(module, "module_metadata", None) or {}
@@ -537,11 +537,13 @@ class HatchLearningService:
     ) -> Optional[CallCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
             if not enrollment:
                 return None
 
-            module = data.get_module_by_id(module_id)
             progress = data.get_module_progress(enrollment.id, module_id)
             if not progress:
                 return None
@@ -594,7 +596,10 @@ class HatchLearningService:
     ) -> Optional[CallStartResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
             if not enrollment:
                 return None
 
@@ -659,7 +664,10 @@ class HatchLearningService:
     ) -> Optional[CallCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
             if not enrollment:
                 return None
 
@@ -724,11 +732,11 @@ class HatchLearningService:
     ) -> Optional[ModulePracticeCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
             module = data.get_module_by_id(module_id)
-            if not module or str(module.course_id) != str(enrollment.course_id):
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
             progress = data.get_module_progress(enrollment.id, module_id)
             if not progress:
@@ -747,12 +755,11 @@ class HatchLearningService:
     def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
-
             module = data.get_module_by_id(module_id)
             if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
                 return None
 
             progress = data.get_module_progress(enrollment.id, module_id)

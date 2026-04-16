@@ -39,6 +39,8 @@ export type ScreenType =
   | "situation_brief_2"
   | "arena_call"
   | "arena_mentor"
+  | "module_assessment"
+  | "module_assessment_report"
   | "complete";
 
 // ---------------------------------------------------------------------------
@@ -534,6 +536,35 @@ export interface ArenaMentorScreen {
 }
 
 // ---------------------------------------------------------------------------
+// Module voice assessment (before complete)
+// ---------------------------------------------------------------------------
+
+export interface ModuleAssessmentScreen {
+  type: "module_assessment";
+  id: string;
+  payload: {
+    moduleTitle: string;
+    scenarioTitle: string;
+    prospectName: string;
+    prospectRole: string;
+    scenarioBrief: string;
+    objectives: string[];
+    passingScore: number;
+    durationSeconds: number;
+  };
+}
+
+/** In-flow post-call report after module voice assessment (data from training session). */
+export interface ModuleAssessmentReportScreen {
+  type: "module_assessment_report";
+  id: string;
+  payload: {
+    moduleTitle: string;
+    passingScore: number;
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Complete screen
 // ---------------------------------------------------------------------------
 
@@ -580,6 +611,8 @@ export type Screen =
   | SituationBrief2Screen
   | ArenaCallScreen
   | ArenaMentorScreen
+  | ModuleAssessmentScreen
+  | ModuleAssessmentReportScreen
   | CompleteScreen;
 
 /** Flow for one module. AI/API: return this shape to drive ScreenFlowRenderer. */

@@ -11,8 +11,6 @@ export interface IntroCardProps {
   onEnterBuilding?: () => void;
   /** When true (default), show the module label pill (e.g. INTRO). Admin preview can hide it. */
   showModuleLabelBadge?: boolean;
-  /** Admin module editor: single-column, calmer spacing (less “split screen” noise). */
-  adminPreview?: boolean;
 }
 
 /**
@@ -25,7 +23,6 @@ export function IntroCard({
   onComplete,
   onEnterBuilding,
   showModuleLabelBadge = true,
-  adminPreview = false,
 }: IntroCardProps) {
   const p = screen.payload;
   const moduleLabel = p.moduleLabel ?? p.subtitle ?? "";
@@ -52,65 +49,6 @@ export function IntroCard({
   const rewardBg = isRed ? "hsl(var(--destructive) / 0.07)" : "hsl(var(--hatch-flow-accent) / 0.06)";
   const rewardBorder = isRed ? "hsl(var(--destructive) / 0.2)" : "hsl(var(--hatch-flow-accent) / 0.2)";
   const fontApp = "var(--font-app)";
-
-  if (adminPreview) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.34, 1.1, 0.64, 1] }}
-        className="w-full"
-        style={{ fontFamily: fontApp }}
-      >
-        <div
-          className="rounded-xl border border-border/40 bg-gradient-to-b from-muted/25 to-card px-6 py-7 sm:px-8 sm:py-8"
-          style={{ maxWidth: "100%" }}
-        >
-          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
-            <div className="mb-4 flex justify-center opacity-90">
-              {buildingSvg ?? <DefaultBuildingIcon accent={accent} />}
-            </div>
-            <h1
-              className="text-balance font-black uppercase leading-[0.95] tracking-tight text-foreground"
-              style={{
-                fontFamily: "var(--font-app)",
-                fontSize: "clamp(1.35rem, 3.5vw, 1.85rem)",
-                marginBottom: 6,
-              }}
-            >
-              {title}
-              <em className="not-italic" style={{ color: accent, display: "block" }}>
-                {titleAccent}
-              </em>
-            </h1>
-            {subtitle ? (
-              <p className="mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
-            ) : null}
-            <div className="mb-6 w-full max-w-md rounded-lg border border-border/35 bg-background/60 px-4 py-3 text-left">
-              <p
-                className="mb-3 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-muted-foreground"
-                style={{ fontFamily: fontApp }}
-              >
-                {floorLabel}
-              </p>
-              <p
-                className="mb-4 text-sm font-bold uppercase tracking-wide text-foreground"
-                style={{ fontFamily: "var(--font-app)" }}
-              >
-                {missionTitle}
-              </p>
-              <div className="flex flex-col gap-2">
-                {objectives.map((obj: ObjectiveItem) => (
-                  <ObjectiveRow key={obj.num} num={obj.num} text={obj.text} tag={obj.tag} compact />
-                ))}
-              </div>
-            </div>
-            <p className="text-[10px] text-muted-foreground/80">Preview — learners see the full two-column layout in the course.</p>
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
 
   return (
     <motion.div

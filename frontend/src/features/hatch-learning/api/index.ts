@@ -342,3 +342,15 @@ export async function arenaMentorChat(moduleId: string, question: string) {
     { question }
   );
 }
+
+/** Post–module assessment: opening debrief uses empty `question`. */
+export async function moduleAssessmentMentorChat(
+  moduleId: string,
+  sessionId: string,
+  question: string,
+) {
+  return api.post<ArenaMentorChatResponse>(
+    `/api/hatch/learn/modules/${moduleId}/module-assessment/mentor-chat`,
+    { session_id: sessionId, question },
+  );
+}

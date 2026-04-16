@@ -33,6 +33,46 @@ from voice.training_call_direction import normalize_call_direction
 log = structlog.get_logger(__name__)
 
 SCENARIO_PRACTICE_TAG = "[scenario_practice:no_bundle]"
+
+
+def _apply_prospect_identity_from_session_metadata(
+    persona_voice: Dict[str, Any],
+    session_metadata: Dict[str, Any],
+    display_name: str,
+) -> str:
+    """
+    When training metadata includes prospect_name (e.g. Hatch module_assessment block),
+    override the generic / placeholder voice persona name and first line of backstory.
+    """
+    pn = session_metadata.get("prospect_name")
+    if not isinstance(pn, str) or not pn.strip():
+        return display_name
+    full_name = " ".join(pn.split())
+    first = full_name.split()[0] if full_name else "Prospect"
+    pr = session_metadata.get("prospect_role")
+    role_line = pr.strip() if isinstance(pr, str) and pr.strip() else ""
+
+    persona_voice["name"] = first
+    out_display = full_name
+
+    if role_line:
+        persona_voice["role"] = role_line
+
+    bg = persona_voice.get("backstory")
+    if isinstance(bg, str) and bg.strip():
+        if role_line:
+            new_open = f"You are {full_name}, {role_line}."
+        else:
+            new_open = f"You are {full_name}."
+        persona_voice["backstory"] = re.sub(
+            r"^[^\n]+",
+            new_open,
+            bg.strip(),
+            count=1,
+            flags=re.MULTILINE,
+        )
+
+    return out_display
 # Long catalog "opening_line" paragraphs were read verbatim as first TTS — unnatural vs a real callee.
 _MAX_SCENARIO_TTS_OPENING_CHARS = 160
 
@@ -365,6 +405,10 @@ async def prepare_human_agent_session(
     if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
         session_metadata = dict(ts.metadata)
 
+    display_name = _apply_prospect_identity_from_session_metadata(
+        pv, session_metadata, display_name
+    )
+
     if normalize_call_direction(session_metadata.get("call_direction")) == "inbound":
         if not str(session_metadata.get("inbound_reason") or "").strip():
             _ir = str(
@@ -410,7 +454,7 @@ async def prepare_human_agent_session(
     )
 
     opening_line_override: Optional[str] = None
-    if session_metadata.get("mode") == "scenario_practice":
+    if session_metadata.get("mode") in ("scenario_practice", "hatch_module_assessment"):
         raw_ol = session_metadata.get("opening_line")
         if isinstance(raw_ol, str) and raw_ol.strip():
             ol = raw_ol.strip()

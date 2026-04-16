@@ -3,14 +3,56 @@
  * Uses mock flows for demo modules (mod-product, mod-icp, etc.); otherwise uses module.blocks from API.
  */
 import type { Module } from "../types";
-import type { ModuleFlowConfig } from "./screenFlowTypes";
+import type {
+  ModuleAssessmentReportScreen,
+  ModuleAssessmentScreen,
+  ModuleFlowConfig,
+  Screen,
+} from "./screenFlowTypes";
 import { getFlowForModule } from "./screenFlowMockData";
+
+/**
+ * Older modules / hand-edited flows sometimes end with `module_assessment` then `complete` and omit the
+ * `module_assessment_report` block (AI mentor debrief). The learner shell advances +1 after a call; without this screen the
+ * user jumps straight to completion. Insert a minimal report screen when that gap is detected.
+ */
+export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitle: string): Screen[] {
+  const out = [...screens];
+  for (let i = 0; i < out.length; i++) {
+    if (out[i].type !== "module_assessment") continue;
+    const next = out[i + 1];
+    if (next?.type === "module_assessment_report") continue;
+    if (next && next.type !== "complete") continue;
+
+    const a = out[i] as ModuleAssessmentScreen;
+    const passing =
+      typeof a.payload.passingScore === "number" && !Number.isNaN(a.payload.passingScore)
+        ? a.payload.passingScore
+        : 65;
+    const title =
+      typeof a.payload.moduleTitle === "string" && a.payload.moduleTitle.trim()
+        ? a.payload.moduleTitle.trim()
+        : moduleTitle;
+
+    const report: ModuleAssessmentReportScreen = {
+      type: "module_assessment_report",
+      id: `${a.id}__flow_report`,
+      payload: {
+        moduleTitle: title,
+        passingScore: passing,
+      },
+    };
+    out.splice(i + 1, 0, report);
+    i++;
+  }
+  return out;
+}
 
 export function useModuleFlow(module: Module): ModuleFlowConfig {
   const mockFlow = getFlowForModule(module.id);
   if (mockFlow) return mockFlow;
   return {
     moduleId: module.id,
-    screens: module.blocks,
+    screens: ensureModuleAssessmentReportInFlow(module.blocks, module.title),
   };
 }

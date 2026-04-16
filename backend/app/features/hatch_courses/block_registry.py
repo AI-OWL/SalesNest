@@ -978,6 +978,99 @@ BLOCK_CATALOG = {
             "instruction": "Run a discovery call. Your goal: uncover their top pain points, understand their timeline, and identify other stakeholders.",
         },
     },
+    # ── MODULE VOICE ASSESSMENT (before complete) ─────────
+    "module_assessment": {
+        "description": (
+            "End-of-module voice assessment briefing: immersive prospect + scenario before the rep "
+            "starts a timed practice call grounded in this module's skills."
+        ),
+        "content_schema": {
+            "moduleTitle": "string — module display name",
+            "scenarioTitle": "string — short, engaging scenario title specific to this module",
+            "prospectName": "string — realistic full name",
+            "prospectRole": "string — job title and company (e.g. 'VP Ops · Northwind Logistics')",
+            "scenarioBrief": (
+                "string — 2-3 sentences: urgent, believable sales situation tied to this module's topic; "
+                "not generic 'they want to buy' filler"
+            ),
+            "objectives": (
+                "string[] — exactly 3 strings: concrete behaviors the rep must demonstrate on the call, "
+                "each mapped to what this module teaches (use module purpose / skills, not vague 'listen well')"
+            ),
+            "passingScore": "number — always 65",
+            "durationSeconds": "number — always 180",
+        },
+        "generation_guidelines": (
+            "The scenario, prospect role, scenarioBrief, and objectives MUST be grounded in this specific "
+            "module's topic and purpose. Base the entire scenario on the module title and what that module is "
+            "for — not a generic sales call. "
+            "When the user message includes MODULE PURPOSE for this module title, use the MODULE PURPOSE for "
+            "this module title as the strict constraint. "
+            "A Company Info module should never generate objection-handling objectives. "
+            "A Close module should never generate discovery objectives. "
+            "Do not mix phases (e.g. do not assign discovery objectives in a Close module). "
+            "Module-type guardrails (match the module title to the closest intent): "
+            "Company Info — the prospect asks about the company: what it does, who it serves; the rep explains "
+            "clearly in buyer language. "
+            "Discovery Questions — the prospect gives vague or guarded answers; objectives must test good "
+            "discovery questions, not pitching. "
+            "Your Pitch — the prospect needs to be pitched; they are skeptical but open; stress-test the open, "
+            "value prop, and permission — not deep discovery objectives. "
+            "Pain Killers — the prospect has stated a specific pain; the rep must map it to a solution and proof. "
+            "Close — the prospect is almost ready to buy but raises a last-minute objection or stall; objectives "
+            "are closing and next-step, not discovery. "
+            "Building Rapport — the prospect shows a specific personality or communication style; the rep must read "
+            "cues and adapt (pace, proof, warmth, directness) without being performative. "
+            "Follow Up — this is a follow-up call after the prospect went cold or delayed; reference the last "
+            "touch and add value with a concrete next step. "
+            "Company ICP — the prospect may or may not be a good fit; the rep must qualify using problem, "
+            "situation, and fit signals — not firmographics alone. "
+            "scenarioTitle and scenarioBrief must be one believable deal moment (stake, deadline, tension). "
+            "prospectName and prospectRole must match that scenario. "
+            "objectives: exactly three distinct, observable behaviors the AI prospect can stress-test for THIS "
+            "module only — not generic 'listen well' or off-topic skills. "
+            "Set passingScore to 65 and durationSeconds to 180 exactly."
+        ),
+        "example": {
+            "moduleTitle": "Your Discovery Questions",
+            "scenarioTitle": "Six minutes before the QBR — they're freezing you out",
+            "prospectName": "Morgan Ellis",
+            "prospectRole": "Director of Revenue Operations · Helix SaaS",
+            "scenarioBrief": (
+                "Morgan agreed to a short call but is defensive: last vendor wasted their time with demos "
+                "that ignored how their team actually sells. They need proof you will run discovery on their "
+                "terms before any pitch — and they are late for a board prep in twenty minutes."
+            ),
+            "objectives": [
+                "Open with one permissioned question that ties to their stated risk (time + credibility), not a pitch.",
+                "Ask two follow-ups that surface who owns the outcome and what 'good' looks like before QBR.",
+                "Mirror their language and end with a concrete micro-commitment (who + what + when) they can say yes to.",
+            ],
+            "passingScore": 65,
+            "durationSeconds": 180,
+        },
+    },
+    # ── MODULE ASSESSMENT REPORT (runtime; after voice call) ─
+    "module_assessment_report": {
+        "description": (
+            "Post-call AI mentor debrief after a module voice assessment. The learner UI loads the "
+            "call transcript and offers a conversational coach (follow-up questions). "
+            "Block payload is minimal; runtime uses the completed training session id."
+        ),
+        "content_schema": {
+            "moduleTitle": "string — the module title (align with module_assessment block)",
+            "passingScore": "integer — passing threshold, default 65",
+        },
+        "generation_guidelines": (
+            "Generate a minimal placeholder only. Return JSON with exactly: "
+            "moduleTitle set to the module title string, passingScore set to 65. "
+            "No narrative — the mentor debrief is generated live from the session transcript."
+        ),
+        "example": {
+            "moduleTitle": "Your Discovery Questions",
+            "passingScore": 65,
+        },
+    },
     # ── ARENA MENTOR ─────────────────────────────────────
     "arena_mentor": {
         "description": "Arena Mentor: AI coach debrief after a practice call.",

@@ -29,7 +29,10 @@ import httpx
 
 from app.config import settings
 from app.database import get_db_session
-from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.hatch_module_content_blocks import (
+    HatchModuleContentBlock,
+    clamp_hatch_block_title,
+)
 from app.models.hatch_modules import HatchModule
 
 from .block_registry import build_single_block_prompt, get_block_prompt
@@ -107,6 +110,8 @@ Rules:
 - When a block type appears multiple times in a module, use the MODULE PURPOSE (if provided)
   to distinguish them (e.g. first attempt is simpler or raw, second is harder or informed
   by earlier reads/quizzes).
+- For "module_assessment_report", the UI runs an AI mentor debrief grounded in the completed
+  call transcript; keep the brief minimal (this block is mostly runtime wiring).
 """
 
 
@@ -294,6 +299,9 @@ async def generate_single_screen(
     Pass 2: Generate content for a single screen.
     Returns the payload dict.
     """
+    if block_type == "module_assessment_report":
+        return _get_placeholder("module_assessment_report", module_title)
+
     # Get the focused prompt for this specific screen type
     screen_prompt = build_single_block_prompt(block_type)
 
@@ -315,10 +323,20 @@ COMPANY CONTEXT (sales tone and framing only — document above is the subject m
         context_section = f"""COMPANY CONTEXT:
 {company_context}"""
 
+    module_purpose_section = ""
+    if block_type == "module_assessment":
+        mp = MODULE_PURPOSES.get(module_title)
+        if mp:
+            module_purpose_section = (
+                "\nMODULE PURPOSE FOR THIS MODULE TITLE (strict constraint — scenarioTitle, prospectRole, "
+                "scenarioBrief, and objectives MUST align with this; do not drift into other sales phases):\n"
+                f"{mp}\n"
+            )
+
     user_prompt = f"""{context_section}
 
 MODULE: {module_title}
-
+{module_purpose_section}
 THIS SCREEN'S PURPOSE:
 {topic}
 
@@ -390,6 +408,23 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "correctIndex": 0,
             "feedbackRight": "Correct!",
             "feedbackWrong": "Not quite.",
+        },
+        "module_assessment": {
+            "moduleTitle": topic,
+            "scenarioTitle": f"Live assessment: {topic}",
+            "prospectName": "Alex Rivera",
+            "prospectRole": "VP Operations · Placeholder Corp",
+            "scenarioBrief": (
+                f"A realistic buyer agreed to a short call about {topic}, but they are skeptical of vendors "
+                "and under time pressure. Prove you can run the conversation on their terms."
+            ),
+            "objectives": [],
+            "passingScore": 65,
+            "durationSeconds": 180,
+        },
+        "module_assessment_report": {
+            "moduleTitle": topic,
+            "passingScore": 65,
         },
         "complete": {
             "title": "Module Complete!",
@@ -813,10 +848,11 @@ class ContentGenerator:
                 semaphore=semaphore,
             )
 
+            topic_raw = brief.get("topic") or block_type
             blocks_data.append(
                 {
                     "type": block_type,
-                    "title": brief.get("topic", block_type),
+                    "title": clamp_hatch_block_title(str(topic_raw)) or block_type,
                     "content": payload,
                 }
             )
@@ -834,7 +870,7 @@ class ContentGenerator:
                 module_id=module.id,
                 block_type=block_data["type"],
                 order_index=order,
-                title=block_data.get("title"),
+                title=clamp_hatch_block_title(block_data.get("title")),
                 content=block_data.get("content", {}),
             )
             db.add(block)

@@ -7,7 +7,9 @@ import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
 import { LessonShell } from "./components/LessonShell";
 import { ScreenContent } from "./screens/ScreenContent";
 import { ArenaIntro } from "./screens/ArenaIntro";
-import type { ModuleFlowConfig, Screen } from "./screenFlowTypes";
+import { ModuleAssessment } from "./screens/ModuleAssessment";
+import { ModuleAssessmentReport } from "./screens/ModuleAssessmentReport";
+import type { ModuleAssessmentReportScreen, ModuleFlowConfig, Screen } from "./screenFlowTypes";
 
 export interface ScreenFlowRendererProps {
   flow: ModuleFlowConfig;
@@ -24,6 +26,8 @@ export function ScreenFlowRenderer({
   const [stepComplete, setStepComplete] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [failFlash, setFailFlash] = useState(false);
+  /** Passed to module_assessment_report when call ends in-module (no URL query). */
+  const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
 
   const screens = flow.screens;
   const total = screens.length;
@@ -32,6 +36,8 @@ export function ScreenFlowRenderer({
   const isReadScreen = screen?.type === "read";
   const isIntroScreen = screen?.type === "intro";
   const isArenaIntroScreen = screen?.type === "arena_intro";
+  const isModuleAssessmentScreen = screen?.type === "module_assessment";
+  const isModuleAssessmentReportScreen = screen?.type === "module_assessment_report";
   const isArenaScreen =
     isArenaIntroScreen ||
     screen?.type === "situation_brief" ||
@@ -49,47 +55,63 @@ export function ScreenFlowRenderer({
     canContinueWithoutStep ||
     (isReadScreen && currentIndex > 0);
 
-  const handleStepComplete = useCallback((passed?: boolean) => {
-    setStepComplete(true);
-    // When step completes with an explicit fail (e.g. Qualification Funnel round fail), show red bar only
-    if (passed === false) {
-      setFailFlash(true);
-      setSuccessFlash(false);
-      return;
-    }
-    // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
-    if (
-      screen?.type !== "read" &&
-      screen?.type !== "read_personality_types" &&
-      screen?.type !== "note_icp_verify" &&
-      screen?.type !== "note_personality_adapt" &&
-      screen?.type !== "intro" &&
-      screen?.type !== "arena_intro" &&
-      screen?.type !== "situation_brief" &&
-      screen?.type !== "situation_brief_2" &&
-      screen?.type !== "arena_call" &&
-      screen?.type !== "arena_mentor"
-    ) {
-      setSuccessFlash(true);
-      setFailFlash(false);
-    }
-  }, [screen?.type]);
+  const handleStepComplete = useCallback(
+    (passed?: boolean) => {
+      setStepComplete(true);
+      // When step completes with an explicit fail (e.g. Qualification Funnel round fail), show red bar only
+      if (passed === false) {
+        setFailFlash(true);
+        setSuccessFlash(false);
+        return;
+      }
+      // No green bar / celebrations for read or intro blocks — only for activities/quizzes when passed
+      if (
+        screen?.type !== "read" &&
+        screen?.type !== "read_personality_types" &&
+        screen?.type !== "note_icp_verify" &&
+        screen?.type !== "note_personality_adapt" &&
+        screen?.type !== "intro" &&
+        screen?.type !== "arena_intro" &&
+        screen?.type !== "situation_brief" &&
+        screen?.type !== "situation_brief_2" &&
+        screen?.type !== "arena_call" &&
+        screen?.type !== "arena_mentor" &&
+        screen?.type !== "module_assessment" &&
+        screen?.type !== "module_assessment_report"
+      ) {
+        setSuccessFlash(true);
+        setFailFlash(false);
+      }
+    },
+    [screen?.type],
+  );
 
   const handleWrong = useCallback(() => {
     setFailFlash(true);
     setSuccessFlash(false);
   }, []);
 
+  const handleAssessmentCallFinished = useCallback((sessionId: string) => {
+    setModuleAssessmentSessionId(sessionId.trim());
+    setSuccessFlash(false);
+    setFailFlash(false);
+    setCurrentIndex((i) => i + 1);
+    setStepComplete(false);
+  }, []);
+
   const handleContinue = useCallback(() => {
     setSuccessFlash(false);
     setFailFlash(false);
+    const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
     if (currentIndex >= total - 1) {
+      if (leavingReport) setModuleAssessmentSessionId(null);
       onCompleteModule();
       return;
     }
+    if (leavingReport) setModuleAssessmentSessionId(null);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
-  }, [currentIndex, total, onCompleteModule]);
+  }, [currentIndex, total, onCompleteModule, screens]);
 
   // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
   // When stepComplete is true, keep green footer until the user clicks Continue.
@@ -109,9 +131,12 @@ export function ScreenFlowRenderer({
 
   const handleStepBack = useCallback(() => {
     if (currentIndex <= 0) return;
+    if (screens[currentIndex]?.type === "module_assessment_report") {
+      setModuleAssessmentSessionId(null);
+    }
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex]);
+  }, [currentIndex, screens]);
 
   const screenTitle = getScreenTitle(screen);
   const { darkMode, toggleDarkMode } = useHatchLearnTheme();
@@ -149,6 +174,55 @@ export function ScreenFlowRenderer({
     );
   }
 
+  // Module voice assessment: full-screen immersive briefing + call launch (no lesson chrome)
+  if (isModuleAssessmentScreen && screen && screen.type === "module_assessment") {
+    return (
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-background">
+        <button
+          type="button"
+          onClick={onBack}
+          className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+          aria-label="Back"
+        >
+          <ChevronLeft className="h-5 w-5" />
+          Back
+        </button>
+        <div className="flex min-h-0 flex-1 flex-col pt-12">
+          <ModuleAssessment
+            screen={screen}
+            onComplete={handleContinue}
+            moduleId={flow.moduleId}
+            onAssessmentCallFinished={handleAssessmentCallFinished}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (isModuleAssessmentReportScreen && screen && screen.type === "module_assessment_report") {
+    return (
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-background">
+        <button
+          type="button"
+          onClick={onBack}
+          className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+          aria-label="Back"
+        >
+          <ChevronLeft className="h-5 w-5" />
+          Back
+        </button>
+        <div className="flex min-h-0 flex-1 flex-col pt-12">
+          <ModuleAssessmentReport
+            screen={screen as ModuleAssessmentReportScreen}
+            moduleId={flow.moduleId}
+            onComplete={handleContinue}
+            sessionIdFromFlow={moduleAssessmentSessionId}
+          />
+        </div>
+      </div>
+    );
+  }
+
   const themeToggle = (
     <button
       type="button"
@@ -170,7 +244,11 @@ export function ScreenFlowRenderer({
       onStepBack={currentIndex > 0 ? handleStepBack : undefined}
       continueDisabled={!canContinue}
       showBackButton={currentIndex > 0}
-      hideFooter={(isIntroScreen && !isArenaIntroScreen) || screen?.type === "situation_brief" || screen?.type === "situation_brief_2"}
+      hideFooter={
+        (isIntroScreen && !isArenaIntroScreen) ||
+        screen?.type === "situation_brief" ||
+        screen?.type === "situation_brief_2"
+      }
       successFlash={successFlash}
       failFlash={failFlash}
       minimalHeader={minimalHeader}
@@ -204,12 +282,20 @@ export function ScreenFlowRenderer({
           >
             {screen && (
               <ScreenContent
-              screen={screen}
-              onStepComplete={handleStepComplete}
-              onWrong={handleWrong}
-              onEnterBuilding={isIntroScreen ? handleContinue : undefined}
-              onContinue={isCompleteScreen || screen?.type === "situation_brief" || screen?.type === "situation_brief_2" ? handleContinue : undefined}
-              moduleId={flow.moduleId}
+                screen={screen}
+                onStepComplete={handleStepComplete}
+                onWrong={handleWrong}
+                onEnterBuilding={isIntroScreen ? handleContinue : undefined}
+                onContinue={
+                  isCompleteScreen ||
+                  screen?.type === "situation_brief" ||
+                  screen?.type === "situation_brief_2" ||
+                  screen?.type === "module_assessment" ||
+                  screen?.type === "module_assessment_report"
+                    ? handleContinue
+                    : undefined
+                }
+                moduleId={flow.moduleId}
               />
             )}
           </div>
@@ -232,6 +318,8 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "note_icp_verify") return "ICP checkpoint";
   if (screen.type === "note_personality_adapt") return "Personality mindset";
   if (screen.type === "quiz") return "Quiz";
+  if (screen.type === "module_assessment") return "Module assessment";
+  if (screen.type === "module_assessment_report") return "Mentor debrief";
   if (screen.type === "complete") return "Complete";
   if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";

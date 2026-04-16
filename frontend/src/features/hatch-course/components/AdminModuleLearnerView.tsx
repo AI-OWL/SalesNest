@@ -5,6 +5,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ModuleFlowConfig, Screen } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes';
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter';
+import { ensureModuleAssessmentReportInFlow } from '@/features/hatch-course-rooms/screenFlow/useModuleFlow';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -47,17 +48,20 @@ export function AdminModuleLearnerView({
 
   const flow: ModuleFlowConfig | null = useMemo(() => {
     if (!moduleData) return null;
-    const screens = [...(moduleData.content_blocks ?? [])]
-      .sort((a, b) => a.order_index - b.order_index)
-      .map((cb) =>
-        adaptBlock({
-          id: cb.id,
-          block_type: cb.block_type,
-          order_index: cb.order_index,
-          title: null,
-          content: cb.content ?? {},
-        }),
-      );
+    const screens = ensureModuleAssessmentReportInFlow(
+      [...(moduleData.content_blocks ?? [])]
+        .sort((a, b) => a.order_index - b.order_index)
+        .map((cb) =>
+          adaptBlock({
+            id: cb.id,
+            block_type: cb.block_type,
+            order_index: cb.order_index,
+            title: null,
+            content: cb.content ?? {},
+          }),
+        ),
+      moduleData.title,
+    );
 
     return {
       moduleId: moduleData.id,

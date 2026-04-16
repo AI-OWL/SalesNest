@@ -38,6 +38,22 @@ class HatchLearningData:
             .first()
         )
 
+    def get_active_enrollment_for_course(
+        self, user_id: str, course_id: UUID
+    ) -> Optional[HatchEnrollment]:
+        """Active enrollment for this user on the given course (handles multiple enrollments)."""
+        return (
+            self.db.query(HatchEnrollment)
+            .filter(
+                HatchEnrollment.user_id == user_id,
+                HatchEnrollment.course_id == course_id,
+                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
+            )
+            .options(joinedload(HatchEnrollment.course))
+            .order_by(HatchEnrollment.updated_at.desc())
+            .first()
+        )
+
     def get_enrollment_by_id(self, enrollment_id: UUID) -> Optional[HatchEnrollment]:
         return self.db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
 

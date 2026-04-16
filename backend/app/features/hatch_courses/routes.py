@@ -3,6 +3,8 @@ Hatch Courses Routes - Endpoints for course creation, module CRUD,
 AI wizard, content generation, and publishing
 """
 
+from __future__ import annotations
+
 import json
 import logging
 from uuid import UUID

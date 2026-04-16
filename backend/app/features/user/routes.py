@@ -2,8 +2,10 @@
 User preferences — industry context, location hints (stored on Profile.onboarding_data).
 """
 
+from __future__ import annotations
+
 import logging
-from typing import Literal
+from typing import Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -94,7 +96,7 @@ async def get_industry_context(
 
 
 class SyncLocationBody(BaseModel):
-    ip_hint: str | None = Field(None, description="Optional client IP (usually from frontend)")
+    ip_hint: Optional[str] = Field(None, description="Optional client IP (usually from frontend)")
 
 
 class HatchExperienceBody(BaseModel):

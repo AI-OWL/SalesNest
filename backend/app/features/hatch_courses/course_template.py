@@ -5,6 +5,8 @@ Module structure and manifest live in `course_manifest.py`. Live scaffolding is 
 `get_static_scaffolding` via `ai_flow_planner.plan_block_flows`.
 """
 
+from __future__ import annotations
+
 # Screen types (from screenFlowTypes) for block_flow
 # intro, read, quiz, activity_*, note_*, read_personality_types, complete, arena_*
 

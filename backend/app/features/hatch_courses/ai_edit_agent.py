@@ -21,7 +21,7 @@ from app.config import settings
 from app.database import get_db_session
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
-from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
 
 from .block_registry import build_block_catalog_prompt
@@ -1055,7 +1055,7 @@ After making changes, provide a brief summary of what you changed."""
                         module_id=module.id,
                         block_type=func_args["block_type"],
                         order_index=new_order,
-                        title=func_args.get("title"),
+                        title=clamp_hatch_block_title(func_args.get("title")),
                         content=block_content,
                     )
                     db.add(block)
@@ -1179,7 +1179,7 @@ After making changes, provide a brief summary of what you changed."""
                         )
                         block.content = merged
                         if "new_title" in func_args:
-                            block.title = func_args["new_title"]
+                            block.title = clamp_hatch_block_title(func_args["new_title"])
                         # Ensure SQLAlchemy detects JSONB mutation
                         from sqlalchemy.orm.attributes import flag_modified
 

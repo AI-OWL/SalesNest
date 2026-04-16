@@ -8,18 +8,27 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import text
+from sqlalchemy.orm import joinedload
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.dependencies import get_current_user
 from app.features.auth.routes import get_token
+from app.features.hatch_courses.ai_content_generator import MODULE_PURPOSES
 from app.features.hatch_courses.context_builder import build_company_context
 from app.features.training.dto import TrainingSessionCreate
 from app.features.training.engine import TrainingEngine
+from app.models.hatch_courses import HatchCourse
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.session_transcripts import SessionTranscript
+from app.models.training_sessions import TrainingSession
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 from .data import HatchLearningData
+from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
 from .schemas import (
     ArenaCallCompleteRequest,
     ArenaCallCompleteResponse,
@@ -41,6 +50,9 @@ from .schemas import (
     EnrollmentResponse,
     GraduateResponse,
     InlineQuizSubmitRequest,
+    ModuleAssessmentMentorChatRequest,
+    ModuleAssessmentStatusResponse,
+    ModuleAssessmentVoiceSessionResponse,
     ModuleCompleteResponse,
     ModuleDetailResponse,
     ModulePracticeCompleteRequest,
@@ -444,6 +456,286 @@ async def capstone_start_voice_session(
         session_id=str(created.id),
         passing_score=DEFAULT_CAPSTONE_PASS_SCORE,
     )
+
+
+MODULE_ASSESSMENT_PASSING_SCORE = 65
+
+
+def _module_assessment_digest(module) -> str:
+    purpose = (MODULE_PURPOSES.get(module.title) or "").strip()
+    parts = [
+        f"Module: {module.title}",
+        f"Description: {(module.description or '').strip() or 'N/A'}",
+    ]
+    if purpose:
+        parts.append(f"Skills and focus:\n{purpose}")
+    return "\n\n".join(parts)
+
+
+@router.post(
+    "/modules/{module_id}/voice-session",
+    response_model=ModuleAssessmentVoiceSessionResponse,
+)
+async def hatch_module_assessment_voice_session(
+    module_id: UUID,
+    auth: AuthContext = Depends(get_auth_context),
+    token: str = Depends(get_token),
+):
+    """Start a voice training session scoped to one Hatch module (prospect roleplay)."""
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
+        admin_org_preview = (
+            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
+        )
+        if not enrolled and not admin_org_preview:
+            raise HTTPException(
+                status_code=404,
+                detail="No active enrollment for this course",
+            )
+        assessment_block = (
+            db.query(HatchModuleContentBlock)
+            .filter(
+                HatchModuleContentBlock.module_id == module_id,
+                HatchModuleContentBlock.block_type == "module_assessment",
+            )
+            .order_by(HatchModuleContentBlock.order_index.asc())
+            .first()
+        )
+        if not assessment_block or not assessment_block.content:
+            raise HTTPException(
+                status_code=404,
+                detail="Module assessment block not found for this module",
+            )
+        raw_payload = assessment_block.content
+        payload = dict(raw_payload) if isinstance(raw_payload, dict) else {}
+
+        module_title = module.title
+        scenario_title = str(payload.get("scenarioTitle") or "").strip() or (
+            f"Hatch module assessment — {module_title}"
+        )
+        objectives = payload.get("objectives") or []
+        obj_lines: list[str] = []
+        if isinstance(objectives, list):
+            for o in objectives:
+                if isinstance(o, str) and o.strip():
+                    obj_lines.append(o.strip())
+        obj_block = "\n".join(f"- {line}" for line in obj_lines) if obj_lines else ""
+        brief = str(payload.get("scenarioBrief") or "").strip()
+        digest_parts: list[str] = []
+        if brief:
+            digest_parts.append(brief)
+        if obj_block:
+            digest_parts.append("Demonstration objectives:\n" + obj_block)
+        digest = "\n\n".join(digest_parts) if digest_parts else _module_assessment_digest(module)
+
+        try:
+            passing = int(payload.get("passingScore") or MODULE_ASSESSMENT_PASSING_SCORE)
+        except (TypeError, ValueError):
+            passing = MODULE_ASSESSMENT_PASSING_SCORE
+
+        prospect_nm = str(payload.get("prospectName") or "").strip() or "Prospect"
+        prospect_rl = str(payload.get("prospectRole") or "").strip()
+
+        meta = {
+            "mode": "hatch_module_assessment",
+            "module_id": str(module_id),
+            "module_title": module_title,
+            "call_direction": "outbound",
+            "training_case": "typical",
+            "hatch_curriculum_digest": digest,
+            "scenario_title": scenario_title,
+            "capstone_passing_score": passing,
+            "prospect_name": prospect_nm,
+            "prospect_role": prospect_rl,
+            "opening_line": (
+                "Hey — glad you picked up, I had a few questions before I made a decision. Got a minute?"
+            ),
+        }
+
+    engine = TrainingEngine(token=token)
+    created = await engine.create_session(
+        TrainingSessionCreate(
+            user_id=str(auth.user_id),
+            persona_id=None,
+            lead_id=None,
+            session_type="voice",
+            metadata=meta,
+        )
+    )
+    if not created:
+        raise HTTPException(status_code=500, detail="Could not create training session")
+    return ModuleAssessmentVoiceSessionResponse(
+        session_id=str(created.id),
+        module_title=module_title,
+        passing_score=passing,
+    )
+
+
+@router.get(
+    "/modules/{module_id}/assessment-status",
+    response_model=ModuleAssessmentStatusResponse,
+)
+async def hatch_module_assessment_status(
+    module_id: UUID, auth: AuthContext = Depends(get_auth_context)
+):
+    """Best score and session id for prior module voice assessments (training_sessions metadata)."""
+    user_uuid = auth.user_id
+    mid = str(module_id)
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
+        admin_org_preview = (
+            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
+        )
+        if not enrolled and not admin_org_preview:
+            raise HTTPException(
+                status_code=404,
+                detail="No active enrollment for this course",
+            )
+
+        sessions = (
+            db.query(TrainingSession)
+            .options(joinedload(TrainingSession.scores))
+            .filter(TrainingSession.user_id == user_uuid)
+            .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
+            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
+            .order_by(TrainingSession.started_at.desc())
+            .all()
+        )
+
+    if not sessions:
+        return ModuleAssessmentStatusResponse(
+            completed=False,
+            best_score=None,
+            session_id=None,
+        )
+
+    best_score: Optional[int] = None
+    best_session_id: Optional[str] = None
+    for s in sessions:
+        row_score = getattr(s.scores, "overall_score", None) if s.scores else None
+        if row_score is None:
+            continue
+        try:
+            val = int(round(float(row_score)))
+        except (TypeError, ValueError):
+            continue
+        if best_score is None or val > best_score:
+            best_score = val
+            best_session_id = str(s.id)
+
+    return ModuleAssessmentStatusResponse(
+        completed=True,
+        best_score=best_score,
+        session_id=(best_session_id or str(sessions[0].id)),
+    )
+
+
+@router.post(
+    "/modules/{module_id}/module-assessment/mentor-chat",
+    response_model=ArenaMentorChatResponse,
+)
+async def hatch_module_assessment_mentor_chat(
+    module_id: UUID,
+    payload: ModuleAssessmentMentorChatRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Transcript-grounded AI mentor debrief (empty question) or follow-up Q&A after a module assessment call."""
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    if not api_key:
+        raise HTTPException(status_code=503, detail="AI mentor is not configured")
+
+    sid = payload.session_id
+    user_uuid = auth.user_id
+    mid = str(module_id)
+
+    with get_db_session() as db:
+        data = HatchLearningData(db)
+        module = data.get_module_by_id(module_id)
+        if not module:
+            raise HTTPException(status_code=404, detail="Module not found")
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
+        if not course:
+            raise HTTPException(status_code=404, detail="Module not found")
+        enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
+        admin_org_preview = (
+            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
+        )
+        if not enrolled and not admin_org_preview:
+            raise HTTPException(
+                status_code=404,
+                detail="No active enrollment for this course",
+            )
+
+        session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+        if not session:
+            raise HTTPException(status_code=404, detail="Session not found")
+        if session.user_id != user_uuid:
+            raise HTTPException(status_code=403, detail="Not authorized")
+
+        meta = dict(session.session_metadata or {})
+        if meta.get("mode") != "hatch_module_assessment":
+            raise HTTPException(status_code=400, detail="Not a module assessment session")
+        if str(meta.get("module_id") or "") != mid:
+            raise HTTPException(status_code=400, detail="Session does not belong to this module")
+
+        assessment_block = (
+            db.query(HatchModuleContentBlock)
+            .filter(
+                HatchModuleContentBlock.module_id == module_id,
+                HatchModuleContentBlock.block_type == "module_assessment",
+            )
+            .order_by(HatchModuleContentBlock.order_index.asc())
+            .first()
+        )
+        pl: dict = {}
+        if assessment_block and isinstance(assessment_block.content, dict):
+            pl = dict(assessment_block.content)
+
+        scenario_title = str(pl.get("scenarioTitle") or "").strip() or (
+            f"Voice assessment — {module.title}"
+        )
+        prospect_name = str(pl.get("prospectName") or "").strip() or "Prospect"
+        prospect_role = str(pl.get("prospectRole") or "").strip()
+
+        rows = (
+            db.query(SessionTranscript)
+            .filter(SessionTranscript.session_id == sid)
+            .order_by(SessionTranscript.timestamp.asc())
+            .all()
+        )
+        transcript_text = format_voice_transcript(rows)
+
+        profile = data.get_profile(str(auth.user_id))
+        org_id = profile.organization_id if profile else None
+
+        module_title_str = str(module.title or "").strip() or "Module"
+
+    company_context = build_company_context(org_id) if org_id else ""
+    answer = await run_module_assessment_mentor_turn(
+        api_key=api_key,
+        company_context=company_context,
+        module_title=module_title_str,
+        scenario_title=scenario_title,
+        prospect_name=prospect_name,
+        prospect_role=prospect_role,
+        transcript_text=transcript_text,
+        question=payload.question,
+    )
+    return ArenaMentorChatResponse(answer=answer)
 
 
 # --- Graduation ---

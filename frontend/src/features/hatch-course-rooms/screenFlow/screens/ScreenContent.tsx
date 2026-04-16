@@ -25,6 +25,8 @@ import { SituationBrief } from "./SituationBrief";
 import { ArenaCall } from "./ArenaCall";
 import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
+import { ModuleAssessment } from "./ModuleAssessment";
+import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -40,6 +42,9 @@ export interface ScreenContentProps {
   moduleId?: string;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
+  /** In-module assessment → report handoff (admin / embedded learner shell). */
+  moduleAssessmentSessionId?: string | null;
+  onModuleAssessmentCallFinished?: (sessionId: string) => void;
 }
 
 export function ScreenContent({
@@ -50,6 +55,8 @@ export function ScreenContent({
   onContinue,
   moduleId,
   variant = "learner",
+  moduleAssessmentSessionId,
+  onModuleAssessmentCallFinished,
 }: ScreenContentProps) {
   switch (screen.type) {
     case "intro":
@@ -59,7 +66,6 @@ export function ScreenContent({
           onComplete={onStepComplete}
           onEnterBuilding={onEnterBuilding}
           showModuleLabelBadge={variant !== "admin"}
-          adminPreview={variant === "admin"}
         />
       );
     case "read":
@@ -140,6 +146,28 @@ export function ScreenContent({
       return <ArenaCall screen={screen} onComplete={onStepComplete} />;
     case "arena_mentor":
       return <ArenaMentor screen={screen} onComplete={onStepComplete} moduleId={moduleId ?? ''} />;
+    case "module_assessment":
+      return (
+        <ModuleAssessment
+          screen={screen}
+          moduleId={moduleId}
+          onAssessmentCallFinished={onModuleAssessmentCallFinished}
+          onComplete={() => {
+            onContinue?.();
+          }}
+        />
+      );
+    case "module_assessment_report":
+      return (
+        <ModuleAssessmentReport
+          screen={screen}
+          moduleId={moduleId}
+          sessionIdFromFlow={moduleAssessmentSessionId}
+          onComplete={() => {
+            onContinue?.();
+          }}
+        />
+      );
     case "complete":
       return <CompleteScreen screen={screen} onContinue={onContinue} />;
     default:

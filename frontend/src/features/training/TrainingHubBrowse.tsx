@@ -43,7 +43,6 @@ import { TrainingCaseSelector, type TrainingCallCase } from './components/Traini
 import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
-const FIRST_FOCUS_ID = FIRST_INDUSTRY.subcategories[0]?.id ?? '';
 
 const CATEGORY_ICONS: Record<TrainingHubIndustryIconId, typeof Building2> = {
   car: Car,
@@ -107,7 +106,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
-  const [focusId, setFocusId] = useState<string>(FIRST_FOCUS_ID);
+  /** Empty string = no focus chip selected; show all scenarios for the hub category. */
+  const [focusId, setFocusId] = useState<string>('');
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [showGeneratingScenariosBanner, setShowGeneratingScenariosBanner] = useState(false);
@@ -171,23 +171,20 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   );
 
   const effectiveFocusId = useMemo(() => {
-    return (
-      category.subcategories.find((s) => s.id === focusId)?.id ??
-      category.subcategories[0]?.id ??
-      ''
-    );
+    return category.subcategories.find((s) => s.id === focusId)?.id ?? '';
   }, [category, focusId]);
 
   useLayoutEffect(() => {
-    if (!category.subcategories.some((s) => s.id === focusId) && category.subcategories[0]) {
-      setFocusId(category.subcategories[0].id);
+    if (focusId && !category.subcategories.some((s) => s.id === focusId)) {
+      setFocusId('');
     }
   }, [category, focusId]);
 
   const filteredPlaygroundForView = useMemo(() => {
-    const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
-    if (!sub) return [];
     const inCat = filterScenariosByCategory(scenarios, category);
+    if (!effectiveFocusId) return inCat;
+    const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
+    if (!sub) return inCat;
     return filterScenariosBySubcategory(inCat, sub);
   }, [scenarios, category, effectiveFocusId]);
 
@@ -231,7 +228,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
     if (!cat) return;
     setIndustryId(hubId);
-    setFocusId(cat.subcategories[0]?.id ?? '');
+    setFocusId('');
   }, [activeIndustryContext.id, coachPreset?.industryId, coachPreset?.focusId]);
 
   const handleConfirmPreviewStart = useCallback(async () => {
@@ -318,17 +315,23 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </div>
           </div>
         </div>
-        <div className="max-w-5xl space-y-4">
-          <CallDirectionSelector
-            idPrefix="hub-dna-gate"
-            value={callPracticeDirection}
-            onChange={setCallPracticeDirection}
-          />
-          <TrainingCaseSelector
-            idPrefix="hub-dna-gate-case"
-            value={trainingPracticeCase}
-            onChange={setTrainingPracticeCase}
-          />
+        <div className="grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
+          <div className="min-w-0 lg:pr-2">
+            <CallDirectionSelector
+              idPrefix="hub-dna-gate"
+              value={callPracticeDirection}
+              onChange={setCallPracticeDirection}
+              cardLayout="stacked"
+            />
+          </div>
+          <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <TrainingCaseSelector
+              idPrefix="hub-dna-gate-case"
+              value={trainingPracticeCase}
+              onChange={setTrainingPracticeCase}
+              cardLayout="stacked"
+            />
+          </div>
         </div>
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
         <div className="rounded-2xl border border-dashed border-border/90 bg-muted/15 px-6 py-10 text-center shadow-sm sm:px-10">
@@ -390,17 +393,23 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                 </button>
               </div>
             )}
-            <div className="mt-5 max-w-5xl space-y-4 border-t border-border/60 pt-5">
-              <CallDirectionSelector
-                idPrefix="hub-practice"
-                value={callPracticeDirection}
-                onChange={setCallPracticeDirection}
-              />
-              <TrainingCaseSelector
-                idPrefix="hub-practice-case"
-                value={trainingPracticeCase}
-                onChange={setTrainingPracticeCase}
-              />
+            <div className="mt-5 grid max-w-5xl grid-cols-1 gap-8 border-t border-border/60 pt-5 lg:grid-cols-2 lg:items-start lg:gap-10">
+              <div className="min-w-0 lg:pr-2">
+                <CallDirectionSelector
+                  idPrefix="hub-practice"
+                  value={callPracticeDirection}
+                  onChange={setCallPracticeDirection}
+                  cardLayout="stacked"
+                />
+              </div>
+              <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+                <TrainingCaseSelector
+                  idPrefix="hub-practice-case"
+                  value={trainingPracticeCase}
+                  onChange={setTrainingPracticeCase}
+                  cardLayout="stacked"
+                />
+              </div>
             </div>
           </div>
         </div>

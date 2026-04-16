@@ -75,6 +75,8 @@ interface LeadsState {
 
   // Research state
   researchProgress: ResearchProgress
+  /** Which lead is currently receiving the streaming research session (panel + row UX). */
+  researchingLeadId: string | null
 
   // Error states
   error: string | null
@@ -101,7 +103,12 @@ interface LeadsState {
   selectLead: (lead: Lead | null, token: string) => Promise<void>
   fetchScoutingReport: (leadId: string, token: string) => Promise<void>
   fetchPracticeGrades: (leadId: string, token: string) => Promise<void>
-  runResearch: (leadId: string, token: string, mode?: 'light' | 'deep') => Promise<void>
+  runResearch: (
+    leadId: string,
+    token: string,
+    mode?: 'light' | 'deep',
+    opts?: { forceRefresh?: boolean }
+  ) => Promise<void>
   createLead: (data: LeadCreate, token: string) => Promise<Lead>
   importLeads: (leads: LeadCreate[], token: string) => Promise<{ created: number; failed: number }>
   deleteLead: (leadId: string, token: string) => Promise<void>
@@ -171,6 +178,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
   loadingReport: false,
   importing: false,
   researchProgress: defaultResearchProgress,
+  researchingLeadId: null,
   error: null,
   reportError: null,
   filters: defaultFilters,
@@ -289,10 +297,12 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
   },
 
   // Run research on a lead with progress streaming
-  runResearch: async (leadId: string, token: string, mode?: 'light' | 'deep') => {
-    console.log('[LeadsStore] runResearch called with leadId:', leadId, 'mode:', mode || 'light')
+  runResearch: async (leadId: string, token: string, mode?: 'light' | 'deep', opts?: { forceRefresh?: boolean }) => {
+    const forceRefresh = Boolean(opts?.forceRefresh)
+    console.log('[LeadsStore] runResearch called with leadId:', leadId, 'mode:', mode || 'light', 'forceRefresh:', forceRefresh)
 
     set({
+      researchingLeadId: leadId,
       researchProgress: {
         isResearching: true,
         message: getLeadResearchUserMessage(0),
@@ -309,6 +319,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
       await startResearch(leadId, {
         token,
         mode: mode || 'light',
+        forceRefresh,
         onProgress: (event: ResearchProgressEvent) => {
           console.log('[LeadsStore] onProgress called:', event.type, event.message)
 
@@ -339,6 +350,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
         onComplete: async () => {
           console.log('[LeadsStore] onComplete called!')
           set({
+            researchingLeadId: null,
             researchProgress: {
               isResearching: false,
               message: 'Research complete — your scouting report is ready.',
@@ -371,6 +383,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
         onError: (errorMsg: string) => {
           console.log('[LeadsStore] onError called:', errorMsg)
           set({
+            researchingLeadId: null,
             researchProgress: defaultResearchProgress,
             reportError: errorMsg,
           })
@@ -378,6 +391,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
       })
     } catch (error) {
       set({
+        researchingLeadId: null,
         researchProgress: defaultResearchProgress,
         reportError: error instanceof Error ? error.message : 'Research failed',
       })
@@ -672,6 +686,7 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
       loadingReport: false,
       importing: false,
       researchProgress: defaultResearchProgress,
+      researchingLeadId: null,
       error: null,
       reportError: null,
       filters: defaultFilters,

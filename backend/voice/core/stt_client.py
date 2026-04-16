@@ -25,7 +25,7 @@ class STTException(Exception):
 
 
 class STTResult:
-    __slots__ = ("transcript", "confidence", "words", "duration_ms", "language")
+    __slots__ = ("transcript", "confidence", "words", "duration_ms", "language", "http_ttfb_ms")
 
     def __init__(
         self,
@@ -34,12 +34,14 @@ class STTResult:
         words: list,
         duration_ms: int,
         language: str = "en",
+        http_ttfb_ms: Optional[int] = None,
     ) -> None:
         self.transcript = transcript
         self.confidence = confidence
         self.words = words
         self.duration_ms = duration_ms
         self.language = language
+        self.http_ttfb_ms = http_ttfb_ms
 
 
 class DeepgramSTTClient:
@@ -56,6 +58,8 @@ class DeepgramSTTClient:
         self.language = language
         self.sample_rate = sample_rate
         self._session: Optional[Any] = None  # aiohttp.ClientSession
+        # After auth failure, skip Deepgram for remaining utterances in this session (Whisper only).
+        self._deepgram_disabled: bool = not (api_key or "").strip()
 
     async def _get_session(self):
         if self._session is None or self._session.closed:
@@ -72,10 +76,27 @@ class DeepgramSTTClient:
         Returns STTResult.  Raises STTException on failure.
         """
         t0 = time.monotonic()
+        if self._deepgram_disabled:
+            try:
+                return await self._transcribe_whisper(audio_np)
+            except Exception as wh_exc:
+                raise STTException(f"STT failed (whisper): {wh_exc}") from wh_exc
+            finally:
+                latency_ms = int((time.monotonic() - t0) * 1000)
+                log.info("stt.latency", latency_ms=latency_ms)
+
         try:
             return await self._transcribe_deepgram(audio_np)
         except Exception as dg_exc:
-            log.warning("stt.deepgram_failed", error=str(dg_exc), fallback="whisper")
+            err_s = str(dg_exc)
+            if "401" in err_s or "INVALID_AUTH" in err_s:
+                self._deepgram_disabled = True
+                log.warning(
+                    "stt.deepgram_auth_failed_using_whisper_only",
+                    error=err_s[:300],
+                )
+            else:
+                log.warning("stt.deepgram_failed", error=err_s[:300], fallback="whisper")
             try:
                 return await self._transcribe_whisper(audio_np)
             except Exception as wh_exc:
@@ -101,6 +122,8 @@ class DeepgramSTTClient:
         }
 
         session = await self._get_session()
+        t_req = time.monotonic()
+        http_ttfb_ms: Optional[int] = None
         async with session.post(
             self.DEEPGRAM_URL,
             params=params,
@@ -112,7 +135,17 @@ class DeepgramSTTClient:
                 text = await resp.text()
                 raise STTException(f"Deepgram {resp.status}: {text[:200]}")
 
-            data = await resp.json()
+            raw_body = bytearray()
+            async for chunk in resp.content.iter_chunked(4096):
+                if http_ttfb_ms is None:
+                    http_ttfb_ms = int((time.monotonic() - t_req) * 1000)
+                raw_body.extend(chunk)
+            try:
+                import json as _json
+
+                data = _json.loads(raw_body.decode())
+            except Exception as exc:
+                raise STTException(f"Deepgram JSON parse: {exc}") from exc
 
         try:
             alt = data["results"]["channels"][0]["alternatives"][0]
@@ -132,7 +165,14 @@ class DeepgramSTTClient:
             confidence=confidence,
             duration_ms=duration_ms,
         )
-        return STTResult(transcript, confidence, words, duration_ms, language=detected_lang)
+        return STTResult(
+            transcript,
+            confidence,
+            words,
+            duration_ms,
+            language=detected_lang,
+            http_ttfb_ms=http_ttfb_ms,
+        )
 
     async def _transcribe_whisper(self, audio_np: np.ndarray) -> STTResult:
         from voice.core.openai_client import get_async_openai_client
@@ -160,7 +200,7 @@ class DeepgramSTTClient:
             confidence=0.9,
             duration_ms=duration_ms,
         )
-        return STTResult(transcript, 0.9, [], duration_ms)
+        return STTResult(transcript, 0.9, [], duration_ms, http_ttfb_ms=None)
 
     async def close(self) -> None:
         if self._session and not self._session.closed:

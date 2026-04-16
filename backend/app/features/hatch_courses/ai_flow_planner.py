@@ -83,10 +83,27 @@ def _validate_activities_in_flow(
         )
 
 
+def _ensure_module_assessment_before_complete(content_types: List[str]) -> List[str]:
+    """
+    Force `module_assessment` then `module_assessment_report` immediately before `complete`
+    for non-arena flows.
+    """
+    ct = [str(x) for x in content_types]
+    if len(ct) < 2 or ct[-1] != "complete":
+        return ct
+    ct = [x for x in ct if x not in ("module_assessment", "module_assessment_report")]
+    if not ct or ct[-1] != "complete":
+        return ct
+    idx = len(ct) - 1  # index of "complete"
+    ct.insert(idx, "module_assessment_report")
+    ct.insert(idx, "module_assessment")
+    return ct
+
+
 def _validate_intro_complete_boundaries(content_types: List[str], module_title: str) -> None:
     """
-    Downstream generation assumes every module flow starts with intro and ends with complete.
-    Fail fast if the LLM output violates this (do not rely on prompt compliance alone).
+    Downstream generation assumes every module flow starts with intro and ends with complete,
+    with module_assessment then module_assessment_report before complete.
     """
     if content_types[0] != "intro":
         raise ValueError(
@@ -97,6 +114,16 @@ def _validate_intro_complete_boundaries(content_types: List[str], module_title: 
         raise ValueError(
             f"Module {module_title!r}: content_types must end with 'complete', "
             f"got {content_types[-1]!r}"
+        )
+    if (
+        len(content_types) < 3
+        or content_types[-3] != "module_assessment"
+        or content_types[-2] != "module_assessment_report"
+    ):
+        raise ValueError(
+            f"Module {module_title!r}: content_types must end with "
+            f"['module_assessment', 'module_assessment_report', 'complete'], "
+            f"got tail={content_types[-3:]!r}"
         )
 
 
@@ -209,7 +236,7 @@ Your task: output a JSON object with key "modules" whose value is an array of EX
 Do NOT include keys has_milestone_call, has_assessment_quiz, title, or description inside each module object.
 
 Rules for EVERY non-arena module's content_types array:
-1. First element MUST be "intro". Last element MUST be "complete".
+1. First element MUST be "intro". Last element MUST be "complete". The last three elements MUST be exactly "module_assessment", then "module_assessment_report", then "complete" (voice assessment, in-module AI mentor debrief on that call, then completion). No blocks after "module_assessment" except that pair and "complete".
 2. Every string in that module's "activities" list from the manifest MUST appear in content_types, in the SAME RELATIVE ORDER as listed in the manifest (hard requirements).
 3. Immediately before EACH activity from the manifest (each activity_* , note_* , or read_personality_types), there MUST be at least one "read" followed immediately by one "quiz" (i.e. ... "read", "quiz", <that activity>, ...). If the activity is itself a note_* or read_personality_types, the same rule applies: read → quiz → that block.
 4. You MAY insert additional "read" and/or "quiz" blocks between activities for pacing; use judgment from activity complexity and company context.
@@ -302,6 +329,7 @@ Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": 
         if not isinstance(content_types, list) or not content_types:
             raise ValueError(f"Invalid content_types for module {manifest_mod['title']!r}")
         content_types = [str(x) for x in content_types]
+        content_types = _ensure_module_assessment_before_complete(content_types)
 
         _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
         _warn_invalid_block_types(content_types, manifest_mod["title"])

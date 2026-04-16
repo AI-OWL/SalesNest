@@ -59,6 +59,8 @@ interface ScoutingReportPanelProps {
   error: string | null
   isCallActive: boolean
   researchProgress?: ResearchProgress
+  /** When set, only this lead shows the streaming research overlay (avoids showing A's progress on B's panel). */
+  researchingLeadId?: string | null
   practiceGrades?: PracticeGrade[]
   token: string
   onClose: () => void
@@ -373,12 +375,17 @@ export function ScoutingReportPanel({
   error,
   isCallActive,
   researchProgress,
+  researchingLeadId,
   practiceGrades = [],
   token,
   onClose,
   onStartResearch,
   onStartCall,
 }: ScoutingReportPanelProps) {
+  const panelResearchActive =
+    Boolean(researchProgress?.isResearching) &&
+    (researchingLeadId == null || researchingLeadId === lead.id)
+
   const [sourcesExpanded, setSourcesExpanded] = useState(false)
   const [evidenceExpanded, setEvidenceExpanded] = useState(false)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
@@ -430,7 +437,7 @@ export function ScoutingReportPanel({
       {/* Content */}
       <div className="flex-1 overflow-auto">
         {/* Research In Progress State */}
-        {researchProgress?.isResearching && (
+        {panelResearchActive && researchProgress && (
           <div className="flex items-center justify-center h-full p-6">
             <div className="text-center w-full max-w-sm">
               <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6 relative">
@@ -451,7 +458,7 @@ export function ScoutingReportPanel({
         )}
 
         {/* Loading State */}
-        {loading && !researchProgress?.isResearching && (
+        {loading && !panelResearchActive && (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
               <Loader2 className="w-10 h-10 text-primary animate-spin mx-auto mb-4" />
@@ -483,7 +490,7 @@ export function ScoutingReportPanel({
 
 
       {/* No Report - Empty State */}
-      {!loading && !error && !report && !researchProgress?.isResearching && (
+      {!loading && !error && !report && !panelResearchActive && (
         <div className="flex-1 overflow-auto p-4">
           <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
             <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
@@ -1055,7 +1062,7 @@ export function ScoutingReportPanel({
 
       {/* Footer */}
       <div className="p-4 border-t border-border">
-        {!report && !researchProgress?.isResearching ? (
+        {!report && !panelResearchActive ? (
           <Button
             onClick={onStartResearch}
             className="w-full h-12 text-base font-semibold gap-2
@@ -1074,7 +1081,7 @@ export function ScoutingReportPanel({
               hover:shadow-btn-3d hover:-translate-y-0.5 hover:brightness-110
               active:shadow-btn-3d-active active:translate-y-[3px]
               disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0"
-            disabled={researchProgress?.isResearching}
+            disabled={panelResearchActive}
           >
             Start Call
           </Button>

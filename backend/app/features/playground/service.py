@@ -9,6 +9,7 @@ from typing import List, Optional
 from uuid import UUID
 
 import httpx
+from sqlalchemy.orm import joinedload
 
 from app.config import settings
 from app.database import get_db_session
@@ -1082,10 +1083,10 @@ class PlaygroundService:
     def _hub_id_from_profile(self, profile: Optional[Profile]) -> str:
         """Map Profile.onboarding_data industry_context to Training Hub category id."""
         if not profile or not profile.onboarding_data:
-            return "real-estate"
+            return "automobile"
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         raw = str(od.get("industry_context") or od.get("industry_id") or "").strip().lower()
-        return self._INDUSTRY_CONTEXT_TO_HUB.get(raw, "real-estate")
+        return self._INDUSTRY_CONTEXT_TO_HUB.get(raw, "automobile")
 
     _HUB_TO_CATALOG_INDUSTRY: dict[str, Optional[str]] = {
         "automobile": "automobile",
@@ -1093,42 +1094,74 @@ class PlaygroundService:
     }
 
     def _predefined_playground_cards(self, hub_id: str) -> List[PlaygroundScenarioResponse]:
-        """Training Hub catalog scenarios (e.g. automobile retail) merged into Playground list."""
-        from training_hub.data.real_estate_scenarios import ALL_SCENARIOS
-        from training_hub.models.scenario import Industry
-        from training_hub.scenario_voice_start import persona_disc_letter
+        """Training Hub catalog scenarios merged into Playground list (real-estate static pack only)."""
+        hid = (hub_id or "real-estate").strip().lower()
 
-        industry_val = self._HUB_TO_CATALOG_INDUSTRY.get(hub_id)
-        picked: list = []
-        if industry_val:
-            picked = [s for s in ALL_SCENARIOS if s.industry.value == industry_val]
-        if not picked:
-            picked = [s for s in ALL_SCENARIOS if s.industry == Industry.GENERIC]
-        if not picked:
-            picked = list(ALL_SCENARIOS)
+        if hid == "automobile":
+            from training_hub.data.automobile_scenarios import AUTOMOBILE_SCENARIOS
+            from training_hub.scenario_voice_start import persona_disc_letter
 
-        now = datetime.now(timezone.utc)
-        out: List[PlaygroundScenarioResponse] = []
-        for i, s in enumerate(picked):
-            brief = (s.situation_brief or "")[:2400]
-            out.append(
-                PlaygroundScenarioResponse(
-                    id=s.id,
-                    title=s.title,
-                    description=s.card_description,
-                    difficulty=s.difficulty.value,
-                    tags=list(s.tags),
-                    persona_name=s.persona_name,
-                    persona_disc_type=persona_disc_letter(s),
-                    sort_order=-500 + i,
-                    created_at=now,
-                    estimated_duration_minutes=s.estimated_duration_minutes,
-                    opening_line=s.opening_line,
-                    situation_brief=brief or None,
-                    source="predefined",
+            now = datetime.now(timezone.utc)
+            out: List[PlaygroundScenarioResponse] = []
+            for i, s in enumerate(AUTOMOBILE_SCENARIOS):
+                brief = (s.situation_brief or "")[:2400]
+                out.append(
+                    PlaygroundScenarioResponse(
+                        id=s.id,
+                        title=s.title,
+                        description=s.card_description,
+                        difficulty=s.difficulty.value,
+                        tags=list(s.tags),
+                        persona_name=s.persona_name,
+                        persona_disc_type=persona_disc_letter(s),
+                        sort_order=-500 + i,
+                        created_at=now,
+                        estimated_duration_minutes=s.estimated_duration_minutes,
+                        opening_line=s.opening_line,
+                        situation_brief=brief or None,
+                        source="predefined",
+                    )
                 )
-            )
-        return out
+            return out
+
+        if hid == "real-estate":
+            from training_hub.data.real_estate_scenarios import ALL_SCENARIOS
+            from training_hub.models.scenario import Industry
+            from training_hub.scenario_voice_start import persona_disc_letter
+
+            industry_val = self._HUB_TO_CATALOG_INDUSTRY.get(hub_id)
+            picked: list = []
+            if industry_val:
+                picked = [s for s in ALL_SCENARIOS if s.industry.value == industry_val]
+            if not picked:
+                picked = [s for s in ALL_SCENARIOS if s.industry == Industry.GENERIC]
+            if not picked:
+                picked = list(ALL_SCENARIOS)
+
+            now = datetime.now(timezone.utc)
+            out: List[PlaygroundScenarioResponse] = []
+            for i, s in enumerate(picked):
+                brief = (s.situation_brief or "")[:2400]
+                out.append(
+                    PlaygroundScenarioResponse(
+                        id=s.id,
+                        title=s.title,
+                        description=s.card_description,
+                        difficulty=s.difficulty.value,
+                        tags=list(s.tags),
+                        persona_name=s.persona_name,
+                        persona_disc_type=persona_disc_letter(s),
+                        sort_order=-500 + i,
+                        created_at=now,
+                        estimated_duration_minutes=s.estimated_duration_minutes,
+                        opening_line=s.opening_line,
+                        situation_brief=brief or None,
+                        source="predefined",
+                    )
+                )
+            return out
+
+        return []
 
     def _practice_user_display_name(self, user_id: UUID) -> Optional[str]:
         with get_db_session() as db:
@@ -1142,13 +1175,20 @@ class PlaygroundService:
         self, org_id: Optional[UUID], user_id: Optional[UUID]
     ) -> PlaygroundScenariosListResponse:
         """Get scenarios; bootstrap AI-generated cards for the user's hub when none match."""
+        hub_id = "real-estate"
         profile: Optional[Profile] = None
         if user_id:
             with get_db_session() as db:
                 profile = db.query(Profile).filter(Profile.id == user_id).first()
-
-        hub_id = self._hub_id_from_profile(profile)
+                hub_id = self._hub_id_from_profile(profile)
+                logger.info(
+                    "[PLAYGROUND] hub_id resolved: %s | org_id: %s | user_id: %s",
+                    hub_id,
+                    org_id,
+                    user_id,
+                )
         predefined_cards = self._predefined_playground_cards(hub_id)
+        logger.info("[PLAYGROUND] predefined_cards count: %s", len(predefined_cards))
 
         if org_id is None:
             return PlaygroundScenariosListResponse(
@@ -1156,12 +1196,14 @@ class PlaygroundService:
                 has_company_dna=False,
             )
 
-        archetype_responses = self._ensure_archetypes(org_id)
+        archetype_responses = self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
+        logger.info("[PLAYGROUND] archetype_responses count: %s", len(archetype_responses))
 
         def _load_active() -> List:
             with get_db_session() as db:
-                return (
+                rows = (
                     db.query(PlaygroundScenario)
+                    .options(joinedload(PlaygroundScenario.persona))
                     .filter(
                         PlaygroundScenario.organization_id == org_id,
                         PlaygroundScenario.is_active == True,
@@ -1169,24 +1211,37 @@ class PlaygroundService:
                     .order_by(PlaygroundScenario.sort_order)
                     .all()
                 )
+                db.expunge_all()
+                return rows
 
         scenarios = _load_active()
+        logger.info("[PLAYGROUND] _load_active count: %s", len(scenarios))
+        logger.info("[PLAYGROUND] scenario tags sample: %s", [s.tags for s in scenarios[:5]])
         has_hub_match = any(scenario_belongs_hub(s.tags or [], hub_id) for s in scenarios)
+        logger.info("[PLAYGROUND] has_hub_match: %s for hub_id: %s", has_hub_match, hub_id)
 
         if not has_hub_match:
             try:
                 await self.generate_scenarios(org_id, hub_id=hub_id, user_id=user_id)
+                logger.info("[PLAYGROUND] generate_scenarios completed")
                 scenarios = _load_active()
+                logger.info("[PLAYGROUND] _load_active after generation count: %s", len(scenarios))
+                logger.info(
+                    "[PLAYGROUND] tags after generation: %s",
+                    [s.tags for s in scenarios[:5]],
+                )
             except Exception as e:
                 logger.exception("Hub bootstrap scenario generation failed: %s", e)
 
         ai_scenarios = []
         for s in scenarios:
             tags = s.tags or []
-            if "archetype" not in tags:
+            if "archetype" not in tags and scenario_belongs_hub(tags, hub_id):
                 ai_scenarios.append(self._scenario_to_response(s))
+        logger.info("[PLAYGROUND] ai_scenarios count: %s", len(ai_scenarios))
 
         all_scenarios = predefined_cards + archetype_responses + ai_scenarios
+        logger.info("[PLAYGROUND] total returning: %s", len(all_scenarios))
 
         return PlaygroundScenariosListResponse(
             scenarios=all_scenarios,
@@ -1270,21 +1325,7 @@ class PlaygroundService:
 
         return responses
 
-    async def generate_scenarios(
-        self,
-        org_id: UUID,
-        hub_id: Optional[str] = None,
-        user_id: Optional[UUID] = None,
-    ) -> PlaygroundScenariosListResponse:
-        """Generate AI scenario cards for this org's Training Hub vertical (see PLAYGROUND_AI_GENERATED_COUNT)."""
-        if hub_id is None and user_id:
-            with get_db_session() as db:
-                prof = db.query(Profile).filter(Profile.id == user_id).first()
-            hub_id = self._hub_id_from_profile(prof)
-        if not hub_id:
-            hub_id = "real-estate"
-
-        # Deactivate only non-archetype scenarios that belong to this hub (keep other verticals' packs)
+    async def _generate_and_save(self, org_id: UUID, hub_id: str) -> None:
         with get_db_session() as db:
             rows = (
                 db.query(PlaygroundScenario)
@@ -1300,10 +1341,12 @@ class PlaygroundService:
                     continue
                 if scenario_belongs_hub(tags, hub_id):
                     s.is_active = False
+            db.commit()
 
         company_context = self._get_company_context(org_id, hub_id=hub_id)
 
         personas_data = await self._generate_scenario_personas(company_context, hub_id=hub_id)
+        logger.info("[GENERATE] personas_data=%s hub=%s", len(personas_data), hub_id)
 
         with get_db_session() as db:
             for i, p in enumerate(personas_data):
@@ -1331,9 +1374,55 @@ class PlaygroundService:
                     sort_order=i,
                 )
                 db.add(scenario)
-                db.flush()
+            db.commit()
+        logger.info("[GENERATE] committed %s scenarios for hub=%s", len(personas_data), hub_id)
 
-        return await self.get_or_generate_scenarios(org_id, user_id)
+    async def generate_scenarios(
+        self,
+        org_id: UUID,
+        hub_id: Optional[str] = None,
+        user_id: Optional[UUID] = None,
+    ) -> PlaygroundScenariosListResponse:
+        """Generate AI scenario cards for this org's Training Hub vertical (see PLAYGROUND_AI_GENERATED_COUNT)."""
+        if hub_id is None and user_id is not None:
+            with get_db_session() as db:
+                prof = db.query(Profile).filter(Profile.id == user_id).first()
+                hub_id = self._hub_id_from_profile(prof)
+        if not hub_id:
+            hub_id = "automobile"
+
+        await self._generate_and_save(org_id, hub_id)
+
+        predefined_cards = self._predefined_playground_cards(hub_id)
+        archetype_responses = self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
+
+        def _load_active() -> List:
+            with get_db_session() as db:
+                rows = (
+                    db.query(PlaygroundScenario)
+                    .options(joinedload(PlaygroundScenario.persona))
+                    .filter(
+                        PlaygroundScenario.organization_id == org_id,
+                        PlaygroundScenario.is_active == True,
+                    )
+                    .order_by(PlaygroundScenario.sort_order)
+                    .all()
+                )
+                db.expunge_all()
+                return rows
+
+        scenarios = _load_active()
+
+        ai_scenarios = [
+            self._scenario_to_response(s)
+            for s in scenarios
+            if "archetype" not in (s.tags or []) and scenario_belongs_hub(s.tags or [], hub_id)
+        ]
+
+        return PlaygroundScenariosListResponse(
+            scenarios=predefined_cards + archetype_responses + ai_scenarios,
+            has_company_dna=self._has_company_dna(org_id),
+        )
 
     def _ensure_min_tags_for_hub(self, p: dict, hub_id: str) -> None:
         """Mutate persona dict so Training Hub filters always recognize the vertical."""
@@ -1487,7 +1576,7 @@ class PlaygroundService:
         """Start session from a custom user prompt."""
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
-        hub_id = self._hub_id_from_profile(profile)
+            hub_id = self._hub_id_from_profile(profile)
         company_context = self._get_company_context(org_id, hub_id=hub_id)
         persona_data = await self._generate_custom_persona(
             company_context, custom_prompt, hub_id=hub_id
@@ -1635,7 +1724,7 @@ class PlaygroundService:
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-5-mini-2025-08-07",
+                        "model": "gpt-4o-mini",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
@@ -1646,11 +1735,16 @@ class PlaygroundService:
                     },
                 )
                 response.raise_for_status()
+                logger.info("[OPENAI] raw response status: %s", response.status_code)
                 data = response.json()
                 content = json.loads(data["choices"][0]["message"]["content"])
+                logger.info(
+                    "[OPENAI] personas parsed: %s",
+                    len(content.get("personas", []) if isinstance(content, dict) else []),
+                )
                 return content.get("personas", []) if isinstance(content, dict) else []
         except Exception as e:
-            logger.error(f"OpenAI scenario JSON failed: {e}")
+            logger.error("[OPENAI] OpenAI scenario JSON failed: %s", e, exc_info=True)
             return []
 
     def _hub_prompts(self, company_context: str, hub_id: str) -> tuple[str, str]:
@@ -1901,7 +1995,7 @@ Generate one client persona matching the request and the vertical "{hid}"."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-5-mini-2025-08-07",
+                        "model": "gpt-4o-mini",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},

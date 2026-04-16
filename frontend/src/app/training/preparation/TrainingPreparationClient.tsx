@@ -230,13 +230,11 @@ export default function TrainingPreparationPage() {
   const preloadPersonaInBackground = async (id: string, token: string) => {
     setIsPersonaGenerating(true);
     try {
-      let persona: Persona | null = null;
-      // Try openai first, fallback gemini
-      try {
-        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "openai" });
-      } catch {
-        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "gemini" });
-      }
+      const persona = await generatePersonaFromLead(id, {
+        token,
+        useScoutingReport: true,
+        llmProvider: "openai",
+      });
       setPreloadedPersonaId(String(persona.id));
       setLoadedPersona(persona);
     } catch (err) {
@@ -271,12 +269,11 @@ export default function TrainingPreparationPage() {
         // Blocking fallback generation
         setIsPersonaGenerating(true);
         try {
-          let p: Persona | null = null;
-          try {
-            p = await generatePersonaFromLead(leadId, { token, useScoutingReport: true, llmProvider: "openai" });
-          } catch {
-            p = await generatePersonaFromLead(leadId, { token, useScoutingReport: true, llmProvider: "gemini" });
-          }
+          const p = await generatePersonaFromLead(leadId, {
+            token,
+            useScoutingReport: true,
+            llmProvider: "openai",
+          });
           finalPersonaId = String(p.id);
           setPreloadedPersonaId(finalPersonaId);
           setLoadedPersona(p);
@@ -678,45 +675,65 @@ export default function TrainingPreparationPage() {
             )}
           </div>
 
-          {/* Start button */}
-          <div className="flex w-full max-w-3xl flex-col items-stretch gap-4 pb-4">
-            <CallDirectionSelector
-              idPrefix="prep-flow"
-              value={callPracticeDirection}
-              onChange={setCallPracticeDirection}
-            />
-            <TrainingCaseSelector
-              idPrefix="prep-flow-case"
-              value={trainingPracticeCase}
-              onChange={setTrainingPracticeCase}
-            />
-            {isPersonaGenerating && (
-              <p className="text-xs font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
-                Building OCEAN persona profile — call will unlock once ready
-              </p>
-            )}
-            <button
-              onClick={handleStartCall}
-              disabled={loading || isPersonaGenerating}
-              className="self-center px-10 py-4 rounded-xl font-bold text-white text-base transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-3 shadow-lg"
-              style={{
-                background: "var(--sn-red)",
-                boxShadow: isPersonaGenerating ? "none" : "0 4px 0 0 #b71c1c",
-              }}
-              onMouseEnter={e => !isPersonaGenerating && (e.currentTarget.style.filter = "brightness(1.1)")}
-              onMouseLeave={e => (e.currentTarget.style.filter = "")}
-              onMouseDown={e => !isPersonaGenerating && (e.currentTarget.style.transform = "translateY(2px)")}
-              onMouseUp={e => (e.currentTarget.style.transform = "")}
+          {/* Practice call: direction (left) + difficulty (right); start full width below */}
+          <div
+            className="mx-auto w-full max-w-5xl rounded-2xl border p-5 sm:p-6"
+            style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}
+          >
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
+              <div className="min-w-0 lg:pr-2">
+                <CallDirectionSelector
+                  idPrefix="prep-flow"
+                  value={callPracticeDirection}
+                  onChange={setCallPracticeDirection}
+                  cardLayout="stacked"
+                />
+              </div>
+              <div
+                className="min-w-0 border-t pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
+                style={{ borderColor: "hsl(var(--border))" }}
+              >
+                <TrainingCaseSelector
+                  idPrefix="prep-flow-case"
+                  value={trainingPracticeCase}
+                  onChange={setTrainingPracticeCase}
+                  cardLayout="stacked"
+                />
+              </div>
+            </div>
+            <div
+              className="mt-8 flex flex-col items-center gap-3 border-t pt-6 text-center"
+              style={{ borderColor: "hsl(var(--border))" }}
             >
-              {isPersonaGenerating ? (
-                <>
-                  <span className="w-5 h-5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                  Analyzing Persona…
-                </>
-              ) : (
-                "START PRACTICE CALL →"
+              {isPersonaGenerating && (
+                <p className="max-w-md text-xs font-medium leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Building OCEAN persona profile — call will unlock once ready
+                </p>
               )}
-            </button>
+              <button
+                type="button"
+                onClick={handleStartCall}
+                disabled={loading || isPersonaGenerating}
+                className="flex w-full max-w-xl items-center justify-center gap-3 rounded-xl px-8 py-4 text-base font-bold text-white shadow-lg transition-all disabled:cursor-not-allowed disabled:opacity-50"
+                style={{
+                  background: "var(--sn-red)",
+                  boxShadow: isPersonaGenerating ? "none" : "0 4px 0 0 #b71c1c",
+                }}
+                onMouseEnter={(e) => !isPersonaGenerating && (e.currentTarget.style.filter = "brightness(1.1)")}
+                onMouseLeave={(e) => (e.currentTarget.style.filter = "")}
+                onMouseDown={(e) => !isPersonaGenerating && (e.currentTarget.style.transform = "translateY(2px)")}
+                onMouseUp={(e) => (e.currentTarget.style.transform = "")}
+              >
+                {isPersonaGenerating ? (
+                  <>
+                    <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    Analyzing Persona…
+                  </>
+                ) : (
+                  "START PRACTICE CALL →"
+                )}
+              </button>
+            </div>
           </div>
         </div>
 

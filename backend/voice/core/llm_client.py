@@ -206,6 +206,29 @@ async def _stream_gemini(
 # ── Public API ────────────────────────────────────────────────────────────────
 
 
+def _anti_pattern_guard_block() -> str:
+    """Short guardrails appended to system message (voice sessions)."""
+    return (
+        "\n\n## Voice anti-patterns (hard)\n"
+        "- Never say: 'As an AI', 'I'm a language model', 'How can I assist you today', "
+        "'Great question', 'Absolutely!', 'I'd be happy to help', 'Is there anything else'.\n"
+        "- Do not write lists, bullets, or markdown — spoken sentences only.\n"
+        "- Avoid repeating the same opening phrase you used in your last turn.\n"
+        "- Keep each turn interruptible: prefer 1–3 short sentences unless they asked for detail.\n"
+    )
+
+
+def _maybe_append_anti_pattern_guard(msgs: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    if not getattr(voice_settings, "VOICE_LLM_ANTI_PATTERN_GUARD", True):
+        return msgs
+    if not msgs or msgs[0].get("role") != "system":
+        return msgs
+    out = [dict(m) for m in msgs]
+    base = out[0].get("content") or ""
+    out[0] = {**out[0], "content": base + _anti_pattern_guard_block()}
+    return out
+
+
 def _maybe_cap_training_system_messages(
     msgs: List[Dict[str, str]], session
 ) -> List[Dict[str, str]]:
@@ -258,6 +281,7 @@ async def stream_llm(
             msgs = [{"role": "system", "content": suf}] + msgs
 
     msgs = _maybe_cap_training_system_messages(msgs, session)
+    msgs = _maybe_append_anti_pattern_guard(msgs)
 
     try:
         gen = _stream_openai(msgs, session)

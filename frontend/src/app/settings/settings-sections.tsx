@@ -18,6 +18,10 @@ import { PricingPlansContent } from '@/components/billing/PricingPlansContent';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
+import {
+  formatInvitationSendFailures,
+  type SendInvitationsResponse,
+} from '@/features/invitations/api';
 import { NOTIFICATION_PREFS_UPDATED_EVENT } from '@/lib/notifications/inboxEvents';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -759,17 +763,26 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
     if (emailChips.length === 0 && !emailInput.trim()) { showToast('Add at least one email', 'error'); return; }
     const all = emailInput.trim() ? [...emailChips, emailInput.trim()] : emailChips;
     setSending(true);
-    const { data, error } = await api.post<{ total_sent: number; requires_payment: boolean }>(
+    const { data, error } = await api.post<SendInvitationsResponse>(
       '/api/invitations/send',
       { emails: all, role: inviteRole, hatch_required: hatchRequired }
     );
     setSending(false);
     if (error) { showToast(error, 'error'); return; }
     if (data?.requires_payment) { showToast('Upgrade your plan to invite more members.', 'error'); return; }
-    showToast(`${data?.total_sent ?? all.length} invitation(s) sent!`);
-    setEmailChips([]);
-    setEmailInput('');
-    loadInvitations();
+    const failed = data?.failed ?? [];
+    const sent = data?.sent ?? [];
+    if (failed.length) {
+      showToast(formatInvitationSendFailures(failed), 'error');
+    }
+    if (sent.length) {
+      showToast(`${sent.length} invitation(s) sent!`);
+      setEmailChips([]);
+      setEmailInput('');
+    }
+    if (sent.length || failed.length) {
+      loadInvitations();
+    }
   };
 
   const generateLink = async () => {

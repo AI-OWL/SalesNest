@@ -121,17 +121,25 @@ export function PlaygroundView() {
   // No Company DNA — show setup prompt
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
-      <div className="space-y-4">
-        <CallDirectionSelector
-          idPrefix="playground-dna"
-          value={callPracticeDirection}
-          onChange={setCallPracticeDirection}
-        />
-        <TrainingCaseSelector
-          idPrefix="playground-dna-case"
-          value={trainingPracticeCase}
-          onChange={setTrainingPracticeCase}
-        />
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
+          <div className="min-w-0 lg:pr-2">
+            <CallDirectionSelector
+              idPrefix="playground-dna"
+              value={callPracticeDirection}
+              onChange={setCallPracticeDirection}
+              cardLayout="stacked"
+            />
+          </div>
+          <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <TrainingCaseSelector
+              idPrefix="playground-dna-case"
+              value={trainingPracticeCase}
+              onChange={setTrainingPracticeCase}
+              cardLayout="stacked"
+            />
+          </div>
+        </div>
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
 
         <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
@@ -162,18 +170,25 @@ export function PlaygroundView() {
   }
 
   return (
-    <div className="space-y-4 not-italic font-sans">
-      <CallDirectionSelector
-        idPrefix="playground-main"
-        value={callPracticeDirection}
-        onChange={setCallPracticeDirection}
-      />
-      <TrainingCaseSelector
-        idPrefix="playground-main-case"
-        value={trainingPracticeCase}
-        onChange={setTrainingPracticeCase}
-      />
-      {/* Custom scenario input */}
+    <div className="space-y-6 not-italic font-sans">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
+        <div className="min-w-0 lg:pr-2">
+          <CallDirectionSelector
+            idPrefix="playground-main"
+            value={callPracticeDirection}
+            onChange={setCallPracticeDirection}
+            cardLayout="stacked"
+          />
+        </div>
+        <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+          <TrainingCaseSelector
+            idPrefix="playground-main-case"
+            value={trainingPracticeCase}
+            onChange={setTrainingPracticeCase}
+            cardLayout="stacked"
+          />
+        </div>
+      </div>
       <CustomScenarioInput onSubmit={handleCustomSubmit} />
 
       {/* Error state */}

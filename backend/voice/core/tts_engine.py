@@ -115,6 +115,11 @@ async def _stream_openai_tts(
             async for chunk in resp.iter_bytes(chunk_size=8192):
                 if session.state in (State.BARGE_IN, State.ENDED):
                     return
+                try:
+                    append_bot_audio(session, chunk)
+                    await session.ws.send_bytes(chunk)
+                except Exception:
+                    return
                 if not first_chunk_logged:
                     first_audio_ms = int((time.monotonic() - t0) * 1000)
                     log.info(
@@ -134,12 +139,23 @@ async def _stream_openai_tts(
                             model_id=model_id,
                             chars=chars,
                         )
+                    _t0_utt = getattr(session, "_voice_handle_perf_t0", None)
+                    if (
+                        _t0_utt is not None
+                        and not getattr(session, "_voice_timing_tts_logged", False)
+                    ):
+                        elapsed_ms = int((time.perf_counter() - _t0_utt) * 1000)
+                        log.info(
+                            "timing.tts_first_chunk",
+                            session_id=session.session_id,
+                            elapsed_ms=elapsed_ms,
+                        )
+                        print(
+                            f"[timing.tts_first_chunk] session_id={session.session_id} "
+                            f"elapsed_ms={elapsed_ms}"
+                        )
+                        session._voice_timing_tts_logged = True  # type: ignore[attr-defined]
                     first_chunk_logged = True
-                try:
-                    append_bot_audio(session, chunk)
-                    await session.ws.send_bytes(chunk)
-                except Exception:
-                    return
 
     try:
         if use_mini:
@@ -216,6 +232,7 @@ async def _stream_coqui_tts(text: str, session, sentence_index: Optional[int] = 
         )
 
     chunk_size = 4096
+    _coqui_first = True
     for i in range(0, len(pcm_bytes), chunk_size):
         if session.state in (State.BARGE_IN, State.ENDED):
             return
@@ -224,6 +241,24 @@ async def _stream_coqui_tts(text: str, session, sentence_index: Optional[int] = 
             await session.ws.send_bytes(pcm_bytes[i : i + chunk_size])
         except Exception:
             return
+        if _coqui_first:
+            _coqui_first = False
+            _t0_utt = getattr(session, "_voice_handle_perf_t0", None)
+            if (
+                _t0_utt is not None
+                and not getattr(session, "_voice_timing_tts_logged", False)
+            ):
+                elapsed_ms = int((time.perf_counter() - _t0_utt) * 1000)
+                log.info(
+                    "timing.tts_first_chunk",
+                    session_id=session.session_id,
+                    elapsed_ms=elapsed_ms,
+                )
+                print(
+                    f"[timing.tts_first_chunk] session_id={session.session_id} "
+                    f"elapsed_ms={elapsed_ms}"
+                )
+                session._voice_timing_tts_logged = True  # type: ignore[attr-defined]
 
 
 # ── Public API ────────────────────────────────────────────────────────────────

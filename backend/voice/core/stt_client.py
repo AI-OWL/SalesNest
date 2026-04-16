@@ -1,9 +1,9 @@
 """
 STT Client — Deepgram streaming with OpenAI Whisper fallback.
 
-Deepgram params:
-  model: nova-2, smart_format, interim_results, utterance_end_ms=800
-  encoding: linear16, sample_rate: 16000, channels: 1
+Deepgram prerecorded /listen (raw PCM16 mono, 16 kHz):
+  Query: encoding=linear16, sample_rate=16000, channels=1, model (default nova-2-general),
+  language=en-US (training passes \"en\" — normalized to en-US). Content-Type: audio/raw.
 
 Fallback: openai.audio.transcriptions (whisper-1) when Deepgram fails.
 """
@@ -12,7 +12,8 @@ import asyncio
 import io
 import struct
 import time
-from typing import Any, Dict, Optional
+from typing import Any, List, Optional, Tuple
+from urllib.parse import urlencode
 
 import numpy as np
 import structlog
@@ -144,44 +145,85 @@ class DeepgramSTTClient:
         finally:
             log.info("stt.latency_total_ms", latency_ms=int((time.monotonic() - t0) * 1000))
 
+    def _deepgram_language_query(self) -> str:
+        """
+        Deepgram prerecorded /listen expects a BCP-47 tag for many English models.
+        Training passes language=\"en\" only — that can yield empty channels; use en-US.
+        """
+        raw = (self.language or "en-US").strip()
+        low = raw.lower()
+        if low == "en" or low == "english":
+            return "en-US"
+        return raw
+
     async def _transcribe_deepgram(
         self, audio_np: np.ndarray, *, session_id: Optional[str] = None
     ) -> STTResult:
         import aiohttp
 
-        pcm_bytes = audio_np.astype(np.int16).tobytes()
+        # Raw little-endian PCM16 mono — no WAV header (Deepgram encoding=linear16 expects raw body).
+        pcm_i16 = np.ascontiguousarray(audio_np).astype(np.int16, copy=False)
+        pcm_bytes = pcm_i16.tobytes()
         duration_ms = int(len(audio_np) / self.sample_rate * 1000)
         dur_sec = max(0.01, len(audio_np) / float(self.sample_rate))
         # Longer audio needs a longer HTTP window (nova processes whole buffer).
         timeout_total = float(min(45.0, max(12.0, 4.0 + dur_sec * 1.2)))
 
-        params = {
-            "model": self._dg_model,
-            "language": self.language.split("-")[0],
-            "smart_format": "true",
-            "punctuate": "true",
-            "encoding": "linear16",
-            "sample_rate": str(self.sample_rate),
-            "channels": "1",
-        }
+        # Model from env (voice_settings.DEEPGRAM_MODEL); default nova-2-general per Deepgram docs.
+        dg_model = (self._dg_model or "nova-2-general").strip()
+        dg_lang = self._deepgram_language_query()
+        # Stable query string order for logs and parity with Deepgram examples.
+        params: List[Tuple[str, str]] = [
+            ("encoding", "linear16"),
+            ("sample_rate", "16000"),
+            ("channels", "1"),
+            ("model", dg_model),
+            ("language", dg_lang),
+            ("smart_format", "true"),
+            ("punctuate", "true"),
+        ]
 
         voice_pipeline(
             session_id,
             "stt_deepgram_request",
-            model=self._dg_model,
+            model=dg_model,
+            language=dg_lang,
             pcm_bytes=len(pcm_bytes),
             audio_ms=duration_ms,
             timeout_sec=round(timeout_total, 2),
         )
 
-        session = await self._get_session()
+        query = urlencode(params)
+        request_url = f"{self.DEEPGRAM_URL}?{query}"
+        # Raw PCM — not WAV/WebM (would misalign bytes vs encoding=linear16).
+        content_type = "audio/raw"
+        post_headers = {"Content-Type": content_type}
+
+        http_session = await self._get_session()
+        # aiohttp merges ClientSession default headers with per-request headers.
+        effective_headers: dict[str, str] = {}
+        for k, v in http_session.headers.items():
+            lk = k.lower()
+            effective_headers[k] = "Token ****" if lk == "authorization" else str(v)
+        for k, v in post_headers.items():
+            effective_headers[k] = v
+        print(f"[stt.deepgram.request] POST {request_url}")
+        print(f"[stt.deepgram.request] headers={effective_headers}")
+        log.info(
+            "stt.deepgram.request_debug",
+            url=request_url,
+            headers=effective_headers,
+            pcm_bytes=len(pcm_bytes),
+            session_id=session_id,
+        )
+
         t_req = time.monotonic()
         http_ttfb_ms: Optional[int] = None
-        async with session.post(
+        async with http_session.post(
             self.DEEPGRAM_URL,
             params=params,
             data=pcm_bytes,
-            headers={"Content-Type": "audio/raw"},
+            headers=post_headers,
             timeout=aiohttp.ClientTimeout(total=timeout_total),
         ) as resp:
             if resp.status != 200:
@@ -189,7 +231,7 @@ class DeepgramSTTClient:
                 log.warning(
                     "stt.deepgram_http_error",
                     status=resp.status,
-                    model=self._dg_model,
+                    model=dg_model,
                     body_preview=text[:400],
                 )
                 raise STTException(f"Deepgram {resp.status}: {text[:300]}")
@@ -208,7 +250,7 @@ class DeepgramSTTClient:
 
         chans = data.get("results", {}).get("channels") or []
         if not chans:
-            log.warning("stt.deepgram_empty_channels", model=self._dg_model)
+            log.warning("stt.deepgram_empty_channels", model=dg_model)
             return STTResult(
                 "",
                 0.0,
@@ -223,7 +265,7 @@ class DeepgramSTTClient:
         if not alts:
             log.warning(
                 "stt.deepgram_no_alternatives",
-                model=self._dg_model,
+                model=dg_model,
                 duration_ms=duration_ms,
             )
             return STTResult(
@@ -248,7 +290,7 @@ class DeepgramSTTClient:
             transcript=transcript[:80],
             confidence=confidence,
             duration_ms=duration_ms,
-            model=self._dg_model,
+            model=dg_model,
         )
         return STTResult(
             transcript,

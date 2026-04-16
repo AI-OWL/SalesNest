@@ -400,7 +400,8 @@ export default function Home() {
   }, [maxStreakWeekOffset, streakWeekOffset])
 
   const level = summary?.level ?? 1
-  const levelName = LEVEL_NAMES[level] ?? `Level ${level}`
+  /** Named tier from table only; never duplicate "Level N — Level N" when level > 8. */
+  const levelTierName = LEVEL_NAMES[level] ?? null
   const xpPercent = xpToNext > 0 ? (currentXP / xpToNext) * 100 : 0
 
   const callsAnalyzed = skillRadar?.current?.calls_analyzed ?? 0
@@ -668,20 +669,23 @@ export default function Home() {
             className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-primary/8 via-fuchsia-500/5 to-transparent dark:from-primary/18 dark:via-fuchsia-500/10"
             aria-hidden
           />
-          <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-6 pb-10 pt-10 lg:px-8">
+          <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-4 pb-10 pt-8 sm:px-5 sm:pt-10 md:px-6 lg:px-8">
           {/* ── Page header + pills ── */}
           <motion.div
             initial={false}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"
+            className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6"
           >
-            <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="sn-page-title" style={{ color: 'var(--sn-dash-text-primary, var(--foreground))' }}>
+            <div className="min-w-0 space-y-3">
+              <div className="flex flex-col gap-2.5 min-[520px]:flex-row min-[520px]:flex-wrap min-[520px]:items-center min-[520px]:gap-x-3">
+                <h1
+                  className="sn-page-title sn-dashboard-greeting text-balance"
+                  style={{ color: 'var(--sn-dash-text-primary, var(--foreground))' }}
+                >
                   {welcomeHeading}
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary">
-                  <Sparkles className="h-3 w-3" aria-hidden />
+                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary">
+                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
                   AI coaching
                 </span>
               </div>
@@ -736,9 +740,9 @@ export default function Home() {
             transition={{ duration: 0.25, delay: 0.05 }}
             className="mt-5"
           >
-            <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <span className="text-xs font-semibold" style={{ color: 'var(--sn-text-2)' }}>
-                Level {level} — {levelName}
+                {levelTierName ? `Level ${level} — ${levelTierName}` : `Level ${level}`}
               </span>
               <span
                 className="shrink-0 text-xs font-normal tabular-nums"
@@ -759,9 +763,9 @@ export default function Home() {
           >
             <Card variant="glass" className="overflow-hidden border-border/60 p-0 shadow-elevated">
               <div
-                className={`${DASHBOARD_CARD_HEADER_CLASS} space-y-3 px-5 py-4 sm:flex sm:flex-row sm:items-start sm:justify-between sm:space-y-0 sm:px-6 sm:py-4`}
+                className={`${DASHBOARD_CARD_HEADER_CLASS} flex flex-col gap-4 px-5 py-4 sm:px-6 sm:py-4 md:flex-row md:items-center md:justify-between md:gap-6`}
               >
-                <div className="min-w-0 space-y-2">
+                <div className="min-w-0 flex-1 space-y-2">
                   <CardTitle className="text-lg leading-snug text-inherit sm:text-xl">
                     Your coaching brief
                   </CardTitle>
@@ -770,7 +774,7 @@ export default function Home() {
                   </CardDescription>
                   <p className="max-w-3xl text-sm leading-relaxed text-white/70">{coachingBrief.subhead}</p>
                 </div>
-                <div className="mt-2 flex shrink-0 flex-wrap gap-2 sm:mt-0 sm:justify-end">
+                <div className="flex shrink-0 flex-wrap gap-2 sm:gap-2.5 lg:justify-end">
                   <Button
                     type="button"
                     size="sm"
@@ -803,7 +807,7 @@ export default function Home() {
                 </div>
               </div>
               <CardContent className="space-y-5 px-5 pb-6 pt-5 sm:px-6">
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent p-4 dark:from-emerald-500/12">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/90 dark:text-emerald-200/85">
                       Skill health
@@ -811,7 +815,7 @@ export default function Home() {
                     <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                       {callsAnalyzed > 0 && skillAverage > 0 ? `${skillAverage}%` : '—'}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
                       {callsAnalyzed > 0 ? 'Composite across eight voice dimensions.' : 'Unlocked after scored calls.'}
                     </p>
                   </div>
@@ -822,30 +826,30 @@ export default function Home() {
                     <p className="mt-2 text-3xl font-bold tabular-nums text-sky-700 dark:text-sky-300">
                       {streakWeekPracticeStats.sessions}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">Sessions logged in the streak window.</p>
+                    <p className="mt-1.5 text-xs leading-snug text-muted-foreground">Sessions logged in the streak window.</p>
                   </div>
-                  <div className="rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent p-4 dark:from-amber-500/12">
+                  <div className="rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent p-4 dark:from-amber-500/12 sm:col-span-2 xl:col-span-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/85 dark:text-amber-200/85">
                       Board position
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-300">
                       {rank > 0 ? `#${rank}` : '—'}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
                       {rank === 1 ? 'You are leading by XP — defend it with consistency.' : 'XP + score quality move you up.'}
                     </p>
                   </div>
                 </div>
                 <div>
-                  <p className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden />
+                  <p className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
                     Signals we are watching
                   </p>
-                  <ul className="space-y-2.5">
+                  <ul className="space-y-3">
                     {coachingBrief.bullets.map((ins, i) => (
-                      <li key={i} className="flex gap-2.5 text-[13px] leading-snug">
+                      <li key={i} className="flex gap-3 text-[13px] leading-relaxed">
                         <span
-                          className="mt-[5px] h-2 w-2 shrink-0 rounded-full"
+                          className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                           style={{
                             background:
                               ins.kind === 'positive'
@@ -856,7 +860,7 @@ export default function Home() {
                           }}
                           aria-hidden
                         />
-                        <span style={{ color: 'var(--sn-text-2)', lineHeight: 1.5 }}>
+                        <span className="min-w-0 flex-1" style={{ color: 'var(--sn-text-2)' }}>
                           <span className="font-semibold text-foreground">{ins.bold}</span> {ins.text}
                         </span>
                       </li>

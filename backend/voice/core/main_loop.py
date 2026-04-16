@@ -10,6 +10,8 @@ Key behaviours:
 - Never calls LLM for backchannels, noise, thinking fillers
 """
 
+from __future__ import annotations
+
 import asyncio
 import copy
 import re

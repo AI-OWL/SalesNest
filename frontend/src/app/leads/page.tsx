@@ -405,7 +405,7 @@ export default function LeadsPage() {
               className="pointer-events-none absolute inset-x-0 top-0 h-[min(420px,55vh)] bg-gradient-to-b from-primary/15 via-fuchsia-500/8 to-transparent"
               aria-hidden
             />
-            <div className="relative mx-auto max-w-[min(100%,92rem)] px-6 lg:px-8 pt-10 pb-28 space-y-6">
+            <div className="relative mx-auto max-w-[min(100%,92rem)] w-full min-w-0 px-4 sm:px-6 lg:px-8 pt-8 pb-24 sm:pt-10 sm:pb-28 space-y-6">
               {/* Header */}
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="flex items-start gap-4 min-w-0">

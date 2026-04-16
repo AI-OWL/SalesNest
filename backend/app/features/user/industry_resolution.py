@@ -94,6 +94,34 @@ def resolve_industry_to_context(raw: str) -> tuple[str, str]:
     return "automobile", text[:120]
 
 
+def onboarding_industry_context_id(onboarding_data: object) -> str:
+    """
+    Canonical industry_context id (underscores) from profile onboarding JSON.
+
+    Same inputs as playground hub resolution: prefers explicit industry_context /
+    industry_id, then legacy industries[] via resolve_industry_to_context.
+    Default: automobile.
+
+    Used by GET /api/user/industry-context so the dashboard vertical matches
+    predefined scenario packs (legacy profiles often have industries[] only).
+    """
+    if not onboarding_data or not isinstance(onboarding_data, dict):
+        return "automobile"
+    od = onboarding_data
+    raw = str(od.get("industry_context") or od.get("industry_id") or "").strip().lower()
+    if raw:
+        return raw.replace("-", "_")
+    industries = od.get("industries") or []
+    if industries:
+        # Use only the first (primary) industry — joining all industries causes
+        # secondary industries to match before the primary (e.g. "Real Estate, SaaS"
+        # matches saas_b2b before real_estate because saas keyword appears first)
+        primary = industries[0] if isinstance(industries, list) else str(industries)
+        ind_id, _ = resolve_industry_to_context(primary)
+        return ind_id
+    return "automobile"
+
+
 def _default_label(industry_id: str) -> str:
     labels = {
         "automobile": "Automotive",

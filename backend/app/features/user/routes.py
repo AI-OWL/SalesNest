@@ -14,6 +14,7 @@ from app.features.auth.routes import JWTUser, get_current_user
 from app.models.company_dna import CompanyDna
 from app.models.profiles import Profile
 
+from .industry_resolution import onboarding_industry_context_id
 from .location import detect_user_location_from_ip
 from .schemas import IndustryContextRequest, IndustryContextResponse
 
@@ -51,7 +52,7 @@ async def set_industry_context(
         data = dict(profile.onboarding_data or {})
         if profile.onboarding_completed or data.get("industry_locked"):
             raise HTTPException(status_code=403, detail=INDUSTRY_LOCKED_MESSAGE)
-        data["industry_context"] = payload.industry_id.strip().lower()
+        data["industry_context"] = payload.industry_id.strip().lower().replace("-", "_")
         profile.onboarding_data = data
         db.flush()
 
@@ -73,7 +74,7 @@ async def get_industry_context(
         if not profile:
             raise HTTPException(status_code=404, detail="Profile not found")
         data = profile.onboarding_data or {}
-        iid = (data.get("industry_context") or "automobile").strip().lower()
+        iid = onboarding_industry_context_id(data)
         label = data.get("industry_label")
         if isinstance(label, str):
             label = label.strip() or None
@@ -124,7 +125,7 @@ async def sync_detected_location(
             data["detected_location"] = location
         profile.onboarding_data = data
         db.flush()
-        iid = (data.get("industry_context") or "automobile").strip().lower()
+        iid = onboarding_industry_context_id(data)
         lab = data.get("industry_label")
         if isinstance(lab, str):
             lab = lab.strip() or None
@@ -167,7 +168,7 @@ async def get_company_dna_prefill_hints(
         if not profile:
             raise HTTPException(status_code=404, detail="Profile not found")
         data = profile.onboarding_data or {}
-        industry_id = (data.get("industry_context") or "automobile").strip().lower()
+        industry_id = onboarding_industry_context_id(data)
         dna = None
         if profile.organization_id:
             dna = (

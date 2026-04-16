@@ -92,17 +92,29 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const setIndustryContext = useIndustryContextStore((s) => s.setContext);
 
   useEffect(() => {
+    if (!user?.id) return;
     let cancelled = false;
     (async () => {
       const res = await authFetch<{ industry_id: string }>('/api/user/industry-context');
-      if (cancelled || res.error || !res.data) return;
-      const match = INDUSTRY_CONTEXTS.find((c) => c.id === res.data!.industry_id);
-      if (match) setIndustryContext(match);
+      if (cancelled) return;
+      if (res.error || !res.data) {
+        // Avoid showing another account's persisted vertical (zustand persist) when the fetch fails.
+        setIndustryContext(INDUSTRY_CONTEXTS[0]);
+        return;
+      }
+      const raw = String(res.data.industry_id ?? 'automobile')
+        .trim()
+        .toLowerCase();
+      const normalized = raw.replace(/-/g, '_');
+      const match =
+        INDUSTRY_CONTEXTS.find((c) => c.id === normalized) ??
+        INDUSTRY_CONTEXTS.find((c) => c.id === raw);
+      setIndustryContext(match ?? INDUSTRY_CONTEXTS[0]);
     })();
     return () => {
       cancelled = true;
     };
-  }, [setIndustryContext]);
+  }, [setIndustryContext, user?.id]);
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
@@ -116,7 +128,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [previewStarting, setPreviewStarting] = useState(false);
 
   const { data, isPending, isError, error, refetch } = useQuery({
-    queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
+    // Include vertical so we refetch after industry-context sync (avoids stale cards vs UI hub).
+    queryKey: [...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id],
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
@@ -149,7 +162,10 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       return generatePlaygroundScenarios(token);
     },
     onSuccess: (res) => {
-      queryClient.setQueryData([...PLAYGROUND_QUERY_KEY, user?.id], res);
+      queryClient.setQueryData(
+        [...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id],
+        res
+      );
     },
   });
 

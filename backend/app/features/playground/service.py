@@ -1081,12 +1081,16 @@ class PlaygroundService:
     }
 
     def _hub_id_from_profile(self, profile: Optional[Profile]) -> str:
-        """Map Profile.onboarding_data industry_context to Training Hub category id."""
+        """
+        Resolve Training Hub slug from profile.onboarding_data.
+        Uses the same rules as GET /api/user/industry-context (see onboarding_industry_context_id).
+        """
         if not profile or not profile.onboarding_data:
             return "automobile"
-        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
-        raw = str(od.get("industry_context") or od.get("industry_id") or "").strip().lower()
-        return self._INDUSTRY_CONTEXT_TO_HUB.get(raw, "automobile")
+        from app.features.user.industry_resolution import onboarding_industry_context_id
+
+        ind_id = onboarding_industry_context_id(profile.onboarding_data)
+        return self._INDUSTRY_CONTEXT_TO_HUB.get(ind_id, "automobile")
 
     _HUB_TO_CATALOG_INDUSTRY: dict[str, Optional[str]] = {
         "automobile": "automobile",
@@ -1095,7 +1099,12 @@ class PlaygroundService:
 
     def _predefined_playground_cards(self, hub_id: str) -> List[PlaygroundScenarioResponse]:
         """Training Hub catalog scenarios merged into Playground list (real-estate static pack only)."""
-        hid = (hub_id or "real-estate").strip().lower()
+        raw = (hub_id or "").strip().lower()
+        ind_key = raw.replace("-", "_")
+        hid = self._INDUSTRY_CONTEXT_TO_HUB.get(ind_key)
+        if hid is None:
+            hid = raw.replace("_", "-") if raw else "real-estate"
+        hid = (hid or "real-estate").strip().lower()
 
         if hid == "automobile":
             from training_hub.data.automobile_scenarios import AUTOMOBILE_SCENARIOS
@@ -1129,7 +1138,7 @@ class PlaygroundService:
             from training_hub.models.scenario import Industry
             from training_hub.scenario_voice_start import persona_disc_letter
 
-            industry_val = self._HUB_TO_CATALOG_INDUSTRY.get(hub_id)
+            industry_val = self._HUB_TO_CATALOG_INDUSTRY.get(hid)
             picked: list = []
             if industry_val:
                 picked = [s for s in ALL_SCENARIOS if s.industry.value == industry_val]

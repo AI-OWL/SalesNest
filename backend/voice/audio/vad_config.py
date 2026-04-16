@@ -7,16 +7,17 @@ preprocessor and tests.
 """
 
 # Silero speech probability — higher reduces false speech from noise.
-SPEECH_PROB_THRESHOLD = 0.82
+# (Runtime defaults: voice.config.voice_settings.VAD_THRESHOLD)
+SPEECH_PROB_THRESHOLD = 0.84
 
 # Trailing silence before an utterance is considered complete (ms).
 TRAILING_SILENCE_MS = 800
 
-# Reject VAD segments shorter than this (ms) — kills pops and coughs.
-MIN_SPEECH_DURATION_MS = 450
+# Reject VAD segments shorter than this (ms) — kills pops; keep above one short syllable.
+MIN_SPEECH_DURATION_MS = 300
 
 # RMS floor (dBFS) — frames below this are treated as silence / noise.
-ENERGY_THRESHOLD_DBFS = -38.0
+ENERGY_THRESHOLD_DBFS = -37.0
 
 # Pad around detected speech (ms) — conservative default for capture stability.
-SPEECH_PAD_MS = 400
+SPEECH_PAD_MS = 300

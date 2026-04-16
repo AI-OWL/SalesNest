@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Moon, Sun, ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
 import { LessonShell } from "./components/LessonShell";
 import { ScreenContent } from "./screens/ScreenContent";
 import { ArenaIntro } from "./screens/ArenaIntro";
@@ -139,7 +138,6 @@ export function ScreenFlowRenderer({
   }, [currentIndex, screens]);
 
   const screenTitle = getScreenTitle(screen);
-  const { darkMode, toggleDarkMode } = useHatchLearnTheme();
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
   const isArenaExperienceScreen =
     screen?.type === "situation_brief" ||
@@ -223,17 +221,6 @@ export function ScreenFlowRenderer({
     );
   }
 
-  const themeToggle = (
-    <button
-      type="button"
-      onClick={toggleDarkMode}
-      className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-muted transition-colors"
-      aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-    >
-      {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-    </button>
-  );
-
   return (
     <LessonShell
       currentIndex={currentIndex}
@@ -252,7 +239,6 @@ export function ScreenFlowRenderer({
       successFlash={successFlash}
       failFlash={failFlash}
       minimalHeader={minimalHeader}
-      topBarRightAction={themeToggle}
     >
       <AnimatePresence mode="wait">
         <motion.div

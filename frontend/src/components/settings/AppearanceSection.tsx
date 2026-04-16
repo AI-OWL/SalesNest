@@ -1,8 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTheme } from 'next-themes';
-import { Monitor, Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api/authFetch';
 import {
@@ -34,7 +32,6 @@ export function SettingsAppearanceSection({
 }: {
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }) {
-  const { theme, setTheme } = useTheme();
   const [fontScale, setFontScale] = useState(SCALE_MIN);
   const [densityScale, setDensityScale] = useState(SCALE_MIN);
   const [hydrated, setHydrated] = useState(false);
@@ -56,23 +53,6 @@ export function SettingsAppearanceSection({
     [showToast],
   );
 
-  const persistTheme = useCallback(
-    async (themeId: 'dark' | 'light' | 'system') => {
-      const next = patchAppearancePrefs({ theme: themeId });
-      if (!next) {
-        showToast('Could not save appearance locally.', 'error');
-        return;
-      }
-      try {
-        await api.patch('/api/settings/appearance', next as Record<string, unknown>);
-      } catch {
-        /* backend optional */
-      }
-      showToast('Appearance saved!');
-    },
-    [showToast],
-  );
-
   useEffect(() => {
     setHydrated(true);
     const p = readAppearancePrefs();
@@ -86,9 +66,6 @@ export function SettingsAppearanceSection({
     },
     [],
   );
-
-  const themeValue = hydrated ? theme : undefined;
-  const activeTheme = (themeValue || 'system') as 'dark' | 'light' | 'system';
 
   const onFontScaleChange = (value: number) => {
     setFontScale(value);
@@ -120,50 +97,6 @@ export function SettingsAppearanceSection({
         <p className="text-muted-foreground mt-1">Customize how SalesNest looks for you.</p>
       </div>
       <div className="h-px bg-border" />
-
-      <Card className="border-border shadow-soft">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Theme</CardTitle>
-          <CardDescription>Choose your preferred color scheme</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {(
-              [
-                { id: 'dark' as const, label: 'Dark', icon: Moon, desc: 'SalesNest default' },
-                { id: 'light' as const, label: 'Light', icon: Sun, desc: 'Brighter interface' },
-                { id: 'system' as const, label: 'System', icon: Monitor, desc: 'Follows OS setting' },
-              ] as const
-            ).map(({ id, label, icon: Icon, desc }) => (
-              <button
-                key={id}
-                type="button"
-                disabled={!hydrated}
-                onClick={() => {
-                  setTheme(id);
-                  void persistTheme(id);
-                }}
-                className={cn(
-                  'flex flex-col items-center gap-3 p-6 rounded-2xl border-2 text-center transition-all shadow-sm',
-                  'hover:border-border-strong',
-                  activeTheme === id
-                    ? 'border-primary ring-2 ring-primary/25 bg-primary/5'
-                    : 'border-border bg-card',
-                )}
-              >
-                <Icon
-                  className={cn(
-                    'w-8 h-8',
-                    activeTheme === id ? 'text-primary' : 'text-muted-foreground',
-                  )}
-                />
-                <p className="text-sm font-semibold text-foreground">{label}</p>
-                <p className="text-xs text-muted-foreground leading-snug">{desc}</p>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
 
       <Card className="border-border shadow-soft">
         <CardHeader>

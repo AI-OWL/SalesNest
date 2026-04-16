@@ -1,9 +1,9 @@
 """
 STT Client — Deepgram streaming with OpenAI Whisper fallback.
 
-Deepgram params:
-  model: nova-2, smart_format, interim_results, utterance_end_ms=800
-  encoding: linear16, sample_rate: 16000, channels: 1
+Deepgram prerecorded /listen (raw PCM16 mono, 16 kHz):
+  Query: encoding=linear16, sample_rate=16000, channels=1, model (default nova-2-general),
+  language=en-US (training passes \"en\" — normalized to en-US). Content-Type: audio/raw.
 
 Fallback: openai.audio.transcriptions (whisper-1) when Deepgram fails.
 """
@@ -12,10 +12,14 @@ import asyncio
 import io
 import struct
 import time
-from typing import Any, Dict, Optional
+from typing import Any, List, Optional, Tuple
+from urllib.parse import urlencode
 
 import numpy as np
 import structlog
+
+from voice.config import voice_settings
+from voice.pipeline_log import voice_pipeline
 
 log = structlog.get_logger(__name__)
 
@@ -25,7 +29,15 @@ class STTException(Exception):
 
 
 class STTResult:
-    __slots__ = ("transcript", "confidence", "words", "duration_ms", "language", "http_ttfb_ms")
+    __slots__ = (
+        "transcript",
+        "confidence",
+        "words",
+        "duration_ms",
+        "language",
+        "http_ttfb_ms",
+        "provider",
+    )
 
     def __init__(
         self,
@@ -35,6 +47,7 @@ class STTResult:
         duration_ms: int,
         language: str = "en",
         http_ttfb_ms: Optional[int] = None,
+        provider: str = "unknown",
     ) -> None:
         self.transcript = transcript
         self.confidence = confidence
@@ -42,6 +55,7 @@ class STTResult:
         self.duration_ms = duration_ms
         self.language = language
         self.http_ttfb_ms = http_ttfb_ms
+        self.provider = provider
 
 
 class DeepgramSTTClient:
@@ -54,12 +68,15 @@ class DeepgramSTTClient:
     DEEPGRAM_URL = "https://api.deepgram.com/v1/listen"
 
     def __init__(self, api_key: str, language: str = "en-US", sample_rate: int = 16_000) -> None:
-        self.api_key = api_key
+        self.api_key = (api_key or "").strip()
         self.language = language
         self.sample_rate = sample_rate
+        self._dg_model = (
+            getattr(voice_settings, "DEEPGRAM_MODEL", None) or "nova-2-general"
+        ).strip()
         self._session: Optional[Any] = None  # aiohttp.ClientSession
         # After auth failure, skip Deepgram for remaining utterances in this session (Whisper only).
-        self._deepgram_disabled: bool = not (api_key or "").strip()
+        self._deepgram_disabled: bool = not self.api_key
 
     async def _get_session(self):
         if self._session is None or self._session.closed:
@@ -70,70 +87,162 @@ class DeepgramSTTClient:
             )
         return self._session
 
-    async def transcribe(self, audio_np: np.ndarray) -> STTResult:
+    async def transcribe(
+        self, audio_np: np.ndarray, *, session_id: Optional[str] = None
+    ) -> STTResult:
         """
         Transcribe a completed utterance (int16 numpy array).
         Returns STTResult.  Raises STTException on failure.
         """
         t0 = time.monotonic()
-        if self._deepgram_disabled:
-            try:
-                return await self._transcribe_whisper(audio_np)
-            except Exception as wh_exc:
-                raise STTException(f"STT failed (whisper): {wh_exc}") from wh_exc
-            finally:
-                latency_ms = int((time.monotonic() - t0) * 1000)
-                log.info("stt.latency", latency_ms=latency_ms)
-
         try:
-            return await self._transcribe_deepgram(audio_np)
-        except Exception as dg_exc:
-            err_s = str(dg_exc)
-            if "401" in err_s or "INVALID_AUTH" in err_s:
-                self._deepgram_disabled = True
-                log.warning(
-                    "stt.deepgram_auth_failed_using_whisper_only",
-                    error=err_s[:300],
+            if self._deepgram_disabled:
+                voice_pipeline(
+                    session_id, "stt_route", engine="whisper_only", reason="no_deepgram_key"
                 )
-            else:
-                log.warning("stt.deepgram_failed", error=err_s[:300], fallback="whisper")
-            try:
-                return await self._transcribe_whisper(audio_np)
-            except Exception as wh_exc:
-                raise STTException(f"STT failed: deepgram={dg_exc}; whisper={wh_exc}") from wh_exc
-        finally:
-            latency_ms = int((time.monotonic() - t0) * 1000)
-            log.info("stt.latency", latency_ms=latency_ms)
+                try:
+                    r = await self._transcribe_whisper(audio_np)
+                    voice_pipeline(
+                        session_id,
+                        "stt_done",
+                        provider=r.provider,
+                        ms=int((time.monotonic() - t0) * 1000),
+                        transcript_chars=len(r.transcript or ""),
+                    )
+                    return r
+                except Exception as wh_exc:
+                    raise STTException(f"STT failed (whisper): {wh_exc}") from wh_exc
 
-    async def _transcribe_deepgram(self, audio_np: np.ndarray) -> STTResult:
+            try:
+                r = await self._transcribe_deepgram(audio_np, session_id=session_id)
+                voice_pipeline(
+                    session_id,
+                    "stt_done",
+                    provider=r.provider,
+                    ms=int((time.monotonic() - t0) * 1000),
+                    transcript_chars=len(r.transcript or ""),
+                    deepgram_ttfb_ms=r.http_ttfb_ms,
+                )
+                return r
+            except Exception as dg_exc:
+                err_s = str(dg_exc)
+                if "401" in err_s or "INVALID_AUTH" in err_s:
+                    self._deepgram_disabled = True
+                    log.warning(
+                        "stt.deepgram_auth_failed_using_whisper_only",
+                        error=err_s[:300],
+                    )
+                else:
+                    log.warning("stt.deepgram_failed", error=err_s[:400], fallback="whisper")
+                voice_pipeline(session_id, "stt_deepgram_error", error=err_s[:200])
+                try:
+                    r = await self._transcribe_whisper(audio_np)
+                    voice_pipeline(
+                        session_id,
+                        "stt_done",
+                        provider=r.provider,
+                        ms=int((time.monotonic() - t0) * 1000),
+                        transcript_chars=len(r.transcript or ""),
+                        note="after_deepgram_fail",
+                    )
+                    return r
+                except Exception as wh_exc:
+                    raise STTException(
+                        f"STT failed: deepgram={dg_exc}; whisper={wh_exc}"
+                    ) from wh_exc
+        finally:
+            log.info("stt.latency_total_ms", latency_ms=int((time.monotonic() - t0) * 1000))
+
+    def _deepgram_language_query(self) -> str:
+        """
+        Deepgram prerecorded /listen expects a BCP-47 tag for many English models.
+        Training passes language=\"en\" only — that can yield empty channels; use en-US.
+        """
+        raw = (self.language or "en-US").strip()
+        low = raw.lower()
+        if low == "en" or low == "english":
+            return "en-US"
+        return raw
+
+    async def _transcribe_deepgram(
+        self, audio_np: np.ndarray, *, session_id: Optional[str] = None
+    ) -> STTResult:
         import aiohttp
 
-        pcm_bytes = audio_np.astype(np.int16).tobytes()
+        # Raw little-endian PCM16 mono — no WAV header (Deepgram encoding=linear16 expects raw body).
+        pcm_i16 = np.ascontiguousarray(audio_np).astype(np.int16, copy=False)
+        pcm_bytes = pcm_i16.tobytes()
         duration_ms = int(len(audio_np) / self.sample_rate * 1000)
+        dur_sec = max(0.01, len(audio_np) / float(self.sample_rate))
+        # Longer audio needs a longer HTTP window (nova processes whole buffer).
+        timeout_total = float(min(45.0, max(12.0, 4.0 + dur_sec * 1.2)))
 
-        params = {
-            "model": "nova-2",
-            "language": self.language.split("-")[0],
-            "smart_format": "true",
-            "punctuate": "true",
-            "encoding": "linear16",
-            "sample_rate": str(self.sample_rate),
-            "channels": "1",
-        }
+        # Model from env (voice_settings.DEEPGRAM_MODEL); default nova-2-general per Deepgram docs.
+        dg_model = (self._dg_model or "nova-2-general").strip()
+        dg_lang = self._deepgram_language_query()
+        # Stable query string order for logs and parity with Deepgram examples.
+        params: List[Tuple[str, str]] = [
+            ("encoding", "linear16"),
+            ("sample_rate", "16000"),
+            ("channels", "1"),
+            ("model", dg_model),
+            ("language", dg_lang),
+            ("smart_format", "true"),
+            ("punctuate", "true"),
+        ]
 
-        session = await self._get_session()
+        voice_pipeline(
+            session_id,
+            "stt_deepgram_request",
+            model=dg_model,
+            language=dg_lang,
+            pcm_bytes=len(pcm_bytes),
+            audio_ms=duration_ms,
+            timeout_sec=round(timeout_total, 2),
+        )
+
+        query = urlencode(params)
+        request_url = f"{self.DEEPGRAM_URL}?{query}"
+        # Raw PCM — not WAV/WebM (would misalign bytes vs encoding=linear16).
+        content_type = "audio/raw"
+        post_headers = {"Content-Type": content_type}
+
+        http_session = await self._get_session()
+        # aiohttp merges ClientSession default headers with per-request headers.
+        effective_headers: dict[str, str] = {}
+        for k, v in http_session.headers.items():
+            lk = k.lower()
+            effective_headers[k] = "Token ****" if lk == "authorization" else str(v)
+        for k, v in post_headers.items():
+            effective_headers[k] = v
+        print(f"[stt.deepgram.request] POST {request_url}")
+        print(f"[stt.deepgram.request] headers={effective_headers}")
+        log.info(
+            "stt.deepgram.request_debug",
+            url=request_url,
+            headers=effective_headers,
+            pcm_bytes=len(pcm_bytes),
+            session_id=session_id,
+        )
+
         t_req = time.monotonic()
         http_ttfb_ms: Optional[int] = None
-        async with session.post(
+        async with http_session.post(
             self.DEEPGRAM_URL,
             params=params,
             data=pcm_bytes,
-            headers={"Content-Type": "audio/raw"},
-            timeout=aiohttp.ClientTimeout(total=8),
+            headers=post_headers,
+            timeout=aiohttp.ClientTimeout(total=timeout_total),
         ) as resp:
             if resp.status != 200:
                 text = await resp.text()
-                raise STTException(f"Deepgram {resp.status}: {text[:200]}")
+                log.warning(
+                    "stt.deepgram_http_error",
+                    status=resp.status,
+                    model=dg_model,
+                    body_preview=text[:400],
+                )
+                raise STTException(f"Deepgram {resp.status}: {text[:300]}")
 
             raw_body = bytearray()
             async for chunk in resp.content.iter_chunked(4096):
@@ -147,16 +256,41 @@ class DeepgramSTTClient:
             except Exception as exc:
                 raise STTException(f"Deepgram JSON parse: {exc}") from exc
 
-        try:
-            alt = data["results"]["channels"][0]["alternatives"][0]
-            transcript = alt.get("transcript", "").strip()
-            confidence = float(alt.get("confidence", 0.0))
-            words = alt.get("words", [])
-            detected_lang = (
-                data.get("results", {}).get("channels", [{}])[0].get("detected_language", "en")
+        chans = data.get("results", {}).get("channels") or []
+        if not chans:
+            log.warning("stt.deepgram_empty_channels", model=dg_model)
+            return STTResult(
+                "",
+                0.0,
+                [],
+                duration_ms,
+                language="en",
+                http_ttfb_ms=http_ttfb_ms,
+                provider="deepgram",
             )
-        except (KeyError, IndexError) as exc:
-            raise STTException(f"Deepgram parse error: {exc}") from exc
+
+        alts = chans[0].get("alternatives") or []
+        if not alts:
+            log.warning(
+                "stt.deepgram_no_alternatives",
+                model=dg_model,
+                duration_ms=duration_ms,
+            )
+            return STTResult(
+                "",
+                0.0,
+                [],
+                duration_ms,
+                language="en",
+                http_ttfb_ms=http_ttfb_ms,
+                provider="deepgram",
+            )
+
+        alt = alts[0]
+        transcript = alt.get("transcript", "").strip()
+        confidence = float(alt.get("confidence", 0.0))
+        words = alt.get("words", [])
+        detected_lang = chans[0].get("detected_language") or "en"
 
         log.info(
             "turn.stt",
@@ -164,6 +298,7 @@ class DeepgramSTTClient:
             transcript=transcript[:80],
             confidence=confidence,
             duration_ms=duration_ms,
+            model=dg_model,
         )
         return STTResult(
             transcript,
@@ -172,6 +307,7 @@ class DeepgramSTTClient:
             duration_ms,
             language=detected_lang,
             http_ttfb_ms=http_ttfb_ms,
+            provider="deepgram",
         )
 
     async def _transcribe_whisper(self, audio_np: np.ndarray) -> STTResult:
@@ -200,7 +336,14 @@ class DeepgramSTTClient:
             confidence=0.9,
             duration_ms=duration_ms,
         )
-        return STTResult(transcript, 0.9, [], duration_ms, http_ttfb_ms=None)
+        return STTResult(
+            transcript,
+            0.9,
+            [],
+            duration_ms,
+            http_ttfb_ms=None,
+            provider="whisper-fallback",
+        )
 
     async def close(self) -> None:
         if self._session and not self._session.closed:

@@ -28,8 +28,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <WebVitalsReporter />
       <ThemeProvider
         attribute="class"
-        defaultTheme="system"
-        enableSystem
+        defaultTheme="dark"
+        forcedTheme="dark"
+        enableSystem={false}
         storageKey="salesnest-theme"
       >
         <AppearanceRootSync />

@@ -122,7 +122,7 @@ export function ModuleAssessmentVoiceSession({
   } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 48,
-    speechStartThreshold: 0.034,
+    speechStartThreshold: 0.048,
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
         sendAudio(base64Audio);

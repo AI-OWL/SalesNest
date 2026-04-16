@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SHOW_LANDING_PRICING } from '@/config/landing-flags';
 import { cn } from '@/lib/utils';
 
@@ -129,9 +128,8 @@ export function LandingNav() {
           })}
         </div>
 
-        {/* Right: theme + Log in + CTA */}
+        {/* Right: Log in + CTA */}
         <div className="flex items-center gap-2 sm:gap-4">
-          <ThemeToggle className="shrink-0" />
           <Link
             href="/auth/login"
             className="hidden sm:block text-[14px] text-muted-foreground hover:text-foreground transition-colors"

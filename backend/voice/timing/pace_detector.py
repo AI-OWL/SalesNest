@@ -30,4 +30,5 @@ class PaceDetector:
         return default_max
 
     def min_wait_ms_floor(self) -> int:
-        return 300 if self.is_fast_paced() else 0
+        # Was 300ms for "fast" users — stacked with phase min-wait and felt like random long pauses.
+        return 0

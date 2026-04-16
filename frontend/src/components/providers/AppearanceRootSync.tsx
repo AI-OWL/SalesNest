@@ -17,12 +17,18 @@ export function AppearanceRootSync() {
 
   useLayoutEffect(() => {
     try {
+      setTheme('dark');
       const p = readAppearancePrefs();
-      if (p.theme === 'dark' || p.theme === 'light' || p.theme === 'system') {
-        setTheme(p.theme);
+      if (p.theme && p.theme !== 'dark') {
+        try {
+          const merged = { ...p, theme: 'dark' as const };
+          localStorage.setItem(SN_APPEARANCE_KEY, JSON.stringify(merged));
+        } catch {
+          /* ignore */
+        }
       }
     } catch {
-      /* ignore */
+      setTheme('dark');
     }
   }, [setTheme]);
 

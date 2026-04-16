@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { Moon, Sun, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
 import { LessonShell } from "@/features/hatch-course-rooms/screenFlow";
 import { ScreenContent } from "@/features/hatch-course-rooms/screenFlow/screens/ScreenContent";
 import type { ModuleFlowConfig, Screen } from "@/features/hatch-course-rooms/screenFlow/screenFlowTypes";
@@ -152,7 +151,6 @@ export function AdminScreenFlowRenderer({
   }, [screen, currentIndex, onActiveScreenChange]);
 
   const screenTitle = getScreenTitle(screen);
-  const { darkMode, toggleDarkMode } = useHatchLearnTheme();
   const isArenaFlow = flow.moduleId === "mod-perfect-process-arena";
   const isArenaExperienceScreen =
     screen?.type === "situation_brief" ||
@@ -162,34 +160,20 @@ export function AdminScreenFlowRenderer({
     screen?.type === "complete";
   const minimalHeader = isArenaFlow && isArenaExperienceScreen;
 
-  const themeToggle = (
-    <button
-      type="button"
-      onClick={toggleDarkMode}
-      className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground hover:bg-muted transition-colors"
-      aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
-    >
-      {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-    </button>
-  );
-
-  /** Embedded admin learner preview: keep the top bar minimal (no AI / no theme toggle). */
-  const topBarRightCluster = embedded ? null : (
+  /** Embedded admin learner preview: keep the top bar minimal (no AI). */
+  const topBarRightCluster = embedded ? null : onOpenAi ? (
     <div className="flex items-center gap-1 shrink-0">
-      {onOpenAi && (
-        <button
-          type="button"
-          onClick={onOpenAi}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          aria-label="Open AI assistant"
-        >
-          <Sparkles className="h-4 w-4 shrink-0" />
-          <span className="hidden sm:inline">AI</span>
-        </button>
-      )}
-      {themeToggle}
+      <button
+        type="button"
+        onClick={onOpenAi}
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        aria-label="Open AI assistant"
+      >
+        <Sparkles className="h-4 w-4 shrink-0" />
+        <span className="hidden sm:inline">AI</span>
+      </button>
     </div>
-  );
+  ) : null;
 
   return (
     <LessonShell

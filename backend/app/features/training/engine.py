@@ -166,9 +166,7 @@ class TrainingEngine:
             Persona object or None if generation fails
         """
         try:
-            from app.features.personas.persona_generator_service import (
-                PersonaGeneratorService,
-            )
+            from app.features.personas.persona_generator_service import PersonaGeneratorService
 
             lid = _lead_uuid(lead_id)
             uid = UUID(str(user_id).strip()) if user_id else None

@@ -71,9 +71,13 @@ def build_system_suffix(session: "ConversationSession") -> str:
         f"- Humor tolerance: {st['humor_tolerance']:.2f} — light laugh only if they earned it.",
     ]
     if st.get("confusion", 0) > 0.35:
-        parts.append("- You are a bit lost — ask ONE short clarifying question before agreeing to anything.")
+        parts.append(
+            "- You are a bit lost — ask ONE short clarifying question before agreeing to anything."
+        )
     if st.get("ask_follow_up_soon"):
-        parts.append("- Natural follow-up: ask one concrete question about what they just said (not a generic checklist).")
+        parts.append(
+            "- Natural follow-up: ask one concrete question about what they just said (not a generic checklist)."
+        )
         st["ask_follow_up_soon"] = False
     parts.append(
         "- Sound like a real customer on the phone: fragments, interruptions, hesitation — not a polished essay."

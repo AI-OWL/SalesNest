@@ -17,9 +17,7 @@ from voice.config import voice_settings
 if TYPE_CHECKING:
     from voice.core.session import ConversationSession
 
-_JOKE_HINT = re.compile(
-    r"\b(joke|funny|haha|lol|laugh|kidding|just kidding)\b", re.I
-)
+_JOKE_HINT = re.compile(r"\b(joke|funny|haha|lol|laugh|kidding|just kidding)\b", re.I)
 _GOOD_NEWS = re.compile(r"\b(great|awesome|good news|perfect|exactly|love it)\b", re.I)
 
 _ACK_POOL_NEUTRAL = [

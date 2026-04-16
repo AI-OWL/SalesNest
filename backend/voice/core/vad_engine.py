@@ -18,7 +18,11 @@ import numpy as np
 import structlog
 
 from voice.config import voice_settings
-from voice.core.latency_metrics import wf_mark_barge_in, wf_mark_vad_speech_end, wf_mark_vad_speech_start
+from voice.core.latency_metrics import (
+    wf_mark_barge_in,
+    wf_mark_vad_speech_end,
+    wf_mark_vad_speech_start,
+)
 
 log = structlog.get_logger(__name__)
 

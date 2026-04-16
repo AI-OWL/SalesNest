@@ -16,18 +16,19 @@ from app.database import get_db_session
 from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.dependencies import get_current_user
 from app.features.auth.routes import get_token
-from app.models.hatch_courses import HatchCourse
-from app.features.hatch_courses.context_builder import build_company_context
 from app.features.hatch_courses.ai_content_generator import MODULE_PURPOSES
-from app.models.hatch_module_content_blocks import HatchModuleContentBlock
-from app.models.session_transcripts import SessionTranscript
+from app.features.hatch_courses.context_builder import build_company_context
 from app.features.training.dto import TrainingSessionCreate
 from app.features.training.engine import TrainingEngine
+from app.models.hatch_courses import HatchCourse
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.session_transcripts import SessionTranscript
 from app.models.training_sessions import TrainingSession
 
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 from .data import HatchLearningData
+from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
 from .schemas import (
     ArenaCallCompleteRequest,
     ArenaCallCompleteResponse,
@@ -59,7 +60,6 @@ from .schemas import (
     ProgressOverviewResponse,
     QuizResultResponse,
 )
-from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
 from .service import HatchLearningService
 
 logger = logging.getLogger(__name__)
@@ -487,16 +487,12 @@ async def hatch_module_assessment_voice_session(
         module = data.get_module_by_id(module_id)
         if not module:
             raise HTTPException(status_code=404, detail="Module not found")
-        course = (
-            db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
-        )
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
         if not course:
             raise HTTPException(status_code=404, detail="Module not found")
         enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
         admin_org_preview = (
-            auth.org_id is not None
-            and auth.is_admin
-            and course.organization_id == auth.org_id
+            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
         )
         if not enrolled and not admin_org_preview:
             raise HTTPException(
@@ -537,11 +533,7 @@ async def hatch_module_assessment_voice_session(
             digest_parts.append(brief)
         if obj_block:
             digest_parts.append("Demonstration objectives:\n" + obj_block)
-        digest = (
-            "\n\n".join(digest_parts)
-            if digest_parts
-            else _module_assessment_digest(module)
-        )
+        digest = "\n\n".join(digest_parts) if digest_parts else _module_assessment_digest(module)
 
         try:
             passing = int(payload.get("passingScore") or MODULE_ASSESSMENT_PASSING_SCORE)
@@ -601,16 +593,12 @@ async def hatch_module_assessment_status(
         module = data.get_module_by_id(module_id)
         if not module:
             raise HTTPException(status_code=404, detail="Module not found")
-        course = (
-            db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
-        )
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
         if not course:
             raise HTTPException(status_code=404, detail="Module not found")
         enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
         admin_org_preview = (
-            auth.org_id is not None
-            and auth.is_admin
-            and course.organization_id == auth.org_id
+            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
         )
         if not enrolled and not admin_org_preview:
             raise HTTPException(
@@ -679,16 +667,12 @@ async def hatch_module_assessment_mentor_chat(
         module = data.get_module_by_id(module_id)
         if not module:
             raise HTTPException(status_code=404, detail="Module not found")
-        course = (
-            db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
-        )
+        course = db.query(HatchCourse).filter(HatchCourse.id == module.course_id).first()
         if not course:
             raise HTTPException(status_code=404, detail="Module not found")
         enrolled = data.get_active_enrollment_for_course(str(auth.user_id), module.course_id)
         admin_org_preview = (
-            auth.org_id is not None
-            and auth.is_admin
-            and course.organization_id == auth.org_id
+            auth.org_id is not None and auth.is_admin and course.organization_id == auth.org_id
         )
         if not enrolled and not admin_org_preview:
             raise HTTPException(
@@ -696,11 +680,7 @@ async def hatch_module_assessment_mentor_chat(
                 detail="No active enrollment for this course",
             )
 
-        session = (
-            db.query(TrainingSession)
-            .filter(TrainingSession.id == sid)
-            .first()
-        )
+        session = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
         if not session:
             raise HTTPException(status_code=404, detail="Session not found")
         if session.user_id != user_uuid:

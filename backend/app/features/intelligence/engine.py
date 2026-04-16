@@ -134,9 +134,8 @@ class IntelligenceEngine:
         # Do not re-run a finished report unless the client explicitly asks (force_refresh).
         estatus = getattr(lead, "enrichment_status", None)
         estatus_val = getattr(estatus, "value", estatus)
-        if (
-            estatus_val == EnrichmentStatus.COMPLETED.value
-            and not getattr(request, "force_refresh", False)
+        if estatus_val == EnrichmentStatus.COMPLETED.value and not getattr(
+            request, "force_refresh", False
         ):
             yield ResearchProgressEvent(
                 event_type="complete",

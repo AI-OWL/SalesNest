@@ -21,10 +21,7 @@ from app.config import settings
 from app.database import get_db_session
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
-from app.models.hatch_module_content_blocks import (
-    HatchModuleContentBlock,
-    clamp_hatch_block_title,
-)
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
 
 from .block_registry import build_block_catalog_prompt

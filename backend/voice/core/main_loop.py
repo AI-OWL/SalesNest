@@ -743,14 +743,10 @@ async def process_full_utterance(
     session.llm_task = _llm_task_ref  # type: ignore[assignment]
     try:
         _flush_min = (
-            int(voice_settings.FAST_TURN_FLUSH_MIN_CHARS)
-            if voice_settings.FAST_TURN_MODE
-            else 32
+            int(voice_settings.FAST_TURN_FLUSH_MIN_CHARS) if voice_settings.FAST_TURN_MODE else 32
         )
         _flush_max = (
-            int(voice_settings.FAST_TURN_FLUSH_MAX_CHARS)
-            if voice_settings.FAST_TURN_MODE
-            else 96
+            int(voice_settings.FAST_TURN_FLUSH_MAX_CHARS) if voice_settings.FAST_TURN_MODE else 96
         )
         async for token in stream_llm(
             session.history.get(),

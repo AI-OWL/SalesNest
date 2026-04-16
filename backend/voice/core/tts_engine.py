@@ -20,8 +20,8 @@ from typing import Any, Optional
 import numpy as np
 import structlog
 
-from voice.config import voice_settings
 from voice.audio.echo_guard import append_bot_audio
+from voice.config import voice_settings
 from voice.core.latency_metrics import record_tts_first_audio
 
 log = structlog.get_logger(__name__)

@@ -73,6 +73,8 @@ def _apply_prospect_identity_from_session_metadata(
         )
 
     return out_display
+
+
 # Long catalog "opening_line" paragraphs were read verbatim as first TTS — unnatural vs a real callee.
 _MAX_SCENARIO_TTS_OPENING_CHARS = 160
 

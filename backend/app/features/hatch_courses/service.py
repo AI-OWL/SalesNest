@@ -17,10 +17,7 @@ from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
-from app.models.hatch_module_content_blocks import (
-    HatchModuleContentBlock,
-    clamp_hatch_block_title,
-)
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_module_snapshots import HatchModuleSnapshot
 from app.models.hatch_modules import HatchModule
 from app.models.profiles import Profile

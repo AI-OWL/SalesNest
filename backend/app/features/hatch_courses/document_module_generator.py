@@ -11,14 +11,11 @@ from uuid import UUID
 
 from app.config import settings
 from app.database import get_db_session
-from app.models.hatch_module_content_blocks import (
-    HatchModuleContentBlock,
-    clamp_hatch_block_title,
-)
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
 
-from .ai_flow_planner import _ensure_module_assessment_before_complete
 from .ai_content_generator import _call_llm, generate_single_screen, plan_module_content
+from .ai_flow_planner import _ensure_module_assessment_before_complete
 from .context_builder import build_company_context
 from .course_manifest import VALID_BLOCK_TYPES
 from .service import HatchCourseService

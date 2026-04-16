@@ -29,10 +29,7 @@ import httpx
 
 from app.config import settings
 from app.database import get_db_session
-from app.models.hatch_module_content_blocks import (
-    HatchModuleContentBlock,
-    clamp_hatch_block_title,
-)
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
 
 from .block_registry import build_single_block_prompt, get_block_prompt

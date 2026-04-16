@@ -230,13 +230,11 @@ export default function TrainingPreparationPage() {
   const preloadPersonaInBackground = async (id: string, token: string) => {
     setIsPersonaGenerating(true);
     try {
-      let persona: Persona | null = null;
-      // Try openai first, fallback gemini
-      try {
-        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "openai" });
-      } catch {
-        persona = await generatePersonaFromLead(id, { token, useScoutingReport: true, llmProvider: "gemini" });
-      }
+      const persona = await generatePersonaFromLead(id, {
+        token,
+        useScoutingReport: true,
+        llmProvider: "openai",
+      });
       setPreloadedPersonaId(String(persona.id));
       setLoadedPersona(persona);
     } catch (err) {
@@ -271,12 +269,11 @@ export default function TrainingPreparationPage() {
         // Blocking fallback generation
         setIsPersonaGenerating(true);
         try {
-          let p: Persona | null = null;
-          try {
-            p = await generatePersonaFromLead(leadId, { token, useScoutingReport: true, llmProvider: "openai" });
-          } catch {
-            p = await generatePersonaFromLead(leadId, { token, useScoutingReport: true, llmProvider: "gemini" });
-          }
+          const p = await generatePersonaFromLead(leadId, {
+            token,
+            useScoutingReport: true,
+            llmProvider: "openai",
+          });
           finalPersonaId = String(p.id);
           setPreloadedPersonaId(finalPersonaId);
           setLoadedPersona(p);

@@ -21,6 +21,7 @@ import numpy as np
 import structlog
 
 from voice.config import voice_settings
+from voice.audio.echo_guard import append_bot_audio
 from voice.core.latency_metrics import record_tts_first_audio
 
 log = structlog.get_logger(__name__)
@@ -135,6 +136,7 @@ async def _stream_openai_tts(
                         )
                     first_chunk_logged = True
                 try:
+                    append_bot_audio(session, chunk)
                     await session.ws.send_bytes(chunk)
                 except Exception:
                     return
@@ -218,6 +220,7 @@ async def _stream_coqui_tts(text: str, session, sentence_index: Optional[int] = 
         if session.state in (State.BARGE_IN, State.ENDED):
             return
         try:
+            append_bot_audio(session, pcm_bytes[i : i + chunk_size])
             await session.ws.send_bytes(pcm_bytes[i : i + chunk_size])
         except Exception:
             return

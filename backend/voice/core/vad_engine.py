@@ -18,6 +18,7 @@ import numpy as np
 import structlog
 
 from voice.config import voice_settings
+from voice.core.latency_metrics import wf_mark_barge_in, wf_mark_vad_speech_end, wf_mark_vad_speech_start
 
 log = structlog.get_logger(__name__)
 
@@ -173,6 +174,12 @@ class VADEngine:
             prob = self._model(tensor, self.SAMPLE_RATE).item()
 
         effective_threshold = float(self.vad_threshold)
+        if getattr(voice_settings, "PLAYBACK_AWARE_VAD", False):
+            pact = float(getattr(self.session, "_playback_aware_until", 0.0) or 0.0)
+            if pact > time.monotonic():
+                effective_threshold += float(
+                    getattr(voice_settings, "PLAYBACK_AWARE_VAD_THRESHOLD_DELTA", 0.07) or 0.07
+                )
         if self.session.bot_speaking and not self._is_in_grace_window():
             # Stricter while the bot is audible — speaker bleed is often misread as user speech / barge-in.
             phase_boost = 0.0
@@ -204,12 +211,20 @@ class VADEngine:
                         session_id=self.session.session_id,
                         ts=time.monotonic(),
                     )
+                    try:
+                        wf_mark_barge_in(self.session)
+                    except Exception:
+                        pass
                     # Transition to BARGE_IN and cancel bot speech
                     self.session.transition(State.BARGE_IN)
                     await self.session.cancel_bot_speech()
 
                 self.session.mark_speech_event()
                 log.debug("vad.speech_start", session_id=self.session.session_id)
+                try:
+                    wf_mark_vad_speech_start(self.session)
+                except Exception:
+                    pass
                 asyncio.create_task(self.on_speech_start())
 
             # Long continuous speech without silence: flush so STT/LLM can respond.
@@ -225,6 +240,10 @@ class VADEngine:
                         session_id=self.session.session_id,
                         samples=len(audio_np),
                     )
+                    try:
+                        wf_mark_vad_speech_end(self.session)
+                    except Exception:
+                        pass
                     self._finalize_utterance(audio_np)
 
         else:
@@ -243,6 +262,10 @@ class VADEngine:
                         session_id=self.session.session_id,
                         frames=len(audio_np),
                     )
+                    try:
+                        wf_mark_vad_speech_end(self.session)
+                    except Exception:
+                        pass
                     self._finalize_utterance(audio_np)
 
     def _finalize_utterance(self, audio_np: np.ndarray) -> None:

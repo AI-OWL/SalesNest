@@ -17,6 +17,8 @@ export interface AudioRecorderOptions {
    * Client-side speech detection for barge-in. Called with peak amplitude in this chunk.
    */
   onSpeechStart?: (maxAmplitude: number) => void;
+  /** Normalized 0–1 mic level for UI meters (derived from peak amplitude per flush). */
+  onMicLevel?: (level: number) => void;
   speechStartThreshold?: number; // default 0.028
 }
 
@@ -38,6 +40,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     onError,
     chunkDuration = 48,
     onSpeechStart,
+    onMicLevel,
     speechStartThreshold = 0.028,
   } = options;
 
@@ -108,13 +111,16 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
         const pcm16 = float32ToPCM16(resampled);
         const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
         onAudioData?.(base64);
+        // Perceptual level for VU-style UI (whisper-quiet stays low; loud speech fills the bar)
+        const level = Math.min(1, Math.sqrt(maxAmplitude * 6));
+        onMicLevel?.(level);
       } catch (err) {
         const error = err instanceof Error ? err : new Error('Failed to process audio');
         console.error('[AudioRecorder] Processing error:', error);
         onError?.(error);
       }
     },
-    [onAudioData, onError, onSpeechStart, resampleToTargetRate, sampleRate, speechStartThreshold],
+    [onAudioData, onError, onSpeechStart, onMicLevel, resampleToTargetRate, sampleRate, speechStartThreshold],
   );
 
   const startRecording = useCallback(async () => {

@@ -195,13 +195,12 @@ Provide your analysis in JSON format."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-5-mini-2025-08-07",
+                        "model": "gpt-4o-mini",
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
                         ],
                         "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
                         "temperature": 0.3,
                     },
                 )
@@ -243,7 +242,8 @@ Provide your analysis in JSON format."""
 
         try:
             async with httpx.AsyncClient(timeout=60.0) as client:
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.api_key}"
+                # Model id must match an available Generative Language API model (v1beta).
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={self.api_key}"
 
                 response = await client.post(
                     url,

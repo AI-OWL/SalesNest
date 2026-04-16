@@ -131,6 +131,20 @@ class IntelligenceEngine:
             yield ResearchProgressEvent(event_type="error", message=f"Lead {lead_id} not found")
             return
 
+        # Do not re-run a finished report unless the client explicitly asks (force_refresh).
+        estatus = getattr(lead, "enrichment_status", None)
+        estatus_val = getattr(estatus, "value", estatus)
+        if (
+            estatus_val == EnrichmentStatus.COMPLETED.value
+            and not getattr(request, "force_refresh", False)
+        ):
+            yield ResearchProgressEvent(
+                event_type="complete",
+                message="Research already complete — open the scouting report, or re-run with force_refresh.",
+                data={"skipped": True, "already_complete": True},
+            )
+            return
+
         # Create event queue for this research
         queue: asyncio.Queue = asyncio.Queue()
         _research_queues[lead_id_str] = queue

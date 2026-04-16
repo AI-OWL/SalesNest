@@ -35,6 +35,15 @@ from voice.core.latency_metrics import (
     collect_pipeline_ms,
     log_turn_latency_breakdown,
     reset_turn_latency,
+    wf_mark_classifier_done,
+    wf_mark_first_sentence_boundary,
+    wf_mark_first_tts_request,
+    wf_mark_ingest_enter,
+    wf_mark_llm_first_token,
+    wf_mark_llm_stream_start,
+    wf_mark_playback_complete,
+    wf_mark_stt_final,
+    wf_mark_stt_partial_proxy,
 )
 from voice.core.llm_client import detect_sentence_boundary, detect_training_stream_flush, stream_llm
 from voice.core.session import State
@@ -45,7 +54,14 @@ from voice.frustration.models import FrustrationLevel
 from voice.intelligence.conversation_closer import close_conversation
 from voice.intelligence.sentiment_tracker import SentimentTracker
 from voice.intelligence.utterance_classifier import ClassificationType, UtteranceClassifier
+from voice.persona.customer_realism import build_system_suffix as realism_suffix
+from voice.persona.customer_realism import update_from_turn as realism_update_from_turn
 from voice.persona.ssml_builder import normalise_for_tts
+from voice.persona.staged_ack import (
+    build_prompt_ack_suffix,
+    pick_tts_ack_line,
+    should_inject_prompt_ack,
+)
 from voice.scenarios import backchannel as backchannel_mod
 from voice.scenarios import edge_cases, error_recovery
 from voice.timing.response_timer import ResponseTimer
@@ -211,6 +227,10 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
     if session.state in (State.ENDED, State.CLOSING):
         return
     session._voice_turn_t0 = time.monotonic()  # type: ignore[attr-defined]
+    try:
+        wf_mark_ingest_enter(session)
+    except Exception:
+        pass
     _ing0 = time.monotonic()
     async with session.utterance_lock:
         pending = await _handle_utterance_ingest(audio_np, session)
@@ -333,6 +353,11 @@ async def _handle_utterance_ingest(
         await stt.close()
 
     session._pipeline_stt_ms = int((time.monotonic() - _stt0) * 1000)  # type: ignore[attr-defined]
+    try:
+        wf_mark_stt_partial_proxy(session, getattr(result, "http_ttfb_ms", None))
+        wf_mark_stt_final(session)
+    except Exception:
+        pass
 
     raw_tr = (result.transcript or "").strip()
     confidence = float(result.confidence or 0.0)
@@ -430,6 +455,10 @@ async def _handle_utterance_ingest(
         transcript=transcript[:80],
         confidence=round(confidence, 3),
     )
+    try:
+        wf_mark_classifier_done(session)
+    except Exception:
+        pass
 
     # ── Route ───────────────────────────────────────────────────────────────────
     ctype = classification.type
@@ -516,6 +545,11 @@ async def process_full_utterance(
         session.history.add_user(transcript)
     else:
         session.history.add_user(transcript)
+
+    try:
+        realism_update_from_turn(session, transcript, str(getattr(session, "sentiment", "neutral")))
+    except Exception:
+        pass
 
     _elapsed_sec = time.monotonic() - session.session_start_ts
     pd = getattr(session, "_pace_detector", None)
@@ -613,6 +647,17 @@ async def process_full_utterance(
         except Exception:
             pass
 
+    if voice_settings.CUSTOMER_REALISM_LAYER_ENABLED:
+        try:
+            system_suffix = (system_suffix + realism_suffix(session)).strip()
+        except Exception:
+            pass
+    try:
+        if should_inject_prompt_ack(session, transcript):
+            system_suffix = (system_suffix + build_prompt_ack_suffix(session, transcript)).strip()
+    except Exception:
+        pass
+
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
 
@@ -651,6 +696,30 @@ async def process_full_utterance(
             await asyncio.sleep(extra / 1000.0)
 
     tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
+    if str(getattr(voice_settings, "STAGED_ACK_MODE", "prompt") or "prompt") == "tts":
+        try:
+            _ack_line = pick_tts_ack_line(session, transcript)
+        except Exception:
+            _ack_line = None
+        if _ack_line and session.state not in (State.BARGE_IN, State.ENDED):
+            try:
+                wf_mark_first_tts_request(session)
+            except Exception:
+                pass
+            session.transition(State.BOT_SPEAKING)
+            await send_state(session.ws, State.BOT_SPEAKING)
+            session.mark_bot_speech_start()
+            asyncio.create_task(_clear_grace(session))
+            try:
+                await tts.stream_sentence(_ack_line, session, sentence_index=-1)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                pass
+            session.bot_speaking = False
+            session.transition(State.PROCESSING)
+            await send_state(session.ws, State.PROCESSING)
+
     full_response = ""
     sentence_buffer = ""
     t0 = time.monotonic()
@@ -662,10 +731,27 @@ async def process_full_utterance(
     sentences_spoken = 0
     pending_tts: asyncio.Task | None = None
     _first_llm_token_pending = True
+    _first_boundary_marked = False
+    _first_tts_request_marked = False
+
+    try:
+        wf_mark_llm_stream_start(session)
+    except Exception:
+        pass
 
     _llm_task_ref = asyncio.current_task()
     session.llm_task = _llm_task_ref  # type: ignore[assignment]
     try:
+        _flush_min = (
+            int(voice_settings.FAST_TURN_FLUSH_MIN_CHARS)
+            if voice_settings.FAST_TURN_MODE
+            else 32
+        )
+        _flush_max = (
+            int(voice_settings.FAST_TURN_FLUSH_MAX_CHARS)
+            if voice_settings.FAST_TURN_MODE
+            else 96
+        )
         async for token in stream_llm(
             session.history.get(),
             session,
@@ -675,6 +761,10 @@ async def process_full_utterance(
                 session._metric_llm_first_token_ms = int(  # type: ignore[attr-defined]
                     (time.monotonic() - stream_t0) * 1000
                 )
+                try:
+                    wf_mark_llm_first_token(session)
+                except Exception:
+                    pass
                 _first_llm_token_pending = False
 
             if session.state == State.BARGE_IN:
@@ -685,12 +775,20 @@ async def process_full_utterance(
 
             boundary = detect_sentence_boundary(sentence_buffer, min_len=6)
             if boundary == 0 and training_cap:
-                boundary = detect_training_stream_flush(sentence_buffer)
+                boundary = detect_training_stream_flush(
+                    sentence_buffer, min_chars=_flush_min, max_chars=_flush_max
+                )
             if boundary > 0:
                 sentence = sentence_buffer[:boundary].strip()
                 sentence_buffer = sentence_buffer[boundary:].strip()
 
                 if sentence:
+                    if not _first_boundary_marked:
+                        try:
+                            wf_mark_first_sentence_boundary(session)
+                        except Exception:
+                            pass
+                        _first_boundary_marked = True
                     clean = normalise_for_tts(sentence)
                     if pending_tts is not None:
                         try:
@@ -714,6 +812,12 @@ async def process_full_utterance(
 
                     asyncio.create_task(_clear_grace(session))
 
+                    if not _first_tts_request_marked:
+                        try:
+                            wf_mark_first_tts_request(session)
+                        except Exception:
+                            pass
+                        _first_tts_request_marked = True
                     pending_tts = asyncio.create_task(
                         tts.stream_sentence(clean, session, sentence_index=sentences_spoken)
                     )
@@ -749,6 +853,12 @@ async def process_full_utterance(
             await send_state(session.ws, State.BOT_SPEAKING)
             session.mark_bot_speech_start()
             asyncio.create_task(_clear_grace(session))
+            if not _first_tts_request_marked:
+                try:
+                    wf_mark_first_tts_request(session)
+                except Exception:
+                    pass
+                _first_tts_request_marked = True
             session.tts_task = asyncio.create_task(
                 tts.stream_sentence(clean, session, sentence_index=sentences_spoken)
             )
@@ -796,6 +906,10 @@ async def process_full_utterance(
                     )
                 except Exception:
                     pass
+            try:
+                wf_mark_playback_complete(session)
+            except Exception:
+                pass
             log_turn_latency_breakdown(
                 session,
                 turn=session.turn_count,
@@ -820,10 +934,17 @@ async def process_full_utterance(
         session.silence_handler.reset()
         if getattr(session, "_compat_training_ws", False):
             _gate = float(getattr(voice_settings, "VOICE_POST_TTS_MIC_IGNORE_SEC", 0.38))
+            _now = time.monotonic()
             session._ignore_mic_until = max(
                 getattr(session, "_ignore_mic_until", 0.0),
-                time.monotonic() + _gate,
+                _now + _gate,
             )
+            if getattr(voice_settings, "PLAYBACK_AWARE_VAD", False):
+                session._playback_aware_until = max(  # type: ignore[attr-defined]
+                    float(getattr(session, "_playback_aware_until", 0.0) or 0.0),
+                    float(session._ignore_mic_until)
+                    + float(getattr(voice_settings, "PLAYBACK_AWARE_VAD_EXTRA_SEC", 0.35) or 0.0),
+                )
 
 
 async def _clear_grace(session: "ConversationSession") -> None:

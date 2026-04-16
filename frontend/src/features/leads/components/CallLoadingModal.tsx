@@ -40,6 +40,8 @@ export function CallLoadingModal({
 }: CallLoadingModalProps) {
   const [callDuration, setCallDuration]   = useState(0)
   const [isMuted, setIsMuted]             = useState(false)
+  const [micLevel, setMicLevel]           = useState(0)
+  const micLevelSmoothRef                 = useRef(0)
   const pickupFiredRef                    = useRef(false)
   const playbackBargeInGuardUntilRef      = useRef(0)
 
@@ -126,6 +128,13 @@ export function CallLoadingModal({
     return () => clearInterval(t)
   }, [isConnected])
 
+  useEffect(() => {
+    if (!isConnected || isMuted) {
+      micLevelSmoothRef.current = 0
+      setMicLevel(0)
+    }
+  }, [isConnected, isMuted])
+
   const formatTime = (s: number) => {
     const m = Math.floor(s / 60)
     return `${m.toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}`
@@ -139,11 +148,18 @@ export function CallLoadingModal({
     [isMuted, isConnected, sendAudio],
   )
 
+  const handleMicLevel = useCallback((raw: number) => {
+    const s = micLevelSmoothRef.current * 0.62 + raw * 0.38
+    micLevelSmoothRef.current = s
+    setMicLevel(s)
+  }, [])
+
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 48,
     speechStartThreshold: 0.034,
     onAudioData: handleAudioData,
+    onMicLevel: handleMicLevel,
     onSpeechStart: (maxAmplitude) => {
       if (isMuted) return
       if (Date.now() < playbackBargeInGuardUntilRef.current) return
@@ -265,25 +281,41 @@ export function CallLoadingModal({
           </p>
         </div>
 
-        {/* Waveform */}
+        {/* Waveform: AI speaking (primary) vs live mic (green) vs idle */}
         <div className="flex items-center justify-center gap-[3px] h-20 px-8 mb-2">
-          {Array.from({ length: 36 }).map((_, i) => (
-            <div
-              key={i}
-              className="w-1.5 rounded-full"
-              style={{
-                background: isAISpeaking
-                  ? `hsl(var(--primary))`
-                  : isConnected
-                  ? 'hsl(var(--muted-foreground) / 0.35)'
-                  : 'hsl(var(--muted-foreground) / 0.15)',
-                animation: (isAISpeaking || isRinging)
-                  ? `callWave 1.2s ease-in-out ${i * 0.04}s infinite`
-                  : 'none',
-                height: (isAISpeaking || isRinging) ? undefined : '8px',
-              }}
-            />
-          ))}
+          {Array.from({ length: 36 }).map((_, i) => {
+            const userListening =
+              phase === 'active' && isConnected && !isMuted && !isAISpeaking && !isRinging
+            const barPhase = (i * 0.42) % (Math.PI * 2)
+            const spectrum = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(barPhase))
+            const userH =
+              userListening ? `${6 + micLevel * 48 * spectrum}px` : undefined
+            const greenAlpha = userListening ? 0.18 + Math.min(1, micLevel * 1.15) * 0.82 : 0
+            return (
+              <div
+                key={i}
+                className="w-1.5 rounded-full transition-[height] duration-75 ease-out"
+                style={{
+                  background: isAISpeaking
+                    ? `hsl(var(--primary))`
+                    : userListening
+                      ? `rgb(34 197 94 / ${greenAlpha})`
+                      : isConnected
+                        ? 'hsl(var(--muted-foreground) / 0.35)'
+                        : 'hsl(var(--muted-foreground) / 0.15)',
+                  animation: (isAISpeaking || isRinging)
+                    ? `callWave 1.2s ease-in-out ${i * 0.04}s infinite`
+                    : 'none',
+                  height:
+                    isAISpeaking || isRinging
+                      ? undefined
+                      : userListening
+                        ? userH
+                        : '8px',
+                }}
+              />
+            )
+          })}
         </div>
 
         {/* Hint text */}

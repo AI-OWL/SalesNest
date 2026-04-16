@@ -108,7 +108,9 @@ class TrainingEngine:
                 print(f" Attempting to generate persona from lead...")
 
                 try:
-                    persona = await self._generate_persona_from_lead(session.lead_id)
+                    persona = await self._generate_persona_from_lead(
+                        session.lead_id, session.user_id
+                    )
                     if persona and persona.id:
                         session.persona_id = persona.id
                         print(f" Successfully generated persona: {persona.id}")
@@ -149,7 +151,7 @@ class TrainingEngine:
 
         return await self.data.create_session(session)
 
-    async def _generate_persona_from_lead(self, lead_id: str):
+    async def _generate_persona_from_lead(self, lead_id: str, user_id: str):
         """
         Generate a persona from lead data as fallback.
 
@@ -158,21 +160,29 @@ class TrainingEngine:
 
         Args:
             lead_id: The lead to generate persona from
+            user_id: Training user creating the persona (required for persistence)
 
         Returns:
             Persona object or None if generation fails
         """
         try:
-            from app.features.personas.service import PersonaGeneratorService
+            from app.features.personas.persona_generator_service import (
+                PersonaGeneratorService,
+            )
 
-            print(f" Generating persona from lead {lead_id}...")
+            lid = _lead_uuid(lead_id)
+            uid = UUID(str(user_id).strip()) if user_id else None
+            if not lid or not uid:
+                print(f" Invalid lead_id or user_id for persona generation")
+                return None
 
-            # Initialize persona generator service
-            persona_service = PersonaGeneratorService(token=self.token)
+            print(f" Generating persona from lead {lid}...")
 
-            # Generate persona using scouting report
+            persona_service = PersonaGeneratorService(llm_provider="openai")
             persona = await persona_service.generate_persona_from_lead(
-                lead_id=lead_id, use_scouting_report=True
+                lead_id=lid,
+                user_id=uid,
+                use_scouting_report=True,
             )
 
             print(f" Persona generated successfully")

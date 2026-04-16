@@ -29,6 +29,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse
 
 from voice.config import voice_settings
+from voice.core.latency_metrics import wf_mark_mic_chunk
 from voice.core.main_loop import handle_utterance
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
@@ -217,6 +218,10 @@ async def voice_websocket(
             elif message.get("bytes"):
                 pcm_bytes = message["bytes"]
                 if session.state not in (State.ENDED, State.CLOSING):
+                    try:
+                        wf_mark_mic_chunk(session)
+                    except Exception:
+                        pass
                     await vad.process_chunk(pcm_bytes)
 
     except WebSocketDisconnect:

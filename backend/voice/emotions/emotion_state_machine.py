@@ -13,6 +13,7 @@ from typing import Any, List, Optional
 
 import structlog
 
+from voice.config import voice_settings
 from voice.emotions.emotion_registry import EMOTION_REGISTRY, EmotionProfile
 
 log = structlog.get_logger(__name__)
@@ -61,6 +62,7 @@ class EmotionStateMachine:
         self._rng = random.Random()
         self._last_life_event: Optional[str] = None
         self._pending_llm: str = ""
+        self._utterances_since_transition: int = 0
 
     @property
     def current_emotion_id(self) -> str:
@@ -89,6 +91,7 @@ class EmotionStateMachine:
         Optionally transition based on rep language + sentiment.
         Delegates to FrustrationEngine.process_user_turn when attached (single source of truth).
         """
+        self._utterances_since_transition += 1
         t = transcript.strip()
         fr_inj = ""
         if self._frustration is not None:
@@ -112,20 +115,30 @@ class EmotionStateMachine:
                 self._transition_to(tgt, reason="rep_empathy")
                 moved = True
         elif sentiment_score < -0.15 and self._rng.random() < 0.35 * drift:
-            nxt_id = max(
-                self._current.transition_probabilities.items(),
-                key=lambda kv: kv[1],
-            )[0]
-            nxt = EMOTION_REGISTRY.get(nxt_id)
-            if nxt and nxt.id != self._current.id:
-                self._transition_to(nxt, reason="markov_soft")
-                moved = True
+            min_u = int(getattr(voice_settings, "EMOTION_MIN_TURNS_BETWEEN_RANDOM_DRIFT", 4) or 4)
+            if not (
+                getattr(voice_settings, "EMOTION_STATE_MACHINE_V2", True)
+                and self._utterances_since_transition < min_u
+            ):
+                nxt_id = max(
+                    self._current.transition_probabilities.items(),
+                    key=lambda kv: kv[1],
+                )[0]
+                nxt = EMOTION_REGISTRY.get(nxt_id)
+                if nxt and nxt.id != self._current.id:
+                    self._transition_to(nxt, reason="markov_soft")
+                    moved = True
 
         if not moved and self._rng.random() < 0.08 * drift:
-            nxt_id = self._rng.choice(list(self._current.transition_probabilities.keys()))
-            nxt = EMOTION_REGISTRY.get(nxt_id)
-            if nxt and nxt.id != self._current.id:
-                self._transition_to(nxt, reason="ambient_shift")
+            min_u = int(getattr(voice_settings, "EMOTION_MIN_TURNS_BETWEEN_RANDOM_DRIFT", 4) or 4)
+            if not (
+                getattr(voice_settings, "EMOTION_STATE_MACHINE_V2", True)
+                and self._utterances_since_transition < min_u
+            ):
+                nxt_id = self._rng.choice(list(self._current.transition_probabilities.keys()))
+                nxt = EMOTION_REGISTRY.get(nxt_id)
+                if nxt and nxt.id != self._current.id:
+                    self._transition_to(nxt, reason="ambient_shift")
 
         life = self.get_random_life_event_trigger()
         life_txt = ""
@@ -148,6 +161,7 @@ class EmotionStateMachine:
 
     def _transition_to(self, profile: EmotionProfile, *, reason: str) -> None:
         self._current = profile
+        self._utterances_since_transition = 0
         self._timeline.append(
             {
                 "emotion_id": profile.id,

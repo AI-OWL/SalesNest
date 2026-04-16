@@ -274,9 +274,9 @@ async def voice_agent_websocket(
     await register_session(session)
 
     from voice.audio.preprocessor import AudioPreprocessor
-    from voice.audio.vad_config import ENERGY_THRESHOLD_DBFS
-
     _audio_pre = AudioPreprocessor(sample_rate=VAD_SAMPLE_RATE)
+    _energy_floor = float(voice_settings.VAD_ENERGY_FLOOR_DBFS)
+    _soft_bypass = float(voice_settings.VAD_NOISE_GATE_SOFT_BYPASS_DBFS)
 
     async def _prewarm_llm() -> None:
         try:
@@ -427,12 +427,12 @@ async def voice_agent_websocket(
                     if len(pcm_16k) > 0:
                         pcm_b = pcm_16k.tobytes()
                         gated = _audio_pre.apply_noise_gate(
-                            pcm_b, threshold_dbfs=ENERGY_THRESHOLD_DBFS
+                            pcm_b, threshold_dbfs=_energy_floor
                         )
                         # Training: soft speech / distance mic can sit under the hard gate — still feed VAD.
                         chunk_for_vad = gated
-                        if not _audio_pre.is_speech_energy(gated, ENERGY_THRESHOLD_DBFS):
-                            if _audio_pre.is_speech_energy(pcm_b, -44.0):
+                        if not _audio_pre.is_speech_energy(gated, _energy_floor):
+                            if _audio_pre.is_speech_energy(pcm_b, _soft_bypass):
                                 chunk_for_vad = pcm_b
                             else:
                                 continue

@@ -89,7 +89,48 @@ export interface VoiceSessionState {
   reset: () => void;
 }
 
-const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
+/**
+ * Browser WebSockets require ws: or wss: — never http(s):. Also avoid accidentally
+ * pointing at the Next.js dev server (3000), which returns 404 for /api/voice/* .
+ */
+function normalizeHttpLikeToWs(raw: string): string {
+  let u = raw.replace(/\/$/, '');
+  if (u.startsWith('https://')) {
+    return 'wss://' + u.slice('https://'.length);
+  }
+  if (u.startsWith('http://')) {
+    return 'ws://' + u.slice('http://'.length);
+  }
+  if (u.startsWith('wss://') || u.startsWith('ws://')) {
+    return u;
+  }
+  return `wss://${u}`;
+}
+
+function getVoiceWebSocketBaseUrl(): string {
+  const wsEnv = process.env.NEXT_PUBLIC_WS_URL?.trim();
+  if (wsEnv) {
+    return normalizeHttpLikeToWs(wsEnv);
+  }
+  const apiEnv = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (apiEnv) {
+    try {
+      const parsed = new URL(
+        apiEnv.startsWith('http://') || apiEnv.startsWith('https://')
+          ? apiEnv
+          : `https://${apiEnv}`,
+      );
+      const proto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+      // Origin only — paths like /api break if we keep them as the WS "directory"
+      return `${proto}//${parsed.host}`;
+    } catch {
+      return normalizeHttpLikeToWs(apiEnv);
+    }
+  }
+  return 'ws://localhost:8000';
+}
+
+const WS_BASE_URL = getVoiceWebSocketBaseUrl();
 
 /**
  * Voice engine selector.
@@ -105,11 +146,17 @@ const WS_BASE_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 // may not be present in all environments.
 const VOICE_ENGINE = process.env.NEXT_PUBLIC_VOICE_ENGINE || 'human_agent';
 
-function buildVoiceWsUrl(sessionId: string): string {
-  if (VOICE_ENGINE === 'human_agent') {
-    return `${WS_BASE_URL}/api/voice/agent/ws/${sessionId}`;
+function buildVoiceWsUrl(sessionId: string, requirePickup: boolean): string {
+  const base = WS_BASE_URL.replace(/\/$/, '');
+  const path =
+    VOICE_ENGINE === 'human_agent'
+      ? `/api/voice/agent/ws/${sessionId}`
+      : `/api/training/voice/${sessionId}`;
+  const url = new URL(path, `${base}/`);
+  if (VOICE_ENGINE === 'human_agent' && requirePickup) {
+    url.searchParams.set('require_pickup', 'true');
   }
-  return `${WS_BASE_URL}/api/training/voice/${sessionId}`;
+  return url.toString();
 }
 
 export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
@@ -191,7 +238,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
     try {
       // Create WebSocket connection without token in URL (security improvement)
       // Token will be sent as first message after connection
-      const wsUrl = buildVoiceWsUrl(sessionId);
+      const wsUrl = buildVoiceWsUrl(sessionId, get().isRinging);
       console.log('Creating WebSocket connection to:', wsUrl);
       const ws = new WebSocket(wsUrl);
 
@@ -228,14 +275,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
           set({ isConnecting: false });
         }
 
-        // Start heartbeat
+        // Heartbeat while socket is open (including ringing before isConnected)
         heartbeatInterval = setInterval(() => {
-          if (get().isConnected && get().ws === ws) {
-            get().sendPing();
-          } else {
+          const st = get();
+          if (st.ws !== ws || ws.readyState !== WebSocket.OPEN) {
             if (heartbeatInterval) clearInterval(heartbeatInterval);
+            return;
           }
-        }, 30000); // 30 seconds
+          get().sendPing();
+        }, 30000);
       };
 
       ws.onmessage = (event) => {
@@ -406,7 +454,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       ws.onerror = (error) => {
         console.error('WebSocket error:', error);
         set({
-          connectionError: 'WebSocket connection error',
+          connectionError:
+            'WebSocket failed. Use ws:// or wss:// pointing at the API host (e.g. ws://localhost:8000), not the Next.js dev server — check NEXT_PUBLIC_WS_URL / NEXT_PUBLIC_API_URL.',
           isConnecting: false,
         });
       };
@@ -558,15 +607,19 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
    * Send ping for heartbeat
    */
   sendPing: () => {
-    const { ws, isConnected } = get();
-
-    if (!ws || !isConnected) {
+    const { ws } = get();
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
       return;
     }
-
-    ws.send(JSON.stringify({
-      type: 'ping',
-    }));
+    try {
+      ws.send(
+        JSON.stringify({
+          type: 'ping',
+        }),
+      );
+    } catch {
+      /* ignore */
+    }
   },
 
   /**

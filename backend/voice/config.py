@@ -39,7 +39,7 @@ class VoiceAgentSettings(BaseSettings):
     STT_LANGUAGE: str = "en-US"
     # Minimum Deepgram confidence before dropping a turn (non-training). Lower = more
     # accented / non-native speech kept; higher = stricter noise rejection.
-    STT_CONFIDENCE_MIN: float = 0.78
+    STT_CONFIDENCE_MIN: float = 0.81
     # When True (default), relax STT gates + utterance classifier slightly for ESL / accents.
     # Set STT_ACCENT_FRIENDLY=false for the original stricter behaviour.
     STT_ACCENT_FRIENDLY: bool = True
@@ -47,7 +47,7 @@ class VoiceAgentSettings(BaseSettings):
     # ── VAD thresholds ──────────────────────────────────────────────────────
     # Higher threshold + longer trailing silence + energy floor reduce laughter/noise triggers.
     # Longer VAD_SILENCE_MS waits for a full thought before STT (fewer mid-sentence cuts).
-    VAD_THRESHOLD: float = 0.82
+    VAD_THRESHOLD: float = 0.87
     VAD_SILENCE_MS: int = 800
     # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
     # With FAST_TURN_MODE, compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80).
@@ -55,7 +55,10 @@ class VoiceAgentSettings(BaseSettings):
     TRAINING_COMPAT_VAD_SILENCE_MS: int = 560
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_MIN_UTTERANCE_MS: int = 450
-    VAD_ENERGY_FLOOR_DBFS: float = -38.0
+    VAD_ENERGY_FLOOR_DBFS: float = -33.5
+    # Compat WS: if strict gate zeros a chunk, still pass raw mic to VAD when energy is above this (quiet talk).
+    # Must be below VAD_ENERGY_FLOOR_DBFS so faint room noise does not use the bypass.
+    VAD_NOISE_GATE_SOFT_BYPASS_DBFS: float = -41.0
     VAD_SPEECH_PAD_MS: int = 400
     VAD_FRAME_MS: int = 30  # process every N ms
 
@@ -90,7 +93,7 @@ class VoiceAgentSettings(BaseSettings):
     BARGE_IN_GRACE_MS: int = 520
     # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
     # Slightly longer guard reduces false “user spoke” segments from speaker echo without large delay.
-    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.42
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.55
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).
@@ -135,11 +138,11 @@ class VoiceAgentSettings(BaseSettings):
     AGGRESSIVE_BARGE_IN: bool = False
     # Extra VAD probability boost after post-TTS ignore window (softer than hard mute).
     PLAYBACK_AWARE_VAD: bool = True
-    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.35
-    PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.07
-    ECHO_CORRELATION_FILTER: bool = False
-    ECHO_CORRELATION_MIN_SAMPLES: int = 800
-    ECHO_CORRELATION_THRESHOLD: float = 0.88
+    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.48
+    PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.10
+    ECHO_CORRELATION_FILTER: bool = True
+    ECHO_CORRELATION_MIN_SAMPLES: int = 640
+    ECHO_CORRELATION_THRESHOLD: float = 0.84
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

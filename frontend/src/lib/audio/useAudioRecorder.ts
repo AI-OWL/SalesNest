@@ -19,7 +19,7 @@ export interface AudioRecorderOptions {
   onSpeechStart?: (maxAmplitude: number) => void;
   /** Normalized 0–1 mic level for UI meters (derived from peak amplitude per flush). */
   onMicLevel?: (level: number) => void;
-  speechStartThreshold?: number; // default 0.028
+  speechStartThreshold?: number; // default 0.048 — above typical room noise for barge-in hints
 }
 
 export interface AudioRecorderState {
@@ -41,7 +41,7 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
     chunkDuration = 48,
     onSpeechStart,
     onMicLevel,
-    speechStartThreshold = 0.028,
+    speechStartThreshold = 0.048,
   } = options;
 
   const [state, setState] = useState<AudioRecorderState>({
@@ -111,8 +111,10 @@ export function useAudioRecorder(options: AudioRecorderOptions = {}) {
         const pcm16 = float32ToPCM16(resampled);
         const base64 = arrayBufferToBase64(pcm16.buffer as ArrayBuffer);
         onAudioData?.(base64);
-        // Perceptual level for VU-style UI (whisper-quiet stays low; loud speech fills the bar)
-        const level = Math.min(1, Math.sqrt(maxAmplitude * 6));
+        // VU meter: suppress very low peaks so the bar tracks speech, not HVAC/fan noise
+        const noiseFloor = 0.018;
+        const adj = Math.max(0, maxAmplitude - noiseFloor);
+        const level = adj <= 0 ? 0 : Math.min(1, Math.sqrt(adj * 7));
         onMicLevel?.(level);
       } catch (err) {
         const error = err instanceof Error ? err : new Error('Failed to process audio');

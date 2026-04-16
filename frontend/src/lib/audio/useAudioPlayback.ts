@@ -56,7 +56,8 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
   useEffect(() => {
     const ctx = new AudioContext({ sampleRate });
     const gain = ctx.createGain();
-    gain.gain.value = 0.92;
+    // Slightly conservative output — less speaker bleed into the mic (acoustic echo).
+    gain.gain.value = 0.84;
 
     const compressor = ctx.createDynamicsCompressor();
     compressor.threshold.value = -18;

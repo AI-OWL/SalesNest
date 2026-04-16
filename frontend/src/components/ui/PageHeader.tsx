@@ -15,8 +15,8 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, icon, actions, backHref, backLabel }: PageHeaderProps) {
   return (
-    <div className="flex items-center justify-between gap-4 flex-wrap">
-      <div className="flex items-center gap-3 min-w-0">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-center gap-3">
         {backHref ? (
           <TrainingFlowBackButton href={backHref} ariaLabel={backLabel ?? 'Back'} />
         ) : null}
@@ -31,7 +31,11 @@ export function PageHeader({ title, subtitle, icon, actions, backHref, backLabel
           {subtitle && <p className="page-sub">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex w-full flex-shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+          {actions}
+        </div>
+      )}
     </div>
   )
 }

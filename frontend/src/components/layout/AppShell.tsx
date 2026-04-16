@@ -2,6 +2,9 @@
 
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
+import { cn } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
 import { SettingsModal } from '@/components/settings/SettingsModal';
@@ -23,6 +26,8 @@ import {
 } from '@/features/training/dashboardQuery';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
   const { initialize, initialized, summary } = useGamificationStore();
@@ -67,7 +72,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <SettingsModal />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background min-w-0 not-italic font-sans text-foreground">
+      <main
+        className={cn(
+          'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background not-italic font-sans text-foreground',
+          !immersiveHatchLearn &&
+            'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0'
+        )}
+      >
         {children}
       </main>
       {initialized && summary && (

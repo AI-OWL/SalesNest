@@ -67,7 +67,10 @@ const ProfileTriggerExpanded = forwardRef<
         </div>
       )}
       <div className="min-w-0 flex-1 overflow-hidden">
-        <p className="truncate text-[13px] font-semibold leading-tight text-foreground" title={displayName}>
+        <p
+          className="line-clamp-2 break-words text-[13px] font-semibold leading-snug text-foreground"
+          title={displayName}
+        >
           {displayName}
         </p>
         <p

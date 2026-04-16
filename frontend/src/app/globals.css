@@ -763,6 +763,12 @@ tr.row-interactive {
   letter-spacing: -0.02em;
 }
 
+/* Home dashboard: slightly smaller title on narrow / tablet+sidebar widths to reduce awkward wraps */
+.sn-dashboard-greeting {
+  font-size: clamp(1.25rem, 0.95rem + 1.5vw, 2.05rem);
+  line-height: 1.15;
+}
+
 
 .bg-hatch-learn-light {
   background: linear-gradient(

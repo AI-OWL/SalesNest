@@ -219,7 +219,9 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     appliedCoachPreset.current = true;
     if (coachPreset.industryId && coachPreset.focusId) {
       setIndustryId(coachPreset.industryId);
-      setFocusId(coachPreset.focusId);
+      // Initial hub: show every scenario for the coach-suggested vertical ("All").
+      // Suggested focus still appears in the coach banner; user can narrow with chips.
+      setFocusId('');
     }
     setTrainingPracticeCase(coachPreset.trainingPracticeCase);
     setCallPracticeDirection(coachPreset.callPracticeDirection);

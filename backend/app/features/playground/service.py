@@ -1205,9 +1205,7 @@ class PlaygroundService:
                 has_company_dna=False,
             )
 
-        archetype_responses = (
-            self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
-        )
+        archetype_responses = self._ensure_archetypes(org_id) if hub_id == "real-estate" else []
         logger.info("[PLAYGROUND] archetype_responses count: %s", len(archetype_responses))
 
         def _load_active() -> List:
@@ -1427,8 +1425,7 @@ class PlaygroundService:
         ai_scenarios = [
             self._scenario_to_response(s)
             for s in scenarios
-            if "archetype" not in (s.tags or [])
-            and scenario_belongs_hub(s.tags or [], hub_id)
+            if "archetype" not in (s.tags or []) and scenario_belongs_hub(s.tags or [], hub_id)
         ]
 
         return PlaygroundScenariosListResponse(

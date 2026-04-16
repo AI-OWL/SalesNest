@@ -33,7 +33,8 @@ class VoiceAgentSettings(BaseSettings):
         "Vary pace slightly between phrases; brief pauses between thoughts are fine."
     )
 
-    # ── STT ─────────────────────────────────────────────────────────────────
+    # ── STT (Deepgram primary; see voice/core/stt_client.py) ─────────────────
+    # Requires DEEPGRAM_API_KEY. Model: nova-2 via REST; on failure / no key → Whisper.
     STT_SAMPLE_RATE: int = 16000
     STT_LANGUAGE: str = "en-US"
     # Minimum Deepgram confidence before dropping a turn (non-training). Lower = more
@@ -48,10 +49,10 @@ class VoiceAgentSettings(BaseSettings):
     # Longer VAD_SILENCE_MS waits for a full thought before STT (fewer mid-sentence cuts).
     VAD_THRESHOLD: float = 0.82
     VAD_SILENCE_MS: int = 800
-    # Training WS: balance “don’t cut me off mid-thought” (short thinking pauses) vs snappy reply
-    # after the rep truly stops. ~620ms trailing silence ≈ natural micro-pause tolerance without
-    # waiting several seconds after every sentence (idle while thinking is handled separately).
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 620
+    # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
+    # With FAST_TURN_MODE, compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80).
+    # Slightly lower than 620ms reduces perceived wait after the rep stops talking (~60ms vs prior defaults).
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 560
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     VAD_MIN_UTTERANCE_MS: int = 450
     VAD_ENERGY_FLOOR_DBFS: float = -38.0
@@ -110,7 +111,7 @@ class VoiceAgentSettings(BaseSettings):
     # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
     FAST_TURN_MODE: bool = True
     # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
-    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 520
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 480
     # Earlier first TTS chunk: lower min/max chars for training clause flush.
     FAST_TURN_FLUSH_MIN_CHARS: int = 24
     FAST_TURN_FLUSH_MAX_CHARS: int = 72

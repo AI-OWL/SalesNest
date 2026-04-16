@@ -62,12 +62,13 @@ export function CallModal({
     },
   });
 
-  const { queueAudio, clearQueue } = useAudioPlayback();
+  const { queueAudio, clearQueue, resumeAudioFromUserGesture } = useAudioPlayback();
 
   // Connect on mount; cleanup: disconnect and release mic when modal closes or session changes
   useEffect(() => {
     if (isOpen && sessionId) {
       const initConnection = async () => {
+        await resumeAudioFromUserGesture();
         const token = await getToken();
         if (token) {
           connect(sessionId, token);
@@ -83,7 +84,7 @@ export function CallModal({
         timerRef.current = null;
       }
     };
-  }, [isOpen, sessionId, connect, disconnect, getToken, stopRecording]);
+  }, [isOpen, sessionId, connect, disconnect, getToken, stopRecording, resumeAudioFromUserGesture]);
 
   // Start recording when connected; do not restart when call is ending (so mic is released)
   useEffect(() => {

@@ -497,6 +497,19 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               </div>
             ) : (
               <div className="flex flex-wrap gap-2 rounded-2xl bg-muted/20 p-2 sm:p-2.5">
+                <button
+                  type="button"
+                  onClick={() => setFocusId('')}
+                  aria-pressed={!effectiveFocusId}
+                  className={cn(
+                    'rounded-full border px-4 py-2 text-xs font-semibold transition-all',
+                    !effectiveFocusId
+                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                      : 'border-transparent bg-card/80 text-muted-foreground shadow-sm hover:border-primary/30 hover:text-foreground'
+                  )}
+                >
+                  All
+                </button>
                 {category.subcategories.map((sub) => {
                   const active = sub.id === effectiveFocusId;
                   return (
@@ -504,6 +517,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                       key={sub.id}
                       type="button"
                       onClick={() => setFocusId(sub.id)}
+                      aria-pressed={active}
                       className={cn(
                         'rounded-full border px-4 py-2 text-xs font-semibold transition-all',
                         active

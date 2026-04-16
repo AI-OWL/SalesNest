@@ -315,17 +315,23 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </div>
           </div>
         </div>
-        <div className="max-w-5xl space-y-4">
-          <CallDirectionSelector
-            idPrefix="hub-dna-gate"
-            value={callPracticeDirection}
-            onChange={setCallPracticeDirection}
-          />
-          <TrainingCaseSelector
-            idPrefix="hub-dna-gate-case"
-            value={trainingPracticeCase}
-            onChange={setTrainingPracticeCase}
-          />
+        <div className="grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
+          <div className="min-w-0 lg:pr-2">
+            <CallDirectionSelector
+              idPrefix="hub-dna-gate"
+              value={callPracticeDirection}
+              onChange={setCallPracticeDirection}
+              cardLayout="stacked"
+            />
+          </div>
+          <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <TrainingCaseSelector
+              idPrefix="hub-dna-gate-case"
+              value={trainingPracticeCase}
+              onChange={setTrainingPracticeCase}
+              cardLayout="stacked"
+            />
+          </div>
         </div>
         <CustomScenarioInput onSubmit={handleCustomSubmit} />
         <div className="rounded-2xl border border-dashed border-border/90 bg-muted/15 px-6 py-10 text-center shadow-sm sm:px-10">
@@ -387,17 +393,23 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                 </button>
               </div>
             )}
-            <div className="mt-5 max-w-5xl space-y-4 border-t border-border/60 pt-5">
-              <CallDirectionSelector
-                idPrefix="hub-practice"
-                value={callPracticeDirection}
-                onChange={setCallPracticeDirection}
-              />
-              <TrainingCaseSelector
-                idPrefix="hub-practice-case"
-                value={trainingPracticeCase}
-                onChange={setTrainingPracticeCase}
-              />
+            <div className="mt-5 grid max-w-5xl grid-cols-1 gap-8 border-t border-border/60 pt-5 lg:grid-cols-2 lg:items-start lg:gap-10">
+              <div className="min-w-0 lg:pr-2">
+                <CallDirectionSelector
+                  idPrefix="hub-practice"
+                  value={callPracticeDirection}
+                  onChange={setCallPracticeDirection}
+                  cardLayout="stacked"
+                />
+              </div>
+              <div className="min-w-0 border-t border-border/60 pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+                <TrainingCaseSelector
+                  idPrefix="hub-practice-case"
+                  value={trainingPracticeCase}
+                  onChange={setTrainingPracticeCase}
+                  cardLayout="stacked"
+                />
+              </div>
             </div>
           </div>
         </div>

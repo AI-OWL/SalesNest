@@ -11,6 +11,11 @@ type Props = {
   onChange: (v: TrainingCallCase) => void;
   idPrefix?: string;
   className?: string;
+  /**
+   * `stacked` keeps worst / typical / best in one column (use beside CallDirectionSelector in a 2-col layout).
+   * `responsive` uses three columns from `md` up.
+   */
+  cardLayout?: 'responsive' | 'stacked';
 };
 
 function SectionRule({ children }: { children: ReactNode }) {
@@ -43,7 +48,7 @@ function CaseCard({
     <label
       htmlFor={id}
       className={cn(
-        'relative block cursor-pointer rounded-2xl border-2 p-4 pr-12 transition-all duration-150',
+        'relative flex h-full min-h-0 cursor-pointer flex-col rounded-2xl border-2 p-4 pr-12 transition-all duration-150',
         selected
           ? 'border-[var(--sn-red)] bg-[rgba(229,57,53,0.08)] shadow-sm'
           : 'border-border bg-card hover:border-border/90 hover:bg-muted/20'
@@ -67,7 +72,7 @@ function CaseCard({
         {selected ? <span className="h-2.5 w-2.5 rounded-full bg-[var(--sn-red)]" /> : null}
       </span>
 
-      <div className="flex items-start gap-3.5">
+      <div className="flex min-h-0 flex-1 items-start gap-3.5">
         <div
           className={cn(
             'flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
@@ -92,6 +97,7 @@ export function TrainingCaseSelector({
   onChange,
   idPrefix = 'training-case',
   className = '',
+  cardLayout = 'responsive',
 }: Props) {
   const name = `${idPrefix}-mode`;
 
@@ -102,7 +108,12 @@ export function TrainingCaseSelector({
         Worst case = red-team (faster frustration, less patience). Typical = balanced. Best case = more
         cooperative client while keeping real objections — good for practicing structure and discovery.
       </p>
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3 lg:gap-4">
+      <div
+        className={cn(
+          'mt-3 grid gap-3 md:gap-4',
+          cardLayout === 'stacked' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3',
+        )}
+      >
         <CaseCard
           id={`${idPrefix}-worst`}
           name={name}

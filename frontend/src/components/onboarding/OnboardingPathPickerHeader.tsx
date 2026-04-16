@@ -3,12 +3,11 @@
 import Link from 'next/link';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
 import { cn } from '@/lib/utils';
 
 /**
- * Product-led top bar for the onboarding path picker — logo → home, sign-in, theme.
+ * Product-led top bar for the onboarding path picker — logo → home, sign-in.
  */
 export function OnboardingPathPickerHeader() {
   return (
@@ -42,7 +41,6 @@ export function OnboardingPathPickerHeader() {
           <span className="hidden rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground md:inline-block">
             Get started
           </span>
-          <ThemeToggle />
           <Button variant="outline" size="sm" className="rounded-full border-border/80 text-sm" asChild>
             <Link href="/auth/login">Sign in</Link>
           </Button>

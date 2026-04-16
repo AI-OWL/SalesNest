@@ -4,7 +4,6 @@ import { useState, forwardRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, LogOut, Settings } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsModalStore } from '@/store/settingsModalStore';
 import { cn } from '@/lib/utils';
@@ -222,7 +221,6 @@ export function AccountSettingsSection(props: AccountSettingsSectionProps) {
           </PopoverTrigger>
           <PopoverContent {...popoverContentProps}>{panel}</PopoverContent>
         </Popover>
-        <ThemeToggle />
       </div>
     );
   }
@@ -241,7 +239,6 @@ export function AccountSettingsSection(props: AccountSettingsSectionProps) {
         </PopoverTrigger>
         <PopoverContent {...popoverContentProps}>{panel}</PopoverContent>
       </Popover>
-      <ThemeToggle className="!h-8 !w-8 !min-w-[2rem] [&_svg]:!h-4 [&_svg]:!w-4" />
     </div>
   );
 }

@@ -92,17 +92,29 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const setIndustryContext = useIndustryContextStore((s) => s.setContext);
 
   useEffect(() => {
+    if (!user?.id) return;
     let cancelled = false;
     (async () => {
       const res = await authFetch<{ industry_id: string }>('/api/user/industry-context');
-      if (cancelled || res.error || !res.data) return;
-      const match = INDUSTRY_CONTEXTS.find((c) => c.id === res.data!.industry_id);
-      if (match) setIndustryContext(match);
+      if (cancelled) return;
+      if (res.error || !res.data) {
+        // Avoid showing another account's persisted vertical (zustand persist) when the fetch fails.
+        setIndustryContext(INDUSTRY_CONTEXTS[0]);
+        return;
+      }
+      const raw = String(res.data.industry_id ?? 'automobile')
+        .trim()
+        .toLowerCase();
+      const normalized = raw.replace(/-/g, '_');
+      const match =
+        INDUSTRY_CONTEXTS.find((c) => c.id === normalized) ??
+        INDUSTRY_CONTEXTS.find((c) => c.id === raw);
+      setIndustryContext(match ?? INDUSTRY_CONTEXTS[0]);
     })();
     return () => {
       cancelled = true;
     };
-  }, [setIndustryContext]);
+  }, [setIndustryContext, user?.id]);
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
 
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
@@ -116,7 +128,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [previewStarting, setPreviewStarting] = useState(false);
 
   const { data, isPending, isError, error, refetch } = useQuery({
-    queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
+    // Include vertical so we refetch after industry-context sync (avoids stale cards vs UI hub).
+    queryKey: [...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id],
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
@@ -149,7 +162,10 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       return generatePlaygroundScenarios(token);
     },
     onSuccess: (res) => {
-      queryClient.setQueryData([...PLAYGROUND_QUERY_KEY, user?.id], res);
+      queryClient.setQueryData(
+        [...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id],
+        res
+      );
     },
   });
 
@@ -203,7 +219,9 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     appliedCoachPreset.current = true;
     if (coachPreset.industryId && coachPreset.focusId) {
       setIndustryId(coachPreset.industryId);
-      setFocusId(coachPreset.focusId);
+      // Initial hub: show every scenario for the coach-suggested vertical ("All").
+      // Suggested focus still appears in the coach banner; user can narrow with chips.
+      setFocusId('');
     }
     setTrainingPracticeCase(coachPreset.trainingPracticeCase);
     setCallPracticeDirection(coachPreset.callPracticeDirection);
@@ -493,6 +511,19 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               </div>
             ) : (
               <div className="flex flex-wrap gap-2 rounded-2xl bg-muted/20 p-2 sm:p-2.5">
+                <button
+                  type="button"
+                  onClick={() => setFocusId('')}
+                  aria-pressed={!effectiveFocusId}
+                  className={cn(
+                    'rounded-full border px-4 py-2 text-xs font-semibold transition-all',
+                    !effectiveFocusId
+                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                      : 'border-transparent bg-card/80 text-muted-foreground shadow-sm hover:border-primary/30 hover:text-foreground'
+                  )}
+                >
+                  All
+                </button>
                 {category.subcategories.map((sub) => {
                   const active = sub.id === effectiveFocusId;
                   return (
@@ -500,6 +531,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                       key={sub.id}
                       type="button"
                       onClick={() => setFocusId(sub.id)}
+                      aria-pressed={active}
                       className={cn(
                         'rounded-full border px-4 py-2 text-xs font-semibold transition-all',
                         active

@@ -30,7 +30,7 @@ from voice.audio.stt_filter import should_reject_transcript_strict
 from voice.audio.transcript_cleaner import clean_transcript
 from voice.audio.utterance_completeness import UtteranceCompletenessChecker
 from voice.config import voice_settings
-from voice.conversation_phase import get_phase_config
+from voice.conversation_phase import get_phase, get_phase_config
 from voice.core.audio_output import send_response_complete, send_state, send_transcript
 from voice.core.latency_metrics import (
     clear_pipeline_ms,
@@ -64,6 +64,7 @@ from voice.persona.staged_ack import (
     pick_tts_ack_line,
     should_inject_prompt_ack,
 )
+from voice.pipeline_log import voice_pipeline
 from voice.scenarios import backchannel as backchannel_mod
 from voice.scenarios import edge_cases, error_recovery
 from voice.timing.response_timer import ResponseTimer
@@ -72,6 +73,23 @@ if TYPE_CHECKING:
     from voice.core.session import ConversationSession
 
 log = structlog.get_logger(__name__)
+
+
+def _voice_timing_elapsed_ms(session: "ConversationSession") -> int:
+    t0 = getattr(session, "_voice_handle_perf_t0", None)
+    if t0 is None:
+        return -1
+    return int((time.perf_counter() - t0) * 1000)
+
+
+def _voice_timing_log(event: str, session: "ConversationSession", **extra: object) -> None:
+    """Structlog + stdout; elapsed_ms from handle_utterance start (perf_counter)."""
+    elapsed_ms = _voice_timing_elapsed_ms(session)
+    log.info(event, session_id=session.session_id, elapsed_ms=elapsed_ms, **extra)
+    if extra:
+        print(f"[{event}] session_id={session.session_id} elapsed_ms={elapsed_ms} {extra}")
+    else:
+        print(f"[{event}] session_id={session.session_id} elapsed_ms={elapsed_ms}")
 
 
 @dataclass
@@ -228,66 +246,104 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
     """
     if session.state in (State.ENDED, State.CLOSING):
         return
-    session._voice_turn_t0 = time.monotonic()  # type: ignore[attr-defined]
+    session._voice_handle_perf_t0 = time.perf_counter()  # type: ignore[attr-defined]
+    session._voice_timing_llm_logged = False  # type: ignore[attr-defined]
+    session._voice_timing_tts_logged = False  # type: ignore[attr-defined]
     try:
-        wf_mark_ingest_enter(session)
-    except Exception:
-        pass
-    _ing0 = time.monotonic()
-    async with session.utterance_lock:
-        pending = await _handle_utterance_ingest(audio_np, session)
-    session._pipeline_ingest_ms = int((time.monotonic() - _ing0) * 1000)  # type: ignore[attr-defined]
-    if pending is None:
-        clear_pipeline_ms(session)
-        if getattr(session, "_compat_training_ws", False):
-            try:
-                await session.ws.send_json({"type": "voice_listen_resume"})
-            except Exception:
-                pass
-        return
-    # Only preempt when something is actually running. Unconditional cancel_bot_speech()
-    # could cancel the same turn / clear state paths the opening just finished and led to mute.
-    _lt = getattr(session, "llm_task", None)
-    _tt = getattr(session, "tts_task", None)
-    _busy = (
-        session.bot_speaking
-        or session.state in (State.BOT_SPEAKING, State.PROCESSING, State.OPENING, State.BARGE_IN)
-        or (_lt is not None and not _lt.done())
-        or (_tt is not None and not _tt.done())
-    )
-    if _busy:
-        await session.cancel_bot_speech()
-    try:
-        _lk0 = time.monotonic()
-        async with session.generation_lock:
-            session._pipeline_gen_lock_wait_ms = int(  # type: ignore[attr-defined]
-                (time.monotonic() - _lk0) * 1000
-            )
-            await process_full_utterance(
-                pending.transcript,
-                session,
-                topic_change=pending.topic_change,
-                utterance_duration_sec=pending.utterance_duration_sec,
-            )
-    except asyncio.CancelledError:
-        clear_pipeline_ms(session)
-        raise
-    except Exception as exc:
-        clear_pipeline_ms(session)
-        log.exception(
-            "turn.process_failed",
-            session_id=session.session_id,
-            error=str(exc),
+        session._voice_turn_t0 = time.monotonic()  # type: ignore[attr-defined]
+        _voice_timing_log(
+            "timing.utterance_received",
+            session,
+            audio_samples=len(audio_np),
+            audio_duration_ms=int(len(audio_np) / 16_000 * 1000),
+            state=str(session.state),
+        )
+        voice_pipeline(
+            session.session_id,
+            "utterance_received",
+            audio_samples=len(audio_np),
+            audio_duration_ms=int(len(audio_np) / 16_000 * 1000),
+            state=str(session.state),
         )
         try:
-            await session.ws.send_json(
-                {
-                    "type": "error",
-                    "message": "Voice reply failed. Please try again or reconnect.",
-                }
-            )
+            wf_mark_ingest_enter(session)
         except Exception:
             pass
+        _ing0 = time.monotonic()
+        async with session.utterance_lock:
+            pending = await _handle_utterance_ingest(audio_np, session)
+        session._pipeline_ingest_ms = int((time.monotonic() - _ing0) * 1000)  # type: ignore[attr-defined]
+        if pending is None:
+            voice_pipeline(
+                session.session_id, "ingest_no_generation", ingest_ms=session._pipeline_ingest_ms
+            )
+            clear_pipeline_ms(session)
+            if getattr(session, "_compat_training_ws", False):
+                try:
+                    await session.ws.send_json({"type": "voice_listen_resume"})
+                except Exception:
+                    pass
+            return
+        # Only preempt when something is actually running. Unconditional cancel_bot_speech()
+        # could cancel the same turn / clear state paths the opening just finished and led to mute.
+        _lt = getattr(session, "llm_task", None)
+        _tt = getattr(session, "tts_task", None)
+        _busy = (
+            session.bot_speaking
+            or session.state
+            in (State.BOT_SPEAKING, State.PROCESSING, State.OPENING, State.BARGE_IN)
+            or (_lt is not None and not _lt.done())
+            or (_tt is not None and not _tt.done())
+        )
+        if _busy:
+            await session.cancel_bot_speech()
+        try:
+            _lk0 = time.monotonic()
+            async with session.generation_lock:
+                session._pipeline_gen_lock_wait_ms = int(  # type: ignore[attr-defined]
+                    (time.monotonic() - _lk0) * 1000
+                )
+                voice_pipeline(
+                    session.session_id,
+                    "generation_start",
+                    transcript_preview=(pending.transcript or "")[:120],
+                    gen_lock_wait_ms=session._pipeline_gen_lock_wait_ms,
+                )
+                await process_full_utterance(
+                    pending.transcript,
+                    session,
+                    topic_change=pending.topic_change,
+                    utterance_duration_sec=pending.utterance_duration_sec,
+                )
+        except asyncio.CancelledError:
+            clear_pipeline_ms(session)
+            raise
+        except Exception as exc:
+            clear_pipeline_ms(session)
+            log.exception(
+                "turn.process_failed",
+                session_id=session.session_id,
+                error=str(exc),
+            )
+            try:
+                await session.ws.send_json(
+                    {
+                        "type": "error",
+                        "message": "Voice reply failed. Please try again or reconnect.",
+                    }
+                )
+            except Exception:
+                pass
+    finally:
+        for _attr in (
+            "_voice_handle_perf_t0",
+            "_voice_timing_llm_logged",
+            "_voice_timing_tts_logged",
+        ):
+            try:
+                delattr(session, _attr)
+            except AttributeError:
+                pass
 
 
 async def _handle_utterance_ingest(
@@ -347,12 +403,20 @@ async def _handle_utterance_ingest(
     )
     _stt0 = time.monotonic()
     try:
-        result: STTResult = await stt.transcribe(audio_np)
+        result: STTResult = await stt.transcribe(audio_np, session_id=str(session.session_id))
     except STTException:
         await error_recovery.handle_stt_failure(session)
         return None
     finally:
         await stt.close()
+
+    if getattr(session, "_voice_handle_perf_t0", None) is not None:
+        _voice_timing_log(
+            "timing.stt_done",
+            session,
+            provider=getattr(result, "provider", "unknown"),
+            transcript_chars=len((result.transcript or "").strip()),
+        )
 
     session._pipeline_stt_ms = int((time.monotonic() - _stt0) * 1000)  # type: ignore[attr-defined]
     try:
@@ -361,10 +425,20 @@ async def _handle_utterance_ingest(
     except Exception:
         pass
 
+    voice_pipeline(
+        session.session_id,
+        "stt_result",
+        provider=getattr(result, "provider", "unknown"),
+        stt_ms=session._pipeline_stt_ms,
+        confidence=round(float(result.confidence or 0.0), 3),
+        transcript_preview=(result.transcript or "")[:100],
+    )
+
     raw_tr = (result.transcript or "").strip()
     confidence = float(result.confidence or 0.0)
 
     if not raw_tr:
+        voice_pipeline(session.session_id, "ingest_drop", reason="empty_stt_transcript")
         return None
 
     _compat = bool(getattr(session, "_compat_training_ws", False))
@@ -381,6 +455,12 @@ async def _handle_utterance_ingest(
     validator = InputValidator(min_stt_confidence=_min_conf, compat_training=_compat)
     vr = validator.validate(transcript, stt_confidence=confidence)
     if not vr.is_valid:
+        voice_pipeline(
+            session.session_id,
+            "ingest_drop",
+            reason="validator_reject",
+            detail=vr.rejection_reason,
+        )
         return None
 
     transcript = vr.cleaned_transcript
@@ -543,6 +623,9 @@ async def process_full_utterance(
     LLM → TTS pipeline for a real user message.
     Sentence-level streaming: first sentence sent to TTS as soon as it's complete.
     """
+    training_cap = bool(getattr(session, "_compat_training_ws", False))
+    _lat = bool(getattr(voice_settings, "VOICE_LATENCY_OPTIMIZED", True)) and training_cap
+
     if topic_change:
         session.history.add_user(transcript)
     else:
@@ -619,7 +702,7 @@ async def process_full_utterance(
     # ── User emotion detection + persona emotional reaction ───────────────────
     _user_detector = getattr(session, "_user_emotion_detector", None)
     _persona_reactor = getattr(session, "_persona_emotion_reactor", None)
-    if _user_detector is not None and _persona_reactor is not None:
+    if not _lat and _user_detector is not None and _persona_reactor is not None:
         try:
             _user_emo = _user_detector.detect(transcript)
             _persona_emo = _persona_reactor.react(_user_emo)
@@ -649,21 +732,29 @@ async def process_full_utterance(
         except Exception:
             pass
 
-    if voice_settings.CUSTOMER_REALISM_LAYER_ENABLED:
+    if voice_settings.CUSTOMER_REALISM_LAYER_ENABLED and not _lat:
         try:
             system_suffix = (system_suffix + realism_suffix(session)).strip()
         except Exception:
             pass
-    try:
-        if should_inject_prompt_ack(session, transcript):
-            system_suffix = (system_suffix + build_prompt_ack_suffix(session, transcript)).strip()
-    except Exception:
-        pass
+    if not _lat:
+        try:
+            if should_inject_prompt_ack(session, transcript):
+                system_suffix = (
+                    system_suffix + build_prompt_ack_suffix(session, transcript)
+                ).strip()
+        except Exception:
+            pass
+
+    _suf_cap = int(getattr(voice_settings, "VOICE_TRAINING_SUFFIX_MAX_CHARS", 0) or 0)
+    if training_cap and _lat and _suf_cap > 0 and len(system_suffix) > _suf_cap:
+        system_suffix = (
+            system_suffix[:_suf_cap].rstrip()
+            + "\n\n[Persona cues truncated for latency — stay in character; short spoken lines.]"
+        )
 
     session.transition(State.PROCESSING)
     await send_state(session.ws, State.PROCESSING)
-
-    training_cap = bool(getattr(session, "_compat_training_ws", False))
     if training_cap:
         try:
             await session.ws.send_json({"type": "agent_processing"})
@@ -685,18 +776,29 @@ async def process_full_utterance(
         delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
         delay_ms = min(delay_ms, voice_settings.VOICE_PRE_RESPONSE_DELAY_CAP_MS)
         pconf = get_phase_config(_elapsed_sec)
-        # Phase "min wait" is for human-like pacing on prod leads; it was overriding the cap above and
-        # added 600–1200ms every turn (felt like a frozen/broken agent on training WS).
-        delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
+        if getattr(voice_settings, "VOICE_ENABLE_PHASE_MIN_WAIT", False):
+            # Optional: adds 600–1200ms min wait by call phase (human-like but slow).
+            delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
         if pd is not None:
             delay_ms = max(delay_ms, pd.min_wait_ms_floor())
+        voice_pipeline(
+            session.session_id,
+            "pre_llm_delay",
+            delay_ms=delay_ms,
+            call_phase=str(get_phase(_elapsed_sec)),
+            phase_min_wait_enabled=bool(
+                getattr(voice_settings, "VOICE_ENABLE_PHASE_MIN_WAIT", False)
+            ),
+        )
         if delay_ms > 0:
             await asyncio.sleep(delay_ms / 1000.0)
         extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
         extra = min(extra, voice_settings.VOICE_EXTRA_START_DELAY_CAP_MS)
+        voice_pipeline(session.session_id, "pre_llm_extra_voice_params_ms", extra_ms=extra)
         if extra > 0:
             await asyncio.sleep(extra / 1000.0)
 
+    voice_pipeline(session.session_id, "llm_stream_begin", transcript_words=wc)
     tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
     if str(getattr(voice_settings, "STAGED_ACK_MODE", "prompt") or "prompt") == "tts":
         try:
@@ -763,6 +865,11 @@ async def process_full_utterance(
                     wf_mark_llm_first_token(session)
                 except Exception:
                     pass
+                if getattr(session, "_voice_handle_perf_t0", None) is not None and not getattr(
+                    session, "_voice_timing_llm_logged", False
+                ):
+                    _voice_timing_log("timing.llm_first_token", session)
+                    session._voice_timing_llm_logged = True  # type: ignore[attr-defined]
                 _first_llm_token_pending = False
 
             if session.state == State.BARGE_IN:
@@ -771,7 +878,7 @@ async def process_full_utterance(
             sentence_buffer += token
             full_response += token
 
-            boundary = detect_sentence_boundary(sentence_buffer, min_len=6)
+            boundary = detect_sentence_boundary(sentence_buffer, min_len=5 if training_cap else 6)
             if boundary == 0 and training_cap:
                 boundary = detect_training_stream_flush(
                     sentence_buffer, min_chars=_flush_min, max_chars=_flush_max

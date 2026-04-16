@@ -8,7 +8,10 @@
  * - Consistent error handling
  */
 
+import { createLogger, withError } from '@/lib/logging'
 import { useAuthStore } from '@/store/authStore'
+
+const log = createLogger('api.authFetch')
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
@@ -54,22 +57,18 @@ export async function getAuthToken(): Promise<string | null> {
       
       const token = await store.getToken()
 
-      // Debug logging in development
-      if (process.env.NODE_ENV === 'development') {
-        if (!token) {
-          console.warn('[authFetch] No token available from auth store')
-          console.log('[authFetch] Auth store state:', {
-            hasSession: !!store.session,
-            hasUser: !!store.user,
-            initialized: store.initialized,
-            loading: store.loading,
-            sessionToken: store.session?.access_token?.substring(0, 20) + '...',
-          })
-        } else if (typeof token === 'string') {
-          const tokenPreview = token.substring(0, 20) + '...'
-          if (!isValidJWT(token)) {
-            console.warn('[authFetch] Token is not a valid JWT:', tokenPreview)
-          }
+      if (!token) {
+        log.warn('no_token_from_store', {
+          hasSession: !!store.session,
+          hasUser: !!store.user,
+          initialized: store.initialized,
+          loading: store.loading,
+        })
+      } else if (typeof token === 'string') {
+        const parts = token.split('.')
+        const badShape = parts.length !== 3 || parts.some((p) => p.length === 0)
+        if (badShape) {
+          log.warn('invalid_jwt_shape', { tokenPreview: `${token.slice(0, 20)}...` })
         }
       }
 
@@ -160,18 +159,14 @@ export async function authFetch<T = unknown>(
     const token = await getAuthToken()
 
     if (!token) {
-      // Debug: Log why token is missing
-      if (process.env.NODE_ENV === 'development') {
-        const authState = useAuthStore.getState()
-        console.error('[authFetch] No token available for request to:', endpoint)
-        console.error('[authFetch] Auth state:', {
-          hasSession: !!authState.session,
-          hasUser: !!authState.user,
-          initialized: authState.initialized,
-          loading: authState.loading,
-          sessionToken: authState.session?.access_token?.substring(0, 30) + '...',
-        })
-      }
+      const authState = useAuthStore.getState()
+      log.error('request_blocked_no_token', {
+        endpoint,
+        hasSession: !!authState.session,
+        hasUser: !!authState.user,
+        initialized: authState.initialized,
+        loading: authState.loading,
+      })
       return {
         data: null,
         error: 'Not authenticated',
@@ -185,13 +180,9 @@ export async function authFetch<T = unknown>(
       const freshToken = await useAuthStore.getState().forceRefreshToken()
       if (freshToken && isValidJWT(freshToken)) {
         headers['Authorization'] = `Bearer ${freshToken}`
-        if (process.env.NODE_ENV === 'development') {
-          console.log('[authFetch] Using refreshed token')
-        }
+        log.debug('using_refreshed_token')
       } else {
-        if (process.env.NODE_ENV === 'development') {
-          console.error('[authFetch] Token expired and no fresh token available')
-        }
+        log.error('token_expired_refresh_failed')
         return {
           data: null,
           error: 'Session expired',
@@ -217,15 +208,11 @@ export async function authFetch<T = unknown>(
 
     // Handle 401 — refresh token and retry once
     if (response.status === 401 && !skipAuth) {
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[authFetch] Got 401, refreshing token...')
-      }
+      log.info('http_401_attempt_refresh', { endpoint })
       lastTokenFetch = 0 // Invalidate cache
       const freshToken = await useAuthStore.getState().forceRefreshToken()
       if (freshToken) {
-        if (process.env.NODE_ENV === 'development') {
-          console.log('[authFetch] Retrying with refreshed token')
-        }
+        log.info('retry_after_refresh', { endpoint })
         const retryResponse = await fetch(url, {
           ...fetchOptions,
           headers: { ...headers, 'Authorization': `Bearer ${freshToken}` },
@@ -240,17 +227,12 @@ export async function authFetch<T = unknown>(
         }
         // Retry also failed — fall through to sign out
         if (retryResponse.status === 401) {
-          if (process.env.NODE_ENV === 'development') {
-            console.error('[authFetch] Retry also got 401, signing out')
-          }
+          log.error('retry_still_401_sign_out', { endpoint })
           await useAuthStore.getState().signOut()
           return { data: null, error: 'Session expired', status: 401 }
         }
       } else {
-        // Refresh failed entirely — sign out
-        if (process.env.NODE_ENV === 'development') {
-          console.error('[authFetch] Token refresh failed, signing out')
-        }
+        log.error('refresh_failed_sign_out', { endpoint })
         await useAuthStore.getState().signOut()
         return { data: null, error: 'Session expired', status: 401 }
       }
@@ -302,6 +284,9 @@ export async function authFetch<T = unknown>(
     const name = error instanceof Error ? error.name : ''
     const msg = error instanceof Error ? error.message : 'Network error'
     const isAbort = name === 'AbortError' || msg.includes('aborted')
+    if (!isAbort) {
+      log.error('fetch_exception', { endpoint, ...withError(error) })
+    }
     return {
       data: null,
       error: isAbort ? 'Request timed out or was cancelled' : msg,
@@ -381,9 +366,7 @@ export async function authSSE(
 
     // Handle 401 — refresh token and retry once
     if (response.status === 401) {
-      if (process.env.NODE_ENV === 'development') {
-        console.log('[authSSE] Got 401, refreshing token...')
-      }
+      log.info('sse_401_attempt_refresh', { endpoint })
       lastTokenFetch = 0
       const freshToken = await useAuthStore.getState().forceRefreshToken()
       if (freshToken) {

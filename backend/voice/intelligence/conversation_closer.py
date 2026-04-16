@@ -20,6 +20,7 @@ async def close_conversation(
     notify_client: bool = True,
     play_farewell_audio: bool = True,
     idle_timeout: bool = False,
+    max_duration_timeout: bool = False,
 ) -> None:
     """
     Deliver a persona-appropriate goodbye and end the session.
@@ -53,11 +54,16 @@ async def close_conversation(
         closing_style=closing_style,
         play_farewell_audio=play_farewell_audio,
         idle_timeout=idle_timeout,
+        max_duration_timeout=max_duration_timeout,
     )
 
     if play_farewell_audio:
         closing_line = _get_closing_line(
-            closing_style, name, user_initiated, idle_timeout=idle_timeout
+            closing_style,
+            name,
+            user_initiated,
+            idle_timeout=idle_timeout,
+            max_duration_timeout=max_duration_timeout,
         )
         tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
         session.mark_bot_speech_start()
@@ -89,7 +95,11 @@ async def close_conversation(
         session_id=session.session_id,
         turns=session.turn_count,
         duration_sec=round(__import__("time").monotonic() - session.session_start_ts, 1),
-        reason="user_farewell" if user_initiated else "silence_timeout",
+        reason=(
+            "user_farewell"
+            if user_initiated
+            else ("max_duration" if max_duration_timeout else "silence_timeout")
+        ),
     )
 
 
@@ -99,8 +109,17 @@ def _get_closing_line(
     user_initiated: bool,
     *,
     idle_timeout: bool = False,
+    max_duration_timeout: bool = False,
 ) -> str:
     import random
+
+    if max_duration_timeout:
+        return random.choice(
+            [
+                "That's our time for this practice session — great work. Talk soon!",
+                "We've hit the session limit — thanks for practicing. Take care!",
+            ]
+        )
 
     idle_short = [
         "I'll let you go — catch you another time. Bye!",

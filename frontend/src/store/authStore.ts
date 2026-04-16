@@ -5,8 +5,11 @@
  * Supports local dev mode that bypasses Supabase
  */
 
+import { createLogger, withError } from '@/lib/logging';
 import { create } from 'zustand';
 import { supabase } from '@/lib/supabase/client';
+
+const log = createLogger('store.auth');
 import { User, Session } from '@supabase/supabase-js';
 
 // RBAC Roles - Canonical: owner, admin, manager, salesrep
@@ -167,14 +170,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const { data, error } = profileResult;
       if (error) {
-        console.error('Error fetching profile:', error);
+        log.error('fetch_profile_failed', { ...withError(error) });
         return;
       }
-      console.log('Profile fetched:', data);
+      log.info('profile_loaded', { userId: user.id, role: data?.role });
 
       set({ profile: data, role: normalizeRole(data?.role) });
     } catch (error) {
-      console.error('Error fetching profile:', error);
+      log.error('fetch_profile_exception', withError(error));
     }
   },
 
@@ -206,14 +209,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       if (!res.ok) {
-        console.error('Failed to fetch permissions:', res.status);
+        log.error('fetch_permissions_http', { status: res.status });
         return;
       }
 
       const data = await res.json();
       set({ permissions: data.permissions || [] });
     } catch (error) {
-      console.error('Error fetching permissions:', error);
+      log.error('fetch_permissions_exception', withError(error));
     }
   },
 
@@ -270,7 +273,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       authStateChangeUnsubscribe = subscription.unsubscribe;
     } catch (error) {
-      console.error('Error initializing auth:', error);
+      log.error('initialize_failed', withError(error));
       set({ loading: false, initialized: true });
       if (initResolve) { initResolve(); initResolve = null; }
     } finally {
@@ -328,7 +331,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           });
 
         if (profileError) {
-          console.error('Error creating profile:', profileError);
+          log.error('signup_create_profile_failed', { ...withError(profileError) });
         }
 
         // Create default John Doe lead for new user
@@ -348,7 +351,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           });
 
         if (leadError) {
-          console.error('Error creating default lead:', leadError);
+          log.error('signup_default_lead_failed', { ...withError(leadError) });
         }
       }
 
@@ -365,7 +368,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       return { error: null };
     } catch (error: any) {
-      console.error('Sign up error:', error);
+      log.error('sign_up_exception', withError(error));
       return { error };
     }
   },
@@ -401,7 +404,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       await get().fetchProfile();
       return { error: null };
     } catch (error: any) {
-      console.error('Sign in error:', error);
+      log.error('sign_in_exception', withError(error));
       return { error };
     }
   },
@@ -434,7 +437,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       return { error: error ?? null };
     } catch (error: any) {
-      console.error('Google sign-in error:', error);
+      log.error('sign_in_google_exception', withError(error));
       return { error: error ?? null };
     }
   },
@@ -459,7 +462,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       return { error: error ?? null };
     } catch (error: any) {
-      console.error('Slack sign-in error:', error);
+      log.error('sign_in_slack_exception', withError(error));
       return { error: error ?? null };
     }
   },
@@ -496,7 +499,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       return { error: null };
     } catch (error: any) {
-      console.error('Anonymous sign-in error:', error);
+      log.error('sign_in_anon_exception', withError(error));
       return { error };
     }
   },
@@ -547,7 +550,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       if (signInError) {
-        console.error('[convertAnonToReal] Sign-in after conversion failed:', signInError);
+        log.error('convert_anon_sign_in_failed', { ...withError(signInError) });
         return { error: signInError };
       }
 
@@ -557,7 +560,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       return { error: null };
     } catch (error: any) {
-      console.error('Convert anonymous to real error:', error);
+      log.error('convert_anon_exception', withError(error));
       return { error };
     }
   },
@@ -600,7 +603,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       if (signInError) {
-        console.error('[registerUser] Sign-in after registration failed:', signInError);
+        log.error('register_sign_in_failed', { ...withError(signInError) });
         return { error: signInError };
       }
 
@@ -610,7 +613,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       return { error: null };
     } catch (error: any) {
-      console.error('Register user error:', error);
+      log.error('register_user_exception', withError(error));
       return { error };
     }
   },
@@ -667,10 +670,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         supabase.auth.signOut({ scope: 'local' }),
         new Promise((_, reject) => setTimeout(() => reject(new Error('Signout timeout')), 3000)),
       ]).catch((err) => {
-        console.warn('Supabase signOut failed or timed out:', err);
+        log.warn('supabase_sign_out_timeout', withError(err));
       });
     } catch (error) {
-      console.error('Sign out error:', error);
+      log.error('sign_out_exception', withError(error));
     } finally {
       set({
         session: null,

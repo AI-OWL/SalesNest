@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
     DEBUG: bool = True
+    # Console logging: DEBUG | INFO | WARNING | ERROR (see app/core/logging_config.py)
+    LOG_LEVEL: str = "INFO"
+    # If True, emit JSON lines to stdout instead of colored console (for log aggregators).
+    LOG_JSON: bool = False
 
     # Database Mode: "local" for local PostgreSQL, "supabase" for Supabase cloud
     DB_MODE: str = "supabase"

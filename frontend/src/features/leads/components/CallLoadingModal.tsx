@@ -157,7 +157,7 @@ export function CallLoadingModal({
   const { isRecording, startRecording, stopRecording } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 48,
-    speechStartThreshold: 0.034,
+    speechStartThreshold: 0.048,
     onAudioData: handleAudioData,
     onMicLevel: handleMicLevel,
     onSpeechStart: (maxAmplitude) => {

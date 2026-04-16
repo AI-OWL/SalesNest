@@ -120,7 +120,7 @@ export default function TrainingSessionPage() {
   } = useAudioRecorder({
     sampleRate: 24000,
     chunkDuration: 48,
-    speechStartThreshold: 0.034,
+    speechStartThreshold: 0.048,
     onAudioData: (base64Audio) => {
       if (!isMuted && isConnected && isWsReady) {
         // Always uplink mic audio: gating on playback blocked the server from hearing you

@@ -140,9 +140,8 @@ async def _stream_openai_tts(
                             chars=chars,
                         )
                     _t0_utt = getattr(session, "_voice_handle_perf_t0", None)
-                    if (
-                        _t0_utt is not None
-                        and not getattr(session, "_voice_timing_tts_logged", False)
+                    if _t0_utt is not None and not getattr(
+                        session, "_voice_timing_tts_logged", False
                     ):
                         elapsed_ms = int((time.perf_counter() - _t0_utt) * 1000)
                         log.info(
@@ -244,10 +243,7 @@ async def _stream_coqui_tts(text: str, session, sentence_index: Optional[int] = 
         if _coqui_first:
             _coqui_first = False
             _t0_utt = getattr(session, "_voice_handle_perf_t0", None)
-            if (
-                _t0_utt is not None
-                and not getattr(session, "_voice_timing_tts_logged", False)
-            ):
+            if _t0_utt is not None and not getattr(session, "_voice_timing_tts_logged", False):
                 elapsed_ms = int((time.perf_counter() - _t0_utt) * 1000)
                 log.info(
                     "timing.tts_first_chunk",

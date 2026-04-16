@@ -71,7 +71,9 @@ class DeepgramSTTClient:
         self.api_key = (api_key or "").strip()
         self.language = language
         self.sample_rate = sample_rate
-        self._dg_model = (getattr(voice_settings, "DEEPGRAM_MODEL", None) or "nova-2-general").strip()
+        self._dg_model = (
+            getattr(voice_settings, "DEEPGRAM_MODEL", None) or "nova-2-general"
+        ).strip()
         self._session: Optional[Any] = None  # aiohttp.ClientSession
         # After auth failure, skip Deepgram for remaining utterances in this session (Whisper only).
         self._deepgram_disabled: bool = not self.api_key
@@ -85,7 +87,9 @@ class DeepgramSTTClient:
             )
         return self._session
 
-    async def transcribe(self, audio_np: np.ndarray, *, session_id: Optional[str] = None) -> STTResult:
+    async def transcribe(
+        self, audio_np: np.ndarray, *, session_id: Optional[str] = None
+    ) -> STTResult:
         """
         Transcribe a completed utterance (int16 numpy array).
         Returns STTResult.  Raises STTException on failure.
@@ -93,7 +97,9 @@ class DeepgramSTTClient:
         t0 = time.monotonic()
         try:
             if self._deepgram_disabled:
-                voice_pipeline(session_id, "stt_route", engine="whisper_only", reason="no_deepgram_key")
+                voice_pipeline(
+                    session_id, "stt_route", engine="whisper_only", reason="no_deepgram_key"
+                )
                 try:
                     r = await self._transcribe_whisper(audio_np)
                     voice_pipeline(
@@ -141,7 +147,9 @@ class DeepgramSTTClient:
                     )
                     return r
                 except Exception as wh_exc:
-                    raise STTException(f"STT failed: deepgram={dg_exc}; whisper={wh_exc}") from wh_exc
+                    raise STTException(
+                        f"STT failed: deepgram={dg_exc}; whisper={wh_exc}"
+                    ) from wh_exc
         finally:
             log.info("stt.latency_total_ms", latency_ms=int((time.monotonic() - t0) * 1000))
 

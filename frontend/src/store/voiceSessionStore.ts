@@ -4,7 +4,10 @@
  * Manages WebSocket connection state for voice training sessions
  */
 
+import { createLogger, withError } from '@/lib/logging';
 import { create } from 'zustand';
+
+const log = createLogger('voice.session');
 
 export interface TranscriptEntry {
   role: 'user' | 'assistant';
@@ -201,7 +204,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
     // Don't reconnect if already connected or connecting to the SAME session
     if (state.sessionId === sessionId && state.ws && (state.isConnected || state.isConnecting)) {
-      console.warn('Already connected or connecting to voice session');
+      log.warn('already_connected', { sessionId });
       return;
     }
 
@@ -210,7 +213,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       try {
         state.ws.close();
       } catch (e) {
-        console.warn('Error closing existing connection:', e);
+        log.warn('close_existing_ws_failed', withError(e));
       }
     }
 
@@ -239,7 +242,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       // Create WebSocket connection without token in URL (security improvement)
       // Token will be sent as first message after connection
       const wsUrl = buildVoiceWsUrl(sessionId, get().isRinging);
-      console.log('Creating WebSocket connection to:', wsUrl);
+      log.info('ws_connecting', { wsUrl: wsUrl.replace(/\?.*$/, ''), sessionId });
       const ws = new WebSocket(wsUrl);
 
       // Store ws reference immediately to handle React Strict Mode double-renders
@@ -250,11 +253,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       let heartbeatInterval: NodeJS.Timeout | null = null;
 
       ws.onopen = () => {
-        console.log('WebSocket connected, sending authentication...');
+        log.info('ws_open_send_auth', { sessionId });
 
         // Check if THIS ws is still the current one (handles Strict Mode double-effects)
         if (get().ws !== ws) {
-          console.warn('Connection was superseded by a newer one, closing');
+          log.warn('ws_superseded_close');
           ws.close();
           return;
         }
@@ -292,7 +295,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
           switch (message.type) {
             case 'ready':
-              console.log('Voice session ready:', message.message);
+              log.info('server_ready', { message: message.message, sessionId });
               if (message.persona_name) {
                 set({ personaName: message.persona_name });
               }
@@ -411,7 +414,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               break;
 
             case 'session_ended':
-              console.log('Session ended:', message.data);
+              log.info('session_ended', { data: message.data, sessionId });
               if (message.data?.ended_by === 'prospect') {
                 set({
                   prospectHungUp: true,
@@ -430,7 +433,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
               break;
 
             case 'error':
-              console.error('WebSocket error:', message.message);
+              log.error('ws_message_error', { message: message.message, sessionId });
               set({ connectionError: message.message });
               break;
 
@@ -440,19 +443,19 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
 
             /** Dev / ops: per-turn latency breakdown (enable VOICE_SEND_TIMING_TO_CLIENT on backend). */
             case 'timing':
-              console.debug('[voice timing]', message);
+              log.debug('turn_timing', { message, sessionId });
               break;
 
             default:
-              console.warn('Unknown message type:', message.type);
+              log.warn('unknown_ws_message_type', { type: message.type, sessionId });
           }
         } catch (err) {
-          console.error('Failed to parse WebSocket message:', err);
+          log.error('ws_message_parse_failed', { ...withError(err), sessionId });
         }
       };
 
       ws.onerror = (error) => {
-        console.error('WebSocket error:', error);
+        log.error('ws_transport_error', withError(error));
         set({
           connectionError:
             'WebSocket failed. Use ws:// or wss:// pointing at the API host (e.g. ws://localhost:8000), not the Next.js dev server — check NEXT_PUBLIC_WS_URL / NEXT_PUBLIC_API_URL.',
@@ -461,7 +464,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
       };
 
       ws.onclose = (event) => {
-        console.log('WebSocket closed:', event.code, event.reason);
+        log.info('ws_closed', { code: event.code, reason: event.reason, sessionId });
 
         // Clear heartbeat on close
         if (heartbeatInterval) {
@@ -487,7 +490,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
         }
       };
     } catch (err) {
-      console.error('Failed to create WebSocket:', err);
+      log.error('ws_create_failed', { ...withError(err), sessionId });
       set({
         connectionError: err instanceof Error ? err.message : 'Failed to connect',
         isConnecting: false,
@@ -565,7 +568,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => {
         data: base64Audio,
       }));
     } catch (err) {
-      console.error('Error sending audio:', err);
+      log.error('send_audio_failed', withError(err));
     }
   },
 

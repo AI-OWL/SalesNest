@@ -28,7 +28,6 @@ from voice.audio.stt_filter import should_reject_transcript_strict
 from voice.audio.transcript_cleaner import clean_transcript
 from voice.audio.utterance_completeness import UtteranceCompletenessChecker
 from voice.config import voice_settings
-from voice.pipeline_log import voice_pipeline
 from voice.conversation_phase import get_phase, get_phase_config
 from voice.core.audio_output import send_response_complete, send_state, send_transcript
 from voice.core.latency_metrics import (
@@ -63,6 +62,7 @@ from voice.persona.staged_ack import (
     pick_tts_ack_line,
     should_inject_prompt_ack,
 )
+from voice.pipeline_log import voice_pipeline
 from voice.scenarios import backchannel as backchannel_mod
 from voice.scenarios import edge_cases, error_recovery
 from voice.timing.response_timer import ResponseTimer
@@ -333,7 +333,11 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
             except Exception:
                 pass
     finally:
-        for _attr in ("_voice_handle_perf_t0", "_voice_timing_llm_logged", "_voice_timing_tts_logged"):
+        for _attr in (
+            "_voice_handle_perf_t0",
+            "_voice_timing_llm_logged",
+            "_voice_timing_tts_logged",
+        ):
             try:
                 delattr(session, _attr)
             except AttributeError:
@@ -734,7 +738,9 @@ async def process_full_utterance(
     if not _lat:
         try:
             if should_inject_prompt_ack(session, transcript):
-                system_suffix = (system_suffix + build_prompt_ack_suffix(session, transcript)).strip()
+                system_suffix = (
+                    system_suffix + build_prompt_ack_suffix(session, transcript)
+                ).strip()
         except Exception:
             pass
 
@@ -778,7 +784,9 @@ async def process_full_utterance(
             "pre_llm_delay",
             delay_ms=delay_ms,
             call_phase=str(get_phase(_elapsed_sec)),
-            phase_min_wait_enabled=bool(getattr(voice_settings, "VOICE_ENABLE_PHASE_MIN_WAIT", False)),
+            phase_min_wait_enabled=bool(
+                getattr(voice_settings, "VOICE_ENABLE_PHASE_MIN_WAIT", False)
+            ),
         )
         if delay_ms > 0:
             await asyncio.sleep(delay_ms / 1000.0)
@@ -868,9 +876,7 @@ async def process_full_utterance(
             sentence_buffer += token
             full_response += token
 
-            boundary = detect_sentence_boundary(
-                sentence_buffer, min_len=5 if training_cap else 6
-            )
+            boundary = detect_sentence_boundary(sentence_buffer, min_len=5 if training_cap else 6)
             if boundary == 0 and training_cap:
                 boundary = detect_training_stream_flush(
                     sentence_buffer, min_chars=_flush_min, max_chars=_flush_max

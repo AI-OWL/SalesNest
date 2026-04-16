@@ -7,7 +7,7 @@
  * - Framework:    Next.js App Router (searchParams for tab routing)
  * - Font:         Inter (next/font in root layout)
  * - Theme:        CSS variables (--background, --card, --primary, --muted, --border, etc.)
- * - Dark mode:    .dark class on <html>, toggled by ThemeToggle
+ * - Dark mode:    .dark class on <html> (app is dark-only)
  * - Icons:        Lucide React
  * - Components:   shadcn/ui (Button, Card, Input, Label, Badge, Dialog, Tabs)
  * - State:        Zustand (useAuthStore)

@@ -274,6 +274,7 @@ async def voice_agent_websocket(
     await register_session(session)
 
     from voice.audio.preprocessor import AudioPreprocessor
+
     _audio_pre = AudioPreprocessor(sample_rate=VAD_SAMPLE_RATE)
     _energy_floor = float(voice_settings.VAD_ENERGY_FLOOR_DBFS)
     _soft_bypass = float(voice_settings.VAD_NOISE_GATE_SOFT_BYPASS_DBFS)
@@ -315,8 +316,8 @@ async def voice_agent_websocket(
             opening_started = True
         try:
             await deliver_opening(session)
-        except Exception as e:
-            log.warning("opening.failed", error=str(e))
+        except Exception:
+            log.exception("opening.failed", session_id=session_id)
 
     async def on_speech_start() -> None:
         if not call_live:
@@ -459,9 +460,7 @@ async def voice_agent_websocket(
                     pcm_16k = _resample_24k_to_16k(pcm_24k)
                     if len(pcm_16k) > 0:
                         pcm_b = pcm_16k.tobytes()
-                        gated = _audio_pre.apply_noise_gate(
-                            pcm_b, threshold_dbfs=_energy_floor
-                        )
+                        gated = _audio_pre.apply_noise_gate(pcm_b, threshold_dbfs=_energy_floor)
                         # Training: soft speech / distance mic can sit under the hard gate — still feed VAD.
                         chunk_for_vad = gated
                         if not _audio_pre.is_speech_energy(gated, _energy_floor):
@@ -509,8 +508,8 @@ async def voice_agent_websocket(
 
     except WebSocketDisconnect:
         log.info("session.ws_disconnect", session_id=session_id)
-    except Exception as exc:
-        log.error("session.error", session_id=session_id, error=str(exc))
+    except Exception:
+        log.exception("session.error", session_id=session_id)
     finally:
         if max_duration_task and not max_duration_task.done():
             max_duration_task.cancel()

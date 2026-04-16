@@ -4,16 +4,15 @@ SalesNest FastAPI Application Entry Point
 
 import logging
 
+from app.config import settings
+from app.core.logging_config import configure_logging
+
+_log_level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
+configure_logging(level=_log_level, json_logs=bool(settings.LOG_JSON))
+
 import app.models
 
-# Configure logging FIRST
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-)
-# Set our app modules to INFO level
-logging.getLogger("app").setLevel(logging.INFO)
-
-# Create logger instance
+# Create logger instance (stdlib; goes through configured root handler)
 logger = logging.getLogger(__name__)
 
 # IMPORTANT: Apply httpx compatibility patch BEFORE any Supabase imports
@@ -29,7 +28,6 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
-from app.config import settings
 from app.core.http_helpers import (
     correlation_id_from_request,
     internal_error_message,
@@ -90,7 +88,7 @@ if settings.FRONTEND_URL and settings.FRONTEND_URL not in allowed_origins:
 allowed_origins = list(set([origin for origin in allowed_origins if origin]))
 
 # Log CORS configuration for debugging
-logging.info(f"CORS allowed origins: {allowed_origins}")
+logger.info("CORS allowed origins: %s", allowed_origins)
 
 app.add_middleware(
     CORSMiddleware,

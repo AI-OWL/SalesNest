@@ -63,7 +63,8 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
     dark: {
       primary: '1 76% 58%',
       primaryHover: '1 76% 64%',
-      ring: '1 76% 58%',
+      /* Slate focus ring — avoids red chrome on inputs while keeping CTAs red */
+      ring: '222 32% 55%',
       chart1: '1 76% 58%',
       destructive: '1 76% 58%',
       shadowHue: 1,
@@ -136,7 +137,7 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
     dark: {
       primary: '1 76% 58%',
       primaryHover: '1 76% 64%',
-      ring: '1 76% 58%',
+      ring: '222 32% 55%',
       chart1: '1 76% 58%',
       destructive: '1 76% 58%',
       shadowHue: 1,
@@ -163,14 +164,9 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
 };
 
 export function resolveEffectiveColorMode(
-  themePref: 'dark' | 'light' | 'system' | undefined,
+  _themePref: 'dark' | 'light' | 'system' | undefined,
 ): 'light' | 'dark' {
-  if (themePref === 'dark') return 'dark';
-  if (themePref === 'light') return 'light';
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
-  }
-  return 'light';
+  return 'dark';
 }
 
 export function readAppearancePrefs(): SnAppearancePrefs {
@@ -239,10 +235,10 @@ function applyDensityScale(p: SnAppearancePrefs) {
 /**
  * Apply accent/font/density. Call when theme (light/dark) changes so accent HSL matches mode.
  */
-export function applyAppearanceDocument(colorMode: 'light' | 'dark') {
+export function applyAppearanceDocument(_colorMode: 'light' | 'dark') {
   if (typeof document === 'undefined') return;
   const p = readAppearancePrefs();
-  applyAccent('red', colorMode);
+  applyAccent('red', 'dark');
   applyFontScale(p);
   applyDensityScale(p);
 }

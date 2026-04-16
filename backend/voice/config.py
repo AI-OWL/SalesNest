@@ -62,8 +62,8 @@ class VoiceAgentSettings(BaseSettings):
     VAD_SILENCE_MS: int = 800
     # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
     # compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80) when FAST_TURN_MODE is on.
-    # Lower values = snappier turn-taking (slightly higher risk of cutting a trailing word).
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 440
+    # ~360/260 → max(260,280)=280ms trailing silence before STT (was ~360ms).
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 360
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
     # Allow short backchannels (“yeah”, “ok”) to finalize without waiting for a long minimum.
     VAD_MIN_UTTERANCE_MS: int = 300
@@ -96,7 +96,8 @@ class VoiceAgentSettings(BaseSettings):
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
     LLM_MAX_TOKENS: int = 150
     LLM_TEMPERATURE: float = 0.85
-    LLM_HISTORY_WINDOW: int = 20  # last N messages kept in context
+    # Smaller window = slightly faster LLM time-to-first-token on long calls.
+    LLM_HISTORY_WINDOW: int = 14  # last N messages kept in context
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
@@ -105,13 +106,13 @@ class VoiceAgentSettings(BaseSettings):
     BARGE_IN_GRACE_MS: int = 520
     # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
     # Slightly longer guard reduces false “user spoke” segments from speaker echo without large delay.
-    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.32
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.26
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).
     VOICE_PRE_RESPONSE_DELAY_CAP_MS: int = 35
     VOICE_EXTRA_START_DELAY_CAP_MS: int = 12
-    VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS: int = 18
+    VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS: int = 8
     # When True, non-training voice applies call-phase min wait (600–1200ms) before LLM — feels slow / uneven.
     VOICE_ENABLE_PHASE_MIN_WAIT: bool = False
 
@@ -130,10 +131,10 @@ class VoiceAgentSettings(BaseSettings):
     # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
     FAST_TURN_MODE: bool = True
     # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
-    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 360
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 260
     # Earlier first TTS chunk: lower min/max chars for training clause flush.
-    FAST_TURN_FLUSH_MIN_CHARS: int = 18
-    FAST_TURN_FLUSH_MAX_CHARS: int = 64
+    FAST_TURN_FLUSH_MIN_CHARS: int = 12
+    FAST_TURN_FLUSH_MAX_CHARS: int = 52
 
     # ── Staged acknowledgment (realism + perceived responsiveness) ─────────
     # "prompt" = LLM-only lead-in (no extra TTS round-trip). "tts" = short template TTS before stream.
@@ -154,7 +155,7 @@ class VoiceAgentSettings(BaseSettings):
     AGGRESSIVE_BARGE_IN: bool = False
     # Extra VAD probability boost after post-TTS ignore window (softer than hard mute).
     PLAYBACK_AWARE_VAD: bool = True
-    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.22
+    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.16
     PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.05
     # Optional; when True, can drop legitimate mic audio if it correlates with recent TTS — keep off unless echo is severe.
     ECHO_CORRELATION_FILTER: bool = False

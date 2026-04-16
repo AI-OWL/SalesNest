@@ -859,7 +859,9 @@ async def process_full_utterance(
             sentence_buffer += token
             full_response += token
 
-            boundary = detect_sentence_boundary(sentence_buffer, min_len=6)
+            boundary = detect_sentence_boundary(
+                sentence_buffer, min_len=5 if training_cap else 6
+            )
             if boundary == 0 and training_cap:
                 boundary = detect_training_stream_flush(
                     sentence_buffer, min_chars=_flush_min, max_chars=_flush_max

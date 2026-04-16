@@ -5,6 +5,7 @@ No Azure, no Redis. OpenAI TTS + in-memory session store.
 
 from typing import Any, Dict, Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 # Gender-pooled OpenAI TTS voices (override via env-driven settings if needed).
@@ -19,7 +20,16 @@ class VoiceAgentSettings(BaseSettings):
     # ── API Keys ────────────────────────────────────────────────────────────
     OPENAI_API_KEY: str = ""
     DEEPGRAM_API_KEY: str = ""
+    # Pre-recorded STT model (see Deepgram docs). `nova-2` may 403 on some projects; `nova-2-general` is widely available.
+    DEEPGRAM_MODEL: str = "nova-2-general"
     GOOGLE_AI_KEY: str = ""  # optional — LLM fallback
+
+    @field_validator("DEEPGRAM_API_KEY", mode="before")
+    @classmethod
+    def _strip_deepgram_key(cls, v: object) -> str:
+        if v is None:
+            return ""
+        return str(v).strip()
 
     # ── TTS ─────────────────────────────────────────────────────────────────
     # "openai" | "coqui"  (azure removed per requirements)
@@ -39,7 +49,7 @@ class VoiceAgentSettings(BaseSettings):
     STT_LANGUAGE: str = "en-US"
     # Minimum Deepgram confidence before dropping a turn (non-training). Lower = more
     # accented / non-native speech kept; higher = stricter noise rejection.
-    STT_CONFIDENCE_MIN: float = 0.81
+    STT_CONFIDENCE_MIN: float = 0.78
     # When True (default), relax STT gates + utterance classifier slightly for ESL / accents.
     # Set STT_ACCENT_FRIENDLY=false for the original stricter behaviour.
     STT_ACCENT_FRIENDLY: bool = True
@@ -47,19 +57,21 @@ class VoiceAgentSettings(BaseSettings):
     # ── VAD thresholds ──────────────────────────────────────────────────────
     # Higher threshold + longer trailing silence + energy floor reduce laughter/noise triggers.
     # Longer VAD_SILENCE_MS waits for a full thought before STT (fewer mid-sentence cuts).
-    VAD_THRESHOLD: float = 0.87
+    # ~0.84 balances false noise triggers vs dropping quiet / distant mics (0.87 was too strict in the field).
+    VAD_THRESHOLD: float = 0.84
     VAD_SILENCE_MS: int = 800
     # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
-    # With FAST_TURN_MODE, compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80).
-    # Slightly lower than 620ms reduces perceived wait after the rep stops talking (~60ms vs prior defaults).
-    TRAINING_COMPAT_VAD_SILENCE_MS: int = 560
+    # compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80) when FAST_TURN_MODE is on.
+    # Lower values = snappier turn-taking (slightly higher risk of cutting a trailing word).
+    TRAINING_COMPAT_VAD_SILENCE_MS: int = 440
     VAD_MAX_UTTERANCE_SEC: float = 55.0  # split very long monologues so STT still runs
-    VAD_MIN_UTTERANCE_MS: int = 450
-    VAD_ENERGY_FLOOR_DBFS: float = -33.5
+    # Allow short backchannels (“yeah”, “ok”) to finalize without waiting for a long minimum.
+    VAD_MIN_UTTERANCE_MS: int = 300
+    VAD_ENERGY_FLOOR_DBFS: float = -37.0
     # Compat WS: if strict gate zeros a chunk, still pass raw mic to VAD when energy is above this (quiet talk).
-    # Must be below VAD_ENERGY_FLOOR_DBFS so faint room noise does not use the bypass.
-    VAD_NOISE_GATE_SOFT_BYPASS_DBFS: float = -41.0
-    VAD_SPEECH_PAD_MS: int = 400
+    # Must be more negative (quieter) than the strict gate so faint room noise does not use the bypass.
+    VAD_NOISE_GATE_SOFT_BYPASS_DBFS: float = -43.0
+    VAD_SPEECH_PAD_MS: int = 300
     VAD_FRAME_MS: int = 30  # process every N ms
 
     # ── User idle (no mic activity) ──────────────────────────────────────────
@@ -93,13 +105,15 @@ class VoiceAgentSettings(BaseSettings):
     BARGE_IN_GRACE_MS: int = 520
     # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
     # Slightly longer guard reduces false “user spoke” segments from speaker echo without large delay.
-    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.55
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.32
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).
-    VOICE_PRE_RESPONSE_DELAY_CAP_MS: int = 50
-    VOICE_EXTRA_START_DELAY_CAP_MS: int = 20
-    VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS: int = 25
+    VOICE_PRE_RESPONSE_DELAY_CAP_MS: int = 35
+    VOICE_EXTRA_START_DELAY_CAP_MS: int = 12
+    VOICE_BETWEEN_SENTENCE_PAUSE_CAP_MS: int = 18
+    # When True, non-training voice applies call-phase min wait (600–1200ms) before LLM — feels slow / uneven.
+    VOICE_ENABLE_PHASE_MIN_WAIT: bool = False
 
     # Training / compat WS — huge system prompts (e.g. Hatch digest) blow up LLM time-to-first-token.
     TRAINING_HATCH_DIGEST_MAX_CHARS: int = 4000
@@ -107,6 +121,8 @@ class VoiceAgentSettings(BaseSettings):
     TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 14000
     # When true, each completed bot turn sends WebSocket {type:"timing", data:{...}} for debugging in the browser console.
     VOICE_SEND_TIMING_TO_CLIENT: bool = False
+    # Emit structured `voice.pipeline` logs (structlog) for STT → LLM → TTS debugging.
+    VOICE_PIPELINE_LOG: bool = True
     # Emit turn.waterfall + rolling p50/p95 on speech-end → first-audio and barge metrics.
     VOICE_LATENCY_WATERFALL_ENABLED: bool = True
 
@@ -114,10 +130,10 @@ class VoiceAgentSettings(BaseSettings):
     # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
     FAST_TURN_MODE: bool = True
     # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
-    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 480
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 360
     # Earlier first TTS chunk: lower min/max chars for training clause flush.
-    FAST_TURN_FLUSH_MIN_CHARS: int = 24
-    FAST_TURN_FLUSH_MAX_CHARS: int = 72
+    FAST_TURN_FLUSH_MIN_CHARS: int = 18
+    FAST_TURN_FLUSH_MAX_CHARS: int = 64
 
     # ── Staged acknowledgment (realism + perceived responsiveness) ─────────
     # "prompt" = LLM-only lead-in (no extra TTS round-trip). "tts" = short template TTS before stream.
@@ -138,11 +154,12 @@ class VoiceAgentSettings(BaseSettings):
     AGGRESSIVE_BARGE_IN: bool = False
     # Extra VAD probability boost after post-TTS ignore window (softer than hard mute).
     PLAYBACK_AWARE_VAD: bool = True
-    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.48
-    PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.10
-    ECHO_CORRELATION_FILTER: bool = True
-    ECHO_CORRELATION_MIN_SAMPLES: int = 640
-    ECHO_CORRELATION_THRESHOLD: float = 0.84
+    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.22
+    PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.05
+    # Optional; when True, can drop legitimate mic audio if it correlates with recent TTS — keep off unless echo is severe.
+    ECHO_CORRELATION_FILTER: bool = False
+    ECHO_CORRELATION_MIN_SAMPLES: int = 800
+    ECHO_CORRELATION_THRESHOLD: float = 0.88
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

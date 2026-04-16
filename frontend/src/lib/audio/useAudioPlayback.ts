@@ -85,13 +85,14 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
 
   const appendPcmChunk = useCallback(
     (base64Audio: string) => {
-      try {
-        const audioContext = audioContextRef.current;
-        const gainNode = gainNodeRef.current;
-        if (!audioContext || !gainNode) {
-          return;
-        }
+      const audioContext = audioContextRef.current;
+      const gainNode = gainNodeRef.current;
+      if (!audioContext || !gainNode) {
+        return;
+      }
 
+      let source: AudioBufferSourceNode;
+      try {
         const float32 = pcm16Base64ToFloat32(base64Audio) as Float32Array<ArrayBuffer>;
         if (float32.length < 32) {
           return;
@@ -99,7 +100,7 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
         const audioBuffer = audioContext.createBuffer(1, float32.length, sampleRate);
         audioBuffer.copyToChannel(float32, 0);
 
-        const source = audioContext.createBufferSource();
+        source = audioContext.createBufferSource();
         source.buffer = audioBuffer;
         source.connect(gainNode);
 
@@ -122,32 +123,33 @@ export function useAudioPlayback(options: AudioPlaybackOptions = {}) {
           isPlaying: true,
           queueLength: queueCountRef.current,
         }));
-
-        source.onended = () => {
-          activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
-          queueCountRef.current = Math.max(0, queueCountRef.current - 1);
-
-          if (queueCountRef.current === 0) {
-            if (endTimerRef.current) {
-              window.clearTimeout(endTimerRef.current);
-            }
-            endTimerRef.current = window.setTimeout(() => {
-              isPlayingRef.current = false;
-              playbackBusyRef.current = false;
-              setState((prev) => ({ ...prev, isPlaying: false, queueLength: 0 }));
-              onPlaybackEnd?.();
-              endTimerRef.current = null;
-            }, 48);
-          } else {
-            setState((prev) => ({ ...prev, queueLength: queueCountRef.current }));
-          }
-        };
       } catch (err) {
         const error = err instanceof Error ? err : new Error('Failed to queue audio');
         console.error('Audio queue error:', error);
         setState((prev) => ({ ...prev, error: error.message }));
         onError?.(error);
+        return;
       }
+
+      source!.onended = () => {
+        activeSourcesRef.current = activeSourcesRef.current.filter((s) => s !== source);
+        queueCountRef.current = Math.max(0, queueCountRef.current - 1);
+
+        if (queueCountRef.current === 0) {
+          if (endTimerRef.current) {
+            window.clearTimeout(endTimerRef.current);
+          }
+          endTimerRef.current = window.setTimeout(() => {
+            isPlayingRef.current = false;
+            playbackBusyRef.current = false;
+            setState((prev) => ({ ...prev, isPlaying: false, queueLength: 0 }));
+            onPlaybackEnd?.();
+            endTimerRef.current = null;
+          }, 48);
+        } else {
+          setState((prev) => ({ ...prev, queueLength: queueCountRef.current }));
+        }
+      };
     },
     [sampleRate, onError, onPlaybackStart, onPlaybackEnd],
   );

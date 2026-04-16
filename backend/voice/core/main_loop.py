@@ -28,7 +28,8 @@ from voice.audio.stt_filter import should_reject_transcript_strict
 from voice.audio.transcript_cleaner import clean_transcript
 from voice.audio.utterance_completeness import UtteranceCompletenessChecker
 from voice.config import voice_settings
-from voice.conversation_phase import get_phase_config
+from voice.pipeline_log import voice_pipeline
+from voice.conversation_phase import get_phase, get_phase_config
 from voice.core.audio_output import send_response_complete, send_state, send_transcript
 from voice.core.latency_metrics import (
     clear_pipeline_ms,
@@ -227,6 +228,13 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
     if session.state in (State.ENDED, State.CLOSING):
         return
     session._voice_turn_t0 = time.monotonic()  # type: ignore[attr-defined]
+    voice_pipeline(
+        session.session_id,
+        "utterance_received",
+        audio_samples=len(audio_np),
+        audio_duration_ms=int(len(audio_np) / 16_000 * 1000),
+        state=str(session.state),
+    )
     try:
         wf_mark_ingest_enter(session)
     except Exception:
@@ -236,6 +244,7 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
         pending = await _handle_utterance_ingest(audio_np, session)
     session._pipeline_ingest_ms = int((time.monotonic() - _ing0) * 1000)  # type: ignore[attr-defined]
     if pending is None:
+        voice_pipeline(session.session_id, "ingest_no_generation", ingest_ms=session._pipeline_ingest_ms)
         clear_pipeline_ms(session)
         if getattr(session, "_compat_training_ws", False):
             try:
@@ -260,6 +269,12 @@ async def handle_utterance(audio_np: np.ndarray, session: "ConversationSession")
         async with session.generation_lock:
             session._pipeline_gen_lock_wait_ms = int(  # type: ignore[attr-defined]
                 (time.monotonic() - _lk0) * 1000
+            )
+            voice_pipeline(
+                session.session_id,
+                "generation_start",
+                transcript_preview=(pending.transcript or "")[:120],
+                gen_lock_wait_ms=session._pipeline_gen_lock_wait_ms,
             )
             await process_full_utterance(
                 pending.transcript,
@@ -345,7 +360,7 @@ async def _handle_utterance_ingest(
     )
     _stt0 = time.monotonic()
     try:
-        result: STTResult = await stt.transcribe(audio_np)
+        result: STTResult = await stt.transcribe(audio_np, session_id=str(session.session_id))
     except STTException:
         await error_recovery.handle_stt_failure(session)
         return None
@@ -359,10 +374,20 @@ async def _handle_utterance_ingest(
     except Exception:
         pass
 
+    voice_pipeline(
+        session.session_id,
+        "stt_result",
+        provider=getattr(result, "provider", "unknown"),
+        stt_ms=session._pipeline_stt_ms,
+        confidence=round(float(result.confidence or 0.0), 3),
+        transcript_preview=(result.transcript or "")[:100],
+    )
+
     raw_tr = (result.transcript or "").strip()
     confidence = float(result.confidence or 0.0)
 
     if not raw_tr:
+        voice_pipeline(session.session_id, "ingest_drop", reason="empty_stt_transcript")
         return None
 
     _compat = bool(getattr(session, "_compat_training_ws", False))
@@ -379,6 +404,12 @@ async def _handle_utterance_ingest(
     validator = InputValidator(min_stt_confidence=_min_conf, compat_training=_compat)
     vr = validator.validate(transcript, stt_confidence=confidence)
     if not vr.is_valid:
+        voice_pipeline(
+            session.session_id,
+            "ingest_drop",
+            reason="validator_reject",
+            detail=vr.rejection_reason,
+        )
         return None
 
     transcript = vr.cleaned_transcript
@@ -683,18 +714,27 @@ async def process_full_utterance(
         delay_ms = timer.compute_delay(emo_id, wc, is_q, _sentiment_to_score(session.sentiment))
         delay_ms = min(delay_ms, voice_settings.VOICE_PRE_RESPONSE_DELAY_CAP_MS)
         pconf = get_phase_config(_elapsed_sec)
-        # Phase "min wait" is for human-like pacing on prod leads; it was overriding the cap above and
-        # added 600–1200ms every turn (felt like a frozen/broken agent on training WS).
-        delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
+        if getattr(voice_settings, "VOICE_ENABLE_PHASE_MIN_WAIT", False):
+            # Optional: adds 600–1200ms min wait by call phase (human-like but slow).
+            delay_ms = max(delay_ms, pconf.min_wait_after_rep_ms)
         if pd is not None:
             delay_ms = max(delay_ms, pd.min_wait_ms_floor())
+        voice_pipeline(
+            session.session_id,
+            "pre_llm_delay",
+            delay_ms=delay_ms,
+            call_phase=str(get_phase(_elapsed_sec)),
+            phase_min_wait_enabled=bool(getattr(voice_settings, "VOICE_ENABLE_PHASE_MIN_WAIT", False)),
+        )
         if delay_ms > 0:
             await asyncio.sleep(delay_ms / 1000.0)
         extra = int(session.voice_params.get("response_start_delay_ms", 0) or 0)
         extra = min(extra, voice_settings.VOICE_EXTRA_START_DELAY_CAP_MS)
+        voice_pipeline(session.session_id, "pre_llm_extra_voice_params_ms", extra_ms=extra)
         if extra > 0:
             await asyncio.sleep(extra / 1000.0)
 
+    voice_pipeline(session.session_id, "llm_stream_begin", transcript_words=wc)
     tts = TTSEngine(provider=voice_settings.TTS_PROVIDER)
     if str(getattr(voice_settings, "STAGED_ACK_MODE", "prompt") or "prompt") == "tts":
         try:

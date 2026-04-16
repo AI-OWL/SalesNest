@@ -437,7 +437,7 @@ export function ScoutingReportPanel({
       {/* Content */}
       <div className="flex-1 overflow-auto">
         {/* Research In Progress State */}
-        {panelResearchActive && (
+        {panelResearchActive && researchProgress && (
           <div className="flex items-center justify-center h-full p-6">
             <div className="text-center w-full max-w-sm">
               <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6 relative">

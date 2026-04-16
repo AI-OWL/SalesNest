@@ -289,9 +289,7 @@ export function ScreenFlowRenderer({
                 onContinue={
                   isCompleteScreen ||
                   screen?.type === "situation_brief" ||
-                  screen?.type === "situation_brief_2" ||
-                  screen?.type === "module_assessment" ||
-                  screen?.type === "module_assessment_report"
+                  screen?.type === "situation_brief_2"
                     ? handleContinue
                     : undefined
                 }

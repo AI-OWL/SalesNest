@@ -103,6 +103,42 @@ class VoiceAgentSettings(BaseSettings):
     TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 14000
     # When true, each completed bot turn sends WebSocket {type:"timing", data:{...}} for debugging in the browser console.
     VOICE_SEND_TIMING_TO_CLIENT: bool = False
+    # Emit turn.waterfall + rolling p50/p95 on speech-end → first-audio and barge metrics.
+    VOICE_LATENCY_WATERFALL_ENABLED: bool = True
+
+    # ── Turn-taking & responsiveness ─────────────────────────────────────────
+    # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
+    FAST_TURN_MODE: bool = True
+    # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 520
+    # Earlier first TTS chunk: lower min/max chars for training clause flush.
+    FAST_TURN_FLUSH_MIN_CHARS: int = 24
+    FAST_TURN_FLUSH_MAX_CHARS: int = 72
+
+    # ── Staged acknowledgment (realism + perceived responsiveness) ─────────
+    # "prompt" = LLM-only lead-in (no extra TTS round-trip). "tts" = short template TTS before stream.
+    STAGED_ACK_ENABLED: bool = True
+    STAGED_ACK_MODE: Literal["prompt", "tts"] = "prompt"
+    STAGED_ACK_MIN_TURNS_BETWEEN: int = 2
+    STAGED_ACK_MAX_CHARS: int = 48
+
+    # ── Emotion / persona realism ───────────────────────────────────────────
+    EMOTION_STATE_MACHINE_V2: bool = True
+    EMOTION_MIN_TURNS_BETWEEN_RANDOM_DRIFT: int = 4
+    CUSTOMER_REALISM_LAYER_ENABLED: bool = True
+
+    # ── LLM guards (anti-assistant, anti-monologue) ──────────────────────────
+    VOICE_LLM_ANTI_PATTERN_GUARD: bool = True
+
+    # ── Barge-in & echo ─────────────────────────────────────────────────────
+    AGGRESSIVE_BARGE_IN: bool = False
+    # Extra VAD probability boost after post-TTS ignore window (softer than hard mute).
+    PLAYBACK_AWARE_VAD: bool = True
+    PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.35
+    PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.07
+    ECHO_CORRELATION_FILTER: bool = False
+    ECHO_CORRELATION_MIN_SAMPLES: int = 800
+    ECHO_CORRELATION_THRESHOLD: float = 0.88
 
     model_config = {"env_file": ".env", "extra": "ignore"}
 

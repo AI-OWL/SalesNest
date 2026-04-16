@@ -8,6 +8,7 @@ import {
   ChevronDown,
   HelpCircle,
   Layers,
+  Mic,
   PauseCircle,
   Phone,
   Radio,
@@ -55,6 +56,8 @@ const CONTENT_TYPE_CONFIG: Record<
   situation_brief_2: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },
   arena_call: { label: 'Arena Call', icon: Phone, variant: 'default' },
   arena_mentor: { label: 'Arena Mentor', icon: BookOpen, variant: 'secondary' },
+  module_assessment: { label: 'Voice assessment', icon: Mic, variant: 'destructive' },
+  module_assessment_report: { label: 'Mentor debrief', icon: Mic, variant: 'destructive' },
   complete: { label: 'Complete', icon: ClipboardCheck, variant: 'success' },
 };
 

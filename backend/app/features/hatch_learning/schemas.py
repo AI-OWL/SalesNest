@@ -284,6 +284,13 @@ class ArenaMentorChatResponse(BaseModel):
     answer: str
 
 
+class ModuleAssessmentMentorChatRequest(BaseModel):
+    """Mentor debrief / follow-up for a completed Hatch module voice assessment session."""
+
+    session_id: UUID
+    question: str = Field(default="", max_length=4000)
+
+
 class ArenaProgressResponse(BaseModel):
     stages: list[dict]
     total_sessions: int
@@ -310,3 +317,15 @@ class CapstoneVoiceSessionResponse(BaseModel):
     session_id: str
     passing_score: int = 72
     message: str = "Session created — connect voice on the training page."
+
+
+class ModuleAssessmentVoiceSessionResponse(BaseModel):
+    session_id: str
+    module_title: str
+    passing_score: int = 65
+
+
+class ModuleAssessmentStatusResponse(BaseModel):
+    completed: bool
+    best_score: Optional[int] = None
+    session_id: Optional[str] = None

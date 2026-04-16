@@ -43,6 +43,7 @@ export function AdminScreenFlowRenderer({
   const [stepComplete, setStepComplete] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [failFlash, setFailFlash] = useState(false);
+  const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
 
   const screens = flow.screens;
   const total = screens.length;
@@ -85,7 +86,9 @@ export function AdminScreenFlowRenderer({
       screen?.type !== "situation_brief" &&
       screen?.type !== "situation_brief_2" &&
       screen?.type !== "arena_call" &&
-      screen?.type !== "arena_mentor"
+      screen?.type !== "arena_mentor" &&
+      screen?.type !== "module_assessment" &&
+      screen?.type !== "module_assessment_report"
     ) {
       setSuccessFlash(true);
       setFailFlash(false);
@@ -97,16 +100,27 @@ export function AdminScreenFlowRenderer({
     setSuccessFlash(false);
   }, []);
 
+  const handleAssessmentCallFinished = useCallback((sessionId: string) => {
+    setModuleAssessmentSessionId(sessionId.trim());
+    setSuccessFlash(false);
+    setFailFlash(false);
+    setCurrentIndex((i) => i + 1);
+    setStepComplete(false);
+  }, []);
+
   const handleContinue = useCallback(() => {
     setSuccessFlash(false);
     setFailFlash(false);
+    const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
     if (currentIndex >= total - 1) {
+      if (leavingReport) setModuleAssessmentSessionId(null);
       onCompleteModule();
       return;
     }
+    if (leavingReport) setModuleAssessmentSessionId(null);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
-  }, [currentIndex, total, onCompleteModule]);
+  }, [currentIndex, total, onCompleteModule, screens]);
 
   // Clear flashes after a short delay
   useEffect(() => {
@@ -123,9 +137,12 @@ export function AdminScreenFlowRenderer({
 
   const handleStepBack = useCallback(() => {
     if (currentIndex <= 0) return;
+    if (screens[currentIndex]?.type === "module_assessment_report") {
+      setModuleAssessmentSessionId(null);
+    }
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex]);
+  }, [currentIndex, screens]);
 
   // Notify caller when active screen changes
   useEffect(() => {
@@ -187,7 +204,9 @@ export function AdminScreenFlowRenderer({
       hideFooter={
         (isIntroScreen && !isArenaIntroScreen) ||
         screen?.type === "situation_brief" ||
-        screen?.type === "situation_brief_2"
+        screen?.type === "situation_brief_2" ||
+        screen?.type === "module_assessment" ||
+        screen?.type === "module_assessment_report"
       }
       successFlash={successFlash}
       failFlash={failFlash}
@@ -231,11 +250,16 @@ export function AdminScreenFlowRenderer({
                 onContinue={
                   isCompleteScreen ||
                   screen?.type === "situation_brief" ||
-                  screen?.type === "situation_brief_2"
+                  screen?.type === "situation_brief_2" ||
+                  screen?.type === "module_assessment" ||
+                  screen?.type === "module_assessment_report"
                     ? handleContinue
                     : undefined
                 }
                 moduleId={flow.moduleId}
+                variant="admin"
+                moduleAssessmentSessionId={moduleAssessmentSessionId}
+                onModuleAssessmentCallFinished={handleAssessmentCallFinished}
               />
             )}
           </div>
@@ -258,6 +282,8 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "note_icp_verify") return "ICP checkpoint";
   if (screen.type === "note_personality_adapt") return "Personality mindset";
   if (screen.type === "quiz") return "Quiz";
+  if (screen.type === "module_assessment") return "Module assessment";
+  if (screen.type === "module_assessment_report") return "Mentor debrief";
   if (screen.type === "complete") return "Complete";
   if (screen.type === "activity_qualification_funnel") return "Person-fit qualification";
   if (screen.type === "activity_linkedin_autopsy") return "LinkedIn profile";

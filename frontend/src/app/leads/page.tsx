@@ -55,6 +55,7 @@ export default function LeadsPage() {
     isCallActive,
     selectLead: storeSelectLead,
     runResearch: storeRunResearch,
+    researchingLeadId,
     closePanel,
   } = useLeadsStore()
 
@@ -166,26 +167,18 @@ export default function LeadsPage() {
     })
   }, [closePanel, getToken, storeSelectLead])
 
-  // --- Research ---
+  // --- Research (single lead: streams SSE via store; does not re-run completed reports unless forced) ---
   const handleResearch = async (lead: Lead) => {
     try {
       const token = await getToken()
       if (!token) throw new Error('Not authenticated')
 
-      const response = await fetch(`${apiUrl}/api/intelligence/leads/${lead.id}/research`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ mode: researchMode, force_refresh: true }),
-      })
+      const forceRefresh =
+        lead.enrichment_status === 'completed' ||
+        lead.enrichment_status === 'failed'
 
-      if (!response.ok) throw new Error('Failed to start research')
-
-      setLeads(prev =>
-        prev.map(l => (l.id === lead.id ? { ...l, enrichment_status: 'pending' as any } : l))
-      )
+      await storeRunResearch(lead.id, token, researchMode, { forceRefresh })
+      await loadLeads()
     } catch (err: any) {
       alert(err.message || 'Failed to start research')
     }
@@ -195,10 +188,13 @@ export default function LeadsPage() {
   const handlePanelResearch = useCallback(async () => {
     if (!selectedLead) return
     const token = await getToken()
-    if (token) {
-      await storeRunResearch(selectedLead.id, token, researchMode)
-    }
-  }, [selectedLead, getToken, storeRunResearch, researchMode])
+    if (!token) return
+    const forceRefresh =
+      selectedLead.enrichment_status === 'completed' ||
+      selectedLead.has_scouting_report === true
+    await storeRunResearch(selectedLead.id, token, researchMode, { forceRefresh })
+    await loadLeads()
+  }, [selectedLead, getToken, storeRunResearch, researchMode, loadLeads])
 
   // --- Panel call ---
   const handleStartCall = useCallback(() => {
@@ -699,6 +695,7 @@ export default function LeadsPage() {
                 error={reportError}
                 isCallActive={isCallActive}
                 researchProgress={researchProgress}
+                researchingLeadId={researchingLeadId}
                 practiceGrades={practiceGrades}
                 token={currentToken}
                 onClose={handleClosePanel}

@@ -22,7 +22,9 @@ import numpy as np
 import structlog
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
+from voice.audio.echo_guard import should_drop_as_echo
 from voice.config import voice_settings
+from voice.core.latency_metrics import wf_mark_mic_chunk
 from voice.core.main_loop import handle_utterance
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
@@ -347,13 +349,20 @@ async def voice_agent_websocket(
             return
         await handle_utterance(audio_16k, session)
 
+    _sil_ms = int(voice_settings.TRAINING_COMPAT_VAD_SILENCE_MS)
+    if getattr(voice_settings, "FAST_TURN_MODE", True):
+        _sil_ms = max(int(voice_settings.FAST_TURN_VAD_SILENCE_MS_FLOOR), _sil_ms - 80)
+    _grace_ms = int(voice_settings.BARGE_IN_GRACE_MS)
+    if getattr(voice_settings, "AGGRESSIVE_BARGE_IN", False):
+        _grace_ms = max(260, _grace_ms - 220)
+
     vad = VADEngine(
         session=session,
         on_speech_start=on_speech_start,
         on_speech_end=on_speech_end,
         vad_threshold=voice_settings.VAD_THRESHOLD,
-        silence_ms=int(voice_settings.TRAINING_COMPAT_VAD_SILENCE_MS),
-        grace_ms=voice_settings.BARGE_IN_GRACE_MS,
+        silence_ms=_sil_ms,
+        grace_ms=_grace_ms,
         max_utterance_sec=voice_settings.VAD_MAX_UTTERANCE_SEC,
     )
 
@@ -408,6 +417,10 @@ async def voice_agent_websocket(
                     continue
                 b64 = msg.get("data", "")
                 if b64 and session.state not in (State.ENDED, State.CLOSING):
+                    try:
+                        wf_mark_mic_chunk(session)
+                    except Exception:
+                        pass
                     pcm_bytes = base64.b64decode(b64)
                     pcm_24k = np.frombuffer(pcm_bytes, dtype=np.int16)
                     pcm_16k = _resample_24k_to_16k(pcm_24k)
@@ -423,6 +436,8 @@ async def voice_agent_websocket(
                                 chunk_for_vad = pcm_b
                             else:
                                 continue
+                        if should_drop_as_echo(session, pcm_16k):
+                            continue
                         await vad.process_chunk(chunk_for_vad)
 
             elif mtype == "interrupt":

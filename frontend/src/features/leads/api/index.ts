@@ -172,12 +172,14 @@ export async function startResearch(
   leadId: string,
   options: FetchOptions & {
     mode?: 'light' | 'deep'
+    /** When true, re-run research even if this lead already has a completed report. */
+    forceRefresh?: boolean
     onProgress?: (event: ResearchProgressEvent) => void
     onComplete?: (event: ResearchProgressEvent) => void
     onError?: (error: string) => void
   }
 ): Promise<void> {
-  const { token, mode = 'light', onProgress, onComplete, onError } = options
+  const { token, mode = 'light', forceRefresh = false, onProgress, onComplete, onError } = options
 
   // --------------------------------------------------------------------------
   // Metrics collector
@@ -245,7 +247,7 @@ export async function startResearch(
           'Content-Type': 'application/json',
           'Accept': 'text/event-stream',
         },
-        body: JSON.stringify({ mode }),
+        body: JSON.stringify({ mode, force_refresh: forceRefresh }),
       })
 
       console.log('[API] Response status:', response.status, 'ok:', response.ok)

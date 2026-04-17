@@ -147,7 +147,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
           )}
           aria-label="How Hatch training works"
         >
-          {FLOW.map((f, i) => {
+          {FLOW.map((f) => {
             const stepShell =
               f.step === 1
                 ? 'bg-emerald-500/14 text-emerald-800 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] ring-1 ring-emerald-500/35 dark:bg-emerald-500/18 dark:text-emerald-100 dark:ring-emerald-400/30'
@@ -170,12 +170,6 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
                   {f.detail}
                 </p>
               </div>
-              {i < FLOW.length - 1 && (
-                <ArrowRight
-                  className="hidden h-3.5 w-3.5 shrink-0 text-foreground/35 sm:mx-0.5 md:block dark:text-foreground/25"
-                  aria-hidden
-                />
-              )}
             </div>
             );
           })}

@@ -202,7 +202,7 @@ export function CourseWizard({
               className={cn(
                 'w-full rounded-lg border border-border bg-background px-4 py-3',
                 'text-foreground placeholder:text-muted-foreground',
-                'focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary',
+                'focus:border-violet-500/40 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:ring-offset-0',
                 'resize-none transition-colors',
               )}
             />

@@ -14,12 +14,18 @@ export function IconCircle({
   size = 40,
   className,
   filled,
+  filledTone = 'emerald',
+  emptied = 'brand',
 }: {
   children: React.ReactNode;
   size?: Size;
   className?: string;
-  /** Filled circle (e.g. active / on state) — emerald accent instead of flat white-on-ink */
+  /** Filled circle (e.g. active / on state) */
   filled?: boolean;
+  /** Match Company DNA “attention” chips when set to amber */
+  filledTone?: 'emerald' | 'amber';
+  /** Muted empty state for setup tiles (vs brand red soft) */
+  emptied?: 'brand' | 'neutral';
 }) {
   return (
     <div
@@ -27,8 +33,12 @@ export function IconCircle({
         'flex items-center justify-center rounded-full border transition-colors',
         sizeClass[size],
         filled
-          ? 'border-emerald-500/55 bg-emerald-500/[0.16] text-emerald-800 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] dark:text-emerald-200'
-          : 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]',
+          ? filledTone === 'amber'
+            ? 'border-amber-500/55 bg-amber-500/[0.18] text-amber-900 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] dark:text-amber-100'
+            : 'border-emerald-500/55 bg-emerald-500/[0.16] text-emerald-800 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] dark:text-emerald-200'
+          : emptied === 'neutral'
+            ? 'border-border/70 bg-muted/30 text-muted-foreground dark:border-white/[0.1] dark:bg-white/[0.04]'
+            : 'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]',
         className,
       )}
     >

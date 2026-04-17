@@ -8,6 +8,7 @@ import { generateCourseModulesFromDna } from '@/features/hatch-admin/api';
 import { api } from '@/lib/api/authFetch';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import { cn } from '@/lib/utils';
 
 /**
  * Optional fast path on Create Course: scaffold modules from Company DNA, then generate AI content.
@@ -62,28 +63,33 @@ export function DnaCourseGeneratePanel() {
   };
 
   return (
-    <div className="rounded-xl border border-dashed border-border bg-muted/20 p-6 space-y-4 overflow-visible">
+    <div
+      className={cn(
+        'space-y-4 overflow-visible rounded-xl border border-border/60 p-6 shadow-sm dark:border-white/[0.07]',
+        'border-l-[3px] border-l-violet-500/70 bg-gradient-to-br from-violet-500/[0.1] via-transparent to-transparent dark:border-violet-400/55 dark:from-violet-500/14',
+      )}
+    >
       <div className="flex items-start gap-3">
-        <div
-          className="flex h-10 w-10 items-center justify-center rounded-lg shrink-0"
-          style={{ background: 'var(--sn-red-soft)' }}
-        >
-          <Sparkles className="h-5 w-5 text-primary" />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-800 dark:text-violet-200">
+          <Sparkles className="h-5 w-5" />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">Generate from Company DNA</h2>
-          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             Skip the conversation wizard: create six company-specific modules from your saved Company DNA,
             then run the standard AI content pass for the draft course.
           </p>
         </div>
       </div>
 
-      {error && (
-        <p className="text-sm text-destructive" role="alert">
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-4 py-3 text-sm text-[var(--sn-red)] shadow-sm"
+        >
           {error}
-        </p>
-      )}
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         <Button

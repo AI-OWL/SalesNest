@@ -68,6 +68,27 @@ export const HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS = cn(
   'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.055),0_10px_36px_-18px_rgba(0,0,0,0.55)]',
 );
 
+/**
+ * Hatch owner setup flow pages (Company DNA, product messaging, training, create course):
+ * shared content width and elevated shells — keep in sync with `company-dna/page.tsx`.
+ */
+export const HATCH_SETUP_FLOW_CONTENT_MAX = 'max-w-7xl';
+
+export const HATCH_SETUP_FLOW_MAIN_SHELL_CLASS = cn(
+  'relative z-0 w-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm',
+  'dark:border-white/[0.08] dark:shadow-[0_24px_56px_-32px_rgba(0,0,0,0.55)]',
+);
+
+export const HATCH_SETUP_FLOW_FOOTER_BAR_CLASS = cn(
+  'mx-auto flex w-full flex-col-reverse gap-3 rounded-2xl border border-border/60 bg-card/90 px-5 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between',
+  'dark:border-white/[0.07] dark:bg-card/80',
+  HATCH_SETUP_FLOW_CONTENT_MAX,
+);
+
+/** Short gradient rule under setup headlines — DNA-adjacent color without chapter progress bars. */
+export const HATCH_SETUP_FLOW_HEADLINE_ACCENT_CLASS =
+  'h-1 w-14 shrink-0 rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-[var(--sn-red)] opacity-90 shadow-sm';
+
 /** Nested inset blocks inside Hatch panels — soft edge, no “chalky” rim in dark mode. */
 export const HATCH_NESTED_INSET_TILE_CLASS = cn(
   'rounded-xl border border-border/70 bg-muted/40 text-foreground',

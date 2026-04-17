@@ -33,7 +33,13 @@ import {
 import { getDnaCoachInsight, getDnaLiveAiTipLines } from '@/features/hatch-setup/lib/hatchSetupInsights';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
-import { HATCH_NESTED_INSET_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
+import {
+  HATCH_NESTED_INSET_TILE_CLASS,
+  HATCH_SETUP_FLOW_CONTENT_MAX,
+  HATCH_SETUP_FLOW_FOOTER_BAR_CLASS,
+  HATCH_SETUP_FLOW_HEADLINE_ACCENT_CLASS,
+  HATCH_SETUP_FLOW_MAIN_SHELL_CLASS,
+} from '@/components/hatch/hatchUiTokens';
 import {
   buildCustomMethodology,
   CUSTOM_METHODOLOGY_MIN_LENGTH,
@@ -76,19 +82,6 @@ const STEP_CONTENT: Record<StepKey, { title: string; subtitle: string }> = {
   target: { title: 'Your ideal buyer', subtitle: 'Define the roles and companies your team sells to.' },
   sales: { title: 'Sales approach & AI', subtitle: 'Your methodology and AI-generated coaching insights.' },
 };
-
-/** Match Hatch dashboard / overview: full canvas band (SnHatchPageCanvas max ~1380px), not a narrow column. */
-const DNA_CONTENT_MAX = 'max-w-7xl';
-
-const DNA_MAIN_SHELL = cn(
-  'relative z-0 w-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm',
-  'dark:border-white/[0.08] dark:shadow-[0_24px_56px_-32px_rgba(0,0,0,0.55)]',
-);
-const DNA_FOOTER_BAR = cn(
-  'mx-auto flex w-full flex-col-reverse gap-3 rounded-2xl border border-border/60 bg-card/90 px-5 py-4 backdrop-blur-sm sm:flex-row sm:items-center sm:justify-between',
-  'dark:border-white/[0.07] dark:bg-card/80',
-  DNA_CONTENT_MAX,
-);
 
 export default function CompanyDnaPage() {
   const router = useRouter();
@@ -295,12 +288,13 @@ export default function CompanyDnaPage() {
   }
 
   const pageBody = (
-    <div className={cn('mx-auto w-full', DNA_CONTENT_MAX)}>
+    <div className={cn('mx-auto w-full', HATCH_SETUP_FLOW_CONTENT_MAX)}>
       <header className="mb-8 space-y-3">
         <ChapterLabel>Company setup</ChapterLabel>
         <SetupHeadline className="text-balance text-[1.625rem] font-semibold sm:text-[1.75rem]">
           Define your company DNA
         </SetupHeadline>
+        <div className={HATCH_SETUP_FLOW_HEADLINE_ACCENT_CLASS} aria-hidden />
         <p className="max-w-3xl text-[15px] font-normal leading-relaxed text-muted-foreground">
           Tell us who you are, who you sell to, and how your team wins—so Hatch can personalize every module.
         </p>
@@ -336,7 +330,7 @@ export default function CompanyDnaPage() {
               transition={{ duration: 0.2 }}
               className="flex w-full flex-col gap-6"
             >
-              <div className={DNA_MAIN_SHELL}>
+              <div className={HATCH_SETUP_FLOW_MAIN_SHELL_CLASS}>
                 <div className="relative space-y-5 p-5 sm:p-6">
                 <div className="flex w-full flex-wrap items-start justify-between gap-4 border-b border-border/50 pb-6 dark:border-white/[0.06]">
                   <div className="min-w-0 flex-1 space-y-1">
@@ -800,7 +794,7 @@ export default function CompanyDnaPage() {
                 </div>
               </div>
 
-              <div className={DNA_FOOTER_BAR}>
+              <div className={HATCH_SETUP_FLOW_FOOTER_BAR_CLASS}>
                 <Button variant="ghost" size="sm" className="rounded-xl text-muted-foreground" asChild>
                   <Link href={paths.dashboard}>Dashboard</Link>
                 </Button>

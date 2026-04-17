@@ -216,9 +216,12 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
           />
         )}
 
-        {/* Thinking indicator when loading next question */}
+        {/* Loading next question — question cleared in store so users see status, not stale copy */}
         {conversationPhase === 'questioning' && wizardLoading && (
-          <ThinkingIndicator />
+          <ThinkingIndicator
+            message="Your next question is on the way…"
+            submessage="Hang tight — we’re loading the next step of the guided wizard."
+          />
         )}
 
         {/* Scaffolding phase */}
@@ -237,7 +240,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
                 className={cn(
                   'w-full text-2xl font-bold bg-transparent text-foreground',
                   'border-b-2 border-transparent px-1 py-1',
-                  'focus:outline-none focus:border-primary',
+                  'focus:border-violet-500/50 focus:outline-none',
                   'transition-colors placeholder:text-muted-foreground'
                 )}
                 placeholder="Course title"
@@ -249,8 +252,8 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
                 className={cn(
                   'w-full text-sm bg-transparent text-muted-foreground',
                   'border rounded-lg border-border px-3 py-2',
-                  'focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary',
-                  'resize-none transition-colors placeholder:text-muted-foreground'
+                  'resize-none transition-colors placeholder:text-muted-foreground',
+                  'focus:border-violet-500/40 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:ring-offset-0',
                 )}
                 placeholder="Course description"
               />

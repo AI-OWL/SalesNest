@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Loader2, Upload } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { uploadCompanyDocument } from '@/features/hatch-admin/api';
@@ -17,6 +17,13 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
   const [pastedText, setPastedText] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!uploadSuccess) return;
+    const t = window.setTimeout(() => setUploadSuccess(null), 8000);
+    return () => window.clearTimeout(t);
+  }, [uploadSuccess]);
 
   return (
     <div className="overflow-visible rounded-xl border border-input bg-background shadow-sm">
@@ -24,7 +31,10 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
         <button
           type="button"
           disabled={disabled}
-          onClick={() => setMode('upload')}
+          onClick={() => {
+            setMode('upload');
+            setUploadSuccess(null);
+          }}
           className={cn(
             'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
             mode === 'upload'
@@ -37,7 +47,11 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
         <button
           type="button"
           disabled={disabled}
-          onClick={() => setMode('paste')}
+          onClick={() => {
+            setMode('paste');
+            setUploadSuccess(null);
+            setUploadError(null);
+          }}
           className={cn(
             'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
             mode === 'paste'
@@ -52,7 +66,23 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
       <div className="overflow-visible bg-background p-4">
         {mode === 'upload' ? (
           <div className="space-y-2">
-            {uploadError && <p className="text-sm text-destructive">{uploadError}</p>}
+            {uploadSuccess ? (
+              <div
+                role="status"
+                className="flex gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/[0.08] px-3.5 py-2.5 text-sm text-emerald-950 shadow-sm dark:border-emerald-400/30 dark:bg-emerald-500/[0.12] dark:text-emerald-50"
+              >
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden />
+                <span className="leading-snug">{uploadSuccess}</span>
+              </div>
+            ) : null}
+            {uploadError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3.5 py-2.5 text-sm text-[var(--sn-red)] shadow-sm"
+              >
+                {uploadError}
+              </div>
+            ) : null}
             <label
               className={cn(
                 'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-background px-6 py-10 text-center shadow-sm transition-colors hover:bg-muted/40',
@@ -69,14 +99,27 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
                   if (!f) return;
                   setUploading(true);
                   setUploadError(null);
+                  setUploadSuccess(null);
                   const { data, error } = await uploadCompanyDocument(f);
                   setUploading(false);
                   e.target.value = '';
                   if (error) {
                     setUploadError(error);
+                    setUploadSuccess(null);
                     return;
                   }
-                  if (data?.extracted_text) onExtractedText(data.extracted_text);
+                  const extracted = (data?.extracted_text ?? '').trim();
+                  if (extracted.length > 0) {
+                    onExtractedText(data!.extracted_text);
+                    setUploadSuccess(
+                      `“${f.name}” uploaded successfully — extracted text was added to your fields.`,
+                    );
+                  } else {
+                    setUploadError(
+                      'Upload completed but no text could be extracted from this file. Try a different PDF/DOCX or use Paste text.',
+                    );
+                    setUploadSuccess(null);
+                  }
                 }}
               />
               {uploading ? (

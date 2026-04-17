@@ -85,9 +85,9 @@ export function ActiveQuestion({
           className={cn(
             'w-full resize-none rounded-[10px] border border-border bg-muted/25 px-3.5 py-2.5 text-sm leading-relaxed',
             'text-foreground placeholder:text-muted-foreground',
-            'transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/60',
+            'transition-colors focus:border-violet-500/40 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:ring-offset-0',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            'dark:border-white/10 dark:bg-[var(--sn-bg-deep)]',
+            'dark:border-white/10 dark:bg-[var(--sn-bg-deep)] dark:focus:border-violet-400/45',
           )}
         />
       )}
@@ -101,11 +101,12 @@ export function ActiveQuestion({
               onClick={() => setSelectedOption(option)}
               disabled={loading}
               className={cn(
-                'w-full text-left px-4 py-3 rounded-lg border transition-all',
-                'text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed',
+                'w-full rounded-lg border px-4 py-3 text-left outline-none transition-all',
+                'text-sm font-medium focus-visible:ring-2 focus-visible:ring-violet-500/25 focus-visible:ring-offset-0',
+                'disabled:cursor-not-allowed disabled:opacity-50',
                 selectedOption === option
-                  ? 'border-primary/40 bg-primary/[0.08] text-foreground'
-                  : 'border-border/80 bg-muted/20 text-foreground hover:border-border hover:bg-muted/35 dark:bg-transparent dark:hover:bg-white/[0.04]'
+                  ? 'border-violet-500/45 bg-violet-500/[0.1] text-foreground dark:border-violet-400/40'
+                  : 'border-border/80 bg-muted/20 text-foreground hover:border-border hover:bg-muted/35 dark:bg-transparent dark:hover:bg-white/[0.04]',
               )}
             >
               <span className="flex items-center gap-3">
@@ -113,12 +114,12 @@ export function ActiveQuestion({
                   className={cn(
                     'w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center',
                     selectedOption === option
-                      ? 'border-primary'
+                      ? 'border-violet-500 dark:border-violet-400'
                       : 'border-muted-foreground/40'
                   )}
                 >
                   {selectedOption === option && (
-                    <span className="w-2 h-2 rounded-full bg-primary" />
+                    <span className="h-2 w-2 rounded-full bg-violet-600 dark:bg-violet-400" />
                   )}
                 </span>
                 {option}
@@ -139,11 +140,12 @@ export function ActiveQuestion({
                 onClick={() => handleToggleMultiselect(option)}
                 disabled={loading}
                 className={cn(
-                  'w-full text-left px-4 py-3 rounded-lg border transition-all',
-                  'text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed',
+                  'w-full rounded-lg border px-4 py-3 text-left outline-none transition-all',
+                  'text-sm font-medium focus-visible:ring-2 focus-visible:ring-violet-500/25 focus-visible:ring-offset-0',
+                  'disabled:cursor-not-allowed disabled:opacity-50',
                   isSelected
-                    ? 'border-primary/40 bg-primary/[0.08] text-foreground'
-                    : 'border-border/80 bg-muted/20 text-foreground hover:border-border hover:bg-muted/35 dark:bg-transparent dark:hover:bg-white/[0.04]'
+                    ? 'border-violet-500/45 bg-violet-500/[0.1] text-foreground dark:border-violet-400/40'
+                    : 'border-border/80 bg-muted/20 text-foreground hover:border-border hover:bg-muted/35 dark:bg-transparent dark:hover:bg-white/[0.04]',
                 )}
               >
                 <span className="flex items-center gap-3">
@@ -151,13 +153,13 @@ export function ActiveQuestion({
                     className={cn(
                       'w-4 h-4 rounded-sm border-2 flex-shrink-0 flex items-center justify-center',
                       isSelected
-                        ? 'border-primary bg-primary'
+                        ? 'border-violet-600 bg-violet-600 dark:border-violet-500 dark:bg-violet-500'
                         : 'border-muted-foreground/40'
                     )}
                   >
                     {isSelected && (
                       <svg
-                        className="w-3 h-3 text-primary-foreground"
+                        className="h-3 w-3 text-white"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"

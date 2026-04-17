@@ -91,6 +91,31 @@ export function getDnaCoachInsight(input: {
   }
 }
 
+export function getProductMessagingLiveTipLines(input: {
+  productFilled: boolean;
+  valueFilled: boolean;
+  objectionCount: number;
+  scenarioCount: number;
+}): string[] {
+  const lines: string[] = [];
+  if (!input.productFilled) {
+    lines.push('Start with what you sell in plain language — reps will quote this in drills.');
+  }
+  if (input.productFilled && !input.valueFilled) {
+    lines.push('Value prop is the line that wins budget — one sharp sentence beats a paragraph.');
+  }
+  if (input.objectionCount < 2) {
+    lines.push('Add objections from “Generate” or type your own — scenarios rehearse answers to these.');
+  }
+  if (input.scenarioCount < 1 && lines.length < 3) {
+    lines.push('Buying scenarios anchor context (inbound vs renewal) so practice feels real.');
+  }
+  if (lines.length === 0) {
+    lines.push('Preview updates as you type — polish with AI when the story is roughly right.');
+  }
+  return lines.slice(0, 3);
+}
+
 export function getProductMessagingCoachInsight(input: {
   productFilled: boolean;
   valueFilled: boolean;
@@ -103,6 +128,31 @@ export function getProductMessagingCoachInsight(input: {
     return 'Add a few real objections your reps hear — Hatch will rehearse answers with this list.';
   }
   return 'Strong narrative — scenarios and pills below help reps practice the conversations you actually have.';
+}
+
+export function getConfigureTrainingLiveTipLines(input: {
+  duration: string;
+  mustCompleteAll: boolean;
+  modulesPerDay: number;
+}): string[] {
+  const lines: string[] = [
+    input.mustCompleteAll
+      ? '“Must complete all” keeps cohorts aligned — turn off only when reps may skip endings safely.'
+      : 'Optional skips help experienced hires — ensure compliance topics still get covered.',
+  ];
+  if (input.duration === 'fast_track') {
+    lines.push('Fast track fits tight launches — pair with daily reminders so momentum doesn’t stall.');
+  } else if (input.duration === 'deep_ramp') {
+    lines.push('Deep ramp leaves room between modules for shadowing and real customer work.');
+  } else {
+    lines.push('Standard pacing is the best default for mixed experience levels.');
+  }
+  lines.push(
+    input.modulesPerDay >= 4
+      ? 'Four or more modules per day is a sprint — keep each module short and actionable.'
+      : 'You can raise modules per day later if your team finishes early every week.',
+  );
+  return lines.slice(0, 3);
 }
 
 export function getConfigureTrainingCoachInsight(input: {
@@ -120,6 +170,19 @@ export function getConfigureTrainingCoachInsight(input: {
 
 export function getCourseCreateCoachInsight(): string {
   return 'Guided wizard asks a few questions; DNA generation is fastest when Chapter 1–3 are already solid.';
+}
+
+export function getCourseCreateLiveTipLines(mode: 'dna' | 'wizard'): string[] {
+  if (mode === 'dna') {
+    return [
+      'DNA generation assumes Company DNA and messaging are saved — gaps show up as generic modules.',
+      'Run “Generate modules” first, then “Generate all content” when the outline looks right.',
+    ];
+  }
+  return [
+    'Answer in bullets if you’re in a hurry — the wizard turns rough notes into a structured outline.',
+    'You can approve the draft and refine titles in the course editor before assigning reps.',
+  ];
 }
 
 export function getInviteCoachInsight(input: {

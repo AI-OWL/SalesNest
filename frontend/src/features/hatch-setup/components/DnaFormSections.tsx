@@ -34,7 +34,7 @@ export function DnaFormSection({
   return (
     <section
       className={cn(
-        'rounded-xl border border-border/60 p-4 shadow-sm dark:border-white/[0.07]',
+        'rounded-xl border border-border/60 p-4 shadow-sm outline-none dark:border-white/[0.07]',
         VARIANT_RING[variant],
         className,
       )}

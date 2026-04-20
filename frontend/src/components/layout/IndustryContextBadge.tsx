@@ -13,7 +13,7 @@ type IndustryApiResponse = {
 
 /**
  * Read-only industry context from the user profile (set at signup).
- * Does not allow switching — keeps Training Hub, Hatch, and scenarios aligned.
+ * Does not allow switching — keeps Training Hub and scenarios aligned.
  */
 export function IndustryContextBadge() {
   const { activeContext, setContext, isLoading, setLoading } = useIndustryContextStore()
@@ -50,7 +50,7 @@ export function IndustryContextBadge() {
         background: 'var(--sn-dash-gold-bg, var(--muted))',
         color: 'var(--foreground)',
       }}
-      title="Your selling vertical (set when you joined). Training and Hatch use this context."
+      title="Your selling vertical (set when you joined). Training and practice use this context."
     >
       {isLoading ? (
         <Loader2 size={14} className="shrink-0 animate-spin text-muted-foreground" />

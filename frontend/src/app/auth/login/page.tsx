@@ -187,7 +187,7 @@ function LoginPageContent() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-white">Start Training</p>
-                    <p className="text-[9px] text-white/70">AI practice or train on real leads</p>
+                    <p className="text-[9px] text-white/70">AI practice and voice coaching</p>
                   </div>
                   <ChevronRight className="h-4 w-4 text-white/60 flex-shrink-0" />
                 </div>

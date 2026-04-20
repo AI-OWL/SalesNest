@@ -19,12 +19,12 @@ import {
   Sparkles,
   Lightbulb,
   BookOpen,
-  Library,
   ArrowRight,
   Layers,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { api, authFetch } from '@/lib/api/authFetch'
 import { IndustryContextBadge } from '@/components/layout/IndustryContextBadge'
@@ -263,7 +263,14 @@ function HomeDashboardSkeleton() {
 // ── Main dashboard ────────────────────────────────────────────────────────────
 export default function Home() {
   const router = useRouter()
-  const { user } = useAuthStore()
+  const { user, role } = useAuthStore()
+  const isSalesRep = role === 'salesrep'
+
+  useEffect(() => {
+    if (role === 'owner') {
+      router.replace('/hatch/dashboard')
+    }
+  }, [role, router])
   const {
     summary,
     leaderboard: storeLeaderboard,
@@ -775,6 +782,7 @@ export default function Home() {
                   <p className="max-w-3xl text-sm leading-relaxed text-white/70">{coachingBrief.subhead}</p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2 sm:gap-2.5 lg:justify-end">
+                  {isSalesRep && (
                   <Button
                     type="button"
                     size="sm"
@@ -784,6 +792,7 @@ export default function Home() {
                     <Play className="h-4 w-4" />
                     Start training
                   </Button>
+                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -793,16 +802,6 @@ export default function Home() {
                   >
                     <BookOpen className="h-4 w-4" />
                     Daily challenge
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="rounded-xl border-border/80"
-                    onClick={() => router.push('/leads')}
-                  >
-                    <Library className="h-4 w-4" />
-                    Lead library
                   </Button>
                 </div>
               </div>
@@ -867,6 +866,7 @@ export default function Home() {
                     ))}
                   </ul>
                 </div>
+                {isSalesRep && (
                 <button
                   type="button"
                   onClick={() => router.push('/training')}
@@ -879,12 +879,13 @@ export default function Home() {
                     <span className="min-w-0">
                       <span className="block text-sm font-bold text-foreground">Jump into practice hub</span>
                       <span className="block text-xs text-muted-foreground">
-                        Scenarios, lead prep, and Hatch — one tap away.
+                        Scenarios and drills — one tap away.
                       </span>
                     </span>
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                 </button>
+                )}
               </CardContent>
             </Card>
           </motion.div>
@@ -968,6 +969,7 @@ export default function Home() {
                         <p className="text-sm text-muted-foreground mb-3">
                           Complete scored practice calls to unlock your 8-axis skill profile.
                         </p>
+                        {isSalesRep ? (
                         <button
                           type="button"
                           onClick={() => router.push('/training')}
@@ -976,6 +978,15 @@ export default function Home() {
                         >
                           Start training
                         </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => router.push('/sessions')}
+                            className="text-xs font-semibold px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted"
+                          >
+                            View sessions
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <SkillRadar data={skillRadar ?? undefined} loading={skillRadarLoading} compact />
@@ -1045,6 +1056,7 @@ export default function Home() {
                 <CCSDashboardWidget />
               </motion.div>
 
+              {isSalesRep && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -1063,13 +1075,13 @@ export default function Home() {
                   <div className="p-4 pt-4 sm:px-5">
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     Pick a scenario or industry track, then let scores feed the radar above — same engine as live
-                    practice and lead calls.
+                    practice.
                   </p>
                   <ul className="mt-4 space-y-0.5 pt-1">
                     {[
                       {
                         label: 'Browse scenarios & paths',
-                        hint: 'AI + real leads',
+                        hint: 'Roleplay & drills',
                         href: '/training',
                       },
                       {
@@ -1101,6 +1113,7 @@ export default function Home() {
                   </div>
                 </div>
               </motion.div>
+              )}
 
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
@@ -1435,7 +1448,12 @@ export default function Home() {
                 {recentSessions.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center py-8 text-center">
                     <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
-                    <button onClick={() => router.push('/training')} className="link mt-2 block text-center">Start your first session →</button>
+                    <button
+                      onClick={() => router.push(isSalesRep ? '/training' : '/sessions')}
+                      className="link mt-2 block text-center"
+                    >
+                      {isSalesRep ? 'Start your first session →' : 'View sessions →'}
+                    </button>
                   </div>
                 ) : (
                   <div className="sn-scrollbar-none min-h-0 max-h-[200px] flex-1 space-y-0.5 overflow-y-auto pr-0.5">

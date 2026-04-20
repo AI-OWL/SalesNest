@@ -188,7 +188,7 @@ export function LandingFeatures() {
           >
             <h3 className="text-lg font-bold text-foreground">AI Roleplay</h3>
             <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-              Practice on AI buyers that know your product — or import real leads and prep before the call.
+              Practice on AI buyers that know your product — with scenarios tuned to your vertical.
             </p>
             <ChatMockup />
           </motion.div>

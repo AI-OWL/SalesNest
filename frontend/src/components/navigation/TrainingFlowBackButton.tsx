@@ -20,7 +20,7 @@ export type TrainingFlowBackButtonProps = {
 );
 
 /**
- * Circular back control used across AI Practice and Train on Lead flows;
+ * Circular back control used across AI Practice and training flows;
  * `tone="subtle"` suits Hatch admin and other secondary surfaces.
  */
 export function TrainingFlowBackButton({

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { LandingNav } from './components/LandingNav';
 import { LandingHero } from './components/LandingHero';
 import { LandingFeatures } from './components/LandingFeatures';
@@ -15,7 +16,7 @@ import { LandingTeamsSection } from './components/LandingTeamsSection';
 
 export default function LandingPage() {
   const router = useRouter();
-  const { user, profile, initialized, initialize } = useAuthStore();
+  const { user, profile, initialized, initialize, role } = useAuthStore();
 
   useEffect(() => {
     if (!initialized) {
@@ -27,9 +28,9 @@ export default function LandingPage() {
   useEffect(() => {
     if (!initialized) return;
     if (user && !user.is_anonymous && profile?.onboarding_completed) {
-      router.replace('/home');
+      router.replace(defaultAppHomeForRole(role));
     }
-  }, [initialized, user, profile, router]);
+  }, [initialized, user, profile, router, role]);
 
   return (
     <div className="min-h-screen bg-background flex flex-col scroll-smooth">

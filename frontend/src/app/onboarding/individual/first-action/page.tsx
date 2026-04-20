@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Dumbbell, Target, UserPlus } from 'lucide-react';
+import { Dumbbell, UserPlus, ClipboardList } from 'lucide-react';
 import { OnboardingStepWrapper } from '../../components/OnboardingStepWrapper';
 import { FirstActionCard } from '../../components/FirstActionCard';
 import { Button } from '@/components/ui/button';
@@ -16,11 +16,11 @@ const FIRST_ACTIONS = [
     route: '/training',
   },
   {
-    id: 'lead',
-    icon: <Target className="h-5 w-5" />,
-    title: 'Add Your First Lead',
-    description: 'Import or create a lead to scout.',
-    route: '/leads',
+    id: 'sessions',
+    icon: <ClipboardList className="h-5 w-5" />,
+    title: 'Review past sessions',
+    description: 'See call history and replays.',
+    route: '/sessions',
   },
   {
     id: 'persona',

@@ -28,7 +28,7 @@ import {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
-  const { user } = useAuthStore();
+  const { user, role } = useAuthStore();
   const queryClient = useQueryClient();
   const { initialize, initialized, summary } = useGamificationStore();
   const [streakModalOpen, setStreakModalOpen] = useState(false);
@@ -55,18 +55,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
       staleTime: TRAINING_SESSIONS_LIST_STALE_MS,
     });
-    void queryClient.prefetchQuery({
-      queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
-      queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
-      staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
-    });
+    if (role === 'salesrep') {
+      void queryClient.prefetchQuery({
+        queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
+        queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
+        staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
+      });
+    }
     const lbLimit = 3;
     void queryClient.prefetchQuery({
       queryKey: ['gamification-leaderboard', uid, lbLimit],
       queryFn: () => getLeaderboard(lbLimit),
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
-  }, [user?.id, queryClient]);
+  }, [user?.id, queryClient, role]);
 
   return (
     <div className="flex min-h-screen bg-background">

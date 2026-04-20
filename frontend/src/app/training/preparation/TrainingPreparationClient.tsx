@@ -1,10 +1,8 @@
 "use client";
 
-import React, { useEffect, useState, useRef, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CallLoadingModal } from "@/features/leads/components/CallLoadingModal";
-import { getLead, getScoutingReport } from "@/features/leads/api/index";
-import { generatePersonaFromLead } from "@/features/personas/api";
+import { CallLoadingModal } from "@/features/training/components/CallLoadingModal";
 import { createTrainingSession } from "@/features/training/api";
 import { useAuthStore } from "@/store/authStore";
 import { TrainingFlowBackButton } from "@/components/navigation/TrainingFlowBackButton";
@@ -16,7 +14,7 @@ import {
   TrainingCaseSelector,
   type TrainingCallCase,
 } from "@/features/training/components/TrainingCaseSelector";
-import type { Lead, ScoutingReport, Persona, CreateTrainingSessionInput } from "@/types";
+import type { Persona, CreateTrainingSessionInput } from "@/types";
 import { normalizeBig5To100 } from "@/lib/big5Display";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -129,14 +127,11 @@ export default function TrainingPreparationPage() {
   const searchParams = useSearchParams();
   const { getToken, user } = useAuthStore();
 
-  const mode   = searchParams.get("mode");   // 'ai-practice' | 'lead'
-  const leadId = searchParams.get("leadId");
-  const preparationBackHref = mode === "lead" ? "/leads" : "/training";
+  const mode = searchParams.get("mode") ?? "practice";
+  const preparationBackHref = "/training";
 
   const [scenario,           setScenario]           = useState<Scenario>(MOCK_SCENARIO);
-  const [loadedPersona,      setLoadedPersona]       = useState<Persona | null>(null);
-  const [preloadedPersonaId, setPreloadedPersonaId]  = useState<string | null>(null);
-  const [isPersonaGenerating,setIsPersonaGenerating] = useState(false);
+  const [loadedPersona]      = useState<Persona | null>(null);
   const [timeLeft,           setTimeLeft]            = useState(90);
   const [isCallActive,       setIsCallActive]        = useState(false);
   const [sessionId,          setSessionId]           = useState<string | null>(null);
@@ -145,8 +140,6 @@ export default function TrainingPreparationPage() {
   const [authToken,          setAuthToken]           = useState<string>("");
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>("outbound");
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>("typical");
-
-  const hasStartedGenRef = useRef(false);
 
   // ── Init ───────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -158,92 +151,11 @@ export default function TrainingPreparationPage() {
         return;
       }
       setAuthToken(token);
-
-      if (mode === "lead" && leadId) {
-        // Mark generating BEFORE the await so the skeleton shows immediately
-        setIsPersonaGenerating(true);
-        await loadLeadScenario(leadId, token);
-        if (!hasStartedGenRef.current) {
-          hasStartedGenRef.current = true;
-          preloadPersonaInBackground(leadId, token);
-        }
-      } else {
-        // ai-practice or no mode — use mock scenario
-        setScenario(MOCK_SCENARIO);
-      }
+      setScenario(MOCK_SCENARIO);
       setLoading(false);
     };
-    init();
-  }, [mode, leadId, getToken]);
-
-  // ── Load lead scenario ─────────────────────────────────────────────────────
-  const loadLeadScenario = async (id: string, token: string) => {
-    try {
-      const [lead, report] = await Promise.allSettled([
-        getLead(id, { token }),
-        getScoutingReport(id, { token }),
-      ]);
-
-      const leadData  = lead.status  === "fulfilled" ? lead.value  : null;
-      const reportData = report.status === "fulfilled" ? report.value : null;
-
-      if (!leadData) return; // fall back to mock scenario
-
-      const name    = leadData.full_name || `${leadData.first_name || ""} ${leadData.last_name || ""}`.trim() || "Customer";
-      const company = leadData.company_name || "Company";
-      const role    = leadData.job_title    || "Decision Maker";
-
-      const insights: string[] = [];
-      if (reportData?.conversation?.pain_points)  insights.push(...reportData.conversation.pain_points);
-      if (reportData?.professional?.current_role)  insights.push(`Current Role: ${reportData.professional.current_role}`);
-      if (reportData?.professional?.current_company) insights.push(`Works at: ${reportData.professional.current_company}`);
-      if (insights.length === 0)                   insights.push(`Works at ${company}`);
-
-      const talkingPoints: string[] = reportData?.conversation?.ice_breakers || [];
-      if (talkingPoints.length === 0) talkingPoints.push("Address key pain points", "Demonstrate value proposition");
-
-      const objections = reportData?.conversation?.topics_to_avoid ?? ["price-sensitivity", "implementation-timeline"];
-      const product    = reportData?.professional?.skills?.[0]      ?? "Product/Service";
-
-      setScenario({
-        customer: {
-          name,
-          company,
-          role,
-          product,
-          aiFindings: reportData?.executive_summary ?? "AI analysis in progress…",
-          gender:     leadData.gender,
-          linkedinUrl: leadData.linkedin_url,
-        },
-        insights:   insights.slice(0, 6),
-        playbook: {
-          talkingPoints: talkingPoints.slice(0, 5),
-          objections:    objections.slice(0, 4),
-        },
-      });
-    } catch (e) {
-      console.warn("[Prep] loadLeadScenario failed, keeping mock:", e);
-    }
-  };
-
-  // ── Background persona generation ─────────────────────────────────────────
-  const preloadPersonaInBackground = async (id: string, token: string) => {
-    setIsPersonaGenerating(true);
-    try {
-      const persona = await generatePersonaFromLead(id, {
-        token,
-        useScoutingReport: true,
-        llmProvider: "openai",
-      });
-      setPreloadedPersonaId(String(persona.id));
-      setLoadedPersona(persona);
-    } catch (err) {
-      console.warn("[Prep] Background persona gen failed:", err);
-      // Don't crash; we'll handle at call time
-    } finally {
-      setIsPersonaGenerating(false);
-    }
-  };
+    void init();
+  }, [getToken]);
 
   // ── Countdown (display only — no auto-start) ─────────────────────────────
   useEffect(() => {
@@ -263,33 +175,11 @@ export default function TrainingPreparationPage() {
 
       const userId = user?.id || "";
 
-      let finalPersonaId = preloadedPersonaId;
-
-      if (mode === "lead" && leadId && !finalPersonaId) {
-        // Blocking fallback generation
-        setIsPersonaGenerating(true);
-        try {
-          const p = await generatePersonaFromLead(leadId, {
-            token,
-            useScoutingReport: true,
-            llmProvider: "openai",
-          });
-          finalPersonaId = String(p.id);
-          setPreloadedPersonaId(finalPersonaId);
-          setLoadedPersona(p);
-        } catch (e) {
-          console.error("[Prep] Blocking persona gen failed:", e);
-          // Proceed without persona — voice agent uses generic fallback
-        } finally {
-          setIsPersonaGenerating(false);
-        }
-      }
-
       const sessionData: CreateTrainingSessionInput = {
         user_id:      userId,
-        persona_id:   finalPersonaId ?? undefined,
+        persona_id:   undefined,
         session_type: "voice",
-        lead_id:      mode === "lead" ? leadId || undefined : undefined,
+        lead_id:      undefined,
         metadata:     {
           call_direction: callPracticeDirection,
           training_case: trainingPracticeCase,
@@ -309,7 +199,7 @@ export default function TrainingPreparationPage() {
     setIsCallActive(false);
     const targetId = sid || sessionId;
     if (targetId) {
-      router.push(`/training/${targetId}/results?mode=${mode ?? "lead"}`);
+      router.push(`/training/${targetId}/results?mode=${encodeURIComponent(mode)}`);
     } else {
       router.push("/training");
     }
@@ -384,7 +274,7 @@ export default function TrainingPreparationPage() {
             <div className="flex items-center gap-4">
               <TrainingFlowBackButton
                 href={preparationBackHref}
-                ariaLabel={mode === "lead" ? "Back to Lead Library" : "Back to Practice Hub"}
+                ariaLabel="Back to Practice Hub"
               />
               <div>
                 <div className="flex items-center gap-2">
@@ -529,15 +419,7 @@ export default function TrainingPreparationPage() {
                   style={{ color: "hsl(var(--foreground))" }}>
                   OCEAN Behavioral Profile
                 </h2>
-                {isPersonaGenerating && (
-                  <div className="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium"
-                    style={{ background: "rgba(59,130,246,0.1)", color: "#3B82F6", border: "1px solid rgba(59,130,246,0.2)" }}>
-                    <span className="w-3 h-3 rounded-full border border-t-transparent animate-spin"
-                      style={{ borderColor: "#3B82F6 transparent transparent transparent" }} />
-                    Generating AI persona…
-                  </div>
-                )}
-                {loadedPersona && !isPersonaGenerating && (
+                {loadedPersona && (
                   <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold"
                     style={{ background: "rgba(34,197,94,0.1)", color: "#22C55E", border: "1px solid rgba(34,197,94,0.2)" }}>
                     ✓ Persona Ready
@@ -571,25 +453,11 @@ export default function TrainingPreparationPage() {
             </div>
 
             {/* Body */}
-            {!loadedPersona && !isPersonaGenerating ? (
+            {!loadedPersona ? (
               <div className="text-center py-8">
                 <p className="text-sm" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  {mode === "lead"
-                    ? "Persona analysis will appear here once generation completes."
-                    : "Select a lead to view their behavioral profile."}
+                  Optional behavioral profiles can appear here when linked to a persona. This practice session uses the scenario above.
                 </p>
-              </div>
-            ) : isPersonaGenerating && !loadedPersona ? (
-              <div className="space-y-3">
-                {Object.keys(OCEAN_LABELS).map(k => (
-                  <div key={k} className="animate-pulse">
-                    <div className="flex justify-between mb-1">
-                      <div className="h-4 w-32 rounded" style={{ background: "hsl(var(--muted))" }} />
-                      <div className="h-4 w-8  rounded" style={{ background: "hsl(var(--muted))" }} />
-                    </div>
-                    <div className="h-2 rounded-full" style={{ background: "hsl(var(--muted))" }} />
-                  </div>
-                ))}
               </div>
             ) : oceanTraits ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -705,33 +573,21 @@ export default function TrainingPreparationPage() {
               className="mt-8 flex flex-col items-center gap-3 border-t pt-6 text-center"
               style={{ borderColor: "hsl(var(--border))" }}
             >
-              {isPersonaGenerating && (
-                <p className="max-w-md text-xs font-medium leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  Building OCEAN persona profile — call will unlock once ready
-                </p>
-              )}
               <button
                 type="button"
                 onClick={handleStartCall}
-                disabled={loading || isPersonaGenerating}
+                disabled={loading}
                 className="flex w-full max-w-xl items-center justify-center gap-3 rounded-xl px-8 py-4 text-base font-bold text-white shadow-lg transition-all disabled:cursor-not-allowed disabled:opacity-50"
                 style={{
                   background: "var(--sn-red)",
-                  boxShadow: isPersonaGenerating ? "none" : "0 4px 0 0 #b71c1c",
+                  boxShadow: "0 4px 0 0 #b71c1c",
                 }}
-                onMouseEnter={(e) => !isPersonaGenerating && (e.currentTarget.style.filter = "brightness(1.1)")}
+                onMouseEnter={(e) => (e.currentTarget.style.filter = "brightness(1.1)")}
                 onMouseLeave={(e) => (e.currentTarget.style.filter = "")}
-                onMouseDown={(e) => !isPersonaGenerating && (e.currentTarget.style.transform = "translateY(2px)")}
+                onMouseDown={(e) => (e.currentTarget.style.transform = "translateY(2px)")}
                 onMouseUp={(e) => (e.currentTarget.style.transform = "")}
               >
-                {isPersonaGenerating ? (
-                  <>
-                    <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                    Analyzing Persona…
-                  </>
-                ) : (
-                  "START PRACTICE CALL →"
-                )}
+                START PRACTICE CALL →
               </button>
             </div>
           </div>

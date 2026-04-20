@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, type CSSProperties } from 'react';
+import { useState, useEffect, useRef, useMemo, type CSSProperties, type ElementType } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -11,11 +11,17 @@ import {
   ClipboardList,
   Trophy,
   Link2,
-  Contact,
-  GraduationCap,
   BarChart3,
+  BookOpen,
+  Wand2,
+  Settings,
+  Telescope,
+  History,
   Menu,
   X,
+  Gauge,
+  GraduationCap,
+  Medal,
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -26,27 +32,82 @@ import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { AccountSettingsSection } from '@/components/layout/AccountSettingsSection';
 import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import {
+  HATCH_LEARN_NAV_BASE,
+  HATCH_LEARN_NAV_REP_LEADERBOARD,
+  HATCH_PROGRAM_ADMIN_NAV,
+  isHatchLearnNavActive,
+  isHatchProgramAdminNavActive,
+} from '@/lib/hatchSidebarNav';
+import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import type { UserRole } from '@/store/authStore';
 
-// ── Main nav (matches product dashboard IA) ──────────────────────────────────
-const MAIN_NAV = [
-  { label: 'Dashboard', href: '/home', icon: LayoutDashboard },
-  { label: 'Train on Leads', href: '/leads', icon: Contact },
-  { label: 'Training Hub', href: '/training', icon: Layers },
+// ── Workspace nav: command center → daily work → performance → connections ──
+// Training Hub (/training) is sales-rep practice surface only — not managers/admins/owners.
+// First item: owners → program Overview; everyone else → Dashboard (/home).
+const WORKSPACE_AFTER_HUB = [
   { label: 'Sessions', href: '/sessions', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
-  { label: 'CRM Integrations', href: '/settings/integrations', icon: Link2 },
+  { label: 'Integrations', href: '/settings/integrations', icon: Link2 },
 ] as const;
 
-// Manager / admin only
+const TRAINING_HUB = {
+  label: 'Training Hub',
+  href: '/training' as const,
+  icon: Layers,
+};
+
+function workspaceNavForRole(role: UserRole | undefined) {
+  const tail = [...WORKSPACE_AFTER_HUB];
+  const training = role === 'salesrep' ? [TRAINING_HUB] : [];
+
+  if (role === 'owner') {
+    return [{ label: 'Overview', href: '/hatch/dashboard' as const, icon: Gauge }, ...training, ...tail] as const;
+  }
+  return [{ label: 'Dashboard', href: '/home' as const, icon: LayoutDashboard }, ...training, ...tail] as const;
+}
+
+// Manager / admin — org visibility (between workspace and program surfaces)
 const MANAGER_ITEMS = [
-  { label: 'Team', href: '/analytics/team', icon: Users },
+  { label: 'Team performance', href: '/analytics/team', icon: Users },
 ] as const;
 
-// Hatch admin (matches /hatch/admin RoleProtectedRoute)
-const HATCH_NAV = [
-  { label: 'Hatch', href: '/hatch/dashboard', icon: GraduationCap },
-  { label: 'Team Progress', href: '/hatch/team-progress', icon: BarChart3 },
-] as const;
+const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'], ElementType> = {
+  overview: Gauge,
+  companyResearch: Telescope,
+  course: BookOpen,
+  teamProgress: BarChart3,
+  programTeam: Users,
+  setup: Wand2,
+  settings: Settings,
+};
+
+const HATCH_LEARN_ICONS: Record<string, ElementType> = {
+  learnOverview: GraduationCap,
+  myTraining: BookOpen,
+  history: History,
+  learnLb: Medal,
+};
+
+function NavSectionLabel({
+  label,
+  navLabelsExpanded,
+}: {
+  label: string;
+  navLabelsExpanded: boolean;
+}) {
+  return navLabelsExpanded ? (
+    <p
+      className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest"
+      style={{ color: 'var(--sn-text-3)' }}
+    >
+      {label}
+    </p>
+  ) : (
+    <div className="mx-1 mb-2 mt-3 h-px bg-border/40" />
+  );
+}
 
 // ── Nav button ────────────────────────────────────────────────────────────────
 
@@ -250,31 +311,49 @@ export function Sidebar() {
     'SalesNest User';
 
   const showTeam = role === 'manager' || role === 'admin';
-  const showHatchSection = role === 'owner' || role === 'admin';
+  const showProgramAdminNav = role === 'owner' || role === 'admin';
+  const companyDna = useHatchAdminStore((s) => s.companyDna);
+  const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
+
+  const showLearnNav =
+    role === 'salesrep' ||
+    role === 'manager' ||
+    role === 'admin' ||
+    (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
+
+  const learnNavItems = [
+    ...HATCH_LEARN_NAV_BASE,
+    ...(role === 'salesrep' ? [HATCH_LEARN_NAV_REP_LEADERBOARD] : []),
+  ];
+
+  const workspaceNavItems = useMemo(() => workspaceNavForRole(role), [role]);
+
+  const programAdminNavItems = useMemo(() => {
+    if (role === 'owner') {
+      return HATCH_PROGRAM_ADMIN_NAV.filter((i) => i.key !== 'overview');
+    }
+    return HATCH_PROGRAM_ADMIN_NAV;
+  }, [role]);
+
+  const brandHomeHref = defaultAppHomeForRole(role);
 
   const isActive = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
-    if (href === '/leads') return pathname.startsWith('/leads');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
-    if (href === '/hatch/dashboard')
-      return pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup');
+    if (href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
-  /** Hatch admin/setup/owner routes use a dedicated Hatch sidebar; SalesNest rail stays icon-only. */
-  const isHatchShellRoute = Boolean(pathname?.startsWith('/hatch'));
   const hidePrimaryRailForImmersiveHatchLearn =
-    isHatchShellRoute && hatchLearnIsImmersivePathname(pathname ?? '');
+    Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
   if (hidePrimaryRailForImmersiveHatchLearn) {
     return null;
   }
 
-  const effectiveExpanded = isHatchShellRoute ? false : isExpanded;
-  /** Drawer always shows labels; Hatch icon rail becomes full labels on small screens */
-  const navLabelsExpanded = isMobile ? true : effectiveExpanded;
-  const sidebarW = isHatchShellRoute ? 56 : isExpanded ? 220 : 64;
+  const navLabelsExpanded = isMobile ? true : isExpanded;
+  const sidebarW = isExpanded ? 220 : 64;
 
   const asideStyle: CSSProperties = isMobile
     ? {
@@ -340,24 +419,15 @@ export function Sidebar() {
         {/* ── Logo row: mobile drawer = brand block on top (logo + close); desktop = unchanged ── */}
         {isMobile && navLabelsExpanded ? (
           <div className="select-none border-b border-border/60 px-4 pb-4 pt-3">
-            {isHatchShellRoute ? (
-              <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
                 <Link
-                  href="/home"
+                  href={brandHomeHref}
                   onClick={closeMobileMenu}
-                  className="flex min-w-0 items-center gap-3 rounded-lg outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Back to SalesNest home"
+                  className="min-w-0 flex-1 rounded-lg pt-0.5 outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={role === 'owner' ? 'SalesNest — program overview' : 'SalesNest — home'}
                 >
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-                    style={{ background: 'var(--sn-red)' }}
-                  >
-                    <span className="text-lg font-black leading-none text-white">S</span>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">Hatch</p>
-                    <p className="text-[11px] text-muted-foreground">App home</p>
-                  </div>
+                  <SalesNestLogo className="h-10 w-auto max-w-[min(100%,220px)]" />
                 </Link>
                 <button
                   type="button"
@@ -368,28 +438,7 @@ export function Sidebar() {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-3">
-                  <Link
-                    href="/home"
-                    onClick={closeMobileMenu}
-                    className="min-w-0 flex-1 rounded-lg pt-0.5 outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="SalesNest — home"
-                  >
-                    <SalesNestLogo className="h-10 w-auto max-w-[min(100%,220px)]" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={closeMobileMenu}
-                    className="shrink-0 rounded-xl p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                    aria-label="Close menu"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
         ) : (
           <>
@@ -400,28 +449,13 @@ export function Sidebar() {
               )}
               style={{ minHeight: 60 }}
             >
-              {isHatchShellRoute ? (
-                <Link
-                  href="/home"
-                  onClick={closeMobileMenu}
-                  className="flex items-center justify-center rounded-lg p-2 outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="SalesNest — home"
-                  title="SalesNest"
-                >
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-lg"
-                    style={{ background: 'var(--sn-red)' }}
-                  >
-                    <span className="text-sm font-black leading-none text-white">S</span>
-                  </div>
-                </Link>
-              ) : navLabelsExpanded ? (
+              {navLabelsExpanded ? (
                 <>
                   <Link
-                    href="/home"
+                    href={brandHomeHref}
                     onClick={closeMobileMenu}
                     className="flex min-w-0 flex-1 items-center rounded-lg outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="SalesNest — home"
+                    aria-label={role === 'owner' ? 'SalesNest — program overview' : 'SalesNest — home'}
                   >
                     <SalesNestLogo className="h-9 w-auto max-w-[min(132px,calc(100%-2rem))]" />
                   </Link>
@@ -464,8 +498,8 @@ export function Sidebar() {
             navLabelsExpanded ? 'px-3' : 'px-2'
           )}
         >
-          {/* Core items */}
-          {MAIN_NAV.map((item) => (
+          {/* Core workspace */}
+          {workspaceNavItems.map((item) => (
             <NavItem
               key={item.href}
               href={item.href}
@@ -478,19 +512,10 @@ export function Sidebar() {
             />
           ))}
 
-          {/* Team — managers / admins only */}
+          {/* Organization — manager / admin */}
           {showTeam && (
             <>
-              {navLabelsExpanded ? (
-                <p
-                  className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest"
-                  style={{ color: 'var(--sn-text-3)' }}
-                >
-                  Team
-                </p>
-              ) : (
-                <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
-              )}
+              <NavSectionLabel label="Organization" navLabelsExpanded={navLabelsExpanded} />
               {MANAGER_ITEMS.map((item) => (
                 <NavItem
                   key={item.href}
@@ -506,35 +531,50 @@ export function Sidebar() {
             </>
           )}
 
-          {/* Hatch — owners / admins; hidden on Hatch shell (dedicated Hatch sidebar) */}
-          {showHatchSection && !isHatchShellRoute && (
+          {/* Assigned learning program (learners) */}
+          {showLearnNav && (
             <>
-              {navLabelsExpanded ? (
-                <p
-                  className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest"
-                  style={{ color: 'var(--sn-text-3)' }}
-                >
-                  Hatch
-                </p>
-              ) : (
-                <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
-              )}
-              {HATCH_NAV.map((item) => (
-                <NavItem
-                  key={item.href}
-                  href={item.href}
-                  label={item.label}
-                  icon={item.icon}
-                  isActive={
-                    item.href === '/hatch/team-progress'
-                      ? pathname.startsWith('/hatch/team-progress')
-                      : pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup')
-                  }
-                  isExpanded={navLabelsExpanded}
-                  onNavigate={isMobile ? closeMobileMenu : undefined}
-                  suppressCollapsedTooltip={isMobile}
-                />
-              ))}
+              <NavSectionLabel label="Learning program" navLabelsExpanded={navLabelsExpanded} />
+              {learnNavItems.map((item) => {
+                const Icon = HATCH_LEARN_ICONS[item.key];
+                return (
+                  <NavItem
+                    key={item.key}
+                    href={item.href}
+                    label={item.label}
+                    icon={Icon}
+                    isActive={isHatchLearnNavActive(pathname ?? '', item)}
+                    isExpanded={navLabelsExpanded}
+                    onNavigate={isMobile ? closeMobileMenu : undefined}
+                    suppressCollapsedTooltip={isMobile}
+                  />
+                );
+              })}
+            </>
+          )}
+
+          {/* Program owner / admin — curriculum & rollout */}
+          {showProgramAdminNav && (
+            <>
+              <NavSectionLabel label="Program administration" navLabelsExpanded={navLabelsExpanded} />
+              {programAdminNavItems.map((item) => {
+                const Icon = HATCH_PROGRAM_ICONS[item.key];
+                return (
+                  <NavItem
+                    key={item.key}
+                    href={item.href}
+                    label={item.label}
+                    icon={Icon}
+                    isActive={isHatchProgramAdminNavActive(pathname ?? '', item)}
+                    isExpanded={navLabelsExpanded}
+                    onNavigate={isMobile ? closeMobileMenu : undefined}
+                    suppressCollapsedTooltip={isMobile}
+                    sublabel={
+                      item.key === 'companyResearch' && researchIndustry ? researchIndustry : undefined
+                    }
+                  />
+                );
+              })}
             </>
           )}
         </nav>

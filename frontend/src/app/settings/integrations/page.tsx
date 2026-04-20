@@ -317,15 +317,7 @@ export default function IntegrationsPage() {
                   CRM Integrations
                 </h1>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                  Connect your CRM so leads sync into SalesNest — then practice on real prospects from{' '}
-                  <button
-                    type="button"
-                    onClick={() => router.push('/leads')}
-                    className="font-semibold text-primary underline-offset-4 hover:underline"
-                  >
-                    Train on leads
-                  </button>
-                  .
+                  Connect your CRM so contact and pipeline data stay in sync with SalesNest for coaching and reporting.
                 </p>
               </div>
             </div>

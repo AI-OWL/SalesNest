@@ -9,7 +9,7 @@ import {
   ShoppingBag, Award, MessageSquare, Mic, BarChart2,
   ChevronRight, Clock, X, ArrowRight
 } from 'lucide-react'
-import { useAuthStore } from '@/store/authStore'
+import { useAuthStore, type UserRole } from '@/store/authStore'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface PaletteItem {
@@ -23,7 +23,7 @@ interface PaletteItem {
 }
 
 // ─── All available items ──────────────────────────────────────────────────────
-function buildItems(router: ReturnType<typeof useRouter>): PaletteItem[] {
+function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): PaletteItem[] {
   const nav = (label: string, icon: React.ElementType, href: string, sub?: string): PaletteItem => ({
     id: href,
     label,
@@ -44,10 +44,9 @@ function buildItems(router: ReturnType<typeof useRouter>): PaletteItem[] {
     keywords: label.toLowerCase(),
   })
 
-  return [
-    // Navigation
+  const navigation: PaletteItem[] = [
     nav('Dashboard', LayoutDashboard, '/home', 'Overview & stats'),
-    nav('Training Hub', Users, '/training', 'AI practice & leads'),
+    ...(role === 'salesrep' ? [nav('Training Hub', Users, '/training', 'AI practice & scenarios')] : []),
     nav('Sessions', ClipboardList, '/sessions', 'Call history & replays'),
     nav('Leaderboard', Trophy, '/leaderboard', 'Team rankings'),
     nav('Skill Radar', BarChart2, '/analytics/skills', 'Your 8-axis skill profile'),
@@ -57,14 +56,19 @@ function buildItems(router: ReturnType<typeof useRouter>): PaletteItem[] {
     nav('Power-Up Shop', ShoppingBag, '/shop', 'Spend XP on power-ups'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
     nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
-    nav('Hatch Learning', GraduationCap, '/hatch/learn', 'AI-powered courses'),
-    nav('CRM Integrations', Plug, '/settings/integrations', 'Connect your CRM'),
+    nav('Training courses', GraduationCap, '/hatch/learn', 'AI-powered learning'),
+    nav('Integrations', Plug, '/settings/integrations', 'CRM & data connections'),
+  ]
 
-    // Actions
+  const actions: PaletteItem[] = [
     action('start-daily', 'Start Today\'s Challenge', Zap, '/daily-challenge', 'Quick 5-min scenario'),
-    action('battle', 'Challenge a Teammate', Swords, '/training?mode=battle', 'Live battle mode'),
+    ...(role === 'salesrep'
+      ? [action('battle', 'Challenge a Teammate', Swords, '/training?mode=battle', 'Live battle mode')]
+      : []),
     action('ai-coach', 'Open AI Coach Chat', MessageSquare, '/sessions', 'Post-call debrief'),
+  ]
 
+  const settingsShortcuts: PaletteItem[] = [
     // Settings shortcuts
     {
       id: 'settings-notifications',
@@ -103,6 +107,8 @@ function buildItems(router: ReturnType<typeof useRouter>): PaletteItem[] {
       keywords: 'appearance theme dark light',
     },
   ]
+
+  return [...navigation, ...actions, ...settingsShortcuts]
 }
 
 // ─── Simple fuzzy scorer ──────────────────────────────────────────────────────
@@ -144,7 +150,7 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
-  const { profile } = useAuthStore()
+  const { profile, role } = useAuthStore()
 
   // Retrieve recent pages from sessionStorage
   const [recentItems, setRecentItems] = useState<string[]>([])
@@ -156,7 +162,7 @@ export function CommandPalette() {
     } catch { /* ignore */ }
   }, [open])
 
-  const allItems = buildItems(router)
+  const allItems = buildItems(router, role)
 
   // Filter + score
   const filtered: PaletteItem[] = query

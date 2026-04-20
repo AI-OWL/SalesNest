@@ -12,7 +12,7 @@ import {
   Sparkles,
   Loader2,
 } from 'lucide-react';
-import { CallLoadingModal } from '@/features/leads/components/CallLoadingModal';
+import { CallLoadingModal } from '@/features/training/components/CallLoadingModal';
 import { useAuthStore } from '@/store/authStore';
 import { invalidateTrainingDashboard } from '@/features/training/dashboardQuery';
 

@@ -7,6 +7,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { authFetch } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useGamificationStore } from '@/store/gamificationStore';
 import {
   RECENT_TRAINING_SESSIONS_QUERY_PREFIX,
@@ -115,17 +116,24 @@ function HubCard({ icon: Icon, title, description, accent, tag, onClick, variant
 
 export default function PracticeHubPage() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, role, initialized: authInitialized } = useAuthStore();
   const { summary, initialize, initialized } = useGamificationStore();
 
   useEffect(() => {
     if (user && !initialized) void initialize();
   }, [user, initialized, initialize]);
 
+  useEffect(() => {
+    if (!role) return;
+    if (role !== 'salesrep') {
+      router.replace(defaultAppHomeForRole(role));
+    }
+  }, [role, router]);
+
   const { data: dashboardSessions = [], isPending: loadingDashboardSessions } = useQuery({
     queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, user?.id],
     queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
-    enabled: Boolean(user?.id),
+    enabled: Boolean(user?.id) && authInitialized && role === 'salesrep',
     staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
   });
 
@@ -146,11 +154,36 @@ export default function PracticeHubPage() {
       return r.data ?? null;
     },
     staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
+    enabled: authInitialized && role === 'salesrep',
   });
 
   const scrollToPractice = () => {
     document.getElementById('training-hub-practice')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  if (!authInitialized) {
+    return (
+      <ProtectedRoute>
+        <AppShell>
+          <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
+            Loading…
+          </div>
+        </AppShell>
+      </ProtectedRoute>
+    );
+  }
+
+  if (role !== 'salesrep') {
+    return (
+      <ProtectedRoute>
+        <AppShell>
+          <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">
+            Redirecting…
+          </div>
+        </AppShell>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>

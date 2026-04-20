@@ -334,25 +334,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           log.error('signup_create_profile_failed', { ...withError(profileError) });
         }
 
-        // Create default John Doe lead for new user
-        const { error: leadError } = await supabase
-          .from('leads')
-          .insert({
-            user_id: data.user.id,
-            first_name: 'John',
-            last_name: 'Doe',
-            email: 'john.doe@example.com',
-            phone: '+1 (555) 123-4567',
-            company_name: 'Acme Corporation',
-            job_title: 'VP of Sales',
-            linkedin_url: 'https://linkedin.com/in/johndoe',
-            source: 'manual',
-            enrichment_status: 'pending',
-          });
-
-        if (leadError) {
-          log.error('signup_default_lead_failed', { ...withError(leadError) });
-        }
       }
 
       // Only set user/session if session exists (email already confirmed or confirmation disabled)
@@ -640,7 +621,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (typeof window !== 'undefined') {
         try {
           const { useGamificationStore } = await import('@/store/gamificationStore');
-          const { useLeadsStore } = await import('@/store/leadsStore');
           const { useCRMStore } = await import('@/store/crmStore');
           const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
           const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
@@ -650,7 +630,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
           useGamificationStore.getState().reset?.();
-          useLeadsStore.getState().reset?.();
           useCRMStore.getState().reset?.();
           useHatchAdminStore.getState().reset?.();
           useHatchCourseStore.getState().reset?.();
@@ -692,7 +671,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         try {
           const { useGamificationStore } = await import('@/store/gamificationStore');
-          const { useLeadsStore } = await import('@/store/leadsStore');
           const { useCRMStore } = await import('@/store/crmStore');
           const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
           const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
@@ -702,7 +680,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
           useGamificationStore.getState().reset?.();
-          useLeadsStore.getState().reset?.();
           useCRMStore.getState().reset?.();
           useHatchAdminStore.getState().reset?.();
           useHatchCourseStore.getState().reset?.();

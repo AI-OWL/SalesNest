@@ -1900,11 +1900,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               <Button
                 type="button"
                 onClick={() => {
-                  const isAiPractice =
-                    session?.metadata?.flow === 'ai_practice' || lead?.source === 'ai_practice';
-                  if (session?.lead_id && !isAiPractice) {
-                    router.push(`/training/preparation?leadId=${session.lead_id}&mode=lead`);
-                  } else if (isScenarioPractice) {
+                  if (isScenarioPractice) {
                     router.push('/training');
                   } else {
                     router.push('/training/preparation?mode=ai-practice');

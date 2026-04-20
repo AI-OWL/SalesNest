@@ -43,13 +43,26 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 
-// ── Workspace nav: command center → daily work → performance → connections ──
-// Training Hub (/training) is sales-rep practice surface only — not managers/admins/owners.
-// First item: owners → program Overview; everyone else → Dashboard (/home).
-const WORKSPACE_AFTER_HUB = [
+// ── Workspace nav ──
+// Training Hub (/training) is sales-rep practice only.
+// Owners & admins: top priority — Overview → Course → Team progress → Integrations, then Dashboard (admin only), then Training Hub (if rep), Sessions, Leaderboard.
+const SESSIONS_LEADER = [
   { label: 'Sessions', href: '/sessions', icon: ClipboardList },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
-  { label: 'Integrations', href: '/settings/integrations', icon: Link2 },
+] as const;
+
+const INTEGRATIONS_ITEM = {
+  label: 'Integrations',
+  href: '/settings/integrations' as const,
+  icon: Link2,
+};
+
+/** First-class program operator links (order matters). */
+const PROGRAM_PRIORITY_WORKSPACE = [
+  { label: 'Overview', href: '/hatch/dashboard' as const, icon: Gauge },
+  { label: 'Course', href: '/hatch/admin/course' as const, icon: BookOpen },
+  { label: 'Team progress', href: '/hatch/team-progress' as const, icon: BarChart3 },
+  INTEGRATIONS_ITEM,
 ] as const;
 
 const TRAINING_HUB = {
@@ -58,14 +71,25 @@ const TRAINING_HUB = {
   icon: Layers,
 };
 
-function workspaceNavForRole(role: UserRole | undefined) {
-  const tail = [...WORKSPACE_AFTER_HUB];
-  const training = role === 'salesrep' ? [TRAINING_HUB] : [];
+const DASHBOARD_ITEM = {
+  label: 'Dashboard',
+  href: '/home' as const,
+  icon: LayoutDashboard,
+};
 
-  if (role === 'owner') {
-    return [{ label: 'Overview', href: '/hatch/dashboard' as const, icon: Gauge }, ...training, ...tail] as const;
+function workspaceNavForRole(role: UserRole | undefined) {
+  const training = role === 'salesrep' ? [TRAINING_HUB] : [];
+  const sessionsLeader = [...SESSIONS_LEADER];
+
+  if (role === 'owner' || role === 'admin') {
+    const priority = [...PROGRAM_PRIORITY_WORKSPACE];
+    if (role === 'admin') {
+      return [...priority, DASHBOARD_ITEM, ...training, ...sessionsLeader] as const;
+    }
+    return [...priority, ...training, ...sessionsLeader] as const;
   }
-  return [{ label: 'Dashboard', href: '/home' as const, icon: LayoutDashboard }, ...training, ...tail] as const;
+
+  return [DASHBOARD_ITEM, ...training, ...sessionsLeader, INTEGRATIONS_ITEM] as const;
 }
 
 // Manager / admin — org visibility (between workspace and program surfaces)
@@ -329,8 +353,9 @@ export function Sidebar() {
   const workspaceNavItems = useMemo(() => workspaceNavForRole(role), [role]);
 
   const programAdminNavItems = useMemo(() => {
-    if (role === 'owner') {
-      return HATCH_PROGRAM_ADMIN_NAV.filter((i) => i.key !== 'overview');
+    const inWorkspace = new Set(['overview', 'course', 'teamProgress']);
+    if (role === 'owner' || role === 'admin') {
+      return HATCH_PROGRAM_ADMIN_NAV.filter((i) => !inWorkspace.has(i.key));
     }
     return HATCH_PROGRAM_ADMIN_NAV;
   }, [role]);
@@ -342,6 +367,11 @@ export function Sidebar() {
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
+    if (href === '/hatch/admin/course') {
+      return (
+        pathname.startsWith('/hatch/admin/course') || pathname.includes('/hatch/admin/preview/')
+      );
+    }
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
@@ -501,7 +531,7 @@ export function Sidebar() {
           {/* Core workspace */}
           {workspaceNavItems.map((item) => (
             <NavItem
-              key={item.href}
+              key={`${item.label}-${item.href}`}
               href={item.href}
               label={item.label}
               icon={item.icon}

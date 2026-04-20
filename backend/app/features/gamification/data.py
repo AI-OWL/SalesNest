@@ -8,7 +8,7 @@ import uuid as uuid_lib
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import Date, cast, func
+from sqlalchemy import Date, and_, cast, func
 
 from app.database import get_db_session
 from app.models import (
@@ -386,6 +386,128 @@ class GamificationData:
                     }
                 )
             return out
+
+    def list_team_leaderboard(self, organization_id: str, limit: int = 200) -> List[Dict]:
+        """
+        Sales reps in one organization, ranked by XP (team-local ordering).
+        Excludes owners/admins — only role salesrep.
+        """
+        try:
+            org_uuid = uuid_lib.UUID(str(organization_id).strip())
+        except ValueError:
+            return []
+
+        with get_db_session() as db:
+            stats_subq = (
+                db.query(
+                    TrainingSession.user_id.label("user_id"),
+                    func.count(TrainingSession.id).label("total_sessions"),
+                    func.coalesce(func.avg(SessionScore.overall_score), 0).label("avg_score"),
+                    func.coalesce(func.max(SessionScore.overall_score), 0).label("best_score"),
+                )
+                .join(
+                    SessionScore,
+                    SessionScore.session_id == TrainingSession.id,
+                    isouter=True,
+                )
+                .group_by(TrainingSession.user_id)
+                .subquery()
+            )
+
+            q = (
+                db.query(
+                    Profile.id.label("user_id"),
+                    Profile.full_name.label("full_name"),
+                    func.coalesce(UserGamification.xp_total, 0).label("xp_total"),
+                    func.coalesce(UserGamification.streak_current, 0).label("streak_current"),
+                    func.coalesce(stats_subq.c.total_sessions, 0).label("total_sessions"),
+                    func.coalesce(stats_subq.c.avg_score, 0).label("avg_score"),
+                    func.coalesce(stats_subq.c.best_score, 0).label("best_score"),
+                )
+                .outerjoin(UserGamification, UserGamification.user_id == Profile.id)
+                .outerjoin(stats_subq, stats_subq.c.user_id == Profile.id)
+                .filter(
+                    and_(
+                        Profile.organization_id == org_uuid,
+                        func.lower(Profile.role) == "salesrep",
+                    )
+                )
+                .order_by(
+                    func.coalesce(UserGamification.xp_total, 0).desc(),
+                    func.coalesce(stats_subq.c.total_sessions, 0).desc(),
+                    Profile.created_at.asc(),
+                )
+                .limit(limit)
+            )
+
+            rows = q.all()
+            out = []
+            for r in rows:
+                name = r.full_name or f"User {str(r.user_id)[:8]}"
+                out.append(
+                    {
+                        "user_id": str(r.user_id),
+                        "name": name,
+                        "xp_total": int(r.xp_total or 0),
+                        "streak_current": int(r.streak_current or 0),
+                        "total_sessions": int(r.total_sessions or 0),
+                        "average_score": int(float(r.avg_score or 0)),
+                        "best_score": int(float(r.best_score or 0)),
+                    }
+                )
+            return out
+
+    def compute_previous_ranks_for_users(self, user_ids: List[str], days: int = 7) -> Dict[str, int]:
+        """
+        Approximate previous rank among a fixed set of users (e.g. team roster) using XP minus recent XP.
+        """
+        if not user_ids:
+            return {}
+        try:
+            uuids = [uuid_lib.UUID(str(u).strip()) for u in user_ids]
+        except ValueError:
+            return {}
+
+        cutoff = datetime.utcnow() - timedelta(days=days)
+        with get_db_session() as db:
+            xp_recent_subq = (
+                db.query(
+                    XpEvent.user_id.label("user_id"),
+                    func.coalesce(func.sum(XpEvent.xp_amount), 0).label("xp_recent"),
+                )
+                .filter(XpEvent.created_at >= cutoff)
+                .group_by(XpEvent.user_id)
+                .subquery()
+            )
+
+            rows = (
+                db.query(
+                    Profile.id.label("user_id"),
+                    (
+                        func.coalesce(UserGamification.xp_total, 0)
+                        - func.coalesce(xp_recent_subq.c.xp_recent, 0)
+                    ).label("xp_prev"),
+                )
+                .filter(Profile.id.in_(uuids))
+                .join(
+                    UserGamification,
+                    UserGamification.user_id == Profile.id,
+                    isouter=True,
+                )
+                .join(xp_recent_subq, xp_recent_subq.c.user_id == Profile.id, isouter=True)
+                .order_by(
+                    (
+                        func.coalesce(UserGamification.xp_total, 0)
+                        - func.coalesce(xp_recent_subq.c.xp_recent, 0)
+                    ).desc(),
+                    Profile.created_at.asc(),
+                )
+                .all()
+            )
+            prev_rank: Dict[str, int] = {}
+            for idx, r in enumerate(rows, start=1):
+                prev_rank[str(r.user_id)] = idx
+            return prev_rank
 
     def compute_previous_ranks(self, days: int = 7, limit: int = 50) -> Dict[str, int]:
         """

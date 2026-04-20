@@ -1,11 +1,13 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import {
   TrendingUp, TrendingDown, Minus, Flame,
   Search, Sparkles, Target, ArrowUpRight, Zap, Loader2, UserCircle,
-  Trophy, BarChart3, Gauge, Crown,
+  Trophy, BarChart3, Gauge, Crown, Users,
 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
@@ -53,6 +55,18 @@ interface PeerInsightResponse {
   session_story: string
   your_playbook: string[]
   bridge_the_gap: string[]
+}
+
+/** Owner/admin coaching view (API: POST /api/gamification/leaderboard/insights/rep-coach) */
+interface RepCoachInsightResponse {
+  target_name: string
+  target_team_rank: number | null
+  headline: string
+  doing_well: string[]
+  objections_focus: string[]
+  playbook_coaching: string[]
+  analysis: string
+  coaching_actions: string[]
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -461,11 +475,14 @@ function ChangeIndicator({ change }: { change: number }) {
 function PodiumCard({
   p,
   isMe,
+  showYouBadge,
   podiumPlace,
   onOpen,
 }: {
   p: LeaderboardEntry
   isMe: boolean
+  /** When false (e.g. owner viewing team board), never show the "You" chip — owners are not ranked here. */
+  showYouBadge: boolean
   podiumPlace: 1 | 2 | 3
   onOpen: () => void
 }) {
@@ -502,7 +519,7 @@ function PodiumCard({
           {podiumPlace === 1 ? <Crown className="h-4 w-4" /> : <Trophy className="h-4 w-4" />}
         </span>
         <RankBadge rank={p.rank} />
-        {isMe && (
+        {isMe && showYouBadge && (
           <span className="ml-auto rounded-full bg-primary/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
             You
           </span>
@@ -558,7 +575,9 @@ function PodiumCard({
           <ChangeIndicator change={p.change} />
         </div>
       </div>
-      <p className="mt-3 text-center text-[10px] font-medium text-muted-foreground/80">Tap for AI profile</p>
+      <p className="mt-3 text-center text-[10px] font-medium text-muted-foreground/80">
+        {showYouBadge ? 'Tap for AI profile' : 'Tap for coaching profile'}
+      </p>
     </button>
   )
 }
@@ -608,6 +627,9 @@ export default function LeaderboardPage() {
   const { user, getToken } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
 
+  /** Owners/admins see only their org's sales reps (team-scoped); reps keep the global board. */
+  const isOwnerLeaderboard = user?.role === 'owner' || user?.role === 'admin'
+
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -626,7 +648,10 @@ export default function LeaderboardPage() {
       try {
         const token = await getToken()
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-        const res = await fetch(`${apiUrl}/api/gamification/leaderboard`, {
+        const path = isOwnerLeaderboard
+          ? '/api/gamification/leaderboard/team'
+          : '/api/gamification/leaderboard'
+        const res = await fetch(`${apiUrl}${path}`, {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         })
         if (!res.ok) throw new Error('Failed to fetch leaderboard')
@@ -651,7 +676,7 @@ export default function LeaderboardPage() {
       }
     }
     fetchLeaderboard()
-  }, [user, getToken, timeFilter])
+  }, [user, getToken, timeFilter, isOwnerLeaderboard])
 
   const currentUserId = user?.id ?? ''
   const myEntry = useMemo(
@@ -712,7 +737,19 @@ export default function LeaderboardPage() {
     return { maxXp, maxSess, maxStreak, maxEff }
   }, [leaderboardData])
 
+  const teamPulse = useMemo(() => {
+    if (!isOwnerLeaderboard || leaderboardData.length === 0) return null
+    const withAvg = leaderboardData.filter((e) => e.avgScore >= 0)
+    const avgTeam = withAvg.length
+      ? Math.round(withAvg.reduce((s, e) => s + e.avgScore, 0) / withAvg.length)
+      : null
+    const top = [...leaderboardData].sort((a, b) => a.rank - b.rank)[0]
+    const totalXp = leaderboardData.reduce((s, e) => s + e.score, 0)
+    return { count: leaderboardData.length, avgTeam, topName: top?.name ?? '—', totalXp }
+  }, [isOwnerLeaderboard, leaderboardData])
+
   const insightPayload = useMemo(() => {
+    if (isOwnerLeaderboard) return null
     if (!myEntry || leaderboardData.length === 0) return null
     let cohort = comparisonCohort(myEntry, leaderboardData)
     if (cohort.length === 0 && leaderboardData.length > 1) {
@@ -725,16 +762,18 @@ export default function LeaderboardPage() {
       axes,
       leadingTheBoard: myEntry.rank === 1,
     }
-  }, [myEntry, leaderboardData, boardCaps])
+  }, [isOwnerLeaderboard, myEntry, leaderboardData, boardCaps])
 
   const [rankAi, setRankAi] = useState<RankInsightResponse | null>(null)
   const [rankAiLoading, setRankAiLoading] = useState(false)
   const [peerOpen, setPeerOpen] = useState(false)
   const [peerTargetId, setPeerTargetId] = useState<string | null>(null)
   const [peerInsight, setPeerInsight] = useState<PeerInsightResponse | null>(null)
+  const [coachInsight, setCoachInsight] = useState<RepCoachInsightResponse | null>(null)
   const [peerLoading, setPeerLoading] = useState(false)
 
   useEffect(() => {
+    if (isOwnerLeaderboard) return
     if (!user?.id || !myEntry || !insightPayload) return
     let cancelled = false
     ;(async () => {
@@ -764,29 +803,42 @@ export default function LeaderboardPage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id, myEntry, insightPayload])
+  }, [isOwnerLeaderboard, user?.id, myEntry, insightPayload])
 
   useEffect(() => {
     if (!peerOpen || !peerTargetId) return
     let cancelled = false
     ;(async () => {
       setPeerLoading(true)
-      const res = await api.post<PeerInsightResponse>('/api/gamification/leaderboard/insights/peer', {
-        target_user_id: peerTargetId,
-      })
-      if (!cancelled) {
-        if (res.data) setPeerInsight(res.data)
-        setPeerLoading(false)
+      if (isOwnerLeaderboard) {
+        setPeerInsight(null)
+        const res = await api.post<RepCoachInsightResponse>('/api/gamification/leaderboard/insights/rep-coach', {
+          target_user_id: peerTargetId,
+        })
+        if (!cancelled) {
+          if (res.data) setCoachInsight(res.data)
+          setPeerLoading(false)
+        }
+      } else {
+        setCoachInsight(null)
+        const res = await api.post<PeerInsightResponse>('/api/gamification/leaderboard/insights/peer', {
+          target_user_id: peerTargetId,
+        })
+        if (!cancelled) {
+          if (res.data) setPeerInsight(res.data)
+          setPeerLoading(false)
+        }
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [peerOpen, peerTargetId])
+  }, [peerOpen, peerTargetId, isOwnerLeaderboard])
 
   const openPeerProfile = useCallback((row: LeaderboardEntry) => {
     setPeerTargetId(row.user_id)
     setPeerInsight(null)
+    setCoachInsight(null)
     setPeerOpen(true)
   }, [])
 
@@ -802,13 +854,108 @@ export default function LeaderboardPage() {
             <div className="min-w-0">
               <h1 className="sn-page-title text-foreground">Leaderboard</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                See where you stand — and what separates top performers from the rest
+                {isOwnerLeaderboard
+                  ? 'Team practice rankings for your sales reps — open a profile for objections, playbook alignment, and coaching ideas.'
+                  : 'See where you stand — and what separates top performers from the rest'}
               </p>
             </div>
           </div>
 
-          {/* ── Hero: your competitive snapshot ── */}
-          {currentUserId && (summary || myEntry) && (
+          {/* ── Hero: owner team overview (no personal rank — owners are not on this board) ── */}
+          {currentUserId && isOwnerLeaderboard && (
+            <div className="relative mb-8 overflow-hidden rounded-2xl border border-border shadow-xl dark:border-white/10">
+              <div className="sn-aurora-hero pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.35]" />
+              <div className="sn-panel-dark-only relative bg-gradient-to-br from-slate-100 via-card to-slate-200/50 px-5 py-6 sm:px-8 sm:py-7">
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-violet-800 text-base font-bold text-white shadow-lg ring-2 ring-violet-500/25">
+                      <Users className="h-7 w-7" aria-hidden />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                        Your team
+                      </p>
+                      <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground dark:text-zinc-100">
+                        Sales rep practice leaderboard
+                      </p>
+                      <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground dark:text-zinc-500">
+                        Rankings include only sales reps in your organization (team order by XP). You are not listed here —
+                        use this view to coach and prioritize training.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-800 dark:text-violet-200">
+                    <Users className="h-3.5 w-3.5" />
+                    Team scope
+                  </span>
+                </div>
+                {teamPulse && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
+                    {[
+                      {
+                        label: 'Reps on board',
+                        value: String(teamPulse.count),
+                        sub: 'Sales reps in your org',
+                        accent: 'text-primary',
+                        icon: Users,
+                      },
+                      {
+                        label: 'Team avg score',
+                        value: teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '—',
+                        sub: 'Across scored sessions',
+                        accent: teamPulse.avgTeam != null ? scoreHueClass(teamPulse.avgTeam) : 'text-muted-foreground',
+                        icon: Gauge,
+                      },
+                      {
+                        label: 'Team XP (sum)',
+                        value: teamPulse.totalXp.toLocaleString(),
+                        sub: 'Lifetime practice XP',
+                        accent: 'text-foreground dark:text-zinc-100',
+                        icon: Zap,
+                      },
+                      {
+                        label: 'Top rep',
+                        value: teamPulse.topName,
+                        sub: 'By team XP rank',
+                        accent: 'text-amber-700 dark:text-amber-300',
+                        icon: Trophy,
+                      },
+                    ].map((cell) => (
+                      <div
+                        key={cell.label}
+                        className="rounded-xl border border-border bg-white/70 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white/90 dark:border-white/10 dark:bg-black/25 dark:hover:border-white/15"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            {cell.label}
+                          </span>
+                          <cell.icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                        </div>
+                        <p className={`mt-1 truncate text-2xl font-black tabular-nums tracking-tight ${cell.accent}`}>
+                          {cell.value}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{cell.sub}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!loading && leaderboardData.length === 0 && (
+                  <div className="mt-5 rounded-xl border border-dashed border-border bg-muted/40 px-4 py-4 dark:border-white/15">
+                    <p className="text-sm font-semibold text-foreground dark:text-zinc-100">No reps to show yet</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Invite sales reps to your workspace so they appear on this team board.
+                    </p>
+                    <Button asChild className="mt-3">
+                      <Link href="/team/invite">Invite team members</Link>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── Hero: your competitive snapshot (sales reps / global board) ── */}
+          {currentUserId && !isOwnerLeaderboard && (summary || myEntry) && (
             <div className="relative mb-8 overflow-hidden rounded-2xl border border-border shadow-xl dark:border-white/10">
               <div className="sn-aurora-hero pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.35]" />
               <div className="sn-panel-dark-only relative bg-gradient-to-br from-slate-100 via-card to-slate-200/50 px-5 py-6 sm:px-8 sm:py-7">
@@ -909,13 +1056,15 @@ export default function LeaderboardPage() {
           {/* ── Top 3 Podium (2 · 1 · 3 visual order) ── */}
           {loading ? (
             <PodiumSkeleton />
-          ) : (
+          ) : isOwnerLeaderboard && leaderboardData.length === 0 ? null : (
             <div className="mb-8">
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Top performers</h2>
                   <p className="mt-1 text-sm text-muted-foreground/90 dark:text-zinc-400">
-                    Center = rank #1. Open any card for an AI breakdown of their edge and your playbook.
+                    {isOwnerLeaderboard
+                      ? 'Center = #1 on your team. Open a rep for objections, playbook notes, and coaching ideas.'
+                      : 'Center = rank #1. Open any card for an AI breakdown of their edge and your playbook.'}
                   </p>
                 </div>
               </div>
@@ -925,6 +1074,7 @@ export default function LeaderboardPage() {
                     key={p.user_id}
                     p={p}
                     isMe={p.user_id === currentUserId}
+                    showYouBadge={!isOwnerLeaderboard}
                     podiumPlace={place}
                     onOpen={() => openPeerProfile(p)}
                   />
@@ -1011,8 +1161,17 @@ export default function LeaderboardPage() {
 
             <p className="border-b border-border px-5 py-2 text-center text-[11px] text-muted-foreground md:text-left">
               <UserCircle className="mr-1 inline h-3.5 w-3.5 align-text-bottom opacity-70" />
-              Tap any row for an <strong className="text-foreground">AI coach profile</strong> — strengths, session
-              story, and your playbook to close the gap.
+              {isOwnerLeaderboard ? (
+                <>
+                  Tap any row for a <strong className="text-foreground">coaching profile</strong> — objections, playbook,
+                  what&apos;s working, and how you can help them train.
+                </>
+              ) : (
+                <>
+                  Tap any row for an <strong className="text-foreground">AI coach profile</strong> — strengths, session
+                  story, and your playbook to close the gap.
+                </>
+              )}
             </p>
 
             {/* Table */}
@@ -1027,7 +1186,7 @@ export default function LeaderboardPage() {
                     <thead>
                       <tr className="border-b border-border bg-muted/50">
                         <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                          Rank
+                          {isOwnerLeaderboard ? 'Team rank' : 'Rank'}
                         </th>
                         <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Name
@@ -1055,6 +1214,7 @@ export default function LeaderboardPage() {
                     <tbody>
                       {paginatedLeaderboardRows.map((row, idx) => {
                         const isMe = row.user_id === currentUserId
+                        const highlightSelf = isMe && !isOwnerLeaderboard
                         return (
                           <tr
                             key={row.user_id || `${row.rank}-${idx}`}
@@ -1069,7 +1229,7 @@ export default function LeaderboardPage() {
                             }}
                             className={`
                               cursor-pointer border-b border-border/40 transition-colors
-                              ${isMe ? 'bg-primary/[0.06] hover:bg-primary/[0.12]' : 'even:bg-muted/20 hover:bg-muted/70'}
+                              ${highlightSelf ? 'bg-primary/[0.06] hover:bg-primary/[0.12]' : 'even:bg-muted/20 hover:bg-muted/70'}
                             `}
                           >
                             <td className="px-5 py-3.5 align-middle">
@@ -1081,10 +1241,10 @@ export default function LeaderboardPage() {
                                   {initials(row.name)}
                                 </div>
                                 <span
-                                  className={`truncate text-sm font-semibold ${isMe ? 'text-primary' : 'text-foreground'}`}
+                                  className={`truncate text-sm font-semibold ${highlightSelf ? 'text-primary' : 'text-foreground'}`}
                                 >
                                   {row.name}
-                                  {isMe && (
+                                  {highlightSelf && (
                                     <span className="ml-1.5 text-[10px] font-black uppercase tracking-wide text-primary/80">
                                       (You)
                                     </span>
@@ -1131,7 +1291,19 @@ export default function LeaderboardPage() {
                       {filteredRows.length === 0 && !loading && (
                         <tr>
                           <td colSpan={8} className="py-14 text-center text-sm text-muted-foreground">
-                            {searchQuery ? `No results for "${searchQuery}"` : 'No leaderboard data yet.'}
+                            {searchQuery ? (
+                              `No results for "${searchQuery}"`
+                            ) : isOwnerLeaderboard ? (
+                              <span>
+                                No sales reps on your team yet.{' '}
+                                <Link href="/team/invite" className="font-semibold text-primary underline underline-offset-2">
+                                  Invite team members
+                                </Link>{' '}
+                                to see rankings here.
+                              </span>
+                            ) : (
+                              'No leaderboard data yet.'
+                            )}
                           </td>
                         </tr>
                       )}
@@ -1158,6 +1330,7 @@ export default function LeaderboardPage() {
               if (!o) {
                 setPeerTargetId(null)
                 setPeerInsight(null)
+                setCoachInsight(null)
               }
             }}
           >
@@ -1167,13 +1340,27 @@ export default function LeaderboardPage() {
               <DialogHeader className="border-b border-border dark:border-white/10 px-6 py-5 text-left">
                 <DialogTitle className="flex items-center gap-2 text-xl font-bold text-foreground dark:text-zinc-50">
                   <Sparkles className="h-5 w-5 text-violet-400" />
-                  {peerInsight?.target_name || 'Rep profile'}
+                  {isOwnerLeaderboard
+                    ? coachInsight?.target_name || 'Rep coaching profile'
+                    : peerInsight?.target_name || 'Rep profile'}
                 </DialogTitle>
                 <DialogDescription className="text-sm text-muted-foreground dark:text-zinc-400">
-                  {peerInsight?.target_rank != null ? (
+                  {peerLoading ? (
+                    'Loading profile context…'
+                  ) : isOwnerLeaderboard ? (
+                    coachInsight?.target_team_rank != null ? (
+                      <>
+                        Team rank{' '}
+                        <span className="font-semibold text-primary">#{coachInsight.target_team_rank}</span> · Coaching
+                        view: objections, playbook, strengths, and ways to help — not a peer comparison.
+                      </>
+                    ) : (
+                      'Coaching view for managers — training signals only.'
+                    )
+                  ) : peerInsight?.target_rank != null ? (
                     <>
-                      Rank <span className="font-semibold text-primary">#{peerInsight.target_rank}</span> · AI compares
-                      their training fingerprint to you — no judgment, just leverage points.
+                      Global rank <span className="font-semibold text-primary">#{peerInsight.target_rank}</span> · AI
+                      compares their training fingerprint to you — no judgment, just leverage points.
                     </>
                   ) : (
                     'Loading profile context…'
@@ -1185,9 +1372,74 @@ export default function LeaderboardPage() {
                 {peerLoading ? (
                   <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground dark:text-zinc-400">
                     <Loader2 className="h-10 w-10 animate-spin text-violet-400" />
-                    <p className="text-sm">Building a deep profile from their sessions…</p>
+                    <p className="text-sm">
+                      {isOwnerLeaderboard
+                        ? 'Building a coaching brief from their training data…'
+                        : 'Building a deep profile from their sessions…'}
+                    </p>
                   </div>
-                ) : peerInsight ? (
+                ) : isOwnerLeaderboard && coachInsight ? (
+                  <>
+                    {coachInsight.headline ? (
+                      <p className="text-lg font-semibold leading-snug text-foreground dark:text-zinc-100">
+                        {coachInsight.headline}
+                      </p>
+                    ) : null}
+
+                    {coachInsight.analysis ? (
+                      <div className="rounded-xl border border-border dark:border-white/10 bg-muted/35 dark:bg-black/25 p-4">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Analysis</h4>
+                        <p className="mt-2 text-sm leading-relaxed text-foreground/90 dark:text-zinc-300">
+                          {coachInsight.analysis}
+                        </p>
+                      </div>
+                    ) : null}
+
+                    <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-200">
+                        Doing well
+                      </h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-foreground/90 dark:text-zinc-300">
+                        {coachInsight.doing_well.map((x, i) => (
+                          <li key={i}>{x}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-200">
+                        Objections &amp; gaps
+                      </h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-foreground/90 dark:text-zinc-300">
+                        {coachInsight.objections_focus.map((x, i) => (
+                          <li key={i}>{x}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-200">
+                        Playbook &amp; process
+                      </h4>
+                      <ul className="mt-2 list-inside list-disc space-y-1.5 text-sm text-foreground dark:text-zinc-200">
+                        {coachInsight.playbook_coaching.map((x, i) => (
+                          <li key={i}>{x}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-violet-500/25 bg-violet-500/[0.07] p-4">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-200">
+                        How you can help
+                      </h4>
+                      <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-foreground/90 dark:text-zinc-300">
+                        {coachInsight.coaching_actions.map((x, i) => (
+                          <li key={i}>{x}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  </>
+                ) : !isOwnerLeaderboard && peerInsight ? (
                   <>
                     {peerInsight.headline ? (
                       <p className="text-lg font-semibold leading-snug text-foreground dark:text-zinc-100">{peerInsight.headline}</p>

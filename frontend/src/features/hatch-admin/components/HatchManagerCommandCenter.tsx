@@ -8,7 +8,6 @@ import {
 import { cn } from '@/lib/utils';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { AdminCoachingBrief } from '@/features/hatch-admin/components/AdminCoachingBrief';
-import { HatchTeamAnalyticsCharts } from '@/features/hatch-admin/components/HatchTeamAnalyticsCharts';
 import { OnboardingVelocityChart } from '@/features/hatch-admin/components/OnboardingVelocityChart';
 import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourseCreate';
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
@@ -200,13 +199,18 @@ export function HatchManagerCommandCenter({
             </div>
           </section>
 
-          <section className="grid grid-cols-1 gap-6 lg:grid-cols-5 lg:gap-6">
-            <div className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'lg:col-span-3')}>
-              <div className="mb-5 flex items-start justify-between gap-3">
+          <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
+            <div
+              className={cn(
+                HATCH_COMMAND_LIGHT_PANEL_CLASS,
+                'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
+              )}
+            >
+              <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Onboarding velocity</h2>
                   <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                    Days to first pitch simulation by period — hover a bar for cohort context
+                    Days to first pitch simulation by period — hover the chart for cohort context
                   </p>
                 </div>
                 <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
@@ -214,12 +218,18 @@ export function HatchManagerCommandCenter({
                   Over time
                 </div>
               </div>
-              <OnboardingVelocityChart points={cc.velocity_trend} />
-              <HatchTeamAnalyticsCharts analytics={teamAnalytics} />
+              <div className="min-h-[248px] flex-1">
+                <OnboardingVelocityChart points={cc.velocity_trend} />
+              </div>
             </div>
 
-            <div className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'lg:col-span-2')}>
-              <div className="mb-5 flex items-start justify-between gap-3">
+            <div
+              className={cn(
+                HATCH_COMMAND_LIGHT_PANEL_CLASS,
+                'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
+              )}
+            >
+              <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Live pulse</h2>
                   <p className="mt-1 text-xs text-zinc-500">Hatch courses and simulations</p>
@@ -232,7 +242,11 @@ export function HatchManagerCommandCenter({
                   Live
                 </div>
               </div>
-              <div className="space-y-0">
+              <div className="mb-4 shrink-0 rounded-xl border border-nestAccent/25 bg-gradient-to-br from-nestAccent/[0.12] via-nestAccent/[0.04] to-transparent p-4">
+                <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-nestAccent">Weekly insight</p>
+                <WeeklyInsightText text={cc.weekly_insight} />
+              </div>
+              <div className="min-h-0 flex-1 space-y-0 overflow-y-auto pr-0.5">
                 {cc.live_pulse.length === 0 ? (
                   <p className="text-xs text-zinc-500">Activity will stream here as learners move through Hatch.</p>
                 ) : (
@@ -307,10 +321,6 @@ export function HatchManagerCommandCenter({
                     );
                   })
                 )}
-              </div>
-              <div className="mt-4 rounded-xl border border-nestAccent/25 bg-gradient-to-br from-nestAccent/[0.12] via-nestAccent/[0.04] to-transparent p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-nestAccent">Weekly insight</p>
-                <WeeklyInsightText text={cc.weekly_insight} />
               </div>
             </div>
           </section>

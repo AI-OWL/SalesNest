@@ -51,23 +51,21 @@ type AccentMode = {
 const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
   red: {
     light: {
-      /* #E53A36 brand red */
-      primary: '1 76% 55%',
-      primaryHover: '1 76% 47%',
-      /* Slate focus ring: keeps CTAs red without bathing the UI in red chrome */
-      ring: '222 32% 38%',
-      chart1: '1 76% 55%',
-      destructive: '1 76% 55%',
-      shadowHue: 1,
+      /* Default brand red (#e8372a) */
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
+      destructive: '0 84% 60%',
+      shadowHue: 4,
     },
     dark: {
-      primary: '1 76% 58%',
-      primaryHover: '1 76% 64%',
-      /* Slate focus ring — avoids red chrome on inputs while keeping CTAs red */
-      ring: '222 32% 55%',
-      chart1: '1 76% 58%',
-      destructive: '1 76% 58%',
-      shadowHue: 1,
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
+      destructive: '0 84% 60%',
+      shadowHue: 4,
     },
   },
   blue: {
@@ -124,23 +122,23 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
       shadowHue: 142,
     },
   },
-  /* Legacy id "purple" — same as brand red (#E53A36) for saved preferences */
+  /* Legacy id "purple" — maps to default brand red for saved preferences */
   purple: {
     light: {
-      primary: '1 76% 55%',
-      primaryHover: '1 76% 47%',
-      ring: '222 32% 38%',
-      chart1: '1 76% 55%',
-      destructive: '1 76% 55%',
-      shadowHue: 1,
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
+      destructive: '0 84% 60%',
+      shadowHue: 4,
     },
     dark: {
-      primary: '1 76% 58%',
-      primaryHover: '1 76% 64%',
-      ring: '222 32% 55%',
-      chart1: '1 76% 58%',
-      destructive: '1 76% 58%',
-      shadowHue: 1,
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
+      destructive: '0 84% 60%',
+      shadowHue: 4,
     },
   },
   orange: {

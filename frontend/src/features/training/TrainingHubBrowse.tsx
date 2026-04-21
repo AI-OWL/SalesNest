@@ -450,7 +450,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           className="pointer-events-none absolute inset-0 opacity-[0.35]"
           style={{
             background:
-              'radial-gradient(ellipse 70% 50% at 10% 0%, rgba(229,57,53,0.12), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 100%, rgba(139,92,246,0.1), transparent 50%)',
+              'radial-gradient(ellipse 70% 50% at 10% 0%, rgba(232,55,42,0.12), transparent 55%), radial-gradient(ellipse 50% 40% at 90% 100%, rgba(139,92,246,0.1), transparent 50%)',
           }}
           aria-hidden
         />
@@ -480,7 +480,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                     className={cn(
                       'flex max-w-lg flex-col rounded-2xl border text-left',
                       'border-primary/50 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-4 sm:p-5',
-                      'shadow-[0_0_0_1px_rgba(229,57,53,0.25),0_12px_40px_-20px_rgba(229,57,53,0.35)]',
+                      'shadow-[0_0_0_1px_rgba(232,55,42,0.25),0_12px_40px_-20px_rgba(232,55,42,0.35)]',
                     )}
                   >
                     <div className="mb-3 flex items-center gap-3">

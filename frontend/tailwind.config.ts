@@ -11,6 +11,11 @@ const config: Config = {
   theme: {
   	extend: {
   		colors: {
+  			nestBg: 'hsl(var(--background))',
+  			nestCard: 'hsl(var(--card))',
+  			nestBorder: 'hsl(var(--border))',
+  			nestAccent: '#e8372a',
+  			nestGreen: '#10b981',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
@@ -107,6 +112,8 @@ const config: Config = {
   			sm: 'calc(var(--radius) - 8px)'
   		},
   		boxShadow: {
+  			'primary-cta': '0 4px 14px rgb(232 55 42 / 0.25)',
+  			'nest-accent-button': '0 10px 25px -8px rgb(232 55 42 / 0.2)',
   			'hatch-flow': '0 8px 28px hsl(var(--hatch-flow-accent) / 0.22)',
   			'hatch-flow-sm': '0 4px 16px hsl(var(--hatch-flow-accent) / 0.14)',
   			'glow': '0 0 20px hsl(var(--primary) / 0.4)',

@@ -38,14 +38,14 @@ interface Scenario {
 
 const OCEAN_LABELS: Record<string, { label: string; desc: string; color: string }> = {
   openness:          { label: "Openness",          desc: "Curiosity & creativity",    color: "#3B82F6" },
-  conscientiousness: { label: "Conscientiousness",  desc: "Discipline & reliability",  color: "#6366F1" },
+  conscientiousness: { label: "Conscientiousness",  desc: "Discipline & reliability",  color: "#3B82F6" },
   extraversion:      { label: "Extraversion",       desc: "Sociability & energy",      color: "#F59E0B" },
   agreeableness:     { label: "Agreeableness",      desc: "Cooperativeness & empathy", color: "#22C55E" },
-  neuroticism:       { label: "Neuroticism",        desc: "Emotional sensitivity",     color: "#E53935" },
+  neuroticism:       { label: "Neuroticism",        desc: "Emotional sensitivity",     color: "#e8372a" },
 };
 
 const DISC_LABELS: Record<string, { label: string; color: string; bg: string }> = {
-  D: { label: "Dominant",       color: "#E53935", bg: "rgba(229,57,53,0.12)"  },
+  D: { label: "Dominant",       color: "#e8372a", bg: "rgba(232,55,42,0.12)"  },
   I: { label: "Influential",    color: "#F59E0B", bg: "rgba(245,158,11,0.12)" },
   S: { label: "Steady",         color: "#22C55E", bg: "rgba(34,197,94,0.12)"  },
   C: { label: "Conscientious",  color: "#3B82F6", bg: "rgba(59,130,246,0.12)" },
@@ -79,7 +79,7 @@ const MOCK_SCENARIO: Scenario = {
 
 function OceanBar({ traitKey, value }: { traitKey: string; value: number }) {
   const score100 = normalizeBig5To100(value);
-  const meta = OCEAN_LABELS[traitKey] ?? { label: traitKey, desc: "", color: "#E53935" };
+  const meta = OCEAN_LABELS[traitKey] ?? { label: traitKey, desc: "", color: "#e8372a" };
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
@@ -231,7 +231,7 @@ export default function TrainingPreparationPage() {
         <div className="rounded-2xl p-8 text-center max-w-sm w-full border"
           style={{ background: "var(--sn-bg-card, hsl(var(--card)))", borderColor: "var(--sn-border)" }}>
           <div className="w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4"
-            style={{ background: "rgba(229,57,53,0.12)" }}>
+            style={{ background: "rgba(232,55,42,0.12)" }}>
             <span className="text-2xl">⚠️</span>
           </div>
           <h2 className="text-lg font-bold mb-2" style={{ color: "var(--sn-text-1)" }}>Setup Error</h2>
@@ -398,7 +398,7 @@ export default function TrainingPreparationPage() {
                   <div className="flex flex-wrap gap-2">
                     {scenario.playbook.objections.map((obj, i) => (
                       <span key={i} className="px-3 py-1.5 rounded-lg text-xs font-medium border"
-                        style={{ background: "rgba(229,57,53,0.08)", color: "var(--sn-red)", borderColor: "rgba(229,57,53,0.2)" }}>
+                        style={{ background: "rgba(232,55,42,0.08)", color: "var(--sn-red)", borderColor: "rgba(232,55,42,0.2)" }}>
                         {obj.replace(/-/g, " ")}
                       </span>
                     ))}
@@ -438,7 +438,7 @@ export default function TrainingPreparationPage() {
                   )}
                   {loadedPersona.personality_type_16 && (
                     <span className="px-3 py-1.5 rounded-lg text-xs font-bold"
-                      style={{ background: "rgba(229,58,54,0.1)", color: "#E53A36", border: "1px solid rgba(229,58,54,0.2)" }}>
+                      style={{ background: "rgba(232,55,42,0.1)", color: "#e8372a", border: "1px solid rgba(232,55,42,0.2)" }}>
                       {loadedPersona.personality_type_16}
                     </span>
                   )}
@@ -495,7 +495,7 @@ export default function TrainingPreparationPage() {
                       <div className="flex flex-wrap gap-2">
                         {loadedPersona.objection_patterns.slice(0, 4).map((obj, i) => (
                           <span key={i} className="px-2.5 py-1 rounded-lg text-xs font-medium border"
-                            style={{ background: "rgba(229,57,53,0.07)", color: "var(--sn-red)", borderColor: "rgba(229,57,53,0.2)" }}>
+                            style={{ background: "rgba(232,55,42,0.07)", color: "var(--sn-red)", borderColor: "rgba(232,55,42,0.2)" }}>
                             {obj}
                           </span>
                         ))}

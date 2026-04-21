@@ -97,7 +97,7 @@ function HatchModuleAssessmentPageInner() {
             </p>
             <Button
               size="lg"
-              className="mt-10 rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(229,58,54,0.55)] hover:bg-[var(--sn-red-hover)]"
+              className="mt-10 rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(232,55,42,0.55)] hover:bg-[var(--sn-red-hover)]"
               onClick={() => router.push(`/hatch/learn/modules/${moduleId}`)}
             >
               Complete module →
@@ -189,7 +189,7 @@ function HatchModuleAssessmentPageInner() {
             <Button
               size="lg"
               disabled={startCall.isPending}
-              className="rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(229,58,54,0.55)] hover:bg-[var(--sn-red-hover)]"
+              className="rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(232,55,42,0.55)] hover:bg-[var(--sn-red-hover)]"
               onClick={() => startCall.mutate()}
             >
               {startCall.isPending ? (

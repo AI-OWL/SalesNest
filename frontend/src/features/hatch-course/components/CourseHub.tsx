@@ -819,7 +819,7 @@ export function CourseHub() {
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border-0 px-3 py-2 text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-[0.96]"
                   style={{
                     background: 'var(--sn-red)',
-                    boxShadow: '0 2px 10px rgba(229,57,53,0.35)',
+                    boxShadow: '0 2px 10px rgba(232,55,42,0.35)',
                   }}
                 >
                   <Send className="h-3.5 w-3.5" />

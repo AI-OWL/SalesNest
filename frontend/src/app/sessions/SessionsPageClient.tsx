@@ -443,7 +443,7 @@ export default function SessionsPage() {
                 className="pointer-events-none absolute inset-0 opacity-[0.25]"
               style={{
                 background:
-                  'radial-gradient(ellipse 70% 50% at 0% 0%, rgba(229,57,53,0.15), transparent 55%)',
+                  'radial-gradient(ellipse 70% 50% at 0% 0%, rgba(232,55,42,0.15), transparent 55%)',
               }}
             />
             <div className="relative grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">

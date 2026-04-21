@@ -382,7 +382,7 @@ export default function IntegrationsPage() {
                     setShowRequestModal(true)
                   }
                 }}
-                className="group flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary/35 bg-gradient-to-br from-primary/5 via-transparent to-violet-500/5 p-6 text-center transition-all hover:border-primary/55 hover:shadow-[0_20px_60px_-24px_rgba(229,57,53,0.35)]"
+                className="group flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary/35 bg-gradient-to-br from-primary/5 via-transparent to-violet-500/5 p-6 text-center transition-all hover:border-primary/55 hover:shadow-[0_20px_60px_-24px_rgba(232,55,42,0.35)]"
                 onClick={() => setShowRequestModal(true)}
               >
                 <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 transition-colors group-hover:bg-primary/15">

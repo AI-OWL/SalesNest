@@ -34,7 +34,11 @@ from .dto import (
     XpTimeseriesPoint,
 )
 from .engine import GamificationEngine
-from .leaderboard_ai import generate_coach_rep_insight_llm, generate_peer_insight_llm, generate_rank_insight_llm
+from .leaderboard_ai import (
+    generate_coach_rep_insight_llm,
+    generate_peer_insight_llm,
+    generate_rank_insight_llm,
+)
 from .user_summary import build_gamification_summary
 
 logger = logging.getLogger(__name__)
@@ -561,7 +565,9 @@ async def leaderboard_rep_coach_insight(
 ):
     """Owner/admin coaching view for a rep: objections, playbook, strengths, and how to help."""
     if auth.role not in ("owner", "admin"):
-        raise HTTPException(status_code=403, detail="Team coaching insights are only for organization owners")
+        raise HTTPException(
+            status_code=403, detail="Team coaching insights are only for organization owners"
+        )
 
     target_id = str(body.target_user_id).strip()
     data = GamificationData()
@@ -572,7 +578,9 @@ async def leaderboard_rep_coach_insight(
             raise HTTPException(status_code=404, detail="User not found")
         tr = (target.role or "").lower()
         if tr != "salesrep":
-            raise HTTPException(status_code=400, detail="Coaching profile is only available for sales reps")
+            raise HTTPException(
+                status_code=400, detail="Coaching profile is only available for sales reps"
+            )
         if not auth.org_id or str(target.organization_id) != str(auth.org_id):
             raise HTTPException(status_code=403, detail="Not in your organization")
 

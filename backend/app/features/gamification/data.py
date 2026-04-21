@@ -457,7 +457,9 @@ class GamificationData:
                 )
             return out
 
-    def compute_previous_ranks_for_users(self, user_ids: List[str], days: int = 7) -> Dict[str, int]:
+    def compute_previous_ranks_for_users(
+        self, user_ids: List[str], days: int = 7
+    ) -> Dict[str, int]:
         """
         Approximate previous rank among a fixed set of users (e.g. team roster) using XP minus recent XP.
         """

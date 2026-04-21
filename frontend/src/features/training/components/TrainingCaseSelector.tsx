@@ -50,7 +50,7 @@ function CaseCard({
       className={cn(
         'relative flex h-full min-h-0 cursor-pointer flex-col rounded-2xl border-2 p-4 pr-12 transition-all duration-150',
         selected
-          ? 'border-[var(--sn-red)] bg-[rgba(229,57,53,0.08)] shadow-sm'
+          ? 'border-[var(--sn-red)] bg-[rgba(99,102,241,0.08)] shadow-sm'
           : 'border-border bg-card hover:border-border/90 hover:bg-muted/20'
       )}
     >
@@ -77,7 +77,7 @@ function CaseCard({
           className={cn(
             'flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
             selected
-              ? 'border-[rgba(229,57,53,0.45)] bg-[rgba(229,57,53,0.12)] text-[var(--sn-red)]'
+              ? 'border-[rgba(99,102,241,0.45)] bg-[rgba(99,102,241,0.12)] text-[var(--sn-red)]'
               : 'border-border bg-muted/30 text-muted-foreground'
           )}
         >

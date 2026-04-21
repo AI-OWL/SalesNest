@@ -27,7 +27,7 @@ export interface PipelineViewProps {
 /* ─── status colors ─────────────────────────────────────────────────────── */
 const STATUS = {
   completed: { accent: '#22c55e', soft: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.22)', label: '#22c55e', pill: { bg: 'rgba(34,197,94,0.12)', border: 'rgba(34,197,94,0.25)', color: '#22c55e', text: '✓ Done' } },
-  active:    { accent: '#e53935', soft: 'rgba(229,57,53,0.07)', border: 'rgba(229,57,53,0.25)', label: 'rgba(229,57,53,0.85)', pill: { bg: 'rgba(229,57,53,0.12)', border: 'rgba(229,57,53,0.28)', color: '#e53935', text: 'You are here →' } },
+  active:    { accent: '#6366f1', soft: 'rgba(99,102,241,0.07)', border: 'rgba(99,102,241,0.25)', label: 'rgba(99,102,241,0.85)', pill: { bg: 'rgba(99,102,241,0.12)', border: 'rgba(99,102,241,0.28)', color: '#6366f1', text: 'You are here →' } },
   locked:    { accent: 'rgba(255,255,255,0.15)', soft: 'rgba(255,255,255,0.01)', border: 'rgba(255,255,255,0.06)', label: 'rgba(255,255,255,0.25)', pill: null },
 };
 
@@ -167,7 +167,7 @@ export function PipelineView({
                         ? 'cursor-pointer hover:-translate-y-1 hover:scale-105'
                         : 'cursor-not-allowed opacity-[0.62] dark:opacity-[0.7]',
                     )}
-                    style={active ? { filter: 'drop-shadow(0 0 8px rgba(229,57,53,0.35))' } : undefined}
+                    style={active ? { filter: 'drop-shadow(0 0 8px rgba(99,102,241,0.35))' } : undefined}
                   >
                     <ModulePipelineNodeGraphic variant={variant} size={BUILDING_SIZE} index={index} />
                     {/* Status badge on car */}

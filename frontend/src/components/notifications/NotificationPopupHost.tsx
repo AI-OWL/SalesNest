@@ -243,7 +243,7 @@ export function NotificationPopupHost() {
           <div className="flex gap-3 p-3">
             <div
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
-              style={{ background: 'rgba(229,57,53,0.12)' }}
+              style={{ background: 'rgba(99,102,241,0.12)' }}
             >
               <Bell className="h-5 w-5 text-primary" aria-hidden />
             </div>

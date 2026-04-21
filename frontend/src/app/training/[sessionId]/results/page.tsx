@@ -648,9 +648,9 @@ function PerformanceWebChart({
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="max-w-full drop-shadow-sm">
       <defs>
         <radialGradient id="perfWebFill" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stopColor="rgba(229,57,53,0.45)" />
-          <stop offset="55%" stopColor="rgba(229,57,53,0.14)" />
-          <stop offset="100%" stopColor="rgba(229,57,53,0.04)" />
+          <stop offset="0%" stopColor="rgba(99,102,241,0.45)" />
+          <stop offset="55%" stopColor="rgba(99,102,241,0.14)" />
+          <stop offset="100%" stopColor="rgba(99,102,241,0.04)" />
         </radialGradient>
         <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="1.2" result="blur" />
@@ -1360,7 +1360,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               Session with {customerName} at {companyName}
               {persona?.personality_type_16 && (
                 <span className="ml-2 text-xs px-2 py-0.5 rounded-full font-semibold"
-                  style={{ background: 'rgba(229,58,54,0.1)', color: '#E53A36', border: '1px solid rgba(229,58,54,0.2)' }}>
+                  style={{ background: 'rgba(99,102,241,0.1)', color: '#6366f1', border: '1px solid rgba(99,102,241,0.2)' }}>
                   {persona.personality_type_16}
                 </span>
               )}
@@ -1400,7 +1400,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {/* ── Generating banner ── */}
         {isGenerating && (
           <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-primary"
-            style={{ background: 'rgba(229,57,53,0.08)', border: '1px solid rgba(229,57,53,0.2)' }}>
+            style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)' }}>
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             <span className="font-medium">Analysing your performance with AI…</span>
           </div>
@@ -1409,7 +1409,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {/* ── Scoring error ── */}
         {scoringError && !isGenerating && (
           <div className="flex items-center justify-between rounded-xl px-4 py-3"
-            style={{ background: 'rgba(229,57,53,0.08)', border: '1px solid rgba(229,57,53,0.2)' }}>
+            style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)' }}>
             <span className="font-medium text-destructive">{scoringError}</span>
             <Button variant="outline" size="sm" onClick={() => { scoreTriggeredRef.current = false; void triggerScoring({ force: true }); }}
               className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10">
@@ -1606,9 +1606,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     <span
                       className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                       style={{
-                        background: 'rgba(229,58,54,0.12)',
-                        color: '#E53A36',
-                        border: '1px solid rgba(229,58,54,0.25)',
+                        background: 'rgba(99,102,241,0.12)',
+                        color: '#6366f1',
+                        border: '1px solid rgba(99,102,241,0.25)',
                       }}
                     >
                       {persona.personality_type_16}
@@ -1835,8 +1835,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                             <div
                               className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
                               style={{
-                                background: 'rgba(229,57,53,0.15)',
-                                border: '1px solid rgba(229,57,53,0.3)',
+                                background: 'rgba(99,102,241,0.15)',
+                                border: '1px solid rgba(99,102,241,0.3)',
                               }}
                             >
                               <User className="h-4 w-4 text-red-700 dark:text-red-400" />

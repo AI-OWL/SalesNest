@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Geist';
+  src: url('https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-sans/Geist-Variable.woff2')
+    format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -16,6 +25,19 @@
     display: none;
     width: 0;
     height: 0;
+  }
+
+  .glass {
+    background: rgba(17, 17, 17, 0.8);
+    backdrop-filter: blur(12px);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   /**
@@ -532,7 +554,7 @@ tr.row-interactive {
   --sn-surface-shadow-strong: 0 18px 50px -24px rgba(0, 0, 0, 0.65);
   --sn-surface-shadow-soft: 0 18px 50px -28px rgba(0, 0, 0, 0.55);
 
-  --sn-brand-red-rgb: 229, 57, 53;
+  --sn-brand-red-rgb: 99, 102, 241;
   --sn-brand-blue-rgb: 59, 130, 246;
   --sn-brand-violet-rgb: 139, 92, 246;
   --sn-brand-violet-soft-rgb: 167, 139, 250;
@@ -912,87 +934,75 @@ tr.row-interactive {
 
 /* ============================================
    SALESNEST BRAND KIT v7.0
-   Theme: Close the Deal
-   Primary: #E53A36 — performance red
+   Theme: Indigo system + dark surfaces
+   Primary: #6366f1 — brand indigo
    Anchor:  #111827 — near black
-   Accent:  #22D3EE — teal
+   Accent:  #22D3EE — teal (gamification / secondary)
    Light:   #F9FAFB
    ============================================ */
 
 @layer base {
   :root {
     /* ===== App font — Inter (geometric sans, matches product UI) ===== */
-    --font-app: var(--font-sans, "Inter"), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-app: 'Geist', var(--font-sans, "Inter"), ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-    /* ===== Core Canvas ===== */
-    --background: 210 20% 98%;              /* #F9FAFB */
-    --foreground: 224 71% 4%;               /* #111827 near-black */
+    /* ===== Core Canvas (indigo brand, dark surfaces) ===== */
+    --background: 0 0% 3%;
+    --foreground: 240 5% 96%;
 
-    /* Surface layers */
-    --surface: 0 0% 100%;
-    --surface-alt: 220 14% 96%;
+    --surface: 0 0% 7%;
+    --surface-alt: 0 0% 9%;
 
-    /* Card & Popover */
-    --card: 0 0% 100%;
-    --card-foreground: 224 71% 4%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 224 71% 4%;
+    --card: 0 0% 7%;
+    --card-foreground: 240 5% 96%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 240 5% 96%;
 
-    /* ===== Primary (Performance Red) ===== */
-    --primary: 1 76% 55%;                   /* #E53A36 */
-    --primary-hover: 1 76% 47%;
+    --primary: 239 84% 67%;
+    --primary-hover: 239 84% 58%;
     --primary-foreground: 0 0% 100%;
 
-    /* ===== Secondary (Near Black) ===== */
-    --secondary: 224 71% 4%;                /* #111827 */
-    --secondary-hover: 220 40% 13%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 0 0% 7%;
+    --secondary-hover: 0 0% 10%;
+    --secondary-foreground: 240 4% 64%;
 
-    /* ===== Accent (Teal) ===== */
-    --accent: 187 92% 53%;                  /* #22D3EE */
-    --accent-foreground: 224 71% 4%;
+    --accent: 239 84% 67%;
+    --accent-foreground: 0 0% 100%;
 
-    /* ===== CRM Accent ===== */
     --crm-accent: 220 14% 46%;
     --crm-accent-foreground: 0 0% 100%;
 
-    /* ===== Semantic ===== */
     --success: 152 60% 40%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;                  /* True amber #D97706 */
+    --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
 
-    --destructive: 1 76% 55%;               /* Same as primary */
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    /* ===== Muted ===== */
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 0 0% 7%;
+    --muted-foreground: 240 4% 44%;
 
-    /* ===== Borders & Inputs ===== */
-    --border: 220 14% 82%;
-    --border-strong: 220 14% 68%;
-    --input: 220 14% 82%;
+    --border: 0 0% 12%;
+    --border-strong: 0 0% 16%;
+    --input: 0 0% 12%;
 
-    /* Screen flow (hatch course) shared */
     --sf-card-shadow:
       0 1px 2px hsl(222 47% 11% / 0.05),
       0 4px 18px hsl(222 47% 11% / 0.07),
       0 0 0 1px hsl(var(--border));
-    /* Focus / keyboard: slate ring so panels are not outlined in brand red */
-    --ring: 222 32% 38%;
+    --ring: 239 84% 67%;
 
     /* ═══════════════════════════════════════════════════════════════════════════
        Hatch / Learn — lesson UI (single place to tune all activity screens)
        Default = brand “efire” red. Change only these + .dark block below to
        restyle every hatch screen; --sf-* accents alias here where noted.
        ═══════════════════════════════════════════════════════════════════════════ */
-    --hatch-flow-accent: 1 76% 55%;
-    --hatch-flow-accent-hover: 1 76% 47%;
+    --hatch-flow-accent: 239 84% 67%;
+    --hatch-flow-accent-hover: 239 84% 58%;
     --hatch-flow-accent-foreground: 0 0% 100%;
-    /* Slightly brighter same hue — progress fills, gradient ends, waveform 2 */
-    --hatch-flow-highlight: 1 76% 62%;
+    --hatch-flow-highlight: 239 84% 74%;
     --hatch-flow-surface: 0 0% 100%;
     --hatch-flow-surface-elevated: 220 14% 97%;
     --hatch-flow-muted: 220 14% 96%;
@@ -1004,11 +1014,11 @@ tr.row-interactive {
 
     /* ── Screen flow activities: Iceberg Dig (HSL components only) ── */
     --sf-iceberg-layer1-accent: var(--hatch-flow-accent);
-    --sf-iceberg-layer1-bg: 1 42% 16%;
+    --sf-iceberg-layer1-bg: 239 42% 16%;
     --sf-iceberg-layer2-accent: var(--hatch-flow-highlight);
-    --sf-iceberg-layer2-bg: 1 45% 12%;
+    --sf-iceberg-layer2-bg: 239 45% 12%;
     --sf-iceberg-layer3-accent: var(--hatch-flow-accent);
-    --sf-iceberg-layer3-bg: 1 40% 10%;
+    --sf-iceberg-layer3-bg: 239 40% 10%;
     --sf-iceberg-scene-shadow: 215 50% 5%;
     --sf-iceberg-sky-top: 210 26% 88%;
     --sf-iceberg-sky-bottom: 207 30% 80%;
@@ -1053,16 +1063,16 @@ tr.row-interactive {
     /* Dressing Room — personality strips (one dark red family, readable text) */
     --sf-pers-driver-accent: var(--hatch-flow-accent);
     --sf-pers-driver-accent-text: var(--hatch-flow-on-dark);
-    --sf-pers-driver-header-bg: 1 76% 11%;
+    --sf-pers-driver-header-bg: 239 44% 11%;
     --sf-pers-expressive-accent: var(--hatch-flow-accent);
     --sf-pers-expressive-accent-text: var(--hatch-flow-on-dark);
-    --sf-pers-expressive-header-bg: 1 76% 11%;
+    --sf-pers-expressive-header-bg: 239 44% 11%;
     --sf-pers-analytical-accent: var(--hatch-flow-accent);
     --sf-pers-analytical-accent-text: var(--hatch-flow-on-dark);
-    --sf-pers-analytical-header-bg: 1 76% 11%;
+    --sf-pers-analytical-header-bg: 239 44% 11%;
     --sf-pers-amiable-accent: var(--hatch-flow-accent);
     --sf-pers-amiable-accent-text: var(--hatch-flow-on-dark);
-    --sf-pers-amiable-header-bg: 1 76% 11%;
+    --sf-pers-amiable-header-bg: 239 44% 11%;
     --sf-dressing-hero-title: 0 0% 97%;
     /* Dressing room — “first impression board” surfaces (HSL components) */
     --sf-dressing-cork-a: 28 16% 14%;
@@ -1086,7 +1096,7 @@ tr.row-interactive {
     --level-diamond: 220 14% 88%;
 
     /* ===== Charts ===== */
-    --chart-1: 1 76% 55%;                   /* Brand #E53A36 */
+    --chart-1: 239 84% 67%;
     --chart-2: 224 71% 4%;                  /* Black */
     --chart-3: 187 92% 53%;                 /* Teal */
     --chart-4: 220 9% 46%;                  /* Slate */
@@ -1095,17 +1105,17 @@ tr.row-interactive {
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 1px 2px rgba(15,23,42,0.06), 0 4px 14px rgba(15,23,42,0.08);
     --shadow-card-hover: 0 2px 4px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.12);
-    --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 34%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 34%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(239 84% 40%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(239 84% 40%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 78%);
 
     /* ===== Radius ===== */
-    --radius: 16px;
+    --radius: 0.75rem;
 
         /* ===== Pipeline (journey road + buildings) ===== */
         --pipeline-road-completed: 160 84% 39%;
-        --pipeline-road-active: 0 80% 64%;
+        --pipeline-road-active: 239 84% 64%;
         --pipeline-road-locked: 220 13% 82%;
         --pipeline-road-shadow: 0 0% 0%;
         --pipeline-road-shadow-opacity: 0.06;
@@ -1116,11 +1126,11 @@ tr.row-interactive {
         --pipeline-building-completed-roof: 160 84% 45%;
         --pipeline-building-completed-platform: 160 84% 39%;
         --pipeline-building-completed-glow: 160 84% 45%;
-        --pipeline-building-active-front: 0 70% 50%;
-        --pipeline-building-active-side: 0 70% 45%;
-        --pipeline-building-active-roof: 0 80% 58%;
-        --pipeline-building-active-platform: 0 80% 64%;
-        --pipeline-building-active-glow: 0 80% 69%;
+        --pipeline-building-active-front: 239 76% 52%;
+        --pipeline-building-active-side: 239 70% 46%;
+        --pipeline-building-active-roof: 239 80% 58%;
+        --pipeline-building-active-platform: 239 84% 64%;
+        --pipeline-building-active-glow: 239 84% 68%;
         --pipeline-building-locked-front: 220 13% 72%;
         --pipeline-building-locked-side: 220 13% 58%;
         --pipeline-building-locked-roof: 220 10% 82%;
@@ -1134,27 +1144,27 @@ tr.row-interactive {
 
   /* ===== DARK MODE ===== */
   .dark {
-    --background: 224 35% 13%;
-    --foreground: 210 20% 95%;
+    --background: 0 0% 3%;
+    --foreground: 240 5% 96%;
 
-    --surface: 224 35% 13%;
-    --surface-alt: 224 30% 18%;
+    --surface: 0 0% 7%;
+    --surface-alt: 0 0% 9%;
 
-    --card: 224 28% 19%;
-    --card-foreground: 210 20% 95%;
-    --popover: 224 35% 16%;
-    --popover-foreground: 210 20% 95%;
+    --card: 0 0% 7%;
+    --card-foreground: 240 5% 96%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 240 5% 96%;
 
-    --primary: 1 76% 58%;
-    --primary-hover: 1 76% 64%;
+    --primary: 239 84% 67%;
+    --primary-hover: 239 84% 58%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 70%;
-    --secondary-hover: 220 14% 78%;
-    --secondary-foreground: 224 71% 3%;
+    --secondary: 0 0% 7%;
+    --secondary-hover: 0 0% 10%;
+    --secondary-foreground: 240 4% 64%;
 
-    --accent: 187 92% 59%;
-    --accent-foreground: 224 71% 3%;
+    --accent: 239 84% 67%;
+    --accent-foreground: 0 0% 100%;
 
     --crm-accent: 220 14% 55%;
     --crm-accent-foreground: 0 0% 100%;
@@ -1163,25 +1173,24 @@ tr.row-interactive {
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
-    --destructive: 1 76% 58%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --muted: 224 28% 16%;
-    --muted-foreground: 220 9% 58%;
+    --muted: 0 0% 7%;
+    --muted-foreground: 240 4% 44%;
 
-    --border: 224 22% 24%;
-    --border-strong: 224 20% 30%;
-    --input: 224 22% 24%;
-    /* Slate focus ring — avoids red halos on inputs (accent red stays on buttons/CTAs) */
-    --ring: 222 32% 55%;
+    --border: 0 0% 12%;
+    --border-strong: 0 0% 16%;
+    --input: 0 0% 12%;
+    --ring: 239 84% 67%;
     /* Screen flow (hatch course) shared — match light :root */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
     /* Hatch / Learn — dark (keep in sync with light block above) */
-    --hatch-flow-accent: 1 76% 58%;
-    --hatch-flow-accent-hover: 1 76% 64%;
+    --hatch-flow-accent: 239 84% 67%;
+    --hatch-flow-accent-hover: 239 84% 58%;
     --hatch-flow-accent-foreground: 0 0% 100%;
-    --hatch-flow-highlight: 1 76% 65%;
+    --hatch-flow-highlight: 239 84% 74%;
     --hatch-flow-surface: 224 28% 19%;
     --hatch-flow-surface-elevated: 224 30% 22%;
     --hatch-flow-muted: 224 28% 16%;
@@ -1201,8 +1210,8 @@ tr.row-interactive {
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
     --shadow-card-hover: 0 4px 8px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.22);
-    --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 32%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 32%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(239 84% 40%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(239 84% 40%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 13%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 13%);
 
@@ -1218,15 +1227,15 @@ tr.row-interactive {
     --level-diamond: 220 14% 90%;
 
     /* ===== Charts ===== */
-    --chart-1: 1 76% 58%;
+    --chart-1: 239 84% 67%;
     --chart-2: 220 14% 70%;
     --chart-3: 187 92% 59%;
     --chart-4: 220 9% 46%;
     --chart-5: 152 60% 48%;
 
-    /* ===== Pipeline (dark) — primary red, success green ===== */
+    /* ===== Pipeline (dark) — brand indigo active lane, success green ===== */
     --pipeline-road-completed: 160 84% 45%;
-    --pipeline-road-active: 0 90% 73%;
+    --pipeline-road-active: 239 84% 68%;
     --pipeline-road-locked: 220 18% 18%;
     --pipeline-road-shadow-opacity: 0.4;
     --pipeline-road-lane-opacity: 0.3;
@@ -1235,11 +1244,11 @@ tr.row-interactive {
     --pipeline-building-completed-roof: 160 84% 45%;
     --pipeline-building-completed-platform: 160 84% 45%;
     --pipeline-building-completed-glow: 160 84% 45%;
-    --pipeline-building-active-front: 0 80% 58%;
-    --pipeline-building-active-side: 0 70% 50%;
-    --pipeline-building-active-roof: 0 80% 65%;
-    --pipeline-building-active-platform: 0 80% 69%;
-    --pipeline-building-active-glow: 0 80% 69%;
+    --pipeline-building-active-front: 239 76% 58%;
+    --pipeline-building-active-side: 239 70% 50%;
+    --pipeline-building-active-roof: 239 80% 62%;
+    --pipeline-building-active-platform: 239 84% 66%;
+    --pipeline-building-active-glow: 239 84% 70%;
     --pipeline-building-locked-front: 215 18% 28%;
     --pipeline-building-locked-side: 215 18% 22%;
     --pipeline-building-locked-roof: 215 14% 35%;
@@ -1248,10 +1257,10 @@ tr.row-interactive {
     --pipeline-building-win-lit-opacity: 0.4;
     --pipeline-building-door-overlay-opacity: 0.15;
 
-    /* Iceberg Dig — dark mode (same brand hue as light) */
-    --sf-iceberg-layer1-bg: 1 42% 14%;
-    --sf-iceberg-layer2-bg: 1 44% 11%;
-    --sf-iceberg-layer3-bg: 1 40% 9%;
+    /* Iceberg Dig — dark mode (indigo brand) */
+    --sf-iceberg-layer1-bg: 239 42% 14%;
+    --sf-iceberg-layer2-bg: 239 44% 11%;
+    --sf-iceberg-layer3-bg: 239 40% 9%;
     --sf-iceberg-scene-shadow: 220 40% 4%;
     --sf-iceberg-sky-top: 222 32% 20%;
     --sf-iceberg-sky-bottom: 220 35% 12%;
@@ -1270,16 +1279,17 @@ tr.row-interactive {
     --sf-iceberg-layer-text: 210 25% 94%;
     --sf-iceberg-scan: var(--hatch-flow-highlight);
 
-    --sf-pers-driver-header-bg: 1 76% 9%;
-    --sf-pers-expressive-header-bg: 1 76% 9%;
-    --sf-pers-analytical-header-bg: 1 76% 9%;
-    --sf-pers-amiable-header-bg: 1 76% 9%;
+    --sf-pers-driver-header-bg: 239 44% 9%;
+    --sf-pers-expressive-header-bg: 239 44% 9%;
+    --sf-pers-analytical-header-bg: 239 44% 9%;
+    --sf-pers-amiable-header-bg: 239 44% 9%;
   }
 
   body {
-    background: hsl(var(--background));
+    font-family: 'Geist', system-ui, sans-serif;
+    letter-spacing: -0.01em;
+    background-color: #080808;
     color: hsl(var(--foreground));
-    font-family: var(--font-app);
   }
 
   /**
@@ -1340,10 +1350,10 @@ html {
   --sn-bg-active:      #D1D5DB;
 
   /* Accent */
-  --sn-red:            #E53A36;
-  --sn-red-hover:      #C62828;
-  --sn-red-soft:       rgba(229,58,54,0.10);
-  --sn-red-border:     rgba(229,58,54,0.30);
+  --sn-red:            #6366f1;
+  --sn-red-hover:      #4f46e5;
+  --sn-red-soft:       rgba(99, 102, 241, 0.10);
+  --sn-red-border:     rgba(99, 102, 241, 0.30);
 
   /* Semantic colors */
   --sn-gold:           #F59E0B;
@@ -1416,11 +1426,11 @@ html {
 }
 
 .dark {
-  --sn-bg-deep:        #0D0F1A;
-  --sn-bg-card:        #141624;
-  --sn-bg-elevated:    #1C1F33;
-  --sn-bg-hover:       #232640;
-  --sn-bg-active:      #2A2E50;
+  --sn-bg-deep:        #080808;
+  --sn-bg-card:        #111111;
+  --sn-bg-elevated:    #161616;
+  --sn-bg-hover:       #1a1a1a;
+  --sn-bg-active:      #222222;
 
   --sn-text-1:         #F1F3F9;
   --sn-text-2:         #8B90A7;
@@ -1437,10 +1447,10 @@ html {
 /* ── Home dashboard — GitHub-style surfaces + explicit tokens (scoped) ── */
 .sn-dashboard {
   --sn-dash-ease: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --sn-dash-brand: #e53a36;
-  --sn-dash-brand-hover: #c42f2b;
-  --sn-dash-brand-subtle: rgba(229, 58, 54, 0.12);
-  --sn-dash-brand-border: rgba(229, 58, 54, 0.35);
+  --sn-dash-brand: #6366f1;
+  --sn-dash-brand-hover: #4f46e5;
+  --sn-dash-brand-subtle: rgba(99, 102, 241, 0.12);
+  --sn-dash-brand-border: rgba(99, 102, 241, 0.35);
   --sn-dash-gold: #f5a623;
   --sn-dash-gold-bg: rgba(245, 166, 35, 0.12);
   --sn-dash-gold-border: rgba(245, 166, 35, 0.3);
@@ -1450,7 +1460,7 @@ html {
   --sn-dash-text-primary: #f0f4f8;
   --sn-dash-text-secondary: #8892a0;
   --sn-dash-text-tertiary: #4a5568;
-  --sn-dash-text-brand: #e53a36;
+  --sn-dash-text-brand: #6366f1;
   --sn-dash-text-xp: #f5a623;
   --sn-dash-streak: var(--sn-streak);
   --sn-dash-streak-bg: var(--sn-streak-bg);
@@ -1471,7 +1481,7 @@ html:not(.dark) .sn-dashboard {
   --sn-dash-text-primary: #111827;
   --sn-dash-text-secondary: #4b5563;
   --sn-dash-text-tertiary: #6b7280;
-  --sn-dash-text-brand: #e53a36;
+  --sn-dash-text-brand: #6366f1;
   --sn-dash-border-subtle: rgba(15, 23, 42, 0.08);
   --sn-dash-overlay: #f3f4f6;
   /* Slightly lighter than midnight so the strip still reads as a “hero cap” on white */
@@ -1661,9 +1671,10 @@ html:not(.dark) .sn-dashboard {
   font-weight: 500;
   cursor: pointer;
   display: inline-flex; align-items: center; gap: 8px;
-  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease);
 }
-.btn-primary:hover  { background: var(--sn-red-hover); transform: translateY(-1px); }
+.btn-primary:hover  { background: var(--sn-red-hover); opacity: 0.95; transform: translateY(-1px); }
 .btn-primary:active { transform: scale(0.97); }
 .btn-primary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 

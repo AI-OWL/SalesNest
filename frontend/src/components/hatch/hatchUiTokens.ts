@@ -95,11 +95,11 @@ export const HATCH_STAT_CARD_CLASSNAME = cn(
 );
 
 /**
- * Large panel ambient — matches Training Hub: soft **red** (brand) + **violet** (secondary).
+ * Large panel ambient — soft brand indigo + violet (secondary).
  */
 export const HATCH_HUB_AMBIENT_STYLE = {
   background:
-    'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(229,57,53,0.14), transparent 54%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
+    'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(99,102,241,0.14), transparent 54%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
 } as const;
 
 /**

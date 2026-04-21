@@ -187,11 +187,11 @@ function NavItem({
           'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150 no-underline',
           isExpanded ? 'gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:px-3' : 'justify-center px-0 py-2.5 min-h-[40px]',
           isActive
-            ? 'text-foreground'
+            ? 'text-[#ff6b5e]'
             : 'text-muted-foreground hover:text-foreground'
         )}
         style={{
-          background: isActive ? 'rgba(99,102,241,0.1)' : undefined,
+          background: isActive ? 'rgba(232,55,42,0.12)' : undefined,
         }}
         onMouseOver={e => {
           if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--sn-bg-elevated)';
@@ -204,14 +204,14 @@ function NavItem({
         {/* Active left bar */}
         {isActive && (
           <span className="absolute left-0 top-[20%] bottom-[20%] w-[3px] rounded-r"
-            style={{ background: '#6366f1' }} />
+            style={{ background: '#e8372a' }} />
         )}
 
         {/* Icon + red dot */}
         <div className="relative flex-shrink-0">
           <Icon
             className={cn('w-[18px] h-[18px]', isActive ? 'opacity-100' : 'opacity-60')}
-            style={{ color: isActive ? '#a5b4fc' : undefined }}
+            style={{ color: isActive ? '#ff6b5e' : undefined }}
           />
           {showRedDot && !isActive && (
             <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full"

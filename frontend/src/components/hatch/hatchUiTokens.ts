@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/** Hatch admin sidebar — ties to `--hatch-admin-sidebar` in globals.css */
+/** Hatch admin chrome — ties to `--hatch-admin-sidebar` in globals.css (dark: same as `--card` / primary nav rail). */
 export const HATCH_ADMIN_SIDEBAR_BG = 'hsl(var(--hatch-admin-sidebar))';
 
 /** Lead Library / Sessions-style surface: elevated card on the app canvas. */
@@ -75,6 +75,59 @@ export const HATCH_NESTED_INSET_TILE_CLASS = cn(
   'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.045)]',
 );
 
+/**
+ * Hatch owner command center — KPI tiles on dark canvas (soft gradient + lift).
+ * Add a left accent with e.g. `border-l-2 border-l-emerald-400/50` from the caller.
+ */
+export const HATCH_COMMAND_KPI_TILE_CLASS = cn(
+  'relative overflow-hidden rounded-2xl border p-5 transition-all duration-200',
+  'border-white/[0.07] bg-gradient-to-br shadow-sm',
+  'from-zinc-800/50 via-zinc-900/35 to-zinc-950/60',
+  'dark:from-[hsl(224_28%_16%)] dark:via-[hsl(224_32%_12%)] dark:to-[hsl(226_38%_9%)]',
+  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.055)]',
+  'hover:border-white/[0.11] hover:shadow-md',
+);
+
+/**
+ * Nested tiles (Create course wizard / DNA) — **slightly** below `bg-card` shell, not KPI-level depth.
+ */
+export const HATCH_COMMAND_DEEP_TILE_CLASS = cn(
+  'relative overflow-hidden rounded-xl border p-5 shadow-sm',
+  'border-border/80 bg-muted/35',
+  'dark:border-white/[0.07]',
+  'dark:bg-gradient-to-br dark:from-[hsl(224_28%_18%)] dark:via-[hsl(224_29%_17%)] dark:to-[hsl(224_30%_16%)]',
+  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)]',
+);
+
+/** Large panels: charts, live pulse, skill matrix — depth-matched to KPI tiles. */
+export const HATCH_COMMAND_PANEL_CLASS = cn(
+  'rounded-2xl border p-6 shadow-lg',
+  'border-white/[0.08] bg-gradient-to-b',
+  'from-zinc-900/55 to-zinc-950/[0.97]',
+  'dark:border-white/[0.09] dark:from-[hsl(224_31%_14%)] dark:to-[hsl(226_40%_7%)]',
+  'dark:shadow-[0_28px_70px_-36px_rgba(0,0,0,0.72),inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+);
+
+/**
+ * Flat, slightly lifted surface — lighter than {@link HATCH_COMMAND_PANEL_CLASS} (no gradient).
+ * Use for velocity / live pulse / radar / matrix on the Hatch owner canvas.
+ * Background matches the primary nav sidebar (`bg-card` / `--card`).
+ */
+export const HATCH_COMMAND_LIGHT_PANEL_CLASS = cn(
+  'rounded-2xl border p-6 shadow-sm',
+  'border-border/80 bg-card',
+  'dark:border-white/[0.08]',
+);
+
+/** Nested chart wells — **slightly** inset vs `bg-card` (radar, analytics, cohort charts). */
+export const HATCH_COMMAND_CHART_WELL_CLASS = cn(
+  'rounded-xl border p-4 sm:p-5',
+  'border-border/70 bg-muted/25',
+  'dark:border-white/[0.07]',
+  'dark:bg-gradient-to-b dark:from-[hsl(224_28%_18%)] dark:to-[hsl(224_30%_16.5%)]',
+  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.028)]',
+);
+
 /** AI coach / assistant strips — violet wash + subtle ring (reads as “smart layer”, not a form box). */
 export const HATCH_AI_COACH_SURFACE_CLASS = cn(
   'rounded-xl border-0 bg-gradient-to-br from-violet-500/[0.08] via-muted/30 to-[var(--sn-red)]/[0.06]',
@@ -95,11 +148,11 @@ export const HATCH_STAT_CARD_CLASSNAME = cn(
 );
 
 /**
- * Large panel ambient — soft brand indigo + violet (secondary).
+ * Large panel ambient — soft brand red + violet (secondary).
  */
 export const HATCH_HUB_AMBIENT_STYLE = {
   background:
-    'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(99,102,241,0.14), transparent 54%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
+    'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(232,55,42,0.14), transparent 54%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
 } as const;
 
 /**

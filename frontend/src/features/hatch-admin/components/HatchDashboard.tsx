@@ -9,7 +9,12 @@ import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
-import { fetchTeamAnalytics, type ChecklistItemData } from '@/features/hatch-admin/api';
+import {
+  fetchHatchAdminProgress,
+  fetchTeamAnalytics,
+  type ChecklistItemData,
+  type HatchRepProgressRow,
+} from '@/features/hatch-admin/api';
 import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
 import {
   HatchManagerCommandCenter,
@@ -27,6 +32,7 @@ export default function HatchDashboard() {
   const [industryLine, setIndustryLine] = useState<string | null>(null);
   const [rangeDays, setRangeDays] = useState(30);
   const [teamAnalytics, setTeamAnalytics] = useState<TeamAnalyticsLite>(null);
+  const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +68,19 @@ export default function HatchDashboard() {
       cancelled = true;
     };
   }, [rangeDays]);
+
+  useEffect(() => {
+    if (!initialized || !enhancedDashboard) return;
+    let cancelled = false;
+    (async () => {
+      const res = await fetchHatchAdminProgress();
+      if (cancelled || res.error || !res.data) return;
+      setEnrolledProgressReps(res.data.reps ?? []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialized, enhancedDashboard]);
 
   useEffect(() => {
     if (!checklistOpen) return;
@@ -195,6 +214,7 @@ export default function HatchDashboard() {
         rangeDays={rangeDays}
         onRangeDaysChange={setRangeDays}
         teamAnalytics={teamAnalytics}
+        enrolledProgressReps={enrolledProgressReps}
       />
     </HatchLeadLibraryPageChrome>
   );

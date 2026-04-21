@@ -474,7 +474,7 @@ function TopRepRowCard({
       onClick={onOpen}
       className={cn(
         'group relative w-full rounded-2xl border border-white/[0.08] p-4 text-left transition-colors',
-        'hover:bg-[rgba(99,102,241,0.04)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+        'hover:bg-[rgba(232,55,42,0.04)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         isMe && 'border-l-[3px] border-l-[#e53935]',
         isFirst && 'border-l-amber-400/80 bg-[rgba(245,158,11,0.08)] py-5',
       )}
@@ -999,7 +999,7 @@ export default function HatchLeaderboardPage() {
                       }}
                       className={cn(
                         'cursor-pointer rounded-xl border border-border/80 bg-card/80 p-4 transition-colors dark:border-white/10 dark:bg-black/20',
-                        'hover:bg-[rgba(99,102,241,0.04)]',
+                        'hover:bg-[rgba(232,55,42,0.04)]',
                         isMe && 'border-l-[3px] border-l-[#e53935]',
                       )}
                     >

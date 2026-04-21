@@ -57,7 +57,7 @@ function InsightBanner({ insight }: { insight: string }) {
   return (
     <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mb-6')} role="status">
       <div
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(99,102,241,0.45)] dark:bg-[var(--sn-red)]/22"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(232,55,42,0.45)] dark:bg-[var(--sn-red)]/22"
         aria-hidden
       >
         <Sparkles className="h-4 w-4" />
@@ -81,7 +81,7 @@ function FooterInsightCallout() {
   return (
     <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mt-5 text-xs leading-relaxed sm:text-sm sm:leading-relaxed')} role="note">
       <div
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(99,102,241,0.45)] dark:bg-[var(--sn-red)]/22 sm:mt-1"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(232,55,42,0.45)] dark:bg-[var(--sn-red)]/22 sm:mt-1"
         aria-hidden
       >
         <Sparkles className="h-4 w-4" />

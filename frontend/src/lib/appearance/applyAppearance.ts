@@ -51,21 +51,21 @@ type AccentMode = {
 const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
   red: {
     light: {
-      /* Default brand: indigo (#6366f1) */
-      primary: '239 84% 67%',
-      primaryHover: '239 84% 58%',
-      ring: '239 84% 67%',
-      chart1: '239 84% 67%',
+      /* Default brand red (#e8372a) */
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
       destructive: '0 84% 60%',
-      shadowHue: 239,
+      shadowHue: 4,
     },
     dark: {
-      primary: '239 84% 67%',
-      primaryHover: '239 84% 58%',
-      ring: '239 84% 67%',
-      chart1: '239 84% 67%',
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
       destructive: '0 84% 60%',
-      shadowHue: 239,
+      shadowHue: 4,
     },
   },
   blue: {
@@ -122,23 +122,23 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
       shadowHue: 142,
     },
   },
-  /* Legacy id "purple" — maps to brand indigo for saved preferences */
+  /* Legacy id "purple" — maps to default brand red for saved preferences */
   purple: {
     light: {
-      primary: '239 84% 67%',
-      primaryHover: '239 84% 58%',
-      ring: '239 84% 67%',
-      chart1: '239 84% 67%',
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
       destructive: '0 84% 60%',
-      shadowHue: 239,
+      shadowHue: 4,
     },
     dark: {
-      primary: '239 84% 67%',
-      primaryHover: '239 84% 58%',
-      ring: '239 84% 67%',
-      chart1: '239 84% 67%',
+      primary: '4 80% 54%',
+      primaryHover: '4 74% 49%',
+      ring: '4 80% 54%',
+      chart1: '4 80% 54%',
       destructive: '0 84% 60%',
-      shadowHue: 239,
+      shadowHue: 4,
     },
   },
   orange: {

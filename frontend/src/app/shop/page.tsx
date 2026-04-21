@@ -27,7 +27,7 @@ const CATEGORY_ICON_BG: Record<string, string> = {
   protection: 'rgba(59,130,246,0.15)',
   training:   'rgba(34,197,94,0.15)',
   boost:      'rgba(245,158,11,0.15)',
-  social:     'rgba(99,102,241,0.12)',
+  social:     'rgba(232,55,42,0.12)',
   cosmetic:   'rgba(245,158,11,0.15)',
 }
 
@@ -35,7 +35,7 @@ const CATEGORY_ICON_COLOR: Record<string, string> = {
   protection: '#3B82F6',
   training:   '#22C55E',
   boost:      '#F59E0B',
-  social:     '#6366f1',
+  social:     '#e8372a',
   cosmetic:   '#F59E0B',
 }
 
@@ -43,7 +43,7 @@ const BADGE_COLOR: Record<string, { bg: string; text: string }> = {
   blue:  { bg: 'rgba(59,130,246,0.15)',  text: '#3B82F6' },
   gold:  { bg: 'rgba(245,158,11,0.15)',  text: '#F59E0B' },
   green: { bg: 'rgba(34,197,94,0.15)',   text: '#22C55E' },
-  red:   { bg: 'rgba(99,102,241,0.12)',   text: '#6366f1' },
+  red:   { bg: 'rgba(232,55,42,0.12)',   text: '#e8372a' },
 }
 
 // ─── XP Counter with animation ───────────────────────────────────────────────

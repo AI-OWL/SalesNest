@@ -68,7 +68,7 @@ interface HubCardProps {
 function HubCard({ icon: Icon, title, description, accent, tag, onClick, variant = 'gold' }: HubCardProps) {
   const variantRing =
     variant === 'rose'
-      ? 'hover:shadow-[0_0_40px_-8px_rgba(99,102,241,0.45)]'
+      ? 'hover:shadow-[0_0_40px_-8px_rgba(232,55,42,0.45)]'
       : variant === 'violet'
         ? 'hover:shadow-[0_0_40px_-8px_rgba(139,92,246,0.4)]'
         : 'hover:shadow-[0_0_40px_-8px_rgba(234,179,8,0.35)]';
@@ -212,7 +212,7 @@ export default function PracticeHubPage() {
                 className="pointer-events-none absolute inset-0 opacity-35"
                 style={{
                   background:
-                    'radial-gradient(ellipse 60% 80% at 0% 0%, rgba(99,102,241,0.18), transparent 50%), radial-gradient(ellipse 50% 60% at 100% 100%, rgba(167,139,250,0.15), transparent 45%)',
+                    'radial-gradient(ellipse 60% 80% at 0% 0%, rgba(232,55,42,0.18), transparent 50%), radial-gradient(ellipse 50% 60% at 100% 100%, rgba(167,139,250,0.15), transparent 45%)',
                 }}
                 aria-hidden
               />

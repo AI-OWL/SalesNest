@@ -501,15 +501,10 @@ export function Sidebar() {
               ) : (
                 <button
                   onClick={() => setIsExpanded(true)}
-                  className="flex flex-col items-center gap-0.5 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="flex flex-col items-center gap-1 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   aria-label="Expand sidebar"
                 >
-                  <div
-                    className="flex h-7 w-7 items-center justify-center rounded-lg"
-                    style={{ background: 'var(--sn-red)' }}
-                  >
-                    <span className="text-xs font-black text-white">S</span>
-                  </div>
+                  <SalesNestLogo variant="mark" className="h-9 w-9 shrink-0" />
                   <ChevronRight className="h-3 w-3 opacity-50" />
                 </button>
               )}

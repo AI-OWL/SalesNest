@@ -30,17 +30,34 @@ const RADAR_STROKES = [
   'hsl(var(--chart-5))',
 ] as const;
 
+/** Max teammates on the rim before labels crowd (order follows API). */
+const MAX_REP_SPOKES = 10;
+
 export type TeamSkillRadarProps = {
   skill_radar_reps: SkillRadarRepSeries[];
   team_focus_area: TeamFocusArea;
 };
 
-/** One row per voice dimension; each column `r{i}` is that rep's score on the spoke. */
+/** Legacy: one row per skill; columns r{i} = that rep’s score on the spoke. */
 function radarRowsDimensionsAsAxes(reps: SkillRadarRepSeries[]) {
   return SKILL_RADAR_DIMENSIONS.map((dim) => {
     const row: Record<string, string | number> = { subject: dim };
     reps.forEach((rep, i) => {
       row[`r${i}`] = rep.dimensions[dim];
+    });
+    return row;
+  });
+}
+
+/** Member spokes: one row per rep; columns dim{i} = score on that voice dimension. */
+function radarRowsRepsAsAxes(reps: SkillRadarRepSeries[]) {
+  return reps.map((rep) => {
+    const row: Record<string, string | number> = {
+      subject: rep.name.length > 14 ? `${rep.name.slice(0, 12)}…` : rep.name,
+      repKey: rep.name,
+    };
+    SKILL_RADAR_DIMENSIONS.forEach((dim, i) => {
+      row[`dim${i}`] = rep.dimensions[dim];
     });
     return row;
   });
@@ -99,32 +116,59 @@ function RepLegend({
   );
 }
 
+/** Legend when spokes = people: one swatch per voice dimension (skill). */
+function SkillDimensionLegend({ payload }: { payload?: LegendPayloadEntry[] }) {
+  if (!payload?.length) return null;
+  return (
+    <ul className="flex flex-wrap justify-center gap-x-2.5 gap-y-2 border-t border-white/[0.07] pt-3">
+      {payload.map((entry) => (
+        <li key={String(entry.value)} className="flex items-center gap-1.5 text-[10px] font-semibold text-zinc-400">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: entry.color }} aria-hidden />
+          <span className="max-w-[120px] truncate">{String(entry.value)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillRadarProps) {
-  const data = useMemo(() => radarRowsDimensionsAsAxes(skill_radar_reps), [skill_radar_reps]);
+  const chartReps = useMemo(
+    () => skill_radar_reps.slice(0, MAX_REP_SPOKES),
+    [skill_radar_reps],
+  );
+  const showMemberSpokes = chartReps.length >= 2;
+
+  const data = useMemo(
+    () => (showMemberSpokes ? radarRowsRepsAsAxes(chartReps) : radarRowsDimensionsAsAxes(skill_radar_reps)),
+    [chartReps, skill_radar_reps, showMemberSpokes],
+  );
+
   const teamAvg = overallAvg(skill_radar_reps);
   const [hoverRepName, setHoverRepName] = useState<string | null>(null);
   const onHoverRep = useCallback((name: string | null) => {
     setHoverRepName(name);
   }, []);
 
+  const effectiveHoverRep = showMemberSpokes ? null : hoverRepName;
+
   const focusArea = useMemo(() => {
-    if (!hoverRepName) return team_focus_area;
-    const rep = skill_radar_reps.find((r) => r.name === hoverRepName);
+    if (!effectiveHoverRep) return team_focus_area;
+    const rep = skill_radar_reps.find((r) => r.name === effectiveHoverRep);
     if (!rep) return team_focus_area;
     return buildRepFocusArea(rep);
-  }, [hoverRepName, skill_radar_reps, team_focus_area]);
+  }, [effectiveHoverRep, skill_radar_reps, team_focus_area]);
 
   const focusAvg = useMemo(() => {
-    if (!hoverRepName) return teamAvg;
-    const rep = skill_radar_reps.find((r) => r.name === hoverRepName);
+    if (!effectiveHoverRep) return teamAvg;
+    const rep = skill_radar_reps.find((r) => r.name === effectiveHoverRep);
     if (!rep) return teamAvg;
     return Math.round(
       SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + rep.dimensions[d], 0) / SKILL_RADAR_DIMENSIONS.length,
     );
-  }, [hoverRepName, skill_radar_reps, teamAvg]);
+  }, [effectiveHoverRep, skill_radar_reps, teamAvg]);
 
-  const focusTitle = hoverRepName ? `Focus — ${hoverRepName}` : 'Focus — team';
-  const focusSubtitle = hoverRepName ? 'Voice profile for this teammate' : 'Cohort average';
+  const focusTitle = effectiveHoverRep ? `Focus — ${effectiveHoverRep}` : 'Focus — team';
+  const focusSubtitle = effectiveHoverRep ? 'Voice profile for this teammate' : 'Cohort average';
 
   const columnShell = 'flex min-h-0 min-w-0 flex-col xl:h-full';
   const wellShell = cn(
@@ -132,15 +176,23 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
     'mt-4 flex min-h-[300px] flex-1 flex-col sm:min-h-[320px]',
   );
 
+  const radarBlurb = showMemberSpokes
+    ? chartReps.length < skill_radar_reps.length
+      ? `Each spoke is a teammate (showing first ${chartReps.length}). Colored rings are the eight voice dimensions — compare how skills vary across your roster.`
+      : 'Each spoke is a teammate. Colored rings are the eight voice dimensions — see how skills vary across your roster.'
+      : 'Each colored outline is one person; spokes are the eight voice dimensions. Hover a name in the legend to see that teammate\'s coaching focus.';
+
   return (
-    <section className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'p-6')} onMouseLeave={() => setHoverRepName(null)}>
+    <section
+      className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'p-6')}
+      onMouseLeave={() => {
+        setHoverRepName(null);
+      }}
+    >
       <div className="grid min-h-0 grid-cols-1 gap-6 xl:min-h-[400px] xl:grid-cols-2 xl:grid-rows-1 xl:items-stretch">
         <div className={columnShell}>
           <h2 className="shrink-0 text-lg font-semibold tracking-tight text-zinc-50">Team skill radar</h2>
-          <p className="mt-1 shrink-0 text-xs leading-relaxed text-zinc-500">
-            Each colored outline is one person; spokes are the eight voice dimensions. Hover a name in the legend to
-            see that teammate&apos;s coaching focus.
-          </p>
+          <p className="mt-1 shrink-0 text-xs leading-relaxed text-zinc-500">{radarBlurb}</p>
           <div className={wellShell}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
               {skill_radar_reps.length === 0 ? (
@@ -157,22 +209,57 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
                         tick={{ fill: '#a1a1aa', fontSize: 10 }}
                         tickFormatter={tickDim}
                       />
-                      {skill_radar_reps.map((rep, i) => (
-                        <Radar
-                          key={rep.name}
-                          name={rep.name}
-                          dataKey={`r${i}`}
-                          stroke={RADAR_STROKES[i % RADAR_STROKES.length]}
-                          fill={RADAR_STROKES[i % RADAR_STROKES.length]}
-                          fillOpacity={0.08}
-                          strokeWidth={2}
-                        />
-                      ))}
+                      {showMemberSpokes
+                        ? SKILL_RADAR_DIMENSIONS.map((dim, i) => (
+                            <Radar
+                              key={dim}
+                              name={dim}
+                              dataKey={`dim${i}`}
+                              stroke={RADAR_STROKES[i % RADAR_STROKES.length]}
+                              fill={RADAR_STROKES[i % RADAR_STROKES.length]}
+                              fillOpacity={0.06}
+                              strokeWidth={2}
+                            />
+                          ))
+                        : skill_radar_reps.map((rep, i) => (
+                            <Radar
+                              key={rep.name}
+                              name={rep.name}
+                              dataKey={`r${i}`}
+                              stroke={RADAR_STROKES[i % RADAR_STROKES.length]}
+                              fill={RADAR_STROKES[i % RADAR_STROKES.length]}
+                              fillOpacity={0.08}
+                              strokeWidth={2}
+                            />
+                          ))}
                       <Tooltip
                         isAnimationActive={false}
                         shared
                         content={({ active, label, payload }) => {
                           if (!active || !payload?.length) return null;
+                          const row = payload[0]?.payload as Record<string, unknown>;
+
+                          if (showMemberSpokes) {
+                            const repName = typeof row?.repKey === 'string' ? row.repKey : String(label ?? '');
+                            const rows = SKILL_RADAR_DIMENSIONS.map((dim, i) => ({
+                              name: dim,
+                              value: Number(row[`dim${i}`] ?? 0),
+                            })).sort((a, b) => a.value - b.value);
+                            return (
+                              <div className="max-w-xs rounded-lg border border-white/[0.1] bg-zinc-900/95 px-3 py-2 text-xs text-zinc-100 shadow-xl backdrop-blur-sm">
+                                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">{repName}</p>
+                                <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
+                                  {rows.map((r) => (
+                                    <div key={r.name} className="flex justify-between gap-4 text-[11px]">
+                                      <span className="min-w-0 truncate font-medium text-zinc-100">{r.name}</span>
+                                      <span className="shrink-0 tabular-nums text-zinc-400">{r.value}%</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          }
+
                           const dim = typeof label === 'string' ? label : String(label ?? '');
                           const rows = payload
                             .filter((p) => p.name && typeof p.value === 'number')
@@ -195,9 +282,17 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
                       />
                       <Legend
                         verticalAlign="bottom"
-                        content={({ payload }) => (
-                          <RepLegend payload={payload as LegendPayloadEntry[]} activeName={hoverRepName} onHoverRep={onHoverRep} />
-                        )}
+                        content={({ payload }) =>
+                          showMemberSpokes ? (
+                            <SkillDimensionLegend payload={payload as LegendPayloadEntry[]} />
+                          ) : (
+                            <RepLegend
+                              payload={payload as LegendPayloadEntry[]}
+                              activeName={hoverRepName}
+                              onHoverRep={onHoverRep}
+                            />
+                          )
+                        }
                       />
                     </RadarChart>
                   </ResponsiveContainer>

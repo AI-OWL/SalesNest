@@ -146,39 +146,57 @@ export function HatchManagerCommandCenter({
           <QuickCourseCreate company_dna_ready={cc.company_dna_ready} />
 
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-2 border-l-emerald-400/50')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">In Hatch courses</p>
+            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-emerald-400/65')}>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-400">
+                In Hatch courses
+              </p>
               <div className="mt-1 flex items-end gap-2">
                 {activeDelta != null && activeDelta > 0 ? (
-                  <span className="mb-1 text-xs font-bold text-emerald-400">+{activeDelta}</span>
+                  <span className="mb-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">+{activeDelta}</span>
                 ) : null}
-                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-50">{cc.metrics.active_reps}</p>
+                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white dark:drop-shadow-sm">
+                  {cc.metrics.active_reps}
+                </p>
               </div>
-              <p className="mt-2 text-[11px] text-zinc-500">Active learners in assigned paths</p>
+              <p className="mt-2 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">Active learners in assigned paths</p>
             </div>
-            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-2 border-l-sky-400/50')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Time to first sim</p>
+            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-sky-400/65')}>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-400">
+                Time to first sim
+              </p>
               <div className="mt-1 flex items-end gap-2">
-                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-50">{cc.metrics.avg_days_to_ready}</p>
+                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white dark:drop-shadow-sm">
+                  {cc.metrics.avg_days_to_ready}
+                </p>
               </div>
-              <p className="mt-2 text-[11px] text-zinc-500">Average days to first scored simulation</p>
+              <p className="mt-2 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">
+                Average days to first scored simulation
+              </p>
             </div>
-            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-2 border-l-violet-400/45')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Course completion</p>
+            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-violet-400/60')}>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-400">
+                Course completion
+              </p>
               <div className="mt-1 flex items-end gap-2">
                 {simHigh ? (
-                  <span className="mb-1 text-xs font-bold text-emerald-400">Strong</span>
+                  <span className="mb-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">Strong</span>
                 ) : null}
-                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-50">{cc.metrics.sim_mastery_pct}%</p>
+                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white dark:drop-shadow-sm">
+                  {cc.metrics.sim_mastery_pct}%
+                </p>
               </div>
-              <p className="mt-2 text-[11px] text-zinc-500">Cohort progress across modules</p>
+              <p className="mt-2 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">Cohort progress across modules</p>
             </div>
-            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-2 border-l-rose-400/45')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Published modules</p>
+            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-rose-400/60')}>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-400">
+                Published modules
+              </p>
               <div className="mt-1 flex items-end gap-2">
-                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-50">{cc.metrics.active_modules}</p>
+                <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white dark:drop-shadow-sm">
+                  {cc.metrics.active_modules}
+                </p>
               </div>
-              <p className="mt-2 text-[11px] text-zinc-500">Live in your Hatch program</p>
+              <p className="mt-2 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">Live in your Hatch program</p>
             </div>
           </section>
 

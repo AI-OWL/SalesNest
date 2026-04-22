@@ -75,6 +75,8 @@ export function TeamOnboardingFlow() {
     setPath,
     organizationName,
     setOrganizationName,
+    teamCompanyWebsite,
+    setTeamCompanyWebsite,
     industry,
     setIndustry,
     whatSelling,
@@ -129,6 +131,7 @@ export function TeamOnboardingFlow() {
   const hintPayload = useMemo(
     () => ({
       organization_name: organizationName,
+      company_website: teamCompanyWebsite.trim() || undefined,
       industry_context_id: verticalId,
       industry_label: rawLabel.trim(),
       what_selling: whatSelling,
@@ -136,7 +139,16 @@ export function TeamOnboardingFlow() {
       lead_acquisition_methods: leadAcquisitionMethods,
       hatch_enabled: hatchChoice === 'on',
     }),
-    [organizationName, verticalId, rawLabel, whatSelling, teamSize, leadAcquisitionMethods, hatchChoice]
+    [
+      organizationName,
+      teamCompanyWebsite,
+      verticalId,
+      rawLabel,
+      whatSelling,
+      teamSize,
+      leadAcquisitionMethods,
+      hatchChoice,
+    ]
   );
   const debouncedHintPayload = useDebounced(hintPayload, 450);
 
@@ -228,6 +240,7 @@ export function TeamOnboardingFlow() {
   }
 
   const submitTeam = useCallback(async () => {
+    const site = teamCompanyWebsite.trim();
     await completeTeamOnboarding({
       organization_name: organizationName,
       industry: rawLabel.trim(),
@@ -237,6 +250,7 @@ export function TeamOnboardingFlow() {
       connection_method: selectedCrm ? 'crm' : 'manual',
       team_comparison_enabled: teamComparisonEnabled,
       hatch_enabled: hatchChoice === 'on',
+      ...(site ? { company_website: site } : {}),
     });
     router.replace(hatchChoice === 'on' ? '/hatch/admin' : '/home');
   }, [
@@ -246,6 +260,7 @@ export function TeamOnboardingFlow() {
     teamSize,
     leadAcquisitionMethods,
     selectedCrm,
+    teamCompanyWebsite,
     teamComparisonEnabled,
     hatchChoice,
     router,
@@ -368,6 +383,20 @@ export function TeamOnboardingFlow() {
                     onChange={(e) => setOrganizationName(e.target.value)}
                     placeholder="Acme Revenue Labs"
                     className="mt-1.5 h-11"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="team-company-website" className="text-muted-foreground">
+                    Company Website <span className="text-xs">(optional)</span>
+                  </Label>
+                  <Input
+                    id="team-company-website"
+                    inputMode="url"
+                    autoComplete="url"
+                    value={teamCompanyWebsite}
+                    onChange={(e) => setTeamCompanyWebsite(e.target.value)}
+                    placeholder="https://yourcompany.com"
+                    className="h-11"
                   />
                 </div>
                 <IndustryVerticalPicker

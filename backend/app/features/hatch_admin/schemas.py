@@ -139,6 +139,18 @@ class HatchConfigResponse(BaseModel):
         from_attributes = True
 
 
+# --- DNA deep enrichment (post-onboarding) ---
+
+
+class DnaEnrichmentStatusResponse(BaseModel):
+    organization_id: UUID
+    status: str = Field(
+        description="not_started, pending, complete, or failed",
+    )
+    updated_at: Optional[str] = None
+    error: Optional[str] = None
+
+
 # --- Checklist ---
 
 

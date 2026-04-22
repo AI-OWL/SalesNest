@@ -21,6 +21,7 @@ interface OnboardingState {
 
   // Team path state
   organizationName: string;
+  teamCompanyWebsite: string;
   industry: string;
   whatSelling: string;
   teamSize: number | null;
@@ -40,6 +41,7 @@ interface OnboardingState {
   setIndividualCompanyWebsite: (value: string) => void;
   setIntegrations: (integrations: string[]) => void;
   setOrganizationName: (name: string) => void;
+  setTeamCompanyWebsite: (url: string) => void;
   setIndustry: (industry: string) => void;
   setWhatSelling: (value: string) => void;
   setTeamSize: (size: number) => void;
@@ -61,6 +63,7 @@ const initialState = {
   individualCompanyWebsite: '',
   integrations: [] as string[],
   organizationName: '',
+  teamCompanyWebsite: '',
   industry: '',
   whatSelling: '',
   teamSize: null as number | null,
@@ -84,6 +87,7 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     set({ individualCompanyWebsite }),
   setIntegrations: (integrations) => set({ integrations }),
   setOrganizationName: (organizationName) => set({ organizationName }),
+  setTeamCompanyWebsite: (teamCompanyWebsite) => set({ teamCompanyWebsite }),
   setIndustry: (industry) => set({ industry }),
   setWhatSelling: (whatSelling) => set({ whatSelling }),
   setTeamSize: (teamSize) => set({ teamSize }),

@@ -2,9 +2,22 @@
 Onboarding Routes - Thin HTTP handlers
 """
 
-from fastapi import APIRouter, Depends, HTTPException
+import logging
+import traceback
+from typing import Any, Optional
+from uuid import UUID
 
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+
+from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
+from app.features.hatch_ai.deep_enrichment import (
+    OnboardingContext,
+    deep_enrich_company,
+    mark_dna_enrichment_pending,
+    report_dna_enrichment_failure,
+)
+from app.models.organizations import Organization
 
 from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
@@ -20,8 +33,126 @@ from .schemas import (
     TeamOnboardingResponse,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 engine = OnboardingEngine()
+
+
+def _optional_website(raw: Optional[str]) -> Optional[str]:
+    s = (raw or "").strip()
+    return s or None
+
+
+def _load_org_enrich_primitives_individual(
+    organization_id: UUID, payload: CompleteIndividualOnboardingPayload
+) -> Optional[dict[str, Optional[str]]]:
+    """
+    Read Organization while the session is open; return plain strings only.
+    """
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == organization_id).first()
+        if not org:
+            return None
+        st: dict[str, Any] = dict(org.settings or {})
+        company_name = (org.name or "Company").strip() or "Company"
+        industry = (org.industry or "").strip() or (
+            (payload.industries[0] if payload.industries else "") or ""
+        )
+        raw_site = st.get("company_website")
+        site_from_settings = _optional_website(str(raw_site)) if raw_site else None
+        site = _optional_website(payload.company_website) or site_from_settings
+    return {
+        "company_name": company_name,
+        "industry": industry,
+        "site": site,
+    }
+
+
+def _load_org_enrich_primitives_team(
+    organization_id: UUID, payload: CompleteTeamOnboardingPayload
+) -> Optional[dict[str, Optional[str]]]:
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == organization_id).first()
+        if not org:
+            return None
+        st: dict[str, Any] = dict(org.settings or {})
+        org_name = (org.name or payload.organization_name or "").strip() or (
+            payload.organization_name or ""
+        )
+        org_industry = (org.industry or payload.industry or "").strip() or (payload.industry or "")
+        raw = st.get("company_website")
+        settings_company_website = _optional_website(str(raw)) if raw is not None else None
+    return {
+        "org_name": org_name,
+        "org_industry": org_industry,
+        "settings_company_website": settings_company_website,
+    }
+
+
+async def _deep_enrich_after_individual(
+    organization_id: UUID,
+    payload: CompleteIndividualOnboardingPayload,
+    company_name: str,
+    industry: str,
+    site: Optional[str],
+) -> None:
+    """
+    Starlette does not persist dna_enrichment status if this coroutine raises
+    before deep_enrich_company runs, so we always record failure in settings.
+    """
+    try:
+        await deep_enrich_company(
+            organization_id,
+            site,
+            OnboardingContext(
+                company_name=company_name,
+                industry=industry,
+                what_selling=payload.what_selling,
+                who_you_sell_to=payload.who_you_sell_to,
+            ),
+        )
+    except Exception as e:  # noqa: BLE001
+        # deep_enrich_company also sets failed; this catches failures above/beside that path
+        tb = traceback.format_exc()
+        logger.exception(
+            "background DNA enrichment crashed before completion org=%s",
+            organization_id,
+        )
+        report_dna_enrichment_failure(
+            organization_id,
+            f"{type(e).__name__}: {e}\n{tb[:1500]}",
+        )
+
+
+async def _deep_enrich_after_team(
+    organization_id: UUID,
+    payload: CompleteTeamOnboardingPayload,
+    org_name: str,
+    org_industry: str,
+    settings_company_website: Optional[str],
+) -> None:
+    try:
+        site = _optional_website(payload.company_website) or settings_company_website
+        await deep_enrich_company(
+            organization_id,
+            site,
+            OnboardingContext(
+                company_name=org_name,
+                industry=org_industry,
+                what_selling=payload.what_selling,
+                who_you_sell_to="",
+            ),
+        )
+    except Exception as e:  # noqa: BLE001
+        tb = traceback.format_exc()
+        logger.exception(
+            "background DNA enrichment crashed before completion org=%s",
+            organization_id,
+        )
+        report_dna_enrichment_failure(
+            organization_id,
+            f"{type(e).__name__}: {e}\n{tb[:1500]}",
+        )
 
 
 @router.get("/status", response_model=OnboardingStatusResponse)
@@ -64,25 +195,75 @@ def select_path(
 @router.post("/complete-individual", response_model=IndividualOnboardingResponse)
 def complete_individual(
     payload: CompleteIndividualOnboardingPayload,
+    background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
 ):
     user_id = str(user.id)
     try:
-        return engine.complete_individual(user_id, payload)
+        result = engine.complete_individual(user_id, payload)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    oid = result.get("organization_id")
+    if oid:
+        try:
+            org_uuid = UUID(oid)
+            prims = _load_org_enrich_primitives_individual(org_uuid, payload)
+            if not prims:
+                logger.error("deep enrich: org %s not found for scheduling", org_uuid)
+                report_dna_enrichment_failure(
+                    org_uuid,
+                    "Organization not found when scheduling DNA enrichment (race or data issue).",
+                )
+            else:
+                mark_dna_enrichment_pending(org_uuid)
+                background_tasks.add_task(
+                    _deep_enrich_after_individual,
+                    org_uuid,
+                    payload,
+                    prims["company_name"] or "Company",
+                    prims["industry"] or "",
+                    prims["site"],
+                )
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Failed to schedule deep DNA enrichment: %s", e)
+    return result
 
 
 @router.post("/complete-team", response_model=TeamOnboardingResponse)
 def complete_team(
     payload: CompleteTeamOnboardingPayload,
+    background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
 ):
     user_id = str(user.id)
     try:
-        return engine.complete_team(user_id, payload)
+        result = engine.complete_team(user_id, payload)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    oid = result.get("organization_id")
+    if oid:
+        try:
+            org_uuid = UUID(oid)
+            prims = _load_org_enrich_primitives_team(org_uuid, payload)
+            if not prims:
+                logger.error("deep enrich: org %s not found for scheduling", org_uuid)
+                report_dna_enrichment_failure(
+                    org_uuid,
+                    "Organization not found when scheduling DNA enrichment (race or data issue).",
+                )
+            else:
+                mark_dna_enrichment_pending(org_uuid)
+                background_tasks.add_task(
+                    _deep_enrich_after_team,
+                    org_uuid,
+                    payload,
+                    prims["org_name"] or payload.organization_name,
+                    prims["org_industry"] or payload.industry,
+                    prims["settings_company_website"],
+                )
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Failed to schedule deep DNA enrichment: %s", e)
+    return result
 
 
 @router.post("/complete")

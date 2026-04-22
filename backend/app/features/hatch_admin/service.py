@@ -10,6 +10,7 @@ from typing import Any, List, Optional
 from uuid import UUID
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db_session
 from app.models.company_dna import CompanyDna
@@ -74,6 +75,29 @@ CHECKLIST_ITEMS = [
 
 class HatchAdminService:
     # --- Company DNA ---
+
+    @staticmethod
+    def _get_or_create_hatch_config(db, organization_id: UUID) -> HatchConfig:
+        """Load existing HatchConfig or insert; handles concurrent creation (e.g. deep_enrich + checklist)."""
+        config = (
+            db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
+        )
+        if config:
+            return config
+        config = HatchConfig(organization_id=organization_id)
+        db.add(config)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            config = (
+                db.query(HatchConfig)
+                .filter(HatchConfig.organization_id == organization_id)
+                .first()
+            )
+            if not config:
+                raise
+        return config
 
     @staticmethod
     def _primary_org_profile(db, organization_id: UUID) -> Optional[Profile]:
@@ -223,24 +247,12 @@ class HatchAdminService:
 
     def get_or_create_config(self, organization_id: UUID) -> HatchConfigResponse:
         with get_db_session() as db:
-            config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
-            )
-            if not config:
-                config = HatchConfig(organization_id=organization_id)
-                db.add(config)
-                db.flush()
+            config = self._get_or_create_hatch_config(db, organization_id)
             return HatchConfigResponse.model_validate(config)
 
     def update_config(self, organization_id: UUID, data: dict) -> HatchConfigResponse:
         with get_db_session() as db:
-            config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
-            )
-            if not config:
-                config = HatchConfig(organization_id=organization_id)
-                db.add(config)
-                db.flush()
+            config = self._get_or_create_hatch_config(db, organization_id)
 
             for key, value in data.items():
                 if value is not None and hasattr(config, key):
@@ -283,13 +295,7 @@ class HatchAdminService:
         """Recompute checklist progress from actual data."""
         with get_db_session() as db:
             dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
-            config = (
-                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
-            )
-            if not config:
-                config = HatchConfig(organization_id=organization_id)
-                db.add(config)
-                db.flush()
+            config = self._get_or_create_hatch_config(db, organization_id)
 
             # Check if a course exists (with at least one module = scaffolding approved)
             course = (

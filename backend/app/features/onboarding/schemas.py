@@ -52,6 +52,7 @@ class IndividualOnboardingResponse(BaseModel):
     account_type: str
     onboarding_path: str
     redirect_to: str
+    organization_id: Optional[str] = None
 
 
 # --- Team path ---
@@ -68,6 +69,9 @@ class CompleteTeamOnboardingPayload(BaseModel):
     )
     team_comparison_enabled: bool = Field(default=True)
     hatch_enabled: bool = Field(default=False)
+    company_website: Optional[str] = Field(
+        default=None, description="Optional public website; seeds DNA enrichment"
+    )
 
 
 class TeamOnboardingResponse(BaseModel):

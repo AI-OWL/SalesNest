@@ -21,6 +21,8 @@ from .doc_extract import (
     MAX_FILE_SIZE_BYTES,
     extract_text,
 )
+from app.features.hatch_ai.deep_enrichment import get_dna_enrichment_status
+
 from .schemas import (
     AnalyzeCompanyRequest,
     AnalyzeCompanyResponse,
@@ -29,6 +31,7 @@ from .schemas import (
     CompanyDnaResponse,
     CoursePreviewResponse,
     DashboardResponse,
+    DnaEnrichmentStatusResponse,
     EnhancedDashboardResponse,
     ExtractDocumentResponse,
     GenerateInsightsResponse,
@@ -68,6 +71,18 @@ async def get_company_dna(
     if not dna:
         raise HTTPException(status_code=404, detail="Company DNA not found")
     return dna
+
+
+@router.get("/dna-enrichment-status/{organization_id}", response_model=DnaEnrichmentStatusResponse)
+async def dna_enrichment_status(
+    organization_id: UUID,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Post-onboarding deep DNA + product enrichment job status (org settings)."""
+    if not auth.org_id or auth.org_id != organization_id:
+        raise HTTPException(status_code=403, detail="Not allowed for this organization")
+    data = get_dna_enrichment_status(organization_id)
+    return DnaEnrichmentStatusResponse(organization_id=organization_id, **data)
 
 
 @router.post("/company-dna/upload-document", response_model=UploadDocumentResponse)

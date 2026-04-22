@@ -54,6 +54,8 @@ export interface CompleteTeamPayload {
   connection_method: ConnectionMethodOption;
   team_comparison_enabled: boolean;
   hatch_enabled: boolean;
+  /** Optional; seeds org settings + DNA deep enrichment */
+  company_website?: string;
 }
 
 export async function completeTeamOnboarding(payload: CompleteTeamPayload) {

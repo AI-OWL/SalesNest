@@ -23,12 +23,10 @@ type CreateMode = 'dna' | 'wizard';
 export default function CreateCoursePage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
-  const { reset } = useHatchCourseStore();
+
   const [mode, setMode] = useState<CreateMode>('wizard');
 
-  useEffect(() => {
-    reset();
-  }, [reset]);
+
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6">

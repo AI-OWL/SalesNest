@@ -32,6 +32,10 @@ import {
   BarChart3,
   FileText,
   MessagesSquare,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Hourglass,
 } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -71,6 +75,24 @@ function formatDuration(seconds: number): string {
 
 function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function formatRelativeDate(dateString: string): string {
+  const now = Date.now()
+  const then = new Date(dateString).getTime()
+  const diffSec = Math.floor((now - then) / 1000)
+  if (diffSec < 60) return 'just now'
+  const diffMin = Math.floor(diffSec / 60)
+  if (diffMin < 60) return `${diffMin}m ago`
+  const diffHr = Math.floor(diffMin / 60)
+  if (diffHr < 24) return `${diffHr}h ago`
+  const diffDay = Math.floor(diffHr / 24)
+  if (diffDay < 7) return `${diffDay}d ago`
+  const diffWk = Math.floor(diffDay / 7)
+  if (diffWk < 5) return `${diffWk}w ago`
+  const diffMo = Math.floor(diffDay / 30)
+  if (diffMo < 12) return `${diffMo}mo ago`
+  return `${Math.floor(diffMo / 12)}y ago`
 }
 
 function calculateXP(score: number | null): number {
@@ -231,6 +253,8 @@ export default function SessionsPage() {
   const [activeFilter, setActiveFilter] = useState('All')
   const [sessionsPage, setSessionsPage] = useState(1)
   const SESSIONS_PER_PAGE = 10
+  const [sortField, setSortField] = useState<'date' | 'score' | 'duration' | null>('date')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc')
 
   const {
     data: sessionsQueryData,
@@ -334,15 +358,46 @@ export default function SessionsPage() {
     totalXp: (summary?.xp_total ?? 0).toLocaleString(),
   }
 
-  const filteredSessions = sessions.filter(s => {
+  const FILTERS = ['All', 'AI', 'Lead', 'Scored', 'Unscored'] as const
+
+  const filterCounts = useMemo(() => ({
+    All: sessions.length,
+    AI: sessions.filter(s => s.type === 'AI').length,
+    Lead: sessions.filter(s => s.type === 'Lead').length,
+    Scored: sessions.filter(s => s.score !== null).length,
+    Unscored: sessions.filter(s => s.score === null).length,
+  }), [sessions])
+
+  const handleSort = (field: 'date' | 'score' | 'duration') => {
+    if (sortField === field) {
+      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDir(field === 'date' ? 'desc' : 'desc')
+    }
+  }
+
+  const filteredSessions = useMemo(() => {
     const q = searchQuery.toLowerCase()
-    const matchSearch = s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)
-    if (!matchSearch) return false
-    if (activeFilter === 'All') return true
-    if (activeFilter === 'AI') return s.type === 'AI'
-    if (activeFilter === 'Lead') return s.type === 'Lead'
-    return true
-  })
+    const base = sessions.filter(s => {
+      const matchSearch = s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)
+      if (!matchSearch) return false
+      if (activeFilter === 'All') return true
+      if (activeFilter === 'AI') return s.type === 'AI'
+      if (activeFilter === 'Lead') return s.type === 'Lead'
+      if (activeFilter === 'Scored') return s.score !== null
+      if (activeFilter === 'Unscored') return s.score === null
+      return true
+    })
+    if (!sortField) return base
+    return [...base].sort((a, b) => {
+      let cmp = 0
+      if (sortField === 'date') cmp = new Date(a.date).getTime() - new Date(b.date).getTime()
+      else if (sortField === 'score') cmp = (a.score ?? -1) - (b.score ?? -1)
+      else if (sortField === 'duration') cmp = a.durationSeconds - b.durationSeconds
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+  }, [sessions, searchQuery, activeFilter, sortField, sortDir])
 
   const sessionsTotalPages = Math.max(1, Math.ceil(filteredSessions.length / SESSIONS_PER_PAGE))
   const paginatedSessions = useMemo(() => {
@@ -357,8 +412,6 @@ export default function SessionsPage() {
   useEffect(() => {
     if (sessionsPage > sessionsTotalPages) setSessionsPage(sessionsTotalPages)
   }, [sessionsPage, sessionsTotalPages])
-
-  const FILTERS = ['All', 'AI', 'Lead'] as const
 
   const sessionIntelligence = useMemo(() => {
     const n = sessions.length
@@ -581,6 +634,16 @@ export default function SessionsPage() {
                   )}
                 >
                   {f}
+                  {filterCounts[f] > 0 && (
+                    <span className={cn(
+                      'ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums',
+                      activeFilter === f
+                        ? 'bg-violet-500/20 text-violet-700 dark:text-violet-200'
+                        : 'bg-muted text-muted-foreground',
+                    )}>
+                      {filterCounts[f]}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -663,6 +726,23 @@ export default function SessionsPage() {
               />
             ) : (
               <>
+                {/* Table meta row */}
+                <div className="flex items-center justify-between border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
+                  <span>
+                    {filteredSessions.length === sessions.length
+                      ? `${sessions.length} session${sessions.length !== 1 ? 's' : ''}`
+                      : `${filteredSessions.length} of ${sessions.length} sessions`}
+                  </span>
+                  {sortField && (
+                    <button
+                      type="button"
+                      onClick={() => { setSortField(null) }}
+                      className="text-xs font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+                    >
+                      Clear sort
+                    </button>
+                  )}
+                </div>
                 <div className="overflow-x-auto overflow-y-visible">
                   <table className="w-full min-w-0 table-auto border-collapse text-left">
                     <thead>
@@ -677,13 +757,46 @@ export default function SessionsPage() {
                           Company
                         </th>
                         <th className="whitespace-nowrap px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                          Date
+                          <button
+                            type="button"
+                            onClick={() => handleSort('date')}
+                            className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+                          >
+                            Date
+                            {sortField === 'date'
+                              ? sortDir === 'desc'
+                                ? <ArrowDown className="h-3 w-3" />
+                                : <ArrowUp className="h-3 w-3" />
+                              : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                          </button>
                         </th>
                         <th className="whitespace-nowrap px-4 py-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                          Duration
+                          <button
+                            type="button"
+                            onClick={() => handleSort('duration')}
+                            className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+                          >
+                            Duration
+                            {sortField === 'duration'
+                              ? sortDir === 'desc'
+                                ? <ArrowDown className="h-3 w-3" />
+                                : <ArrowUp className="h-3 w-3" />
+                              : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                          </button>
                         </th>
                         <th className="whitespace-nowrap px-4 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                          Score
+                          <button
+                            type="button"
+                            onClick={() => handleSort('score')}
+                            className="inline-flex items-center gap-1 ml-auto hover:text-foreground transition-colors"
+                          >
+                            Score
+                            {sortField === 'score'
+                              ? sortDir === 'desc'
+                                ? <ArrowDown className="h-3 w-3" />
+                                : <ArrowUp className="h-3 w-3" />
+                              : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                          </button>
                         </th>
                         <th className="whitespace-nowrap px-3 py-3.5 text-right text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                           Actions
@@ -764,9 +877,12 @@ export default function SessionsPage() {
                               </span>
                             </td>
                             <td className="px-4 py-3.5 align-middle whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
+                              <span
+                                className="inline-flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground"
+                                title={formatDate(session.date)}
+                              >
                                 <Calendar className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" />
-                                {formatDate(session.date)}
+                                {formatRelativeDate(session.date)}
                               </span>
                             </td>
                             <td className="px-4 py-3.5 align-middle whitespace-nowrap">
@@ -784,7 +900,7 @@ export default function SessionsPage() {
                               className="whitespace-nowrap px-3 py-3.5 align-middle text-right"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              {session.status === 'completed' && (
+                              {session.status === 'completed' ? (
                                 <div className="flex flex-nowrap justify-end gap-2">
                                   <Button
                                     type="button"
@@ -813,7 +929,12 @@ export default function SessionsPage() {
                                     Debrief
                                   </Button>
                                 </div>
-                              )}
+                              ) : session.status ? (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                                  <Hourglass className="h-3 w-3" />
+                                  {session.status === 'in_progress' ? 'In progress' : 'Incomplete'}
+                                </span>
+                              ) : null}
                             </td>
                             <td className="px-2 py-3.5 align-middle text-muted-foreground">
                               <ChevronRight className="mx-auto h-4 w-4 opacity-35 transition-opacity group-hover:opacity-90" />

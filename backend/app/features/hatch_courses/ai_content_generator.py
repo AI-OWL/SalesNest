@@ -60,12 +60,25 @@ def _strip_null_bytes(obj):
 async def _call_llm(
     api_key: str,
     messages: List[Dict[str, str]],
-    model: str = "gpt-5-mini-2025-08-07",
+    model: str = "gpt-4o-mini",
     semaphore: Optional[asyncio.Semaphore] = None,
 ) -> dict:
-    """Make a single LLM API call. Returns parsed JSON."""
+    """Make a single LLM API call. Returns parsed JSON.
+
+    reasoning_effort is only supported by gpt-5 series models.
+    gpt-4o-mini and earlier will return 400 if it is included.
+    """
 
     async def _do_call():
+        payload: Dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "response_format": {"type": "json_object"},
+        }
+        # reasoning_effort is a gpt-5 series only parameter
+        if "gpt-5" in model:
+            payload["reasoning_effort"] = "minimal"
+
         async with httpx.AsyncClient(timeout=90.0) as client:
             response = await client.post(
                 "https://api.openai.com/v1/chat/completions",
@@ -73,12 +86,7 @@ async def _call_llm(
                     "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
                 },
-                json={
-                    "model": model,
-                    "messages": messages,
-                    "response_format": {"type": "json_object"},
-                    "reasoning_effort": "minimal",
-                },
+                json=payload,
             )
             response.raise_for_status()
             data = response.json()
@@ -374,6 +382,7 @@ KEY POINTS TO COVER:
                 {"role": "user", "content": user_prompt},
             ],
             semaphore=semaphore,
+            model="gpt-4o-mini",
         )
         return result
     except Exception as e:
@@ -665,8 +674,6 @@ class ContentGenerator:
                         logger.warning(f"Failed to snapshot module: {e}")
 
             # ── PHASE 1: Plan all modules simultaneously ──────────────────────
-            # Planner calls are fast (~2-4s each). Running all in parallel costs
-            # the same as running one — no semaphore needed here.
             logger.info(f"[Phase 1] Planning {len(modules)} modules in parallel...")
 
             async def _plan_module(module: HatchModule):
@@ -687,16 +694,12 @@ class ContentGenerator:
                 return_exceptions=True,
             )
 
-            # Log planning results
             planned_count = sum(1 for r in plan_results if not isinstance(r, Exception))
             logger.info(f"[Phase 1] Done — {planned_count}/{len(modules)} modules planned")
 
             # ── PHASE 2: Generate ALL screens across ALL modules in one flat batch ──
-            # Collect every (module, screen) pair into a single task list.
-            # One global semaphore of 8 controls total OpenAI concurrency.
             global_semaphore = asyncio.Semaphore(8)
 
-            # Build flat task list: (module, block_flow, briefs, idx, block_type, brief, preceding, source_doc)
             screen_tasks = []
             for plan_result in plan_results:
                 if isinstance(plan_result, Exception):
@@ -742,7 +745,6 @@ class ContentGenerator:
                 return_exceptions=True,
             )
 
-            # Group screen results by module id
             results_by_module: Dict[Any, List] = defaultdict(list)
             for result in all_screen_results:
                 if isinstance(result, Exception):
@@ -763,7 +765,6 @@ class ContentGenerator:
                     continue
                 module, block_flow, briefs, source_document = plan_result
 
-                # Sort screens by original index to preserve block order
                 screens = sorted(results_by_module.get(module.id, []), key=lambda x: x[0])
 
                 if not screens:
@@ -779,7 +780,6 @@ class ContentGenerator:
                     for _, bt, brief, payload in screens
                 ]
 
-                # Generate milestone/assessment configs (these are optional, run in parallel)
                 milestone_config: Optional[dict] = None
                 assessment_config: Optional[dict] = None
                 extra_tasks = []
@@ -830,7 +830,6 @@ class ContentGenerator:
             f"[{module.title}] Generating {len(block_flow)} screens: {', '.join(block_flow)}"
         )
 
-        # ── PASS 1: Plan (single call per module) ──
         logger.info(f"[{module.title}] Pass 1: Planning")
         briefs = await plan_module_content(
             api_key=self.api_key,
@@ -841,12 +840,10 @@ class ContentGenerator:
             source_document=source_document,
         )
 
-        # ── PASS 2: Generate all screens in parallel ──
         logger.info(f"[{module.title}] Pass 2: Generating {len(block_flow)} screens in parallel")
         screen_semaphore = asyncio.Semaphore(5)
 
         async def _gen_screen(idx: int, block_type: str, brief: dict) -> dict:
-            # Build preceding context from briefs (not payloads — we run in parallel)
             preceding = "\n".join(
                 f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
                 for i in range(max(0, idx - 3), idx)
@@ -878,7 +875,6 @@ class ContentGenerator:
             for block_type, brief, payload in zip(block_flow, briefs, payloads)
         ]
 
-        # ── Optional: milestone + assessment configs ──
         tasks = []
         if getattr(module, "has_milestone_call", False):
             tasks.append(self._generate_milestone_config(module, company_context))

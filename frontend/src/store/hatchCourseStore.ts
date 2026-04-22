@@ -426,12 +426,14 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   // ── Wizard ──────────────────────────────────────────────────────────────────
 
   startWizard: async () => {
-    // Guard 1: already have a course from a previous (possibly StrictMode) mount — reuse it
-    const existingId = get().wizardCourseId;
-    if (existingId) return existingId;
-
-    // Guard 2: a concurrent call is already in progress — don't race
+    // Guard: concurrent call already in progress — don't race (StrictMode double-mount safe)
+    // wizardLoading is set synchronously below, so the second StrictMode invocation
+    // sees it as true and exits before creating a duplicate course.
     if (get().wizardLoading) return null;
+
+    // Always reset stale wizard state so navigating back to the wizard starts fresh.
+    // This clears any previous wizardCourseId so a new course is created each time.
+    get().reset();
 
     set({ wizardLoading: true, error: null, wizardAnswers: [], scaffolding: null });
     try {

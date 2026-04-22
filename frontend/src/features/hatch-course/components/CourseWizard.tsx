@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, Sparkles, ArrowRight, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -27,6 +27,7 @@ export function CourseWizard({
     wizardCourseId,
     error,
     clearError,
+    reset,
     startWizard,
     submitWizardAnswer,
     forceGenerateScaffolding,
@@ -35,12 +36,13 @@ export function CourseWizard({
   const [currentAnswer, setCurrentAnswer] = useState('');
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
 
-  // Start the wizard on mount
+  // Start the wizard on mount — ref guard prevents double-invocation in React StrictMode
+  const startedRef = useRef(false);
   useEffect(() => {
-    if (!wizardCourseId) {
-      startWizard();
-    }
-  }, [wizardCourseId, startWizard]);
+    if (startedRef.current) return;
+    startedRef.current = true;
+    startWizard();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Notify parent when scaffolding is generated
   useEffect(() => {
@@ -126,6 +128,7 @@ export function CourseWizard({
           size="sm"
           onClick={() => {
             clearError();
+            reset();
             startWizard();
           }}
         >

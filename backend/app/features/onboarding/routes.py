@@ -21,10 +21,14 @@ from app.models.organizations import Organization
 
 from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
+from app.features.hatch_ai.service import improve_text
+
 from .schemas import (
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,
     CompleteTeamOnboardingPayload,
+    ImproveDescriptionRequest,
+    ImproveDescriptionResponse,
     IndividualOnboardingResponse,
     OnboardingCoachHintsRequest,
     OnboardingCoachHintsResponse,
@@ -178,6 +182,48 @@ def onboarding_coach_hints(body: OnboardingCoachHintsRequest):
     anonymous onboarding, and the response is derived only from the request body.
     """
     return build_coach_hints(body.path, dict(body.payload or {}))
+
+
+@router.post(
+    "/improve-description",
+    response_model=ImproveDescriptionResponse,
+)
+async def improve_onboarding_description(body: ImproveDescriptionRequest) -> ImproveDescriptionResponse:
+    """
+    Same implementation as product & messaging "Improve with AI" (hatch_ai.service.improve_text
+    → openai_chat_text, gpt-4o-mini, shared system prompt). No auth: used before JWT exists.
+    Stateless; no database access.
+    """
+    text = body.text.strip()
+    company = body.company_name.strip()
+    ind = body.industry.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Text is required")
+
+    # Context label matches product-context page: "Product & messaging — what we sell", plus org hints.
+    context = (
+        "Product & messaging — what we sell. "
+        f"Company: {company}. Industry: {ind}."
+    )
+
+    try:
+        raw = await improve_text(text, context)
+    except ValueError as e:
+        if "OPENAI_API_KEY" in str(e) or "not configured" in str(e).lower():
+            raise HTTPException(
+                status_code=503, detail="AI temporarily unavailable. Try again in a moment."
+            ) from e
+        raise HTTPException(status_code=500, detail="Couldn't improve — try again") from e
+    except Exception:  # noqa: BLE001
+        logger.exception("onboarding improve-description: OpenAI call failed")
+        raise HTTPException(
+            status_code=500, detail="Couldn't improve — try again"
+        ) from None
+
+    improved = (raw or "").strip()
+    if not improved:
+        raise HTTPException(status_code=500, detail="Couldn't improve — try again")
+    return ImproveDescriptionResponse(improved=improved)
 
 
 @router.post("/select-path")

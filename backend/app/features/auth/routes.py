@@ -61,6 +61,28 @@ def ensure_default_lead_exists(user_id: str) -> None:
         logger.error(f"Error creating default lead for user {user_id}: {e}")
 
 
+def profile_to_client_dict(p: Profile) -> dict:
+    """
+    JSON shape close to PostgREST `profiles` for the web client.
+    Preferred over the Supabase JS `from('profiles')` read, which can mirror
+    a trigger-inserted row before the API updates role/org.
+    """
+    return {
+        "id": str(p.id),
+        "email": p.email,
+        "full_name": p.full_name,
+        "organization_id": str(p.organization_id) if p.organization_id is not None else None,
+        "role": p.role,
+        "onboarding_completed": p.onboarding_completed,
+        "account_type": p.account_type,
+        "onboarding_path": p.onboarding_path,
+        "onboarding_data": p.onboarding_data,
+        "hatch_required": p.hatch_required,
+        "created_at": p.created_at.isoformat() if p.created_at else None,
+        "updated_at": p.updated_at.isoformat() if p.updated_at else None,
+    }
+
+
 async def get_token(authorization: Optional[str] = Header(None, alias="Authorization")) -> str:
     """
     Dependency to extract JWT token from Authorization header.
@@ -205,39 +227,45 @@ async def sign_out(user=Depends(get_current_user)):
 
 @router.get("/me")
 async def get_me(user=Depends(get_current_user)):
-    """Get current user profile. Creates profile if missing (e.g. OAuth first sign-in)."""
+    """Get current user profile. Reads from SQLAlchemy (source of truth); creates if missing."""
     from supabase import Client
 
-    supabase: Client = get_supabase()
     user_id = str(user.id)
+    profile_data: Optional[dict] = None
 
-    try:
-        profile = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
-        profile_data = profile.data if profile.data else None
-    except Exception:
-        profile_data = None
-
-    # Create profile in DB if missing (e.g. Google OAuth first sign-in; Supabase creates auth user but not profile)
-    if not profile_data:
-        try:
-            with get_db_session() as db:
-                existing = db.query(Profile).filter(Profile.id == user_id).first()
-                if not existing:
-                    full_name = getattr(user, "full_name", None) or user.email or "User"
-                    new_profile = Profile(id=user_id, email=user.email or "", full_name=full_name)
-                    db.add(new_profile)
-                    db.commit()
-                    logger.info(f"[Auth] Created profile for OAuth user {user_id}")
-            # Re-fetch so response includes the new profile
+    with get_db_session() as db:
+        row = db.query(Profile).filter(Profile.id == user_id).first()
+    if row:
+        profile_data = profile_to_client_dict(row)
+    else:
+        supabase: Client = get_supabase()
+        if supabase:
             try:
-                profile = (
-                    supabase.table("profiles").select("*").eq("id", user_id).single().execute()
-                )
-                profile_data = profile.data if profile.data else None
+                pr = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
+                profile_data = pr.data if pr.data else None
             except Exception:
-                pass
-        except Exception as e:
-            logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
+                profile_data = None
+        if not profile_data:
+            try:
+                with get_db_session() as db:
+                    existing = db.query(Profile).filter(Profile.id == user_id).first()
+                    if not existing:
+                        full_name = getattr(user, "full_name", None) or user.email or "User"
+                        new_profile = Profile(
+                            id=user_id,
+                            email=user.email or "",
+                            full_name=full_name,
+                            role="owner",
+                            organization_id=None,
+                        )
+                        db.add(new_profile)
+                        logger.info(f"[Auth] Created profile for user {user_id} (e.g. OAuth / missing row)")
+                with get_db_session() as db:
+                    row2 = db.query(Profile).filter(Profile.id == user_id).first()
+                if row2:
+                    profile_data = profile_to_client_dict(row2)
+            except Exception as e:
+                logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
 
     ensure_default_lead_exists(user_id)
 
@@ -277,15 +305,29 @@ async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_curren
         logger.error(f"[Auth] Failed to convert anonymous user {user_id}: {e}")
         raise HTTPException(status_code=400, detail=f"Failed to convert user: {str(e)}")
 
-    # Create profile if it doesn't exist
+    # Create or fix profile: Supabase may have inserted a trigger row (salesrep + placeholder org)
+    # before this handler runs, so we always set owner + no org until complete-team.
     try:
         with get_db_session() as db:
             existing = db.query(Profile).filter(Profile.id == user_id).first()
             if not existing:
-                profile = Profile(id=user_id, email=request.email, full_name=request.full_name)
-                db.add(profile)
-                db.flush()
+                db.add(
+                    Profile(
+                        id=user_id,
+                        email=request.email,
+                        full_name=request.full_name,
+                        role="owner",
+                        organization_id=None,
+                    )
+                )
                 logger.info(f"[Auth] Created profile for converted user {user_id}")
+            else:
+                existing.email = request.email
+                existing.full_name = request.full_name
+                existing.role = "owner"
+                existing.organization_id = None
+                logger.info(f"[Auth] Reset profile to team-owner signup defaults for {user_id}")
+            db.flush()
     except Exception as e:
         logger.error(f"[Auth] Failed to create profile for user {user_id}: {e}")
         # Don't fail the conversion if profile creation fails
@@ -388,15 +430,28 @@ async def register_user(request: ConvertAnonRequest):
             raise HTTPException(status_code=409, detail="An account with this email already exists")
         raise HTTPException(status_code=400, detail=f"Failed to create account: {error_msg}")
 
-    # Create profile
+    # Create or update profile (trigger may have inserted a row on auth.users first)
     try:
         with get_db_session() as db:
             existing = db.query(Profile).filter(Profile.id == user_id).first()
             if not existing:
-                profile = Profile(id=user_id, email=request.email, full_name=request.full_name)
-                db.add(profile)
-                db.flush()
+                db.add(
+                    Profile(
+                        id=user_id,
+                        email=request.email,
+                        full_name=request.full_name,
+                        role="owner",
+                        organization_id=None,
+                    )
+                )
                 logger.info(f"[Auth] Created profile for user {user_id}")
+            else:
+                existing.email = request.email
+                existing.full_name = request.full_name
+                existing.role = "owner"
+                existing.organization_id = None
+                logger.info(f"[Auth] Reset profile to team-owner signup defaults for {user_id}")
+            db.flush()
     except Exception as e:
         logger.error(f"[Auth] Failed to create profile for user {user_id}: {e}")
 

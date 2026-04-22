@@ -64,12 +64,20 @@ export async function completeTeamOnboarding(payload: CompleteTeamPayload) {
     onboarding_completed: boolean;
     organization_id: string;
     redirect_to: string;
-  }>('/api/onboarding/complete-team', payload);
+  }>('/api/onboarding/complete-team', payload, { timeoutMs: 120_000 });
 
   if (error) throw new Error(error);
 
-  const { fetchProfile } = useAuthStore.getState();
-  await fetchProfile();
+  // Must await: ProtectedRoute sends users to /onboarding when profile.onboarding_completed is false.
+  // The server sets it in complete-team; the client must load that profile before navigating to /hatch/*.
+  // eslint-disable-next-line no-console -- temp debug: complete-team → profile
+  console.log('[Onboarding] complete-team success, refreshing profile...');
+  await useAuthStore.getState().fetchProfile();
+  const profile = useAuthStore.getState().profile;
+  // eslint-disable-next-line no-console -- temp debug: complete-team → profile
+  console.log('[Onboarding] profile after refresh:', profile);
+  // eslint-disable-next-line no-console -- temp debug: complete-team → profile
+  console.log('[Onboarding] onboarding_completed after refresh:', profile?.onboarding_completed);
 
   return data;
 }

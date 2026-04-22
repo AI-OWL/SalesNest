@@ -158,24 +158,84 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return initPromise;
   },
 
+  /**
+   * Loads profile from GET /api/auth/me (SQLAlchemy), which is the app source of
+   * truth, then merges `onboarding_completed` from GET /api/onboarding/status`
+   * as a cross-check. Avoids `supabase.from('profiles')` alone, which can
+   * reflect a trigger row (wrong role / placeholder org) after register.
+   */
   fetchProfile: async () => {
+    // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+    console.log('[AuthStore] refreshProfile called');
     const user = get().user;
     if (!user || isLocalMode) return;
 
+    const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
     try {
-      const [profileResult] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', user.id).single(),
+      const token = await get().getToken();
+      if (!token) {
+        log.warn('fetch_profile_no_token');
+        return;
+      }
+
+      const [meRes] = await Promise.all([
+        fetch(`${API_BASE}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        }),
         get().fetchPermissions(),
       ]);
 
-      const { data, error } = profileResult;
-      if (error) {
-        log.error('fetch_profile_failed', { ...withError(error) });
+      let row: Record<string, unknown> | null = null;
+      if (meRes.ok) {
+        const body = (await meRes.json()) as { profile?: Record<string, unknown> | null };
+        row = body.profile ? { ...body.profile } : null;
+        log.info('profile_loaded', { userId: user.id, role: row?.role });
+      } else {
+        log.warn('fetch_me_http', { status: meRes.status });
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .single();
+        if (error) {
+          log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
+          return;
+        }
+        row = data ? { ...data } : null;
+        log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
+      }
+
+      if (!row) {
+        log.warn('fetch_profile_empty');
         return;
       }
-      log.info('profile_loaded', { userId: user.id, role: data?.role });
 
-      set({ profile: data, role: normalizeRole(data?.role) });
+      try {
+        const res = await fetch(`${API_BASE}/api/onboarding/status`, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        });
+        if (res.ok) {
+          const st = (await res.json()) as { completed?: boolean };
+          if (typeof st?.completed === 'boolean') {
+            row = { ...row, onboarding_completed: st.completed };
+          }
+          log.info('onboarding_status_merged', { completed: st?.completed });
+        } else {
+          log.warn('onboarding_status_merge_http', { status: res.status });
+        }
+      } catch (e) {
+        log.warn('onboarding_status_merge_failed', withError(e));
+      }
+
+      set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
+      const p = get().profile;
+      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+      console.log('[AuthStore] profile loaded:', p);
+      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+      console.log('[AuthStore] onboarding_completed:', p?.onboarding_completed);
+      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+      console.log('[AuthStore] refreshProfile result:', p);
     } catch (error) {
       log.error('fetch_profile_exception', withError(error));
     }
@@ -327,7 +387,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             id: data.user.id,
             email: data.user.email,
             full_name: fullName,
-            organization_id: null, // Can be set later
+            organization_id: null, // set at complete-team / invite
+            role: 'owner',
           });
 
         if (profileError) {

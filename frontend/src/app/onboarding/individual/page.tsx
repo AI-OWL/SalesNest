@@ -1,22 +1,6 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
-import { IndividualOnboardingFlow } from '@/features/onboarding/IndividualOnboardingFlow';
-
-function Loading() {
-  return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
-      <p className="text-sm text-muted-foreground">Loading setup…</p>
-    </div>
-  );
-}
-
+/** The individual signup path is retired; land on the unified team onboarding. */
 export default function IndividualOnboardingPage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <IndividualOnboardingFlow />
-    </Suspense>
-  );
+  redirect('/onboarding/team');
 }

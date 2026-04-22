@@ -149,6 +149,15 @@ export default function IntegrationsPage() {
             await completeOAuthFlow(provider, code, state, token)
             localStorage.removeItem('crm_oauth_provider')
             localStorage.removeItem('crm_oauth_state')
+            if (typeof window !== 'undefined') {
+              const next = sessionStorage.getItem('sn_crm_oauth_next')
+              if (next) {
+                sessionStorage.removeItem('sn_crm_oauth_next')
+                window.location.assign(next)
+                isProcessing = false
+                return
+              }
+            }
             window.history.replaceState({}, '', '/settings/integrations')
             await fetchConnections(token)
             setConnectedProvider(provider)

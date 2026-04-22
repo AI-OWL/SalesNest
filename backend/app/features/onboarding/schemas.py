@@ -147,3 +147,16 @@ class OnboardingCoachHintsResponse(BaseModel):
     source: Literal["heuristic", "ai"]
     headline: str
     bullets: list[str]
+
+
+# --- Public copy helper (unauthenticated, pre-auth onboarding) ---
+
+
+class ImproveDescriptionRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+    company_name: str = Field(..., min_length=1, max_length=255)
+    industry: str = Field(..., min_length=1, max_length=500)
+
+
+class ImproveDescriptionResponse(BaseModel):
+    improved: str

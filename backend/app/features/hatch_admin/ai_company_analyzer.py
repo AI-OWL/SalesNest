@@ -173,7 +173,7 @@ Generate 3-5 prospect roles and 4-6 common objections. Make them specific to thi
                             {"role": "user", "content": user_prompt},
                         ],
                         "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
+                        **({"reasoning_effort": "minimal"} if "gpt-5" in settings.ENRICHMENT_MODEL else {}),
                     },
                 )
                 if response.status_code != 200:

@@ -1,9 +1,8 @@
 'use client';
 
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Check, ChevronRight, Minus } from 'lucide-react';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { getCrmEnrichmentStatus } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
@@ -18,98 +17,83 @@ const STEP_META = [
   { path: '/hatch/setup/invite', label: 'Invite', key: 'invite_new_hires' as const },
 ] as const;
 
-/**
- * Single-row setup progress — one typographic line, no duplicate bars.
- */
 export function HatchSetupProgressBar() {
   const pathname = usePathname() || '';
   const { checklist, fetchChecklist } = useHatchAdminStore();
   const [crmComplete, setCrmComplete] = useState(false);
   const [crmSkipped, setCrmSkipped] = useState(false);
 
-  useEffect(() => {
-    fetchChecklist();
-  }, [fetchChecklist]);
+  useEffect(() => { fetchChecklist(); }, [fetchChecklist]);
 
   useEffect(() => {
     let on = true;
     void (async () => {
       const r = await getCrmEnrichmentStatus();
       if (!on) return;
-      if (r.data && !r.error) {
-        setCrmComplete(r.data.status === 'complete');
-      }
+      if (r.data && !r.error) setCrmComplete(r.data.status === 'complete');
     })();
-    try {
-      setCrmSkipped(typeof localStorage !== 'undefined' && localStorage.getItem(CRM_SKIP) === '1');
-    } catch {
-      setCrmSkipped(false);
-    }
-    return () => {
-      on = false;
-    };
+    try { setCrmSkipped(typeof localStorage !== 'undefined' && localStorage.getItem(CRM_SKIP) === '1'); } catch { setCrmSkipped(false); }
+    return () => { on = false; };
   }, [pathname]);
 
   const activeIndex = STEP_META.findIndex((s) => pathname.startsWith(s.path));
   const ix = activeIndex >= 0 ? activeIndex : 0;
 
   const doneForStep = (key: (typeof STEP_META)[number]['key']) => {
-    if (key === 'crm_deal_insights') {
-      if (crmComplete) return true;
-      if (crmSkipped) return true;
-      return false;
-    }
+    if (key === 'crm_deal_insights') return crmComplete || crmSkipped;
     return checklist?.items?.find((c) => c.key === key)?.completed ?? false;
   };
 
+  const current = STEP_META[ix];
+  const isCrmCurrent = current.key === 'crm_deal_insights';
+
   return (
-    <nav className="w-full max-w-2xl" aria-label="Setup steps">
-      <p className="sr-only">
-        Step {ix + 1} of {STEP_META.length}
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-y-1.5 text-[13px] leading-tight sm:gap-y-0">
-        {STEP_META.map((step, i) => {
+    <nav className="w-full" aria-label="Setup steps">
+      {/* Step label row */}
+      <div className="mb-3 flex items-baseline justify-between gap-2 text-xs">
+        <p className="text-muted-foreground tabular-nums">Step {ix + 1} of {STEP_META.length}</p>
+        <p className="font-medium text-foreground truncate">
+          {current.label}{isCrmCurrent ? <span className="ml-1 font-normal text-muted-foreground">(opt)</span> : null}
+        </p>
+      </div>
+
+      {/* Pill segments — onboarding style */}
+      <div className="flex w-full items-center gap-1.5" role="list" aria-label="Setup steps">
+        {STEP_META.map((step) => {
           const active = pathname.startsWith(step.path);
-          const done = doneForStep(step.key) && !active;
+          const done = doneForStep(step.key);
           const isCrm = step.key === 'crm_deal_insights';
-          const neutralSkip = isCrm && crmSkipped && !crmComplete;
+          const skippedOpt = isCrm && crmSkipped && !crmComplete;
+
+          let a11y: string;
+          if (active) a11y = `${step.label} — current step`;
+          else if (done && skippedOpt) a11y = `${step.label} — skipped (optional)`;
+          else if (done) a11y = `${step.label} — completed`;
+          else a11y = `${step.label} — not started`;
+
           return (
-            <Fragment key={step.path}>
-              {i > 0 && (
-                <ChevronRight
-                  className="mx-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/35 sm:mx-1"
-                  aria-hidden
-                />
+            <Link
+              key={step.path}
+              href={step.path}
+              role="listitem"
+              aria-label={a11y}
+              aria-current={active ? 'step' : undefined}
+              title={a11y}
+              className={cn(
+                'flex-1 py-1 select-none',
+                'rounded outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               )}
-              <Link
-                href={step.path}
-                aria-current={active ? 'step' : undefined}
+            >
+              <span
                 className={cn(
-                  'inline-flex min-h-[1.5rem] max-w-full items-center gap-1.5 rounded-md px-1.5 py-0.5 transition-colors',
-                  active &&
-                    'font-semibold text-foreground underline decoration-border decoration-1 underline-offset-[6px]',
-                  done && !active && !neutralSkip && 'text-muted-foreground hover:text-foreground/90',
-                  neutralSkip && !active && 'text-muted-foreground/80',
-                  !active && !done && !neutralSkip && 'text-muted-foreground/70 hover:text-foreground/80',
+                  'block h-[3px] w-full rounded-full transition-all duration-200',
+                  active && 'bg-foreground/80',
+                  done && !active && (skippedOpt ? 'bg-muted-foreground/25' : 'bg-foreground/30'),
+                  !active && !done && 'bg-border',
                 )}
-              >
-                {done && !neutralSkip ? (
-                  <Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={2.5} aria-hidden />
-                ) : neutralSkip ? (
-                  <Minus className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" strokeWidth={2} aria-hidden />
-                ) : active ? (
-                  <span className="text-muted-foreground/80 tabular-nums">{i + 1}.</span>
-                ) : (
-                  <span className="tabular-nums text-muted-foreground/50">{i + 1}.</span>
-                )}
-                <span className="min-w-0 break-words">
-                  {step.label}
-                  {isCrm ? (
-                    <span className="ml-0.5 font-normal text-[10px] text-muted-foreground/90">(opt)</span>
-                  ) : null}
-                </span>
-              </Link>
-            </Fragment>
+                aria-hidden
+              />
+            </Link>
           );
         })}
       </div>
@@ -118,16 +102,12 @@ export function HatchSetupProgressBar() {
 }
 
 /**
- * Light frame around the step row — kept minimal.
+ * Minimal wrapper — just provides spacing, no border/card.
+ * Matches onboarding flow where progress sits directly in the page.
  */
 export function HatchSetupWizardFrame({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        'mb-8 w-full max-w-2xl rounded-xl border border-border/60 bg-card/40 px-3 py-3 sm:px-4 sm:py-3.5',
-        className,
-      )}
-    >
+    <div className={cn('w-full', className)}>
       {children}
     </div>
   );

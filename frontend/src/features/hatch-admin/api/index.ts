@@ -214,8 +214,54 @@ export async function saveHatchConfig(data: HatchConfigInput) {
   return api.post<HatchConfig>('/api/hatch/admin/config', data);
 }
 
+/** Same resource as getHatchConfig; matches Product & messaging in admin. */
+export async function getProductContext() {
+  return getHatchConfig();
+}
+
+export async function saveProductContext(data: HatchConfigInput) {
+  return saveHatchConfig(data);
+}
+
+// --- DNA deep enrichment status (org settings) ---
+
+export type DnaEnrichmentStatus = {
+  organization_id: string;
+  status: 'not_started' | 'pending' | 'complete' | 'failed';
+  updated_at?: string | null;
+  error?: string | null;
+};
+
+export async function getDnaEnrichmentStatus(organizationId: string) {
+  return api.get<DnaEnrichmentStatus>(
+    `/api/hatch/admin/dna-enrichment-status/${organizationId}`
+  );
+}
+
 export async function getChecklist() {
   return api.get<ChecklistData>('/api/hatch/admin/checklist');
+}
+
+/** CRM deal enrichment job (org settings) — on-demand from admin. */
+export type CrmEnrichmentStatusApi = {
+  status: 'not_started' | 'pending' | 'complete' | 'failed';
+  timeline_days: number;
+  deals_analyzed: number;
+  objections_found: number;
+  win_rate: number;
+  updated_at: string;
+  error: string | null;
+};
+
+export async function getCrmEnrichmentStatus() {
+  return api.get<CrmEnrichmentStatusApi>('/api/hatch/admin/crm-enrichment/status');
+}
+
+export async function startCrmEnrichment(timelineDays: 30 | 60 | 90 | 180) {
+  return api.post<{ status: 'started'; timeline_days: number }>(
+    '/api/hatch/admin/crm-enrichment/start',
+    { timeline_days: timelineDays }
+  );
 }
 
 export async function triggerCurriculumGeneration() {

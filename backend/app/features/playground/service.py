@@ -1733,7 +1733,7 @@ class PlaygroundService:
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": settings.DEFAULT_CHAT_MODEL,
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},
@@ -2004,7 +2004,7 @@ Generate one client persona matching the request and the vertical "{hid}"."""
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-4o-mini",
+                        "model": settings.DEFAULT_CHAT_MODEL,
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},

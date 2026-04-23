@@ -232,8 +232,7 @@ function ChecklistRow({
   onNavigate: (route: string) => void;
 }) {
   const subtitleMap: Record<string, string> = {
-    company_dna: 'Define your company and buyer context.',
-    product_context: 'Add value props, scenarios, and objections.',
+    company_dna: 'Company, product, buyers, and AI-enriched context.',
     training_config: 'Set thresholds and completion behavior.',
     generate_curriculum: 'Generate your initial Hatch training modules.',
     invite_new_hires: 'Bring your reps into the training flow.',

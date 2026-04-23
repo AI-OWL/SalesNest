@@ -19,6 +19,12 @@ import {
   disconnectCRM,
   syncLeads,
 } from '@/features/crm/api'
+import {
+  CRM_OAUTH_RETURN_TO_KEY_PREFIX,
+  isSafeInternalReturnPath,
+} from '@/lib/crmOAuthReturnTo'
+
+export type StartOAuthFlowOptions = { returnTo?: string }
 
 interface CRMState {
   // Data
@@ -42,7 +48,11 @@ interface CRMState {
   // Actions
   fetchProviders: (token: string) => Promise<void>
   fetchConnections: (token: string) => Promise<void>
-  startOAuthFlow: (provider: CRMProvider, token: string) => Promise<string>
+  startOAuthFlow: (
+    provider: CRMProvider,
+    token: string,
+    options?: StartOAuthFlowOptions
+  ) => Promise<string>
   completeOAuthFlow: (
     provider: CRMProvider,
     code: string,
@@ -105,7 +115,7 @@ export const useCRMStore = create<CRMState>((set, get) => ({
   },
 
   //  UPDATED: Start OAuth flow - redirects to OAuth provider
-  startOAuthFlow: async (provider: CRMProvider, token: string) => {
+  startOAuthFlow: async (provider: CRMProvider, token: string, options?: StartOAuthFlowOptions) => {
     try {
       // Build the correct redirect URI that matches your callback route
       const redirectUri = typeof window !== 'undefined' 
@@ -124,6 +134,15 @@ export const useCRMStore = create<CRMState>((set, get) => ({
       if (typeof window !== 'undefined' && response.url) {
         localStorage.setItem('crm_oauth_state', response.state);
         localStorage.setItem('crm_oauth_provider', provider);
+        const returnTo = options?.returnTo;
+        if (isSafeInternalReturnPath(returnTo)) {
+          try {
+            sessionStorage.setItem(`${CRM_OAUTH_RETURN_TO_KEY_PREFIX}${response.state}`, returnTo);
+            sessionStorage.setItem('sn_crm_oauth_next', returnTo);
+          } catch {
+            /* */
+          }
+        }
         
         console.log(' Redirecting to OAuth URL:', response.url);
         

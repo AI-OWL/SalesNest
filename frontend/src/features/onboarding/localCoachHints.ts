@@ -64,6 +64,13 @@ const INDUSTRY_PLAYBOOKS: Record<
   },
 };
 
+/** Exposed for team onboarding (Screen 2) to align picks with the same heuristics as coach-hints. */
+export function inferCanonicalIndustryIdFromPayload(
+  payload: Record<string, unknown>
+): string | null {
+  return inferIndustryId(payload);
+}
+
 function inferIndustryId(payload: Record<string, unknown>): string | null {
   const tid = String(payload.industry_context_id ?? payload.industry_id ?? '').trim();
   if (VALID_INDUSTRY_IDS.has(tid)) return tid;

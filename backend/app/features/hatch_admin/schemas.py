@@ -139,6 +139,56 @@ class HatchConfigResponse(BaseModel):
         from_attributes = True
 
 
+# --- DNA deep enrichment (post-onboarding) ---
+
+
+class DnaEnrichmentStatusResponse(BaseModel):
+    organization_id: UUID
+    status: str = Field(
+        description="not_started, pending, complete, or failed",
+    )
+    updated_at: Optional[str] = None
+    error: Optional[str] = None
+
+
+# --- CRM deal enrichment (admin) ---
+
+VALID_CRM_ENRICHMENT_DAYS = (30, 60, 90, 180)
+
+
+class CrmEnrichmentStartRequest(BaseModel):
+    """Timeline window for HubSpot / Salesforce deal pull."""
+
+    timeline_days: int = Field(
+        ...,
+        description="Lookback window in days (30, 60, 90, or 180).",
+    )
+
+    @field_validator("timeline_days")
+    @classmethod
+    def check_timeline_days(cls, v: int) -> int:
+        if v not in VALID_CRM_ENRICHMENT_DAYS:
+            raise ValueError("timeline_days must be one of: 30, 60, 90, 180")
+        return v
+
+
+class CrmEnrichmentStartResponse(BaseModel):
+    status: Literal["started"] = "started"
+    timeline_days: int
+
+
+class CrmEnrichmentStatusResponse(BaseModel):
+    status: str = Field(
+        description="not_started, pending, complete, or failed",
+    )
+    timeline_days: int = 0
+    deals_analyzed: int = 0
+    objections_found: int = 0
+    win_rate: float = 0.0
+    updated_at: str = ""
+    error: Optional[str] = None
+
+
 # --- Checklist ---
 
 

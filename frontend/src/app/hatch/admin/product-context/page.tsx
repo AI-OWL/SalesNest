@@ -11,7 +11,6 @@ import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import {
   ChapterLabel,
   SetupHeadline,
-  SetupChapterProgressBars,
   PillTag,
   PillTagGroup,
   SetupSurfaceTextarea,
@@ -113,15 +112,12 @@ export default function ProductContextPage() {
 
   return (
     <div className="w-full">
-      <header className="mb-6 grid gap-6 lg:mb-8 lg:grid-cols-[2fr_minmax(0,1fr)] lg:items-end lg:gap-8">
-        <div className="space-y-2">
-          <ChapterLabel>Chapter two</ChapterLabel>
-          <SetupHeadline>Product &amp; messaging</SetupHeadline>
-          <p className="max-w-xl text-sm font-normal leading-snug text-muted-foreground">
-            Help us understand what you sell and how you position it.
-          </p>
-        </div>
-        <SetupChapterProgressBars activeIndex={1} className="lg:max-w-[200px] lg:justify-self-end" />
+      <header className="mb-6 space-y-2 lg:mb-8">
+        <ChapterLabel>Context</ChapterLabel>
+        <SetupHeadline>Product &amp; messaging</SetupHeadline>
+        <p className="max-w-xl text-sm font-normal leading-snug text-muted-foreground">
+          Help us understand what you sell and how you position it.
+        </p>
       </header>
 
       <div className="mb-6 lg:max-w-4xl">

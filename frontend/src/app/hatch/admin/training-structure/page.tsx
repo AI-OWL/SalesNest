@@ -12,7 +12,6 @@ import { cn } from '@/lib/utils';
 import {
   ChapterLabel,
   SetupHeadline,
-  SetupChapterProgressBars,
   IconCircle,
   SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
@@ -136,16 +135,13 @@ export default function TrainingStructurePage() {
   return (
     <div className="w-full">
       <header className="mx-auto mb-4 max-w-[500px] text-center lg:mb-5">
-        <ChapterLabel>Chapter three</ChapterLabel>
+        <ChapterLabel>Step 1 of 2</ChapterLabel>
         <SetupHeadline as="h1" className="mt-1.5">
           Configure training
         </SetupHeadline>
         <p className="mx-auto mt-1.5 max-w-[420px] text-[13px] font-normal leading-snug text-muted-foreground">
           Set completion rules, duration, and pacing before you generate your course.
         </p>
-        <div className="mx-auto mt-3 flex max-w-[180px] flex-col gap-1">
-          <SetupChapterProgressBars activeIndex={2} />
-        </div>
       </header>
 
       <div className="mx-auto mb-6 max-w-3xl">
@@ -296,10 +292,17 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-8 flex max-w-5xl flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="outline" className="rounded-xl" asChild>
-          <Link href={paths.messaging}>Back</Link>
-        </Button>
+      <footer
+        className={cn(
+          'mx-auto mt-8 flex max-w-5xl flex-col items-stretch gap-3 sm:flex-row sm:items-center',
+          paths.isSetup ? 'sm:justify-end' : 'sm:justify-between',
+        )}
+      >
+        {paths.isSetup ? null : (
+          <Button variant="outline" className="rounded-xl" asChild>
+            <Link href={paths.dna}>Back</Link>
+          </Button>
+        )}
         <Button className="rounded-xl" onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {saving ? 'Saving…' : 'Continue'}

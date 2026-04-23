@@ -12,11 +12,13 @@ export function useHatchSetupPaths() {
   return {
     isSetup,
     dashboard: '/hatch/dashboard',
-    dna: isSetup ? '/hatch/setup/dna' : '/hatch/admin/company-dna',
-    messaging: isSetup ? '/hatch/setup/messaging' : '/hatch/admin/product-context',
+    /** Company DNA, CRM, invites are under /hatch/admin/*; setup wizard is training + course only. */
+    dna: '/hatch/admin/company-dna',
+    productContext: '/hatch/admin/product-context',
+    crmEnrichment: '/hatch/admin/crm-enrichment',
     configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',
     courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
-    invite: isSetup ? '/hatch/setup/invite' : '/hatch/admin/invite',
+    invite: '/hatch/admin/invite',
     teamProgress: '/hatch/team-progress',
     courseOverview: '/hatch/admin/course',
     adminHome: '/hatch/admin',

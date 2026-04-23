@@ -15,6 +15,9 @@ import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourse
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { IntelligenceFeed } from '@/components/dashboard/IntelligenceFeed';
+import { IntegrationsOverview } from '@/components/dashboard/IntegrationsOverview';
+import { LeaderboardOverview } from '@/components/dashboard/LeaderboardOverview';
+import { SessionsOverview } from '@/components/dashboard/SessionsOverview';
 import { MetricStrip } from '@/components/dashboard/MetricStrip';
 import { PathCards } from '@/components/dashboard/PathCards';
 import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
@@ -213,15 +216,15 @@ export function HatchManagerCommandCenter({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar">
         <div className="mx-auto w-full max-w-[1400px] space-y-5 px-8 py-6">
-          <AdminCoachingBrief
-            dashboard={dashboard}
-            coaching_brief={cc.coaching_brief}
-            cohort_course_progress_pct={cc.metrics.sim_mastery_pct}
-            sessions_this_week={cc.sessions_this_week}
-            published_modules={cc.metrics.active_modules}
-            signals={cc.signals}
-            showProgramMap={isEnterprise}
-          />
+          {!isEnterprise ? (
+            <AdminCoachingBrief
+              coaching_brief={cc.coaching_brief}
+              cohort_course_progress_pct={cc.metrics.sim_mastery_pct}
+              sessions_this_week={cc.sessions_this_week}
+              published_modules={cc.metrics.active_modules}
+              signals={cc.signals}
+            />
+          ) : null}
 
           {isEnterprise ? (
             <PathCards />
@@ -297,6 +300,24 @@ export function HatchManagerCommandCenter({
                 enrolledCount={ts.total_enrolled}
                 setupComplete={dashboard.setup_completed}
               />
+              <div className="space-y-4" aria-label="Program areas">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+                  <LeaderboardOverview
+                    totalEnrolled={ts.total_enrolled}
+                    avgProgressPercent={ts.avg_progress_percent}
+                    graduated={ts.graduated}
+                    topSkills={cc.skill_matrix}
+                    radarFallback={cc.skill_radar_reps}
+                  />
+                  <SessionsOverview
+                    sessionsThisWeek={cc.sessions_this_week}
+                    totalEnrolled={ts.total_enrolled}
+                    inProgress={ts.in_progress}
+                    pulsePreview={cc.live_pulse}
+                  />
+                </div>
+                <IntegrationsOverview />
+              </div>
             </div>
           ) : (
             <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">

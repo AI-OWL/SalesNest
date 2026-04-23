@@ -27,7 +27,6 @@ function SalesforceCallbackHandler() {
       const returnTo = getReturnToForOAuthState(state);
       if (isSafeInternalReturnPath(returnTo)) {
         const toCrmEnrichment =
-          returnTo === '/hatch/setup/crm-enrichment' ||
           returnTo === '/hatch/admin/crm-enrichment' ||
           (returnTo.startsWith('/hatch/') && returnTo.includes('crm-enrichment'));
         const oauthParams = toCrmEnrichment

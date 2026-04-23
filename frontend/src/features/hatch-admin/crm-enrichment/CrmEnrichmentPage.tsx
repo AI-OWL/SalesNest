@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { BarChart2, Database, FileText, LineChart, Loader2, MessageSquare, Sparkles } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { HATCH_COMMAND_DEEP_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import { getCrmEnrichmentStatus, startCrmEnrichment, type CrmEnrichmentStatusApi } from '@/features/hatch-admin/api';
-import { HatchSetupProgressBar } from '@/components/hatch/HatchSetupProgressBar';
 import { clearReturnToForOAuthState } from '@/lib/crmOAuthReturnTo';
 import type { CRMProvider } from '@/types';
 
@@ -43,19 +42,8 @@ function isCrmEnrichmentServerDenied(err: string | null | undefined): boolean {
 }
 
 /** Centered page wrapper matching onboarding style */
-function PageShell({ children, showProgress = true }: { children: ReactNode; showProgress?: boolean }) {
-  const pathname = usePathname() || '';
-  const isSetup = pathname.startsWith('/hatch/setup');
-  return (
-    <div className="w-full max-w-2xl mx-auto px-4 py-6 sm:px-0">
-      {isSetup && showProgress ? (
-        <div className="mb-6">
-          <HatchSetupProgressBar />
-        </div>
-      ) : null}
-      {children}
-    </div>
-  );
+function PageShell({ children }: { children: ReactNode }) {
+  return <div className="w-full max-w-2xl mx-auto px-4 py-6 sm:px-0">{children}</div>;
 }
 
 /** Onboarding-style centered header */
@@ -63,7 +51,7 @@ function PageHeader({ title, subtitle, eyebrow }: { title: string; subtitle: str
   return (
     <div className="text-center mb-8">
       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-        {eyebrow ?? 'Setup wizard · Deal intelligence'}
+        {eyebrow ?? 'Program admin · Deal intelligence'}
       </p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
@@ -184,8 +172,7 @@ export function CrmEnrichmentPage() {
     if (!token) return;
     setStartError(null);
     try {
-      const returnTo = paths.crmEnrichment === '/hatch/admin/crm-enrichment' ? '/hatch/admin/crm-enrichment' : '/hatch/setup/crm-enrichment';
-      await startOAuthFlow(provider, token, { returnTo });
+      await startOAuthFlow(provider, token, { returnTo: paths.crmEnrichment });
     } catch (e) { setStartError(e instanceof Error ? e.message : 'Could not start OAuth'); }
   };
 

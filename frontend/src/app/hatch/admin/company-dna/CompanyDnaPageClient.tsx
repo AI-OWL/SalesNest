@@ -1,12 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Pencil } from 'lucide-react';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, FileUp, Loader2, Pencil, Plug2 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { useIndustryContextStore } from '@/store/industryContextStore';
+import { CompanyDocInput } from '@/features/hatch-admin/components/CompanyDocInput';
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
@@ -23,7 +25,6 @@ import {
 } from '@/features/hatch-admin/lib/salesMethodology';
 import { Button } from '@/components/ui/button';
 import { HATCH_COMMAND_DEEP_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
-import { HatchSetupProgressBar } from '@/components/hatch/HatchSetupProgressBar';
 
 const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
 const PROSPECT_SIZES = ['1-10', '11-50', '51-200', '201-1000', '1001-5000', '5000+'];
@@ -35,14 +36,14 @@ const INDUSTRIES = [
 
 const dna = {
   // Page root — centered onboarding style
-  pageRoot: 'w-full max-w-2xl mx-auto px-4 py-6 text-foreground sm:px-0',
+  pageRoot: 'w-full max-w-2xl mx-auto px-4 py-8 text-foreground sm:px-0 sm:py-10',
   inner: 'w-full',
   loadSpinner: 'text-primary',
   // Header
   eyebrow: 'text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground',
   title: 'mt-2 text-center text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-3xl',
   subtitle: 'mt-2 text-center text-sm leading-relaxed text-muted-foreground',
-  stepLabel: 'mt-1 text-center text-xs text-muted-foreground',
+  stepLabel: 'mt-8 text-center text-xs text-muted-foreground',
   // Source pills row
   sourcesRow: 'mt-4 flex flex-wrap items-center justify-center gap-2',
   sourcePill: 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium',
@@ -246,6 +247,98 @@ function DisplayValue({ children, onAdd }: { children: string; onAdd?: () => voi
   return <p className={dna.valueText}>{children}</p>;
 }
 
+const DNA_OPTIONAL_CRM_BULLETS = [
+  'Deals, stages, and account context in training',
+  'Works with HubSpot or Salesforce',
+  'You control what syncs; skip anytime',
+] as const;
+
+function DnaOptionalBoostCards({
+  crmHref,
+  onDocumentExtracted,
+  disabled,
+}: {
+  crmHref: string;
+  onDocumentExtracted: (text: string) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="mt-6 w-full">
+      <div className="h-px w-full bg-border/50" aria-hidden />
+      <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+        Optional add-ons
+      </p>
+      <p className="mt-1.5 max-w-sm mx-auto text-center text-xs leading-relaxed text-muted-foreground/90">
+        Enrich your profile with a CRM and/or a document. Skip for now and add these later.
+      </p>
+
+      <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:items-stretch sm:gap-4">
+        <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-4 text-left shadow-sm sm:p-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15">
+              <Plug2 className="h-5 w-5" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold leading-snug text-foreground">Connect your CRM</h3>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                Pull live pipeline and deal context into your program. Fully optional.
+              </p>
+            </div>
+          </div>
+          <ul className="mt-3.5 min-w-0 space-y-2" aria-label="What CRM connection helps with">
+            {DNA_OPTIONAL_CRM_BULLETS.map((line) => (
+              <li
+                key={line}
+                className="flex gap-2 text-[11px] leading-snug text-muted-foreground [text-wrap:pretty]"
+              >
+                <Check
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/90"
+                  strokeWidth={2.5}
+                  aria-hidden
+                />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+          <Button
+            asChild
+            className="mt-5 h-9 w-full rounded-lg text-xs font-medium sm:mt-auto"
+            size="sm"
+            variant="secondary"
+          >
+            <Link href={crmHref}>Open CRM settings</Link>
+          </Button>
+        </div>
+
+        <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-3 shadow-sm sm:p-4">
+          <div className="flex min-w-0 items-center gap-2 px-0.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 sm:h-9 sm:w-9">
+              <FileUp className="h-[18px] w-[18px]" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-foreground">Add a document</h3>
+              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/90">
+                Optional
+              </p>
+            </div>
+          </div>
+          <p className="mt-2 px-0.5 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">
+            Playbook, one-pager, or doc — we extract text to enrich your DNA.
+          </p>
+          <div className="mt-2.5 min-h-0 w-full min-w-0 flex-1 sm:mt-3">
+            <CompanyDocInput
+              layout="cell"
+              variant="compact"
+              onExtractedText={onDocumentExtracted}
+              disabled={disabled}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function CompanyDnaPageClient() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
@@ -301,11 +394,6 @@ export default function CompanyDnaPageClient() {
   }, [orgId, enrichStatus?.status, fetchCompanyDna, fetchHatchConfig]);
 
   const allCardsVisited = visited.size >= CARDS.length;
-
-  const fieldCoveragePercent = useMemo(() => {
-    const checks: boolean[] = [!!form.company_name?.trim(), !!form.industry?.trim(), !!form.company_size?.trim(), !!form.company_website?.trim(), !!form.company_description?.trim(), !!hatch.product_description?.trim(), !!hatch.core_value_proposition?.trim(), !!form.company_one_pager?.trim(), (form.prospect_roles || []).length > 0, !!form.icp_description?.trim(), !!form.prospect_company_size_range?.trim(), methodologyFulfilled(form, customMethodologyNotes, customMethodMix), (hatch.common_buying_scenarios || []).length > 0, (hatch.common_objections || []).length > 0];
-    return Math.round((checks.filter(Boolean).length / checks.length) * 100);
-  }, [form, hatch, customMethodologyNotes, customMethodMix]);
 
   const ai = companyDna?.ai_insights as Record<string, unknown> | null | undefined;
   const startEdit = () => setEditing(true);
@@ -373,13 +461,6 @@ export default function CompanyDnaPageClient() {
   const page = (
     <div className={dna.pageRoot}>
       <div className={dna.inner}>
-        {/* Setup wizard progress bar */}
-        {isSetup ? (
-          <div className="mb-6">
-            <HatchSetupProgressBar />
-          </div>
-        ) : null}
-
         {error ? (
           <div className={dna.alert} role="alert">
             <AlertCircle className="h-4 w-4 shrink-0" />{error}
@@ -397,18 +478,20 @@ export default function CompanyDnaPageClient() {
         <p className={dna.subtitle}>
           {isSetup ? 'AI-enriched from your website, reviews, and market signals' : 'Review what we learned about your company'}
         </p>
+
+        <DnaOptionalBoostCards
+          crmHref={paths.crmEnrichment}
+          onDocumentExtracted={() => {
+            void fetchCompanyDna({ silent: true });
+            void fetchHatchConfig();
+          }}
+          disabled={saving}
+        />
+
         <p className={dna.stepLabel}>Step {active + 1} of {CARDS.length} · {CARDS[active].title}</p>
 
         {/* Agent source pills */}
         {enrichComplete ? <EnrichmentSourceRow ai={ai} /> : null}
-
-        {/* Progress */}
-        <div className={dna.progressRow}>
-          <div className={dna.completenessBar}>
-            <div className={dna.completenessFill} style={{ width: `${fieldCoveragePercent}%` }} />
-          </div>
-          <span className={dna.progressText}>{fieldCoveragePercent}% complete</span>
-        </div>
 
         {/* Card */}
         <div className={dna.card}>

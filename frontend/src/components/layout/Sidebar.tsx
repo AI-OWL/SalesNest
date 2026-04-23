@@ -14,6 +14,7 @@ import {
   BarChart3,
   BookOpen,
   Wand2,
+  Sparkles,
   Settings,
   Telescope,
   History,
@@ -100,6 +101,7 @@ const MANAGER_ITEMS = [
 const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'], ElementType> = {
   overview: Gauge,
   companyResearch: Telescope,
+  companyDna: Sparkles,
   course: BookOpen,
   teamProgress: BarChart3,
   programTeam: Users,

@@ -16,7 +16,7 @@ export default function HatchSetupIndexPage() {
   useEffect(() => {
     if (!checklist) return;
     const next = checklist.items.find((i) => !i.completed);
-    router.replace(next?.route ?? '/hatch/setup/dna');
+    router.replace(next?.route ?? '/hatch/setup/configure');
   }, [checklist, router]);
 
   return (

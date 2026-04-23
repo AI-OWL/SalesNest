@@ -10,7 +10,6 @@ import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import {
   ChapterLabel,
   SetupHeroHeadline,
-  SetupChapterProgressBars,
   SegmentedControl,
   SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
@@ -35,15 +34,12 @@ export default function CreateCoursePage() {
       </Suspense>
       {/* Intro: no second background — inherits setup shell */}
       <div className="space-y-4 text-center">
-        <ChapterLabel>Chapter four</ChapterLabel>
+        <ChapterLabel>Step 2 of 2</ChapterLabel>
         <SetupHeroHeadline className="mt-1">Create your course</SetupHeroHeadline>
         <p className="mx-auto max-w-[560px] text-[13px] font-normal leading-snug text-muted-foreground">
           Generate a tailored module path from Company DNA, or walk through a short guided wizard—then polish
           in the course editor.
         </p>
-        <div className="flex justify-center pt-1">
-          <SetupChapterProgressBars activeIndex={3} total={5} className="mx-auto w-full max-w-md" />
-        </div>
         <div className="mx-auto max-w-[560px] pt-3">
           <SetupAiCoachBanner>{getCourseCreateCoachInsight()}</SetupAiCoachBanner>
         </div>

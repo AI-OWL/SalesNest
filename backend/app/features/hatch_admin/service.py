@@ -39,30 +39,20 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
+# Setup wizard: training structure + course only. Company DNA, deal insights, invites live
+# under Program administration (separate nav / routes).
 CHECKLIST_ITEMS = [
-    {
-        "key": "company_dna",
-        "label": "Define Company DNA",
-        "order": 1,
-        "route": "/hatch/setup/dna",
-    },
     {
         "key": "training_config",
         "label": "Configure Training",
-        "order": 2,
+        "order": 1,
         "route": "/hatch/setup/configure",
     },
     {
         "key": "generate_curriculum",
         "label": "Create Course",
-        "order": 3,
+        "order": 2,
         "route": "/hatch/setup/course",
-    },
-    {
-        "key": "invite_new_hires",
-        "label": "Invite Reps",
-        "order": 4,
-        "route": "/hatch/setup/invite",
     },
 ]
 
@@ -320,7 +310,10 @@ class HatchAdminService:
             }
 
             config.setup_checklist_progress = progress
-            config.setup_completed = all(progress.values())
+            # Wizard completion: training + course (DNA / CRM / invites are out-of-band).
+            config.setup_completed = bool(
+                progress.get("training_config", False) and progress.get("generate_curriculum", False)
+            )
             db.flush()
 
             return progress

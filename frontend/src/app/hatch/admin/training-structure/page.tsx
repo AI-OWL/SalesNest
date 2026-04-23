@@ -298,7 +298,7 @@ export default function TrainingStructurePage() {
 
       <footer className="mx-auto mt-8 flex max-w-5xl flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Button variant="outline" className="rounded-xl" asChild>
-          <Link href={paths.messaging}>Back</Link>
+          <Link href={paths.dna}>Back</Link>
         </Button>
         <Button className="rounded-xl" onClick={handleSave} disabled={saving}>
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

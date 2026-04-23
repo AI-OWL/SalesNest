@@ -29,7 +29,6 @@ const INVITE_MAIN_PANEL = cn('relative z-0 mx-auto max-w-[600px] overflow-hidden
 /** Compact labels so the horizontal stepper never clips (see TimelineProgress). */
 const CHECKLIST_SHORT: Record<string, string> = {
   company_dna: 'DNA',
-  product_context: 'Product',
   training_config: 'Training',
   generate_curriculum: 'Course',
   invite_new_hires: 'Invite',

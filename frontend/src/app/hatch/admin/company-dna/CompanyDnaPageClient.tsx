@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, ChevronLeft, ChevronRight, Globe, Loader2, Pencil } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Pencil } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
@@ -42,7 +42,7 @@ const INDUSTRIES = [
   'Other',
 ] as const;
 
-/** Visual layer — tokens: border, card, primary, success, warning, destructive, nestAccent (dashboard) */
+/** Visual layer — use theme tokens only (hsl(var(--*)) via Tailwind) */
 const dna = {
   pageRoot: 'w-full max-w-4xl mx-auto px-1 py-2 text-foreground sm:px-0',
   inner: 'w-full',
@@ -50,44 +50,44 @@ const dna = {
   pageEyebrow: 'text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground',
   title: 'mt-1 text-xl font-semibold leading-tight tracking-tight text-foreground',
   subtitle: 'mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground',
+  enrichSourceRow:
+    'mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-border/50 pb-2.5',
+  agentPillBase: 'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium leading-none',
+  agentPillOk: 'bg-success/15 text-foreground',
+  agentPillFail: 'bg-muted/50 text-muted-foreground',
   stepContext: 'mt-2 text-xs text-muted-foreground',
   skeleton: 'animate-pulse rounded-2xl border border-border bg-card p-6 min-h-[12rem] relative overflow-hidden',
   skeletonText: 'h-2 w-3/5 rounded bg-muted mb-3',
   skeletonTextNarrow: 'h-2 w-2/3 max-w-xs rounded bg-muted',
   skeletonMessage: 'mt-3 text-center text-sm text-muted-foreground',
   alert: 'mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive',
-  /** Match Live pulse “Weekly insight” (HatchManagerCommandCenter) */
-  enrichPanel:
-    'mt-4 rounded-xl border border-nestAccent/25 bg-gradient-to-br from-nestAccent/[0.12] via-nestAccent/[0.04] to-transparent p-4',
-  enrichPanelLabel: 'mb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-foreground/90',
-  enrichInline: 'mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground',
-  enrichSourceChip:
-    'inline-flex items-center rounded-full border border-border/80 bg-background/60 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground',
   enrichError: 'mb-3 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-2 text-xs text-destructive',
-  topBar: 'mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-5',
+  topBar: 'mb-8 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-6',
   titleBlock: 'min-w-0 flex-1',
-  /** Data completeness: same bar rhythm as analytics / course hub (h-1.5, track muted, fill primary) */
-  progressLabel: 'text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground',
-  progressRow: 'mt-0 flex w-full min-w-0 items-baseline justify-between gap-2',
-  completenessBar: 'h-1.5 w-full min-w-0 flex-1 max-w-md overflow-hidden rounded-full bg-muted',
-  completenessFill: 'h-full rounded-full bg-primary transition-all duration-300',
-  progressPct: 'shrink-0 text-xs font-medium tabular-nums text-muted-foreground',
+  progressRow: 'mt-3 flex w-full min-w-0 max-w-md flex-wrap items-center gap-2',
+  completenessBar: 'h-1 w-full min-w-0 flex-1 max-w-md overflow-hidden rounded-full bg-muted',
+  completenessFill: 'h-full rounded-full transition-all duration-300 [background-color:hsl(var(--primary))]',
+  progressInline: 'text-sm text-muted-foreground tabular-nums',
   savingHint: 'min-h-[1em] text-xs text-muted-foreground',
-  card: cn(HATCH_COMMAND_DEEP_TILE_CLASS, 'min-h-[22rem] p-5 sm:p-6'),
-  cardEyebrow: 'text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground',
-  cardHeader: 'mt-1 flex items-start justify-between gap-4',
-  cardTitle: 'text-lg font-semibold leading-snug tracking-tight text-foreground',
-  cardSub: 'mt-0.5 text-sm leading-relaxed text-muted-foreground',
+  card: cn(HATCH_COMMAND_DEEP_TILE_CLASS, 'group min-h-[22rem] p-6 sm:p-8'),
+  cardEyebrow: 'text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/50',
+  cardHeader: 'mt-1.5 flex items-start justify-between gap-4',
+  cardTitle: 'text-[20px] font-semibold leading-snug tracking-tight text-foreground',
+  cardSub: 'mt-1 text-sm leading-relaxed text-muted-foreground',
   cardEdit:
-    'inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-transparent px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary',
-  cardHeaderRule: 'my-4 border-0 border-t border-border/60',
+    'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-0 text-sm font-medium text-muted-foreground opacity-0 transition-opacity duration-150 [pointer-events:none] group-hover:opacity-100 group-hover:[pointer-events:auto] hover:text-primary hover:underline',
+  cardHeaderRule: 'my-5 border-0 border-t border-border',
   fieldGrid2:
-    'grid grid-cols-1 gap-0 divide-y divide-border/50 border-b border-border/50 py-0 md:grid-cols-2 md:gap-x-8 md:divide-y-0',
-  fieldCol: 'min-w-0 space-y-1.5 py-3.5 first:pt-0 md:py-3.5',
-  fieldFull: 'min-w-0 space-y-1.5 border-b border-border/50 py-3.5 last:border-0',
-  field: 'min-w-0 space-y-1.5 border-b border-border/50 py-3.5 last:border-0',
-  fieldLabelRow: 'flex flex-wrap items-center gap-2',
-  label: 'text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground',
+    'grid grid-cols-1 gap-0 divide-y divide-border py-0 md:grid-cols-2 md:gap-x-10 md:divide-y-0',
+  fieldCol:
+    'min-w-0 space-y-1.5 border-t border-border py-4 first:border-t-0 first:pt-0 md:py-4 md:[&:nth-child(1)]:border-t-0 md:[&:nth-child(2)]:border-t-0',
+  fieldFull: 'min-w-0 space-y-1.5 border-t border-border py-4 first:border-t-0 first:pt-0',
+  field: 'min-w-0 space-y-1.5 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0',
+  fieldLabelRow: 'flex flex-wrap items-baseline gap-x-2 gap-y-0.5',
+  label:
+    'text-[11px] font-semibold uppercase leading-none tracking-[0.06em] text-muted-foreground',
+  subSectionLabel:
+    'mt-6 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/80 first:mt-0',
   input:
     'mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   textarea:
@@ -95,21 +95,30 @@ const dna = {
   select:
     'mt-1 flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   dnaListWrap: 'mt-1 [&_input]:bg-background [&_input]:text-foreground [&_input]:border-border [&_button]:border-border',
-  chipRow: 'mt-1 flex flex-wrap gap-2',
-  chip: 'inline-flex cursor-pointer rounded-full border border-border bg-muted/50 px-2.5 py-1.5 text-xs text-foreground dark:bg-white/[0.06]',
-  valueText: 'mt-1 text-sm font-normal leading-relaxed text-foreground',
-  valueMuted: 'mt-1 text-sm text-muted-foreground',
-  emptyRow: 'mt-1 flex flex-wrap items-baseline gap-2 text-sm',
-  addLink: 'text-xs font-medium text-primary hover:underline underline-offset-2',
+  chipRow: 'mt-1.5 flex flex-wrap gap-1.5',
+  chip: 'inline-flex items-center rounded-md border-0 bg-muted/40 px-2 py-1 text-xs leading-snug text-foreground',
+  tinyChip: 'inline-flex items-center rounded-md bg-muted/35 px-1.5 py-0.5 text-[12px] leading-snug text-foreground/90',
+  valueText: 'mt-1 text-[15px] font-normal leading-[1.6] text-foreground',
+  valueMuted: 'mt-1 text-[15px] text-muted-foreground',
+  emptyRow: 'mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5',
+  addLink: 'text-xs font-medium text-primary hover:underline decoration-primary/50 underline-offset-2',
   cardBodyAnimate: 'animate-in fade-in slide-in-from-right-2 duration-200',
-  draftActions: 'mt-3 flex flex-wrap justify-end gap-2',
-  navRow: 'mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4',
+  draftActions: 'mt-4 flex flex-wrap justify-end gap-2',
+  navRow: 'mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5',
   stepDotsRow: 'flex items-center gap-2.5',
   stepDot: 'h-1.5 w-1.5 rounded-full border border-primary/30 bg-transparent',
   stepDotActive: 'h-1.5 w-1.5 rounded-full border-0 bg-primary shadow-sm',
   navStepCaption: 'text-[10px] font-medium uppercase tracking-wide text-muted-foreground',
   navButtons: 'flex flex-wrap gap-2',
 } as const;
+
+const ENRICHMENT_AGENT_PILLS: { key: string; label: string }[] = [
+  { key: 'web_agent', label: 'WebAgent' },
+  { key: 'review_agent', label: 'ReviewAgent' },
+  { key: 'search_agent', label: 'SearchAgent' },
+  { key: 'social_agent', label: 'SocialAgent' },
+  { key: 'competitor_agent', label: 'CompetitorAgent' },
+];
 
 const CARDS: { id: string; eyebrow: string; title: string; sub: string }[] = [
   {
@@ -156,6 +165,52 @@ function readFieldConfidence(
   const v = fc[key];
   if (v === 'high' || v === 'medium' || v === 'low') return v;
   return null;
+}
+
+function readAgentSources(ai: Record<string, unknown> | null | undefined): Record<string, boolean> | null {
+  if (!ai || typeof ai !== 'object') return null;
+  const s = (ai as { sources?: unknown }).sources;
+  if (!s || typeof s !== 'object' || s === null) return null;
+  return s as Record<string, boolean>;
+}
+
+function readStringList(ai: Record<string, unknown> | null | undefined, k: string): string[] {
+  if (!ai) return [];
+  const v = ai[k];
+  if (!Array.isArray(v)) return [];
+  return v.map((x) => (typeof x === 'string' ? x : String(x ?? ''))).filter(Boolean);
+}
+
+type RecentNewsItem = { title: string; url?: string; summary?: string };
+
+function readRecentNewsFromAi(ai: Record<string, unknown> | null | undefined): RecentNewsItem[] {
+  if (!ai) return [];
+  const v = ai.recent_news;
+  if (!Array.isArray(v) || v.length === 0) return [];
+  const out: RecentNewsItem[] = [];
+  for (const item of v) {
+    if (typeof item === 'string') {
+      if (item.trim()) out.push({ title: item.trim() });
+      continue;
+    }
+    if (item && typeof item === 'object') {
+      const o = item as Record<string, unknown>;
+      const title = String(o.title ?? o.headline ?? '').trim();
+      if (!title) continue;
+      out.push({
+        title,
+        url: typeof o.url === 'string' ? o.url : undefined,
+        summary: typeof o.summary === 'string' ? o.summary : undefined,
+      });
+    }
+  }
+  return out;
+}
+
+function readCommunitySentiment(ai: Record<string, unknown> | null | undefined): string {
+  if (!ai || typeof ai !== 'object') return '';
+  const v = ai.community_sentiment;
+  return typeof v === 'string' ? v.trim() : '';
 }
 
 function competitiveFromInsights(
@@ -246,34 +301,94 @@ function ConfidenceBadge({
   const resolved = level ?? readFieldConfidence(ai, fieldKey);
   if (!resolved) {
     return (
-      <span className="badge-chip inline-flex items-center rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-        Unrated
+      <span className="text-[10px] leading-none text-muted-foreground/50" title="Unrated" aria-label="Unrated">
+        —
       </span>
     );
   }
-  const low = resolved === 'low';
-  const tone =
-    resolved === 'high'
-      ? 'border-success/35 bg-success/10 text-success'
-      : resolved === 'medium'
-        ? 'border-warning/35 bg-warning/10 text-warning'
-        : 'border-destructive/40 bg-destructive/10 text-destructive';
+  if (resolved === 'high') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))]" aria-hidden />
+        High
+      </span>
+    );
+  }
+  if (resolved === 'medium') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--warning))]" aria-hidden />
+        Medium
+      </span>
+    );
+  }
   return (
-    <span
-      className={cn(
-        'badge-chip inline-flex max-w-full items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
-        tone,
-      )}
-    >
-      {low ? (
-        <>
-          <span>Review</span>
-          <span> · low</span>
-        </>
-      ) : (
-        <span className="capitalize">{resolved}</span>
-      )}
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground">
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--destructive))]" aria-hidden />
+      <span>Low</span>
+      <span className="text-[10px] font-normal text-muted-foreground" title="Consider reviewing this field">
+        Review
+      </span>
     </span>
+  );
+}
+
+function FieldSourceNote({
+  fieldKey,
+  level,
+  ai,
+}: {
+  fieldKey: string;
+  level: Confidence | null;
+  ai: Record<string, unknown> | null | undefined;
+}) {
+  const resolved = level ?? readFieldConfidence(ai, fieldKey);
+  const src = readAgentSources(ai);
+  if (fieldKey === 'common_objections' && resolved === 'high' && src?.review_agent) {
+    return (
+      <span className="ml-0.5 text-[10px] text-muted-foreground/75" title="Sourced from review and community signals">
+        (from G2 reviews)
+      </span>
+    );
+  }
+  if (
+    ['company_name', 'industry', 'company_size', 'company_website', 'company_description', 'core_value_proposition', 'product_description', 'company_one_pager'].includes(fieldKey) &&
+    src?.web_agent
+  ) {
+    return (
+      <span className="ml-0.5 text-[10px] text-muted-foreground/70" title="Sourced from public web crawl">
+        (via website)
+      </span>
+    );
+  }
+  if (['icp_description', 'prospect_roles', 'prospect_company_size_range', 'competitive_landscape_notes'].includes(fieldKey) && src?.search_agent) {
+    return (
+      <span className="ml-0.5 text-[10px] text-muted-foreground/70" title="Sourced from research agents">
+        (via search)
+      </span>
+    );
+  }
+  return null;
+}
+
+function EnrichmentSourceRow({ ai }: { ai: Record<string, unknown> | null | undefined }) {
+  const src = readAgentSources(ai);
+  if (!src) return null;
+  return (
+    <div className={dna.enrichSourceRow} role="status" aria-label="Enrichment sources">
+      {ENRICHMENT_AGENT_PILLS.map(({ key, label }) => {
+        const ok = Boolean(src[key]);
+        return (
+          <span
+            key={key}
+            className={cn(dna.agentPillBase, ok ? dna.agentPillOk : dna.agentPillFail)}
+            title={ok ? 'Succeeded' : 'Did not run or failed'}
+          >
+            {label}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -281,10 +396,10 @@ function DisplayValue({ children, onAdd }: { children: string; onAdd?: () => voi
   if (!children.trim()) {
     return (
       <div className={dna.emptyRow}>
-        <span className="text-muted-foreground">— Not set</span>
+        <span className="text-[15px] text-muted-foreground">Not set</span>
         {onAdd ? (
           <button type="button" onClick={onAdd} className={dna.addLink}>
-            Add
+            + Add
           </button>
         ) : null}
       </div>
@@ -541,7 +656,7 @@ export default function CompanyDnaPageClient() {
     } satisfies HatchConfigInput);
     if (dnaOk && hOk) {
       if (isSetup) {
-        router.push(paths.messaging);
+        router.push(paths.configure);
       } else {
         router.refresh();
       }
@@ -605,40 +720,20 @@ export default function CompanyDnaPageClient() {
             <p className={dna.pageEyebrow}>Hatch admin</p>
             <h1 className={dna.title}>Company DNA</h1>
             <p className={dna.subtitle}>Review what we learned about your company</p>
+            {showEnrichOkBanner ? <EnrichmentSourceRow ai={ai} /> : null}
             <p className={dna.stepContext}>
               Step {active + 1} of {CARDS.length} · {CARDS[active].title}
             </p>
-            {showEnrichOkBanner ? (
-              <div className={dna.enrichPanel}>
-                <p className={dna.enrichPanelLabel}>Enrichment</p>
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
-                  We merged public signals into this profile. Sources used for this run:
-                </p>
-                <p className={cn(dna.enrichInline, 'mt-2')}>
-                  <Globe className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden />
-                  <span className="font-medium text-foreground/80">Sourced from</span>
-                  {['Website', 'LinkedIn', 'News'].map((src) => (
-                    <span key={src} className={dna.enrichSourceChip}>
-                      {src}
-                    </span>
-                  ))}
-                </p>
-              </div>
-            ) : null}
             <div className="mt-3 w-full min-w-0 max-w-md">
-              <div className={dna.progressRow}>
-                <span className={dna.progressLabel}>Data completeness</span>
-                <span
-                  className={cn(dna.progressPct, 'text-right')}
-                  aria-label={`${fieldCoveragePercent} percent complete`}
-                >
+              <div className={dna.progressRow} aria-label="Profile completeness">
+                <div className="min-w-0 flex-1">
+                  <div className={dna.completenessBar}>
+                    <div className={dna.completenessFill} style={{ width: `${fieldCoveragePercent}%` }} />
+                  </div>
+                </div>
+                <span className={dna.progressInline} aria-label={`${fieldCoveragePercent} percent complete`}>
                   {fieldCoveragePercent}% complete
                 </span>
-              </div>
-              <div className="mt-1.5 w-full" aria-hidden>
-                <div className={dna.completenessBar}>
-                  <div className={dna.completenessFill} style={{ width: `${fieldCoveragePercent}%` }} />
-                </div>
               </div>
             </div>
             <p className={cn(dna.savingHint, 'mt-1')} aria-live="polite">
@@ -677,11 +772,16 @@ export default function CompanyDnaPageClient() {
             <section className="space-y-0">
               <div className={dna.fieldGrid2}>
                 <div className={dna.fieldCol}>
-              <div className={dna.fieldLabelRow}>
+                <div className={dna.fieldLabelRow}>
                 <span className={dna.label}>Company name</span>
                 <ConfidenceBadge
                   level={readFieldConfidence(ai, 'company_name')}
                   fieldKey="company_name"
+                  ai={ai}
+                />
+                <FieldSourceNote
+                  fieldKey="company_name"
+                  level={readFieldConfidence(ai, 'company_name')}
                   ai={ai}
                 />
               </div>
@@ -696,9 +796,10 @@ export default function CompanyDnaPageClient() {
                 )}
                 </div>
                 <div className={dna.fieldCol}>
-              <div className={dna.fieldLabelRow}>
+                <div className={dna.fieldLabelRow}>
                 <span className={dna.label}>Industry</span>
                 <ConfidenceBadge level={readFieldConfidence(ai, 'industry')} fieldKey="industry" ai={ai} />
+                <FieldSourceNote fieldKey="industry" level={readFieldConfidence(ai, 'industry')} ai={ai} />
               </div>
                 {editing ? (
                   <>
@@ -721,11 +822,16 @@ export default function CompanyDnaPageClient() {
               </div>
               <div className={dna.fieldGrid2}>
                 <div className={dna.fieldCol}>
-              <div className={dna.fieldLabelRow}>
+                <div className={dna.fieldLabelRow}>
                 <span className={dna.label}>Company size</span>
                 <ConfidenceBadge
                   level={readFieldConfidence(ai, 'company_size')}
                   fieldKey="company_size"
+                  ai={ai}
+                />
+                <FieldSourceNote
+                  fieldKey="company_size"
+                  level={readFieldConfidence(ai, 'company_size')}
                   ai={ai}
                 />
               </div>
@@ -747,11 +853,16 @@ export default function CompanyDnaPageClient() {
                 )}
                 </div>
                 <div className={dna.fieldCol}>
-              <div className={dna.fieldLabelRow}>
+                <div className={dna.fieldLabelRow}>
                 <span className={dna.label}>Website</span>
                 <ConfidenceBadge
                   level={readFieldConfidence(ai, 'company_website')}
                   fieldKey="company_website"
+                  ai={ai}
+                />
+                <FieldSourceNote
+                  fieldKey="company_website"
+                  level={readFieldConfidence(ai, 'company_website')}
                   ai={ai}
                 />
               </div>
@@ -772,6 +883,11 @@ export default function CompanyDnaPageClient() {
                 <div className={dna.fieldLabelRow}>
                   <span className={dna.label}>One-line description</span>
                   <ConfidenceBadge level={readFieldConfidence(ai, 'company_description')} fieldKey="company_description" ai={ai} />
+                  <FieldSourceNote
+                    fieldKey="company_description"
+                    level={readFieldConfidence(ai, 'company_description')}
+                    ai={ai}
+                  />
                 </div>
                 {editing ? (
                   <input
@@ -784,6 +900,35 @@ export default function CompanyDnaPageClient() {
                   <DisplayValue onAdd={startEdit}>{form.company_description || ''}</DisplayValue>
                 )}
               </div>
+              {readRecentNewsFromAi(ai).length > 0 ? (
+                <div className="mt-2 border-t border-border pt-4">
+                  <p className={dna.subSectionLabel}>Recent news</p>
+                  <ul className="mt-2 list-none space-y-2 pl-0">
+                    {readRecentNewsFromAi(ai).map((n, i) => (
+                      <li key={`${n.title}-${i}`} className="flex gap-2 text-[14px] leading-snug text-foreground">
+                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" aria-hidden />
+                        <span className="min-w-0">
+                          {n.url ? (
+                            <a
+                              href={n.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-medium text-primary hover:underline"
+                            >
+                              {n.title}
+                            </a>
+                          ) : (
+                            <span className="font-medium">{n.title}</span>
+                          )}
+                          {n.summary ? (
+                            <span className="mt-0.5 block text-xs text-muted-foreground">{n.summary}</span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </section>
           )}
 
@@ -793,6 +938,11 @@ export default function CompanyDnaPageClient() {
                 <div className={dna.fieldLabelRow}>
                   <span className={dna.label}>Product or service</span>
                   <ConfidenceBadge level={readFieldConfidence(ai, 'product_description')} fieldKey="product_description" ai={ai} />
+                  <FieldSourceNote
+                    fieldKey="product_description"
+                    level={readFieldConfidence(ai, 'product_description')}
+                    ai={ai}
+                  />
                 </div>
                 {editing ? (
                   <textarea
@@ -813,6 +963,11 @@ export default function CompanyDnaPageClient() {
                     fieldKey="core_value_proposition"
                     ai={ai}
                   />
+                  <FieldSourceNote
+                    fieldKey="core_value_proposition"
+                    level={readFieldConfidence(ai, 'core_value_proposition')}
+                    ai={ai}
+                  />
                 </div>
                 {editing ? (
                   <textarea
@@ -831,6 +986,11 @@ export default function CompanyDnaPageClient() {
                   <ConfidenceBadge
                     level={readFieldConfidence(ai, 'company_one_pager')}
                     fieldKey="company_one_pager"
+                    ai={ai}
+                  />
+                  <FieldSourceNote
+                    fieldKey="company_one_pager"
+                    level={readFieldConfidence(ai, 'company_one_pager')}
                     ai={ai}
                   />
                 </div>
@@ -855,6 +1015,11 @@ export default function CompanyDnaPageClient() {
                 <div className={dna.fieldLabelRow}>
                   <span className={dna.label}>Target roles</span>
                   <ConfidenceBadge level={readFieldConfidence(ai, 'prospect_roles')} fieldKey="prospect_roles" ai={ai} />
+                  <FieldSourceNote
+                    fieldKey="prospect_roles"
+                    level={readFieldConfidence(ai, 'prospect_roles')}
+                    ai={ai}
+                  />
                 </div>
                 {editing ? (
                   <div className={dna.dnaListWrap}>
@@ -875,9 +1040,9 @@ export default function CompanyDnaPageClient() {
                         ))
                       : (
                         <div className={dna.emptyRow}>
-                          <span className="text-muted-foreground">— Not set</span>
+                          <span className="text-[15px] text-muted-foreground">Not set</span>
                           <button type="button" onClick={startEdit} className={dna.addLink}>
-                            Add
+                            + Add
                           </button>
                         </div>
                       )}
@@ -886,9 +1051,14 @@ export default function CompanyDnaPageClient() {
               </div>
               <div className={dna.fieldGrid2}>
                 <div className={dna.fieldCol}>
-                  <div className={dna.fieldLabelRow}>
+                    <div className={dna.fieldLabelRow}>
                     <span className={dna.label}>ICP description</span>
                     <ConfidenceBadge level={readFieldConfidence(ai, 'icp_description')} fieldKey="icp_description" ai={ai} />
+                    <FieldSourceNote
+                      fieldKey="icp_description"
+                      level={readFieldConfidence(ai, 'icp_description')}
+                      ai={ai}
+                    />
                   </div>
                   {editing ? (
                     <textarea
@@ -902,11 +1072,16 @@ export default function CompanyDnaPageClient() {
                   )}
                 </div>
                 <div className={dna.fieldCol}>
-                  <div className={dna.fieldLabelRow}>
+                    <div className={dna.fieldLabelRow}>
                     <span className={dna.label}>Prospect company size</span>
                     <ConfidenceBadge
                       level={readFieldConfidence(ai, 'prospect_company_size_range')}
                       fieldKey="prospect_company_size_range"
+                      ai={ai}
+                    />
+                    <FieldSourceNote
+                      fieldKey="prospect_company_size_range"
+                      level={readFieldConfidence(ai, 'prospect_company_size_range')}
                       ai={ai}
                     />
                   </div>
@@ -943,6 +1118,11 @@ export default function CompanyDnaPageClient() {
                   <ConfidenceBadge
                     level={readFieldConfidence(ai, 'sales_methodology')}
                     fieldKey="sales_methodology"
+                    ai={ai}
+                  />
+                  <FieldSourceNote
+                    fieldKey="sales_methodology"
+                    level={readFieldConfidence(ai, 'sales_methodology')}
                     ai={ai}
                   />
                 </div>
@@ -1057,6 +1237,11 @@ export default function CompanyDnaPageClient() {
                     fieldKey="common_buying_scenarios"
                     ai={ai}
                   />
+                  <FieldSourceNote
+                    fieldKey="common_buying_scenarios"
+                    level={readFieldConfidence(ai, 'common_buying_scenarios')}
+                    ai={ai}
+                  />
                 </div>
                 {editing ? (
                   <div className={dna.dnaListWrap}>
@@ -1077,15 +1262,24 @@ export default function CompanyDnaPageClient() {
                         ))
                       : (
                         <div className={dna.emptyRow}>
-                          <span className="text-muted-foreground">— Not set</span>
+                          <span className="text-[15px] text-muted-foreground">Not set</span>
                           <button type="button" onClick={startEdit} className={dna.addLink}>
-                            Add
+                            + Add
                           </button>
                         </div>
                       )}
-                  </div>
+                    </div>
                 )}
               </div>
+              {readCommunitySentiment(ai) ? (
+                <div className="mt-2 border-t border-border pt-4">
+                  <p className={dna.subSectionLabel}>Community sentiment</p>
+                  <p className="mt-1.5 text-[15px] leading-[1.6] text-foreground">
+                    <span className="text-muted-foreground">Community sentiment: </span>
+                    {readCommunitySentiment(ai)}
+                  </p>
+                </div>
+              ) : null}
             </section>
           )}
 
@@ -1097,6 +1291,11 @@ export default function CompanyDnaPageClient() {
                   <ConfidenceBadge
                     level={readFieldConfidence(ai, 'common_objections')}
                     fieldKey="common_objections"
+                    ai={ai}
+                  />
+                  <FieldSourceNote
+                    fieldKey="common_objections"
+                    level={readFieldConfidence(ai, 'common_objections')}
                     ai={ai}
                   />
                 </div>
@@ -1119,21 +1318,79 @@ export default function CompanyDnaPageClient() {
                         ))
                       : (
                         <div className={dna.emptyRow}>
-                          <span className="text-muted-foreground">— Not set</span>
+                          <span className="text-[15px] text-muted-foreground">Not set</span>
                           <button type="button" onClick={startEdit} className={dna.addLink}>
-                            Add
+                            + Add
                           </button>
                         </div>
                       )}
                   </div>
                 )}
               </div>
+              {readStringList(ai, 'buyer_language').length > 0 ||
+              readStringList(ai, 'competitor_mentions').length > 0 ||
+              readStringList(ai, 'battle_card_points').length > 0 ? (
+                <div className="mt-2 space-y-0 border-t border-border pt-4">
+                  {readStringList(ai, 'buyer_language').length > 0 ? (
+                    <div className="pb-4">
+                      <p className={dna.subSectionLabel}>Buyer language</p>
+                      <p className="mt-2 flex flex-wrap items-baseline gap-x-0.5 text-[12px] italic leading-relaxed text-foreground/90">
+                        {readStringList(ai, 'buyer_language').map((s, i) => (
+                          <span key={`${s}-${i}`} className="inline">
+                            {i > 0 ? <span className="mx-1 text-muted-foreground/70 not-italic" aria-hidden>·</span> : null}
+                            <span className="text-foreground">&ldquo;{s}&rdquo;</span>
+                          </span>
+                        ))}
+                      </p>
+                    </div>
+                  ) : null}
+                  {readStringList(ai, 'competitor_mentions').length > 0 ? (
+                    <div
+                      className={cn(
+                        readStringList(ai, 'buyer_language').length > 0 && 'border-t border-border pt-4',
+                      )}
+                    >
+                      <p className={dna.subSectionLabel}>Competitor mentions</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {readStringList(ai, 'competitor_mentions').map((c) => (
+                          <span key={c} className={dna.tinyChip}>
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  {readStringList(ai, 'battle_card_points').length > 0 ? (
+                    <div
+                      className={cn(
+                        (readStringList(ai, 'buyer_language').length > 0 ||
+                          readStringList(ai, 'competitor_mentions').length > 0) &&
+                          'border-t border-border pt-4',
+                      )}
+                    >
+                      <p className={dna.subSectionLabel}>Battle card points</p>
+                      <ul className="mt-2 list-outside list-disc space-y-1.5 pl-4 text-[15px] leading-[1.6] text-foreground marker:text-muted-foreground">
+                        {readStringList(ai, 'battle_card_points').map((b, i) => (
+                          <li key={i} className="pl-0.5">
+                            {b}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
               <div className={dna.field}>
                 <div className={dna.fieldLabelRow}>
                   <span className={dna.label}>Competitive & market notes</span>
                   <ConfidenceBadge
                     level={readFieldConfidence(ai, 'competitive_landscape_notes')}
                     fieldKey="competitive_landscape_notes"
+                    ai={ai}
+                  />
+                  <FieldSourceNote
+                    fieldKey="competitive_landscape_notes"
+                    level={readFieldConfidence(ai, 'competitive_landscape_notes')}
                     ai={ai}
                   />
                 </div>
@@ -1148,9 +1405,9 @@ export default function CompanyDnaPageClient() {
                         objections above.
                       </p>
                       <div className={dna.emptyRow}>
-                        <span className="text-muted-foreground">— Not set</span>
+                        <span className="text-[15px] text-muted-foreground">Not set</span>
                         <button type="button" onClick={startEdit} className={dna.addLink}>
-                          Add
+                          + Add
                         </button>
                       </div>
                     </div>

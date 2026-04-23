@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import type { ChecklistData, ChecklistItemData } from '@/features/hatch-admin/api';
 
 const stepDescriptions: Record<string, string> = {
-  company_dna: 'Tell us about your company and what you sell. AI will build your profile.',
-  product_context: 'Add your product details, value props, and common objections.',
+  company_dna:
+    'Company profile, product, value props, and buyers — all captured on the Company DNA step with AI enrichment.',
   training_config: 'Set completion rules, training duration, content mix, and pacing.',
   generate_curriculum: 'Generate your AI training course based on your company data.',
   invite_new_hires: 'Invite reps to start their onboarding journey.',

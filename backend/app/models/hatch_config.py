@@ -60,10 +60,8 @@ class HatchConfig(Base):
         nullable=False,
         default=lambda: {
             "company_dna": False,
-            "product_context": False,
+            "training_config": False,
             "generate_curriculum": False,
-            "completion_rules": False,
-            "training_structure": False,
             "invite_new_hires": False,
         },
     )

@@ -47,27 +47,21 @@ CHECKLIST_ITEMS = [
         "route": "/hatch/setup/dna",
     },
     {
-        "key": "product_context",
-        "label": "Product & Messaging",
-        "order": 2,
-        "route": "/hatch/setup/messaging",
-    },
-    {
         "key": "training_config",
         "label": "Configure Training",
-        "order": 3,
+        "order": 2,
         "route": "/hatch/setup/configure",
     },
     {
         "key": "generate_curriculum",
         "label": "Create Course",
-        "order": 4,
+        "order": 3,
         "route": "/hatch/setup/course",
     },
     {
         "key": "invite_new_hires",
         "label": "Invite Reps",
-        "order": 5,
+        "order": 4,
         "route": "/hatch/setup/invite",
     },
 ]
@@ -284,9 +278,9 @@ class HatchAdminService:
                 db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
             )
             if not config:
-                return "Complete product context first"
-            if not self._is_product_context_complete(config):
-                return "Complete product context first"
+                return "Complete Company DNA first"
+            if not self._is_company_dna_step_complete(dna, config):
+                return "Complete Company DNA first"
             return None
 
     # --- Checklist Progress ---
@@ -316,8 +310,7 @@ class HatchAdminService:
             has_invites = invitation_count > 0
 
             progress = {
-                "company_dna": self._is_dna_complete(dna),
-                "product_context": self._is_product_context_complete(config),
+                "company_dna": self._is_company_dna_step_complete(dna, config),
                 "training_config": (
                     self._is_completion_rules_complete(config)
                     and self._is_training_structure_complete(config)
@@ -567,6 +560,20 @@ class HatchAdminService:
         return bool(config.product_description and config.core_value_proposition)
 
     @staticmethod
+    def _is_company_dna_step_complete(
+        dna: Optional[CompanyDna], config: HatchConfig
+    ) -> bool:
+        """
+        Company DNA setup now includes product/value props (saved to HatchConfig).
+        The checklist "Define Company DNA" is complete when core DNA and product fields are filled.
+        """
+        if not dna or not config:
+            return False
+        if not HatchAdminService._is_dna_complete(dna):
+            return False
+        return HatchAdminService._is_product_context_complete(config)
+
+    @staticmethod
     def _is_completion_rules_complete(config: HatchConfig) -> bool:
         return config.must_complete_all_modules is not None
 
@@ -659,7 +666,7 @@ class HatchAdminService:
             )
             if config:
                 config.curriculum_generated = False
-                # Update checklist progress to mark step 4 incomplete
+                # Update checklist progress to mark curriculum step incomplete
                 if config.setup_checklist_progress:
                     config.setup_checklist_progress["generate_curriculum"] = False
                 config.setup_completed = False

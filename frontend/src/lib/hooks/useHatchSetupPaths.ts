@@ -13,7 +13,8 @@ export function useHatchSetupPaths() {
     isSetup,
     dashboard: '/hatch/dashboard',
     dna: isSetup ? '/hatch/setup/dna' : '/hatch/admin/company-dna',
-    messaging: isSetup ? '/hatch/setup/messaging' : '/hatch/admin/product-context',
+    /** Direct URL to the legacy product & messaging editor (not a setup wizard step). */
+    productContext: '/hatch/admin/product-context',
     configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',
     courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
     invite: isSetup ? '/hatch/setup/invite' : '/hatch/admin/invite',

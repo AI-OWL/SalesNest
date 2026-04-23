@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     PERPLEXITY_API_KEY: str = ""
     GEMINI_API_KEY: str = ""  # For research orchestrator
+    # OpenAI model IDs (override in .env). Voice/realtime/audio/TTS are configured separately.
+    ENRICHMENT_MODEL: str = "gpt-4o-mini"
+    DEFAULT_CHAT_MODEL: str = "gpt-4o-mini"
 
     # Search Providers
     SERPER_API_KEY: str = ""  # Primary search provider (serper.dev)

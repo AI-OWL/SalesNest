@@ -191,7 +191,7 @@ def onboarding_coach_hints(body: OnboardingCoachHintsRequest):
 async def improve_onboarding_description(body: ImproveDescriptionRequest) -> ImproveDescriptionResponse:
     """
     Same implementation as product & messaging "Improve with AI" (hatch_ai.service.improve_text
-    → openai_chat_text, gpt-4o-mini, shared system prompt). No auth: used before JWT exists.
+    → openai_chat_text, app.config settings.DEFAULT_CHAT_MODEL, shared system prompt). No auth: used before JWT exists.
     Stateless; no database access.
     """
     text = body.text.strip()

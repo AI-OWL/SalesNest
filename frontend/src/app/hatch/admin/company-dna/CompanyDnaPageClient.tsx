@@ -13,7 +13,7 @@ import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListI
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
 import type { CompanyDnaInput, HatchConfigInput } from '@/features/hatch-admin/api';
-import { getDnaEnrichmentStatus } from '@/features/hatch-admin/api';
+import { analyzeCompany, getDnaEnrichmentStatus } from '@/features/hatch-admin/api';
 import {
   buildCustomMethodology,
   CUSTOM_METHODOLOGY_MIN_LENGTH,
@@ -358,6 +358,8 @@ export default function CompanyDnaPageClient() {
   const [hatch, setHatch] = useState<{ product_description: string; core_value_proposition: string; common_objections: string[]; common_buying_scenarios: string[] }>({ product_description: '', core_value_proposition: '', common_objections: [], common_buying_scenarios: [] });
   const [customMethodologyNotes, setCustomMethodologyNotes] = useState('');
   const [customMethodMix, setCustomMethodMix] = useState<string[]>([]);
+  const [docAnalyzing, setDocAnalyzing] = useState(false);
+  const [docMsg, setDocMsg] = useState<{ text: string; isError: boolean } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -482,16 +484,74 @@ export default function CompanyDnaPageClient() {
         <DnaOptionalBoostCards
           crmHref={paths.crmEnrichment}
           onDocumentExtracted={async (text: string) => {
-            const companyName = form.company_name || companyDna?.company_name || '';
-            if (companyName) {
-              const ok = await saveCompanyDna({ company_name: companyName, company_one_pager: text });
-              if (ok) setForm(prev => ({ ...prev, company_one_pager: text }));
+            setDocAnalyzing(true);
+            setDocMsg({ text: 'Analyzing your document…', isError: false });
+            try {
+              const companyName = form.company_name || companyDna?.company_name || '';
+              const { data, error } = await analyzeCompany({
+                company_name: companyName || 'Company',
+                website_url: form.company_website || undefined,
+                product_description: hatch.product_description || undefined,
+                value_proposition: hatch.core_value_proposition || undefined,
+                document_text: text,
+              });
+
+              if (error || !data) {
+                setDocMsg({ text: error || 'Could not analyze document. Please try again.', isError: true });
+                return;
+              }
+
+              // Update Company DNA — only override with non-empty AI results
+              const dnaUpdate: CompanyDnaInput = {
+                company_name: companyName,
+                ...(data.industry && { industry: data.industry }),
+                ...(data.company_description && { company_description: data.company_description }),
+                ...(data.icp_description && { icp_description: data.icp_description }),
+                ...(data.prospect_roles?.length && { prospect_roles: data.prospect_roles }),
+                ...(data.prospect_company_size_range && { prospect_company_size_range: data.prospect_company_size_range }),
+                ...(data.sales_methodology && { sales_methodology: data.sales_methodology }),
+              };
+              setForm(prev => ({ ...prev, ...dnaUpdate }));
+              await saveCompanyDna(dnaUpdate);
+
+              // Update HatchConfig fields (value proposition + objections)
+              const hatchPatch: Partial<HatchConfigInput> = {
+                ...(data.core_value_proposition && { core_value_proposition: data.core_value_proposition }),
+                ...(data.common_objections?.length && { common_objections: data.common_objections }),
+              };
+              if (Object.keys(hatchPatch).length > 0) {
+                setHatch(prev => ({
+                  ...prev,
+                  ...(data.core_value_proposition && { core_value_proposition: data.core_value_proposition }),
+                  ...(data.common_objections?.length && { common_objections: data.common_objections }),
+                }));
+                await saveHatchConfig(hatchPatch as HatchConfigInput);
+              }
+
+              setDocMsg({ text: 'Company DNA updated from document — review the cards below.', isError: false });
+              setTimeout(() => setDocMsg(null), 6000);
+            } catch {
+              setDocMsg({ text: 'Failed to analyze document. Please try again.', isError: true });
+            } finally {
+              setDocAnalyzing(false);
+              void fetchCompanyDna({ silent: true });
+              void fetchHatchConfig();
             }
-            void fetchCompanyDna({ silent: true });
-            void fetchHatchConfig();
           }}
-          disabled={saving}
+          disabled={docAnalyzing || saving}
         />
+
+        {(docAnalyzing || docMsg) && (
+          <div className={cn(
+            'mt-3 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs',
+            docMsg?.isError
+              ? 'border border-destructive/30 bg-destructive/5 text-destructive'
+              : 'border border-border/50 bg-muted/30 text-muted-foreground',
+          )}>
+            {docAnalyzing && <Loader2 className="h-3 w-3 shrink-0 animate-spin" />}
+            <span>{docAnalyzing ? 'Analyzing document…' : docMsg?.text}</span>
+          </div>
+        )}
 
         <p className={dna.stepLabel}>Step {active + 1} of {CARDS.length} · {CARDS[active].title}</p>
 

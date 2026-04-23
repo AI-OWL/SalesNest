@@ -1,18 +1,20 @@
 """
 Multi-agent Company DNA enrichment pipeline.
 
-Five specialized agents run in parallel, each scraping different sources
+Specialized agents run in parallel, each scraping different sources (or pulling CRM)
 with focused extraction prompts. A MergeAgent combines all outputs into
 the final company_dna and hatch_config write.
 
 Agents:
-  WebAgent       — company website pages
-  ReviewAgent    — G2, Capterra, Trustpilot reviews
-  SocialAgent    — Reddit mentions and discussions
-  SearchAgent    — LinkedIn, news, job postings
-  CompetitorAgent — competitor positioning and weaknesses
+  WebAgent         — company website pages
+  ReviewAgent      — G2, Capterra, Trustpilot reviews
+  SocialAgent      — Reddit mentions and discussions
+  SearchAgent      — LinkedIn, news, job postings
+  CompetitorAgent  — competitor positioning and weaknesses
+  CRMAgent         — HubSpot / Salesforce deal history (when connected)
 
 Status stored on Organization.settings["dna_deep_enrichment"].
+Admin CRM job status: Organization.settings["crm_enrichment"].
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ import asyncio
 import logging
 import re
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -29,6 +32,7 @@ from uuid import UUID
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.crm.deal_enrichment import DealRecord, pull_deals_for_org
 from app.features.hatch_ai.llm import openai_chat_json
 from app.features.intelligence.search.providers import get_search_service
 from app.features.intelligence.search.scraper import get_scraper
@@ -39,7 +43,10 @@ from app.models.organizations import Organization
 logger = logging.getLogger(__name__)
 
 SETTINGS_KEY = "dna_deep_enrichment"
+CRM_ENRICHMENT_ORG_KEY = "crm_enrichment"
 _DEEP_ENRICH_BODY_TIMEOUT_SEC = 1200.0
+_CRM_MAX_DEALS_IN_PROMPT = 200
+_DEFAULT_DEEP_CRM_TIMELINE_DAYS = 90
 
 
 # ---------------------------------------------------------------------------
@@ -668,6 +675,194 @@ Return empty lists or strings if not enough data. Never null."""
 
 
 # ---------------------------------------------------------------------------
+# AGENT 6: CRMAgent
+# ---------------------------------------------------------------------------
+
+
+def _compute_crm_deal_stats(deals: List[DealRecord]) -> Dict[str, Any]:
+    won = [d for d in deals if d.outcome == "won"]
+    lost = [d for d in deals if d.outcome == "lost"]
+    open_d = [d for d in deals if d.outcome == "open"]
+    closed_n = len(won) + len(lost)
+    if closed_n > 0:
+        win_rate = round(100.0 * len(won) / closed_n, 2)
+    else:
+        win_rate = 0.0
+    won_amounts = [d.amount for d in won if d.amount is not None]
+    avg_deal = round(sum(won_amounts) / len(won_amounts), 2) if won_amounts else 0.0
+    won_days = [d.days_in_pipeline for d in won if d.days_in_pipeline is not None]
+    avg_cycle = int(round(sum(won_days) / len(won_days))) if won_days else 0
+    stage_counts = Counter((d.stage or "").strip() for d in lost if (d.stage or "").strip())
+    top_lost_stages = [s for s, _ in stage_counts.most_common(8)]
+    return {
+        "deals_analyzed": len(deals),
+        "lost_deals_count": len(lost),
+        "won_deals_count": len(won),
+        "open_deals_count": len(open_d),
+        "win_rate": win_rate,
+        "avg_deal_size": avg_deal,
+        "avg_sales_cycle_days": avg_cycle,
+        "top_lost_stages": top_lost_stages,
+    }
+
+
+def _build_crm_deal_blocks(deals: List[DealRecord]) -> str:
+    """Prioritize lost, then open, then won; cap at _CRM_MAX_DEALS_IN_PROMPT."""
+    lost = [d for d in deals if d.outcome == "lost"]
+    open_d = [d for d in deals if d.outcome == "open"]
+    won = [d for d in deals if d.outcome == "won"]
+    ordered: List[DealRecord] = (lost + open_d + won)[:_CRM_MAX_DEALS_IN_PROMPT]
+    blocks: List[str] = []
+    for d in ordered:
+        notes_txt = "\n".join(f"  - {n}" for n in (d.notes or [])[:20])
+        if d.outcome == "lost":
+            blocks.append(
+                f"LOST DEAL\n"
+                f"  id: {d.deal_id}\n  name: {d.name}\n  stage: {d.stage}\n"
+                f"  lost_reason: {d.lost_reason or ''}\n"
+                f"  contact_title: {d.contact_title or ''}\n"
+                f"  notes:\n{notes_txt or '  (none)'}"
+            )
+        elif d.outcome == "won":
+            blocks.append(
+                f"WON DEAL\n"
+                f"  id: {d.deal_id}\n  name: {d.name}\n  stage: {d.stage}\n"
+                f"  amount: {d.amount}\n  days_in_pipeline: {d.days_in_pipeline}\n"
+                f"  notes:\n{notes_txt or '  (none)'}"
+            )
+        else:
+            blocks.append(
+                f"OPEN DEAL\n"
+                f"  id: {d.deal_id}\n  name: {d.name}\n  stage: {d.stage}\n"
+                f"  contact_title: {d.contact_title or ''}\n"
+                f"  notes:\n{notes_txt or '  (none)'}"
+            )
+    return "\n\n---\n\n".join(blocks)
+
+
+def _verbatim_lost_reasons(lost: List[DealRecord]) -> List[str]:
+    out: List[str] = []
+    for d in lost:
+        lr = (d.lost_reason or "").strip()
+        if lr:
+            out.append(lr)
+    return list(dict.fromkeys(out))
+
+
+async def crm_agent(
+    organization_id: UUID,
+    timeline_days: int = _DEFAULT_DEEP_CRM_TIMELINE_DAYS,
+) -> AgentResult:
+    t = _timer()
+    agent_name = "CRMAgent"
+
+    try:
+        deals = await pull_deals_for_org(organization_id, timeline_days=timeline_days)
+        if not deals:
+            return AgentResult(
+                agent=agent_name,
+                success=False,
+                duration_ms=t(),
+                error="No CRM connected or no deals found",
+            )
+
+        won = [d for d in deals if d.outcome == "won"]
+        lost = [d for d in deals if d.outcome == "lost"]
+        _open = [d for d in deals if d.outcome == "open"]
+        provider = (deals[0].source or "unknown").strip() or "unknown"
+        stats = _compute_crm_deal_stats(deals)
+        analysis = _build_crm_deal_blocks(deals)
+        verbatim_obj = _verbatim_lost_reasons(lost)
+
+        system = (
+            "You are analyzing REAL CRM deal data — actual closed and open deals from "
+            "this company's pipeline. This is the highest quality signal available. "
+            "Extract exact phrases from lost_reason fields verbatim as objections. "
+            "Identify patterns that appear across multiple deals. "
+            "Return valid JSON only (no markdown)."
+        )
+        user_prompt = f"""CRM provider: {provider}. Timeline: last {timeline_days} days.
+Deals: {len(lost)} lost, {len(won)} won, {len(_open)} open (total {len(deals)} in prompt).
+
+{analysis[:120_000]}
+
+Return JSON only (no markdown):
+{{
+  "crm_objections": [
+    "Objection strings — prefer exact verbatim phrases from lost_reason fields in the data"
+  ],
+  "crm_buyer_language": [
+    "Short phrases or quotes distilled from deal notes (buyer/pipeline language)"
+  ],
+  "top_lost_stages": [
+    "Stage names that correlate with losses (refine the list; may overlap pipeline stages shown)"
+  ],
+  "competitor_mentions": [
+    "Named competitors or 'vs X' from notes and lost reasons"
+  ],
+  "field_confidence": {{
+    "crm_objections": "high",
+    "crm_buyer_language": "high",
+    "top_lost_stages": "high",
+    "competitor_mentions": "high"
+  }}
+}}
+
+Use empty lists if nothing applies. Never null — use []."""
+
+        extracted = await openai_chat_json(
+            system,
+            user_prompt,
+            model=settings.ENRICHMENT_MODEL,
+            temperature=0.1,
+            timeout=120.0,
+        )
+        extracted.pop("field_confidence", None)
+
+        crm_obj = _coerce_list(extracted.get("crm_objections", []), max_items=40, max_chars=800)
+        crm_obj = list(dict.fromkeys([*verbatim_obj, *crm_obj]))[:40]
+        crm_lang = _coerce_list(extracted.get("crm_buyer_language", []), max_items=20)
+        comp_mentions = _coerce_list(extracted.get("competitor_mentions", []), max_items=20)
+        top_stages = _coerce_list(extracted.get("top_lost_stages", []), max_items=8)
+        if not top_stages and stats.get("top_lost_stages"):
+            top_stages = list(stats["top_lost_stages"])[:8]
+
+        fields: Dict[str, Any] = {
+            "crm_objections": crm_obj,
+            "crm_buyer_language": crm_lang,
+            "top_lost_stages": top_stages,
+            "competitor_mentions": comp_mentions,
+            "win_rate": float(stats["win_rate"]),
+            "avg_deal_size": float(stats["avg_deal_size"]),
+            "avg_sales_cycle_days": int(stats["avg_sales_cycle_days"]),
+            "deals_analyzed": int(stats["deals_analyzed"]),
+            "lost_deals_count": int(stats["lost_deals_count"]),
+            "won_deals_count": int(stats["won_deals_count"]),
+            "crm_provider": provider,
+        }
+        conf: Dict[str, str] = {name: "high" for name in list(fields)}
+
+        logger.info(
+            "%s complete: %dms, deals=%d",
+            agent_name,
+            t(),
+            len(deals),
+        )
+        return AgentResult(
+            agent=agent_name,
+            success=True,
+            duration_ms=t(),
+            fields=fields,
+            confidence=conf,
+            raw_text_length=len(analysis),
+        )
+
+    except Exception as e:
+        logger.warning("%s failed: %s", agent_name, e)
+        return AgentResult(agent=agent_name, success=False, duration_ms=t(), error=str(e))
+
+
+# ---------------------------------------------------------------------------
 # MERGE AGENT
 # ---------------------------------------------------------------------------
 
@@ -720,6 +915,7 @@ def merge_agent(
     social = next((r for r in results if r.agent == "SocialAgent" and r.success), None)
     search = next((r for r in results if r.agent == "SearchAgent" and r.success), None)
     competitor = next((r for r in results if r.agent == "CompetitorAgent" and r.success), None)
+    crm = next((r for r in results if r.agent == "CRMAgent" and r.success), None)
 
     def _get(*sources_and_keys: Tuple[Optional[AgentResult], str]) -> str:
         for src, key in sources_and_keys:
@@ -763,13 +959,15 @@ def merge_agent(
         (web, "core_value_proposition"),
     ) or ""
 
-    # --- Objections: union of ReviewAgent + SocialAgent (ReviewAgent priority) ---
+    # --- Objections: CRM first (highest signal), then Review, then Social ---
     all_objections: List[str] = []
+    if crm and crm.fields.get("crm_objections"):
+        all_objections.extend(_coerce_list(crm.fields["crm_objections"], max_items=20))
     if review and review.fields.get("common_objections"):
         all_objections.extend(_coerce_list(review.fields["common_objections"], max_items=8))
     if social and social.fields.get("social_objections"):
         all_objections.extend(_coerce_list(social.fields["social_objections"], max_items=4))
-    all_objections = list(dict.fromkeys(all_objections))[:12]
+    all_objections = list(dict.fromkeys(all_objections))[:20]
     if not all_objections:
         all_objections = [
             "We already have a solution in place",
@@ -788,8 +986,10 @@ def merge_agent(
             "Competitive replacement conversation",
         ]
 
-    # --- Competitor mentions: union from review + competitor agents ---
+    # --- Competitor mentions: CRM first, then review + competitor agents ---
     competitor_mentions: List[str] = []
+    if crm and crm.fields.get("competitor_mentions"):
+        competitor_mentions.extend(_coerce_list(crm.fields["competitor_mentions"]))
     if review and review.fields.get("competitor_mentions"):
         competitor_mentions.extend(_coerce_list(review.fields["competitor_mentions"]))
     if competitor and competitor.fields.get("competitors"):
@@ -805,7 +1005,9 @@ def merge_agent(
         "sales_methodology": _resolve_confidence("sales_methodology", results),
         "product_description": _resolve_confidence("product_description", results),
         "core_value_proposition": _resolve_confidence("core_value_proposition", results),
-        "common_objections": "high" if (review and review.success) else "low",
+        "common_objections": "high"
+        if ((crm and crm.success) or (review and review.success))
+        else "low",
         "common_buying_scenarios": "medium" if (review and review.success) else "low",
     }
 
@@ -818,6 +1020,7 @@ def merge_agent(
             "social_agent": social.success if social else False,
             "search_agent": search.success if search else False,
             "competitor_agent": competitor.success if competitor else False,
+            "crm_agent": crm.success if crm else False,
         },
         "agent_durations_ms": {r.agent: r.duration_ms for r in results},
         "agent_chars_processed": {r.agent: r.raw_text_length for r in results},
@@ -840,6 +1043,19 @@ def merge_agent(
         ai_insights["recent_news"] = _coerce_list(search.fields.get("recent_news", []))
         ai_insights["hiring_signals"] = _coerce_list(search.fields.get("hiring_signals", []))
         ai_insights["company_stage"] = _coerce_str(search.fields.get("company_stage"))
+    if crm and crm.success and crm.fields:
+        cfe = dict(crm.fields)
+        prov = cfe.pop("crm_provider", "unknown")
+        ai_insights["crm_enrichment"] = {
+            **cfe,
+            "timeline_days": _DEFAULT_DEEP_CRM_TIMELINE_DAYS,
+            "analyzed_at": datetime.now(timezone.utc).isoformat(),
+            "provider": (str(prov).strip() or "unknown"),
+        }
+        if cfe.get("crm_buyer_language"):
+            ai_insights["crm_buyer_language"] = _coerce_list(
+                cfe.get("crm_buyer_language", []), max_items=25
+            )
     if competitor_mentions:
         ai_insights["competitor_mentions"] = competitor_mentions
 
@@ -857,6 +1073,172 @@ def merge_agent(
         "field_confidence": field_confidence,
         "ai_insights": ai_insights,
     }
+
+
+# ---------------------------------------------------------------------------
+# CRM enrichment persistence (admin on-demand + shared field merge)
+# ---------------------------------------------------------------------------
+
+
+def merge_crm_enrichment_org_settings(organization_id: UUID, patch: Dict[str, Any]) -> None:
+    """Patch Organization.settings[crm_enrichment] (JSON-serializable values only)."""
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == organization_id).first()
+        if not org:
+            return
+        s = dict(org.settings or {})
+        current = dict(s.get(CRM_ENRICHMENT_ORG_KEY) or {})
+        s[CRM_ENRICHMENT_ORG_KEY] = {**current, **patch}
+        org.settings = s
+        db.add(org)
+
+
+def apply_crm_enrichment_to_org(
+    organization_id: UUID,
+    crm_fields: Dict[str, Any],
+    timeline_days: int,
+) -> None:
+    """
+    Merge completed CRMAgent output into company_dna.ai_insights and hatch_config.
+    `crm_fields` is a plain dict (e.g. from AgentResult.fields), no ORM objects.
+    """
+    prov = (crm_fields.get("crm_provider") or "unknown").strip() or "unknown"
+    snapshot = dict(crm_fields)
+    crm_enrichment_payload = {
+        **{k: v for k, v in snapshot.items() if k != "crm_provider"},
+        "timeline_days": timeline_days,
+        "analyzed_at": datetime.now(timezone.utc).isoformat(),
+        "provider": prov,
+    }
+
+    with get_db_session() as db:
+        dna = (
+            db.query(CompanyDna)
+            .filter(CompanyDna.organization_id == organization_id)
+            .first()
+        )
+        if not dna:
+            cname = "Company"
+            dna = CompanyDna(organization_id=organization_id, company_name=cname)
+            db.add(dna)
+            db.flush()
+
+        prev = dict(dna.ai_insights or {}) if isinstance(dna.ai_insights, dict) else {}
+        prev["crm_enrichment"] = crm_enrichment_payload
+        if snapshot.get("crm_buyer_language"):
+            prev["crm_buyer_language"] = _coerce_list(
+                snapshot.get("crm_buyer_language", []), max_items=30
+            )
+        fc = dict(prev.get("field_confidence") or {}) if isinstance(prev.get("field_confidence"), dict) else {}
+        fc["common_objections"] = "high"
+        prev["field_confidence"] = fc
+        dna.ai_insights = prev
+
+        cfg = (
+            db.query(HatchConfig)
+            .filter(HatchConfig.organization_id == organization_id)
+            .first()
+        )
+        if not cfg:
+            cfg = HatchConfig(organization_id=organization_id)
+            db.add(cfg)
+
+        new_obj = _coerce_list(crm_fields.get("crm_objections", []), max_items=40, max_chars=1000)
+        prior = [str(x) for x in (cfg.common_objections or []) if str(x).strip()]
+        cfg.common_objections = list(dict.fromkeys([*new_obj, *prior]))[:30]
+        db.flush()
+
+    try:
+        from app.features.hatch_admin.service import HatchAdminService
+
+        HatchAdminService().compute_checklist_progress(organization_id)
+    except Exception as e:
+        logger.warning("checklist recompute after CRM enrich: %s", e)
+
+
+def get_crm_enrichment_status_for_admin(organization_id: UUID) -> Dict[str, Any]:
+    """
+    Return JSON-ready status for GET /crm-enrichment/status.
+    """
+    with get_db_session() as db:
+        org = db.query(Organization).filter(Organization.id == organization_id).first()
+        if not org or not (org.settings or {}).get(CRM_ENRICHMENT_ORG_KEY):
+            return {
+                "status": "not_started",
+                "timeline_days": 0,
+                "deals_analyzed": 0,
+                "objections_found": 0,
+                "win_rate": 0.0,
+                "updated_at": "",
+                "error": None,
+            }
+        raw = (org.settings or {}).get(CRM_ENRICHMENT_ORG_KEY)
+        if not isinstance(raw, dict):
+            return {
+                "status": "not_started",
+                "timeline_days": 0,
+                "deals_analyzed": 0,
+                "objections_found": 0,
+                "win_rate": 0.0,
+                "updated_at": "",
+                "error": None,
+            }
+        st = (raw.get("status") or "not_started") or "not_started"
+        err = raw.get("error")
+        return {
+            "status": st,
+            "timeline_days": int(raw.get("timeline_days") or 0),
+            "deals_analyzed": int(raw.get("deals_analyzed") or 0),
+            "objections_found": int(raw.get("objections_found") or 0),
+            "win_rate": float(raw.get("win_rate") or 0.0),
+            "updated_at": (raw.get("updated_at") or raw.get("started_at") or "") or "",
+            "error": (str(err) if err is not None else None),
+        }
+
+
+async def run_admin_crm_enrichment_job(organization_id: UUID, timeline_days: int) -> None:
+    """
+    Background job for POST /crm-enrichment/start. Uses only primitives; DB via helpers.
+    """
+    ts = datetime.now(timezone.utc).isoformat()
+    try:
+        res = await crm_agent(organization_id, timeline_days=timeline_days)
+        if not res.success or not res.fields:
+            merge_crm_enrichment_org_settings(
+                organization_id,
+                {
+                    "status": "failed",
+                    "timeline_days": timeline_days,
+                    "updated_at": ts,
+                    "error": (res.error or "No CRM data extracted")[:2000],
+                },
+            )
+            return
+        apply_crm_enrichment_to_org(organization_id, res.fields, timeline_days)
+        f = res.fields
+        merge_crm_enrichment_org_settings(
+            organization_id,
+            {
+                "status": "complete",
+                "timeline_days": timeline_days,
+                "deals_analyzed": int(f.get("deals_analyzed", 0)),
+                "objections_found": len(f.get("crm_objections") or []),
+                "win_rate": float(f.get("win_rate", 0.0)),
+                "updated_at": ts,
+                "error": None,
+            },
+        )
+    except Exception as e:
+        logger.exception("admin CRM enrichment job failed org=%s", organization_id)
+        merge_crm_enrichment_org_settings(
+            organization_id,
+            {
+                "status": "failed",
+                "timeline_days": timeline_days,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "error": str(e)[:2000],
+            },
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -921,26 +1303,34 @@ async def _run_pipeline(
     if review_result.success and review_result.fields.get("competitor_mentions"):
         competitor_mentions = _coerce_list(review_result.fields["competitor_mentions"])
 
-    logger.info("Pipeline phase 2: SocialAgent + SearchAgent + CompetitorAgent")
+    logger.info("Pipeline phase 2: CRMAgent + SocialAgent + SearchAgent + CompetitorAgent")
     phase2_results = await asyncio.gather(
+        crm_agent(organization_id, _DEFAULT_DEEP_CRM_TIMELINE_DAYS),
         social_agent(company_name, industry),
         search_agent(company_name, industry, website_url),
         competitor_agent(company_name, industry, competitor_mentions),
         return_exceptions=True,
     )
 
-    social_result = phase2_results[0] if not isinstance(phase2_results[0], Exception) else AgentResult(agent="SocialAgent", success=False, duration_ms=0, error=str(phase2_results[0]))
-    search_result = phase2_results[1] if not isinstance(phase2_results[1], Exception) else AgentResult(agent="SearchAgent", success=False, duration_ms=0, error=str(phase2_results[1]))
-    competitor_result = phase2_results[2] if not isinstance(phase2_results[2], Exception) else AgentResult(agent="CompetitorAgent", success=False, duration_ms=0, error=str(phase2_results[2]))
+    crm_result = (
+        phase2_results[0]
+        if not isinstance(phase2_results[0], Exception)
+        else AgentResult(agent="CRMAgent", success=False, duration_ms=0, error=str(phase2_results[0]))
+    )
+    social_result = phase2_results[1] if not isinstance(phase2_results[1], Exception) else AgentResult(agent="SocialAgent", success=False, duration_ms=0, error=str(phase2_results[1]))
+    search_result = phase2_results[2] if not isinstance(phase2_results[2], Exception) else AgentResult(agent="SearchAgent", success=False, duration_ms=0, error=str(phase2_results[2]))
+    competitor_result = phase2_results[3] if not isinstance(phase2_results[3], Exception) else AgentResult(agent="CompetitorAgent", success=False, duration_ms=0, error=str(phase2_results[3]))
 
     logger.info(
-        "Phase 2 done: SocialAgent=%s (%dms), SearchAgent=%s (%dms), CompetitorAgent=%s (%dms)",
+        "Phase 2 done: CRMAgent=%s (%dms), SocialAgent=%s (%dms), "
+        "SearchAgent=%s (%dms), CompetitorAgent=%s (%dms)",
+        "OK" if crm_result.success else "FAIL", crm_result.duration_ms,
         "OK" if social_result.success else "FAIL", social_result.duration_ms,
         "OK" if search_result.success else "FAIL", search_result.duration_ms,
         "OK" if competitor_result.success else "FAIL", competitor_result.duration_ms,
     )
 
-    all_results = [web_result, review_result, social_result, search_result, competitor_result]
+    all_results = [web_result, review_result, social_result, search_result, competitor_result, crm_result]
     successful = [r for r in all_results if r.success]
     logger.info(
         "Pipeline complete: %d/%d agents succeeded in %.1fs total",

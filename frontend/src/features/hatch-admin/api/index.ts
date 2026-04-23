@@ -242,6 +242,28 @@ export async function getChecklist() {
   return api.get<ChecklistData>('/api/hatch/admin/checklist');
 }
 
+/** CRM deal enrichment job (org settings) — on-demand from admin. */
+export type CrmEnrichmentStatusApi = {
+  status: 'not_started' | 'pending' | 'complete' | 'failed';
+  timeline_days: number;
+  deals_analyzed: number;
+  objections_found: number;
+  win_rate: number;
+  updated_at: string;
+  error: string | null;
+};
+
+export async function getCrmEnrichmentStatus() {
+  return api.get<CrmEnrichmentStatusApi>('/api/hatch/admin/crm-enrichment/status');
+}
+
+export async function startCrmEnrichment(timelineDays: 30 | 60 | 90 | 180) {
+  return api.post<{ status: 'started'; timeline_days: number }>(
+    '/api/hatch/admin/crm-enrichment/start',
+    { timeline_days: timelineDays }
+  );
+}
+
 export async function triggerCurriculumGeneration() {
   return api.post<{ success: boolean; message: string }>(
     '/api/hatch/admin/generate-curriculum'

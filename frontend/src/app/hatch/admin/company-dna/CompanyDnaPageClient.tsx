@@ -23,6 +23,7 @@ import {
 } from '@/features/hatch-admin/lib/salesMethodology';
 import { Button } from '@/components/ui/button';
 import { HATCH_COMMAND_DEEP_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
+import { HatchSetupProgressBar, HatchSetupWizardFrame } from '@/components/hatch/HatchSetupProgressBar';
 
 const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
 const PROSPECT_SIZES = ['1-10', '11-50', '51-200', '201-1000', '1001-5000', '5000+'];
@@ -656,7 +657,7 @@ export default function CompanyDnaPageClient() {
     } satisfies HatchConfigInput);
     if (dnaOk && hOk) {
       if (isSetup) {
-        router.push(paths.configure);
+        router.push(paths.crmEnrichment);
       } else {
         router.refresh();
       }
@@ -702,6 +703,11 @@ export default function CompanyDnaPageClient() {
   const page = (
     <div className={dna.pageRoot}>
       <div className={dna.inner}>
+        {isSetup ? (
+          <HatchSetupWizardFrame className="mb-6 max-w-2xl sm:mb-8">
+            <HatchSetupProgressBar />
+          </HatchSetupWizardFrame>
+        ) : null}
         {error ? (
           <div className={dna.alert} role="alert">
             <AlertCircle className="h-4 w-4 shrink-0" />
@@ -717,9 +723,13 @@ export default function CompanyDnaPageClient() {
 
         <div className={dna.topBar}>
           <div className={dna.titleBlock}>
-            <p className={dna.pageEyebrow}>Hatch admin</p>
+            <p className={dna.pageEyebrow}>{isSetup ? 'Setup wizard' : 'Hatch admin'}</p>
             <h1 className={dna.title}>Company DNA</h1>
-            <p className={dna.subtitle}>Review what we learned about your company</p>
+            <p className={dna.subtitle}>
+              {isSetup
+                ? 'Refine your company profile before we wire training to it'
+                : 'Review what we learned about your company'}
+            </p>
             {showEnrichOkBanner ? <EnrichmentSourceRow ai={ai} /> : null}
             <p className={dna.stepContext}>
               Step {active + 1} of {CARDS.length} · {CARDS[active].title}

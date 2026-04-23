@@ -121,7 +121,7 @@ export default function ProductContextPage() {
             Help us understand what you sell and how you position it.
           </p>
         </div>
-        <SetupChapterProgressBars activeIndex={1} className="lg:max-w-[200px] lg:justify-self-end" />
+        <SetupChapterProgressBars activeIndex={1} total={5} className="w-full max-w-md justify-self-stretch lg:max-w-md lg:justify-self-end" />
       </header>
 
       <div className="mb-6 lg:max-w-4xl">

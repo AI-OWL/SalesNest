@@ -1,18 +1,48 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { getCrmEnrichmentStatus } from '@/features/hatch-admin/api';
 import { ProgressRing } from './ProgressRing';
 import { ChecklistItem } from './ChecklistItem';
 
+const CRM_SKIP = 'hatch_crm_deal_insights_dismissed';
+
+type DisplayItem = {
+  key: string;
+  label: string;
+  completed: boolean;
+  active: boolean;
+  route: string;
+  order: number;
+  badge?: string;
+  neutral?: boolean;
+};
+
 export function HatchChecklistSidebar() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const { checklist, loading, fetchChecklist } = useHatchAdminStore();
+  const [crmSt, setCrmSt] = useState<string | null>(null);
+  const [crmSkipped, setCrmSkipped] = useState(false);
 
   useEffect(() => {
     fetchChecklist();
   }, [fetchChecklist]);
+
+  useEffect(() => {
+    void (async () => {
+      const r = await getCrmEnrichmentStatus();
+      if (r.data && !r.error) {
+        setCrmSt(r.data.status);
+      }
+    })();
+    try {
+      setCrmSkipped(typeof localStorage !== 'undefined' && localStorage.getItem(CRM_SKIP) === '1');
+    } catch {
+      setCrmSkipped(false);
+    }
+  }, [pathname]);
 
   if (loading && !checklist) {
     return (
@@ -28,6 +58,41 @@ export function HatchChecklistSidebar() {
   }
 
   if (!checklist) return null;
+
+  const crmEnrichmentRoute = pathname.startsWith('/hatch/setup')
+    ? '/hatch/setup/crm-enrichment'
+    : '/hatch/admin/crm-enrichment';
+
+  const displayItems: DisplayItem[] = useMemo(() => {
+    const sorted = [...checklist.items].sort((a, b) => a.order - b.order);
+    const out: DisplayItem[] = [];
+    for (const it of sorted) {
+      const isActive = pathname === it.route || (pathname === `/hatch/admin` && it.order === 1 && !checklist.all_completed);
+      out.push({
+        key: it.key,
+        label: it.label,
+        completed: it.completed,
+        active: isActive,
+        route: it.route,
+        order: it.order,
+      });
+      if (it.key === 'company_dna') {
+        const complete = crmSt === 'complete';
+        const neutral = !complete && crmSkipped;
+        out.push({
+          key: 'crm_deal_insights',
+          label: 'Deal insights',
+          completed: complete || neutral,
+          active: pathname === crmEnrichmentRoute,
+          route: crmEnrichmentRoute,
+          order: it.order + 0.5,
+          badge: 'optional',
+          neutral,
+        });
+      }
+    }
+    return out;
+  }, [checklist, pathname, crmSt, crmSkipped, crmEnrichmentRoute]);
 
   return (
     <div className="space-y-6">
@@ -49,19 +114,17 @@ export function HatchChecklistSidebar() {
 
       {/* Checklist Items */}
       <div className="space-y-1">
-        {checklist.items.map((item) => {
-          const isActive =
-            pathname === item.route ||
-            pathname === `/hatch/admin` && item.order === 1 && !checklist.all_completed;
-
+        {displayItems.map((item, index) => {
           return (
             <ChecklistItem
               key={item.key}
               label={item.label}
               completed={item.completed}
-              active={isActive}
+              active={item.active}
               route={item.route}
-              order={item.order}
+              order={index + 1}
+              badge={item.badge}
+              neutral={item.neutral}
             />
           );
         })}

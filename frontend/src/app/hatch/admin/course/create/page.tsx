@@ -42,7 +42,7 @@ export default function CreateCoursePage() {
           in the course editor.
         </p>
         <div className="flex justify-center pt-1">
-          <SetupChapterProgressBars activeIndex={3} className="max-w-[180px]" />
+          <SetupChapterProgressBars activeIndex={3} total={5} className="mx-auto w-full max-w-md" />
         </div>
         <div className="mx-auto max-w-[560px] pt-3">
           <SetupAiCoachBanner>{getCourseCreateCoachInsight()}</SetupAiCoachBanner>

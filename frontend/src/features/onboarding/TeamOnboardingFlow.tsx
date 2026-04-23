@@ -1111,7 +1111,8 @@ export function TeamOnboardingFlow() {
                       <PlugZap className="mb-2 h-6 w-6 text-primary" />
                       <CardTitle className="text-base">Connect CRM</CardTitle>
                       <CardDescription>
-                        90 days of deal data, closed-lost, and how buyers talk about your product.
+                        We&apos;ll analyze closed-lost reasons, deal notes, and pipeline patterns to build your
+                        objection playbook automatically.
                       </CardDescription>
                     </CardHeader>
                     <div className="mt-auto space-y-2 p-4 pt-0">

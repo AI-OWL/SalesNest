@@ -14,7 +14,9 @@ from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app.config import settings
+from app.database import get_db_session
 from app.features.auth.routes import get_current_user
+from app.models import Profile
 from app.services.email_service import send_integration_request_email
 
 from .dto import (
@@ -50,26 +52,41 @@ def get_engine() -> CRMEngine:
 
 def get_organization_id(user) -> UUID:
     """
-    Get organization ID from user context.
+    Get organization ID for the authenticated user.
 
-    For now, we'll use a default organization or the user's org.
-    In production, this should come from the user's session.
+    JWTUser from get_current_user has no organization_id; it must be loaded from Profile.
+    Never use user id / profile id as a substitute for org id (breaks HubSpot OAuth state).
     """
-    # Handle both dict and object (MockUser) types
-    if hasattr(user, "organization_id"):
-        org_id = user.organization_id
-    elif isinstance(user, dict):
-        org_id = user.get("organization_id")
-    else:
-        org_id = getattr(user, "organization_id", None)
+    org_id: Optional[UUID] = None
+    if hasattr(user, "organization_id") and getattr(user, "organization_id", None) is not None:
+        raw = user.organization_id
+        org_id = UUID(raw) if isinstance(raw, str) else raw
+    elif isinstance(user, dict) and user.get("organization_id"):
+        raw = user["organization_id"]
+        org_id = UUID(raw) if isinstance(raw, str) else raw
 
-    if org_id:
-        return UUID(org_id) if isinstance(org_id, str) else org_id
+    if org_id is not None:
+        return org_id
 
-    # Fallback: use user ID as org ID (single-tenant mode)
-    # In production, you'd want proper organization management
-    user_id = user.id if hasattr(user, "id") else user.get("id")
-    return UUID(user_id) if isinstance(user_id, str) else user_id
+    user_id = user.id if hasattr(user, "id") else (user.get("id") if isinstance(user, dict) else None)
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Cannot resolve user id for organization lookup",
+        )
+
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == user_id).first()
+        if not profile:
+            raise HTTPException(status_code=404, detail="Profile not found")
+        org_raw = profile.organization_id
+        if org_raw is None:
+            raise HTTPException(
+                status_code=400,
+                detail="User has no organization",
+            )
+        # DetachedInstanceError: read ORM column inside session; return a plain UUID only.
+        return org_raw if isinstance(org_raw, UUID) else UUID(str(org_raw))
 
 
 # ============================================================================

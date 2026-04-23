@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { getReturnToForOAuthState, isSafeInternalReturnPath } from '@/lib/crmOAuthReturnTo';
 
 /**
  * HubSpot OAuth Callback Handler
@@ -22,7 +23,21 @@ function HubSpotCallbackHandler() {
     }
 
     if (code && state) {
-      router.replace(`/settings/integrations?provider=hubspot&callback=true&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`);
+      const integrationTarget = `/settings/integrations?provider=hubspot&callback=true&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`;
+      const returnTo = getReturnToForOAuthState(state);
+      if (isSafeInternalReturnPath(returnTo)) {
+        const toCrmEnrichment =
+          returnTo === '/hatch/setup/crm-enrichment' ||
+          returnTo === '/hatch/admin/crm-enrichment' ||
+          (returnTo.startsWith('/hatch/') && returnTo.includes('crm-enrichment'));
+        const oauthParams = toCrmEnrichment
+          ? `connected=true&provider=hubspot&callback=true&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`
+          : `provider=hubspot&callback=true&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`;
+        const sep = returnTo!.includes('?') ? '&' : '?';
+        router.replace(`${returnTo}${sep}${oauthParams}`);
+        return;
+      }
+      router.replace(integrationTarget);
     } else {
       router.replace('/settings/integrations?error=missing_code');
     }

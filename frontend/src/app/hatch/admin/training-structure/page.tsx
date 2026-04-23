@@ -144,7 +144,7 @@ export default function TrainingStructurePage() {
           Set completion rules, duration, and pacing before you generate your course.
         </p>
         <div className="mx-auto mt-3 flex max-w-[180px] flex-col gap-1">
-          <SetupChapterProgressBars activeIndex={2} />
+          <SetupChapterProgressBars activeIndex={2} total={5} className="mx-auto w-full max-w-md" />
         </div>
       </header>
 

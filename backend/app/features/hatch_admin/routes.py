@@ -4,10 +4,19 @@ Hatch Admin Routes - Endpoints for configuring Hatch onboarding programs
 
 import io
 import logging
+from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
+
+from app.database import get_db_session
+from app.models import CRMConnection
+from app.features.hatch_ai.deep_enrichment import (
+    get_crm_enrichment_status_for_admin,
+    merge_crm_enrichment_org_settings,
+    run_admin_crm_enrichment_job,
+)
 
 from app.features.auth import AuthContext, require_admin
 from app.features.hatch_courses.service import HatchCourseService
@@ -30,6 +39,9 @@ from .schemas import (
     CompanyDnaCreate,
     CompanyDnaResponse,
     CoursePreviewResponse,
+    CrmEnrichmentStartRequest,
+    CrmEnrichmentStartResponse,
+    CrmEnrichmentStatusResponse,
     DashboardResponse,
     DnaEnrichmentStatusResponse,
     EnhancedDashboardResponse,
@@ -83,6 +95,63 @@ async def dna_enrichment_status(
         raise HTTPException(status_code=403, detail="Not allowed for this organization")
     data = get_dna_enrichment_status(organization_id)
     return DnaEnrichmentStatusResponse(organization_id=organization_id, **data)
+
+
+@router.post("/crm-enrichment/start", response_model=CrmEnrichmentStartResponse)
+async def start_crm_enrichment(
+    body: CrmEnrichmentStartRequest,
+    background_tasks: BackgroundTasks,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """
+    Run CRMAgent in the background: pull CRM deals, extract signals, update
+    company_dna.ai_insights.crm_enrichment and hatch_config.common_objections.
+    """
+    with get_db_session() as db:
+        conn = (
+            db.query(CRMConnection)
+            .filter(
+                CRMConnection.organization_id == auth.org_id,
+                CRMConnection.status == "connected",
+                CRMConnection.provider.in_(("hubspot", "salesforce")),
+            )
+            .first()
+        )
+        if not conn or not conn.credentials_encrypted:
+            raise HTTPException(
+                status_code=400,
+                detail="No CRM connected for this organization",
+            )
+
+    ts = datetime.now(timezone.utc).isoformat()
+    merge_crm_enrichment_org_settings(
+        auth.org_id,
+        {
+            "status": "pending",
+            "timeline_days": body.timeline_days,
+            "started_at": ts,
+            "updated_at": ts,
+            "deals_analyzed": 0,
+            "objections_found": 0,
+            "win_rate": 0.0,
+            "error": None,
+        },
+    )
+    background_tasks.add_task(
+        run_admin_crm_enrichment_job,
+        auth.org_id,
+        body.timeline_days,
+    )
+    return CrmEnrichmentStartResponse(timeline_days=body.timeline_days)
+
+
+@router.get("/crm-enrichment/status", response_model=CrmEnrichmentStatusResponse)
+async def get_crm_enrichment_status(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Status of the on-demand CRM deal enrichment job (org settings crm_enrichment)."""
+    data = get_crm_enrichment_status_for_admin(auth.org_id)
+    return CrmEnrichmentStatusResponse(**data)
 
 
 @router.post("/company-dna/upload-document", response_model=UploadDocumentResponse)

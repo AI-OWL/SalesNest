@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { SnHatchPageCanvas } from './SnHatchPageCanvas';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens';
+import { AppLegalDisclaimer } from '@/components/layout/AppLegalDisclaimer';
 
 /**
  * Program owner/admin layout: content beside the global SalesNest sidebar (navigation lives in Sidebar).
@@ -50,7 +51,15 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
         {isModuleEditor ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (
-          <SnHatchPageCanvas className={HATCH_ADMIN_CANVAS_CLASS}>{children}</SnHatchPageCanvas>
+          <>
+            <SnHatchPageCanvas className={HATCH_ADMIN_CANVAS_CLASS}>{children}</SnHatchPageCanvas>
+            <div className="mx-auto w-full max-w-[1380px] px-4 pb-8 pt-4 sm:px-6 lg:px-8">
+              <AppLegalDisclaimer
+                className="rounded-lg border border-border/60 bg-muted/30 px-3 py-3 dark:border-white/10 dark:bg-[#161c2c]/80"
+                contentWrapperClassName="mx-auto max-w-4xl text-left"
+              />
+            </div>
+          </>
         )}
       </div>
     </div>

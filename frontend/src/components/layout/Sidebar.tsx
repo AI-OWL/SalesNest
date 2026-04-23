@@ -27,6 +27,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
+import { displayNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { AccountSettingsSection } from '@/components/layout/AccountSettingsSection';
@@ -59,7 +60,7 @@ const INTEGRATIONS_ITEM = {
 
 /** First-class program operator links (order matters). */
 const PROGRAM_PRIORITY_WORKSPACE = [
-  { label: 'Overview', href: '/hatch/dashboard' as const, icon: Gauge },
+  { label: 'Command Center', href: '/dashboard' as const, icon: Gauge },
   { label: 'Course', href: '/hatch/admin/course' as const, icon: BookOpen },
   { label: 'Team progress', href: '/hatch/team-progress' as const, icon: BarChart3 },
   INTEGRATIONS_ITEM,
@@ -328,11 +329,12 @@ export function Sidebar() {
   const showAvatar = avatarUrl && !avatarError;
   useEffect(() => { setAvatarError(false); }, [avatarUrl]);
 
-  const displayName =
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email?.split('@')[0] ||
-    'SalesNest User';
+  const displayName = user
+    ? (() => {
+        const d = displayNameFromAuth(user, profile);
+        return d !== 'there' ? d : user.email?.split('@')[0] ?? 'SalesNest User';
+      })()
+    : 'SalesNest User';
 
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
@@ -366,7 +368,7 @@ export function Sidebar() {
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
-    if (href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
+    if (href === '/dashboard') return pathname === '/dashboard';
     if (href === '/hatch/admin/course') {
       return (
         pathname.startsWith('/hatch/admin/course') || pathname.includes('/hatch/admin/preview/')

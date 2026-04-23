@@ -61,7 +61,7 @@ export default function CourseOverviewPage() {
 
       <HatchPageHeader
         title="Course"
-        backHref="/hatch/dashboard"
+        backHref="/dashboard"
         backLabel="Back to dashboard"
         actions={
           courses.length > 1 ? (

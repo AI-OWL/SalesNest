@@ -1,0 +1,150 @@
+/**
+ * SalesNest design tokens v3.0 — enterprise dark baseline.
+ * Consumed via var(--token). Map Tailwind / shadcn gradually; new UI should prefer these.
+ */
+:root {
+  --bg-0: #020617;
+  --bg-1: #0f172a;
+  --bg-2: #1e293b;
+  --bg-3: #263347;
+  --bg-4: #2d3d52;
+
+  --border-0: rgba(30, 41, 59, 0.8);
+  --border-1: #1e293b;
+  --border-2: #334155;
+  --border-3: #475569;
+
+  --text-0: #f8fafc;
+  --text-1: #cbd5e1;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+  --text-4: #334155;
+
+  --signal: #2dd4bf;
+  --signal-90: rgba(45, 212, 191, 0.9);
+  --signal-50: rgba(45, 212, 191, 0.5);
+  --signal-20: rgba(45, 212, 191, 0.2);
+  --signal-10: rgba(45, 212, 191, 0.1);
+  --signal-05: rgba(45, 212, 191, 0.05);
+  --signal-border: rgba(45, 212, 191, 0.25);
+  --signal-glow: 0 0 24px rgba(45, 212, 191, 0.18), 0 0 8px rgba(45, 212, 191, 0.12);
+
+  --pivot: #f59e0b;
+  --pivot-20: rgba(245, 158, 11, 0.2);
+  --pivot-10: rgba(245, 158, 11, 0.1);
+  --pivot-05: rgba(245, 158, 11, 0.05);
+  --pivot-border: rgba(245, 158, 11, 0.25);
+
+  --info: #6366f1;
+  --info-20: rgba(99, 102, 241, 0.2);
+  --info-10: rgba(99, 102, 241, 0.1);
+  --info-border: rgba(99, 102, 241, 0.25);
+
+  --achieve: #a78bfa;
+  --achieve-20: rgba(167, 139, 250, 0.2);
+  --achieve-10: rgba(167, 139, 250, 0.1);
+  --achieve-border: rgba(167, 139, 250, 0.25);
+
+  --rose: #fb7185;
+  --rose-10: rgba(251, 113, 133, 0.1);
+  --rose-border: rgba(251, 113, 133, 0.25);
+
+  --danger: #ef4444;
+  --danger-10: rgba(239, 68, 68, 0.1);
+  --danger-border: rgba(239, 68, 68, 0.25);
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-2xl: 20px;
+  --r-pill: 9999px;
+
+  /* Set by next/font on <html> via --font-inter / --font-plus-jakarta */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', 'Fira Code', monospace;
+
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 28px;
+  --text-4xl: 36px;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5), 0 4px 8px rgba(0, 0, 0, 0.3);
+  --shadow-xl: 0 16px 64px rgba(0, 0, 0, 0.6), 0 8px 16px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-1);
+  --shadow-signal: 0 0 0 1px var(--signal-border), var(--signal-glow);
+  --shadow-modal: 0 24px 80px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border-2);
+
+  --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-enter: 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-sidebar: 300;
+  --z-modal: 400;
+  --z-overlay: 500;
+  --z-coach: 600;
+  --z-toast: 700;
+}
+
+.sn-v3-canvas {
+  background: var(--bg-0);
+  color: var(--text-0);
+}
+
+.sn-v3-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-2) transparent;
+}
+.sn-v3-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.sn-v3-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-2);
+  border-radius: 99px;
+}
+
+@keyframes sn-shimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+.sn-skeleton-shimmer {
+  background: linear-gradient(90deg, var(--bg-2) 25%, var(--bg-3) 50%, var(--bg-2) 75%);
+  background-size: 200% auto;
+  animation: sn-shimmer 1.5s linear infinite;
+}

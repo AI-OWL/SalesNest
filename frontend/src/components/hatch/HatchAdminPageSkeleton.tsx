@@ -22,6 +22,13 @@ export function HatchAdminPageSkeleton({ label = 'Loading' }: { label?: string }
   return (
     <HatchLeadLibraryPageChrome>
       <div className="space-y-6" aria-busy aria-label={label}>
+        <div
+          className="sn-skeleton-shimmer h-1 w-full max-w-[min(420px,88vw)] rounded-full opacity-90"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.55), transparent)',
+          }}
+        />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
           <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1 space-y-3">

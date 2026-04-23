@@ -238,8 +238,8 @@ export default function HatchTeamProgressPage() {
         badge="Team analytics"
         title="Team progress"
         description="Completion trends, score distribution, and a per-module heatmap so you can coach with context."
-        backHref="/hatch/dashboard"
-        backLabel="Back to Hatch dashboard"
+        backHref="/dashboard"
+        backLabel="Back to Command Center"
       />
 
       <div>

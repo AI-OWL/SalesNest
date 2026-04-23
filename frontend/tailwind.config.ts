@@ -14,7 +14,7 @@ const config: Config = {
   			nestBg: 'hsl(var(--background))',
   			nestCard: 'hsl(var(--card))',
   			nestBorder: 'hsl(var(--border))',
-  			nestAccent: '#e8372a',
+  			nestAccent: '#2dd4bf',
   			nestGreen: '#10b981',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
@@ -142,7 +142,8 @@ const config: Config = {
   		},
   		fontFamily: {
   			sans: ['var(--font-sans)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-  			jakarta: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif']
+  			display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+  			jakarta: ['var(--font-plus-jakarta)', 'Inter', 'system-ui', 'sans-serif'],
   		},
 		animation: {
 			'float': 'float 20s linear infinite',

@@ -288,8 +288,8 @@ export default function CompanyResearchPage() {
         badgeIcon={<Sparkles className="h-3 w-3" />}
         title="Company research"
         description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the AI brief: overview, senior sales analyst brain, marketing lab, and manager-ready priorities. Owner-only."
-        backHref="/hatch/dashboard"
-        backLabel="Back to Hatch dashboard"
+        backHref="/dashboard"
+        backLabel="Back to Command Center"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" className="rounded-xl border-border text-muted-foreground hover:bg-muted hover:text-foreground" asChild>

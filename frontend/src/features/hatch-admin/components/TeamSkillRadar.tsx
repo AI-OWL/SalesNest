@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 import {
   Legend,
   PolarAngleAxis,
@@ -36,6 +38,10 @@ const MAX_REP_SPOKES = 10;
 export type TeamSkillRadarProps = {
   skill_radar_reps: SkillRadarRepSeries[];
   team_focus_area: TeamFocusArea;
+  /** When radar has no rows, show invite CTA inside the chart well (enterprise layout). */
+  inviteEmptyState?: boolean;
+  /** Reduce outer panel border/shadow so it blends with the canvas. */
+  flushSurface?: boolean;
 };
 
 /** Legacy: one row per skill; columns r{i} = that rep’s score on the spoke. */
@@ -131,7 +137,12 @@ function SkillDimensionLegend({ payload }: { payload?: LegendPayloadEntry[] }) {
   );
 }
 
-export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillRadarProps) {
+export function TeamSkillRadar({
+  skill_radar_reps,
+  team_focus_area,
+  inviteEmptyState = false,
+  flushSurface = false,
+}: TeamSkillRadarProps) {
   const chartReps = useMemo(
     () => skill_radar_reps.slice(0, MAX_REP_SPOKES),
     [skill_radar_reps],
@@ -171,9 +182,12 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
   const focusSubtitle = effectiveHoverRep ? 'Voice profile for this teammate' : 'Cohort average';
 
   const columnShell = 'flex min-h-0 min-w-0 flex-col xl:h-full';
+  const radarEmpty = skill_radar_reps.length === 0;
   const wellShell = cn(
-    HATCH_COMMAND_CHART_WELL_CLASS,
     'mt-4 flex min-h-[300px] flex-1 flex-col sm:min-h-[320px]',
+    inviteEmptyState && radarEmpty
+      ? 'items-center justify-center rounded-xl border-0 bg-zinc-900/15 px-4 py-8 dark:bg-black/20'
+      : cn(HATCH_COMMAND_CHART_WELL_CLASS),
   );
 
   const radarBlurb = showMemberSpokes
@@ -184,7 +198,11 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
 
   return (
     <section
-      className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'p-6')}
+      className={cn(
+        HATCH_COMMAND_LIGHT_PANEL_CLASS,
+        'p-6',
+        flushSurface && 'border-0 shadow-md ring-0 dark:border-0 dark:shadow-sm',
+      )}
       onMouseLeave={() => {
         setHoverRepName(null);
       }}
@@ -195,10 +213,31 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
           <p className="mt-1 shrink-0 text-xs leading-relaxed text-zinc-500">{radarBlurb}</p>
           <div className={wellShell}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
-              {skill_radar_reps.length === 0 ? (
-                <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-sm text-zinc-500">
-                  Radar fills in as learners complete scored Hatch simulations.
-                </p>
+              {radarEmpty ? (
+                inviteEmptyState ? (
+                  <div className="flex flex-col items-center justify-center gap-4 text-center">
+                    <div className="max-w-md">
+                      <p className="text-[15px] font-semibold tracking-tight text-zinc-50">No reps in the analysis yet</p>
+                      <p className="mt-2 text-[13px] leading-relaxed text-zinc-400">
+                        Invite your team to enroll so session counts, scores, and coaching columns populate here.
+                      </p>
+                    </div>
+                    <Link
+                      href="/hatch/admin/invite"
+                      className="inline-flex items-center gap-2 rounded-lg bg-nestAccent px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-opacity hover:opacity-90"
+                    >
+                      Invite reps
+                      <ArrowSquareOut className="h-4 w-4" aria-hidden />
+                    </Link>
+                    <p className="text-xs text-zinc-500">
+                      After a few scored simulations, the team radar will appear here automatically.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-sm text-zinc-500">
+                    Radar fills in as learners complete scored practice simulations.
+                  </p>
+                )
               ) : (
                 <div className="h-full min-h-[280px] w-full flex-1">
                   <ResponsiveContainer width="100%" height="100%">
@@ -318,7 +357,7 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted/60 dark:bg-white/[0.06]">
                     <div
-                      className="h-full rounded-full bg-primary shadow-[0_0_12px_rgba(232,55,42,0.4)]"
+                      className="h-full rounded-full bg-nestAccent shadow-[0_0_12px_rgba(45,212,191,0.35)]"
                       style={{ width: `${Math.min(100, w.pct)}%` }}
                     />
                   </div>
@@ -327,7 +366,7 @@ export function TeamSkillRadar({ skill_radar_reps, team_focus_area }: TeamSkillR
             </ul>
             <div className="mt-auto flex shrink-0 justify-end border-t border-white/[0.06] pt-4">
               <span className="rounded-full border border-white/[0.08] bg-muted/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-nestAccent dark:bg-white/[0.035]">
-                Hatch courses
+                Training modules
               </span>
             </div>
           </div>

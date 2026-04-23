@@ -11,7 +11,7 @@ export function useHatchSetupPaths() {
 
   return {
     isSetup,
-    dashboard: '/hatch/dashboard',
+    dashboard: '/dashboard',
     dna: isSetup ? '/hatch/setup/dna' : '/hatch/admin/company-dna',
     messaging: isSetup ? '/hatch/setup/messaging' : '/hatch/admin/product-context',
     configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',

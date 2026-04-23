@@ -25,7 +25,16 @@ import {
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export type AppShellProps = {
+  children: React.ReactNode;
+  /**
+   * Enterprise v3: full viewport column, centered max-width content band (spec §3).
+   * Use for `/dashboard` and other operator surfaces that should not feel “boxed” by default main padding.
+   */
+  enterpriseFrame?: boolean;
+};
+
+export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
   const { user, role } = useAuthStore();
@@ -70,18 +79,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   }, [user?.id, queryClient, role]);
 
+  const mainInner = enterpriseFrame ? (
+    <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-8 pt-6 sm:px-6">{children}</div>
+  ) : (
+    children
+  );
+
   return (
-    <div className="flex min-h-screen bg-background">
+    <div
+      className={cn(
+        'flex min-w-0 bg-background',
+        enterpriseFrame ? 'h-[100dvh] max-h-[100dvh] min-h-0' : 'min-h-screen',
+      )}
+    >
       <Sidebar />
       <SettingsModal />
       <main
         className={cn(
-          'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background not-italic font-sans text-foreground',
-          !immersiveHatchLearn &&
-            'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0'
+          'sn-v3-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background not-italic font-sans text-foreground',
+          enterpriseFrame && 'sn-v3-canvas',
+          !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0',
+          !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        {children}
+        {mainInner}
       </main>
       {initialized && summary && (
         <StreakEndingModal

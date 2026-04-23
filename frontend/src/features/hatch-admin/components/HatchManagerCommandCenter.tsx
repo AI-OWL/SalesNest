@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   HATCH_COMMAND_KPI_TILE_CLASS,
   HATCH_COMMAND_LIGHT_PANEL_CLASS,
@@ -12,6 +12,8 @@ import { OnboardingVelocityChart } from '@/features/hatch-admin/components/Onboa
 import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourseCreate';
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
+import { MetricStrip } from '@/components/dashboard/MetricStrip';
+import { TeamAnalysis } from '@/components/dashboard/TeamAnalysis';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import { skillMatrixCellClass } from '@/features/hatch-admin/lib/skillMatrixScoreClass';
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
@@ -27,6 +29,13 @@ export type HatchManagerCommandCenterProps = {
   teamAnalytics: TeamAnalyticsLite;
   /** Hatch admin progress — merged into skill matrix / radar when heatmap has no row yet */
   enrolledProgressReps?: HatchRepProgressRow[];
+  /**
+   * `enterprise`: Phosphor metric strip under greeting, invite CTA inside empty radar, no duplicate KPI row.
+   * `legacy`: original inline four KPI tiles.
+   */
+  layoutVariant?: 'legacy' | 'enterprise';
+  /** Owner setup checklist — rendered under greeting (enterprise) so it sits above the overview body. */
+  setupBanner?: ReactNode;
 };
 
 function WeeklyInsightText({ text }: { text: string }) {
@@ -58,6 +67,8 @@ export function HatchManagerCommandCenter({
   onRangeDaysChange,
   teamAnalytics,
   enrolledProgressReps = [],
+  layoutVariant = 'legacy',
+  setupBanner,
 }: HatchManagerCommandCenterProps) {
   const hour = new Date().getHours();
   const greeting =
@@ -71,13 +82,20 @@ export function HatchManagerCommandCenter({
 
   const simHigh = cc.metrics.sim_mastery_pct > 80;
   const activeDelta = cc.metrics.active_reps_delta;
+  const isEnterprise = layoutVariant === 'enterprise';
+  const ts = dashboard.team_stats;
+  const softCommandPanel = cn(
+    HATCH_COMMAND_LIGHT_PANEL_CLASS,
+    isEnterprise &&
+      'border-white/[0.05] shadow-none ring-0 dark:border-white/[0.05] dark:shadow-none dark:ring-0',
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="border-b border-white/[0.06] px-8 pb-6 pt-5">
+      <header className="px-8 pb-6 pt-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Hatch owner</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-nestAccent">Program owner</p>
             <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-zinc-50">
               {greeting}, {displayFirstName}
             </h1>
@@ -90,9 +108,14 @@ export function HatchManagerCommandCenter({
                 </>
               ) : null}
             </p>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400">
-              Onboarding velocity, Hatch course completion, and learner readiness in one place — tune modules and
-              milestones so each cohort finishes the path you designed.
+            <p
+              className={cn(
+                'mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400',
+                isEnterprise && 'line-clamp-2',
+              )}
+            >
+              Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
+              the path you designed.
             </p>
             <div className="mt-4 flex items-center gap-1 rounded-full border border-white/[0.08] bg-zinc-900/70 p-1 shadow-inner sm:hidden">
               {RANGE_OPTIONS.map((d) => (
@@ -132,22 +155,41 @@ export function HatchManagerCommandCenter({
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto no-scrollbar">
-        <div className="mx-auto w-full max-w-[1400px] space-y-7 px-8 py-8">
+      {isEnterprise ? (
+        <div className="shrink-0 px-8 pb-3">
+          <MetricStrip
+            enrolled={ts.total_enrolled}
+            enrolledDelta={cc.metrics.active_reps_delta}
+            avgProgressPct={ts.avg_progress_percent}
+            sessionsThisWeek={cc.sessions_this_week}
+            graduated={ts.graduated}
+            loading={false}
+            variant="flush"
+          />
+        </div>
+      ) : null}
+
+      {setupBanner ? <div className="shrink-0 px-8 pb-4">{setupBanner}</div> : null}
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar">
+        <div className="mx-auto w-full max-w-[1400px] space-y-5 px-8 py-6">
           <AdminCoachingBrief
+            dashboard={dashboard}
             coaching_brief={cc.coaching_brief}
             cohort_course_progress_pct={cc.metrics.sim_mastery_pct}
             sessions_this_week={cc.sessions_this_week}
             published_modules={cc.metrics.active_modules}
             signals={cc.signals}
+            showProgramMap={isEnterprise}
           />
 
-          <QuickCourseCreate company_dna_ready={cc.company_dna_ready} />
+          <QuickCourseCreate company_dna_ready={cc.company_dna_ready} panelClassName={softCommandPanel} />
 
+          {!isEnterprise ? (
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-emerald-400/65')}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-400">
-                In Hatch courses
+                In training courses
               </p>
               <div className="mt-1 flex items-end gap-2">
                 {activeDelta != null && activeDelta > 0 ? (
@@ -195,14 +237,15 @@ export function HatchManagerCommandCenter({
                   {cc.metrics.active_modules}
                 </p>
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">Live in your Hatch program</p>
+              <p className="mt-2 text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">Live in your program</p>
             </div>
           </section>
+          ) : null}
 
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
             <div
               className={cn(
-                HATCH_COMMAND_LIGHT_PANEL_CLASS,
+                softCommandPanel,
                 'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
               )}
             >
@@ -214,7 +257,10 @@ export function HatchManagerCommandCenter({
                   </p>
                 </div>
                 <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                  <span className="h-2 w-2 rounded-full bg-[#e8372a] shadow-[0_0_10px_rgba(232,55,42,0.55)]" aria-hidden />
+                  <span
+                    className="h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_10px_rgba(45,212,191,0.45)]"
+                    aria-hidden
+                  />
                   Over time
                 </div>
               </div>
@@ -225,19 +271,19 @@ export function HatchManagerCommandCenter({
 
             <div
               className={cn(
-                HATCH_COMMAND_LIGHT_PANEL_CLASS,
+                softCommandPanel,
                 'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
               )}
             >
               <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Live pulse</h2>
-                  <p className="mt-1 text-xs text-zinc-500">Hatch courses and simulations</p>
+                  <p className="mt-1 text-xs text-zinc-500">Training courses and simulations</p>
                 </div>
                 <div className="flex items-center gap-2 rounded-full border border-nestAccent/25 bg-nestAccent/10 px-2.5 py-1 text-[10px] font-bold text-nestAccent">
                   <span className="relative flex h-2 w-2">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-nestAccent opacity-50" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_8px_rgba(232,55,42,0.6)]" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_8px_rgba(45,212,191,0.5)]" />
                   </span>
                   Live
                 </div>
@@ -248,7 +294,7 @@ export function HatchManagerCommandCenter({
               </div>
               <div className="min-h-0 flex-1 space-y-0 overflow-y-auto pr-0.5">
                 {cc.live_pulse.length === 0 ? (
-                  <p className="text-xs text-zinc-500">Activity will stream here as learners move through Hatch.</p>
+                  <p className="text-xs text-zinc-500">Activity will stream here as learners move through the program.</p>
                 ) : (
                   cc.live_pulse.map((ev, idx) => {
                     const isLast = idx === cc.live_pulse.length - 1;
@@ -313,7 +359,7 @@ export function HatchManagerCommandCenter({
                         </div>
                         <div className="min-w-0 flex-1 pb-6">
                           <p className="text-[11px] text-zinc-400">
-                            <strong className="text-zinc-200">Hatch Course</strong> generated · {ev.time}
+                            <strong className="text-zinc-200">Training course</strong> generated · {ev.time}
                           </p>
                           <p className="mt-2 text-[11px] text-zinc-300">{ev.course_name}</p>
                         </div>
@@ -325,13 +371,24 @@ export function HatchManagerCommandCenter({
             </div>
           </section>
 
-          <TeamSkillRadar skill_radar_reps={cc.skill_radar_reps} team_focus_area={cc.team_focus_area} />
+          <TeamSkillRadar
+            skill_radar_reps={cc.skill_radar_reps}
+            team_focus_area={cc.team_focus_area}
+            inviteEmptyState={isEnterprise}
+            flushSurface={isEnterprise}
+          />
 
-          <section className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'p-8')}>
+          {isEnterprise && cc.rep_details.length > 0 ? (
+            <div className="pt-1">
+              <TeamAnalysis reps={cc.rep_details} variant="flush" />
+            </div>
+          ) : null}
+
+          <section className={cn(softCommandPanel, 'p-8')}>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h2 className="text-xl font-bold tracking-tight text-zinc-50">Organization skill matrix</h2>
-                <p className="mt-1 text-sm text-zinc-500">Scores from Hatch-linked simulations by competency</p>
+                <p className="mt-1 text-sm text-zinc-500">Scores from simulations by competency</p>
               </div>
               <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
                 <div className="flex items-center gap-2">

@@ -734,7 +734,7 @@ export default function HatchLeaderboardPage() {
     <div className="h-full w-full overflow-y-auto bg-background font-sans">
       <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 py-8 pb-20">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-          <TrainingFlowBackButton href="/hatch/learn" ariaLabel="Back to Hatch learning" className="mt-0.5" />
+          <TrainingFlowBackButton href="/hatch/learn" ariaLabel="Back to learning home" className="mt-0.5" />
           <div className="min-w-0 flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
               <h1 className="sn-page-title text-foreground">Hatch leaderboard</h1>

@@ -8,13 +8,15 @@ import { cn } from '@/lib/utils';
 
 export type QuickCourseCreateProps = {
   company_dna_ready: boolean;
+  /** Merges with default command-center panel tokens (e.g. softer borders). */
+  panelClassName?: string;
 };
 
-export function QuickCourseCreate({ company_dna_ready }: QuickCourseCreateProps) {
+export function QuickCourseCreate({ company_dna_ready, panelClassName }: QuickCourseCreateProps) {
   const router = useRouter();
 
   return (
-    <section className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'sm:p-8')}>
+    <section className={cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'sm:p-8', panelClassName)}>
       <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Course builder</p>
       <h2 className="mt-1 text-xl font-bold tracking-tight text-zinc-50">Create a course</h2>
       {company_dna_ready ? (
@@ -25,7 +27,7 @@ export function QuickCourseCreate({ company_dna_ready }: QuickCourseCreateProps)
               <span className="text-sm font-bold text-zinc-50">AI Course Wizard</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-zinc-400">
-              Answer 3 questions — Hatch builds the full structure for you
+              Answer three prompts — SalesNest generates the full course structure for you.
             </p>
             <Button className="mt-4 rounded-xl shadow-btn-3d" onClick={() => router.push('/hatch/admin/course/create?mode=wizard')}>
               Start wizard →

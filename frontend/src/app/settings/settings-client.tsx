@@ -1002,7 +1002,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   onChange={(e) => setHatchRequired(e.target.checked)}
                   className="rounded border-border"
                 />
-                <span className="text-sm text-muted-foreground">Require Hatch onboarding</span>
+                <span className="text-sm text-muted-foreground">Require training program onboarding</span>
               </label>
             </div>
 
@@ -1065,7 +1065,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   onChange={(e) => setLinkHatchRequired(e.target.checked)}
                   className="rounded border-border"
                 />
-                <span className="text-sm text-muted-foreground">Require Hatch</span>
+                <span className="text-sm text-muted-foreground">Require training program</span>
               </label>
             </div>
 

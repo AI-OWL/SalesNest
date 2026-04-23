@@ -57,6 +57,12 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 /* ============================================================
    SALESNEST GLOBAL INTERACTION POLISH
    Hover, focus, active, and transition standards applied

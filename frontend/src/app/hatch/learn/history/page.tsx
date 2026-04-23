@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Mic, Sparkles } from 'lucide-react';
+import { Mic, Sparkles } from 'lucide-react';
 import { getProgress, type ProgressOverview } from '@/features/hatch-learning/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 function statusLabel(status: string): string {
   const s = status.toLowerCase();
@@ -44,11 +45,7 @@ export default function HatchLearnHistoryPage() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <HatchLearnHistorySkeleton />;
   }
 
   if (error) {

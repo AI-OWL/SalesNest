@@ -2,18 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  Loader2,
-  Mic,
-  Sparkles,
-  Target,
-  BookOpen,
-  CheckCircle2,
-} from 'lucide-react';
+import { ArrowLeft, Loader2, Mic, Sparkles, Target, BookOpen, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { authFetch } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
+import { HatchInlineQuerySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 interface Eligibility {
   eligible: boolean;
@@ -105,12 +98,7 @@ export default function HatchCapstonePage() {
           </li>
         </ul>
 
-        {isPending && (
-          <div className="mt-8 flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Checking your progress…
-          </div>
-        )}
+        {isPending && <HatchInlineQuerySkeleton message="Checking your progress…" />}
 
         {error && (
           <div className="mt-8 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -143,7 +131,7 @@ export default function HatchCapstonePage() {
           <Button
             size="lg"
             disabled={!data?.eligible || startCall.isPending}
-            className="rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(232,55,42,0.55)] hover:bg-[var(--sn-red-hover)]"
+            className="rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(45,212,191,0.55)] hover:bg-[var(--sn-red-hover)]"
             onClick={() => startCall.mutate()}
           >
             {startCall.isPending ? (

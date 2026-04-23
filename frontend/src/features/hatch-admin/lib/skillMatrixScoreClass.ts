@@ -10,7 +10,7 @@ export function skillMatrixScoreClass(score: number): string {
   if (score >= 40) {
     return 'border border-nestBorder bg-nestBg text-zinc-400';
   }
-  return 'border border-red-500/20 bg-red-500/20 text-red-400';
+  return 'border border-amber-500/25 bg-amber-500/15 text-amber-200';
 }
 
 /** Matrix table cell (fixed height, centered). */

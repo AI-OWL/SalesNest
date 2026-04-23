@@ -332,8 +332,8 @@ export function CommandPalette() {
                               <div
                                 className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                                 style={{
-                                  background: isSelected ? 'rgba(232,55,42,0.15)' : 'hsl(var(--muted))',
-                                  color: isSelected ? 'var(--sn-red, #e8372a)' : 'var(--sn-text-2, #8B90A7)',
+                                  background: isSelected ? 'rgba(45,212,191,0.14)' : 'hsl(var(--muted))',
+                                  color: isSelected ? 'var(--sn-red)' : 'var(--sn-text-2, #8B90A7)',
                                 }}
                               >
                                 <Icon className="w-4 h-4" />

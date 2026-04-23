@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, UserPlus, Check, Send } from 'lucide-react';
+import { UserPlus, Check, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -23,6 +23,7 @@ import {
   HATCH_HUB_AMBIENT_STYLE,
   HATCH_STAT_CARD_CLASSNAME,
 } from '@/components/hatch/hatchUiTokens';
+import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 const INVITE_MAIN_PANEL = cn('relative z-0 mx-auto max-w-[600px] overflow-hidden', HATCH_DEEP_PANEL_CLASS);
 
@@ -84,11 +85,7 @@ export default function InvitePage() {
   }, [checklist, dashboard]);
 
   if (loading && !dashboard) {
-    return (
-      <div className="flex min-h-[320px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <HatchInviteSkeleton />;
   }
 
   if (!dashboard || !checklist) return null;

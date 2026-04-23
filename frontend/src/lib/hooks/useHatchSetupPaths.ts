@@ -18,7 +18,7 @@ export function useHatchSetupPaths() {
     courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
     invite: isSetup ? '/hatch/setup/invite' : '/hatch/admin/invite',
     teamProgress: '/hatch/team-progress',
-    courseOverview: '/hatch/admin/course',
+    courseOverview: '/lab',
     adminHome: '/hatch/admin',
   };
 }

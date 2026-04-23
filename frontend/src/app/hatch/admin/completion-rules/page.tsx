@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
+import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 export default function CompletionRulesPage() {
   const router = useRouter();
@@ -51,8 +51,8 @@ export default function CompletionRulesPage() {
 
   if (loading && !hatchConfig) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      <div className="py-10">
+        <HatchFullPageSkeleton page="Completion rules" detail="loading training program configuration" />
       </div>
     );
   }
@@ -157,7 +157,7 @@ export default function CompletionRulesPage() {
       <div className="flex gap-3 pt-4 border-t border-border">
         <Button onClick={handleSave} disabled={saving}>
           {saving ? (
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            <span className="sn-sk-circle mr-2 inline-block h-4 w-4 shrink-0" aria-hidden />
           ) : null}
           {saving ? 'Saving...' : 'Save & Continue'}
         </Button>

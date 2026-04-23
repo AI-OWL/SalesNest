@@ -53,8 +53,7 @@ const ProfileTriggerExpanded = forwardRef<
         />
       ) : (
         <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border text-sm font-bold text-white"
-          style={{ background: 'var(--sn-red)' }}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary text-sm font-bold text-primary-foreground shadow-[0_0_16px_hsl(var(--primary)/0.35)]"
           aria-hidden
         >
           {displayName
@@ -115,10 +114,7 @@ const ProfileTriggerCollapsed = forwardRef<
           onError={onAvatarError}
         />
       ) : (
-        <div
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-xs font-bold text-white"
-          style={{ background: 'var(--sn-red)' }}
-        >
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/25 bg-primary text-xs font-bold text-primary-foreground shadow-[0_0_12px_hsl(var(--primary)/0.35)]">
           {displayName
             .split(' ')
             .map((n: string) => n[0])
@@ -171,10 +167,7 @@ export function AccountSettingsSection(props: AccountSettingsSectionProps) {
         <Bell className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         <span className="flex-1 truncate text-left">Notifications</span>
         {unreadNotificationCount > 0 && (
-          <span
-            className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white tabular-nums shrink-0"
-            style={{ background: 'var(--sn-red)' }}
-          >
+          <span className="ml-auto flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground shadow-sm">
             {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
           </span>
         )}

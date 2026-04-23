@@ -50,7 +50,13 @@ export function StatCard({ label, value, icon, change, color, suffix, animate = 
       <p className="stat-label">{label}</p>
       {change && (
         <p className="text-[11px] font-medium"
-          style={{ color: change.startsWith('+') ? 'var(--sn-green)' : change.startsWith('-') ? 'var(--sn-red)' : 'var(--sn-text-3)' }}>
+          style={{
+            color: change.startsWith('+')
+              ? 'var(--sn-green)'
+              : change.startsWith('-')
+                ? 'var(--sn-chart-negative)'
+                : 'var(--sn-text-3)',
+          }}>
           {change}
         </p>
       )}

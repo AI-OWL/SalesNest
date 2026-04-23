@@ -1,6 +1,7 @@
 'use client';
 
-import { GraduationCap, Microphone, TrendUp, Users } from '@phosphor-icons/react';
+import Link from 'next/link';
+import { ArrowRight, GraduationCap, Microphone, TrendUp, Users } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
 
 export type MetricStripProps = {
@@ -17,21 +18,33 @@ export type MetricStripProps = {
 function MetricCard({
   icon: Icon,
   label,
-  value,
+  displayValue,
+  formatSuffix,
   delta,
   deltaPositive,
   description,
   accentClass,
-  flush = false,
+  flush,
+  isEmpty,
+  emptyCTA,
+  emptyHref,
+  showBar,
+  barPct,
 }: {
   icon: typeof Users;
   label: string;
-  value: string;
+  displayValue: string;
+  formatSuffix?: string;
   delta?: string | null;
   deltaPositive?: boolean | null;
   description: string;
   accentClass: string;
   flush?: boolean;
+  isEmpty: boolean;
+  emptyCTA?: string;
+  emptyHref?: string;
+  showBar?: boolean;
+  barPct?: number;
 }) {
   return (
     <div
@@ -53,7 +66,7 @@ function MetricCard({
         <div className={cn('flex h-10 w-10 items-center justify-center rounded-[var(--r-md)]', accentClass)}>
           <Icon className="h-5 w-5" aria-hidden />
         </div>
-        {delta ? (
+        {!isEmpty && delta ? (
           <span
             className={cn(
               'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
@@ -62,7 +75,8 @@ function MetricCard({
               deltaPositive == null && 'text-[var(--text-3)]',
             )}
             style={{
-              background: deltaPositive === true ? 'var(--signal-10)' : deltaPositive === false ? 'var(--pivot-10)' : 'var(--bg-2)',
+              background:
+                deltaPositive === true ? 'var(--signal-10)' : deltaPositive === false ? 'var(--pivot-10)' : 'var(--bg-2)',
             }}
           >
             {delta}
@@ -75,15 +89,52 @@ function MetricCard({
       >
         {label}
       </p>
-      <p
-        className="mt-1 text-[28px] font-bold tabular-nums leading-none"
-        style={{ fontFamily: 'var(--font-display)', color: 'var(--text-0)' }}
-      >
-        {value}
-      </p>
-      <p className="mt-2 text-[12px] leading-snug" style={{ color: 'var(--text-2)', fontFamily: 'var(--font-body)' }}>
-        {description}
-      </p>
+      {isEmpty ? (
+        <>
+          <p
+            className="mt-1 text-[28px] font-bold tabular-nums leading-none"
+            style={{ fontFamily: 'var(--font-display)', color: 'var(--text-3)' }}
+          >
+            —
+          </p>
+          {emptyCTA && emptyHref ? (
+            <Link
+              href={emptyHref}
+              className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--signal)] hover:underline"
+            >
+              {emptyCTA}
+              <ArrowRight className="h-3 w-3" aria-hidden />
+            </Link>
+          ) : null}
+        </>
+      ) : (
+        <>
+          <p
+            className="mt-1 text-[28px] font-bold tabular-nums leading-none"
+            style={{ fontFamily: 'var(--font-display)', color: 'var(--text-0)' }}
+          >
+            {displayValue}
+            {formatSuffix ? <span className="text-[18px] font-bold">{formatSuffix}</span> : null}
+          </p>
+          <p className="mt-2 text-[12px] leading-snug" style={{ color: 'var(--text-2)', fontFamily: 'var(--font-body)' }}>
+            {description}
+          </p>
+          {showBar && typeof barPct === 'number' ? (
+            <div
+              className="mt-2 h-[3px] overflow-hidden rounded-full"
+              style={{ background: 'var(--bdr-1, var(--border-1))' }}
+            >
+              <div
+                className="h-full rounded-full transition-[width] duration-500"
+                style={{
+                  width: `${Math.min(100, Math.max(0, barPct))}%`,
+                  background: 'linear-gradient(90deg, var(--info), var(--signal))',
+                }}
+              />
+            </div>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -123,41 +174,61 @@ export function MetricStrip({
       ? `${enrolledDelta > 0 ? '+' : ''}${enrolledDelta} vs prior`
       : null;
 
+  const enrolledEmpty = enrolled === 0;
+  const avgEmpty = enrolled === 0 || avgProgressPct === 0;
+  const sessionsEmpty = sessionsThisWeek === 0;
+  const graduatedEmpty = graduated === 0;
+
   return (
     <section aria-label="Key metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard
         icon={Users}
         label="Enrolled reps"
-        value={String(enrolled)}
+        displayValue={String(enrolled)}
         delta={deltaLabel}
         deltaPositive={enrolledDelta != null ? enrolledDelta >= 0 : null}
         description="Active learners in cohort"
         accentClass="bg-[var(--signal-10)] text-[var(--signal)]"
         flush={flush}
+        isEmpty={enrolledEmpty}
+        emptyCTA="Invite reps to get started"
+        emptyHref="/hatch/admin/invite"
       />
       <MetricCard
         icon={TrendUp}
         label="Average progress"
-        value={`${Math.round(avgProgressPct)}%`}
+        displayValue={`${Math.round(avgProgressPct)}`}
+        formatSuffix="%"
         description="Across all enrolled reps"
         accentClass="bg-[var(--pivot-10)] text-[var(--pivot)]"
         flush={flush}
+        isEmpty={avgEmpty}
+        emptyCTA="Enroll reps to track progress"
+        emptyHref="/hatch/admin/invite"
+        showBar={!avgEmpty}
+        barPct={avgProgressPct}
       />
       <MetricCard
         icon={Microphone}
         label="Sessions this week"
-        value={String(sessionsThisWeek)}
+        displayValue={String(sessionsThisWeek)}
         description="Voice practice sessions completed"
         accentClass="bg-[var(--info-10)] text-[var(--info)]"
         flush={flush}
+        isEmpty={sessionsEmpty}
+        emptyCTA="Run first practice session"
+        emptyHref="/training"
       />
       <MetricCard
         icon={GraduationCap}
         label="Graduated"
-        value={String(graduated)}
+        displayValue={String(graduated)}
         description="Completed all milestones"
         accentClass="bg-[var(--achieve-10)] text-[var(--achieve)]"
         flush={flush}
+        isEmpty={graduatedEmpty}
+        emptyCTA="First graduate coming soon"
+        emptyHref="/training"
       />
     </section>
   );

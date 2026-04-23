@@ -2,12 +2,12 @@
 
 import { useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchPlacementStore } from '@/store/hatchPlacementStore';
 import { PlacementProgress } from '@/features/hatch-placement/components/PlacementProgress';
 import { PlacementLanding } from '@/features/hatch-placement/components/PlacementLanding';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { HatchPlacementBootstrapSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 function PlacementPageContent() {
   const router = useRouter();
@@ -35,11 +35,7 @@ function PlacementPageContent() {
   }, [initialized, currentStep, router]);
 
   if (loading && !initialized) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <HatchPlacementBootstrapSkeleton />;
   }
 
   if (error) {
@@ -63,14 +59,14 @@ function PlacementPageContent() {
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground">
-          No enrollment specified. Please start from the course page.
+          No enrollment specified. Please start from your learning home.
         </p>
         <Button
           variant="outline"
           className="mt-4"
           onClick={() => router.push('/hatch/learn')}
         >
-          Go to Course
+          Go to learning home
         </Button>
       </div>
     );
@@ -93,7 +89,7 @@ function PlacementPageContent() {
 
 export default function PlacementPage() {
   return (
-    <Suspense fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>}>
+    <Suspense fallback={<HatchPlacementBootstrapSkeleton />}>
       <PlacementPageContent />
     </Suspense>
   );

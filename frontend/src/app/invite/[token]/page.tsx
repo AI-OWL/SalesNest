@@ -5,13 +5,14 @@ import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Zap, CheckCircle, XCircle } from 'lucide-react';
+import { Zap, CheckCircle, XCircle } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import {
   validateToken,
   acceptInvitation,
   type ValidateTokenResponse,
 } from '@/features/invitations/api';
+import { HatchInviteAcceptSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 const ERROR_MESSAGES: Record<string, string> = {
   expired: 'This invitation has expired.',
@@ -155,11 +156,7 @@ export default function InviteLandingPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen  flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <HatchInviteAcceptSkeleton />;
   }
 
   // Invalid token
@@ -266,10 +263,10 @@ export default function InviteLandingPage() {
             </Button>
           </>
         ) : (
-          <>
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-sm text-muted-foreground">Taking you to your dashboard...</p>
-          </>
+          <div className="sn-loading-status">
+            <div className="sn-loading-dot" aria-hidden />
+            <span className="sn-loading-label">Taking you to your dashboard…</span>
+          </div>
         )}
       </div>
     );
@@ -315,7 +312,7 @@ export default function InviteLandingPage() {
             >
               {accepting ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <span className="sn-sk-circle mr-2 inline-block h-4 w-4 shrink-0" aria-hidden />
                   Joining...
                 </>
               ) : (

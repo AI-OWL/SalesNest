@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   HATCH_COMMAND_KPI_TILE_CLASS,
@@ -12,11 +14,46 @@ import { OnboardingVelocityChart } from '@/features/hatch-admin/components/Onboa
 import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourseCreate';
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
+import { IntelligenceFeed } from '@/components/dashboard/IntelligenceFeed';
 import { MetricStrip } from '@/components/dashboard/MetricStrip';
+import { PathCards } from '@/components/dashboard/PathCards';
+import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
 import { TeamAnalysis } from '@/components/dashboard/TeamAnalysis';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
-import { skillMatrixCellClass } from '@/features/hatch-admin/lib/skillMatrixScoreClass';
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
+import type { UserRole } from '@/store/authStore';
+import { useAuthStore } from '@/store/authStore';
+
+const CommandCenterActivityCharts = dynamic(
+  () =>
+    import('@/components/dashboard/CommandCenterActivityCharts').then((mod) => ({
+      default: mod.CommandCenterActivityCharts,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy aria-label="Loading charts">
+        {[0, 1].map((i) => (
+          <div key={i} className="h-[220px] animate-pulse rounded-2xl border border-white/[0.05] bg-zinc-950/30" />
+        ))}
+      </div>
+    ),
+  },
+);
+
+function programRoleEyebrow(role: UserRole): string {
+  if (role === 'owner') return 'Owner';
+  if (role === 'admin') return 'Admin';
+  if (role === 'manager') return 'Manager';
+  return 'Rep';
+}
+
+const SKILL_MATRIX_COLS = [
+  { key: 'pitch' as const, label: 'Pitch flow' },
+  { key: 'objections' as const, label: 'Objections' },
+  { key: 'technical' as const, label: 'Technical' },
+  { key: 'closing' as const, label: 'Closing' },
+];
 
 export type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 
@@ -70,6 +107,7 @@ export function HatchManagerCommandCenter({
   layoutVariant = 'legacy',
   setupBanner,
 }: HatchManagerCommandCenterProps) {
+  const { role } = useAuthStore();
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -95,7 +133,9 @@ export function HatchManagerCommandCenter({
       <header className="px-8 pb-6 pt-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-nestAccent">Program owner</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-nestAccent">
+              {programRoleEyebrow(role)}
+            </p>
             <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-zinc-50">
               {greeting}, {displayFirstName}
             </h1>
@@ -183,7 +223,11 @@ export function HatchManagerCommandCenter({
             showProgramMap={isEnterprise}
           />
 
-          <QuickCourseCreate company_dna_ready={cc.company_dna_ready} panelClassName={softCommandPanel} />
+          {isEnterprise ? (
+            <PathCards />
+          ) : (
+            <QuickCourseCreate company_dna_ready={cc.company_dna_ready} panelClassName={softCommandPanel} />
+          )}
 
           {!isEnterprise ? (
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -242,134 +286,148 @@ export function HatchManagerCommandCenter({
           </section>
           ) : null}
 
-          <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
-            <div
-              className={cn(
-                softCommandPanel,
-                'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
-              )}
-            >
-              <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Onboarding velocity</h2>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                    Days to first pitch simulation by period — hover the chart for cohort context
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                  <span
-                    className="h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_10px_rgba(45,212,191,0.45)]"
-                    aria-hidden
-                  />
-                  Over time
-                </div>
-              </div>
-              <div className="min-h-[248px] flex-1">
-                <OnboardingVelocityChart points={cc.velocity_trend} />
-              </div>
+          {isEnterprise ? (
+            <div className="space-y-4">
+              <CommandCenterActivityCharts
+                completion={teamAnalytics?.completion_over_time ?? []}
+                velocity={cc.velocity_trend}
+              />
+              <IntelligenceFeed
+                hasCompanyDna={cc.company_dna_ready}
+                enrolledCount={ts.total_enrolled}
+                setupComplete={dashboard.setup_completed}
+              />
             </div>
+          ) : (
+            <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
+              <div
+                className={cn(
+                  softCommandPanel,
+                  'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
+                )}
+              >
+                <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Onboarding velocity</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                      Days to first pitch simulation by period — hover the chart for cohort context
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    <span
+                      className="h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_10px_rgba(45,212,191,0.45)]"
+                      aria-hidden
+                    />
+                    Over time
+                  </div>
+                </div>
+                <div className="min-h-[248px] flex-1">
+                  <OnboardingVelocityChart points={cc.velocity_trend} />
+                </div>
+              </div>
 
-            <div
-              className={cn(
-                softCommandPanel,
-                'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
-              )}
-            >
-              <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Live pulse</h2>
-                  <p className="mt-1 text-xs text-zinc-500">Training courses and simulations</p>
+              <div
+                className={cn(
+                  softCommandPanel,
+                  'flex min-h-0 flex-col lg:h-full lg:min-h-[420px]',
+                )}
+              >
+                <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Live pulse</h2>
+                    <p className="mt-1 text-xs text-zinc-500">Training modules and simulations</p>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-full border border-nestAccent/25 bg-nestAccent/10 px-2.5 py-1 text-[10px] font-bold text-nestAccent">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-nestAccent opacity-50" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_8px_rgba(45,212,191,0.5)]" />
+                    </span>
+                    Live
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 rounded-full border border-nestAccent/25 bg-nestAccent/10 px-2.5 py-1 text-[10px] font-bold text-nestAccent">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-nestAccent opacity-50" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_8px_rgba(45,212,191,0.5)]" />
-                  </span>
-                  Live
+                <div className="mb-4 shrink-0 rounded-xl border border-nestAccent/25 bg-gradient-to-br from-nestAccent/[0.12] via-nestAccent/[0.04] to-transparent p-4">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-nestAccent">Weekly insight</p>
+                  <WeeklyInsightText text={cc.weekly_insight} />
                 </div>
-              </div>
-              <div className="mb-4 shrink-0 rounded-xl border border-nestAccent/25 bg-gradient-to-br from-nestAccent/[0.12] via-nestAccent/[0.04] to-transparent p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-[0.15em] text-nestAccent">Weekly insight</p>
-                <WeeklyInsightText text={cc.weekly_insight} />
-              </div>
-              <div className="min-h-0 flex-1 space-y-0 overflow-y-auto pr-0.5">
-                {cc.live_pulse.length === 0 ? (
-                  <p className="text-xs text-zinc-500">Activity will stream here as learners move through the program.</p>
-                ) : (
-                  cc.live_pulse.map((ev, idx) => {
-                    const isLast = idx === cc.live_pulse.length - 1;
-                    if (ev.type === 'simulation_completed') {
+                <div className="min-h-0 flex-1 space-y-0 overflow-y-auto pr-0.5">
+                  {cc.live_pulse.length === 0 ? (
+                    <p className="text-xs text-zinc-500">Activity will stream here as learners move through the program.</p>
+                  ) : (
+                    cc.live_pulse.map((ev, idx) => {
+                      const isLast = idx === cc.live_pulse.length - 1;
+                      if (ev.type === 'simulation_completed') {
+                        return (
+                          <div
+                            key={`${ev.type}-${idx}`}
+                            className="flex gap-3 transition-colors duration-150"
+                          >
+                            <div className="flex flex-col items-center gap-1">
+                              <span
+                                className="h-2 w-2 rounded-full bg-nestAccent ring-2 ring-nestAccent/50"
+                                aria-hidden
+                              />
+                              {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-white/20 via-white/10 to-transparent" /> : null}
+                            </div>
+                            <div className="min-w-0 flex-1 pb-6">
+                              <p className="text-[11px] text-zinc-400">
+                                <strong className="text-zinc-200">AI Simulation</strong> completed · {ev.time}
+                              </p>
+                              <div className="mt-2 rounded-xl border border-white/[0.07] bg-zinc-900/50 p-3 text-[11px] shadow-inner">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-bold uppercase text-zinc-200">{ev.rep_name}</span>
+                                  <span className="font-bold text-emerald-400">{ev.score}</span>
+                                </div>
+                                <p className="mt-1 italic text-zinc-500">&ldquo;{ev.quote}&rdquo;</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+                      if (ev.type === 'rep_certified') {
+                        return (
+                          <div key={`${ev.type}-${idx}`} className="flex gap-3">
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.45)]" aria-hidden />
+                              {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-emerald-500/30 via-emerald-500/10 to-transparent" /> : null}
+                            </div>
+                            <div className="min-w-0 flex-1 pb-6">
+                              <p className="text-[11px] text-zinc-400">
+                                <strong className="text-zinc-200">{ev.name}</strong> certified · {ev.time}
+                              </p>
+                              <div className="mt-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 text-[11px]">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-emerald-400">Certified</span>
+                                  <span className="text-emerald-300/90">{ev.track}</span>
+                                </div>
+                                <p className="mt-1 text-zinc-500">{ev.note}</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
                       return (
                         <div
                           key={`${ev.type}-${idx}`}
-                          className="flex gap-3 transition-colors duration-150"
+                          className="flex gap-3 opacity-55 transition-colors duration-150"
                         >
                           <div className="flex flex-col items-center gap-1">
-                            <span
-                              className="h-2 w-2 rounded-full bg-nestAccent ring-2 ring-nestAccent/50"
-                              aria-hidden
-                            />
-                            {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-white/20 via-white/10 to-transparent" /> : null}
+                            <span className="h-2 w-2 rounded-full bg-zinc-700" aria-hidden />
+                            {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-zinc-600/40 to-transparent" /> : null}
                           </div>
                           <div className="min-w-0 flex-1 pb-6">
                             <p className="text-[11px] text-zinc-400">
-                              <strong className="text-zinc-200">AI Simulation</strong> completed · {ev.time}
+                              <strong className="text-zinc-200">Training module</strong> generated · {ev.time}
                             </p>
-                            <div className="mt-2 rounded-xl border border-white/[0.07] bg-zinc-900/50 p-3 text-[11px] shadow-inner">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-bold uppercase text-zinc-200">{ev.rep_name}</span>
-                                <span className="font-bold text-emerald-400">{ev.score}</span>
-                              </div>
-                              <p className="mt-1 italic text-zinc-500">&ldquo;{ev.quote}&rdquo;</p>
-                            </div>
+                            <p className="mt-2 text-[11px] text-zinc-300">{ev.course_name}</p>
                           </div>
                         </div>
                       );
-                    }
-                    if (ev.type === 'rep_certified') {
-                      return (
-                        <div key={`${ev.type}-${idx}`} className="flex gap-3">
-                          <div className="flex flex-col items-center gap-1">
-                            <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.45)]" aria-hidden />
-                            {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-emerald-500/30 via-emerald-500/10 to-transparent" /> : null}
-                          </div>
-                          <div className="min-w-0 flex-1 pb-6">
-                            <p className="text-[11px] text-zinc-400">
-                              <strong className="text-zinc-200">{ev.name}</strong> certified · {ev.time}
-                            </p>
-                            <div className="mt-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 text-[11px]">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-bold text-emerald-400">Certified</span>
-                                <span className="text-emerald-300/90">{ev.track}</span>
-                              </div>
-                              <p className="mt-1 text-zinc-500">{ev.note}</p>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
-                    return (
-                      <div
-                        key={`${ev.type}-${idx}`}
-                        className="flex gap-3 opacity-55 transition-colors duration-150"
-                      >
-                        <div className="flex flex-col items-center gap-1">
-                          <span className="h-2 w-2 rounded-full bg-zinc-700" aria-hidden />
-                          {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-zinc-600/40 to-transparent" /> : null}
-                        </div>
-                        <div className="min-w-0 flex-1 pb-6">
-                          <p className="text-[11px] text-zinc-400">
-                            <strong className="text-zinc-200">Training course</strong> generated · {ev.time}
-                          </p>
-                          <p className="mt-2 text-[11px] text-zinc-300">{ev.course_name}</p>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
+                    })
+                  )}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
 
           <TeamSkillRadar
             skill_radar_reps={cc.skill_radar_reps}
@@ -392,11 +450,15 @@ export function HatchManagerCommandCenter({
               </div>
               <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm border border-rose-500/35 bg-rose-500/20" />
+                  <span className="h-3 w-3 rounded-sm bg-amber-500/80" />
                   Gap
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm border border-emerald-500/35 bg-emerald-500/25" />
+                  <span className="h-3 w-3 rounded-sm bg-indigo-500/80" />
+                  Developing
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-sm bg-nestAccent/90" />
                   Mastery
                 </div>
               </div>
@@ -412,7 +474,43 @@ export function HatchManagerCommandCenter({
               <span className="text-center">Closing</span>
             </div>
             {cc.skill_matrix.length === 0 ? (
-              <p className="py-6 text-sm text-zinc-500">Skill scores will populate as reps complete simulations.</p>
+              <div className="space-y-4 py-4">
+                <p className="text-center text-sm text-zinc-500">
+                  Skill scores will populate as reps complete simulations. Below is a preview of how bars appear.
+                </p>
+                <div className="space-y-1 opacity-70">
+                  {[0, 1].map((ghostIdx) => (
+                    <div
+                      key={ghostIdx}
+                      className="grid w-full items-center gap-2 rounded-xl py-2.5"
+                      style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }}
+                    >
+                      <div className="flex min-w-0 items-center gap-2 px-1">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[10px] font-bold text-zinc-500 ring-1 ring-white/10">
+                          —
+                        </div>
+                        <span className="truncate text-sm text-zinc-500">Awaiting data</span>
+                      </div>
+                      {SKILL_MATRIX_COLS.map((col) => (
+                        <SkillMatrixBarCell
+                          key={`${ghostIdx}-${col.key}`}
+                          score={0}
+                          repName="Your team"
+                          category={col.label}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-center">
+                  <Link
+                    href="/hatch/admin/invite"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-nestAccent/30 bg-nestAccent/10 px-4 text-sm font-semibold text-nestAccent transition-colors hover:bg-nestAccent/15"
+                  >
+                    Invite reps
+                  </Link>
+                </div>
+              </div>
             ) : (
               <div className="space-y-1">
                 {cc.skill_matrix.map((row, rowIdx) => (
@@ -429,10 +527,13 @@ export function HatchManagerCommandCenter({
                       </div>
                       <span className="truncate text-sm text-zinc-200">{row.name}</span>
                     </div>
-                    {(['pitch', 'objections', 'technical', 'closing'] as const).map((k) => (
-                      <div key={k} className={skillMatrixCellClass(row.scores[k])}>
-                        {row.scores[k]}
-                      </div>
+                    {SKILL_MATRIX_COLS.map((col) => (
+                      <SkillMatrixBarCell
+                        key={col.key}
+                        score={row.scores[col.key]}
+                        repName={row.name}
+                        category={col.label}
+                      />
                     ))}
                   </button>
                 ))}

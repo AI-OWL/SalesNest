@@ -4,16 +4,16 @@ export type HatchProgramAdminNavItem = {
   key: string;
   label: string;
   href: string;
-  match: 'exact' | 'prefix' | 'admin-course';
+  match: 'exact' | 'prefix' | 'admin-course' | 'lab';
 };
 
 /** Order: strategy → context → content → measurement → people → onboarding → config */
 export const HATCH_PROGRAM_ADMIN_NAV: readonly HatchProgramAdminNavItem[] = [
   { key: 'overview', label: 'Command Center', href: '/dashboard', match: 'exact' },
-  { key: 'companyResearch', label: 'Company research', href: '/hatch/company-research', match: 'prefix' },
-  { key: 'course', label: 'Course', href: '/hatch/admin/course', match: 'admin-course' },
-  { key: 'teamProgress', label: 'Team progress', href: '/hatch/team-progress', match: 'prefix' },
-  { key: 'programTeam', label: 'Program team', href: '/hatch/admin/team', match: 'prefix' },
+  { key: 'companyResearch', label: 'Intelligence Hub', href: '/hatch/company-research', match: 'prefix' },
+  { key: 'course', label: 'The Lab', href: '/lab', match: 'lab' },
+  { key: 'teamProgress', label: 'Team overview', href: '/hatch/team-progress', match: 'prefix' },
+  { key: 'programTeam', label: 'Program Team', href: '/hatch/admin/team', match: 'prefix' },
   { key: 'setup', label: 'Setup wizard', href: '/hatch/setup', match: 'prefix' },
   { key: 'settings', label: 'Program settings', href: '/hatch/admin/settings', match: 'prefix' },
 ] as const;
@@ -22,6 +22,13 @@ export function isHatchProgramAdminNavActive(
   pathname: string,
   item: Pick<HatchProgramAdminNavItem, 'href' | 'match'>,
 ): boolean {
+  if (item.match === 'lab') {
+    return (
+      pathname.startsWith('/lab') ||
+      pathname.startsWith('/hatch/admin/course') ||
+      pathname.includes('/hatch/admin/preview/')
+    );
+  }
   if (item.match === 'admin-course') {
     return pathname.startsWith('/hatch/admin/course') || pathname.includes('/hatch/admin/preview/');
   }

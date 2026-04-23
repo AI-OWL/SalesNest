@@ -158,7 +158,7 @@ export const HATCH_STAT_CARD_CLASSNAME = cn(
  */
 export const HATCH_HUB_AMBIENT_STYLE = {
   background:
-    'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(232,55,42,0.14), transparent 54%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
+    'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(45,212,191,0.14), transparent 54%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
 } as const;
 
 /**

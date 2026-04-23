@@ -349,8 +349,9 @@ export default function CompanyIntelligencePage() {
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {loading && (
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" /> Loading cache…
+        <div className="sn-loading-status">
+          <div className="sn-loading-dot" aria-hidden />
+          <span className="sn-loading-label">Loading cache…</span>
         </div>
       )}
 

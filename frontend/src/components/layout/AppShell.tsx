@@ -28,8 +28,8 @@ import {
 export type AppShellProps = {
   children: React.ReactNode;
   /**
-   * Enterprise v3: full viewport column, centered max-width content band (spec §3).
-   * Use for `/dashboard` and other operator surfaces that should not feel “boxed” by default main padding.
+   * Dashboard / operator group: main column stays `bg-background` full width (no `sn-v3-canvas` seam).
+   * Horizontal rhythm comes from `SnHatchPageCanvas` / page chrome — avoid double inset here.
    */
   enterpriseFrame?: boolean;
 };
@@ -79,8 +79,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [user?.id, queryClient, role]);
 
+  /** Enterprise: full-bleed column — no extra inset (avoids a dark “frame” from `sn-v3-canvas` vs `bg-background`). */
   const mainInner = enterpriseFrame ? (
-    <div className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-8 pt-6 sm:px-6">{children}</div>
+    <div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
   ) : (
     children
   );
@@ -97,7 +98,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       <main
         className={cn(
           'sn-v3-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background not-italic font-sans text-foreground',
-          enterpriseFrame && 'sn-v3-canvas',
+          /* `sn-v3-canvas` uses `--bg-0`, darker than `bg-background` — with enterprise padding/max-width it looked like a black frame; keep one surface color. */
           !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0',
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0',
         )}

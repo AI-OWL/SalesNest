@@ -364,7 +364,7 @@ function ModuleAssessmentReportInner({
         <Button
           type="button"
           size="lg"
-          className="h-12 w-full shrink-0 rounded-2xl bg-[var(--sn-red)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(232,55,42,0.5)] hover:bg-[var(--sn-red-hover)]"
+          className="h-12 w-full shrink-0 rounded-2xl bg-[var(--sn-red)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(45,212,191,0.5)] hover:bg-[var(--sn-red-hover)]"
           onClick={() => finish()}
         >
           Continue to complete module →

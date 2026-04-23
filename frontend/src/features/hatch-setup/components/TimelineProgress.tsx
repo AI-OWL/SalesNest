@@ -31,7 +31,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
               s.variant === 'success' &&
                 'border-emerald-200/90 bg-emerald-50 text-emerald-900 dark:border-emerald-800/45 dark:bg-emerald-950/40 dark:text-emerald-100',
               s.variant === 'current' &&
-                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground shadow-md dark:shadow-[0_8px_30px_-12px_rgba(232,55,42,0.25)]',
+                'border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-foreground shadow-md dark:shadow-[0_8px_30px_-12px_rgba(45,212,191,0.25)]',
               s.variant === 'pending' &&
                 'border-border/70 bg-muted/25 text-muted-foreground dark:border-white/10 dark:bg-black/25',
             )}

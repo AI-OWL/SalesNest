@@ -790,15 +790,15 @@ function ReportSkillRadar({ points }: { points: SkillRadarPointApi[] }) {
       })}
       <polygon
         points={scorePolygon}
-        fill="rgba(232,55,42,0.15)"
-        stroke="#e8372a"
+        fill="rgba(45,212,191,0.15)"
+        stroke="#2dd4bf"
         strokeWidth="2"
         strokeLinejoin="round"
       />
       {points.map((_, i) => {
         const val = Math.max((points[i].score ?? 0) / 100, 0.04);
         const p = pt(i, R * val);
-        return <circle key={i} cx={p.x} cy={p.y} r={4} fill="#e8372a" stroke="#fff" strokeWidth="1.5" />;
+        return <circle key={i} cx={p.x} cy={p.y} r={4} fill="#2dd4bf" stroke="#fff" strokeWidth="1.5" />;
       })}
       {points.map((m, i) => {
         const p = pt(i, R + 20);

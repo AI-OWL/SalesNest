@@ -114,6 +114,10 @@
   --z-overlay: 500;
   --z-coach: 600;
   --z-toast: 700;
+
+  /* Top loading bar — offset for expanded desktop sidebar (~15rem) */
+  --sn-sidebar-expanded: 15rem;
+  --sn-border-subtle: rgba(30, 41, 59, 0.55);
 }
 
 .sn-v3-canvas {
@@ -146,5 +150,110 @@
 .sn-skeleton-shimmer {
   background: linear-gradient(90deg, var(--bg-2) 25%, var(--bg-3) 50%, var(--bg-2) 75%);
   background-size: 200% auto;
-  animation: sn-shimmer 1.5s linear infinite;
+  animation: sn-shimmer 1.6s linear infinite;
+}
+
+/* Page skeleton blocks — same shimmer as .sn-skeleton-shimmer */
+.sn-sk {
+  background: linear-gradient(90deg, var(--bg-2) 0%, var(--bg-3) 40%, var(--bg-2) 80%);
+  background-size: 200% auto;
+  animation: sn-shimmer 1.6s linear infinite;
+  border-radius: var(--r-sm, 6px);
+}
+
+.sn-sk-circle {
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--bg-2) 0%, var(--bg-3) 40%, var(--bg-2) 80%);
+  background-size: 200% auto;
+  animation: sn-shimmer 1.6s linear infinite;
+}
+
+@keyframes sn-bar-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+.sn-loading-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  height: 2px;
+  pointer-events: none;
+  overflow: hidden;
+  background: rgba(51, 65, 85, 0.35);
+}
+
+.sn-loading-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--signal),
+    rgba(45, 212, 191, 0.75),
+    transparent
+  );
+  animation: sn-bar-sweep 1.8s ease-in-out infinite;
+}
+
+@media (min-width: 768px) {
+  .sn-loading-bar {
+    left: var(--sn-sidebar-expanded);
+  }
+}
+
+.sn-loading-bar.sn-loading-bar--full {
+  left: 0;
+}
+
+.sn-loading-bar.sn-loading-bar--full::after {
+  animation-duration: 1.6s;
+}
+
+@keyframes sn-loading-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+}
+
+.sn-loading-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  min-height: 20px;
+}
+
+.sn-loading-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+  flex-shrink: 0;
+  animation: sn-loading-pulse 1.2s ease-in-out infinite;
+}
+
+.sn-loading-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.sn-loading-label strong {
+  color: var(--signal);
+  font-weight: 600;
 }

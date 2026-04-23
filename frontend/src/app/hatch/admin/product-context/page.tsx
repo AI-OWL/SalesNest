@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { postHatchImproveText } from '@/features/hatch-admin/api';
@@ -20,6 +20,7 @@ import {
 import { getProductMessagingCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
 import { HatchSetupAiActionButton } from '@/features/hatch-admin/components/hatchSetupFormPrimitives';
 import { cn } from '@/lib/utils';
+import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 const EXAMPLE_OBJECTIONS = ['Too expensive', 'We already have a tool', 'Not the right time'];
 const EXAMPLE_SCENARIOS = ['Inbound demo request', 'Cold follow-up', 'Renewal conversation'];
@@ -105,8 +106,8 @@ export default function ProductContextPage() {
 
   if (loading && !hatchConfig) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="py-10">
+        <HatchFullPageSkeleton page="Product context" detail="loading messaging and scenario configuration" />
       </div>
     );
   }
@@ -314,7 +315,9 @@ export default function ProductContextPage() {
             onClick={handleSave}
             disabled={saving || !productDescription.trim() || !coreValueProposition.trim()}
           >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {saving ? (
+              <span className="sn-sk-circle mr-2 inline-block h-4 w-4 shrink-0" aria-hidden />
+            ) : null}
             {saving ? 'Saving…' : 'Continue'}
           </Button>
         </div>

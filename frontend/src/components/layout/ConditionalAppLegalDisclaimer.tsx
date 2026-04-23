@@ -8,7 +8,13 @@ import { cn } from '@/lib/utils';
 /** Hides the global legal footer on Hatch surfaces (full-bleed training admin UX). */
 export function ConditionalAppLegalDisclaimer() {
   const pathname = usePathname() ?? '';
-  if (pathname.startsWith('/hatch') || pathname === '/dashboard' || pathname.startsWith('/dashboard/')) return null;
+  if (
+    pathname.startsWith('/hatch') ||
+    pathname.startsWith('/lab') ||
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/')
+  )
+    return null;
 
   const isSplitCoachOnboarding =
     pathname === '/onboarding/individual' || pathname === '/onboarding/team';

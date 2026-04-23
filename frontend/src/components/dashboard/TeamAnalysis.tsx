@@ -246,7 +246,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
                   </td>
                   <td className="px-4 py-3">
                     <Link
-                      href={`/hatch/admin/course`}
+                      href={`/lab`}
                       className="inline-flex items-center justify-center rounded-[var(--r-md)] border p-1.5 transition-colors hover:bg-[var(--bg-3)]"
                       style={{ borderColor: 'var(--border-2)', color: 'var(--text-2)' }}
                       aria-label={`Actions for ${rep.name}`}

@@ -29,12 +29,17 @@ import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { useCRMStore } from '@/store/crmStore';
 import { INDUSTRY_CONTEXTS } from '@/store/industryContextStore';
-import { completeTeamOnboarding, selectOnboardingPath } from '@/lib/onboardingComplete';
+import {
+  completeTeamOnboarding,
+  selectOnboardingPath,
+  teamCompleteRedirectPath,
+} from '@/lib/onboardingComplete';
 import { uploadCompanyDocument } from '@/features/hatch-admin/api';
 import { industrySelectionToRawLabel } from '@/app/onboarding/components/IndustryVerticalPicker';
 import { fetchOnboardingCoachHints } from '@/features/onboarding/fetchCoachHints';
 import { postOnboardingImproveDescription } from '@/features/onboarding/improveOnboardingDescription';
 import { inferCanonicalIndustryIdFromPayload } from '@/features/onboarding/localCoachHints';
+import { clearReturnToForOAuthState } from '@/lib/crmOAuthReturnTo';
 import type { CRMProvider } from '@/types';
 
 const STEPS = 5;
@@ -206,7 +211,7 @@ export function TeamOnboardingFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, getToken, convertAnonToReal, registerUser, fetchProfile } = useAuthStore();
-  const { startOAuthFlow } = useCRMStore();
+  const { startOAuthFlow, completeOAuthFlow, fetchConnections } = useCRMStore();
 
   const {
     setPath,
@@ -284,6 +289,61 @@ export function TeamOnboardingFlow() {
     setTeamComparisonEnabled(false);
     setLeadAcquisitionMethods(['Outbound Prospecting']);
   };
+
+  /** Complete CRM OAuth on this page when the provider redirects back here (avoids /settings/integrations → dashboard hop). */
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      if (typeof window === 'undefined') return;
+      if (!window.location.pathname.startsWith('/onboarding/team')) return;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('callback') !== 'true') return;
+      const code = params.get('code');
+      const state = params.get('state');
+      if (!code || !state) return;
+      let provider = params.get('provider') as CRMProvider | null;
+      if (!provider) provider = localStorage.getItem('crm_oauth_provider') as CRMProvider | null;
+      if (!provider) return;
+      const processedKey = `oauth_processed_${code}`;
+      if (sessionStorage.getItem(processedKey)) return;
+      sessionStorage.setItem(processedKey, 'true');
+      setCrmOAuthBusy(true);
+      setSubmitError(null);
+      const token = await getToken();
+      if (!token || cancelled) {
+        sessionStorage.removeItem(processedKey);
+        setCrmOAuthBusy(false);
+        return;
+      }
+      try {
+        await completeOAuthFlow(provider, code, state, token);
+        if (cancelled) return;
+        try {
+          sessionStorage.removeItem('sn_crm_oauth_next');
+        } catch {
+          /* */
+        }
+        clearReturnToForOAuthState(state);
+        localStorage.removeItem('crm_oauth_provider');
+        localStorage.removeItem('crm_oauth_state');
+        await fetchConnections(token);
+        setCrmTouched(true);
+        setConnectionMethod('crm');
+        setStep(4);
+        window.history.replaceState({}, '', '/onboarding/team');
+      } catch (e) {
+        sessionStorage.removeItem(processedKey);
+        console.error('[onboarding/team] CRM OAuth callback failed:', e);
+        setSubmitError(e instanceof Error ? e.message : 'Could not finish CRM connection');
+      } finally {
+        if (!cancelled) setCrmOAuthBusy(false);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, getToken, completeOAuthFlow, fetchConnections, setConnectionMethod]);
 
   useEffect(() => {
     const crm = searchParams.get('crm');
@@ -566,10 +626,11 @@ export function TeamOnboardingFlow() {
     setCrmOAuthBusy(true);
     setSubmitError(null);
     try {
+      const returnTo = '/onboarding/team?crm=1';
       if (typeof window !== 'undefined') {
-        window.sessionStorage.setItem('sn_crm_oauth_next', '/onboarding/team?crm=1');
+        window.sessionStorage.setItem('sn_crm_oauth_next', returnTo);
       }
-      await startOAuthFlow('hubspot' as CRMProvider, token);
+      await startOAuthFlow('hubspot' as CRMProvider, token, { returnTo });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Could not start CRM connect');
     } finally {
@@ -590,24 +651,25 @@ export function TeamOnboardingFlow() {
   };
 
   /**
-   * Refresh session profile before leaving — ProtectedRoute sends users to /onboarding
-   * when profile.onboarding_completed is false (stale = bounce loop right after complete-team).
+   * Refresh profile then navigate.
+   *
+   * NOTE: We do NOT call fetchProfile() here. completeTeamOnboarding() already:
+   *   1. Called applyTeamCompleteClientProfile() to optimistically patch Zustand with
+   *      onboarding_completed=true immediately from the API response.
+   *   2. Called fetchProfile() to sync from the server.
+   *
+   * Calling fetchProfile() a second time here races the DB commit and can return
+   * onboarding_completed=false (via /api/onboarding/status), which overwrites the
+   * optimistic patch and causes ProtectedRoute to redirect back to /onboarding.
    */
-  const redirectToHatchAdmin = async (reason: string) => {
-    console.log('[onboarding/team] redirect → /hatch/admin', { reason });
+  const redirectAfterTeamFinish = async (reason: string, path: string) => {
+    console.log('[onboarding/team] redirect after finish', { reason, path });
     try {
-      await fetchProfile();
-    } catch (e) {
-      console.warn('[onboarding/team] fetchProfile before hatch/admin (non-fatal)', e);
-    }
-    // eslint-disable-next-line no-console -- temp debug: post-onboarding redirect
-    console.log('[Onboarding] redirecting to /hatch/admin now');
-    try {
-      router.push('/hatch/admin');
+      router.push(path);
     } catch (e) {
       console.error('[onboarding/team] router.push failed', e);
       if (typeof window !== 'undefined') {
-        window.location.assign('/hatch/admin');
+        window.location.assign(path);
       }
     }
   };
@@ -628,7 +690,7 @@ export function TeamOnboardingFlow() {
         console.log(
           '[onboarding/team] runFinish: complete-team already returned OK this session — skip API',
         );
-        await redirectToHatchAdmin('already-completed');
+        router.push('/hatch/dashboard');
         return;
       }
       const latest = useOnboardingStore.getState();
@@ -640,12 +702,12 @@ export function TeamOnboardingFlow() {
         console.error('[onboarding/team] runFinish: organization_name missing/short, skipping API', {
           org: latest.organizationName,
         });
-        await redirectToHatchAdmin('missing-organization');
+        router.push('/hatch/dashboard');
         return;
       }
       if (!ind) {
         console.error('[onboarding/team] runFinish: industry missing, skipping API');
-        await redirectToHatchAdmin('missing-industry');
+        router.push('/hatch/dashboard');
         return;
       }
       const payload = {
@@ -669,9 +731,11 @@ export function TeamOnboardingFlow() {
         has_company_website: Boolean(payload.company_website),
         team_size: payload.team_size,
       });
+      let finishPath = '/hatch/dashboard';
       try {
-        await completeTeamOnboarding(payload);
+        const result = await completeTeamOnboarding(payload);
         teamCompleteApiSucceededRef.current = true;
+        finishPath = teamCompleteRedirectPath(result);
       } catch (e) {
         console.error('[onboarding/team] runFinish: complete-team failed', e);
         setSubmitError('Could not complete setup. Please try again.');
@@ -684,10 +748,10 @@ export function TeamOnboardingFlow() {
           }
         });
       }
-      await redirectToHatchAdmin('api-settled-ok');
+      await redirectAfterTeamFinish('api-settled-ok', finishPath);
     } catch (outer) {
       console.error('[onboarding/team] runFinish: top-level error', outer);
-      await redirectToHatchAdmin('top-level-catch');
+      router.push('/hatch/dashboard');
     } finally {
       completeTeamInFlightRef.current = false;
       setFinishingTeamSetup(false);

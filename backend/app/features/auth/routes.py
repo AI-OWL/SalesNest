@@ -233,11 +233,14 @@ async def get_me(user=Depends(get_current_user)):
     user_id = str(user.id)
     profile_data: Optional[dict] = None
 
+    # Serialize while the session is open — Profile expires on commit/close; lazy loads
+    # after detach cause DetachedInstanceError on GET /api/auth/me.
     with get_db_session() as db:
         row = db.query(Profile).filter(Profile.id == user_id).first()
-    if row:
-        profile_data = profile_to_client_dict(row)
-    else:
+        if row:
+            profile_data = profile_to_client_dict(row)
+
+    if profile_data is None:
         supabase: Client = get_supabase()
         if supabase:
             try:
@@ -259,11 +262,11 @@ async def get_me(user=Depends(get_current_user)):
                             organization_id=None,
                         )
                         db.add(new_profile)
+                        db.flush()
                         logger.info(f"[Auth] Created profile for user {user_id} (e.g. OAuth / missing row)")
-                with get_db_session() as db:
                     row2 = db.query(Profile).filter(Profile.id == user_id).first()
-                if row2:
-                    profile_data = profile_to_client_dict(row2)
+                    if row2:
+                        profile_data = profile_to_client_dict(row2)
             except Exception as e:
                 logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
 
@@ -306,7 +309,11 @@ async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_curren
         raise HTTPException(status_code=400, detail=f"Failed to convert user: {str(e)}")
 
     # Create or fix profile: Supabase may have inserted a trigger row (salesrep + placeholder org)
-    # before this handler runs, so we always set owner + no org until complete-team.
+    # before this handler runs, so we always set owner role.
+    # organization_id is intentionally NOT set here — it is assigned later during
+    # complete_individual / complete_team. Setting it to None here would violate the
+    # NOT NULL constraint if the column is still constrained, and would wipe any
+    # placeholder the trigger assigned.
     try:
         with get_db_session() as db:
             existing = db.query(Profile).filter(Profile.id == user_id).first()
@@ -317,20 +324,20 @@ async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_curren
                         email=request.email,
                         full_name=request.full_name,
                         role="owner",
-                        organization_id=None,
+                        # organization_id intentionally omitted — assigned at onboarding completion
                     )
                 )
                 logger.info(f"[Auth] Created profile for converted user {user_id}")
             else:
+                # Only update safe fields — never touch organization_id here
                 existing.email = request.email
                 existing.full_name = request.full_name
                 existing.role = "owner"
-                existing.organization_id = None
                 logger.info(f"[Auth] Reset profile to team-owner signup defaults for {user_id}")
             db.flush()
     except Exception as e:
-        logger.error(f"[Auth] Failed to create profile for user {user_id}: {e}")
-        # Don't fail the conversion if profile creation fails
+        logger.error(f"[Auth] Failed to create/update profile for user {user_id}: {e}")
+        # Don't fail the conversion if profile update fails
 
     return {"success": True, "user_id": user_id}
 
@@ -430,7 +437,12 @@ async def register_user(request: ConvertAnonRequest):
             raise HTTPException(status_code=409, detail="An account with this email already exists")
         raise HTTPException(status_code=400, detail=f"Failed to create account: {error_msg}")
 
-    # Create or update profile (trigger may have inserted a row on auth.users first)
+    # A Supabase DB trigger may have already inserted a profile row when auth.users
+    # was created. We only update fields that are safe to set without an org yet.
+    # organization_id is intentionally NOT set here — it is assigned later during
+    # complete_individual / complete_team. Setting it to None here would violate the
+    # NOT NULL constraint if the column is still constrained, and would wipe any
+    # placeholder the trigger assigned.
     try:
         with get_db_session() as db:
             existing = db.query(Profile).filter(Profile.id == user_id).first()
@@ -441,18 +453,20 @@ async def register_user(request: ConvertAnonRequest):
                         email=request.email,
                         full_name=request.full_name,
                         role="owner",
-                        organization_id=None,
+                        # organization_id intentionally omitted — assigned at onboarding completion
                     )
                 )
                 logger.info(f"[Auth] Created profile for user {user_id}")
             else:
+                # Trigger already created the row — only update safe fields,
+                # never set organization_id=None (violates NOT NULL / wipes trigger value)
                 existing.email = request.email
                 existing.full_name = request.full_name
                 existing.role = "owner"
-                existing.organization_id = None
-                logger.info(f"[Auth] Reset profile to team-owner signup defaults for {user_id}")
+                logger.info(f"[Auth] Updated trigger-created profile for {user_id}")
             db.flush()
     except Exception as e:
-        logger.error(f"[Auth] Failed to create profile for user {user_id}: {e}")
+        logger.error(f"[Auth] Failed to create/update profile for user {user_id}: {e}")
+        # Don't fail registration if profile step fails — org is assigned at onboarding completion
 
     return {"success": True, "user_id": user_id}

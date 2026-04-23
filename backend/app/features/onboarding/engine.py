@@ -183,7 +183,8 @@ class OnboardingEngine:
             }
             db.flush()
 
-            redirect_to = "/hatch/admin" if payload.hatch_enabled else "/home"
+            # Match owner default app home (see frontend defaultAppHomeForRole): program overview, not admin chrome.
+            redirect_to = "/hatch/dashboard" if payload.hatch_enabled else "/home"
 
             return {
                 "success": True,

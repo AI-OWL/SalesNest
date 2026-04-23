@@ -481,7 +481,12 @@ export default function CompanyDnaPageClient() {
 
         <DnaOptionalBoostCards
           crmHref={paths.crmEnrichment}
-          onDocumentExtracted={() => {
+          onDocumentExtracted={async (text: string) => {
+            const companyName = form.company_name || companyDna?.company_name || '';
+            if (companyName) {
+              const ok = await saveCompanyDna({ company_name: companyName, company_one_pager: text });
+              if (ok) setForm(prev => ({ ...prev, company_one_pager: text }));
+            }
             void fetchCompanyDna({ silent: true });
             void fetchHatchConfig();
           }}

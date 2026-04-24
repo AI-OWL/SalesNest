@@ -194,7 +194,7 @@ function ModuleAssessmentInner({
           </p>
           <Button
             size="lg"
-            className="mt-10 rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(232,55,42,0.55)] hover:bg-[var(--sn-red-hover)]"
+            className="mt-10 rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(45,212,191,0.55)] hover:bg-[var(--sn-red-hover)]"
             onClick={() => onComplete()}
           >
             Continue →
@@ -260,7 +260,7 @@ function ModuleAssessmentInner({
           <Button
             size="lg"
             disabled={posting}
-            className="h-14 w-full rounded-2xl bg-[var(--sn-red)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(232,55,42,0.5)] hover:bg-[var(--sn-red-hover)]"
+            className="h-14 w-full rounded-2xl bg-[var(--sn-red)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(45,212,191,0.5)] hover:bg-[var(--sn-red-hover)]"
             onClick={() => void startCall()}
           >
             {posting ? (

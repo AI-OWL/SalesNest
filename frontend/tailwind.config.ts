@@ -14,7 +14,7 @@ const config: Config = {
   			nestBg: 'hsl(var(--background))',
   			nestCard: 'hsl(var(--card))',
   			nestBorder: 'hsl(var(--border))',
-  			nestAccent: '#e8372a',
+  			nestAccent: '#4f46e5',
   			nestGreen: '#10b981',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
@@ -112,8 +112,8 @@ const config: Config = {
   			sm: 'calc(var(--radius) - 8px)'
   		},
   		boxShadow: {
-  			'primary-cta': '0 4px 14px rgb(232 55 42 / 0.25)',
-  			'nest-accent-button': '0 10px 25px -8px rgb(232 55 42 / 0.2)',
+  			'primary-cta': '0 4px 18px rgb(45 212 191 / 0.28)',
+  			'nest-accent-button': '0 10px 28px -8px rgb(45 212 191 / 0.22)',
   			'hatch-flow': '0 8px 28px hsl(var(--hatch-flow-accent) / 0.22)',
   			'hatch-flow-sm': '0 4px 16px hsl(var(--hatch-flow-accent) / 0.14)',
   			'glow': '0 0 20px hsl(var(--primary) / 0.4)',
@@ -142,7 +142,8 @@ const config: Config = {
   		},
   		fontFamily: {
   			sans: ['var(--font-sans)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-  			jakarta: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif']
+  			display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+  			jakarta: ['var(--font-plus-jakarta)', 'Inter', 'system-ui', 'sans-serif'],
   		},
 		animation: {
 			'float': 'float 20s linear infinite',

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Zap, Loader2 } from "lucide-react";
+import { LoadingStatus, SkRect, SkText, SnLoadingBar } from "@/components/ui/SalesNestSkeleton";
 import { useAuthStore } from "@/store/authStore";
 
 interface ProtectedRouteProps {
@@ -60,19 +60,9 @@ export function ProtectedRoute({
    * to /onboarding (avoids a race with the first Supabase read).
    */
   useEffect(() => {
-    const onboarding_completed = profile?.onboarding_completed;
-    // eslint-disable-next-line no-console -- temp debug: onboarding redirect loop
-    console.log("[ProtectedRoute] onboarding_completed:", onboarding_completed);
-    // eslint-disable-next-line no-console -- temp debug: onboarding redirect loop
-    console.log("[ProtectedRoute] user:", user);
     if (authState !== "authenticated") return;
     if (profile === null) return;
     if (profile.onboarding_completed) return;
-    // eslint-disable-next-line no-console -- temp debug: onboarding redirect loop
-    console.log(
-      "[ProtectedRoute] redirecting to onboarding because:",
-      "gated: authenticated with profile and onboarding_completed is not true"
-    );
     router.replace("/onboarding");
   }, [authState, profile, router]);
 
@@ -97,14 +87,17 @@ export function ProtectedRoute({
     if (loadingFallback) return <>{loadingFallback}</>;
 
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
-        <div className="text-center">
-          <div className="relative mb-6">
-            <div className="w-16 h-16 border-4 border-primary/20 rounded-full animate-spin border-t-primary mx-auto" />
-            <Zap className="w-6 h-6 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+      <div className="min-h-screen bg-background">
+        <SnLoadingBar fullWidth />
+        <div className="mx-auto flex max-w-md flex-col gap-4 px-6 py-16">
+          <LoadingStatus page="SalesNest" detail="verifying your session and workspace access" />
+          <SkText width="100%" height={14} borderRadius={4} />
+          <SkText width="85%" height={14} borderRadius={4} />
+          <SkRect width="100%" height={160} borderRadius={12} />
+          <div className="grid grid-cols-2 gap-3">
+            <SkRect height={72} borderRadius={10} />
+            <SkRect height={72} borderRadius={10} />
           </div>
-          <p className="text-lg font-semibold text-foreground">Loading...</p>
-          <p className="text-sm text-muted-foreground">Verifying authentication</p>
         </div>
       </div>
     );
@@ -112,8 +105,8 @@ export function ProtectedRoute({
 
   if (authState === "unauthenticated") {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <p className="text-sm text-muted-foreground">Redirecting to sign in…</p>
       </div>
     );
   }

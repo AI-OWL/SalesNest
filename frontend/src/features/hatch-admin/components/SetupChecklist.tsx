@@ -32,7 +32,7 @@ export function SetupChecklist({ checklist, onNavigate }: SetupChecklistProps) {
     >
       {/* Header + Progress */}
       <div className="mb-6">
-        <h2 className="text-xl font-bold text-foreground mb-1">Get Hatch Ready</h2>
+        <h2 className="text-xl font-bold text-foreground mb-1">Get your program ready</h2>
         <p className="text-sm text-muted-foreground mb-4">
           {completed_count} of {total_count} steps complete
         </p>

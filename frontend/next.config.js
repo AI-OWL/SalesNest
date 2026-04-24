@@ -3,7 +3,12 @@ const nextConfig = {
   output: 'standalone', // required for optimized Docker image
   reactStrictMode: true,
   experimental: {
-    optimizePackageImports: ['lucide-react', '@tanstack/react-query', 'framer-motion'],
+    optimizePackageImports: [
+      'lucide-react',
+      '@phosphor-icons/react',
+      '@tanstack/react-query',
+      'framer-motion',
+    ],
   },
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,

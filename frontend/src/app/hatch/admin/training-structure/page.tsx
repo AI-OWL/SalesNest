@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, Check, ListChecks, SkipForward, RotateCcw } from 'lucide-react';
+import { Check, ListChecks, Loader2, SkipForward, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -16,6 +16,7 @@ import {
   SetupAiCoachBanner,
 } from '@/features/hatch-setup/components';
 import { getConfigureTrainingCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
+import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 type Duration = 'fast_track' | 'standard' | 'deep_ramp';
 
@@ -99,8 +100,8 @@ export default function TrainingStructurePage() {
 
   if (loading && !hatchConfig) {
     return (
-      <div className="flex min-h-[320px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="py-10">
+        <HatchFullPageSkeleton page="Training structure" detail="loading pacing, reminders, and completion rules" />
       </div>
     );
   }

@@ -1,14 +1,44 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Inter } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans, Syne, DM_Sans, JetBrains_Mono } from 'next/font/google'
+import '@/styles/sn-tokens-v3.css'
 import './globals.css'
+import '@/styles/obsidian-cosmos.css'
 import { Providers } from '@/providers/Providers'
 import { ConditionalAppLegalDisclaimer } from '@/components/layout/ConditionalAppLegalDisclaimer'
 
 const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-sans',
+  variable: '--font-inter',
+})
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-plus-jakarta',
+  weight: ['500', '600', '700', '800'],
+})
+
+const syne = Syne({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-syne',
+  weight: ['700', '800'],
+})
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-dm-sans',
+  weight: ['300', '400', '500', '600'],
+})
+
+const cosmosMono = JetBrains_Mono({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-cosmos-mono',
+  weight: ['400', '500'],
 })
 
 export const metadata: Metadata = {
@@ -35,7 +65,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${plusJakarta.variable} ${syne.variable} ${dmSans.variable} ${cosmosMono.variable}`}
+      suppressHydrationWarning
+    >
       <body className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}>
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script

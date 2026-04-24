@@ -119,7 +119,11 @@ interface AuthState {
   // Actions
   initialize: () => Promise<void>;
   awaitInitialized: () => Promise<void>;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<{ error: any; needsEmailConfirmation?: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInWithGoogle: (redirectTo?: string, loginHint?: string) => Promise<{ error: any }>;
   signInWithSlack: (redirectTo?: string) => Promise<{ error: any }>;
@@ -281,6 +285,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initialize: async () => {
+    /* Avoid re-running Supabase setup on every route mount when the session is already warm. */
+    if (get().initialized && get().session) {
+      return;
+    }
     if (initializing) return initPromise;
     initializing = true;
 
@@ -349,7 +357,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: mockUser,
         loading: false,
       });
-      return { error: null };
+      return { error: null, needsEmailConfirmation: false };
     }
 
     // Supabase mode: real signup
@@ -408,7 +416,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
       }
 
-      return { error: null };
+      const needsEmailConfirmation = Boolean(data.user && !data.session);
+      return { error: null, needsEmailConfirmation };
     } catch (error: any) {
       log.error('sign_up_exception', withError(error));
       return { error };

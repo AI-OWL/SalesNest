@@ -24,7 +24,7 @@ export function SetupCompleteBanner({ className }: SetupCompleteBannerProps) {
         Setup Complete!
       </h3>
       <p className="text-sm text-muted-foreground mt-1 mb-4">
-        Your Hatch onboarding program is ready. Invite reps to get started.
+        Your training program is ready. Invite reps to get started.
       </p>
       <Button onClick={() => router.push('/hatch/admin/invite')}>
         Invite Reps

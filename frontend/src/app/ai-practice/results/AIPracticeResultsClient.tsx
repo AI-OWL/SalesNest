@@ -127,7 +127,7 @@ export default function AIPracticeResultsPage() {
         <AppShell>
           <div className="flex items-center justify-center h-screen">
             <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500"></div>
               <p className="mt-4 text-foreground font-medium">Loading results...</p>
             </div>
           </div>
@@ -187,7 +187,7 @@ export default function AIPracticeResultsPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500" />
       </div>
     }>
     <ProtectedRoute>

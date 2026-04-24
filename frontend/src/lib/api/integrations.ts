@@ -1,0 +1,332 @@
+import type { CRMConnection, CRMProvider, CRMProviderInfo } from '@/types'
+import type {
+  ComingSoonItem,
+  Integration,
+  IntegrationFeature,
+  IntegrationStatus,
+  IntegrationsPageData,
+  IntegrationsMetrics,
+  LeadsMetricStatus,
+  SyncEvent,
+} from '@/lib/types/integrations'
+
+const DAY_MS = 86400000
+
+export function formatIntegrationTimeAgo(iso?: string | null): string {
+  if (!iso) return 'Never'
+  const date = new Date(iso)
+  const now = new Date()
+  const diff = Math.abs(now.getTime() - date.getTime())
+  const mins = Math.floor(diff / (1000 * 60))
+  const hrs = Math.floor(diff / (1000 * 60 * 60))
+  if (mins < 1) return 'Just now'
+  if (mins < 60) return `${mins}m ago`
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
+}
+
+function daysSince(iso?: string | null): number | null {
+  if (!iso) return null
+  const t = new Date(iso).getTime()
+  if (Number.isNaN(t)) return null
+  return Math.floor((Date.now() - t) / DAY_MS)
+}
+
+function isStaleSync(iso?: string | null): boolean {
+  const d = daysSince(iso)
+  return d !== null && d > 7
+}
+
+const BRAND: Record<
+  CRMProvider,
+  { initials: string; logoColor: string; logoBg: string; logoBorder: string }
+> = {
+  hubspot: { initials: 'HS', logoColor: '#E8601C', logoBg: '#FFF4E8', logoBorder: 'rgba(232, 96, 28, 0.25)' },
+  salesforce: { initials: 'SF', logoColor: '#00A1E0', logoBg: '#EEF5FF', logoBorder: 'rgba(0, 161, 224, 0.22)' },
+  followupboss: { initials: 'FU', logoColor: '#B42318', logoBg: '#FEF3F2', logoBorder: 'rgba(180, 35, 24, 0.2)' },
+}
+
+const DEFAULT_FEATURES: Record<CRMProvider, IntegrationFeature[]> = {
+  hubspot: [
+    { label: 'Lost deal reasons → objection drills', unlocked: false, needsConfig: true },
+    { label: 'Pipeline health vs rep activity', unlocked: false },
+    { label: 'Buyer language from real emails', unlocked: false },
+  ],
+  salesforce: [
+    { label: 'Opportunity stages in coaching scenarios', unlocked: false },
+    { label: 'Account research briefs for AE prep', unlocked: false },
+    { label: 'Forecast risk signals in simulations', unlocked: false },
+  ],
+  followupboss: [
+    { label: 'Speed-to-lead coaching prompts', unlocked: false },
+    { label: 'Listing & buyer journey context', unlocked: false },
+    { label: 'Team leaderboards from CRM tasks', unlocked: false },
+  ],
+}
+
+function featuresFor(provider: CRMProvider, connected: boolean, leads: number): IntegrationFeature[] {
+  return DEFAULT_FEATURES[provider].map((f) => {
+    if (!connected) {
+      return { ...f, unlocked: false, needsConfig: false }
+    }
+    if (f.needsConfig) {
+      return { ...f, unlocked: false, needsConfig: leads === 0 }
+    }
+    return { ...f, unlocked: leads > 0, needsConfig: false }
+  })
+}
+
+export const COMING_SOON_DEFAULT: ComingSoonItem[] = [
+  {
+    id: 'gmail',
+    name: 'Gmail',
+    initials: 'GM',
+    color: '#C5221F',
+    bg: '#FEF2F2',
+    desc: 'Ingest thread tone & follow-up patterns.',
+  },
+  {
+    id: 'pipedrive',
+    name: 'Pipedrive',
+    initials: 'PD',
+    color: '#1A1A2E',
+    bg: '#F1F5F9',
+    desc: 'Deals, stages, and lost reasons for reps.',
+  },
+  {
+    id: 'zoho',
+    name: 'Zoho CRM',
+    initials: 'ZH',
+    color: '#0D3B66',
+    bg: '#EFF6FF',
+    desc: 'Multi-module CRM sync for global teams.',
+  },
+  {
+    id: 'outreach',
+    name: 'Outreach',
+    initials: 'OR',
+    color: '#5B21B6',
+    bg: '#F5F3FF',
+    desc: 'Sequences + replies for outbound coaching.',
+  },
+]
+
+function seedActivityLog(): SyncEvent[] {
+  const now = Date.now()
+  return [
+    {
+      id: 'ev-1',
+      type: 'overdue',
+      title: 'HubSpot sync overdue',
+      description: 'No successful sync in 25 days. Coaching modules may be using stale objections.',
+      occurredAt: new Date(now - DAY_MS * 2).toISOString(),
+      severity: 'warning',
+      pill: 'Action needed',
+    },
+    {
+      id: 'ev-2',
+      type: 'sync_complete',
+      title: 'Initial HubSpot sync',
+      description: 'Contacts indexed. Field mapping for “closed lost reason” still pending.',
+      occurredAt: new Date(now - DAY_MS * 26).toISOString(),
+      severity: 'success',
+      pill: 'Success',
+    },
+    {
+      id: 'ev-3',
+      type: 'connected',
+      title: 'HubSpot connected',
+      description: 'OAuth completed for organization workspace.',
+      occurredAt: new Date(now - DAY_MS * 30).toISOString(),
+      severity: 'info',
+    },
+  ]
+}
+
+function buildMetrics(
+  connections: CRMConnection[],
+  providers: CRMProviderInfo[],
+): IntegrationsMetrics {
+  const active = connections.filter((c) => c.status === 'connected' || c.status === 'syncing')
+  const names = active.map((c) => {
+    const p = providers.find((x) => x.id === c.provider)
+    return p?.name ?? c.provider
+  })
+  const connectedName =
+    active.length === 0
+      ? 'None'
+      : active.length === 1
+        ? `${names[0]} — active`
+        : `${names[0]} +${active.length - 1}`
+
+  const leadsMapped = active.reduce((s, c) => s + (c.last_sync_leads_count || 0), 0)
+  const hasConnectedNoLeads = active.some((c) => (c.last_sync_leads_count || 0) === 0)
+  const leadsStatus: LeadsMetricStatus =
+    active.length === 0 ? 'empty' : hasConnectedNoLeads ? 'warning' : 'good'
+
+  const disconnected = providers.filter(
+    (p) =>
+      !connections.some(
+        (c) => c.provider === p.id && (c.status === 'connected' || c.status === 'syncing'),
+      ),
+  )
+  const pendingNames =
+    disconnected.length === 0
+      ? '—'
+      : disconnected
+          .map((p) => p.name)
+          .slice(0, 3)
+          .join(' · ')
+
+  const syncedToday = connections.filter((c) => {
+    const t = c.last_sync_at || c.created_at
+    if (!t) return false
+    return Date.now() - new Date(t).getTime() < DAY_MS
+  }).length
+
+  return {
+    connected: active.length,
+    connectedName,
+    leadsMapped,
+    leadsStatus,
+    pendingSetup: disconnected.length,
+    pendingNames,
+    syncedToday,
+  }
+}
+
+function mapProviderToIntegration(
+  provider: CRMProviderInfo,
+  connection: CRMConnection | undefined,
+  opts: { connectingId: string | null; syncingId: string | null },
+): Integration {
+  const id = provider.id
+  const b = BRAND[id]
+  const isConnecting = opts.connectingId === id
+  const isSyncing = opts.syncingId === id || connection?.status === 'syncing'
+
+  const liveConnected =
+    !!connection &&
+    (connection.status === 'connected' || connection.status === 'syncing' || isConnecting)
+
+  const lastIso = connection?.last_sync_at ?? null
+  const stale = liveConnected && isStaleSync(lastIso)
+  const staleDays = daysSince(lastIso)
+  const leads = connection?.last_sync_leads_count ?? 0
+
+  let status: IntegrationStatus = 'disconnected'
+  if (liveConnected && stale) status = 'connected_warning'
+  else if (liveConnected) status = 'connected'
+  else status = 'disconnected'
+
+  const features = featuresFor(
+    id,
+    !!connection && (connection.status === 'connected' || connection.status === 'syncing'),
+    leads,
+  )
+
+  let statsExplainer: string | undefined
+  if (id === 'salesforce' && !liveConnected) {
+    statsExplainer =
+      'Numbers shown are illustrative CRM directory counts until Salesforce is connected — only mapped leads flow into SalesNest coaching.'
+  }
+  if (id === 'followupboss' && !liveConnected) {
+    statsExplainer = 'Connect Follow Up Boss to map people and deals into training scenarios.'
+  }
+
+  const leadsCountDisconnected =
+    id === 'salesforce' && !liveConnected ? 22 : id === 'followupboss' && !liveConnected ? 1 : !liveConnected ? 0 : leads
+
+  return {
+    id,
+    name: provider.name,
+    logoInitials: b.initials,
+    logoColor: b.logoColor,
+    logoBg: b.logoBg,
+    logoBorder: b.logoBorder,
+    status,
+    description: provider.description,
+    lastSyncAt: lastIso,
+    lastSyncAgo: formatIntegrationTimeAgo(lastIso ?? undefined),
+    leadsCount: leadsCountDisconnected,
+    leadsLabel: liveConnected ? 'Leads mapped' : 'Leads available (CRM)',
+    features,
+    syncWarning:
+      stale && liveConnected
+        ? `Sync is stale — ${staleDays ?? 'several'} days old. Fresh data improves AI coaching quality. Run a sync now to update objections and pipeline data.`
+        : undefined,
+    isStale: !!(liveConnected && stale),
+    statsExplainer,
+    isApiKeyProvider: provider.auth_type === 'api_key',
+  }
+}
+
+export interface BuildIntegrationsInput {
+  providers: CRMProviderInfo[]
+  connections: CRMConnection[]
+  connectingId: string | null
+  syncingId: string | null
+}
+
+/**
+ * Builds the integrations marketing/settings view from live CRM store data.
+ */
+export function buildIntegrationsPageData(input: BuildIntegrationsInput): IntegrationsPageData {
+  const { providers, connections, connectingId, syncingId } = input
+  const metrics = buildMetrics(connections, providers)
+  const integrations = providers.map((p) => {
+    const c = connections.find((x) => x.provider === p.id)
+    return mapProviderToIntegration(p, c, { connectingId, syncingId })
+  })
+
+  return {
+    metrics,
+    integrations,
+    comingSoon: COMING_SOON_DEFAULT,
+    activityLog: seedActivityLog(),
+  }
+}
+
+/** Standalone mock for tests / previews */
+export function fetchIntegrationsDataMock(): IntegrationsPageData {
+  const providers: CRMProviderInfo[] = [
+    {
+      id: 'hubspot',
+      name: 'HubSpot',
+      auth_type: 'oauth2',
+      description: 'Marketing, sales, and service hub.',
+    },
+    {
+      id: 'salesforce',
+      name: 'Salesforce',
+      auth_type: 'oauth2',
+      description: 'CRM and Revenue Cloud.',
+    },
+    {
+      id: 'followupboss',
+      name: 'Follow Up Boss',
+      auth_type: 'api_key',
+      description: 'Real estate CRM.',
+    },
+  ]
+  const twentyFiveDaysAgo = new Date(Date.now() - 25 * DAY_MS).toISOString()
+  const connections: CRMConnection[] = [
+    {
+      id: '1',
+      organization_id: 'org',
+      provider: 'hubspot',
+      status: 'connected',
+      last_sync_at: twentyFiveDaysAgo,
+      last_sync_status: 'success',
+      last_sync_leads_count: 0,
+      created_at: twentyFiveDaysAgo,
+      updated_at: twentyFiveDaysAgo,
+    },
+  ]
+  return buildIntegrationsPageData({
+    providers,
+    connections,
+    connectingId: null,
+    syncingId: null,
+  })
+}

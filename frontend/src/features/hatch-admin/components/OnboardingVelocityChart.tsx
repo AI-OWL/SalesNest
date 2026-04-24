@@ -5,6 +5,7 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -16,6 +17,9 @@ type ChartRow = VelocityPoint & {
   label: string;
   deltaPrev: number | null;
 };
+
+const AMBER_STROKE = '#d97706';
+const INDIGO_REF = '#4f46e5';
 
 const FALLBACK: VelocityPoint[] = [0, 1, 2, 3].map((i) => ({
   week: `Week ${i + 1}`,
@@ -38,7 +42,10 @@ export type OnboardingVelocityChartProps = {
 /** Area chart — time-to-first-sim trend (lower = faster onboarding). */
 export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps) {
   const data = useMemo(() => toChartData(points), [points]);
-  const maxDays = useMemo(() => Math.max(4, ...data.map((d) => d.avg_days)) * 1.12, [data]);
+  const yMax = useMemo(() => {
+    const m = Math.max(4, ...data.map((d) => d.avg_days), 7);
+    return Math.ceil(m * 1.12);
+  }, [data]);
 
   return (
     <div className="h-[248px] w-full min-h-[220px]">
@@ -46,42 +53,51 @@ export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps
         <AreaChart data={data} margin={{ top: 8, right: 10, left: -12, bottom: 0 }}>
           <defs>
             <linearGradient id="velocityAreaFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.35} />
-              <stop offset="70%" stopColor="hsl(var(--primary))" stopOpacity={0.08} />
-              <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+              <stop offset="0%" stopColor={AMBER_STROKE} stopOpacity={0.35} />
+              <stop offset="70%" stopColor={AMBER_STROKE} stopOpacity={0.08} />
+              <stop offset="100%" stopColor={AMBER_STROKE} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="4 6" stroke="rgba(148,163,184,0.1)" vertical={false} />
+          <CartesianGrid strokeDasharray="4 6" stroke="rgba(148,163,184,0.25)" vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fill: '#a1a1aa', fontSize: 10 }}
+            tick={{ fill: '#9ca3af', fontSize: 10 }}
             axisLine={false}
             tickLine={false}
             interval={0}
           />
           <YAxis
-            width={38}
-            domain={[0, Math.ceil(maxDays)]}
-            tick={{ fill: '#a1a1aa', fontSize: 10 }}
+            width={36}
+            domain={[0, yMax]}
+            tickCount={5}
+            allowDecimals={false}
+            tickFormatter={(v) => `${v}d`}
+            tick={{ fill: '#9ca3af', fontSize: 10 }}
             axisLine={false}
             tickLine={false}
-            tickFormatter={(v) => `${v}d`}
+          />
+          <ReferenceLine
+            y={7}
+            stroke={INDIGO_REF}
+            strokeDasharray="5 4"
+            strokeWidth={1}
+            label={{ value: '7d target', fill: '#9ca3af', fontSize: 9 }}
           />
           <Tooltip
-            cursor={{ stroke: 'hsl(var(--primary))', strokeWidth: 1, strokeDasharray: '4 4' }}
+            cursor={{ stroke: AMBER_STROKE, strokeWidth: 1, strokeDasharray: '4 4' }}
             content={({ active, payload }) => {
               if (!active || !payload?.[0]) return null;
               const row = payload[0].payload as ChartRow;
               const d = row.deltaPrev;
               return (
-                <div className="max-w-[260px] rounded-xl border border-white/[0.1] bg-zinc-900/95 px-3 py-2.5 text-left text-zinc-100 shadow-xl backdrop-blur-sm">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                <div className="max-w-[260px] rounded-xl border border-border bg-popover px-3 py-2.5 text-left text-popover-foreground shadow-xl">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                     {row.week || row.label}
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-zinc-100">
+                  <p className="mt-1 text-sm font-semibold text-foreground">
                     {Math.round(row.avg_days)} days to first pitch simulation
                   </p>
-                  <p className="mt-1 text-xs leading-snug text-zinc-400">
+                  <p className="mt-1 text-xs leading-snug text-muted-foreground">
                     {d === null
                       ? 'Baseline in this window.'
                       : d === 0
@@ -91,9 +107,9 @@ export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps
                           : `${Math.round(d)}d slower than prior (more time before first sim).`}
                   </p>
                   {typeof row.module_completion_pct === 'number' ? (
-                    <p className="mt-2 border-t border-nestBorder pt-2 text-[11px] text-zinc-500">
+                    <p className="mt-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
                       Cohort module completion in that window:{' '}
-                      <span className="font-semibold text-zinc-200">{row.module_completion_pct}%</span>
+                      <span className="font-semibold text-foreground">{row.module_completion_pct}%</span>
                     </p>
                   ) : null}
                 </div>
@@ -104,11 +120,11 @@ export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps
             type="monotone"
             dataKey="avg_days"
             name="Days to first sim"
-            stroke="hsl(var(--primary))"
+            stroke={AMBER_STROKE}
             strokeWidth={2.25}
             fill="url(#velocityAreaFill)"
-            dot={{ r: 3, fill: 'hsl(var(--primary))', stroke: 'rgba(255,255,255,0.35)', strokeWidth: 1 }}
-            activeDot={{ r: 5 }}
+            dot={{ r: 4, fill: AMBER_STROKE, strokeWidth: 0 }}
+            activeDot={{ r: 6 }}
           />
         </AreaChart>
       </ResponsiveContainer>

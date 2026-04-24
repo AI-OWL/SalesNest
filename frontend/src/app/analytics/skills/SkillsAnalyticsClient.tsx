@@ -30,7 +30,7 @@ const SKILL_LABELS: Record<string, string> = {
 function scoreColor(v: number) {
   if (v >= 75) return 'var(--sn-green)';
   if (v >= 50) return 'var(--sn-gold)';
-  return 'var(--sn-red)';
+  return 'var(--sn-chart-negative)';
 }
 
 // ── Skill grid card ────────────────────────────────────────────────────────
@@ -53,7 +53,7 @@ function SkillCard({
         <span className="text-xs font-semibold text-muted-foreground">{label}</span>
         {delta != null && delta !== 0 && (
           <span className="flex items-center gap-0.5 text-[10px] font-bold"
-            style={{ color: delta > 0 ? 'var(--sn-green)' : 'var(--sn-red)' }}>
+            style={{ color: delta > 0 ? 'var(--sn-green)' : 'var(--sn-chart-negative)' }}>
             {delta > 0
               ? <TrendingUp className="w-3 h-3" />
               : <TrendingDown className="w-3 h-3" />}
@@ -135,8 +135,13 @@ export default function SkillsHubPage() {
         </div>
 
         {error && (
-          <div className="rounded-xl p-4 border text-sm text-red-400"
-            style={{ background: 'var(--sn-red-soft)', borderColor: 'var(--sn-red-border)' }}>
+          <div
+            className="rounded-xl border p-4 text-sm text-red-400"
+            style={{
+              background: 'var(--sn-chart-negative-soft)',
+              borderColor: 'var(--sn-chart-negative-border)',
+            }}
+          >
             Failed to load skill data.{' '}
             <button onClick={() => refetch()} className="underline">Retry</button>
           </div>
@@ -229,7 +234,7 @@ export default function SkillsHubPage() {
                       </span>
                       {delta != null && delta !== 0 && (
                         <span className="w-12 text-right text-xs font-medium"
-                          style={{ color: delta > 0 ? 'var(--sn-green)' : 'var(--sn-red)' }}>
+                          style={{ color: delta > 0 ? 'var(--sn-green)' : 'var(--sn-chart-negative)' }}>
                           {delta > 0 ? '+' : ''}{delta.toFixed(1)}
                         </span>
                       )}

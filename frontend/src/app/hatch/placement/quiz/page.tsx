@@ -2,12 +2,12 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchPlacementStore } from '@/store/hatchPlacementStore';
 import { PlacementProgress } from '@/features/hatch-placement/components/PlacementProgress';
 import { PlacementQuiz } from '@/features/hatch-placement/components/PlacementQuiz';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { HatchPlacementBootstrapSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 export default function PlacementQuizPage() {
   const router = useRouter();
@@ -34,11 +34,7 @@ export default function PlacementQuizPage() {
   }, [initialized, attempt, currentStep, router]);
 
   if (loading && !initialized) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <HatchPlacementBootstrapSkeleton />;
   }
 
   if (error) {

@@ -22,7 +22,7 @@ export function ProgressRing({
   const strokeDashoffset = circumference * (1 - progress);
 
   const getColor = () => {
-    if (completed <= 2) return 'text-destructive';
+    if (completed <= 2) return 'text-amber-600 dark:text-amber-400';
     if (completed <= 5) return 'text-warning';
     return 'text-success';
   };

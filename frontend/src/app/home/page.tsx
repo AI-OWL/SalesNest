@@ -268,7 +268,7 @@ export default function Home() {
 
   useEffect(() => {
     if (role === 'owner') {
-      router.replace('/hatch/dashboard')
+      router.replace('/dashboard')
     }
   }, [role, router])
   const {

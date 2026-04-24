@@ -1,10 +1,11 @@
 import { cn } from '@/lib/utils';
 
-const footerSurface = cn(
-  'shrink-0 border-t',
-  'border-border bg-muted/70 text-muted-foreground',
-  'dark:border-white/10 dark:bg-[#161c2c] dark:text-zinc-400'
-);
+/** Shared with routes that replace the root disclaimer (e.g. integrations). */
+export const APP_LEGAL_FOOTER_SURFACE_CLASS = cn(
+  'shrink-0 w-full rounded-none',
+  'bg-muted/70 text-muted-foreground',
+  'dark:bg-[#161c2c] dark:text-zinc-400',
+)
 
 export type AppLegalDisclaimerProps = {
   className?: string;
@@ -25,7 +26,7 @@ export function AppLegalDisclaimer({
 }: AppLegalDisclaimerProps = {}) {
   return (
     <footer
-      className={cn(footerSurface, 'relative z-10 px-4 py-3.5 sm:px-6', className)}
+      className={cn(APP_LEGAL_FOOTER_SURFACE_CLASS, 'relative z-10 px-4 py-3.5 sm:px-6', className)}
       role="contentinfo"
       aria-label="Legal notice"
     >

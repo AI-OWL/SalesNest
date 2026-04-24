@@ -8,7 +8,19 @@ import { cn } from '@/lib/utils';
 /** Hides the global legal footer on Hatch surfaces (full-bleed training admin UX). */
 export function ConditionalAppLegalDisclaimer() {
   const pathname = usePathname() ?? '';
-  if (pathname.startsWith('/hatch')) return null;
+  if (
+    pathname.startsWith('/hatch') ||
+    pathname.startsWith('/lab') ||
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/')
+  )
+    return null;
+
+  /** Marketing shell renders `Footer` with its own training strip — avoid duplicate disclaimers. */
+  if (pathname === '/' || pathname.startsWith('/help') || pathname.startsWith('/lp')) return null;
+
+  /** Integrations ships a single merged footer inside the page column. */
+  if (pathname.startsWith('/settings/integrations')) return null;
 
   const isSplitCoachOnboarding =
     pathname === '/onboarding/individual' || pathname === '/onboarding/team';

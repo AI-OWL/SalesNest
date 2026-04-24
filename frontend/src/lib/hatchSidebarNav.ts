@@ -4,17 +4,17 @@ export type HatchProgramAdminNavItem = {
   key: string;
   label: string;
   href: string;
-  match: 'exact' | 'prefix' | 'admin-course';
+  match: 'exact' | 'prefix' | 'admin-course' | 'lab';
 };
 
-/** Order: strategy → context → DNA → content → measurement → people → onboarding → config */
+/** Order: Command Center → Intelligence Hub → Company DNA → The Lab → team → people → onboarding → config */
 export const HATCH_PROGRAM_ADMIN_NAV: readonly HatchProgramAdminNavItem[] = [
-  { key: 'overview', label: 'Program overview', href: '/hatch/dashboard', match: 'exact' },
-  { key: 'companyResearch', label: 'Company research', href: '/hatch/company-research', match: 'prefix' },
+  { key: 'overview', label: 'Command Center', href: '/dashboard', match: 'exact' },
+  { key: 'companyResearch', label: 'Intelligence Hub', href: '/hatch/company-research', match: 'prefix' },
   { key: 'companyDna', label: 'Company DNA', href: '/hatch/admin/company-dna', match: 'prefix' },
-  { key: 'course', label: 'Course', href: '/hatch/admin/course', match: 'admin-course' },
-  { key: 'teamProgress', label: 'Team progress', href: '/hatch/team-progress', match: 'prefix' },
-  { key: 'programTeam', label: 'Program team', href: '/hatch/admin/team', match: 'prefix' },
+  { key: 'course', label: 'The Lab', href: '/lab', match: 'lab' },
+  { key: 'teamProgress', label: 'Team overview', href: '/hatch/team-progress', match: 'prefix' },
+  { key: 'programTeam', label: 'Program Team', href: '/hatch/admin/team', match: 'prefix' },
   { key: 'setup', label: 'Setup wizard', href: '/hatch/setup', match: 'prefix' },
   { key: 'settings', label: 'Program settings', href: '/hatch/admin/settings', match: 'prefix' },
 ] as const;
@@ -23,13 +23,20 @@ export function isHatchProgramAdminNavActive(
   pathname: string,
   item: Pick<HatchProgramAdminNavItem, 'href' | 'match'>,
 ): boolean {
+  if (item.match === 'lab') {
+    return (
+      pathname.startsWith('/lab') ||
+      pathname.startsWith('/hatch/admin/course') ||
+      pathname.includes('/hatch/admin/preview/')
+    );
+  }
   if (item.match === 'admin-course') {
     return pathname.startsWith('/hatch/admin/course') || pathname.includes('/hatch/admin/preview/');
   }
   if (item.href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
   if (item.href === '/hatch/company-research') return pathname.startsWith('/hatch/company-research');
   if (item.href === '/hatch/admin/company-dna') return pathname.startsWith('/hatch/admin/company-dna');
-  if (item.href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
+  if (item.href === '/dashboard') return pathname === '/dashboard';
   if (item.match === 'exact') return pathname === item.href;
   return pathname.startsWith(item.href);
 }

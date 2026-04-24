@@ -52,7 +52,7 @@ export function LoadingAnimation({ isLoading, onComplete, className }: LoadingAn
                 className="absolute inset-0 border-4 border-primary/20 rounded-full"
               />
               <motion.div
-                className="absolute inset-0 border-4 border-transparent border-t-primary rounded-full"
+                className="absolute inset-0 border-4 border-transparent border-t-emerald-500 rounded-full"
                 animate={{ rotate: 360 }}
                 transition={{
                   duration: 1,

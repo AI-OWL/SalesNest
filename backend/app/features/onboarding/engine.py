@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 
 from app.database import get_db_session
 from app.features.user.industry_resolution import resolve_industry_to_context
+from app.models import CRMConnection
 from app.models.organizations import Organization
 from app.models.profiles import Profile
 from app.models.team_invitations import TeamInvitation
@@ -22,6 +23,11 @@ from .schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Placeholder org created by the DB trigger for new users before onboarding completes.
+# Any CRM connections saved under this org during onboarding must be reassigned to the
+# real org once complete_team creates it.
+_PLACEHOLDER_ORG_ID = uuid.UUID("a0000000-0000-0000-0000-000000000001")
 
 
 class OnboardingEngine:
@@ -50,7 +56,6 @@ class OnboardingEngine:
             if profile.onboarding_completed:
                 raise ValueError("Onboarding already completed")
 
-            # Map path to account type
             account_type = "individual" if path == "individual" else "team"
             if path == "organization":
                 account_type = "organization"
@@ -73,8 +78,6 @@ class OnboardingEngine:
             if profile and profile.onboarding_completed:
                 raise ValueError("Onboarding already completed")
 
-            # Create Organization first so a new Profile row can reference org.id
-            # (avoids NOT NULL on organization_id) and can use email="" like auth/routes
             raw_ind = ", ".join(payload.industries) if payload.industries else ""
             ind_id, ind_label = resolve_industry_to_context(raw_ind)
             if profile and profile.full_name and str(profile.full_name).strip():
@@ -122,6 +125,9 @@ class OnboardingEngine:
             }
             db.flush()
 
+            # Reassign any CRM connections saved under the placeholder org
+            _reassign_placeholder_crm_connections(db, organization.id)
+
             return {
                 "success": True,
                 "onboarding_completed": True,
@@ -158,8 +164,6 @@ class OnboardingEngine:
             db.flush()
 
             if not profile:
-                # Insert with org and role in one pass — never flush a bare Profile
-                # (Model default role is salesrep; empty email violates NOT NULL in prod DBs)
                 profile = Profile(
                     id=user_id,
                     organization_id=organization.id,
@@ -183,7 +187,14 @@ class OnboardingEngine:
             }
             db.flush()
 
-            # Match owner default app home (see frontend defaultAppHomeForRole): program overview, not admin chrome.
+            # Reassign any CRM connections saved under the placeholder org during
+            # onboarding to the real org now that complete_team has created it.
+            # This happens when the user connects HubSpot/Salesforce on Screen 4
+            # before complete-team runs — the OAuth callback saves the connection
+            # under the placeholder org (a0000000-...) because the real org doesn't
+            # exist yet. Without this fix, the connection is orphaned.
+            _reassign_placeholder_crm_connections(db, organization.id)
+
             redirect_to = "/hatch/dashboard" if payload.hatch_enabled else "/home"
 
             return {
@@ -238,7 +249,6 @@ class OnboardingEngine:
 
             results = []
             for invite in payload.invitations:
-                # Check for existing pending invitation
                 existing = (
                     db.query(TeamInvitation)
                     .filter(
@@ -334,12 +344,10 @@ class OnboardingEngine:
             if not profile:
                 raise ValueError("Profile not found")
 
-            # Accept invitation
             invitation.status = "accepted"
             invitation.accepted_at = datetime.utcnow()
             invitation.accepted_by_id = profile.id
 
-            # Update profile
             profile.organization_id = invitation.organization_id
             profile.role = invitation.role
             profile.account_type = "team"
@@ -352,3 +360,31 @@ class OnboardingEngine:
                 "organization_id": str(invitation.organization_id),
                 "role": invitation.role,
             }
+
+
+def _reassign_placeholder_crm_connections(db, real_org_id: uuid.UUID) -> None:
+    """
+    Reassign CRM connections saved under the placeholder org to the real org.
+
+    During onboarding, users can connect their CRM (HubSpot/Salesforce) on
+    Screen 4 before complete_team runs. At that point their profile still points
+    to the placeholder org (a0000000-...) so the OAuth callback saves the
+    connection there. Once complete_team creates the real org, those connections
+    must be moved over.
+
+    Safe to call even if no placeholder connections exist.
+    """
+    try:
+        updated = (
+            db.query(CRMConnection)
+            .filter(CRMConnection.organization_id == _PLACEHOLDER_ORG_ID)
+            .update({"organization_id": real_org_id}, synchronize_session=False)
+        )
+        if updated:
+            logger.info(
+                f"Reassigned {updated} CRM connection(s) from placeholder org "
+                f"{_PLACEHOLDER_ORG_ID} to real org {real_org_id}"
+            )
+    except Exception as e:
+        # Non-fatal — log and continue. The admin can fix via SQL if needed.
+        logger.warning(f"Could not reassign placeholder CRM connections: {e}")

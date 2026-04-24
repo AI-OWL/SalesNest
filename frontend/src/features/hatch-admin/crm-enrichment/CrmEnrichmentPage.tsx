@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart2, Database, FileText, LineChart, Loader2, MessageSquare, Sparkles } from 'lucide-react';
+import { BarChart2, Check, ChevronLeft, Database, FileText, LineChart, Loader2, MessageSquare, Sparkles } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useCRMStore } from '@/store/crmStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -59,6 +59,18 @@ function PageHeader({ title, subtitle, eyebrow }: { title: string; subtitle: str
   );
 }
 
+function BackToCompanyDna({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="mb-6 -ml-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden />
+      Back to Company DNA
+    </Link>
+  );
+}
+
 export function CrmEnrichmentPage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
@@ -74,6 +86,7 @@ export function CrmEnrichmentPage() {
   const [needsCrmReconnect, setNeedsCrmReconnect] = useState(false);
   const [crmTrustedByParam, setCrmTrustedByParam] = useState(false);
   const [paramSuccessFlash, setParamSuccessFlash] = useState(false);
+  const [dnaSavedFlash, setDnaSavedFlash] = useState(false);
 
   const loadStatus = useCallback(async () => {
     const r = await getCrmEnrichmentStatus();
@@ -84,10 +97,21 @@ export function CrmEnrichmentPage() {
   useEffect(() => {
     let cancelled = false;
     let successTimer: ReturnType<typeof setTimeout> | undefined;
+    let dnaSavedTimer: ReturnType<typeof setTimeout> | undefined;
     setStatusLoading(true);
     void (async () => {
       if (typeof window === 'undefined') { setStatusLoading(false); return; }
       const sp = new URLSearchParams(window.location.search);
+      if (sp.get('dnaSaved') === '1') {
+        if (!cancelled) setDnaSavedFlash(true);
+        dnaSavedTimer = setTimeout(() => { if (!cancelled) setDnaSavedFlash(false); }, 8000);
+        if (!sp.get('callback')) {
+          const clean = new URLSearchParams(sp.toString());
+          clean.delete('dnaSaved');
+          const q = clean.toString();
+          window.history.replaceState({}, '', q ? `${window.location.pathname}?${q}` : window.location.pathname);
+        }
+      }
       const fromParam = sp.get('connected') === 'true';
       if (fromParam) {
         setCrmTrustedByParam(true); setNeedsCrmReconnect(false); setParamSuccessFlash(true);
@@ -107,7 +131,11 @@ export function CrmEnrichmentPage() {
       try { await loadStatus(); } catch { /* */ }
       if (!cancelled) setStatusLoading(false);
     })();
-    return () => { cancelled = true; if (successTimer) clearTimeout(successTimer); };
+    return () => {
+      cancelled = true;
+      if (successTimer) clearTimeout(successTimer);
+      if (dnaSavedTimer) clearTimeout(dnaSavedTimer);
+    };
   }, [getToken, fetchConnections, loadStatus]);
 
   useEffect(() => {
@@ -193,9 +221,23 @@ export function CrmEnrichmentPage() {
     setStartLoading(false);
   };
 
+  const dnaSavedBanner = dnaSavedFlash ? (
+    <div
+      className="mb-6 flex w-full items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-left text-sm [text-wrap:pretty] text-foreground sm:items-center"
+      role="status"
+    >
+      <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 sm:mt-0" strokeWidth={2.5} aria-hidden />
+      <span>
+        <span className="font-semibold">Success.</span> Your company DNA is saved. You can start or review deal analysis below.
+      </span>
+    </div>
+  ) : null;
+
   if (statusLoading) {
     return (
       <PageShell>
+        <BackToCompanyDna href={paths.dna} />
+        {dnaSavedBanner}
         <div className="flex min-h-[320px] items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </div>
@@ -207,11 +249,13 @@ export function CrmEnrichmentPage() {
   if (showConnectFlow) {
     return (
       <PageShell>
+        <BackToCompanyDna href={paths.dna} />
         <PageHeader
           eyebrow="Setup wizard · Deal intelligence"
           title="Enrich with real deal data"
           subtitle="Connect your CRM to pull objections, win patterns, and competitive intelligence from your closed deals"
         />
+        {dnaSavedBanner}
         <div className={cn('rounded-2xl border border-border/80 p-8 text-center', HATCH_COMMAND_DEEP_TILE_CLASS)}>
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted/60">
             <Database className="h-6 w-6 text-muted-foreground" />
@@ -258,6 +302,8 @@ export function CrmEnrichmentPage() {
   if (st === 'failed' && !startLoading) {
     return (
       <PageShell>
+        <BackToCompanyDna href={paths.dna} />
+        {dnaSavedBanner}
         <PageHeader title="Analysis failed" subtitle="Something went wrong while analyzing your deals" />
         <div className={cn('rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center', HATCH_COMMAND_DEEP_TILE_CLASS)}>
           {crmStatus?.error ? <p className="text-sm text-destructive/90 mb-6">{crmStatus.error}</p> : null}
@@ -280,8 +326,9 @@ export function CrmEnrichmentPage() {
 
     return (
       <PageShell>
+        <BackToCompanyDna href={paths.dna} />
         <PageHeader title="Enrich with real deal data" subtitle="Analyze your pipeline to find actual objections, win patterns, and competitive intelligence" />
-
+        {dnaSavedBanner}
         {paramSuccessFlash ? (
           <div className="mb-6 flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm font-medium text-foreground" role="status">
             <span className="h-2 w-2 rounded-full [background-color:hsl(var(--success))]" aria-hidden />
@@ -339,6 +386,8 @@ export function CrmEnrichmentPage() {
     const tdays = crmStatus?.timeline_days || timelineDays;
     return (
       <PageShell>
+        <BackToCompanyDna href={paths.dna} />
+        {dnaSavedBanner}
         <div className="flex min-h-[400px] flex-col items-center justify-center text-center">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
           <p className="mt-5 text-lg font-semibold text-foreground">Analyzing your last {tdays} days of deals&hellip;</p>
@@ -367,6 +416,8 @@ export function CrmEnrichmentPage() {
 
     return (
       <PageShell>
+        <BackToCompanyDna href={paths.dna} />
+        {dnaSavedBanner}
         {/* Header */}
         <div className="text-center mb-8">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Setup wizard · Deal intelligence</p>

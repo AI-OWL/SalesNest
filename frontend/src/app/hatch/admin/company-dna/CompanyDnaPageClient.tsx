@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Check, ChevronLeft, ChevronRight, FileUp, Loader2, Pencil, Plug2 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { useCRMStore } from '@/store/crmStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { useIndustryContextStore } from '@/store/industryContextStore';
@@ -13,7 +14,7 @@ import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListI
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
 import type { CompanyDnaInput, HatchConfigInput } from '@/features/hatch-admin/api';
-import { getDnaEnrichmentStatus } from '@/features/hatch-admin/api';
+import { getCrmEnrichmentStatus, getDnaEnrichmentStatus, uploadCompanyDocument, type CrmEnrichmentStatusApi } from '@/features/hatch-admin/api';
 import {
   buildCustomMethodology,
   CUSTOM_METHODOLOGY_MIN_LENGTH,
@@ -57,6 +58,7 @@ const dna = {
   savingHint: 'min-h-[1em] text-center text-xs text-muted-foreground',
   // Alert
   alert: 'mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive',
+  saveSuccess: 'mb-4 flex w-full items-start justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-left text-sm text-foreground [text-wrap:pretty] sm:items-center',
   enrichError: 'mb-3 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-2 text-xs text-destructive',
   // Card
   card: cn(HATCH_COMMAND_DEEP_TILE_CLASS, 'group mt-6 min-h-[22rem] p-6 sm:p-8'),
@@ -253,15 +255,114 @@ const DNA_OPTIONAL_CRM_BULLETS = [
   'You control what syncs; skip anytime',
 ] as const;
 
+const PROVIDER_ADDON_LABEL: Record<'hubspot' | 'salesforce', string> = {
+  hubspot: 'HubSpot',
+  salesforce: 'Salesforce',
+};
+
+type CrmOptionalCardMode = { kind: 'no_crm' } | { kind: 'connected_no_analysis'; provider: 'hubspot' | 'salesforce'; analysisPending: boolean } | { kind: 'analysis_done'; stats: { objections: number; deals: number } };
+
+function getHubSpotSalesforceConnection(connections: { provider: string; status: string }[]) {
+  const c = connections.find(
+    (x) => (x.provider === 'hubspot' || x.provider === 'salesforce') && x.status === 'connected',
+  );
+  if (!c) return null;
+  if (c.provider === 'hubspot' || c.provider === 'salesforce') return c.provider;
+  return null;
+}
+
+function hasCrmEnrichmentInInsights(ai: Record<string, unknown> | null | undefined): boolean {
+  if (!ai) return false;
+  const c = (ai as { crm_enrichment?: unknown }).crm_enrichment;
+  if (!c || typeof c !== 'object' || c === null) return false;
+  const o = c as Record<string, unknown>;
+  if (Array.isArray(o.crm_objections) && o.crm_objections.length > 0) return true;
+  if (typeof o.deals_analyzed === 'number' && o.deals_analyzed > 0) return true;
+  if (typeof o.analyzed_at === 'string' && o.analyzed_at) return true;
+  return false;
+}
+
+function readCrmEnrichmentStats(ai: Record<string, unknown> | null | undefined): { objections: number; deals: number } {
+  if (!ai) return { objections: 0, deals: 0 };
+  const c = (ai as { crm_enrichment?: Record<string, unknown> | undefined }).crm_enrichment;
+  if (!c) return { objections: 0, deals: 0 };
+  const objections = Array.isArray(c.crm_objections) ? c.crm_objections.length : 0;
+  const deals = typeof c.deals_analyzed === 'number' ? c.deals_analyzed : 0;
+  return { objections, deals };
+}
+
+function hasDocAgentInsights(ai: Record<string, unknown> | null | undefined): boolean {
+  if (!ai) return false;
+  const d = (ai as { doc_agent?: unknown }).doc_agent;
+  if (d == null) return false;
+  if (typeof d === 'object' && d !== null && !Array.isArray(d)) {
+    return Object.keys(d as Record<string, unknown>).length > 0;
+  }
+  if (typeof d === 'string' && d.trim().length > 0) return true;
+  if (Array.isArray(d) && d.length > 0) return true;
+  return Boolean(d);
+}
+
+function hasDocumentAddonComplete(
+  companyOnePager: string | null | undefined,
+  ai: Record<string, unknown> | null | undefined,
+): boolean {
+  if (typeof companyOnePager === 'string' && companyOnePager.trim().length > 0) return true;
+  return hasDocAgentInsights(ai);
+}
+
 function DnaOptionalBoostCards({
   crmHref,
   onDocumentExtracted,
   disabled,
+  crmCard,
+  hasUploadedDocument,
 }: {
   crmHref: string;
   onDocumentExtracted: (text: string) => void;
   disabled?: boolean;
+  crmCard: CrmOptionalCardMode;
+  hasUploadedDocument: boolean;
 }) {
+  const reuploadInputRef = useRef<HTMLInputElement | null>(null);
+  const [docReuploading, setDocReuploading] = useState(false);
+  const [docReuploadError, setDocReuploadError] = useState<string | null>(null);
+
+  const onDocFileChange = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      setDocReuploading(true);
+      setDocReuploadError(null);
+      const { data, error } = await uploadCompanyDocument(f);
+      setDocReuploading(false);
+      if (error) {
+        setDocReuploadError(error);
+        return;
+      }
+      if (data?.extracted_text) onDocumentExtracted(data.extracted_text);
+    },
+    [onDocumentExtracted],
+  );
+
+  const crmTitle =
+    crmCard.kind === 'no_crm'
+      ? 'Connect your CRM'
+      : crmCard.kind === 'connected_no_analysis'
+        ? crmCard.analysisPending
+          ? 'CRM analysis in progress'
+          : 'Run CRM analysis'
+        : 'CRM deal analysis';
+  const crmBody =
+    crmCard.kind === 'no_crm'
+      ? 'Pull live pipeline and deal context into your program.'
+      : crmCard.kind === 'connected_no_analysis'
+        ? crmCard.analysisPending
+          ? "We're analyzing your deals. You can follow progress on the next screen."
+          : 'Your CRM is connected. Analyze deals to extract objections and win patterns.'
+        : null;
+
   return (
     <div className="mt-6 w-full">
       <div className="h-px w-full bg-border/50" aria-hidden />
@@ -279,61 +380,181 @@ function DnaOptionalBoostCards({
               <Plug2 className="h-5 w-5" aria-hidden />
             </span>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold leading-snug text-foreground">Connect your CRM</h3>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-                Pull live pipeline and deal context into your program. Fully optional.
-              </p>
+              <h3 className="text-sm font-semibold leading-snug text-foreground">{crmTitle}</h3>
+              {crmBody ? (
+                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">{crmBody}</p>
+              ) : null}
             </div>
           </div>
-          <ul className="mt-3.5 min-w-0 space-y-2" aria-label="What CRM connection helps with">
-            {DNA_OPTIONAL_CRM_BULLETS.map((line) => (
-              <li
-                key={line}
-                className="flex gap-2 text-[11px] leading-snug text-muted-foreground [text-wrap:pretty]"
-              >
-                <Check
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/90"
-                  strokeWidth={2.5}
+
+          {crmCard.kind === 'connected_no_analysis' ? (
+            <div className="mt-3" role="status">
+              <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/60 px-2.5 py-1 text-[11px] font-medium text-foreground">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))] ring-1 ring-emerald-500/40"
                   aria-hidden
                 />
-                <span>{line}</span>
-              </li>
-            ))}
-          </ul>
-          <Button
-            asChild
-            className="mt-5 h-9 w-full rounded-lg text-xs font-medium sm:mt-auto"
-            size="sm"
-            variant="secondary"
-          >
-            <Link href={crmHref}>Open CRM settings</Link>
-          </Button>
+                {PROVIDER_ADDON_LABEL[crmCard.provider]} connected
+              </span>
+            </div>
+          ) : null}
+
+          {crmCard.kind === 'no_crm' ? (
+            <ul className="mt-3.5 min-w-0 space-y-2" aria-label="What CRM connection helps with">
+              {DNA_OPTIONAL_CRM_BULLETS.map((line) => (
+                <li
+                  key={line}
+                  className="flex gap-2 text-[11px] leading-snug text-muted-foreground [text-wrap:pretty]"
+                >
+                  <Check
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/90"
+                    strokeWidth={2.5}
+                    aria-hidden
+                  />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {crmCard.kind === 'analysis_done' ? (
+            <div className="mt-3.5 w-full min-w-0" role="group" aria-label="Analysis summary">
+              {(() => {
+                const { stats } = crmCard;
+                if (stats.objections === 0 && stats.deals === 0) {
+                  return null;
+                }
+                return (
+                  <div className="grid grid-cols-2 gap-2 text-center sm:gap-3">
+                    <div className="min-w-0 rounded-lg border border-border/50 bg-card/50 px-2.5 py-2">
+                      <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Objections found</p>
+                      <p className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{stats.objections}</p>
+                    </div>
+                    <div className="min-w-0 rounded-lg border border-border/50 bg-card/50 px-2.5 py-2">
+                      <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Deals analyzed</p>
+                      <p className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{stats.deals}</p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : null}
+
+          {crmCard.kind === 'analysis_done' ? (
+            <p
+              className={cn('min-w-0', crmCard.stats.objections === 0 && crmCard.stats.deals === 0 ? 'mt-3.5' : 'mt-2.5')}
+              role="status"
+              aria-label="Status"
+            >
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">
+                <span
+                  className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))]"
+                  aria-hidden
+                />
+                Analysis complete
+              </span>
+            </p>
+          ) : null}
+
+          {crmCard.kind === 'no_crm' || crmCard.kind === 'connected_no_analysis' ? (
+            <Button
+              asChild
+              className="mt-5 h-9 w-full rounded-lg text-xs font-medium sm:mt-auto"
+              size="sm"
+              variant="secondary"
+            >
+              <Link href={crmHref}>
+                {crmCard.kind === 'no_crm'
+                  ? 'Open CRM settings'
+                  : crmCard.analysisPending
+                    ? 'View progress →'
+                    : 'Analyze deals →'}
+              </Link>
+            </Button>
+          ) : null}
+
+          {crmCard.kind === 'analysis_done' ? (
+            <Button
+              asChild
+              className="mt-5 h-9 w-full rounded-lg text-xs font-medium sm:mt-auto"
+              size="sm"
+              variant="secondary"
+            >
+              <Link href={crmHref}>View analysis →</Link>
+            </Button>
+          ) : null}
         </div>
 
-        <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-3 shadow-sm sm:p-4">
-          <div className="flex min-w-0 items-center gap-2 px-0.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 sm:h-9 sm:w-9">
-              <FileUp className="h-[18px] w-[18px]" aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-foreground">Add a document</h3>
-              <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/90">
-                Optional
-              </p>
+        {hasUploadedDocument ? (
+          <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-3 shadow-sm sm:p-4">
+            <div className="flex min-w-0 items-center gap-2 px-0.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 sm:h-9 sm:w-9">
+                <FileUp className="h-[18px] w-[18px]" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-foreground">Document uploaded</h3>
+                <p className="mt-0.5" role="status" aria-label="Extraction status">
+                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))]"
+                      aria-hidden
+                    />
+                    Extracted
+                  </span>
+                </p>
+              </div>
+            </div>
+            <p className="mt-2.5 px-0.5 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">
+              We extracted content from your document to enrich your DNA.
+            </p>
+            <input
+              ref={reuploadInputRef}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="sr-only"
+              tabIndex={-1}
+              disabled={disabled || docReuploading}
+              onChange={onDocFileChange}
+              aria-hidden
+            />
+            {docReuploadError ? <p className="text-xs text-destructive">{docReuploadError}</p> : null}
+            <Button
+              type="button"
+              className="mt-auto h-9 w-full rounded-lg text-xs font-medium"
+              size="sm"
+              variant="secondary"
+              disabled={disabled || docReuploading}
+              onClick={() => reuploadInputRef.current?.click()}
+            >
+              {docReuploading ? 'Uploading…' : 'Upload another →'}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-3 shadow-sm sm:p-4">
+            <div className="flex min-w-0 items-center gap-2 px-0.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 sm:h-9 sm:w-9">
+                <FileUp className="h-[18px] w-[18px]" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-foreground">Add a document</h3>
+                <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/90">
+                  Optional
+                </p>
+              </div>
+            </div>
+            <p className="mt-2 px-0.5 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">
+              Playbook, one-pager, or doc — we extract text to enrich your DNA.
+            </p>
+            <div className="mt-2.5 min-h-0 w-full min-w-0 flex-1 sm:mt-3">
+              <CompanyDocInput
+                layout="cell"
+                variant="compact"
+                onExtractedText={onDocumentExtracted}
+                disabled={disabled}
+              />
             </div>
           </div>
-          <p className="mt-2 px-0.5 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">
-            Playbook, one-pager, or doc — we extract text to enrich your DNA.
-          </p>
-          <div className="mt-2.5 min-h-0 w-full min-w-0 flex-1 sm:mt-3">
-            <CompanyDocInput
-              layout="cell"
-              variant="compact"
-              onExtractedText={onDocumentExtracted}
-              disabled={disabled}
-            />
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -345,6 +566,8 @@ export default function CompanyDnaPageClient() {
   const { isSetup } = paths;
   const { activeContext } = useIndustryContextStore();
   const profile = useAuthStore((s) => s.profile);
+  const getToken = useAuthStore((s) => s.getToken);
+  const { connections, fetchConnections } = useCRMStore();
 
   const { companyDna, hatchConfig, saving, error, fetchCompanyDna, saveCompanyDna, fetchHatchConfig, saveHatchConfig, clearError } = useHatchAdminStore();
 
@@ -353,6 +576,8 @@ export default function CompanyDnaPageClient() {
   const [visited, setVisited] = useState<Set<number>>(() => new Set([0]));
   const [editing, setEditing] = useState(false);
   const [enrichStatus, setEnrichStatus] = useState<import('@/features/hatch-admin/api').DnaEnrichmentStatus | null>(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [crmDealAnalysisStatus, setCrmDealAnalysisStatus] = useState<CrmEnrichmentStatusApi | null>(null);
 
   const [form, setForm] = useState<CompanyDnaInput>({ company_name: '', industry: '', company_size: '', company_one_pager: '', company_description: '', company_website: '', prospect_roles: [], icp_description: '', prospect_company_size_range: '', sales_methodology: '' });
   const [hatch, setHatch] = useState<{ product_description: string; core_value_proposition: string; common_objections: string[]; common_buying_scenarios: string[] }>({ product_description: '', core_value_proposition: '', common_objections: [], common_buying_scenarios: [] });
@@ -363,13 +588,19 @@ export default function CompanyDnaPageClient() {
     (async () => {
       try {
         await Promise.all([fetchCompanyDna(), fetchHatchConfig()]);
+        const token = await getToken();
+        if (token) {
+          void fetchConnections(token);
+        }
         const oid = useHatchAdminStore.getState().companyDna?.organization_id;
         const poid = (useAuthStore.getState().profile as { organization_id?: string } | null)?.organization_id;
         const org = oid || poid;
         if (org) { const r = await getDnaEnrichmentStatus(org); if (r.data && !r.error) setEnrichStatus(r.data); }
+        const crmR = await getCrmEnrichmentStatus();
+        if (crmR.data && !crmR.error) setCrmDealAnalysisStatus(crmR.data);
       } finally { setReady(true); }
     })();
-  }, [fetchCompanyDna, fetchHatchConfig]);
+  }, [fetchCompanyDna, fetchHatchConfig, getToken, fetchConnections]);
 
   useEffect(() => {
     if (companyDna) {
@@ -396,6 +627,35 @@ export default function CompanyDnaPageClient() {
   const allCardsVisited = visited.size >= CARDS.length;
 
   const ai = companyDna?.ai_insights as Record<string, unknown> | null | undefined;
+
+  const optionalCrmCard = useMemo((): CrmOptionalCardMode => {
+    if (hasCrmEnrichmentInInsights(ai)) {
+      let stats = readCrmEnrichmentStats(ai);
+      const d = crmDealAnalysisStatus?.deals_analyzed;
+      if (typeof d === 'number' && d > 0 && stats.deals === 0) {
+        stats = { ...stats, deals: d };
+      }
+      const of = crmDealAnalysisStatus?.objections_found;
+      if (typeof of === 'number' && of > 0 && stats.objections === 0) {
+        stats = { ...stats, objections: of };
+      }
+      return { kind: 'analysis_done', stats };
+    }
+    const p = getHubSpotSalesforceConnection(connections);
+    if (p) {
+      return {
+        kind: 'connected_no_analysis',
+        provider: p,
+        analysisPending: crmDealAnalysisStatus?.status === 'pending',
+      };
+    }
+    return { kind: 'no_crm' };
+  }, [ai, connections, crmDealAnalysisStatus]);
+
+  const hasUploadedDocument = useMemo(
+    () => hasDocumentAddonComplete(companyDna?.company_one_pager, ai),
+    [companyDna?.company_one_pager, ai],
+  );
   const startEdit = () => setEditing(true);
 
   const cancelEdit = useCallback(() => {
@@ -425,7 +685,15 @@ export default function CompanyDnaPageClient() {
     const smFinal = buildSalesMethodologyForApi(form, customMethodologyNotes, customMethodMix);
     const dnaOk = await saveCompanyDna({ ...form, sales_methodology: smFinal });
     const hOk = await saveHatchConfig({ product_description: hatch.product_description, core_value_proposition: hatch.core_value_proposition, common_objections: hatch.common_objections, common_buying_scenarios: hatch.common_buying_scenarios } satisfies HatchConfigInput);
-    if (dnaOk && hOk) { if (isSetup) router.push(paths.crmEnrichment); else router.refresh(); }
+    if (dnaOk && hOk) {
+      setSaveSuccess(true);
+      if (isSetup) {
+        router.push(`${paths.crmEnrichment}?dnaSaved=1`);
+      } else {
+        void fetchCompanyDna({ silent: true });
+        void fetchHatchConfig();
+      }
+    }
   };
 
   const isPendingEnrichment = enrichStatus?.status === 'pending';
@@ -471,6 +739,28 @@ export default function CompanyDnaPageClient() {
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{enrichStatus.error}</span>
           </div>
         ) : null}
+        {saveSuccess ? (
+          <div className={dna.saveSuccess} role="status">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+              </span>
+              <div>
+                <p className="font-medium text-foreground">Saved</p>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                  Your company DNA is saved. You can keep editing below or continue from here when you&rsquo;re done.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSaveSuccess(false)}
+              className="shrink-0 text-xs font-medium text-muted-foreground underline decoration-muted-foreground/50 underline-offset-2 hover:text-foreground"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
 
         {/* Page header — centered onboarding style */}
         <p className={dna.eyebrow}>{isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}</p>
@@ -486,6 +776,8 @@ export default function CompanyDnaPageClient() {
             void fetchHatchConfig();
           }}
           disabled={saving}
+          crmCard={optionalCrmCard}
+          hasUploadedDocument={hasUploadedDocument}
         />
 
         <p className={dna.stepLabel}>Step {active + 1} of {CARDS.length} · {CARDS[active].title}</p>

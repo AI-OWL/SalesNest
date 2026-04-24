@@ -687,6 +687,7 @@ export default function CompanyDnaPageClient() {
     const hOk = await saveHatchConfig({ product_description: hatch.product_description, core_value_proposition: hatch.core_value_proposition, common_objections: hatch.common_objections, common_buying_scenarios: hatch.common_buying_scenarios } satisfies HatchConfigInput);
     if (dnaOk && hOk) {
       setSaveSuccess(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       if (isSetup) {
         router.push(`${paths.crmEnrichment}?dnaSaved=1`);
       } else {

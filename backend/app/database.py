@@ -5,6 +5,7 @@ Uses SQLAlchemy as the unified data access layer. Both local PostgreSQL
 and Supabase (which is PostgreSQL) work with SQLAlchemy.
 """
 
+import logging
 from contextlib import contextmanager
 from typing import Generator, Optional
 
@@ -12,6 +13,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from app.config import settings
+
+log = logging.getLogger(__name__)
 
 # Build the database URL
 if settings.DB_MODE == "local":
@@ -59,12 +62,28 @@ else:
 
 
 # Create SQLAlchemy engine
+_engine_kwargs: dict = {
+    "echo": False,
+    "pool_pre_ping": True,
+    "pool_recycle": 200,  # Return connections to pool before common idle/timeout limits
+    "pool_size": settings.DB_POOL_SIZE,
+    "max_overflow": settings.DB_MAX_OVERFLOW,
+}
+
+# Supabase session mode (pooler:5432) enforces a low per-project cap; many app connections fill it.
+if "pooler.supabase.com" in (DATABASE_URL or "") and ":5432" in (DATABASE_URL or ""):
+    cap = settings.DB_POOL_SIZE + settings.DB_MAX_OVERFLOW
+    if cap > 6:
+        log.warning(
+            "DIRECT_URL uses the Supabase session pooler (port 5432). "
+            "DB_POOL_SIZE+DB_MAX_OVERFLOW=%s is high; (workers × that total) can exceed the pooler cap. "
+            "Set DB_POOL_SIZE/DB_MAX_OVERFLOW to ~2+2 and/or switch DIRECT_URL to the transaction pooler (port 6543).",
+            cap,
+        )
+
 engine = create_engine(
     DATABASE_URL,
-    echo=False,  # Disable SQL query logging (too verbose)
-    pool_pre_ping=True,  # Verify connections before using
-    pool_size=settings.DB_POOL_SIZE,
-    max_overflow=settings.DB_MAX_OVERFLOW,
+    **_engine_kwargs,
 )
 
 Base = declarative_base()

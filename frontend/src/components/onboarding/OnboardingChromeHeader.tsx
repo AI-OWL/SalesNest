@@ -7,6 +7,9 @@ import { OnboardingPathPickerHeader } from '@/components/onboarding/OnboardingPa
 /** Path picker uses a product-style nav; deeper onboarding steps keep the compact back header. */
 export function OnboardingChromeHeader() {
   const pathname = usePathname() ?? '';
+  if (pathname === '/onboarding/team') {
+    return null;
+  }
   if (pathname === '/onboarding') {
     return <OnboardingPathPickerHeader />;
   }

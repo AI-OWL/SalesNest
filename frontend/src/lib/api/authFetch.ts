@@ -50,9 +50,13 @@ export async function getAuthToken(): Promise<string | null> {
   // Start a new refresh
   refreshPromise = (async () => {
     try {
-      // Wait for auth to finish initializing
+      // Wait for auth to finish initializing — with a 5s timeout so we never
+      // hang forever after an OAuth redirect that reinitializes the store.
       if (store.loading || !store.initialized) {
-        await useAuthStore.getState().awaitInitialized()
+        await Promise.race([
+          useAuthStore.getState().awaitInitialized(),
+          new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+        ])
       }
       
       const token = await store.getToken()
@@ -380,7 +384,6 @@ export async function authSSE(
           body: body ? JSON.stringify(body) : undefined,
         })
         if (retryResponse.ok) {
-          // Use retryResponse instead — reassign and continue
           response = retryResponse
         } else if (retryResponse.status === 401) {
           await useAuthStore.getState().signOut()

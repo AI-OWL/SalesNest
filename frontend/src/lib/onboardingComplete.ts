@@ -1,5 +1,6 @@
 import { api } from '@/lib/api/authFetch';
-import { useAuthStore } from '@/store/authStore';
+import { isSafeInternalReturnPath } from '@/lib/crmOAuthReturnTo';
+import { useAuthStore, type UserRole } from '@/store/authStore';
 import type {
   OnboardingPath,
   IndividualRoleType,
@@ -54,22 +55,64 @@ export interface CompleteTeamPayload {
   connection_method: ConnectionMethodOption;
   team_comparison_enabled: boolean;
   hatch_enabled: boolean;
+  /** Optional; seeds org settings + DNA deep enrichment */
+  company_website?: string;
 }
 
-export async function completeTeamOnboarding(payload: CompleteTeamPayload) {
-  const { data, error } = await api.post<{
-    success: boolean;
-    onboarding_completed: boolean;
-    organization_id: string;
-    redirect_to: string;
-  }>('/api/onboarding/complete-team', payload);
+export type TeamOnboardingCompleteResponse = {
+  success: boolean;
+  onboarding_completed: boolean;
+  organization_id: string;
+  redirect_to: string;
+};
+
+/** Apply complete-team outcome so ProtectedRoute sees onboarding_completed before /me catches up. */
+function applyTeamCompleteClientProfile(data: TeamOnboardingCompleteResponse) {
+  if (!data.onboarding_completed) return;
+  const cur = useAuthStore.getState().profile;
+  if (!cur) return;
+  const ownerRole = 'owner' as UserRole;
+  useAuthStore.setState({
+    profile: {
+      ...cur,
+      onboarding_completed: true,
+      organization_id: data.organization_id || cur.organization_id,
+      role: ownerRole,
+    },
+    role: ownerRole,
+  });
+}
+
+export async function completeTeamOnboarding(
+  payload: CompleteTeamPayload,
+): Promise<TeamOnboardingCompleteResponse> {
+  const { data, error } = await api.post<TeamOnboardingCompleteResponse>(
+    '/api/onboarding/complete-team',
+    payload,
+    { timeoutMs: 120_000 },
+  );
 
   if (error) throw new Error(error);
+  if (!data?.success) throw new Error('complete-team returned no data');
 
-  const { fetchProfile } = useAuthStore.getState();
-  await fetchProfile();
+  // Must await: ProtectedRoute sends users to /onboarding when profile.onboarding_completed is false.
+  // Sync from the API response first (avoids race where /me or /onboarding/status lags the commit).
+  applyTeamCompleteClientProfile(data);
+  await useAuthStore.getState().fetchProfile();
+  const profile = useAuthStore.getState().profile;
+  if (data.onboarding_completed && profile && !profile.onboarding_completed) {
+    applyTeamCompleteClientProfile(data);
+  }
 
   return data;
+}
+
+/** Safe next path from complete-team (server hint). */
+export function teamCompleteRedirectPath(data: TeamOnboardingCompleteResponse): string {
+  if (data.redirect_to && isSafeInternalReturnPath(data.redirect_to)) {
+    return data.redirect_to;
+  }
+  return '/hatch/dashboard';
 }
 
 export async function getOnboardingStatus() {

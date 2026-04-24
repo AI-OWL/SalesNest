@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface ChecklistItemProps {
@@ -10,6 +10,10 @@ interface ChecklistItemProps {
   active: boolean;
   route: string;
   order: number;
+  /** e.g. "(optional)" for optional steps */
+  badge?: string;
+  /** Skipped / neutral: softer circle, not a green check */
+  neutral?: boolean;
 }
 
 export function ChecklistItem({
@@ -18,6 +22,8 @@ export function ChecklistItem({
   active,
   route,
   order,
+  badge,
+  neutral,
 }: ChecklistItemProps) {
   const router = useRouter();
 
@@ -35,15 +41,19 @@ export function ChecklistItem({
       <div
         className={cn(
           'flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-sm font-medium transition-colors',
-          completed
+          completed && !neutral
             ? 'bg-success text-success-foreground'
-            : active
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-muted text-muted-foreground',
+            : neutral
+              ? 'border border-border bg-muted/30 text-muted-foreground'
+              : active
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground',
         )}
       >
-        {completed ? (
+        {completed && !neutral ? (
           <Check className="w-4 h-4" />
+        ) : neutral ? (
+          <Minus className="w-3.5 h-3.5" />
         ) : (
           order
         )}
@@ -52,15 +62,18 @@ export function ChecklistItem({
       {/* Label */}
       <span
         className={cn(
-          'text-sm font-medium',
-          completed
+          'flex flex-1 min-w-0 items-center gap-1.5 text-left text-sm font-medium',
+          completed && !neutral
             ? 'text-muted-foreground line-through'
             : active
               ? 'text-foreground'
               : 'text-muted-foreground',
         )}
       >
-        {label}
+        <span className="truncate">{label}</span>
+        {badge ? (
+          <span className="shrink-0 text-[9px] font-medium uppercase text-muted-foreground/90">{badge}</span>
+        ) : null}
       </span>
     </button>
   );

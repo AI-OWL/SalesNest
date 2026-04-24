@@ -16,7 +16,7 @@ export function SetupProgressStrip() {
   const { checklist, fetchChecklist } = useHatchAdminStore();
   const setupCompleted = checklist?.all_completed ?? false;
   const completedCount = checklist?.completed_count ?? 0;
-  const totalCount = checklist?.total_count ?? 7;
+  const totalCount = checklist?.total_count ?? 2;
   const nextStep = checklist?.items?.find((i) => !i.completed);
 
   useEffect(() => {

@@ -181,18 +181,27 @@ export default function IntegrationsPage() {
           await completeOAuthFlow(provider, code, state, token)
           localStorage.removeItem('crm_oauth_provider')
           localStorage.removeItem('crm_oauth_state')
+
+          const next = sessionStorage.getItem('sn_crm_oauth_next')
+          if (next) {
+            sessionStorage.removeItem('sn_crm_oauth_next')
+            window.location.assign(next)
+            busy = false
+            return
+          }
+
           window.history.replaceState({}, '', '/settings/integrations')
           await fetchConnections(token)
           setConnectedProvider(provider)
           setShowSuccessModal(true)
         } catch (e) {
-          console.error(e)
+          console.error('OAuth callback failed:', e)
           sessionStorage.removeItem(key)
         }
       }
       busy = false
     }
-    run()
+    void run()
   }, [getToken, completeOAuthFlow, fetchConnections])
 
   const metricItems: MetricStripItem[] = useMemo(() => {

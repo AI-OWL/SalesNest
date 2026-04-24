@@ -52,6 +52,7 @@ class IndividualOnboardingResponse(BaseModel):
     account_type: str
     onboarding_path: str
     redirect_to: str
+    organization_id: Optional[str] = None
 
 
 # --- Team path ---
@@ -68,6 +69,9 @@ class CompleteTeamOnboardingPayload(BaseModel):
     )
     team_comparison_enabled: bool = Field(default=True)
     hatch_enabled: bool = Field(default=False)
+    company_website: Optional[str] = Field(
+        default=None, description="Optional public website; seeds DNA enrichment"
+    )
 
 
 class TeamOnboardingResponse(BaseModel):
@@ -143,3 +147,16 @@ class OnboardingCoachHintsResponse(BaseModel):
     source: Literal["heuristic", "ai"]
     headline: str
     bullets: list[str]
+
+
+# --- Public copy helper (unauthenticated, pre-auth onboarding) ---
+
+
+class ImproveDescriptionRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+    company_name: str = Field(..., min_length=1, max_length=255)
+    industry: str = Field(..., min_length=1, max_length=500)
+
+
+class ImproveDescriptionResponse(BaseModel):
+    improved: str

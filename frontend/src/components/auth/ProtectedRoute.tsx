@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useLayoutEffect } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { LoadingStatus, SkRect, SkText, SnLoadingBar } from "@/components/ui/SalesNestSkeleton";
 import { useAuthStore } from "@/store/authStore";
@@ -19,15 +19,6 @@ export function ProtectedRoute({
   const router = useRouter();
   const { user, session, profile, loading, initialized, initialize } = useAuthStore();
   const [authState, setAuthState] = useState<AuthState>("loading");
-  const [hasCheckedOnboarding, setHasCheckedOnboarding] = useState(false);
-
-  /* Skip the full-screen auth shell when the store already has a completed profile (fast revisit). */
-  useLayoutEffect(() => {
-    if (!initialized || loading) return;
-    if (user && session && !user.is_anonymous && profile?.onboarding_completed) {
-      setHasCheckedOnboarding(true);
-    }
-  }, [initialized, loading, user, session, profile]);
 
   /* Initialize auth store */
   const initializeAuth = useCallback(async () => {
@@ -61,25 +52,25 @@ export function ProtectedRoute({
     }
   }, [authState, router]);
 
-  /* Check onboarding status - ONLY ONCE when profile loads */
+  /**
+   * `onboarding_completed` must be read from the Zustand store on every change.
+   * Do not snapshot once: after complete-team, fetchProfile merges the real DB
+   * flag and the store updates — this effect must re-run and stop redirecting.
+   * While `profile === null`, the user row is not loaded yet; do not send them
+   * to /onboarding (avoids a race with the first Supabase read).
+   */
   useEffect(() => {
-    if (authState === "authenticated" && profile !== undefined && !hasCheckedOnboarding) {
-      // Mark as checked immediately to prevent re-checks
-      setHasCheckedOnboarding(true);
-      
-      // Only redirect if onboarding is NOT completed
-      if (!profile || !profile.onboarding_completed) {
-        router.replace("/onboarding");
-      }
-    }
-  }, [authState, profile, hasCheckedOnboarding, router]);
+    if (authState !== "authenticated") return;
+    if (profile === null) return;
+    if (profile.onboarding_completed) return;
+    router.replace("/onboarding");
+  }, [authState, profile, router]);
 
   /* Hatch gate: redirect reps with hatch_required to learning flow */
   useEffect(() => {
     if (
       authState === "authenticated" &&
       profile &&
-      hasCheckedOnboarding &&
       profile.onboarding_completed &&
       profile.hatch_required &&
       !["owner", "admin"].includes(profile.role)
@@ -89,10 +80,10 @@ export function ProtectedRoute({
         router.replace("/hatch/learn");
       }
     }
-  }, [authState, profile, hasCheckedOnboarding, router]);
+  }, [authState, profile, router]);
 
-  /* Show loading while checking */
-  if (authState === "loading" || (authState === "authenticated" && !hasCheckedOnboarding)) {
+  /* Show loading until we have a profile object (at least one fetch) for gated routes */
+  if (authState === "loading" || (authState === "authenticated" && profile === null)) {
     if (loadingFallback) return <>{loadingFallback}</>;
 
     return (

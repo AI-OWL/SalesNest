@@ -109,7 +109,7 @@ export function CourseWizard({
   if (wizardLoading && !wizardQuestion) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
         <p className="text-sm text-muted-foreground">
           Preparing your course wizard...
         </p>

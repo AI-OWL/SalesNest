@@ -103,7 +103,7 @@ export default function HistoryPage() {
           <div className="min-h-screen  flex items-center justify-center">
             <div className="text-center">
               <div className="relative mb-6">
-                <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
+                <div className="w-20 h-20 border-4 border-emerald-500/30 rounded-full animate-spin border-t-emerald-500 mx-auto" />
                 <History className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
               </div>
               <h2 className="text-2xl font-bold text-foreground mb-2">Loading History...</h2>

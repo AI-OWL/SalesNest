@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Layers,
   Users,
-  ClipboardList,
   Trophy,
   Link2,
   BarChart3,
@@ -22,7 +21,7 @@ import {
   Gauge,
   GraduationCap,
   Medal,
-  Archive,
+  Mic,
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -47,9 +46,9 @@ import type { UserRole } from '@/store/authStore';
 
 // ── Workspace nav ──
 // Training Hub (/training) is sales-rep practice only.
-// Reps: Sessions + Leaderboard. Owners/admins: program row includes The Vault (/sessions); tail is Leaderboard only.
+// Reps: Sessions + Leaderboard. Owners/admins: program row includes Sessions (/sessions); tail is Leaderboard only.
 const SESSIONS_LEADER = [
-  { label: 'Sessions', href: '/sessions', icon: ClipboardList },
+  { label: 'Sessions', href: '/sessions', icon: Mic },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
 ] as const;
 
@@ -61,12 +60,11 @@ const INTEGRATIONS_ITEM = {
   icon: Link2,
 };
 
-/** First-class program operator links (order matters). */
+/** First-class program operator links (order matters). Intelligence Hub lives only under Program administration. */
 const PROGRAM_PRIORITY_WORKSPACE = [
   { label: 'Command Center', href: '/dashboard' as const, icon: Gauge },
   { label: 'The Lab', href: '/lab' as const, icon: BookOpen },
-  { label: 'Intelligence Hub', href: '/hatch/company-research' as const, icon: Telescope },
-  { label: 'The Vault', href: '/sessions' as const, icon: Archive },
+  { label: 'Sessions', href: '/sessions' as const, icon: Mic },
   INTEGRATIONS_ITEM,
 ] as const;
 
@@ -445,7 +443,7 @@ export function Sidebar() {
         ref={setSidebarRootEl}
         style={asideStyle}
         className={cn(
-          'fixed left-0 z-[58] flex flex-col overflow-hidden border-r border-border bg-card',
+          'fixed left-0 z-[58] flex flex-col overflow-hidden border-r border-border bg-[var(--bg-surface)] shadow-sm',
           'motion-reduce:transition-none',
           'md:inset-y-0 md:translate-x-0',
           'bottom-0 top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-0',

@@ -504,7 +504,7 @@ function CRMCard({
           isConnected ? 'bg-success/10' : data.isApiKeyProvider ? 'bg-amber-500/10' : 'bg-muted'
         }`}>
           {isSyncing ? (
-            <Loader2 className="w-4 h-4 text-primary animate-spin" />
+            <Loader2 className="w-4 h-4 text-emerald-600 animate-spin" />
           ) : isConnected ? (
             <CheckCircle2 className="w-4 h-4 text-success" />
           ) : data.isApiKeyProvider ? (

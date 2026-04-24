@@ -1,16 +1,21 @@
-import dynamic from 'next/dynamic'
+import { Suspense } from 'react'
+import { fetchSessionsData } from '@/lib/api/sessions'
+import SessionsPageClient from './SessionsPageClient'
+import { SessionsRouteSkeleton } from './SessionsRouteSkeleton'
 
-const SessionsPageClient = dynamic(() => import('./SessionsPageClient'), {
-  loading: () => (
-    <div className="flex min-h-[50vh] items-center justify-center p-8">
-      <div
-        className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent"
-        aria-hidden
-      />
-    </div>
-  ),
-})
+/** Fresh server read on each visit so Suspense + `loading.tsx` can run predictably. */
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
 
 export default function SessionsPage() {
-  return <SessionsPageClient />
+  return (
+    <Suspense fallback={<SessionsRouteSkeleton />}>
+      <SessionsData />
+    </Suspense>
+  )
+}
+
+async function SessionsData() {
+  const data = await fetchSessionsData()
+  return <SessionsPageClient data={data} />
 }

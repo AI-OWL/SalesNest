@@ -45,15 +45,27 @@ const TRACK_LABEL: Record<ModuleTrack, string> = {
 function StatusPill({ status }: { status: ModuleStatus }) {
   const cfg =
     status === 'live'
-      ? { label: 'Live', dot: 'bg-[var(--lab-grn)]', border: 'border-[var(--lab-grn)]/40', text: 'text-[var(--lab-grn)]', pulse: true }
+      ? {
+          label: 'Live',
+          dot: 'bg-primary',
+          border: 'border-primary/30',
+          text: 'text-primary',
+          pulse: true,
+        }
       : status === 'draft'
-        ? { label: 'Draft', dot: 'bg-[var(--lab-piv)]', border: 'border-[var(--pivot-border)]', text: 'text-[var(--lab-piv)]', pulse: false }
+        ? {
+            label: 'Draft',
+            dot: 'bg-amber-600 dark:bg-amber-400',
+            border: 'border-amber-500/35',
+            text: 'text-amber-800 dark:text-amber-200',
+            pulse: false,
+          }
         : status === 'in_review'
           ? {
               label: 'In review',
-              dot: 'bg-[var(--lab-inf)]',
-              border: 'border-[var(--info-border)]',
-              text: 'text-[var(--lab-inf)]',
+              dot: 'bg-violet-600 dark:bg-violet-400',
+              border: 'border-violet-500/30',
+              text: 'text-violet-800 dark:text-violet-200',
               pulse: false,
             }
           : { label: 'Archived', dot: 'bg-muted-foreground', border: 'border-border', text: 'text-muted-foreground', pulse: false };
@@ -71,16 +83,16 @@ function StatusPill({ status }: { status: ModuleStatus }) {
   );
 }
 
-function completionColor(pct: number) {
-  if (pct >= 100) return 'var(--lab-grn)';
-  if (pct >= 50) return 'var(--lab-inf)';
-  return 'var(--lab-piv)';
+function completionBarClass(pct: number) {
+  if (pct >= 100) return 'bg-primary';
+  if (pct >= 50) return 'bg-violet-600 dark:bg-violet-400';
+  return 'bg-amber-600 dark:bg-amber-400';
 }
 
-function scoreColor(score: number) {
-  if (score >= 80) return 'var(--lab-sig)';
-  if (score >= 60) return 'var(--foreground)';
-  return 'var(--lab-piv)';
+function scoreClass(score: number) {
+  if (score >= 80) return 'text-primary';
+  if (score >= 60) return 'text-foreground';
+  return 'text-amber-800 dark:text-amber-200';
 }
 
 export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
@@ -133,13 +145,10 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
   };
 
   return (
-    <section
-      className="overflow-hidden rounded-[13px] border"
-      style={{ background: 'var(--bg-1)', borderColor: 'var(--lab-bdr-1)' }}
-    >
+    <section className="overflow-hidden rounded-[13px] border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--lab-sig)]">Module library</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Module library</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-foreground">All modules</h2>
             <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-bold tabular-nums text-muted-foreground">
@@ -157,8 +166,10 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                   setFilter(f);
                 }}
                 className={cn(
-                  'min-h-9 rounded-full border px-3 text-[11px] font-bold uppercase tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-sig)]',
-                  filter === f ? 'border-[var(--lab-sig-border)] bg-[var(--lab-sig-10)] text-foreground' : 'border-border text-muted-foreground hover:text-foreground',
+                  'min-h-9 rounded-full border px-3 text-[11px] font-bold uppercase tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  filter === f
+                    ? 'border-primary/30 bg-primary/10 text-foreground'
+                    : 'border-border text-muted-foreground hover:text-foreground',
                 )}
               >
                 {f === 'all' ? 'All' : f === 'live' ? 'Live' : f === 'draft' ? 'Draft' : 'In review'}
@@ -192,7 +203,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
           <p className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">No modules yet</p>
           <p className="max-w-sm text-sm text-muted-foreground">Build your first module to start training your team.</p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
-            <Button asChild className="min-h-11 font-semibold" style={{ background: 'var(--lab-sig)', color: '#fff' }}>
+            <Button asChild className="min-h-11 font-semibold shadow-[var(--shd-xs)]">
               <Link href="/hatch/admin/course/create?mode=dna">Generate from Company DNA →</Link>
             </Button>
             <Button asChild variant="outline" className="min-h-11 font-semibold">
@@ -204,14 +215,11 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left">
             <thead>
-              <tr
-                className="sticky top-0 z-10 border-b border-border text-[10px] font-bold uppercase tracking-wide text-muted-foreground"
-                style={{ background: 'var(--bg-1)' }}
-              >
+              <tr className="sticky top-0 z-10 border-b border-border bg-muted/30 text-[10px] font-bold uppercase tracking-wide text-muted-foreground backdrop-blur-sm">
                 <th className="px-[18px] py-2.5 lg:w-[28%]">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 rounded-md px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-sig)]"
+                    className="inline-flex items-center gap-1 rounded-md px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => toggleSort('title')}
                   >
                     Module
@@ -223,7 +231,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                 <th className="hidden px-[18px] py-2.5 lg:table-cell">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 rounded-md px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-sig)]"
+                    className="inline-flex items-center gap-1 rounded-md px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => toggleSort('avgScore')}
                   >
                     Avg score
@@ -233,7 +241,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                 <th className="hidden px-[18px] py-2.5 lg:table-cell">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 rounded-md px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-sig)]"
+                    className="inline-flex items-center gap-1 rounded-md px-1 py-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => toggleSort('lastUpdatedAt')}
                   >
                     Last updated
@@ -289,8 +297,8 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                       <div className="w-[100px] max-w-full">
                         <div className="h-1 w-[70px] max-w-full rounded-full bg-muted">
                           <div
-                            className="h-1 rounded-full"
-                            style={{ width: `${Math.min(100, m.completionPct)}%`, background: completionColor(m.completionPct) }}
+                            className={cn('h-1 rounded-full', completionBarClass(m.completionPct))}
+                            style={{ width: `${Math.min(100, m.completionPct)}%` }}
                           />
                         </div>
                         <p className="mt-1 text-[10px] font-semibold text-muted-foreground">
@@ -305,9 +313,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                           <p className="text-[10px] text-muted-foreground">No sessions yet</p>
                         </div>
                       ) : (
-                        <span className="text-sm font-bold tabular-nums" style={{ color: scoreColor(m.avgScore) }}>
-                          {m.avgScore}
-                        </span>
+                        <span className={cn('text-sm font-bold tabular-nums', scoreClass(m.avgScore))}>{m.avgScore}</span>
                       )}
                     </td>
                     <td className="hidden px-[18px] py-3 text-sm text-muted-foreground lg:table-cell">
@@ -323,7 +329,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                           </Button>
                         ) : null}
                         {m.status === 'in_review' ? (
-                          <Button size="icon" variant="ghost" className="h-11 w-11 text-[var(--lab-grn)] sm:h-9 sm:w-9" asChild>
+                          <Button size="icon" variant="ghost" className="h-11 w-11 text-primary sm:h-9 sm:w-9" asChild>
                             <Link href={`/hatch/admin/course/modules/${m.id}`} aria-label="Publish checklist">
                               <Check className="h-5 w-5" weight="bold" />
                             </Link>

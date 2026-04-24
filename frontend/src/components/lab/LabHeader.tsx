@@ -35,8 +35,7 @@ export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
 
   const tabBar = (
     <div
-      className="inline-flex rounded-xl p-1"
-      style={{ background: 'var(--bg-2)', border: '1px solid var(--lab-bdr-1)' }}
+      className="inline-flex rounded-xl border border-border bg-muted/50 p-1"
       role="tablist"
       aria-label="Lab sections"
     >
@@ -55,26 +54,16 @@ export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
               router.replace(`/lab${q}`, { scroll: false });
             }}
             className={cn(
-              'relative min-h-[44px] rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-[var(--lab-sig)] md:min-h-0',
-              active ? 'text-[var(--lab-t0)]' : 'text-[var(--lab-t3)] hover:text-[var(--lab-t0)]',
-            )}
-            style={
+              'relative min-h-[44px] rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:min-h-0',
               active
-                ? { background: 'var(--bg-3)', boxShadow: 'inset 0 0 0 1px var(--lab-sig-border)' }
-                : undefined
-            }
+                ? 'bg-background text-foreground shadow-sm ring-1 ring-border'
+                : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+            )}
           >
             <span className="flex items-center gap-1.5">
               {t.label}
               {t.badge === 'drafts' && draftCount > 0 ? (
-                <span
-                  className="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
-                  style={{
-                    background: 'var(--lab-piv-10)',
-                    color: 'var(--lab-piv)',
-                    border: '1px solid var(--pivot-border)',
-                  }}
-                >
+                <span className="rounded-full border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-primary">
                   {draftCount}
                 </span>
               ) : null}
@@ -86,37 +75,27 @@ export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
   );
 
   return (
-    <header className="flex flex-col gap-4 border-b border-border/60 pb-5">
+    <header className="flex flex-col gap-4 border-b border-border pb-5">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
           <Link
             href="/dashboard"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:border-[var(--lab-sig-border)] hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-sig)]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:border-border hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Back to Command Center"
           >
             <ArrowLeft className="h-5 w-5" weight="bold" aria-hidden />
           </Link>
           <div className="min-w-0">
-            <p
-              className="text-[10px] font-bold uppercase tracking-[0.18em]"
-              style={{ color: 'var(--lab-sig)' }}
-            >
-              The Lab
-            </p>
-            <h1
-              className="mt-1 font-[family-name:var(--font-display)] text-xl font-extrabold tracking-tight md:text-2xl"
-              style={{ color: 'var(--lab-t0)' }}
-            >
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">The Lab</p>
+            <h1 className="mt-1 font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-foreground md:text-2xl">
               Module workspace
             </h1>
-            <p className="mt-1 max-w-2xl text-[13px] leading-snug" style={{ color: 'var(--lab-t3)' }}>
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-muted-foreground">
               Build, manage, and publish training modules — your content powers the AI coach.
             </p>
-            <p className="mt-2 text-[11px]" style={{ color: 'var(--lab-t3)' }}>
-              <span className="font-medium" style={{ color: 'var(--lab-t0)' }}>
-                {workspace.name}
-              </span>
-              <span className="mx-1.5 opacity-50">·</span>
+            <p className="mt-2 text-[11px] text-muted-foreground">
+              <span className="font-medium text-foreground">{workspace.name}</span>
+              <span className="mx-1.5 text-border">·</span>
               {workspace.industry}
             </p>
             <nav className="mt-2 text-[11px]" aria-label="Breadcrumb">
@@ -164,23 +143,13 @@ export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-11 gap-2 px-3 text-[13px] font-semibold"
-              onClick={() => onNewModule('import')}
-            >
+            <Button type="button" variant="outline" className="h-11 gap-2 px-3 text-[13px] font-semibold" onClick={() => onNewModule('import')}>
               <UploadSimple className="h-5 w-5" aria-hidden />
               <span className="hidden sm:inline">Import</span>
             </Button>
-            <Button
-              type="button"
-              className="h-11 gap-2 px-3 font-semibold shadow-sm"
-              style={{ background: 'var(--lab-sig)', color: '#fff' }}
-              onClick={() => onNewModule('default')}
-            >
+            <Button type="button" className="h-11 gap-2 px-3 font-semibold shadow-[var(--shd-xs)]" onClick={() => onNewModule('default')}>
               <Plus className="h-5 w-5" weight="bold" aria-hidden />
-              <span className="hidden sm:inline">New module</span>
+              <span className="hidden sm:inline">+ New module</span>
             </Button>
           </div>
         </div>

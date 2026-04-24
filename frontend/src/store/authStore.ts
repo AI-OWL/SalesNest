@@ -221,6 +221,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initialize: async () => {
+    /* Avoid re-running Supabase setup on every route mount when the session is already warm. */
+    if (get().initialized && get().session) {
+      return;
+    }
     if (initializing) return initPromise;
     initializing = true;
 

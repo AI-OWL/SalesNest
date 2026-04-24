@@ -13,12 +13,26 @@ import { LabTracksPanel } from '@/components/lab/LabTracksPanel';
 import { LabPageSkeleton } from '@/components/lab/LabPageSkeleton';
 import { useLabUiStore, type LabTopTab } from '@/store/labUiStore';
 import { Button } from '@/components/ui/button';
+import { SkRect } from '@/components/ui/SalesNestSkeleton';
+
+function LabSectionPlaceholder({ minHeight }: { minHeight: string }) {
+  return (
+    <div
+      className={`flex w-full flex-col gap-3 rounded-[13px] border border-border bg-card/30 p-4 sm:p-5 ${minHeight}`}
+      aria-hidden
+    >
+      <SkRect width="38%" height={14} borderRadius={6} />
+      <SkRect width="100%" height={10} borderRadius={4} />
+      <SkRect width="72%" height={10} borderRadius={4} />
+    </div>
+  );
+}
 
 const ModuleLibrary = dynamic(
   () => import('@/components/lab/ModuleLibrary').then((m) => ({ default: m.ModuleLibrary })),
   {
     ssr: false,
-    loading: () => <div className="h-[280px] w-full rounded-[13px] sn-sk" aria-hidden />,
+    loading: () => <LabSectionPlaceholder minHeight="min-h-[280px]" />,
   },
 );
 
@@ -26,7 +40,7 @@ const LabActivityFeed = dynamic(
   () => import('@/components/lab/LabActivityFeed').then((m) => ({ default: m.LabActivityFeed })),
   {
     ssr: false,
-    loading: () => <div className="min-h-[220px] w-full rounded-[13px] sn-sk" aria-hidden />,
+    loading: () => <LabSectionPlaceholder minHeight="min-h-[220px]" />,
   },
 );
 
@@ -34,7 +48,7 @@ const AIRecommendations = dynamic(
   () => import('@/components/lab/AIRecommendations').then((m) => ({ default: m.AIRecommendations })),
   {
     ssr: false,
-    loading: () => <div className="min-h-[220px] w-full rounded-[13px] sn-sk" aria-hidden />,
+    loading: () => <LabSectionPlaceholder minHeight="min-h-[220px]" />,
   },
 );
 
@@ -122,16 +136,16 @@ export function LabPageClient() {
       {topTab === 'tracks' ? (
         <LabTracksPanel modules={data.modules} />
       ) : (
-        <Suspense fallback={<div className="h-[280px] w-full rounded-[13px] sn-sk" aria-hidden />}>
+        <Suspense fallback={<LabSectionPlaceholder minHeight="min-h-[280px]" />}>
           <ModuleLibrary modules={data.modules} />
         </Suspense>
       )}
 
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[3fr_2fr]">
-        <Suspense fallback={<div className="min-h-[220px] w-full rounded-[13px] sn-sk" aria-hidden />}>
+        <Suspense fallback={<LabSectionPlaceholder minHeight="min-h-[220px]" />}>
           <LabActivityFeed activity={data.recentActivity} />
         </Suspense>
-        <Suspense fallback={<div className="min-h-[220px] w-full rounded-[13px] sn-sk" aria-hidden />}>
+        <Suspense fallback={<LabSectionPlaceholder minHeight="min-h-[220px]" />}>
           <AIRecommendations recommendations={data.recommendations} />
         </Suspense>
       </div>

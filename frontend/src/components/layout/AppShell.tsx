@@ -97,8 +97,8 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       <SettingsModal />
       <main
         className={cn(
-          'sn-v3-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background not-italic font-sans text-foreground',
-          /* `sn-v3-canvas` uses `--bg-0`, darker than `bg-background` — with enterprise padding/max-width it looked like a black frame; keep one surface color. */
+          'sn-v3-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto not-italic font-sans text-foreground',
+          enterpriseFrame ? 'bg-[var(--bg-page)]' : 'bg-background',
           !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0',
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0',
         )}

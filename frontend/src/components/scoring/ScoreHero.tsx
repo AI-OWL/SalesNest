@@ -101,7 +101,7 @@ export function ScoreHero({ scores, xpAwarded, objections, isGenerating, error }
                 </>
               ) : isGenerating ? (
                 <>
-                  <div className="h-8 w-8 animate-spin rounded-full border-3 border-primary border-t-transparent mb-1" />
+                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-500/40 border-t-emerald-500 mb-1" />
                   <span className="text-xs text-primary uppercase tracking-wide font-semibold">
                     Analyzing…
                   </span>

@@ -16,11 +16,7 @@ export function LabTracksPanel({ modules }: { modules: LabModule[] }) {
       {TRACK.map((t) => {
         const rows = modules.filter((m) => m.track === t.id);
         return (
-          <section
-            key={t.id}
-            className="rounded-[13px] border p-4"
-            style={{ background: 'var(--bg-1)', borderColor: 'var(--lab-bdr-1)' }}
-          >
+          <section key={t.id} className="rounded-[13px] border border-border bg-card p-4">
             <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">{t.title}</h3>
             <p className="mt-1 text-[12px] text-muted-foreground">{t.sub}</p>
             <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
@@ -32,7 +28,7 @@ export function LabTracksPanel({ modules }: { modules: LabModule[] }) {
                   <Link
                     href={`/hatch/admin/course/modules/${m.id}`}
                     className={cn(
-                      'flex min-h-11 items-center justify-between rounded-lg border border-border bg-card/60 px-3 py-2 text-sm font-medium transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-sig)]',
+                      'flex min-h-11 items-center justify-between rounded-lg border border-border bg-card/60 px-3 py-2 text-sm font-medium transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     )}
                   >
                     <span className="truncate">{m.title}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
 import { LoadingStatus, SkRect, SkText, SnLoadingBar } from "@/components/ui/SalesNestSkeleton";
 import { useAuthStore } from "@/store/authStore";
@@ -20,6 +20,14 @@ export function ProtectedRoute({
   const { user, session, profile, loading, initialized, initialize } = useAuthStore();
   const [authState, setAuthState] = useState<AuthState>("loading");
   const [hasCheckedOnboarding, setHasCheckedOnboarding] = useState(false);
+
+  /* Skip the full-screen auth shell when the store already has a completed profile (fast revisit). */
+  useLayoutEffect(() => {
+    if (!initialized || loading) return;
+    if (user && session && !user.is_anonymous && profile?.onboarding_completed) {
+      setHasCheckedOnboarding(true);
+    }
+  }, [initialized, loading, user, session, profile]);
 
   /* Initialize auth store */
   const initializeAuth = useCallback(async () => {

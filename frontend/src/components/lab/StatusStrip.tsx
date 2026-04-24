@@ -35,8 +35,7 @@ function useCountUp(target: number, run: boolean) {
 type CardDef = {
   label: string;
   Icon: typeof CheckCircle;
-  iconColor: string;
-  iconBg: string;
+  iconClass: string;
   valueNode: (s: LabStats) => ReactNode;
   badge: (s: LabStats) => { text: string; tone: 'signal' | 'pivot' | 'muted'; href?: string };
   tooltip?: string;
@@ -56,9 +55,8 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
     {
       label: 'Published modules',
       Icon: CheckCircle,
-      iconColor: 'var(--lab-grn)',
-      iconBg: 'var(--lab-grn-10)',
-      valueNode: () => <span className="text-2xl font-bold tabular-nums text-[var(--lab-t0)]">{pub}</span>,
+      iconClass: 'bg-primary/10 text-primary',
+      valueNode: () => <span className="text-2xl font-bold tabular-nums text-foreground">{pub}</span>,
       badge: () =>
         pub === 0
           ? { text: 'Publish first module', tone: 'pivot' }
@@ -67,9 +65,8 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
     {
       label: 'In draft',
       Icon: PencilSimple,
-      iconColor: 'var(--lab-piv)',
-      iconBg: 'var(--lab-piv-10)',
-      valueNode: () => <span className="text-2xl font-bold tabular-nums text-[var(--lab-t0)]">{draft}</span>,
+      iconClass: 'bg-amber-500/10 text-amber-800 dark:text-amber-200',
+      valueNode: () => <span className="text-2xl font-bold tabular-nums text-foreground">{draft}</span>,
       badge: () =>
         draft === 0
           ? { text: 'No drafts', tone: 'muted' }
@@ -78,13 +75,12 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
     {
       label: 'Avg module score',
       Icon: TrendUp,
-      iconColor: 'var(--lab-sig)',
-      iconBg: 'var(--lab-sig-10)',
+      iconClass: 'bg-violet-500/10 text-violet-800 dark:text-violet-200',
       valueNode: (s) =>
         s.avgScore == null ? (
           <span className="text-2xl font-bold text-muted-foreground">—</span>
         ) : (
-          <span className="text-2xl font-bold tabular-nums text-[var(--lab-t0)]">{s.avgScore}</span>
+          <span className="text-2xl font-bold tabular-nums text-foreground">{s.avgScore}</span>
         ),
       badge: (s) =>
         s.avgScore == null
@@ -94,13 +90,12 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
     {
       label: 'AI quality score',
       Icon: Lightbulb,
-      iconColor: 'var(--lab-inf)',
-      iconBg: 'var(--lab-inf-10)',
+      iconClass: 'bg-muted text-foreground/80',
       valueNode: (s) =>
         s.aiQualityScore == null ? (
           <span className="text-2xl font-bold text-muted-foreground">—</span>
         ) : (
-          <span className="text-2xl font-bold tabular-nums text-[var(--lab-t0)]">{s.aiQualityScore}</span>
+          <span className="text-2xl font-bold tabular-nums text-foreground">{s.aiQualityScore}</span>
         ),
       badge: (s) =>
         s.aiQualityScore == null
@@ -116,7 +111,10 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
         const b = c.badge(stats);
         const BadgeInner = (
           <span
-            className={cn('mt-2 inline-flex max-w-full rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide', toneClass(b.tone))}
+            className={cn(
+              'mt-2 inline-flex max-w-full rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+              toneClass(b.tone),
+            )}
           >
             {b.text}
           </span>
@@ -125,30 +123,17 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
           <div
             key={c.label}
             title={c.tooltip}
-            className="rounded-[11px] border p-4 transition-[border-color] duration-150 sm:px-[18px]"
-            style={{
-              background: 'var(--bg-1)',
-              borderColor: 'var(--lab-bdr-1)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = 'var(--lab-bdr-2)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = 'var(--lab-bdr-1)';
-            }}
+            className="rounded-[11px] border border-border bg-card p-4 transition-colors duration-150 hover:border-primary/15 sm:px-[18px]"
           >
             <div className="flex items-start gap-3">
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                style={{ background: c.iconBg, color: c.iconColor }}
-              >
+              <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', c.iconClass)}>
                 <c.Icon className="h-5 w-5" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{c.label}</p>
                 <div className="mt-1">{c.valueNode(stats)}</div>
                 {b.href ? (
-                  <Link href={b.href} className="inline-block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lab-sig)] rounded-full">
+                  <Link href={b.href} className="inline-block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     {BadgeInner}
                   </Link>
                 ) : (

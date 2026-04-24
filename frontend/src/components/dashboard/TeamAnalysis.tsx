@@ -22,10 +22,10 @@ function topAndWeak(dimensions: RepDetail['dimensions']): { top: string; weak: s
 }
 
 function scoreClass(score: number): string {
-  if (score >= 80) return 'text-[var(--signal)]';
-  if (score >= 60) return 'text-[var(--text-0)]';
-  if (score >= 40) return 'text-[var(--pivot)]';
-  return 'text-[var(--danger)]';
+  if (score >= 80) return 'text-primary';
+  if (score >= 60) return 'text-foreground';
+  if (score >= 40) return 'text-amber-600 dark:text-amber-400';
+  return 'text-destructive';
 }
 
 type SortKey = 'name' | 'score' | 'sessions';
@@ -83,8 +83,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
         </p>
         <Link
           href="/hatch/admin/invite"
-          className="mt-6 inline-flex items-center gap-2 rounded-[var(--r-md)] px-4 py-2 text-[13px] font-semibold transition-opacity hover:opacity-90"
-          style={{ background: 'var(--signal)', color: 'var(--bg-0)' }}
+          className="mt-6 inline-flex items-center gap-2 rounded-[var(--r-md)] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Invite reps
           <ArrowSquareOut className="h-4 w-4" aria-hidden />
@@ -95,23 +94,22 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
 
   return (
     <section
-      className={cn('overflow-hidden rounded-[var(--r-xl)]', flush ? 'border-0 shadow-none' : 'border')}
-      style={
-        flush
-          ? { background: 'var(--bg-2)', boxShadow: 'none' }
-          : { background: 'var(--bg-1)', borderColor: 'var(--border-1)', boxShadow: 'var(--shadow-card)' }
-      }
+      className={cn(
+        'overflow-hidden rounded-[var(--r-xl)]',
+        flush ? 'border border-border bg-card shadow-sm' : 'border',
+      )}
+      style={flush ? undefined : { background: 'var(--bg-1)', borderColor: 'var(--border-1)', boxShadow: 'var(--shadow-card)' }}
       aria-label="Team analysis"
     >
       <header
         className={cn(
           'flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between',
-          flush ? 'border-b border-white/[0.06]' : 'border-b',
+          flush ? 'border-b border-border' : 'border-b',
         )}
         style={flush ? undefined : { borderColor: 'var(--border-0)' }}
       >
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--signal)]">Team analysis</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Team analysis</p>
           <h2 className="mt-1 text-[18px] font-semibold" style={{ fontFamily: 'var(--font-display)', color: 'var(--text-0)' }}>
             Rep performance
           </h2>
@@ -121,8 +119,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
         </div>
         <Link
           href="/hatch/admin/invite"
-          className="inline-flex shrink-0 items-center justify-center rounded-[var(--r-md)] px-3 py-2 text-[12px] font-semibold transition-opacity hover:opacity-90"
-          style={{ background: 'var(--signal)', color: 'var(--bg-0)' }}
+          className="inline-flex shrink-0 items-center justify-center rounded-[var(--r-md)] bg-primary px-3 py-2 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Invite reps
         </Link>
@@ -171,7 +168,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
                 rep.sessionsCount >= 10 ? 'Active' : rep.sessionsCount > 0 ? 'Idle' : 'Not started';
               const statusStyle =
                 status === 'Active'
-                  ? 'bg-[var(--signal-10)] text-[var(--signal)] border border-[var(--signal-border)]'
+                  ? 'border border-primary/25 bg-primary/10 text-primary'
                   : status === 'Idle'
                     ? 'bg-[var(--pivot-10)] text-[var(--pivot)] border border-[var(--pivot-border)]'
                     : 'bg-[var(--bg-2)] text-[var(--text-3)] border border-[var(--border-1)]';
@@ -186,7 +183,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
                       <span
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
                         style={{
-                          background: 'linear-gradient(135deg, var(--signal-20), var(--info-20))',
+                          background: 'linear-gradient(135deg, hsl(var(--primary) / 0.2), hsl(var(--chart-3) / 0.25))',
                           color: 'var(--text-0)',
                         }}
                       >
@@ -201,8 +198,8 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
                     <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', statusStyle)}>
                       {status === 'Active' ? (
                         <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--signal)] opacity-40" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--signal)]" />
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-40" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
                         </span>
                       ) : null}
                       {status}
@@ -219,7 +216,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
                           className="h-full rounded-full"
                           style={{
                             width: `${progress}%`,
-                            background: `linear-gradient(90deg, var(--info), var(--signal))`,
+                            background: `linear-gradient(90deg, hsl(var(--chart-3)), hsl(var(--primary)))`,
                           }}
                         />
                       </div>
@@ -229,10 +226,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span
-                      className="inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                      style={{ background: 'var(--signal-10)', color: 'var(--signal)', border: '1px solid var(--signal-border)' }}
-                    >
+                    <span className="inline-block rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                       {top}
                     </span>
                   </td>

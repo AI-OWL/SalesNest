@@ -20,14 +20,14 @@
   --text-3: #64748b;
   --text-4: #334155;
 
-  --signal: #2dd4bf;
-  --signal-90: rgba(45, 212, 191, 0.9);
-  --signal-50: rgba(45, 212, 191, 0.5);
-  --signal-20: rgba(45, 212, 191, 0.2);
-  --signal-10: rgba(45, 212, 191, 0.1);
-  --signal-05: rgba(45, 212, 191, 0.05);
-  --signal-border: rgba(45, 212, 191, 0.25);
-  --signal-glow: 0 0 24px rgba(45, 212, 191, 0.18), 0 0 8px rgba(45, 212, 191, 0.12);
+  --signal: #4f46e5;
+  --signal-90: rgba(79, 70, 229, 0.9);
+  --signal-50: rgba(79, 70, 229, 0.5);
+  --signal-20: rgba(79, 70, 229, 0.2);
+  --signal-10: rgba(79, 70, 229, 0.1);
+  --signal-05: rgba(79, 70, 229, 0.05);
+  --signal-border: rgba(79, 70, 229, 0.28);
+  --signal-glow: 0 0 24px rgba(79, 70, 229, 0.16), 0 0 8px rgba(79, 70, 229, 0.1);
 
   --pivot: #f59e0b;
   --pivot-20: rgba(245, 158, 11, 0.2);
@@ -118,6 +118,10 @@
   /* Top loading bar — offset for expanded desktop sidebar (~15rem) */
   --sn-sidebar-expanded: 15rem;
   --sn-border-subtle: rgba(30, 41, 59, 0.55);
+
+  /** Route / shell loading — emerald (aligns with success / practice brand), not indigo `--signal` */
+  --sn-loading-accent: #10b981;
+  --sn-loading-accent-mid: rgba(16, 185, 129, 0.82);
 }
 
 .sn-v3-canvas {
@@ -197,8 +201,8 @@
   background: linear-gradient(
     90deg,
     transparent,
-    var(--signal),
-    rgba(45, 212, 191, 0.75),
+    var(--sn-loading-accent),
+    var(--sn-loading-accent-mid),
     transparent
   );
   animation: sn-bar-sweep 1.8s ease-in-out infinite;
@@ -242,7 +246,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--sn-loading-accent);
   flex-shrink: 0;
   animation: sn-loading-pulse 1.2s ease-in-out infinite;
 }
@@ -254,6 +258,6 @@
 }
 
 .sn-loading-label strong {
-  color: var(--signal);
+  color: var(--sn-loading-accent);
   font-weight: 600;
 }

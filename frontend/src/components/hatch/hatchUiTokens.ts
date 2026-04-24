@@ -29,6 +29,23 @@ export const HATCH_BENTO_TILE_CLASS =
   'rounded-2xl border border-border bg-card text-foreground shadow-sm';
 
 /**
+ * Command center — **flat** tiles (no glass gradient, no inset glow).
+ * Use for Sessions KPIs, flat lists, and surfaces that should match owner “solid slab” chrome.
+ */
+export const HATCH_COMMAND_SOLID_TILE_CLASS = cn(
+  'rounded-2xl border border-border/85 bg-card text-foreground shadow-sm',
+  'dark:border-white/[0.08] dark:shadow-none',
+);
+
+/**
+ * Flat shell for large panels (e.g. sessions table) — `bg-card`, no gradient wash (uses `--card` in dark).
+ */
+export const HATCH_COMMAND_FLAT_PANEL_CLASS = cn(
+  'rounded-2xl border border-border/85 bg-card text-foreground shadow-sm',
+  'dark:border-white/[0.08] dark:shadow-none',
+);
+
+/**
  * Large Hatch panels — same solid card treatment as the rest of the admin UI.
  */
 export const HATCH_DEEP_PANEL_CLASS = cn(
@@ -78,19 +95,16 @@ export const HATCH_NESTED_INSET_TILE_CLASS = cn(
 );
 
 /**
- * Hatch owner command center — KPI tiles on dark canvas (soft gradient + lift).
- * Add a left accent with e.g. `border-l-2 border-l-emerald-400/50` from the caller.
+ * Hatch owner command center — KPI tiles.
+ * Light: soft paper gradient; **dark: flat `bg-card`** (command center — no glass / inset glow).
+ * Optional left accent: `border-l-2 border-l-emerald-400/50` from the caller.
  */
 export const HATCH_COMMAND_KPI_TILE_CLASS = cn(
-  'relative overflow-hidden rounded-2xl border p-5 transition-[box-shadow,border-color,transform] duration-200',
-  /* Light: cool paper slab — less “flat white” than bare `bg-card` */
+  'relative overflow-hidden rounded-2xl border p-5 transition-[box-shadow,border-color] duration-200',
   'border-border/90 bg-gradient-to-br from-card via-[hsl(220_18%_97%)] to-[hsl(220_14%_93%)] shadow-sm ring-1 ring-black/[0.045]',
   'hover:border-border hover:shadow-md',
-  /* Dark: lifted slab + clearer rim + stronger top highlight (reads less “muddy flat”) */
-  'dark:border-white/[0.11] dark:from-[hsl(224_27%_17.5%)] dark:via-[hsl(224_30%_13.5%)] dark:to-[hsl(226_36%_10%)]',
-  'dark:bg-gradient-to-br',
-  'dark:shadow-[0_14px_42px_-22px_rgba(0,0,0,0.72),inset_0_1px_0_0_rgba(255,255,255,0.075)] dark:ring-0',
-  'dark:hover:border-white/[0.16] dark:hover:shadow-[0_18px_48px_-22px_rgba(0,0,0,0.78),inset_0_1px_0_0_rgba(255,255,255,0.085)]',
+  'dark:border-white/[0.08] dark:bg-card dark:bg-none dark:shadow-sm dark:ring-0',
+  'dark:hover:border-white/[0.12] dark:hover:shadow-md',
 );
 
 /**
@@ -99,18 +113,13 @@ export const HATCH_COMMAND_KPI_TILE_CLASS = cn(
 export const HATCH_COMMAND_DEEP_TILE_CLASS = cn(
   'relative overflow-hidden rounded-xl border p-5 shadow-sm',
   'border-border/90 bg-gradient-to-b from-[hsl(220_16%_95%)] to-[hsl(220_12%_91%)] ring-1 ring-black/[0.04]',
-  'dark:border-white/[0.07]',
-  'dark:bg-gradient-to-br dark:from-[hsl(224_28%_18%)] dark:via-[hsl(224_29%_17%)] dark:to-[hsl(224_30%_16%)]',
-  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.03)] dark:ring-0',
+  'dark:border-white/[0.08] dark:bg-muted/50 dark:bg-none dark:shadow-none dark:ring-0 dark:[background-image:none]',
 );
 
-/** Large panels: charts, live pulse, skill matrix — depth-matched to KPI tiles. */
+/** Large panels: charts, live pulse — flat `bg-card` (command center, light + dark). */
 export const HATCH_COMMAND_PANEL_CLASS = cn(
-  'rounded-2xl border p-6 shadow-lg',
-  'border-white/[0.08] bg-gradient-to-b',
-  'from-zinc-900/55 to-zinc-950/[0.97]',
-  'dark:border-white/[0.09] dark:from-[hsl(224_31%_14%)] dark:to-[hsl(226_40%_7%)]',
-  'dark:shadow-[0_28px_70px_-36px_rgba(0,0,0,0.72),inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+  'rounded-2xl border border-border/90 bg-card p-6 text-foreground shadow-md ring-1 ring-black/[0.04]',
+  'dark:border-white/[0.08] dark:shadow-sm dark:ring-0',
 );
 
 /**
@@ -129,9 +138,7 @@ export const HATCH_COMMAND_LIGHT_PANEL_CLASS = cn(
 export const HATCH_COMMAND_CHART_WELL_CLASS = cn(
   'rounded-xl border p-4 sm:p-5',
   'border-border/85 bg-gradient-to-b from-[hsl(220_16%_94%)] to-[hsl(220_12%_90%)] shadow-sm ring-1 ring-inset ring-black/[0.04]',
-  'dark:border-white/[0.07]',
-  'dark:bg-gradient-to-b dark:from-[hsl(224_28%_18%)] dark:to-[hsl(224_30%_16.5%)]',
-  'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.028)] dark:ring-0',
+  'dark:border-white/[0.08] dark:bg-muted/40 dark:shadow-none dark:ring-0 dark:[background-image:none]',
 );
 
 /** AI coach / assistant strips — violet wash + subtle ring (reads as “smart layer”, not a form box). */
@@ -166,7 +173,7 @@ export const HATCH_HUB_AMBIENT_STYLE = {
  * tailwind-merge drops conflicting `bg-background` from SnHatchPageCanvas when this is passed.
  */
 export const HATCH_ADMIN_CANVAS_CLASS =
-  'bg-background font-sans text-foreground';
+  'bg-[var(--bg-page)] font-sans text-foreground';
 
 /**
  * Card surfaces — align with Sessions / `app-surface-card` (see globals.css).

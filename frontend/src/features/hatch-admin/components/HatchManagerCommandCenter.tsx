@@ -37,7 +37,7 @@ const CommandCenterActivityCharts = dynamic(
     loading: () => (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy aria-label="Loading charts">
         {[0, 1].map((i) => (
-          <div key={i} className="h-[220px] animate-pulse rounded-2xl border border-white/[0.05] bg-zinc-950/30" />
+          <div key={i} className="h-[220px] animate-pulse rounded-2xl border border-border bg-muted/50" />
         ))}
       </div>
     ),
@@ -81,12 +81,12 @@ export type HatchManagerCommandCenterProps = {
 function WeeklyInsightText({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return (
-    <p className="text-[11px] leading-relaxed text-zinc-300">
+    <p className="text-[11px] leading-relaxed text-muted-foreground">
       {parts.map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) {
           const inner = part.slice(2, -2);
           return (
-            <strong key={i} className="font-semibold text-zinc-100">
+            <strong key={i} className="font-semibold text-foreground">
               {inner}
             </strong>
           );
@@ -127,40 +127,32 @@ export function HatchManagerCommandCenter({
   const ts = dashboard.team_stats;
   const softCommandPanel = cn(
     HATCH_COMMAND_LIGHT_PANEL_CLASS,
-    isEnterprise &&
-      'border-white/[0.05] shadow-none ring-0 dark:border-white/[0.05] dark:shadow-none dark:ring-0',
+    isEnterprise && 'border-border bg-card shadow-sm ring-0 dark:border-border',
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="px-8 pb-6 pt-5">
+    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)]">
+      <header className="border-b border-border/70 bg-[var(--bg-page)] px-8 pb-6 pt-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-nestAccent">
-              {programRoleEyebrow(role)}
-            </p>
-            <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-zinc-50">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{programRoleEyebrow(role)}</p>
+            <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground">
               {greeting}, {displayFirstName}
             </h1>
-            <p className="mt-1 truncate text-xs text-zinc-500">
+            <p className="mt-1 truncate text-xs text-muted-foreground">
               {dashboard.organization_name}
               {industryLine ? (
                 <>
-                  <span className="text-zinc-600"> · </span>
-                  <span className="text-zinc-400">{industryLine}</span>
+                  <span className="text-muted-foreground/80"> · </span>
+                  <span>{industryLine}</span>
                 </>
               ) : null}
             </p>
-            <p
-              className={cn(
-                'mt-3 max-w-3xl text-sm leading-relaxed text-zinc-400',
-                isEnterprise && 'line-clamp-2',
-              )}
-            >
+            <p className={cn('mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground', isEnterprise && 'line-clamp-2')}>
               Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
               the path you designed.
             </p>
-            <div className="mt-4 flex items-center gap-1 rounded-full border border-white/[0.08] bg-zinc-900/70 p-1 shadow-inner sm:hidden">
+            <div className="mt-4 flex items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:hidden">
               {RANGE_OPTIONS.map((d) => (
                 <button
                   key={d}
@@ -169,8 +161,8 @@ export function HatchManagerCommandCenter({
                   className={cn(
                     'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
                     rangeDays === d
-                      ? 'bg-nestAccent/25 text-white shadow-sm ring-1 ring-nestAccent/35'
-                      : 'text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-200',
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'text-muted-foreground hover:bg-background hover:text-foreground',
                   )}
                 >
                   {d}d
@@ -178,7 +170,7 @@ export function HatchManagerCommandCenter({
               ))}
             </div>
           </div>
-          <div className="hidden shrink-0 items-center gap-1 rounded-full border border-white/[0.08] bg-zinc-900/70 p-1 shadow-inner sm:flex">
+          <div className="hidden shrink-0 items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:flex">
             {RANGE_OPTIONS.map((d) => (
               <button
                 key={d}
@@ -187,8 +179,8 @@ export function HatchManagerCommandCenter({
                 className={cn(
                   'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
                   rangeDays === d
-                    ? 'bg-nestAccent/25 text-white shadow-sm ring-1 ring-nestAccent/35'
-                    : 'text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-200',
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:bg-background hover:text-foreground',
                 )}
               >
                 {d}d
@@ -214,8 +206,8 @@ export function HatchManagerCommandCenter({
 
       {setupBanner ? <div className="shrink-0 px-8 pb-4">{setupBanner}</div> : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar">
-        <div className="mx-auto w-full max-w-[1400px] space-y-5 px-8 py-6">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar bg-[var(--bg-page)]">
+        <div className="mx-auto w-full max-w-[1400px] space-y-5 bg-transparent px-8 py-6">
           {!isEnterprise ? (
             <AdminCoachingBrief
               coaching_brief={cc.coaching_brief}
@@ -466,10 +458,11 @@ export function HatchManagerCommandCenter({
           <section className={cn(softCommandPanel, 'p-8')}>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold tracking-tight text-zinc-50">Organization skill matrix</h2>
-                <p className="mt-1 text-sm text-zinc-500">Scores from simulations by competency</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Skill coverage</p>
+                <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">Organization skill matrix</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Scores from simulations by competency</p>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
+              <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <span className="h-3 w-3 rounded-sm bg-amber-500/80" />
                   Gap
@@ -479,13 +472,13 @@ export function HatchManagerCommandCenter({
                   Developing
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm bg-nestAccent/90" />
+                  <span className="h-3 w-3 rounded-sm bg-primary/90" />
                   Mastery
                 </div>
               </div>
             </div>
             <div
-              className="mb-1 grid border-b border-white/[0.06] pb-4 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500"
+              className="mb-1 grid border-b border-border pb-4 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground"
               style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }}
             >
               <span className="text-left">Rep Name</span>
@@ -496,7 +489,7 @@ export function HatchManagerCommandCenter({
             </div>
             {cc.skill_matrix.length === 0 ? (
               <div className="space-y-4 py-4">
-                <p className="text-center text-sm text-zinc-500">
+                <p className="text-center text-sm text-muted-foreground">
                   Skill scores will populate as reps complete simulations. Below is a preview of how bars appear.
                 </p>
                 <div className="space-y-1 opacity-70">
@@ -507,10 +500,10 @@ export function HatchManagerCommandCenter({
                       style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }}
                     >
                       <div className="flex min-w-0 items-center gap-2 px-1">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[10px] font-bold text-zinc-500 ring-1 ring-white/10">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-bold text-muted-foreground">
                           —
                         </div>
-                        <span className="truncate text-sm text-zinc-500">Awaiting data</span>
+                        <span className="truncate text-sm text-muted-foreground">Awaiting data</span>
                       </div>
                       {SKILL_MATRIX_COLS.map((col) => (
                         <SkillMatrixBarCell
@@ -526,7 +519,7 @@ export function HatchManagerCommandCenter({
                 <div className="flex justify-center">
                   <Link
                     href="/hatch/admin/invite"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-nestAccent/30 bg-nestAccent/10 px-4 text-sm font-semibold text-nestAccent transition-colors hover:bg-nestAccent/15"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-primary/30 bg-primary/10 px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/15"
                   >
                     Invite reps
                   </Link>
@@ -539,14 +532,14 @@ export function HatchManagerCommandCenter({
                     key={row.name}
                     type="button"
                     onClick={() => setSelectedRep(cc.rep_details[rowIdx] ?? null)}
-                    className="grid w-full cursor-pointer items-center gap-2 rounded-xl py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+                    className="grid w-full cursor-pointer items-center gap-2 rounded-xl py-2.5 text-left transition-colors duration-150 hover:bg-muted/50"
                     style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }}
                   >
                     <div className="flex min-w-0 items-center gap-2 px-1">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-zinc-700 to-zinc-900 text-[10px] font-bold text-zinc-100 ring-1 ring-white/10">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary ring-1 ring-primary/20">
                         {row.initials}
                       </div>
-                      <span className="truncate text-sm text-zinc-200">{row.name}</span>
+                      <span className="truncate text-sm text-foreground">{row.name}</span>
                     </div>
                     {SKILL_MATRIX_COLS.map((col) => (
                       <SkillMatrixBarCell

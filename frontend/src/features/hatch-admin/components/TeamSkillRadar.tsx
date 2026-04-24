@@ -100,7 +100,7 @@ function RepLegend({
 }) {
   if (!payload?.length) return null;
   return (
-    <ul className="flex flex-wrap justify-center gap-x-3 gap-y-2 border-t border-white/[0.07] pt-3">
+    <ul className="flex flex-wrap justify-center gap-x-3 gap-y-2 border-t border-border pt-3">
       {payload.map((entry) => (
         <li key={String(entry.value)}>
           <button
@@ -108,8 +108,8 @@ function RepLegend({
             className={cn(
               'flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors',
               activeName === entry.value
-                ? 'bg-nestAccent/20 text-zinc-50 ring-1 ring-nestAccent/30'
-                : 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100',
+                ? 'bg-primary/10 text-foreground ring-1 ring-primary/25'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
             onMouseEnter={() => onHoverRep(String(entry.value))}
           >
@@ -126,9 +126,9 @@ function RepLegend({
 function SkillDimensionLegend({ payload }: { payload?: LegendPayloadEntry[] }) {
   if (!payload?.length) return null;
   return (
-    <ul className="flex flex-wrap justify-center gap-x-2.5 gap-y-2 border-t border-white/[0.07] pt-3">
+    <ul className="flex flex-wrap justify-center gap-x-2.5 gap-y-2 border-t border-border pt-3">
       {payload.map((entry) => (
-        <li key={String(entry.value)} className="flex items-center gap-1.5 text-[10px] font-semibold text-zinc-400">
+        <li key={String(entry.value)} className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground">
           <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: entry.color }} aria-hidden />
           <span className="max-w-[120px] truncate">{String(entry.value)}</span>
         </li>
@@ -186,7 +186,7 @@ export function TeamSkillRadar({
   const wellShell = cn(
     'mt-4 flex min-h-[300px] flex-1 flex-col sm:min-h-[320px]',
     inviteEmptyState && radarEmpty
-      ? 'items-center justify-center rounded-xl border-0 bg-zinc-900/15 px-4 py-8 dark:bg-black/20'
+      ? 'items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 px-4 py-8'
       : cn(HATCH_COMMAND_CHART_WELL_CLASS),
   );
 
@@ -201,7 +201,7 @@ export function TeamSkillRadar({
       className={cn(
         HATCH_COMMAND_LIGHT_PANEL_CLASS,
         'p-6',
-        flushSurface && 'border-0 shadow-md ring-0 dark:border-0 dark:shadow-sm',
+        flushSurface && 'border-border shadow-sm ring-0',
       )}
       onMouseLeave={() => {
         setHoverRepName(null);
@@ -209,22 +209,23 @@ export function TeamSkillRadar({
     >
       <div className="grid min-h-0 grid-cols-1 gap-6 xl:min-h-[400px] xl:grid-cols-2 xl:grid-rows-1 xl:items-stretch">
         <div className={columnShell}>
-          <h2 className="shrink-0 text-lg font-semibold tracking-tight text-zinc-50">Team skill radar</h2>
-          <p className="mt-1 shrink-0 text-xs leading-relaxed text-zinc-500">{radarBlurb}</p>
+          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Command center</p>
+          <h2 className="mt-1 shrink-0 text-lg font-semibold tracking-tight text-foreground">Team skill radar</h2>
+          <p className="mt-1 shrink-0 text-xs leading-relaxed text-muted-foreground">{radarBlurb}</p>
           <div className={wellShell}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
               {radarEmpty ? (
                 inviteEmptyState ? (
                   <div className="flex flex-col items-center justify-center gap-4 text-center">
                     <div className="max-w-md">
-                      <p className="text-[15px] font-semibold tracking-tight text-zinc-50">No reps in the analysis yet</p>
-                      <p className="mt-2 text-[13px] leading-relaxed text-zinc-400">
+                      <p className="text-[15px] font-semibold tracking-tight text-foreground">No reps in the analysis yet</p>
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
                         Invite your team to enroll so session counts, scores, and coaching columns populate here.
                       </p>
                     </div>
                     <Link
                       href="/hatch/admin/invite"
-                      className="inline-flex items-center gap-2 rounded-lg bg-nestAccent px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-opacity hover:opacity-90"
+                      className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                     >
                       Invite reps
                       <ArrowSquareOut className="h-4 w-4" aria-hidden />
@@ -234,7 +235,7 @@ export function TeamSkillRadar({
                     </p>
                   </div>
                 ) : (
-                  <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-sm text-zinc-500">
+                  <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-sm text-muted-foreground">
                     Radar fills in as learners complete scored practice simulations.
                   </p>
                 )
@@ -285,13 +286,13 @@ export function TeamSkillRadar({
                               value: Number(row[`dim${i}`] ?? 0),
                             })).sort((a, b) => a.value - b.value);
                             return (
-                              <div className="max-w-xs rounded-lg border border-white/[0.1] bg-zinc-900/95 px-3 py-2 text-xs text-zinc-100 shadow-xl backdrop-blur-sm">
-                                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">{repName}</p>
+                              <div className="max-w-xs rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-xl">
+                                <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{repName}</p>
                                 <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
                                   {rows.map((r) => (
                                     <div key={r.name} className="flex justify-between gap-4 text-[11px]">
-                                      <span className="min-w-0 truncate font-medium text-zinc-100">{r.name}</span>
-                                      <span className="shrink-0 tabular-nums text-zinc-400">{r.value}%</span>
+                                      <span className="min-w-0 truncate font-medium text-foreground">{r.name}</span>
+                                      <span className="shrink-0 tabular-nums text-muted-foreground">{r.value}%</span>
                                     </div>
                                   ))}
                                 </div>
@@ -305,13 +306,13 @@ export function TeamSkillRadar({
                             .map((p) => ({ name: String(p.name), value: Number(p.value) }))
                             .sort((a, b) => a.value - b.value);
                           return (
-                            <div className="max-w-xs rounded-lg border border-white/[0.1] bg-zinc-900/95 px-3 py-2 text-xs text-zinc-100 shadow-xl backdrop-blur-sm">
-                              <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">{dim}</p>
+                            <div className="max-w-xs rounded-lg border border-border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-xl">
+                              <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{dim}</p>
                               <div className="mt-2 max-h-44 space-y-1 overflow-y-auto">
                                 {rows.map((r) => (
                                   <div key={r.name} className="flex justify-between gap-4 text-[11px]">
-                                    <span className="min-w-0 truncate font-medium text-zinc-100">{r.name}</span>
-                                    <span className="shrink-0 tabular-nums text-zinc-400">{r.value}%</span>
+                                    <span className="min-w-0 truncate font-medium text-foreground">{r.name}</span>
+                                    <span className="shrink-0 tabular-nums text-muted-foreground">{r.value}%</span>
                                   </div>
                                 ))}
                               </div>
@@ -342,30 +343,31 @@ export function TeamSkillRadar({
         </div>
 
         <div className={columnShell}>
-          <h3 className="shrink-0 text-lg font-semibold tracking-tight text-zinc-50">{focusTitle}</h3>
-          <p className="mt-1 shrink-0 text-sm text-zinc-500">
-            {focusSubtitle}: <span className="font-semibold text-zinc-200">{focusAvg}%</span>
+          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Coaching focus</p>
+          <h3 className="mt-1 shrink-0 text-lg font-semibold tracking-tight text-foreground">{focusTitle}</h3>
+          <p className="mt-1 shrink-0 text-sm text-muted-foreground">
+            {focusSubtitle}: <span className="font-semibold text-foreground">{focusAvg}%</span>
           </p>
           <div className={wellShell}>
-            <p className="shrink-0 text-sm leading-relaxed text-zinc-300">{focusArea.description}</p>
+            <p className="shrink-0 text-sm leading-relaxed text-muted-foreground">{focusArea.description}</p>
             <ul className="mt-4 min-h-0 flex-1 space-y-4">
               {focusArea.weakest.map((w) => (
                 <li key={w.name}>
-                  <div className="mb-1 flex items-center justify-between text-xs font-semibold text-zinc-200">
+                  <div className="mb-1 flex items-center justify-between text-xs font-semibold text-foreground">
                     <span>{w.name}</span>
-                    <span className="tabular-nums text-zinc-400">{w.pct}%</span>
+                    <span className="tabular-nums text-muted-foreground">{w.pct}%</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted/60 dark:bg-white/[0.06]">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-nestAccent shadow-[0_0_12px_rgba(45,212,191,0.35)]"
+                      className="h-full rounded-full bg-primary shadow-sm"
                       style={{ width: `${Math.min(100, w.pct)}%` }}
                     />
                   </div>
                 </li>
               ))}
             </ul>
-            <div className="mt-auto flex shrink-0 justify-end border-t border-white/[0.06] pt-4">
-              <span className="rounded-full border border-white/[0.08] bg-muted/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-nestAccent dark:bg-white/[0.035]">
+            <div className="mt-auto flex shrink-0 justify-end border-t border-border pt-4">
+              <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
                 Training modules
               </span>
             </div>

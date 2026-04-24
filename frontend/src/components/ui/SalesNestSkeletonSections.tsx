@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { SkBar, SkCard, SkCircle, SkRect, SkText, LoadingStatus, SnLoadingBar } from '@/components/ui/SalesNestSkeleton';
 
 const shellBorder = '1px solid var(--border-1)';
@@ -226,6 +227,32 @@ export function CommandCenterRouteSkeleton() {
     <>
       <SnLoadingBar />
       <CommandCenterRouteSkeletonContent />
+    </>
+  );
+}
+
+/**
+ * Default route transition shell — same top sweep bar + status row + metric strip + table
+ * as Command Center / Sessions-style pages. Use in `loading.tsx` for any route without a bespoke skeleton.
+ */
+export function SalesNestGenericRouteSkeleton({
+  page,
+  detail,
+  maxWidthClassName = 'max-w-[1200px]',
+}: {
+  page: string;
+  detail: string;
+  maxWidthClassName?: string;
+}) {
+  return (
+    <>
+      <SnLoadingBar />
+      <div className={cn('mx-auto flex w-full flex-col gap-[18px] px-4 py-6 sm:px-6 lg:px-8', maxWidthClassName)}>
+        <SkPageHeader />
+        <LoadingStatus page={page} detail={detail} />
+        <SkMetricStrip />
+        <SkTable rows={5} showFilter />
+      </div>
     </>
   );
 }

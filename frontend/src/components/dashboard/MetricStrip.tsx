@@ -15,6 +15,45 @@ export type MetricStripProps = {
   variant?: 'default' | 'flush';
 };
 
+type MetricVisual = {
+  iconWrap: string;
+  emptyLink: string;
+  deltaPos: string;
+  deltaNeg: string;
+  barGradient?: string;
+};
+
+const METRIC_VISUAL: Record<'enrolled' | 'progress' | 'sessions' | 'graduated', MetricVisual> = {
+  enrolled: {
+    iconWrap: 'bg-teal-500/15 text-teal-400 ring-1 ring-teal-500/25',
+    emptyLink: 'text-teal-400 hover:text-teal-300 hover:underline',
+    deltaPos: 'text-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-500/20',
+    deltaNeg: 'text-amber-400 bg-amber-500/15 ring-1 ring-amber-500/20',
+    barGradient: 'linear-gradient(90deg, rgb(20 184 166), rgb(52 211 153))',
+  },
+  progress: {
+    iconWrap: 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/25',
+    emptyLink: 'text-amber-400 hover:text-amber-300 hover:underline',
+    deltaPos: 'text-amber-300 bg-amber-500/15 ring-1 ring-amber-500/20',
+    deltaNeg: 'text-amber-500 bg-amber-500/10 ring-1 ring-amber-600/30',
+    barGradient: 'linear-gradient(90deg, rgb(245 158 11), rgb(251 191 36))',
+  },
+  sessions: {
+    iconWrap: 'bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/25',
+    emptyLink: 'text-sky-400 hover:text-sky-300 hover:underline',
+    deltaPos: 'text-sky-300 bg-sky-500/15 ring-1 ring-sky-500/20',
+    deltaNeg: 'text-amber-400 bg-amber-500/15 ring-1 ring-amber-500/20',
+    barGradient: 'linear-gradient(90deg, rgb(14 165 233), rgb(56 189 248))',
+  },
+  graduated: {
+    iconWrap: 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25',
+    emptyLink: 'text-emerald-400 hover:text-emerald-300 hover:underline',
+    deltaPos: 'text-emerald-300 bg-emerald-500/15 ring-1 ring-emerald-500/20',
+    deltaNeg: 'text-amber-400 bg-amber-500/15 ring-1 ring-amber-500/20',
+    barGradient: 'linear-gradient(90deg, rgb(16 185 129), rgb(45 212 191))',
+  },
+};
+
 function MetricCard({
   icon: Icon,
   label,
@@ -23,7 +62,7 @@ function MetricCard({
   delta,
   deltaPositive,
   description,
-  accentClass,
+  visual,
   flush,
   isEmpty,
   emptyCTA,
@@ -38,7 +77,7 @@ function MetricCard({
   delta?: string | null;
   deltaPositive?: boolean | null;
   description: string;
-  accentClass: string;
+  visual: MetricVisual;
   flush?: boolean;
   isEmpty: boolean;
   emptyCTA?: string;
@@ -49,7 +88,7 @@ function MetricCard({
   return (
     <div
       className={cn(
-        'rounded-[var(--r-lg)] p-5 transition-colors duration-[var(--t-base)]',
+        'rounded-[var(--r-lg)] p-5 transition-colors [transition-duration:var(--dur-base)]',
         flush ? 'border-0 bg-[var(--bg-2)]/60 dark:bg-white/[0.03]' : 'border',
       )}
       style={
@@ -63,21 +102,22 @@ function MetricCard({
       }
     >
       <div className="flex items-start justify-between gap-3">
-        <div className={cn('flex h-10 w-10 items-center justify-center rounded-[var(--r-md)]', accentClass)}>
+        <div className={cn('flex h-10 w-10 items-center justify-center rounded-[var(--r-md)]', visual.iconWrap)}>
           <Icon className="h-5 w-5" aria-hidden />
         </div>
         {!isEmpty && delta ? (
           <span
             className={cn(
               'rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
-              deltaPositive === true && 'text-[var(--signal)]',
-              deltaPositive === false && 'text-[var(--pivot)]',
+              deltaPositive === true && visual.deltaPos,
+              deltaPositive === false && visual.deltaNeg,
               deltaPositive == null && 'text-[var(--text-3)]',
             )}
-            style={{
-              background:
-                deltaPositive === true ? 'var(--signal-10)' : deltaPositive === false ? 'var(--pivot-10)' : 'var(--bg-2)',
-            }}
+            style={
+              deltaPositive == null
+                ? { background: 'var(--bg-2)' }
+                : undefined
+            }
           >
             {delta}
           </span>
@@ -98,10 +138,7 @@ function MetricCard({
             —
           </p>
           {emptyCTA && emptyHref ? (
-            <Link
-              href={emptyHref}
-              className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--signal)] hover:underline"
-            >
+            <Link href={emptyHref} className={cn('mt-2 inline-flex items-center gap-1 text-[11px] font-medium', visual.emptyLink)}>
               {emptyCTA}
               <ArrowRight className="h-3 w-3" aria-hidden />
             </Link>
@@ -119,7 +156,7 @@ function MetricCard({
           <p className="mt-2 text-[12px] leading-snug" style={{ color: 'var(--text-2)', fontFamily: 'var(--font-body)' }}>
             {description}
           </p>
-          {showBar && typeof barPct === 'number' ? (
+          {showBar && typeof barPct === 'number' && visual.barGradient ? (
             <div
               className="mt-2 h-[3px] overflow-hidden rounded-full"
               style={{ background: 'var(--bdr-1, var(--border-1))' }}
@@ -128,7 +165,7 @@ function MetricCard({
                 className="h-full rounded-full transition-[width] duration-500"
                 style={{
                   width: `${Math.min(100, Math.max(0, barPct))}%`,
-                  background: 'linear-gradient(90deg, var(--info), var(--signal))',
+                  background: visual.barGradient,
                 }}
               />
             </div>
@@ -188,7 +225,7 @@ export function MetricStrip({
         delta={deltaLabel}
         deltaPositive={enrolledDelta != null ? enrolledDelta >= 0 : null}
         description="Active learners in cohort"
-        accentClass="bg-[var(--signal-10)] text-[var(--signal)]"
+        visual={METRIC_VISUAL.enrolled}
         flush={flush}
         isEmpty={enrolledEmpty}
         emptyCTA="Invite reps to get started"
@@ -200,7 +237,7 @@ export function MetricStrip({
         displayValue={`${Math.round(avgProgressPct)}`}
         formatSuffix="%"
         description="Across all enrolled reps"
-        accentClass="bg-[var(--pivot-10)] text-[var(--pivot)]"
+        visual={METRIC_VISUAL.progress}
         flush={flush}
         isEmpty={avgEmpty}
         emptyCTA="Enroll reps to track progress"
@@ -213,7 +250,7 @@ export function MetricStrip({
         label="Sessions this week"
         displayValue={String(sessionsThisWeek)}
         description="Voice practice sessions completed"
-        accentClass="bg-[var(--info-10)] text-[var(--info)]"
+        visual={METRIC_VISUAL.sessions}
         flush={flush}
         isEmpty={sessionsEmpty}
         emptyCTA="Run first practice session"
@@ -224,7 +261,7 @@ export function MetricStrip({
         label="Graduated"
         displayValue={String(graduated)}
         description="Completed all milestones"
-        accentClass="bg-[var(--achieve-10)] text-[var(--achieve)]"
+        visual={METRIC_VISUAL.graduated}
         flush={flush}
         isEmpty={graduatedEmpty}
         emptyCTA="First graduate coming soon"

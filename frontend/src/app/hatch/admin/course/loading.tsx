@@ -1,7 +1,7 @@
 import { LoadingStatus, SnLoadingBar } from '@/components/ui/SalesNestSkeleton';
 import { SkPageHeader, SkPathCards, SkTable } from '@/components/ui/SalesNestSkeletonSections';
 
-export default function LabLoading() {
+export default function CourseHubLoading() {
   return (
     <>
       <SnLoadingBar />

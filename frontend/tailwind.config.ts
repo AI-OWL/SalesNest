@@ -14,7 +14,7 @@ const config: Config = {
   			nestBg: 'hsl(var(--background))',
   			nestCard: 'hsl(var(--card))',
   			nestBorder: 'hsl(var(--border))',
-  			nestAccent: '#2dd4bf',
+  			nestAccent: '#4f46e5',
   			nestGreen: '#10b981',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',

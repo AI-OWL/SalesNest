@@ -1289,7 +1289,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div
-          className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
+          className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500"
           aria-hidden
         />
       </div>
@@ -1302,7 +1302,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       <ProtectedRoute><AppShell>
         <div className="flex items-center justify-center h-screen">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+            <div className="inline-block h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500" />
             <p className="mt-4 font-medium text-foreground">Loading results…</p>
           </div>
         </div>
@@ -1401,7 +1401,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {isGenerating && (
           <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-primary"
             style={{ background: 'rgba(45,212,191,0.08)', border: '1px solid rgba(45,212,191,0.2)' }}>
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-emerald-500/40 border-t-emerald-500" />
             <span className="font-medium">Analysing your performance with AI…</span>
           </div>
         )}
@@ -1923,7 +1923,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-background">
-          <div className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary" />
+          <div className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500" />
         </div>
       }
     >

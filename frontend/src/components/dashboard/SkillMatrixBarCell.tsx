@@ -3,10 +3,10 @@
 import { cn } from '@/lib/utils';
 
 function barTone(score: number | null | undefined): { fill: string; label: string } {
-  if (score == null || score <= 0) return { fill: '#334155', label: 'No data' };
-  if (score >= 80) return { fill: '#2DD4BF', label: 'Mastery' };
-  if (score >= 60) return { fill: '#6366F1', label: 'Developing' };
-  return { fill: '#F59E0B', label: 'Gap' };
+  if (score == null || score <= 0) return { fill: 'hsl(var(--muted-foreground) / 0.35)', label: 'No data' };
+  if (score >= 80) return { fill: '#4f46e5', label: 'Mastery' };
+  if (score >= 60) return { fill: '#6366f1', label: 'Developing' };
+  return { fill: '#d97706', label: 'Gap' };
 }
 
 export function SkillMatrixBarCell({
@@ -32,7 +32,7 @@ export function SkillMatrixBarCell({
       className="flex cursor-default items-center justify-center gap-2 px-1"
       title={title}
     >
-      <div className="h-1 w-[72px] max-w-full shrink-0 overflow-hidden rounded-full bg-white/[0.08]">
+      <div className="h-1 w-[72px] max-w-full shrink-0 overflow-hidden rounded-full bg-muted">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width, background: fill, opacity }}
@@ -41,7 +41,7 @@ export function SkillMatrixBarCell({
       <span
         className={cn(
           'min-w-[22px] text-center text-[10px] font-bold tabular-nums',
-          hasData ? 'text-zinc-100' : 'text-zinc-600',
+          hasData ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
         {hasData ? score : '—'}

@@ -41,19 +41,13 @@ function severityStyle(s: AIRecommendationSeverity): {
 
 export function AIRecommendations({ recommendations }: { recommendations: AIRecommendation[] }) {
   return (
-    <section
-      className="flex flex-col rounded-[13px] border"
-      style={{ background: 'var(--bg-1)', borderColor: 'var(--lab-bdr-1)' }}
-    >
+    <section className="flex flex-col rounded-[13px] border border-border bg-card">
       <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">What to build next</h2>
           <p className="text-[13px] text-muted-foreground">AI recommendations from your Company DNA</p>
         </div>
-        <span
-          className="inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
-          style={{ background: 'var(--lab-sig-10)', color: 'var(--lab-sig)', border: '1px solid var(--lab-sig-border)' }}
-        >
+        <span className="inline-flex w-fit items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
           <Sparkle className="h-3.5 w-3.5" weight="fill" aria-hidden />
           AI
         </span>
@@ -91,7 +85,7 @@ export function AIRecommendations({ recommendations }: { recommendations: AIReco
                     <p className="mt-1 text-[11px] text-muted-foreground">{r.source}</p>
                     <Link
                       href={r.ctaHref}
-                      className="mt-2 inline-flex items-center gap-1 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-[var(--lab-sig)]"
+                      className="mt-2 inline-flex items-center gap-1 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                       style={{ color: st.accent }}
                     >
                       {r.ctaLabel} →

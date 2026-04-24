@@ -6,11 +6,21 @@ import { cn } from '@/lib/utils';
 
 type AlertTone = 'signal' | 'pivot' | 'info' | 'achieve';
 
-const toneBorder: Record<AlertTone, string> = {
-  signal: 'border-l-nestAccent bg-nestAccent/[0.06] border-nestAccent/20',
-  pivot: 'border-l-amber-500 bg-amber-500/[0.06] border-amber-500/20',
-  info: 'border-l-indigo-400 bg-indigo-500/[0.06] border-indigo-400/20',
-  achieve: 'border-l-violet-400 bg-violet-500/[0.06] border-violet-400/20',
+/** Left bar + wash — no single purple accent */
+const toneWrap: Record<AlertTone, string> = {
+  signal:
+    'border-l-[3px] border-l-emerald-600 bg-emerald-500/[0.06] border-emerald-500/20 dark:border-l-emerald-400',
+  pivot: 'border-l-[3px] border-l-amber-500 bg-amber-500/[0.06] border-amber-500/20',
+  info: 'border-l-[3px] border-l-indigo-500 bg-indigo-500/[0.06] border-indigo-400/20',
+  achieve: 'border-l-[3px] border-l-sky-500 bg-sky-500/[0.06] border-sky-400/25 dark:border-l-sky-400',
+};
+
+/** CTA matches card tone — avoids one purple for every link */
+const toneLink: Record<AlertTone, string> = {
+  signal: 'text-emerald-700 hover:underline dark:text-emerald-300',
+  pivot: 'text-amber-800 hover:underline dark:text-amber-100',
+  info: 'text-indigo-700 hover:underline dark:text-indigo-300',
+  achieve: 'text-sky-800 hover:underline dark:text-sky-200',
 };
 
 type AlertItem = {
@@ -131,16 +141,18 @@ export function IntelligenceFeed({
   ];
 
   return (
-    <section className="rounded-2xl border border-white/[0.05] bg-card/30 p-5 dark:bg-zinc-950/30">
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-nestAccent">Pulse intelligence</p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-zinc-50">What changed this week</h2>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
+            Pulse intelligence
+          </p>
+          <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">What changed this week</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
             Auto-detected signals and program health — open items for a quick next step.
           </p>
         </div>
-        <Link href="/hatch/company-research" className="text-xs font-semibold text-nestAccent hover:underline">
+        <Link href="/hatch/company-research" className="text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
           View all in Intelligence Hub
           <ArrowRight className="ml-0.5 inline h-3 w-3" />
         </Link>
@@ -148,10 +160,10 @@ export function IntelligenceFeed({
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {merged.map((a) => (
-          <div key={a.id} className={cn('rounded-r-[10px] border border-l-[3px] p-3.5 pl-3', toneBorder[a.tone])}>
-            <p className="text-sm font-semibold text-zinc-100">{a.title}</p>
-            <p className="mt-1 text-xs leading-snug text-zinc-400">{a.body}</p>
-            <Link href={a.href} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-nestAccent hover:underline">
+          <div key={a.id} className={cn('rounded-r-[10px] border border-l-[3px] p-3.5 pl-3', toneWrap[a.tone])}>
+            <p className="text-sm font-semibold text-foreground">{a.title}</p>
+            <p className="mt-1 text-xs leading-snug text-muted-foreground">{a.body}</p>
+            <Link href={a.href} className={cn('mt-2 inline-flex items-center gap-1 text-xs font-semibold', toneLink[a.tone])}>
               {a.cta}
               <ArrowRight className="h-3 w-3" />
             </Link>
@@ -167,12 +179,12 @@ export function IntelligenceFeed({
               <Link
                 key={s.href}
                 href={s.href}
-                className="flex min-h-[44px] items-start gap-2 rounded-xl border border-white/[0.06] bg-zinc-900/20 p-3 text-left transition-colors hover:border-nestAccent/25 hover:bg-zinc-900/35"
+                className="flex min-h-[44px] items-start gap-2 rounded-xl border border-border bg-muted/30 p-3 text-left transition-colors hover:border-primary/25 hover:bg-muted/50"
               >
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-nestAccent" />
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div>
-                  <p className="text-xs font-semibold text-zinc-100">{s.title}</p>
-                  <p className="mt-0.5 text-[11px] text-zinc-500">{s.desc}</p>
+                  <p className="text-xs font-semibold text-foreground">{s.title}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{s.desc}</p>
                 </div>
               </Link>
             );

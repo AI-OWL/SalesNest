@@ -103,7 +103,7 @@ export function DashboardSetupBanner({
               >
                 <p className="font-medium text-foreground">{item.label}</p>
                 {nextStep?.key === item.key && !item.completed ? (
-                  <Button size="sm" className="mt-2 h-8 bg-nestAccent text-zinc-950 hover:bg-nestAccent/90" onClick={() => router.push(item.route)}>
+                  <Button size="sm" className="mt-2 h-8" onClick={() => router.push(item.route)}>
                     Continue
                     <Rocket className="ml-1 h-3.5 w-3.5" />
                   </Button>
@@ -115,12 +115,7 @@ export function DashboardSetupBanner({
       </Popover>
 
       {nextStep ? (
-        <Button
-          type="button"
-          size="sm"
-          className="h-8 shrink-0 bg-nestAccent text-xs font-semibold text-zinc-950 hover:bg-nestAccent/90"
-          onClick={() => router.push(nextStep.route)}
-        >
+        <Button type="button" size="sm" className="h-8 shrink-0 text-xs font-semibold" onClick={() => router.push(nextStep.route)}>
           Continue setup
           <Rocket className="ml-1 h-3.5 w-3.5" />
         </Button>

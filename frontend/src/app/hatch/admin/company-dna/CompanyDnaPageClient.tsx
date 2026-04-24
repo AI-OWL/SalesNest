@@ -585,6 +585,7 @@ export default function CompanyDnaPageClient() {
   const [customMethodMix, setCustomMethodMix] = useState<string[]>([]);
   const [docAnalyzing, setDocAnalyzing] = useState(false);
   const [docMsg, setDocMsg] = useState<{ text: string; isError: boolean } | null>(null);
+  const [docUploadedLocally, setDocUploadedLocally] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -655,9 +656,78 @@ export default function CompanyDnaPageClient() {
   }, [ai, connections, crmDealAnalysisStatus]);
 
   const hasUploadedDocument = useMemo(
-    () => hasDocumentAddonComplete(companyDna?.company_one_pager, ai),
-    [companyDna?.company_one_pager, ai],
+    () => docUploadedLocally || hasDocumentAddonComplete(companyDna?.company_one_pager, ai),
+    [docUploadedLocally, companyDna?.company_one_pager, ai],
   );
+
+  const handleDocumentExtracted = useCallback(async (text: string) => {
+    setDocAnalyzing(true);
+    setDocMsg({ text: 'Analyzing your document…', isError: false });
+    try {
+      const companyName = form.company_name || companyDna?.company_name || '';
+      const { data, error } = await analyzeCompany({
+        company_name: companyName || 'Company',
+        website_url: form.company_website || undefined,
+        product_description: hatch.product_description || undefined,
+        value_proposition: hatch.core_value_proposition || undefined,
+        document_text: text,
+      });
+
+      if (error || !data) {
+        setDocMsg({ text: error || 'Could not analyze document. Please try again.', isError: true });
+        return;
+      }
+
+      // Merge AI-extracted fields on top of the current form so we don't lose existing values
+      const dnaUpdate: CompanyDnaInput = {
+        ...form,
+        company_name: companyName || form.company_name,
+        ...(data.industry && { industry: data.industry }),
+        ...(data.company_description && { company_description: data.company_description }),
+        ...(data.icp_description && { icp_description: data.icp_description }),
+        ...(data.prospect_roles?.length && { prospect_roles: data.prospect_roles }),
+        ...(data.prospect_company_size_range && { prospect_company_size_range: data.prospect_company_size_range }),
+        ...(data.sales_methodology && { sales_methodology: data.sales_methodology }),
+      };
+      setForm(prev => ({ ...prev, ...dnaUpdate }));
+      await saveCompanyDna({ ...dnaUpdate, sales_methodology: buildSalesMethodologyForApi(dnaUpdate, customMethodologyNotes, customMethodMix) });
+
+      const hatchPatch: Partial<HatchConfigInput> = {
+        ...(data.core_value_proposition && { core_value_proposition: data.core_value_proposition }),
+        ...(data.common_objections?.length && { common_objections: data.common_objections }),
+      };
+      if (Object.keys(hatchPatch).length > 0) {
+        setHatch(prev => ({
+          ...prev,
+          ...(data.core_value_proposition && { core_value_proposition: data.core_value_proposition }),
+          ...(data.common_objections?.length && { common_objections: data.common_objections }),
+        }));
+        await saveHatchConfig(hatchPatch as HatchConfigInput);
+      }
+
+      setDocUploadedLocally(true);
+      setDocMsg({ text: 'Company DNA updated from document — review the cards below.', isError: false });
+      setTimeout(() => setDocMsg(null), 6000);
+    } catch {
+      setDocMsg({ text: 'Failed to analyze document. Please try again.', isError: true });
+    } finally {
+      setDocAnalyzing(false);
+      void fetchCompanyDna({ silent: true });
+      void fetchHatchConfig();
+    }
+  }, [
+    form,
+    companyDna?.company_name,
+    hatch.product_description,
+    hatch.core_value_proposition,
+    customMethodologyNotes,
+    customMethodMix,
+    saveCompanyDna,
+    saveHatchConfig,
+    fetchCompanyDna,
+    fetchHatchConfig,
+  ]);
+
   const startEdit = () => setEditing(true);
 
   const cancelEdit = useCallback(() => {
@@ -774,61 +844,7 @@ export default function CompanyDnaPageClient() {
 
         <DnaOptionalBoostCards
           crmHref={paths.crmEnrichment}
-          onDocumentExtracted={async (text: string) => {
-            setDocAnalyzing(true);
-            setDocMsg({ text: 'Analyzing your document…', isError: false });
-            try {
-              const companyName = form.company_name || companyDna?.company_name || '';
-              const { data, error } = await analyzeCompany({
-                company_name: companyName || 'Company',
-                website_url: form.company_website || undefined,
-                product_description: hatch.product_description || undefined,
-                value_proposition: hatch.core_value_proposition || undefined,
-                document_text: text,
-              });
-
-              if (error || !data) {
-                setDocMsg({ text: error || 'Could not analyze document. Please try again.', isError: true });
-                return;
-              }
-
-              // Update Company DNA — only override with non-empty AI results
-              const dnaUpdate: CompanyDnaInput = {
-                company_name: companyName,
-                ...(data.industry && { industry: data.industry }),
-                ...(data.company_description && { company_description: data.company_description }),
-                ...(data.icp_description && { icp_description: data.icp_description }),
-                ...(data.prospect_roles?.length && { prospect_roles: data.prospect_roles }),
-                ...(data.prospect_company_size_range && { prospect_company_size_range: data.prospect_company_size_range }),
-                ...(data.sales_methodology && { sales_methodology: data.sales_methodology }),
-              };
-              setForm(prev => ({ ...prev, ...dnaUpdate }));
-              await saveCompanyDna(dnaUpdate);
-
-              // Update HatchConfig fields (value proposition + objections)
-              const hatchPatch: Partial<HatchConfigInput> = {
-                ...(data.core_value_proposition && { core_value_proposition: data.core_value_proposition }),
-                ...(data.common_objections?.length && { common_objections: data.common_objections }),
-              };
-              if (Object.keys(hatchPatch).length > 0) {
-                setHatch(prev => ({
-                  ...prev,
-                  ...(data.core_value_proposition && { core_value_proposition: data.core_value_proposition }),
-                  ...(data.common_objections?.length && { common_objections: data.common_objections }),
-                }));
-                await saveHatchConfig(hatchPatch as HatchConfigInput);
-              }
-
-              setDocMsg({ text: 'Company DNA updated from document — review the cards below.', isError: false });
-              setTimeout(() => setDocMsg(null), 6000);
-            } catch {
-              setDocMsg({ text: 'Failed to analyze document. Please try again.', isError: true });
-            } finally {
-              setDocAnalyzing(false);
-              void fetchCompanyDna({ silent: true });
-              void fetchHatchConfig();
-            }
-          }}
+          onDocumentExtracted={handleDocumentExtracted}
           disabled={docAnalyzing || saving}
           crmCard={optionalCrmCard}
           hasUploadedDocument={hasUploadedDocument}

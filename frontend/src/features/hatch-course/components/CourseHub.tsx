@@ -100,7 +100,7 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-/** A collapsible module list used in both the live and draft sectionss */
+/** A collapsible module list used in both the live and draft sectionss*/
 function ModuleList({
   modules,
   onEdit,

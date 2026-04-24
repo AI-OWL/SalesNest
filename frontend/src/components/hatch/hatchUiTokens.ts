@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/** Hatch admin chrome — ties to `--hatch-admin-sidebar` in globals.css (dark: same as `--card` / primary nav rail). */
+/** Hatch admin chrome — ties to `--hatch-admin-sidebar` in globals.css (dark: nav rail / `--bg-surface` family, not `--card`). */
 export const HATCH_ADMIN_SIDEBAR_BG = 'hsl(var(--hatch-admin-sidebar))';
 
 /** Lead Library / Sessions-style surface: elevated card on the app canvas. */
@@ -158,6 +158,16 @@ export const TRAINING_HUB_SCENARIO_CTA_CLASSNAME =
 /** Hatch dashboard metric tiles — solid card, standard border. */
 export const HATCH_STAT_CARD_CLASSNAME = cn(
   'rounded-xl border border-border bg-card p-5 text-foreground shadow-sm',
+);
+
+/**
+ * Command Center / Integrations / Sessions — **flush** KPI metric tiles (`#1e293b` family via `--card`).
+ * Icon well + label + value + footer; hairline ring, no heavy border.
+ */
+export const HATCH_METRIC_KPI_TILE_CLASS = cn(
+  'rounded-[var(--r-lg)] border-0 bg-card p-5 text-foreground shadow-none ring-1 ring-black/[0.04]',
+  'transition-colors duration-200',
+  'dark:bg-white/[0.03] dark:ring-white/[0.06]',
 );
 
 /**

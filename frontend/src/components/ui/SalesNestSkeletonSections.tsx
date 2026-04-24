@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { HATCH_METRIC_KPI_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import { SkBar, SkCard, SkCircle, SkRect, SkText, LoadingStatus, SnLoadingBar } from '@/components/ui/SalesNestSkeleton';
 
 const shellBorder = '1px solid var(--border-1)';
@@ -19,16 +20,17 @@ export function SkPageHeader() {
 
 export function SkMetricStrip() {
   return (
-    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
-        <SkCard key={i}>
-          <div className="mb-2.5 flex items-start justify-between gap-2">
-            <SkText width={96} height={9} borderRadius={4} />
-            <SkRect width={30} height={30} borderRadius={7} />
+        <div key={i} className={cn(HATCH_METRIC_KPI_TILE_CLASS, 'min-h-[148px]')}>
+          <div className="flex items-start justify-between gap-3">
+            <SkRect width={40} height={40} borderRadius={10} />
+            <SkRect width={72} height={22} borderRadius={999} />
           </div>
-          <SkText width={56} height={26} borderRadius={6} className="mb-2" />
-          <SkText width={120} height={9} borderRadius={4} />
-        </SkCard>
+          <SkText width={120} height={10} borderRadius={4} className="mt-4" />
+          <SkText width={48} height={28} borderRadius={6} className="mt-2" />
+          <SkText width="100%" height={12} borderRadius={4} className="mt-2" />
+        </div>
       ))}
     </div>
   );

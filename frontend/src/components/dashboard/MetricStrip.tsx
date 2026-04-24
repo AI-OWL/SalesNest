@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowRight, GraduationCap, Microphone, TrendUp, Users } from '@phosphor-icons/react';
+import { HATCH_METRIC_KPI_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 
 export type MetricStripProps = {
@@ -88,12 +89,13 @@ function MetricCard({
   return (
     <div
       className={cn(
-        'rounded-[var(--r-lg)] p-5 transition-colors [transition-duration:var(--dur-base)]',
-        flush ? 'border-0 bg-[var(--bg-2)]/60 dark:bg-white/[0.03]' : 'border',
+        flush
+          ? cn(HATCH_METRIC_KPI_TILE_CLASS, '[transition-duration:var(--dur-base)]')
+          : 'rounded-[var(--r-lg)] border p-5 transition-colors [transition-duration:var(--dur-base)]',
       )}
       style={
         flush
-          ? { background: 'var(--bg-2)', boxShadow: 'none' }
+          ? undefined
           : {
               background: 'var(--bg-1)',
               borderColor: 'var(--border-1)',
@@ -193,9 +195,12 @@ export function MetricStrip({
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="sn-skeleton-shimmer h-[148px] rounded-[var(--r-lg)]"
+            className={cn(
+              'sn-skeleton-shimmer h-[148px] rounded-[var(--r-lg)]',
+              flush && 'ring-1 ring-black/[0.04] dark:ring-white/[0.06]',
+            )}
             style={{
-              backgroundColor: flush ? 'var(--bg-2)' : 'var(--bg-1)',
+              backgroundColor: flush ? 'hsl(var(--card))' : 'var(--bg-1)',
               border: flush ? 'none' : '1px solid var(--border-1)',
             }}
             aria-busy

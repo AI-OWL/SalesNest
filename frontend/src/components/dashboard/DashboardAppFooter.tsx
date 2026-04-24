@@ -9,7 +9,7 @@ type DashboardAppFooterProps = {
 };
 
 /**
- * Full-width program footer — border-top only (no boxed card).
+ * Full-width program footer (no boxed card).
  * Used under Hatch admin canvas so legal copy is not a floating rounded panel.
  */
 export function DashboardAppFooter({ className, variant = 'default' }: DashboardAppFooterProps) {
@@ -20,8 +20,8 @@ export function DashboardAppFooter({ className, variant = 'default' }: Dashboard
       className={cn(
         'w-full shrink-0 px-4 sm:px-6',
         ink
-          ? 'border-t border-white/[0.06] bg-[#0c1229] py-4 text-slate-400'
-          : 'border-t border-border/50 bg-background/95 py-3 text-muted-foreground',
+          ? 'bg-[#0c1229] py-4 text-slate-400'
+          : 'bg-background/95 py-3 text-muted-foreground',
         className,
       )}
       role="contentinfo"

@@ -408,7 +408,7 @@ export function Sidebar() {
       {isMobile && (
         <header
           aria-label="SalesNest"
-          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-border bg-card/95 px-3 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-card/90 md:hidden"
+          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-border bg-[var(--bg-surface)] px-3 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-[var(--bg-surface)] md:hidden"
           style={{
             paddingTop: 'max(0px, env(safe-area-inset-top, 0px))',
             minHeight: 'calc(3.5rem + env(safe-area-inset-top, 0px))',

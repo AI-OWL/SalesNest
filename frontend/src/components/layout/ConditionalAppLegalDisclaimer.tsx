@@ -19,6 +19,9 @@ export function ConditionalAppLegalDisclaimer() {
   /** Marketing shell renders `Footer` with its own training strip — avoid duplicate disclaimers. */
   if (pathname === '/' || pathname.startsWith('/help') || pathname.startsWith('/lp')) return null;
 
+  /** Integrations ships a single merged footer inside the page column. */
+  if (pathname.startsWith('/settings/integrations')) return null;
+
   const isSplitCoachOnboarding =
     pathname === '/onboarding/individual' || pathname === '/onboarding/team';
 

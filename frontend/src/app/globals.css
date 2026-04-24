@@ -572,7 +572,7 @@ tr.row-interactive {
   --app-border-dark: 217 22% 20%;
   --app-text-muted: 220 9% 42%;
   --app-text-muted-dark: 215 16% 65%;
-  /* Light: soft rail tint. Dark: overridden to match `--card` (primary Sidebar uses bg-card). */
+  /* Light: soft rail tint. Dark: overridden to match nav rail (`--bg-surface`), not elevated `--card`. */
   --hatch-admin-sidebar: 220 24% 96%;
   --hatch-admin-sidebar-hover: 220 20% 92%;
   --hatch-admin-hero-tint: 220 35% 97%;
@@ -1177,13 +1177,13 @@ tr.row-interactive {
     --surface: 227 50% 11%;
     --surface-alt: 224 28% 13%;
 
-    /* Solid elevated slabs (no glass) — one step above canvas */
-    --card: 224 28% 15%;
+    /* Solid elevated slabs — Tailwind slate-800 #1e293b (cards, onboarding, modals); nav rail stays `--bg-surface` */
+    --card: 217.2 32.6% 17.5%;
     --card-foreground: 210 20% 98%;
-    /* Align with primary nav `bg-card` when using hsl(var(--hatch-admin-sidebar)) */
-    --hatch-admin-sidebar: 224 28% 15%;
-    --hatch-admin-sidebar-hover: 224 28% 18%;
-    --popover: 224 28% 14%;
+    /* Primary sidebar rail: canvas-adjacent, not the same as elevated card slabs */
+    --hatch-admin-sidebar: 224 28% 14%;
+    --hatch-admin-sidebar-hover: 224 28% 17%;
+    --popover: 217.2 32.6% 16%;
     --popover-foreground: 210 20% 98%;
 
     /* Teal / cyan CTAs — command center parity (dark) */
@@ -1208,12 +1208,12 @@ tr.row-interactive {
     --destructive: 0 72% 54%;
     --destructive-foreground: 0 0% 100%;
 
-    --muted: 224 26% 12%;
+    --muted: 217.2 28% 14%;
     --muted-foreground: 215 14% 58%;
 
-    --border: 224 20% 22%;
-    --border-strong: 224 18% 30%;
-    --input: 224 20% 22%;
+    --border: 217.2 20% 24%;
+    --border-strong: 217.2 18% 32%;
+    --input: 217.2 20% 24%;
     --ring: 168 55% 50%;
     /* Screen flow (hatch course) shared — match light :root */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
@@ -1223,10 +1223,10 @@ tr.row-interactive {
     --hatch-flow-accent-hover: 168 48% 40%;
     --hatch-flow-accent-foreground: 0 0% 100%;
     --hatch-flow-highlight: 166 60% 58%;
-    --hatch-flow-surface: 224 28% 15%;
-    --hatch-flow-surface-elevated: 224 28% 18%;
-    --hatch-flow-muted: 224 26% 12%;
-    --hatch-flow-border: 224 20% 22%;
+    --hatch-flow-surface: 217.2 32.6% 17.5%;
+    --hatch-flow-surface-elevated: 217.2 31% 21%;
+    --hatch-flow-muted: 217.2 28% 14%;
+    --hatch-flow-border: 217.2 20% 24%;
     --hatch-flow-muted-foreground: 215 14% 58%;
     --hatch-flow-shadow: 222 48% 4%;
     --hatch-flow-on-dark: 0 0% 98%;
@@ -1472,10 +1472,11 @@ html {
 
 .dark {
   --sn-bg-deep:        #0D0F1A;
-  --sn-bg-card:        #141624;
-  --sn-bg-elevated:    #1C1F33;
-  --sn-bg-hover:       #232640;
-  --sn-bg-active:      #2A2E50;
+  /* Match shadcn `--card` / slate-800 for feature panels (Command Center, onboarding, tables) */
+  --sn-bg-card:        #1e293b;
+  --sn-bg-elevated:    #263244;
+  --sn-bg-hover:       #2d3e4e;
+  --sn-bg-active:      #344258;
 
   --sn-text-1:         #F1F3F9;
   --sn-text-2:         #8B90A7;

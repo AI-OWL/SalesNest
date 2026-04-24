@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans, Syne, DM_Sans } from 'next/font/google'
 import '@/styles/sn-tokens-v3.css'
 import './globals.css'
+import '@/styles/obsidian-cosmos.css'
 import { Providers } from '@/providers/Providers'
 import { ConditionalAppLegalDisclaimer } from '@/components/layout/ConditionalAppLegalDisclaimer'
 
@@ -17,6 +18,20 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
   variable: '--font-plus-jakarta',
   weight: ['500', '600', '700', '800'],
+})
+
+const syne = Syne({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-syne',
+  weight: ['700', '800'],
+})
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-dm-sans',
+  weight: ['300', '400', '500', '600'],
 })
 
 export const metadata: Metadata = {
@@ -43,7 +58,11 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${plusJakarta.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${plusJakarta.variable} ${syne.variable} ${dmSans.variable}`}
+      suppressHydrationWarning
+    >
       <body className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}>
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script

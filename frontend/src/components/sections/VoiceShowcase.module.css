@@ -1,0 +1,170 @@
+.section {
+  padding: 120px 0;
+  border-top: 1px solid var(--border);
+}
+.row {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 48px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  align-items: center;
+}
+
+.left {
+  max-width: 480px;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 40px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  margin-top: 12px;
+  margin-bottom: 14px;
+  color: var(--text);
+}
+.sub {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-40);
+  font-weight: 300;
+  margin-bottom: 24px;
+}
+.bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bullet {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  color: var(--text-60);
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  opacity: 0;
+  transform: translateX(40px);
+  transition:
+    opacity 0.85s var(--ease-expo),
+    transform 0.9s var(--ease-expo);
+}
+.panel.in {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.wave {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 48px;
+  margin-bottom: 20px;
+}
+.bar {
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--teal);
+  transform-origin: bottom;
+  animation: sn-wave 1.2s ease-in-out infinite;
+}
+
+.transcript {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-60);
+  margin-bottom: 16px;
+}
+.line {
+  margin-bottom: 8px;
+}
+.label {
+  color: var(--teal);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.scores {
+  margin-bottom: 14px;
+}
+.scoreRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+.scoreLabel {
+  width: 140px;
+  flex-shrink: 0;
+  color: var(--text-40);
+}
+.scoreTrack {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.scoreFill {
+  height: 100%;
+  border-radius: 2px;
+}
+.scorePct {
+  width: 36px;
+  text-align: right;
+  color: var(--text-60);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  border-radius: 9999px;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid;
+}
+.chipTeal {
+  border-color: rgba(61, 255, 192, 0.35);
+  color: var(--teal);
+}
+.chipAmber {
+  border-color: rgba(251, 191, 36, 0.4);
+  color: var(--amber);
+}
+.chipPurple {
+  border-color: rgba(99, 102, 241, 0.45);
+  color: #a5b4fc;
+}
+
+@media (max-width: 900px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 0 24px;
+  }
+  .panel {
+    transform: translateY(24px);
+  }
+  .panel.in {
+    transform: translateY(0);
+  }
+}

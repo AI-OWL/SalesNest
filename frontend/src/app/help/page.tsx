@@ -1,15 +1,17 @@
-'use client';
+'use client'
 
-import { LandingNav } from '@/app/components/LandingNav';
-import { LandingFooter } from '@/app/components/LandingFooter';
-import { HelpCenterContent } from '@/components/help/HelpCenterContent';
+import { Nav } from '@/components/nav/Nav'
+import { Footer } from '@/components/Footer'
+import { ObsidianMarketingChrome } from '@/components/cosmos/ObsidianMarketingChrome'
+import { HelpCenterContent } from '@/components/help/HelpCenterContent'
 
 export default function HelpCenterPage() {
   return (
-    <div className="min-h-screen bg-background flex flex-col scroll-smooth">
-      <LandingNav />
+    <div className="obsidian-cosmos flex min-h-screen flex-col scroll-smooth">
+      <ObsidianMarketingChrome />
+      <Nav />
       <HelpCenterContent />
-      <LandingFooter />
+      <Footer />
     </div>
-  );
+  )
 }

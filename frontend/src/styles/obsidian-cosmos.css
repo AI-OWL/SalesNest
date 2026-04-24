@@ -1,0 +1,192 @@
+/* ================================================================
+   SALESNEST — OBSIDIAN COSMOS (scoped to .obsidian-cosmos only)
+   ================================================================ */
+
+.obsidian-cosmos {
+  /* Backgrounds */
+  --bg: #09090f;
+  --bg2: #0d0d1a;
+  --bg3: #111128;
+
+  /* Brand accent — electric teal */
+  --teal: #3dffc0;
+  --teal-10: rgba(61, 255, 192, 0.1);
+  --teal-06: rgba(61, 255, 192, 0.06);
+  --teal-03: rgba(61, 255, 192, 0.03);
+  --teal-glow: rgba(61, 255, 192, 0.18);
+
+  /* Secondary */
+  --purple: #6366f1;
+  --purple-10: rgba(99, 102, 241, 0.1);
+  --amber: #fbbf24;
+  --blue: #60a5fa;
+
+  /* Text */
+  --text: #ffffff;
+  --text-60: rgba(255, 255, 255, 0.6);
+  --text-40: rgba(255, 255, 255, 0.4);
+  --text-20: rgba(255, 255, 255, 0.2);
+  --text-10: rgba(255, 255, 255, 0.1);
+
+  /* Borders */
+  --border: rgba(255, 255, 255, 0.07);
+  --border-hover: rgba(255, 255, 255, 0.14);
+
+  /* Typography — mapped from next/font in layout */
+  --font-display: var(--font-syne, 'Syne', sans-serif);
+  --font-body: var(--font-dm-sans, 'DM Sans', sans-serif);
+
+  /* Easing */
+  --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-in-expo: cubic-bezier(0.95, 0.05, 0.795, 0.035);
+
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.obsidian-cosmos *,
+.obsidian-cosmos *::before,
+.obsidian-cosmos *::after {
+  box-sizing: border-box;
+}
+
+.obsidian-cosmos .reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.85s var(--ease-expo),
+    transform 0.9s var(--ease-expo);
+}
+.obsidian-cosmos .reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+.obsidian-cosmos .reveal-d1 {
+  transition-delay: 0.1s;
+}
+.obsidian-cosmos .reveal-d2 {
+  transition-delay: 0.2s;
+}
+.obsidian-cosmos .reveal-d3 {
+  transition-delay: 0.3s;
+}
+.obsidian-cosmos .reveal-d4 {
+  transition-delay: 0.4s;
+}
+
+.obsidian-cosmos .section-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--teal);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.obsidian-cosmos .section-eyebrow::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 1px;
+  background: var(--teal);
+  opacity: 0.5;
+}
+
+@keyframes sn-blink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+}
+
+@keyframes sn-drift-a {
+  from {
+    transform: translateY(0) translateX(0);
+  }
+  to {
+    transform: translateY(-40px) translateX(20px);
+  }
+}
+@keyframes sn-drift-b {
+  from {
+    transform: translateY(0) translateX(0);
+  }
+  to {
+    transform: translateY(30px) translateX(-25px);
+  }
+}
+
+@keyframes sn-wave {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sn-ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes sn-grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 48px 48px;
+  }
+}
+
+@keyframes sn-form-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sn-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos *,
+  .obsidian-cosmos *::before,
+  .obsidian-cosmos *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .obsidian-cosmos .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

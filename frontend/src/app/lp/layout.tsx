@@ -1,13 +1,15 @@
-import type { ReactNode } from 'react';
-import { LandingNav } from '@/app/components/LandingNav';
-import { LandingFooter } from '@/app/components/LandingFooter';
+import type { ReactNode } from 'react'
+import { Nav } from '@/components/nav/Nav'
+import { Footer } from '@/components/Footer'
+import { ObsidianMarketingChrome } from '@/components/cosmos/ObsidianMarketingChrome'
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-background flex flex-col not-italic">
-      <LandingNav />
+    <div className="obsidian-cosmos flex min-h-screen flex-col not-italic">
+      <ObsidianMarketingChrome />
+      <Nav />
       <main className="flex-1">{children}</main>
-      <LandingFooter />
+      <Footer />
     </div>
-  );
+  )
 }

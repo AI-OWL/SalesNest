@@ -16,6 +16,9 @@ export function ConditionalAppLegalDisclaimer() {
   )
     return null;
 
+  /** Marketing shell renders `Footer` with its own training strip — avoid duplicate disclaimers. */
+  if (pathname === '/' || pathname.startsWith('/help') || pathname.startsWith('/lp')) return null;
+
   const isSplitCoachOnboarding =
     pathname === '/onboarding/individual' || pathname === '/onboarding/team';
 

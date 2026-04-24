@@ -55,6 +55,8 @@ class CompanyDnaCreate(BaseModel):
     icp_description: Optional[str] = None
     prospect_company_size_range: Optional[str] = None
     sales_methodology: Optional[str] = None
+    # Shallow-merged into existing ai_insights on the server (e.g. user-edited competitive notes).
+    ai_insights: Optional[dict] = None
 
 
 class CompanyDnaResponse(BaseModel):

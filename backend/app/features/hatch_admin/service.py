@@ -176,21 +176,28 @@ class HatchAdminService:
 
             if existing:
                 for key, value in data.items():
-                    if value is not None:
-                        setattr(existing, key, value)
+                    if value is None or key == "ai_insights":
+                        continue
+                    setattr(existing, key, value)
+                if "ai_insights" in data and data.get("ai_insights") is not None:
+                    merged: dict = {**(existing.ai_insights or {}), **(data["ai_insights"] or {})}
+                    existing.ai_insights = merged
                 db.flush()
                 return CompanyDnaResponse.model_validate(existing)
             else:
                 org = db.query(Organization).filter(Organization.id == organization_id).first()
+                row_kwargs = {
+                    k: v
+                    for k, v in data.items()
+                    if k not in ("company_name", "industry", "ai_insights") and v is not None
+                }
+                if "ai_insights" in data and data.get("ai_insights") is not None:
+                    row_kwargs["ai_insights"] = {**(data.get("ai_insights") or {})}
                 dna = CompanyDna(
                     organization_id=organization_id,
                     company_name=data.get("company_name") or (org.name if org else ""),
                     industry=data.get("industry") or (org.industry if org else None),
-                    **{
-                        k: v
-                        for k, v in data.items()
-                        if k not in ("company_name", "industry") and v is not None
-                    },
+                    **row_kwargs,
                 )
                 db.add(dna)
                 db.flush()

@@ -48,6 +48,8 @@ export interface CompanyDnaInput {
   icp_description?: string;
   prospect_company_size_range?: string;
   sales_methodology?: string;
+  /** Shallow-merged into company DNA `ai_insights` on the server. */
+  ai_insights?: Record<string, unknown> | null;
 }
 
 export interface HatchConfig {

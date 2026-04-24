@@ -37,15 +37,25 @@ const INDUSTRIES = [
 ] as const;
 
 const dna = {
-  // Page root — centered, slightly wider for the chat + cards layout
-  pageRoot:
-    'w-full max-w-3xl mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10',
+  // Page root — wide enough for main conversation + optional add-ons column
+  pageRoot: 'w-full max-w-6xl mx-auto px-4 py-6 text-foreground sm:px-5 sm:py-8 lg:px-8 lg:py-9',
   inner: 'w-full',
+  pageGrid:
+    'mt-6 flex min-w-0 w-full flex-col gap-6 lg:mt-8 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(0,1fr)_20.5rem] lg:items-start lg:gap-8 xl:gap-10',
+  mainDnaColumn: 'min-w-0 order-1',
+  /** Framed “chat canvas” for the review thread (conversation-first) */
+  dnaConvoShell:
+    'min-w-0 rounded-2xl border border-slate-700/50 bg-slate-950/40 p-1.5 shadow-[0_0_0_1px_rgba(45,212,191,0.06),0_1px_0_0_rgba(255,255,255,0.04),inset_0_1px_0_0_rgba(255,255,255,0.03)] sm:p-2 lg:p-2.5',
+  addOnsAside:
+    'min-w-0 w-full self-start order-2 lg:sticky lg:top-4 lg:max-h-[min(100dvh,56rem)] lg:max-w-none lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1 [scrollbar-gutter:stable]',
   loadSpinner: 'text-primary',
   // Header
-  eyebrow: 'text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/90',
-  title: 'mt-2 text-center text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-[1.75rem] sm:leading-tight',
-  subtitle: 'mt-2.5 text-center text-sm leading-relaxed text-muted-foreground/95 sm:max-w-lg sm:mx-auto [text-wrap:balance]',
+  pageHeader: 'w-full text-center lg:max-w-2xl lg:text-left',
+  eyebrow: 'text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/90',
+  title: 'mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-[1.85rem] sm:leading-tight',
+  subtitle: 'mt-2.5 text-sm leading-relaxed text-muted-foreground/95 [text-wrap:balance]',
+  addOnsHint:
+    'mt-3 inline-flex w-full max-w-md flex-col items-center gap-1.5 sm:max-w-xl lg:items-start',
   stepLabel: 'mt-8 text-center text-xs text-muted-foreground',
   // Source pills row
   sourcesRow: 'mt-4 flex flex-wrap items-center justify-center gap-2',
@@ -60,7 +70,6 @@ const dna = {
   savingHint: 'min-h-[1em] text-center text-xs text-muted-foreground',
   // Alert
   alert: 'mb-4 flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive',
-  saveSuccess: 'mb-4 flex w-full items-start justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-left text-sm text-foreground [text-wrap:pretty] sm:items-center',
   enrichError: 'mb-3 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-2 text-xs text-destructive',
   // Card
   card: cn(HATCH_COMMAND_DEEP_TILE_CLASS, 'group mt-6 min-h-[22rem] p-6 sm:p-8'),
@@ -98,11 +107,13 @@ const dna = {
   stepDotDone: 'h-[3px] w-8 rounded-full bg-foreground/30 transition-all',
   navStepCaption: 'ml-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground',
   navButtons: 'flex flex-wrap gap-2',
-  // Confirm + generate
-  confirmRow: 'mt-8 flex w-full flex-col items-center justify-center gap-2 sm:mt-10',
-  /** Conversation strip — no outer card; bubbles & CTAs sit on the page/ambient background */
+  // Confirm + generate — full-width in the last review step (no floating CTA until then)
+  confirmRowFinal: 'mt-4 w-full min-w-0 pl-0 sm:pl-12',
+  saveHintStrip:
+    'flex w-full min-w-0 items-center justify-center border-t border-slate-700/50 bg-slate-950/30 px-3 py-2.5 sm:px-4',
+  /** Conversation strip — inner padding for the “review canvas” */
   convoFloat: cn(
-    'convo-dna-float mt-4 w-full min-w-0',
+    'convo-dna-float mt-0 w-full min-w-0 px-1.5 pb-2.5 pt-0 sm:px-2 sm:pb-3 lg:px-3.5 lg:pb-4',
     // Edit-mode fields sit inside dark bubbles; keep this scoped styling on the float container
     '[&_input]:!border-slate-600/45 [&_input]:!bg-slate-950/50 [&_input]:!text-slate-200 [&_input]:!placeholder:text-slate-500',
     '[&_input]:focus-visible:!ring-2 [&_input]:focus-visible:!ring-[#2dd4bf]/25',
@@ -136,16 +147,16 @@ const dna = {
     'animate-in fade-in-0 slide-in-from-bottom-1 zoom-in-95 [animation-duration:0.32s] [animation-timing-function:cubic-bezier(0.22,0.8,0.2,1)]',
   ),
   dataCard: cn(
-    'mt-4 rounded-2xl border border-slate-600/50 bg-black/20 p-3.5 backdrop-blur-[1px] sm:p-4',
-    'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]',
+    'mt-4 rounded-2xl border border-slate-600/45 bg-[#0a0f16]/50 p-3.5 backdrop-blur-sm sm:p-4',
+    'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]',
   ),
   chatActions: 'mt-3.5 flex min-w-0 flex-wrap items-stretch gap-2.5',
   chatBtnPrimary:
     'h-9 min-h-9 rounded-full !border-0 !bg-[#2dd4bf] px-5 !text-xs !font-bold !text-[#0a1520] shadow-md shadow-[#2dd4bf]/20 transition-all duration-150 hover:!bg-[#5eead4] active:translate-y-px',
   chatBtnSecondary:
-    'h-9 min-h-9 rounded-full border border-border/80 bg-card/90 px-5 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm transition-colors hover:bg-muted/80',
+    'h-9 min-h-9 rounded-full border border-slate-600/50 bg-slate-900/50 px-5 text-xs font-medium text-slate-100 shadow-sm transition-colors hover:bg-slate-800/60',
   confirmCta:
-    'h-12 w-full min-w-0 max-w-md !rounded-2xl !px-8 !text-sm !font-bold !text-[#0a1520] !bg-[#2dd4bf] shadow-md shadow-[#2dd4bf]/25 transition-all duration-150 hover:!bg-[#5eead4] sm:w-full',
+    'h-12 w-full min-w-0 !rounded-2xl !px-6 !text-sm !font-bold !text-[#0a1520] !bg-[#2dd4bf] shadow-md shadow-[#2dd4bf]/25 transition-all duration-150 hover:!bg-[#5eead4] disabled:opacity-50',
   generateCta:
     'h-11 w-full max-w-sm !rounded-2xl !text-sm !font-bold !text-[#0a1520] !bg-[#2dd4bf] shadow-md shadow-[#2dd4bf]/25 transition-all duration-150 hover:!bg-[#5eead4]',
   userReplyRow: 'mt-2 flex w-full min-w-0 items-start justify-end gap-3',
@@ -439,13 +450,17 @@ function DnaOptionalBoostCards({
   disabled,
   crmCard,
   hasUploadedDocument,
+  layout = 'default',
 }: {
   crmHref: string;
   onDocumentExtracted: (text: string) => void;
   disabled?: boolean;
   crmCard: CrmOptionalCardMode;
   hasUploadedDocument: boolean;
+  /** `sidebar`: stacked in one column, left-aligned, for a sticky add-ons column beside the main thread. */
+  layout?: 'default' | 'sidebar';
 }) {
+  const isSidebar = layout === 'sidebar';
   const paths = useHatchSetupPaths();
   const companyDna = useHatchAdminStore((s) => s.companyDna);
   const aiInsights = companyDna?.ai_insights as Record<string, unknown> | null | undefined;
@@ -518,16 +533,38 @@ function DnaOptionalBoostCards({
   );
 
   return (
-    <div className="mt-6 w-full">
-      <div className="h-px w-full bg-border/50" aria-hidden />
-      <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+    <div
+      className={cn('w-full scroll-mt-4', isSidebar ? 'mt-0' : 'mt-6')}
+      id={isSidebar ? 'dna-optional-addons' : undefined}
+    >
+      {!isSidebar ? <div className="h-px w-full bg-border/50" aria-hidden /> : null}
+      <p
+        className={cn(
+          'text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground',
+          isSidebar ? 'mt-0 text-left' : 'mt-5 text-center',
+        )}
+      >
         Optional add-ons
       </p>
-      <p className="mt-1.5 max-w-sm mx-auto text-center text-xs leading-relaxed text-muted-foreground/90">
-        Enrich your profile with a CRM and/or a document. Skip for now and add these later.
+      <p
+        className={cn(
+          'text-xs leading-relaxed text-muted-foreground/90',
+          isSidebar ? 'mt-1.5 text-left' : 'mt-1.5 mx-auto max-w-sm text-center',
+        )}
+      >
+        {isSidebar
+          ? 'Add deal intelligence or a file anytime — you can keep reviewing your DNA in the main column without these.'
+          : 'Enrich your profile with a CRM and/or a document. Skip for now and add these later.'}
       </p>
 
-      <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:items-stretch sm:gap-4">
+      <div
+        className={cn(
+          'min-w-0',
+          isSidebar
+            ? 'mt-3 grid w-full grid-cols-1 gap-2.5 sm:gap-3'
+            : 'mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-stretch sm:gap-4',
+        )}
+      >
         <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-4 text-left shadow-sm sm:p-5">
           {crmCard.kind === 'no_crm' ? (
             <>
@@ -877,7 +914,6 @@ export default function CompanyDnaPageClient() {
   const [approvedGroups, setApprovedGroups] = useState<Set<number>>(() => new Set());
   const [editingGroup, setEditingGroup] = useState<number | null>(null);
   const [visibleGroups, setVisibleGroups] = useState<number[]>([0]);
-  const [savedSuccess, setSavedSuccess] = useState(false);
   const [dnaSaved, setDnaSaved] = useState(false);
   const [enrichStatus, setEnrichStatus] = useState<import('@/features/hatch-admin/api').DnaEnrichmentStatus | null>(null);
   const [crmDealAnalysisStatus, setCrmDealAnalysisStatus] = useState<CrmEnrichmentStatusApi | null>(null);
@@ -886,6 +922,7 @@ export default function CompanyDnaPageClient() {
   const [hatch, setHatch] = useState<{ product_description: string; core_value_proposition: string; common_objections: string[]; common_buying_scenarios: string[] }>({ product_description: '', core_value_proposition: '', common_objections: [], common_buying_scenarios: [] });
   const [customMethodologyNotes, setCustomMethodologyNotes] = useState('');
   const [customMethodMix, setCustomMethodMix] = useState<string[]>([]);
+  const [competitiveNotesDraft, setCompetitiveNotesDraft] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -928,6 +965,10 @@ export default function CompanyDnaPageClient() {
 
   const ai = companyDna?.ai_insights as Record<string, unknown> | null | undefined;
 
+  useEffect(() => {
+    setCompetitiveNotesDraft(competitiveFromInsights(companyDna));
+  }, [companyDna]);
+
   const optionalCrmCard = useMemo((): CrmOptionalCardMode => {
     if (hasCrmEnrichmentInInsights(ai)) {
       let stats = readCrmEnrichmentStats(ai);
@@ -958,12 +999,24 @@ export default function CompanyDnaPageClient() {
   );
 
   const cancelGroupEdit = useCallback(() => {
-    if (companyDna) { const p = parseStoredMethodology(companyDna.sales_methodology); setForm({ company_name: companyDna.company_name || '', industry: companyDna.industry || '', company_size: companyDna.company_size || '', company_one_pager: companyDna.company_one_pager || '', company_description: companyDna.company_description || '', company_website: companyDna.company_website || '', prospect_roles: companyDna.prospect_roles || [], icp_description: companyDna.icp_description || '', prospect_company_size_range: companyDna.prospect_company_size_range || '', sales_methodology: p.sm }); setCustomMethodologyNotes(p.customNotes); setCustomMethodMix(p.customMix); }
+    if (companyDna) {
+      const p = parseStoredMethodology(companyDna.sales_methodology);
+      setForm({ company_name: companyDna.company_name || '', industry: companyDna.industry || '', company_size: companyDna.company_size || '', company_one_pager: companyDna.company_one_pager || '', company_description: companyDna.company_description || '', company_website: companyDna.company_website || '', prospect_roles: companyDna.prospect_roles || [], icp_description: companyDna.icp_description || '', prospect_company_size_range: companyDna.prospect_company_size_range || '', sales_methodology: p.sm });
+      setCustomMethodologyNotes(p.customNotes);
+      setCustomMethodMix(p.customMix);
+      setCompetitiveNotesDraft(competitiveFromInsights(companyDna));
+    }
     if (hatchConfig) setHatch({ product_description: hatchConfig.product_description || '', core_value_proposition: hatchConfig.core_value_proposition || '', common_objections: (hatchConfig.common_objections as string[]) || [], common_buying_scenarios: (hatchConfig.common_buying_scenarios as string[]) || [] });
     setEditingGroup(null);
   }, [companyDna, hatchConfig]);
 
-  const saveDnaSimplified = useCallback(async () => { return saveCompanyDna({ ...form, sales_methodology: buildSalesMethodologyForApi(form, customMethodologyNotes, customMethodMix) }); }, [form, customMethodologyNotes, customMethodMix, saveCompanyDna]);
+  const saveDnaSimplified = useCallback(async () => {
+    return saveCompanyDna({
+      ...form,
+      sales_methodology: buildSalesMethodologyForApi(form, customMethodologyNotes, customMethodMix),
+      ai_insights: { ...((ai) ?? {}), competitive_landscape_notes: competitiveNotesDraft } as Record<string, unknown>,
+    });
+  }, [form, customMethodologyNotes, customMethodMix, competitiveNotesDraft, ai, saveCompanyDna]);
   const saveHatchPart = (patch: Partial<HatchConfigInput>) => saveHatchConfig(patch);
 
   const saveCurrentCard = async (card: number) => {
@@ -972,7 +1025,11 @@ export default function CompanyDnaPageClient() {
     if (card === 1) { const ok1 = await saveDnaSimplified(); if (!ok1) return false; return saveHatchPart({ product_description: hatch.product_description, core_value_proposition: hatch.core_value_proposition }); }
     if (card === 2) return saveDnaSimplified();
     if (card === 3) { const ok = await saveDnaSimplified(); if (!ok) return false; return saveHatchPart({ common_buying_scenarios: hatch.common_buying_scenarios }); }
-    if (card === 4) return saveHatchPart({ common_objections: hatch.common_objections });
+    if (card === 4) {
+      const hOk = await saveHatchPart({ common_objections: hatch.common_objections });
+      if (!hOk) return false;
+      return saveDnaSimplified();
+    }
     return false;
   };
 
@@ -997,10 +1054,13 @@ export default function CompanyDnaPageClient() {
     clearError();
     if (!allFiveApproved) return;
     const smFinal = buildSalesMethodologyForApi(form, customMethodologyNotes, customMethodMix);
-    const dnaOk = await saveCompanyDna({ ...form, sales_methodology: smFinal });
+    const dnaOk = await saveCompanyDna({
+      ...form,
+      sales_methodology: smFinal,
+      ai_insights: { ...((ai) ?? {}), competitive_landscape_notes: competitiveNotesDraft } as Record<string, unknown>,
+    });
     const hOk = await saveHatchConfig({ product_description: hatch.product_description, core_value_proposition: hatch.core_value_proposition, common_objections: hatch.common_objections, common_buying_scenarios: hatch.common_buying_scenarios } satisfies HatchConfigInput);
     if (dnaOk && hOk) {
-      setSavedSuccess(true);
       setDnaSaved(true);
       void fetchCompanyDna({ silent: true });
       void fetchHatchConfig();
@@ -1017,14 +1077,36 @@ export default function CompanyDnaPageClient() {
     return 'there';
   }, [profile]);
 
-  const courseGenerationHref = paths.courseGeneration ?? '/hatch/admin/generate-course';
+  /** Company DNA → “Generate course” always goes to the setup-wizard course step. */
+  const generateCourseWizardHref = paths.isSetup ? paths.courseCreate : '/hatch/setup/course';
+
+  const prevVisibleKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = visibleGroups.join(',');
+    if (prevVisibleKeyRef.current === null) {
+      prevVisibleKeyRef.current = key;
+      return;
+    }
+    if (key === prevVisibleKeyRef.current) return;
+    prevVisibleKeyRef.current = key;
+    const last = Math.max(0, ...visibleGroups);
+    const el = document.querySelector<HTMLElement>(`[data-dna-group="${String(last)}"]`);
+    if (!el) return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }, [visibleGroups]);
 
   useEffect(() => {
-    if (!savedSuccess) return;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    const t = window.setTimeout(() => setSavedSuccess(false), 4000);
-    return () => clearTimeout(t);
-  }, [savedSuccess]);
+    if (!dnaSaved) return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById('dna-saved-generate-cta')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  }, [dnaSaved]);
 
   const visibleGroupsKeyRef = useRef<string>('');
   useEffect(() => {
@@ -1088,54 +1170,37 @@ export default function CompanyDnaPageClient() {
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{enrichStatus.error}</span>
           </div>
         ) : null}
-        {savedSuccess ? (
-          <div className={dna.saveSuccess} role="status">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
-              </span>
-              <div>
-                <p className="font-medium text-foreground">Saved</p>
-                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                  Your company DNA is saved. You can keep editing below or continue from here when you&rsquo;re done.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSavedSuccess(false)}
-              className="shrink-0 text-xs font-medium text-muted-foreground underline decoration-muted-foreground/50 underline-offset-2 hover:text-foreground"
+        <header className={dna.pageHeader}>
+          <p className={dna.eyebrow}>{isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}</p>
+          <h1 className={dna.title}>Your company DNA</h1>
+          <p className={dna.subtitle}>
+            {isSetup
+              ? 'Walk through the review below. Each section opens as you go — the conversation is the source of truth.'
+              : 'Review and refine your profile in the thread below. Edit any field before you confirm and save.'}
+          </p>
+          <div className={dna.addOnsHint}>
+            <a
+              href="#dna-optional-addons"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2dd4bf] underline decoration-[#2dd4bf]/30 underline-offset-2 transition-colors hover:decoration-[#2dd4bf]/80 lg:hidden"
             >
-              Dismiss
-            </button>
+              CRM &amp; document add-ons <span aria-hidden>↓</span>
+            </a>
+            <p className="hidden text-[11px] leading-relaxed text-muted-foreground/90 lg:block">
+              Optional add-ons: connect your CRM and upload a document in the right-hand column. They improve training but aren&apos;t required to finish the review.
+            </p>
           </div>
-        ) : null}
+        </header>
 
-        {/* Page header — centered onboarding style */}
-        <p className={dna.eyebrow}>{isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}</p>
-        <h1 className={dna.title}>Review what we learned</h1>
-        <p className={dna.subtitle}>
-          {isSetup ? 'AI-enriched from your website, reviews, and market signals' : 'Review what we learned about your company'}
-        </p>
-
-        <DnaOptionalBoostCards
-          crmHref={paths.crmEnrichment}
-          onDocumentExtracted={() => {
-            void fetchCompanyDna({ silent: true });
-            void fetchHatchConfig();
-          }}
-          disabled={saving}
-          crmCard={optionalCrmCard}
-          hasUploadedDocument={hasUploadedDocument}
-        />
-
+        <div className={dna.pageGrid}>
+          <div className={dna.mainDnaColumn}>
+            <div className={dna.dnaConvoShell}>
         <div
           className={dna.convoFloat}
           onPointerDown={tryResumeUserAudio}
         >
         <div className={dna.sectionRule}>
           <div className={dna.sectionRuleLine} />
-          <span className={dna.sectionRuleLabel}>AI · What we learned about you</span>
+          <span className={dna.sectionRuleLabel}>The review · What we found</span>
           <div className={dna.sectionRuleLine} />
         </div>
         {enrichComplete ? (
@@ -1157,6 +1222,9 @@ export default function CompanyDnaPageClient() {
                   <div className={dna.aiBubble}>
                     <p className="text-[15px] font-medium leading-snug text-slate-100">
                       Hi {firstName} 👋 I&rsquo;ve been learning everything about your company. Let me walk you through what I found — just tell me if anything looks off.
+                    </p>
+                    <p className="mt-2.5 text-xs leading-[1.55] text-slate-500/95 [text-wrap:pretty]">
+                      Optional: connect your CRM and upload a document in the add-ons — you can do that now or return later. They&rsquo;re not required to finish this review.
                     </p>
                   </div>
                 </div>
@@ -1482,7 +1550,24 @@ export default function CompanyDnaPageClient() {
                             {readStringList(ai,'battle_card_points').length>0?(<div className={cn((readStringList(ai,'buyer_language').length>0||readStringList(ai,'competitor_mentions').length>0)&&'border-t border-border pt-4')}><p className={dna.subSectionLabel}>Battle card points</p><ul className="mt-2 list-outside list-disc space-y-1.5 pl-4 text-[15px] leading-[1.6] text-foreground marker:text-muted-foreground">{readStringList(ai,'battle_card_points').map((b,i)=><li key={i} className="pl-0.5">{b}</li>)}</ul></div>):null}
                           </div>
                         ):null}
-                        <div className={dna.field}><div className={dna.fieldLabelRow}><span className={dna.label}>Competitive & market notes</span><ConfidenceBadge level={readFieldConfidence(ai,'competitive_landscape_notes')} fieldKey="competitive_landscape_notes" ai={ai} /><FieldSourceNote fieldKey="competitive_landscape_notes" level={readFieldConfidence(ai,'competitive_landscape_notes')} ai={ai} /></div>{(()=>{const comp=competitiveFromInsights(companyDna);return comp?<p className={dna.valueText}>{comp}</p>:(<div className="space-y-1.5"><p className="text-sm text-muted-foreground">When you run AI insight generation, notes can appear here.</p><div className={dna.emptyRow}><span className="text-[15px] text-slate-500">Not set</span><button type="button" onClick={() => setEditingGroup(4)} className={dna.addLink}>+ Add</button></div></div>);})()}</div>
+                        <div className={dna.field}>
+                          <div className={dna.fieldLabelRow}>
+                            <span className={dna.label}>Competitive &amp; market notes</span>
+                            <ConfidenceBadge level={readFieldConfidence(ai, 'competitive_landscape_notes')} fieldKey="competitive_landscape_notes" ai={ai} />
+                            <FieldSourceNote fieldKey="competitive_landscape_notes" level={readFieldConfidence(ai, 'competitive_landscape_notes')} ai={ai} />
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Add your own context on the market and competitors. AI can merge additional notes when you run generation.
+                          </p>
+                          <textarea
+                            className={cn(dna.textarea, 'mt-2 min-h-[100px]')}
+                            value={competitiveNotesDraft}
+                            onChange={(e) => setCompetitiveNotesDraft(e.target.value)}
+                            rows={4}
+                            placeholder="e.g. who you compete with, how you differ, key market trends…"
+                            aria-label="Competitive and market notes"
+                          />
+                        </div>
                       </div>
                     ) : (
                       <div className={dna.dataCard}>
@@ -1534,9 +1619,24 @@ export default function CompanyDnaPageClient() {
                   </div>
                   <span className={dna.avatarLabel}>Hatch AI</span>
                 </div>
-                <div className={dna.aiBubbles}>
-                  <div className={dna.aiBubble}>
-                    <p className="text-slate-100/95">That&rsquo;s everything 🎉 Your company profile looks great. Confirm below to save it and start building your training modules.</p>
+                <div className="min-w-0 flex-1">
+                  <div className={dna.aiBubbles}>
+                    <div className={dna.aiBubble}>
+                      <p className="text-[15px] font-medium leading-snug text-slate-100">
+                        That&rsquo;s everything 🎉 You&rsquo;ve reviewed it all. Save your company DNA to lock in what we&rsquo;ve captured — then you can start building your training.
+                      </p>
+                    </div>
+                  </div>
+                  <div className={dna.confirmRowFinal} role="region" aria-label="Save company DNA">
+                    <Button
+                      type="button"
+                      size="default"
+                      className={dna.confirmCta}
+                      disabled={saving || !allFiveApproved}
+                      onClick={() => { void handleConfirm(); }}
+                    >
+                      {saving ? 'Saving…' : 'Confirm & save →'}
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -1544,21 +1644,14 @@ export default function CompanyDnaPageClient() {
           )}
         </div>
 
-        <div className={dna.confirmRow}>
-          <Button
-            type="button"
-            size="default"
-            className={dna.confirmCta}
-            disabled={saving || !allFiveApproved}
-            onClick={() => { void handleConfirm(); }}
-          >
-            {saving ? 'Saving…' : 'Confirm & save →'}
-          </Button>
-        </div>
         {dnaSaved ? (
-          <div className="mt-3 flex w-full flex-col items-center text-center sm:mt-4">
+          <div
+            id="dna-saved-generate-cta"
+            className="mt-3 flex w-full flex-col items-center text-center sm:mt-4"
+            role="status"
+          >
             <p className="max-w-sm animate-in fade-in fill-mode-both text-xs leading-relaxed text-slate-500 [text-wrap:pretty] [animation-duration:400ms]">
-              Ready to build your training? Generate your first course from this DNA.
+              Ready to build your training? Continue in the setup wizard to generate your first course from this DNA.
             </p>
             <Button
               type="button"
@@ -1567,13 +1660,35 @@ export default function CompanyDnaPageClient() {
                 dna.generateCta,
                 'mt-2.5 animate-in fade-in fill-mode-both [animation-duration:400ms]',
               )}
-              onClick={() => router.push(courseGenerationHref)}
+              onClick={() => router.push(generateCourseWizardHref)}
             >
               Generate your course →
             </Button>
           </div>
         ) : null}
-        <p className={cn(dna.savingHint, 'mt-2')} aria-live="polite">{saving ? 'Saving…' : ' '}</p>
+        <div className="mt-2 min-h-[1.25em]" aria-live="polite">
+          {saving ? (
+            <div className={cn(dna.saveHintStrip, 'mt-0 rounded-b-xl rounded-t-none')}>
+              <span className="text-sm font-medium text-[#2dd4bf]/90">Saving…</span>
+            </div>
+          ) : null}
+        </div>
+        </div>
+        </div>
+        </div>
+        <aside className={dna.addOnsAside} aria-label="Optional add-ons">
+        <DnaOptionalBoostCards
+          crmHref={paths.crmEnrichment}
+          onDocumentExtracted={() => {
+            void fetchCompanyDna({ silent: true });
+            void fetchHatchConfig();
+          }}
+          disabled={saving}
+          crmCard={optionalCrmCard}
+          hasUploadedDocument={hasUploadedDocument}
+          layout="sidebar"
+        />
+        </aside>
         </div>
       </div>
     </div>

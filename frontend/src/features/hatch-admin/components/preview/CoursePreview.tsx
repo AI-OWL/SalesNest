@@ -50,7 +50,7 @@ export function CoursePreview({ course, onModuleClick }: CoursePreviewProps) {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => router.push('/hatch/admin/course')}
+          onClick={() => router.push('/lab')}
         >
           <Pencil className="w-4 h-4 mr-1.5" />
           Edit Course
@@ -100,7 +100,7 @@ export function CoursePreview({ course, onModuleClick }: CoursePreviewProps) {
           <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-4">
             Your course doesn't have any modules. Generate or create modules to get started.
           </p>
-          <Button onClick={() => router.push('/hatch/admin/course')}>
+          <Button onClick={() => router.push('/lab')}>
             <Pencil className="w-4 h-4 mr-1.5" />
             Edit Course
           </Button>

@@ -14,7 +14,7 @@ export function GeneratingScenarioModal({ isOpen }: GeneratingScenarioModalProps
         <div className="mb-6 flex justify-center">
           <div className="w-16 h-16 relative">
             <div className="absolute inset-0 border-4 border-primary/20 rounded-full"></div>
-            <div className="absolute inset-0 border-4 border-t-primary rounded-full animate-spin"></div>
+            <div className="absolute inset-0 border-4 border-emerald-500/25 border-t-emerald-500 rounded-full animate-spin"></div>
           </div>
         </div>
 

@@ -327,7 +327,7 @@ export function LocationIntelligencePanel({
 
       {scanning && (
         <div className="rounded-2xl border border-border bg-muted/30 p-6 text-center">
-          <Loader2 className="mx-auto mb-4 h-7 w-7 animate-spin text-primary" />
+          <Loader2 className="mx-auto mb-4 h-7 w-7 animate-spin text-emerald-600" />
           <p className="font-medium text-foreground">{scanStage}</p>
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
             <div

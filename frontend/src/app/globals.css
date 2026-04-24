@@ -57,6 +57,12 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 /* ============================================================
    SALESNEST GLOBAL INTERACTION POLISH
    Hover, focus, active, and transition standards applied
@@ -246,24 +252,24 @@ tr.row-interactive {
   --card-foreground: 224 71% 4%;
   --popover: 0 0% 100%;
   --popover-foreground: 224 71% 4%;
-  --primary: 4 80% 54%;
+  --primary: 239 76% 59%;
   --primary-foreground: 0 0% 100%;
   --secondary: 224 71% 4%;
   --secondary-foreground: 0 0% 100%;
-  --accent: 4 80% 54%;
+  --accent: 239 76% 59%;
   --accent-foreground: 0 0% 100%;
   --success: 152 60% 40%;
   --success-foreground: 0 0% 100%;
   --warning: 38 92% 50%;
   --warning-foreground: 0 0% 100%;
-  --destructive: 1 76% 55%;
+  --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
   --muted: 220 14% 96%;
   --muted-foreground: 220 9% 46%;
   --border: 220 14% 82%;
   --border-strong: 220 14% 68%;
   --input: 220 14% 82%;
-  --ring: 4 80% 54%;
+  --ring: 239 76% 59%;
 }
 
 /* ============================================
@@ -545,7 +551,8 @@ tr.row-interactive {
   --sn-surface-shadow-strong: 0 18px 50px -24px rgba(0, 0, 0, 0.65);
   --sn-surface-shadow-soft: 0 18px 50px -28px rgba(0, 0, 0, 0.55);
 
-  --sn-brand-red-rgb: 229, 57, 53;
+  /* Brand accent (SalesNest teal) — used in aurora washes + gradients; name kept for fewer refactors */
+  --sn-brand-red-rgb: 45, 212, 191;
   --sn-brand-blue-rgb: 59, 130, 246;
   --sn-brand-violet-rgb: 139, 92, 246;
   --sn-brand-violet-soft-rgb: 167, 139, 250;
@@ -553,7 +560,7 @@ tr.row-interactive {
 
   /*
    * Shared “professional” surfaces: Hatch admin canvas, Sessions list, Training hubs.
-   * Cool neutrals (220° hue) + slightly warm card white — pairs with brand primary (red) for CTAs only.
+   * Cool neutrals (220° hue) + slightly warm card white — pairs with brand primary (teal) for CTAs.
    */
   --app-canvas: 220 22% 97%;
   --app-canvas-dark: 222 47% 7%;
@@ -565,7 +572,7 @@ tr.row-interactive {
   --app-border-dark: 217 22% 20%;
   --app-text-muted: 220 9% 42%;
   --app-text-muted-dark: 215 16% 65%;
-  /* Light: soft rail tint. Dark: overridden to match `--card` (primary Sidebar uses bg-card). */
+  /* Light: soft rail tint. Dark: overridden to match nav rail (`--bg-surface`), not elevated `--card`. */
   --hatch-admin-sidebar: 220 24% 96%;
   --hatch-admin-sidebar-hover: 220 20% 92%;
   --hatch-admin-hero-tint: 220 35% 97%;
@@ -920,11 +927,10 @@ tr.row-interactive {
 }
 
 /* ============================================
-   SALESNEST BRAND KIT v7.0
-   Theme: Close the Deal
-   Primary: #e8372a — brand red
+   SALESNEST BRAND KIT v8.0
+   Primary / accent: teal (#2dd4bf family) — product + logo
    Anchor:  #111827 — near black
-   Accent:  #e8372a — brand red (UI accent)
+   Destructive: rose — reserved for errors / irreversible actions
    Light:   #F9FAFB
    ============================================ */
 
@@ -947,9 +953,9 @@ tr.row-interactive {
     --popover: 0 0% 100%;
     --popover-foreground: 224 71% 4%;
 
-    /* ===== Primary (Brand red) ===== */
-    --primary: 4 80% 54%;                   /* #e8372a */
-    --primary-hover: 4 74% 49%;
+    /* ===== Primary (Brand indigo — dashboards, CTAs, eyebrows) ===== */
+    --primary: 239 76% 59%;
+    --primary-hover: 239 72% 52%;
     --primary-foreground: 0 0% 100%;
 
     /* ===== Secondary (Near Black) ===== */
@@ -957,8 +963,8 @@ tr.row-interactive {
     --secondary-hover: 220 40% 13%;
     --secondary-foreground: 0 0% 100%;
 
-    /* ===== Accent (Brand red) ===== */
-    --accent: 4 80% 54%;
+    /* ===== Accent (align with primary) ===== */
+    --accent: 239 76% 59%;
     --accent-foreground: 0 0% 100%;
 
     /* ===== CRM Accent ===== */
@@ -972,7 +978,7 @@ tr.row-interactive {
     --warning: 38 92% 50%;                  /* True amber #D97706 */
     --warning-foreground: 0 0% 100%;
 
-    --destructive: 1 76% 55%;               /* Same as primary */
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
     /* ===== Muted ===== */
@@ -990,18 +996,31 @@ tr.row-interactive {
       0 4px 18px hsl(222 47% 11% / 0.07),
       0 0 0 1px hsl(var(--border));
     /* Focus / keyboard — brand ring */
-    --ring: 4 80% 54%;
+    --ring: 239 76% 59%;
+
+    /* Enterprise shell — page canvas + semantic hex aliases (inline styles / charts) */
+    --bg-page: #f5f6f8;
+    --bg-surface: #ffffff;
+    --pri: #4f46e5;
+    --pri-dark: #4338ca;
+    --pri-08: rgba(79, 70, 229, 0.08);
+    --pri-12: rgba(79, 70, 229, 0.12);
+    --pri-bdr: rgba(79, 70, 229, 0.28);
+    --path-ros: #e11d48;
+    --path-amb: #d97706;
+    --path-vio: #7c3aed;
+    --metric-grn: #047857;
 
     /* ═══════════════════════════════════════════════════════════════════════════
        Hatch / Learn — lesson UI (single place to tune all activity screens)
-       Default = brand “efire” red. Change only these + .dark block below to
+       Default = brand teal. Change only these + .dark block below to
        restyle every hatch screen; --sf-* accents alias here where noted.
        ═══════════════════════════════════════════════════════════════════════════ */
-    --hatch-flow-accent: 4 80% 54%;
-    --hatch-flow-accent-hover: 4 74% 49%;
-    --hatch-flow-accent-foreground: 0 0% 100%;
-    /* Slightly brighter same hue — progress fills, gradient ends, waveform 2 */
-    --hatch-flow-highlight: 4 82% 60%;
+    --hatch-flow-accent: 168 56% 50%;
+    --hatch-flow-accent-hover: 172 58% 42%;
+    --hatch-flow-accent-foreground: 168 67% 12%;
+    /* Slightly brighter — progress fills, gradient ends, waveform 2 */
+    --hatch-flow-highlight: 166 60% 58%;
     --hatch-flow-surface: 0 0% 100%;
     --hatch-flow-surface-elevated: 220 14% 97%;
     --hatch-flow-muted: 220 14% 96%;
@@ -1095,7 +1114,7 @@ tr.row-interactive {
     --level-diamond: 220 14% 88%;
 
     /* ===== Charts ===== */
-    --chart-1: 4 80% 54%;                   /* Brand #e8372a */
+    --chart-1: 168 56% 50%;                 /* Brand teal */
     --chart-2: 224 71% 4%;                  /* Black */
     --chart-3: 187 92% 53%;                 /* Teal */
     --chart-4: 220 9% 46%;                  /* Slate */
@@ -1104,8 +1123,8 @@ tr.row-interactive {
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 1px 2px rgba(15,23,42,0.06), 0 4px 14px rgba(15,23,42,0.08);
     --shadow-card-hover: 0 2px 4px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.12);
-    --shadow-btn-3d: 0 4px 0 0 hsl(4 74% 34%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(4 74% 34%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(172 58% 28%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(172 58% 28%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 78%);
 
@@ -1143,29 +1162,40 @@ tr.row-interactive {
 
   /* ===== DARK MODE ===== */
   .dark {
-    --background: 224 35% 13%;
-    --foreground: 210 20% 95%;
+    --bg-page: #0c1229;
+    --bg-surface: hsl(224 28% 14%);
+    --pri: #2dd4bf;
+    --pri-dark: #14b8a6;
+    --pri-08: rgba(45, 212, 191, 0.12);
+    --pri-12: rgba(45, 212, 191, 0.18);
+    --pri-bdr: rgba(45, 212, 191, 0.32);
 
-    --surface: 224 35% 13%;
-    --surface-alt: 224 30% 18%;
+    /* Command ink canvas — same family as `--bg-page` (#0c1229) */
+    --background: 227 55% 10%;
+    --foreground: 210 20% 98%;
 
-    --card: 224 28% 19%;
-    --card-foreground: 210 20% 95%;
-    /* Align with primary nav `bg-card` when using hsl(var(--hatch-admin-sidebar)) */
-    --hatch-admin-sidebar: 224 28% 19%;
-    --hatch-admin-sidebar-hover: 224 30% 22%;
-    --popover: 224 35% 16%;
-    --popover-foreground: 210 20% 95%;
+    --surface: 227 50% 11%;
+    --surface-alt: 224 28% 13%;
 
-    --primary: 4 80% 54%;
-    --primary-hover: 4 74% 49%;
+    /* Solid elevated slabs — Tailwind slate-800 #1e293b (cards, onboarding, modals); nav rail stays `--bg-surface` */
+    --card: 217.2 32.6% 17.5%;
+    --card-foreground: 210 20% 98%;
+    /* Primary sidebar rail: canvas-adjacent, not the same as elevated card slabs */
+    --hatch-admin-sidebar: 224 28% 14%;
+    --hatch-admin-sidebar-hover: 224 28% 17%;
+    --popover: 217.2 32.6% 16%;
+    --popover-foreground: 210 20% 98%;
+
+    /* Teal / cyan CTAs — command center parity (dark) */
+    --primary: 168 55% 47%;
+    --primary-hover: 168 48% 40%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 14% 70%;
     --secondary-hover: 220 14% 78%;
     --secondary-foreground: 224 71% 3%;
 
-    --accent: 4 80% 54%;
+    --accent: 168 55% 47%;
     --accent-foreground: 0 0% 100%;
 
     --crm-accent: 220 14% 55%;
@@ -1175,29 +1205,29 @@ tr.row-interactive {
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
-    --destructive: 1 76% 58%;
+    --destructive: 0 72% 54%;
     --destructive-foreground: 0 0% 100%;
 
-    --muted: 224 28% 16%;
-    --muted-foreground: 220 9% 58%;
+    --muted: 217.2 28% 14%;
+    --muted-foreground: 215 14% 58%;
 
-    --border: 224 22% 24%;
-    --border-strong: 224 20% 30%;
-    --input: 224 22% 24%;
-    --ring: 4 80% 54%;
+    --border: 217.2 20% 24%;
+    --border-strong: 217.2 18% 32%;
+    --input: 217.2 20% 24%;
+    --ring: 168 55% 50%;
     /* Screen flow (hatch course) shared — match light :root */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
     /* Hatch / Learn — dark (keep in sync with light block above) */
-    --hatch-flow-accent: 4 80% 54%;
-    --hatch-flow-accent-hover: 4 74% 49%;
+    --hatch-flow-accent: 168 55% 47%;
+    --hatch-flow-accent-hover: 168 48% 40%;
     --hatch-flow-accent-foreground: 0 0% 100%;
-    --hatch-flow-highlight: 4 82% 60%;
-    --hatch-flow-surface: 224 28% 19%;
-    --hatch-flow-surface-elevated: 224 30% 22%;
-    --hatch-flow-muted: 224 28% 16%;
-    --hatch-flow-border: 224 22% 24%;
-    --hatch-flow-muted-foreground: 220 9% 58%;
+    --hatch-flow-highlight: 166 60% 58%;
+    --hatch-flow-surface: 217.2 32.6% 17.5%;
+    --hatch-flow-surface-elevated: 217.2 31% 21%;
+    --hatch-flow-muted: 217.2 28% 14%;
+    --hatch-flow-border: 217.2 20% 24%;
+    --hatch-flow-muted-foreground: 215 14% 58%;
     --hatch-flow-shadow: 222 48% 4%;
     --hatch-flow-on-dark: 0 0% 98%;
 
@@ -1212,8 +1242,8 @@ tr.row-interactive {
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
     --shadow-card-hover: 0 4px 8px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.22);
-    --shadow-btn-3d: 0 4px 0 0 hsl(4 72% 30%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(4 72% 30%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(172 58% 22%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(172 58% 22%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 13%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 13%);
 
@@ -1229,13 +1259,13 @@ tr.row-interactive {
     --level-diamond: 220 14% 90%;
 
     /* ===== Charts ===== */
-    --chart-1: 4 80% 54%;
+    --chart-1: 168 56% 50%;
     --chart-2: 220 14% 70%;
     --chart-3: 187 92% 59%;
     --chart-4: 220 9% 46%;
     --chart-5: 152 60% 48%;
 
-    /* ===== Pipeline (dark) — primary red, success green ===== */
+    /* ===== Pipeline (dark) — active lane highlight + success green ===== */
     --pipeline-road-completed: 160 84% 45%;
     --pipeline-road-active: 0 90% 73%;
     --pipeline-road-locked: 220 18% 18%;
@@ -1285,6 +1315,15 @@ tr.row-interactive {
     --sf-pers-expressive-header-bg: 1 76% 9%;
     --sf-pers-analytical-header-bg: 1 76% 9%;
     --sf-pers-amiable-header-bg: 1 76% 9%;
+
+    /* Raw enterprise stack (sn-tokens-v3) — align with command canvas */
+    --bg-0: #0c1229;
+    --bg-1: #111c38;
+    --bg-2: #152447;
+    --bg-3: #1a2d52;
+    --border-1: #1e293b;
+    --text-2: #94a3b8;
+    --text-3: #64748b;
   }
 
   body {
@@ -1350,11 +1389,16 @@ html {
   --sn-bg-hover:       #E5E7EB;
   --sn-bg-active:      #D1D5DB;
 
-  /* Accent */
-  --sn-red:            #e8372a;
-  --sn-red-hover:      #c73222;
-  --sn-red-soft:       rgba(232,55,42,0.10);
-  --sn-red-border:     rgba(232,55,42,0.30);
+  /* Brand accent (legacy name `sn-red` — maps to teal across product surfaces) */
+  --sn-red:            #2dd4bf;
+  --sn-red-hover:      #14b8a6;
+  --sn-red-soft:       rgba(45, 212, 191, 0.12);
+  --sn-red-border:     rgba(45, 212, 191, 0.32);
+
+  /* Down / loss in charts — stays warm so it is not confused with brand teal */
+  --sn-chart-negative:       #f43f5e;
+  --sn-chart-negative-soft:  rgba(244, 63, 94, 0.12);
+  --sn-chart-negative-border: rgba(244, 63, 94, 0.28);
 
   /* Semantic colors */
   --sn-gold:           #F59E0B;
@@ -1428,10 +1472,11 @@ html {
 
 .dark {
   --sn-bg-deep:        #0D0F1A;
-  --sn-bg-card:        #141624;
-  --sn-bg-elevated:    #1C1F33;
-  --sn-bg-hover:       #232640;
-  --sn-bg-active:      #2A2E50;
+  /* Match shadcn `--card` / slate-800 for feature panels (Command Center, onboarding, tables) */
+  --sn-bg-card:        #1e293b;
+  --sn-bg-elevated:    #263244;
+  --sn-bg-hover:       #2d3e4e;
+  --sn-bg-active:      #344258;
 
   --sn-text-1:         #F1F3F9;
   --sn-text-2:         #8B90A7;
@@ -1448,10 +1493,10 @@ html {
 /* ── Home dashboard — GitHub-style surfaces + explicit tokens (scoped) ── */
 .sn-dashboard {
   --sn-dash-ease: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --sn-dash-brand: #e8372a;
-  --sn-dash-brand-hover: #c73222;
-  --sn-dash-brand-subtle: rgba(232, 55, 42, 0.12);
-  --sn-dash-brand-border: rgba(232, 55, 42, 0.35);
+  --sn-dash-brand: #2dd4bf;
+  --sn-dash-brand-hover: #14b8a6;
+  --sn-dash-brand-subtle: rgba(45, 212, 191, 0.14);
+  --sn-dash-brand-border: rgba(45, 212, 191, 0.35);
   --sn-dash-gold: #f5a623;
   --sn-dash-gold-bg: rgba(245, 166, 35, 0.12);
   --sn-dash-gold-border: rgba(245, 166, 35, 0.3);
@@ -1461,7 +1506,7 @@ html {
   --sn-dash-text-primary: #f0f4f8;
   --sn-dash-text-secondary: #8892a0;
   --sn-dash-text-tertiary: #4a5568;
-  --sn-dash-text-brand: #e8372a;
+  --sn-dash-text-brand: #5eead4;
   --sn-dash-text-xp: #f5a623;
   --sn-dash-streak: var(--sn-streak);
   --sn-dash-streak-bg: var(--sn-streak-bg);
@@ -1482,7 +1527,7 @@ html:not(.dark) .sn-dashboard {
   --sn-dash-text-primary: #111827;
   --sn-dash-text-secondary: #4b5563;
   --sn-dash-text-tertiary: #6b7280;
-  --sn-dash-text-brand: #e8372a;
+  --sn-dash-text-brand: #0d9488;
   --sn-dash-border-subtle: rgba(15, 23, 42, 0.08);
   --sn-dash-overlay: #f3f4f6;
   /* Slightly lighter than midnight so the strip still reads as a “hero cap” on white */
@@ -1663,8 +1708,8 @@ html:not(.dark) .sn-dashboard {
 
 /* Primary button */
 .btn-primary {
-  background: #e8372a;
-  color: #fff;
+  background: #2dd4bf;
+  color: #042f2e;
   border: none;
   border-radius: var(--r-md);
   padding: 10px 20px;
@@ -1672,11 +1717,11 @@ html:not(.dark) .sn-dashboard {
   font-weight: 500;
   cursor: pointer;
   display: inline-flex; align-items: center; gap: 8px;
-  box-shadow: 0 4px 14px rgba(232, 55, 42, 0.25);
+  box-shadow: 0 4px 18px rgba(45, 212, 191, 0.28);
   transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease),
     opacity var(--t-fast) var(--ease);
 }
-.btn-primary:hover  { background: #c73222; opacity: 0.95; transform: translateY(-1px); }
+.btn-primary:hover  { background: #14b8a6; color: #042f2e; opacity: 0.95; transform: translateY(-1px); }
 .btn-primary:active { transform: scale(0.97); }
 .btn-primary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 
@@ -2019,5 +2064,144 @@ nav[aria-label='Company DNA sections'] button {
   .dark .hatch-admin-flow-ribbon {
     background-color: hsl(var(--hatch-admin-flow-ribbon-dark));
     border-color: hsl(var(--app-border-dark) / 0.55);
+  }
+}
+
+/* ── The Lab — module workspace (business palette; aligns with primary + muted success) ── */
+:root {
+  --lab-sig: #4f46e5;
+  --lab-sig-10: rgba(79, 70, 229, 0.1);
+  --lab-sig-06: rgba(79, 70, 229, 0.06);
+  --lab-sig-border: rgba(79, 70, 229, 0.28);
+  --lab-grn: #047857;
+  --lab-grn-10: rgba(4, 120, 87, 0.1);
+  --lab-inf: #6366f1;
+  --lab-inf-10: rgba(99, 102, 241, 0.1);
+  --lab-piv: #d97706;
+  --lab-piv-10: rgba(217, 119, 6, 0.1);
+  --lab-rose: #e11d48;
+  --lab-rose-10: rgba(225, 29, 72, 0.1);
+  --lab-bdr-0: var(--border-0);
+  --lab-bdr-1: var(--border-1);
+  --lab-bdr-2: var(--border-2);
+  --lab-t0: var(--text-0);
+  --lab-t3: var(--text-3);
+}
+
+@keyframes lab-ai-shimmer-sweep {
+  from {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.45;
+  }
+  to {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+/* ── Landing page utilities ─────────────────────────────────────────────── */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Remove floating scroll dot */
+.scroll-dot {
+  display: none;
+}
+
+/* Gradient text */
+.gradient-text-teal {
+  background: linear-gradient(135deg, #2dd4bf 0%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Noise overlay for hero section */
+.noise-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow pulse */
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(45, 212, 191, 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 40px rgba(45, 212, 191, 0.6),
+      0 0 80px rgba(45, 212, 191, 0.2);
+  }
+}
+
+.glow-teal {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* Shimmer for loading states */
+@keyframes shimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+/* Dot grid background */
+.dot-grid {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Section divider */
+.section-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.3), transparent);
+  margin: 0;
+}
+
+/* Respect reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .glow-teal {
+    animation: none;
+  }
+}
+
+.lab-ai-rec-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.lab-ai-rec-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(79, 70, 229, 0.1) 50%,
+    transparent 62%
+  );
+  transform: translateX(-100%);
+  animation: lab-ai-shimmer-sweep 1.35s ease-out 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-ai-rec-card::after {
+    animation: none;
+    opacity: 0;
   }
 }

@@ -11,16 +11,18 @@ export function useHatchSetupPaths() {
 
   return {
     isSetup,
-    dashboard: '/hatch/dashboard',
-    /** Company DNA, CRM, invites are under /hatch/admin/*; setup wizard is training + course only. */
-    dna: '/hatch/admin/company-dna',
+    dashboard: '/dashboard',
+    dna: isSetup ? '/hatch/setup/dna' : '/hatch/admin/company-dna',
+    /** Product & messaging — B2B setup wizard vs admin */
+    messaging: isSetup ? '/hatch/setup/messaging' : '/hatch/admin/product-context',
+    /** Alias for admin product context (Company DNA flows) */
     productContext: '/hatch/admin/product-context',
     crmEnrichment: '/hatch/admin/crm-enrichment',
     configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',
     courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
     invite: '/hatch/admin/invite',
     teamProgress: '/hatch/team-progress',
-    courseOverview: '/hatch/admin/course',
+    courseOverview: '/lab',
     adminHome: '/hatch/admin',
   };
 }

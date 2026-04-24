@@ -24,11 +24,7 @@ export function SnHatchPageCanvas({
 }: SnHatchPageCanvasProps) {
   return (
     <div
-      className={cn(
-        'relative min-h-full min-w-0 pb-10 sm:pb-12',
-        'bg-background',
-        className,
-      )}
+      className={cn('relative min-h-full min-w-0 bg-background pb-10 sm:pb-12', className)}
     >
       <div
         className={cn(

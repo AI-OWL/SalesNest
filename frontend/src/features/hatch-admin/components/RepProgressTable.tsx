@@ -27,7 +27,7 @@ type SortDirection = 'asc' | 'desc';
 const STATUS_STYLES: Record<string, string> = {
   enrolled: 'bg-muted text-muted-foreground',
   in_progress:
-    'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]',
+    'border border-nestAccent/30 bg-nestAccent/10 text-nestAccent dark:border-nestAccent/40',
   completed: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
   graduated: 'bg-amber-500/10 text-amber-800 dark:text-amber-200',
 };
@@ -133,7 +133,7 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
   if (reps.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-border/70 bg-muted/10 px-6 py-10 text-center dark:bg-muted/5 sm:py-12">
-        <Users className="mx-auto mb-3 h-9 w-9 text-[var(--sn-red)]/80" aria-hidden />
+        <Users className="mx-auto mb-3 h-9 w-9 text-muted-foreground/70" aria-hidden />
         <p className="text-sm text-muted-foreground">No reps enrolled yet.</p>
       </div>
     );
@@ -202,7 +202,7 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                     <div
                       className={cn(
                         'h-full rounded-full transition-all duration-500',
-                        rep.progress_percent >= 100 ? 'bg-emerald-500' : 'bg-[var(--sn-red)]',
+                        rep.progress_percent >= 100 ? 'bg-emerald-500' : 'bg-nestAccent',
                       )}
                       style={{ width: `${Math.min(rep.progress_percent, 100)}%` }}
                     />

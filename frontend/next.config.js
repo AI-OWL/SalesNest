@@ -2,8 +2,29 @@
 const nextConfig = {
   output: 'standalone', // required for optimized Docker image
   reactStrictMode: true,
+  // Spline is an ESM-only package — transpile it for webpack compatibility
+  transpilePackages: ['@splinetool/react-spline', '@splinetool/runtime'],
   experimental: {
-    optimizePackageImports: ['lucide-react', '@tanstack/react-query', 'framer-motion'],
+    optimizePackageImports: [
+      'lucide-react',
+      '@phosphor-icons/react',
+      '@tanstack/react-query',
+      'framer-motion',
+    ],
+  },
+  // Allow Spline to load scenes from their CDN
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          {
+            key: 'Cross-Origin-Embedder-Policy',
+            value: 'unsafe-none',
+          },
+        ],
+      },
+    ]
   },
   env: {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
@@ -18,6 +39,7 @@ const nextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'avatars.slack-edge.com', pathname: '/**' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '/**' },
+      { protocol: 'https', hostname: 'prod.spline.design', pathname: '/**' },
     ],
   },
 }

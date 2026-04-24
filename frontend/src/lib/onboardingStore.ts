@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import type {
   OnboardingPath,
   IndividualRoleType,
@@ -6,10 +7,7 @@ import type {
 } from '@/types/onboarding';
 
 interface OnboardingState {
-  // Path selection
   path: OnboardingPath | null;
-
-  // Individual path state
   roleType: IndividualRoleType | null;
   industries: string[];
   outreachTypes: string[];
@@ -18,8 +16,6 @@ interface OnboardingState {
   individualWhoYouSellTo: string;
   individualCompanyWebsite: string;
   integrations: string[];
-
-  // Team path state
   organizationName: string;
   teamCompanyWebsite: string;
   industry: string;
@@ -30,7 +26,6 @@ interface OnboardingState {
   teamComparisonEnabled: boolean;
   hatchEnabled: boolean;
 
-  // Actions
   setPath: (path: OnboardingPath) => void;
   setRoleType: (roleType: IndividualRoleType) => void;
   setIndustries: (industries: string[]) => void;
@@ -73,29 +68,55 @@ const initialState = {
   hatchEnabled: false,
 };
 
-export const useOnboardingStore = create<OnboardingState>((set) => ({
-  ...initialState,
+export const useOnboardingStore = create<OnboardingState>()(
+  persist(
+    (set) => ({
+      ...initialState,
 
-  setPath: (path) => set({ path }),
-  setRoleType: (roleType) => set({ roleType }),
-  setIndustries: (industries) => set({ industries }),
-  setOutreachTypes: (outreachTypes) => set({ outreachTypes }),
-  setImprovementGoals: (improvementGoals) => set({ improvementGoals }),
-  setIndividualWhatSelling: (individualWhatSelling) => set({ individualWhatSelling }),
-  setIndividualWhoYouSellTo: (individualWhoYouSellTo) => set({ individualWhoYouSellTo }),
-  setIndividualCompanyWebsite: (individualCompanyWebsite) =>
-    set({ individualCompanyWebsite }),
-  setIntegrations: (integrations) => set({ integrations }),
-  setOrganizationName: (organizationName) => set({ organizationName }),
-  setTeamCompanyWebsite: (teamCompanyWebsite) => set({ teamCompanyWebsite }),
-  setIndustry: (industry) => set({ industry }),
-  setWhatSelling: (whatSelling) => set({ whatSelling }),
-  setTeamSize: (teamSize) => set({ teamSize }),
-  setLeadAcquisitionMethods: (leadAcquisitionMethods) =>
-    set({ leadAcquisitionMethods }),
-  setConnectionMethod: (connectionMethod) => set({ connectionMethod }),
-  setTeamComparisonEnabled: (teamComparisonEnabled) =>
-    set({ teamComparisonEnabled }),
-  setHatchEnabled: (hatchEnabled) => set({ hatchEnabled }),
-  reset: () => set(initialState),
-}));
+      setPath: (path) => set({ path }),
+      setRoleType: (roleType) => set({ roleType }),
+      setIndustries: (industries) => set({ industries }),
+      setOutreachTypes: (outreachTypes) => set({ outreachTypes }),
+      setImprovementGoals: (improvementGoals) => set({ improvementGoals }),
+      setIndividualWhatSelling: (individualWhatSelling) => set({ individualWhatSelling }),
+      setIndividualWhoYouSellTo: (individualWhoYouSellTo) => set({ individualWhoYouSellTo }),
+      setIndividualCompanyWebsite: (individualCompanyWebsite) => set({ individualCompanyWebsite }),
+      setIntegrations: (integrations) => set({ integrations }),
+      setOrganizationName: (organizationName) => set({ organizationName }),
+      setTeamCompanyWebsite: (teamCompanyWebsite) => set({ teamCompanyWebsite }),
+      setIndustry: (industry) => set({ industry }),
+      setWhatSelling: (whatSelling) => set({ whatSelling }),
+      setTeamSize: (teamSize) => set({ teamSize }),
+      setLeadAcquisitionMethods: (leadAcquisitionMethods) => set({ leadAcquisitionMethods }),
+      setConnectionMethod: (connectionMethod) => set({ connectionMethod }),
+      setTeamComparisonEnabled: (teamComparisonEnabled) => set({ teamComparisonEnabled }),
+      setHatchEnabled: (hatchEnabled) => set({ hatchEnabled }),
+      reset: () => set(initialState),
+    }),
+    {
+      name: 'sn-onboarding-store',
+      // Only persist the fields needed to survive OAuth redirect and call complete-team
+      partialize: (state) => ({
+        path: state.path,
+        organizationName: state.organizationName,
+        teamCompanyWebsite: state.teamCompanyWebsite,
+        industry: state.industry,
+        whatSelling: state.whatSelling,
+        teamSize: state.teamSize,
+        leadAcquisitionMethods: state.leadAcquisitionMethods,
+        connectionMethod: state.connectionMethod,
+        teamComparisonEnabled: state.teamComparisonEnabled,
+        hatchEnabled: state.hatchEnabled,
+        // Individual path fields
+        roleType: state.roleType,
+        industries: state.industries,
+        outreachTypes: state.outreachTypes,
+        improvementGoals: state.improvementGoals,
+        individualWhatSelling: state.individualWhatSelling,
+        individualWhoYouSellTo: state.individualWhoYouSellTo,
+        individualCompanyWebsite: state.individualCompanyWebsite,
+        integrations: state.integrations,
+      }),
+    },
+  ),
+);

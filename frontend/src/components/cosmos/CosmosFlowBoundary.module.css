@@ -1,0 +1,105 @@
+.wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Blueprint grid — only when .gridAccent is applied (few sections) */
+.gridAccent::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 88% 78% at 50% 45%, #000 18%, transparent 70%);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.counter {
+  position: absolute;
+  top: clamp(88px, 12vh, 120px);
+  left: clamp(16px, 3vw, 40px);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--text-40);
+  text-transform: uppercase;
+}
+
+.flowLabel {
+  position: absolute;
+  top: clamp(88px, 12vh, 120px);
+  right: clamp(16px, 3vw, 40px);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  color: var(--text-40);
+  text-transform: uppercase;
+  text-align: right;
+  max-width: 42vw;
+}
+
+.corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(255, 255, 255, 0.14);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.cornerTl {
+  top: clamp(72px, 10vh, 96px);
+  left: clamp(12px, 2.5vw, 28px);
+  border-width: 1px 0 0 1px;
+}
+
+.cornerTr {
+  top: clamp(72px, 10vh, 96px);
+  right: clamp(12px, 2.5vw, 28px);
+  border-width: 1px 1px 0 0;
+}
+
+.cornerBl {
+  bottom: clamp(20px, 4vh, 40px);
+  left: clamp(12px, 2.5vw, 28px);
+  border-width: 0 0 1px 1px;
+}
+
+.cornerBr {
+  bottom: clamp(20px, 4vh, 40px);
+  right: clamp(12px, 2.5vw, 28px);
+  border-width: 0 1px 1px 0;
+}
+
+.tickerWrap {
+  min-height: 0;
+}
+
+/* Softer studio chrome — keeps index + label, drops corner brackets */
+.chromeSoft .corner {
+  display: none;
+}
+.chromeSoft .counter,
+.chromeSoft .flowLabel {
+  opacity: 0.55;
+}
+.chromeSoft .counter {
+  font-size: 10px;
+}
+.chromeSoft .flowLabel {
+  font-size: 9px;
+  letter-spacing: 0.22em;
+}

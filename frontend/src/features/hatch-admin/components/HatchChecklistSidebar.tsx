@@ -6,15 +6,6 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { ProgressRing } from './ProgressRing';
 import { ChecklistItem } from './ChecklistItem';
 
-type DisplayItem = {
-  key: string;
-  label: string;
-  completed: boolean;
-  active: boolean;
-  route: string;
-  order: number;
-};
-
 export function HatchChecklistSidebar() {
   const pathname = usePathname() ?? '';
   const { checklist, loading, fetchChecklist } = useHatchAdminStore();
@@ -22,6 +13,11 @@ export function HatchChecklistSidebar() {
   useEffect(() => {
     fetchChecklist();
   }, [fetchChecklist]);
+
+  const sortedItems = useMemo(
+    () => (checklist ? [...checklist.items].sort((a, b) => a.order - b.order) : []),
+    [checklist],
+  );
 
   if (loading && !checklist) {
     return (
@@ -37,18 +33,6 @@ export function HatchChecklistSidebar() {
   }
 
   if (!checklist) return null;
-
-  const displayItems: DisplayItem[] = useMemo(() => {
-    const sorted = [...checklist.items].sort((a, b) => a.order - b.order);
-    return sorted.map((it) => ({
-      key: it.key,
-      label: it.label,
-      completed: it.completed,
-      active: pathname === it.route || (pathname === `/hatch/admin` && it.order === 1 && !checklist.all_completed),
-      route: it.route,
-      order: it.order,
-    }));
-  }, [checklist, pathname]);
 
   return (
     <div className="space-y-6">
@@ -68,16 +52,23 @@ export function HatchChecklistSidebar() {
       </div>
 
       <div className="space-y-1">
-        {displayItems.map((item, index) => (
-          <ChecklistItem
-            key={item.key}
-            label={item.label}
-            completed={item.completed}
-            active={item.active}
-            route={item.route}
-            order={index + 1}
-          />
-        ))}
+        {sortedItems.map((item) => {
+          const isActive =
+            pathname === item.route ||
+            (pathname === '/hatch/admin' && item.order === 1 && !checklist.all_completed) ||
+            (pathname === '/dashboard' && item.order === 1 && !checklist.all_completed);
+
+          return (
+            <ChecklistItem
+              key={item.key}
+              label={item.label}
+              completed={item.completed}
+              active={isActive}
+              route={item.route}
+              order={item.order}
+            />
+          );
+        })}
       </div>
 
       {checklist.all_completed && (

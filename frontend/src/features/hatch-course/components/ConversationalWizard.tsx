@@ -117,7 +117,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
   if (!wizardCourseId && wizardLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mb-4" />
         <p className="text-muted-foreground">Setting up the course wizard...</p>
       </div>
     );

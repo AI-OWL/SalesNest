@@ -164,7 +164,7 @@ export function AdminModuleLearnerView({
       onExitLearnerView();
       return;
     }
-    router.push('/hatch/admin/course');
+    router.push('/lab');
   };
 
   return (

@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Layers,
   Users,
-  ClipboardList,
   Trophy,
   Link2,
   BarChart3,
@@ -23,11 +22,13 @@ import {
   Gauge,
   GraduationCap,
   Medal,
+  Mic,
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
+import { displayNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { AccountSettingsSection } from '@/components/layout/AccountSettingsSection';
@@ -46,11 +47,13 @@ import type { UserRole } from '@/store/authStore';
 
 // ── Workspace nav ──
 // Training Hub (/training) is sales-rep practice only.
-// Owners & admins: top priority — Overview → Course → Team progress → Integrations, then Dashboard (admin only), then Training Hub (if rep), Sessions, Leaderboard.
+// Reps: Sessions + Leaderboard. Owners/admins: program row includes Sessions (/sessions); tail is Leaderboard only.
 const SESSIONS_LEADER = [
-  { label: 'Sessions', href: '/sessions', icon: ClipboardList },
+  { label: 'Sessions', href: '/sessions', icon: Mic },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
 ] as const;
+
+const LEADERBOARD_TAIL = [{ label: 'Leaderboard', href: '/leaderboard' as const, icon: Trophy }] as const;
 
 const INTEGRATIONS_ITEM = {
   label: 'Integrations',
@@ -58,11 +61,11 @@ const INTEGRATIONS_ITEM = {
   icon: Link2,
 };
 
-/** First-class program operator links (order matters). */
+/** First-class program operator links (order matters). Intelligence Hub lives only under Program administration. */
 const PROGRAM_PRIORITY_WORKSPACE = [
-  { label: 'Overview', href: '/hatch/dashboard' as const, icon: Gauge },
-  { label: 'Course', href: '/hatch/admin/course' as const, icon: BookOpen },
-  { label: 'Team progress', href: '/hatch/team-progress' as const, icon: BarChart3 },
+  { label: 'Command Center', href: '/dashboard' as const, icon: Gauge },
+  { label: 'The Lab', href: '/lab' as const, icon: BookOpen },
+  { label: 'Sessions', href: '/sessions' as const, icon: Mic },
   INTEGRATIONS_ITEM,
 ] as const;
 
@@ -80,17 +83,17 @@ const DASHBOARD_ITEM = {
 
 function workspaceNavForRole(role: UserRole | undefined) {
   const training = role === 'salesrep' ? [TRAINING_HUB] : [];
-  const sessionsLeader = [...SESSIONS_LEADER];
+  const repSessionsLeader = [...SESSIONS_LEADER];
 
   if (role === 'owner' || role === 'admin') {
     const priority = [...PROGRAM_PRIORITY_WORKSPACE];
     if (role === 'admin') {
-      return [...priority, DASHBOARD_ITEM, ...training, ...sessionsLeader] as const;
+      return [...priority, DASHBOARD_ITEM, ...training, ...LEADERBOARD_TAIL] as const;
     }
-    return [...priority, ...training, ...sessionsLeader] as const;
+    return [...priority, ...training, ...LEADERBOARD_TAIL] as const;
   }
 
-  return [DASHBOARD_ITEM, ...training, ...sessionsLeader, INTEGRATIONS_ITEM] as const;
+  return [DASHBOARD_ITEM, ...training, ...repSessionsLeader, INTEGRATIONS_ITEM] as const;
 }
 
 // Manager / admin — org visibility (between workspace and program surfaces)
@@ -189,12 +192,10 @@ function NavItem({
           'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150 no-underline',
           isExpanded ? 'gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:px-3' : 'justify-center px-0 py-2.5 min-h-[40px]',
           isActive
-            ? 'text-[#ff6b5e]'
-            : 'text-muted-foreground hover:text-foreground'
+            ? 'text-primary'
+            : 'text-muted-foreground hover:text-foreground',
+          isActive && 'bg-primary/[0.10]',
         )}
-        style={{
-          background: isActive ? 'rgba(232,55,42,0.12)' : undefined,
-        }}
         onMouseOver={e => {
           if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--sn-bg-elevated)';
         }}
@@ -205,23 +206,25 @@ function NavItem({
       >
         {/* Active left bar */}
         {isActive && (
-          <span className="absolute left-0 top-[20%] bottom-[20%] w-[3px] rounded-r"
-            style={{ background: '#e8372a' }} />
+          <span
+            className="absolute left-0 top-[18%] bottom-[18%] w-[2px] rounded-r bg-primary shadow-[0_0_12px_hsl(var(--primary)/0.45)]"
+            aria-hidden
+          />
         )}
 
-        {/* Icon + red dot */}
+        {/* Icon + attention dot */}
         <div className="relative flex-shrink-0">
           <Icon
-            className={cn('w-[18px] h-[18px]', isActive ? 'opacity-100' : 'opacity-60')}
-            style={{ color: isActive ? '#ff6b5e' : undefined }}
+            className={cn(
+              'w-[18px] h-[18px]',
+              isActive ? 'text-primary opacity-100' : 'opacity-60',
+            )}
           />
           {showRedDot && !isActive && (
-            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full"
-              style={{ background: 'var(--sn-red)' }} />
+            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.5)]" />
           )}
           {badge !== undefined && badge > 0 && !isExpanded && (
-            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full"
-              style={{ background: 'var(--sn-red)' }} />
+            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.45)]" />
           )}
         </div>
 
@@ -240,8 +243,7 @@ function NavItem({
 
         {/* Notification badge (expanded) */}
         {badge !== undefined && badge > 0 && isExpanded && (
-          <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white tabular-nums"
-            style={{ background: 'var(--sn-red)' }}>
+          <span className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground shadow-sm">
             {badge > 99 ? '99+' : badge}
           </span>
         )}
@@ -330,11 +332,12 @@ export function Sidebar() {
   const showAvatar = avatarUrl && !avatarError;
   useEffect(() => { setAvatarError(false); }, [avatarUrl]);
 
-  const displayName =
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email?.split('@')[0] ||
-    'SalesNest User';
+  const displayName = user
+    ? (() => {
+        const d = displayNameFromAuth(user, profile);
+        return d !== 'there' ? d : user.email?.split('@')[0] ?? 'SalesNest User';
+      })()
+    : 'SalesNest User';
 
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
@@ -368,10 +371,12 @@ export function Sidebar() {
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
-    if (href === '/hatch/dashboard') return pathname === '/hatch/dashboard';
-    if (href === '/hatch/admin/course') {
+    if (href === '/dashboard') return pathname === '/dashboard';
+    if (href === '/lab') {
       return (
-        pathname.startsWith('/hatch/admin/course') || pathname.includes('/hatch/admin/preview/')
+        pathname.startsWith('/lab') ||
+        pathname.startsWith('/hatch/admin/course') ||
+        pathname.includes('/hatch/admin/preview/')
       );
     }
     return pathname === href || (href !== '/' && pathname.startsWith(href));
@@ -405,7 +410,7 @@ export function Sidebar() {
       {isMobile && (
         <header
           aria-label="SalesNest"
-          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-border bg-card/95 px-3 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-card/90 md:hidden"
+          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-border bg-[var(--bg-surface)] px-3 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-[var(--bg-surface)] md:hidden"
           style={{
             paddingTop: 'max(0px, env(safe-area-inset-top, 0px))',
             minHeight: 'calc(3.5rem + env(safe-area-inset-top, 0px))',
@@ -440,7 +445,7 @@ export function Sidebar() {
         ref={setSidebarRootEl}
         style={asideStyle}
         className={cn(
-          'fixed left-0 z-[58] flex flex-col overflow-hidden border-r border-border bg-card',
+          'fixed left-0 z-[58] flex flex-col overflow-hidden border-r border-border bg-[var(--bg-surface)] shadow-sm',
           'motion-reduce:transition-none',
           'md:inset-y-0 md:translate-x-0',
           'bottom-0 top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-0',

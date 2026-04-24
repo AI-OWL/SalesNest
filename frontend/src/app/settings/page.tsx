@@ -1548,7 +1548,7 @@ export default function SettingsPage() {
       <AppShell>
         <Suspense fallback={
           <div className="flex items-center justify-center h-screen">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
           </div>
         }>
           <SettingsContent />

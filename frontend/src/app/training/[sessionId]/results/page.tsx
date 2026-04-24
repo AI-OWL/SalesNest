@@ -648,9 +648,9 @@ function PerformanceWebChart({
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="max-w-full drop-shadow-sm">
       <defs>
         <radialGradient id="perfWebFill" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stopColor="rgba(232,55,42,0.45)" />
-          <stop offset="55%" stopColor="rgba(232,55,42,0.14)" />
-          <stop offset="100%" stopColor="rgba(232,55,42,0.04)" />
+          <stop offset="0%" stopColor="rgba(45,212,191,0.45)" />
+          <stop offset="55%" stopColor="rgba(45,212,191,0.14)" />
+          <stop offset="100%" stopColor="rgba(45,212,191,0.04)" />
         </radialGradient>
         <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="1.2" result="blur" />
@@ -1289,7 +1289,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div
-          className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary"
+          className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500"
           aria-hidden
         />
       </div>
@@ -1302,7 +1302,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       <ProtectedRoute><AppShell>
         <div className="flex items-center justify-center h-screen">
           <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+            <div className="inline-block h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500" />
             <p className="mt-4 font-medium text-foreground">Loading results…</p>
           </div>
         </div>
@@ -1360,7 +1360,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               Session with {customerName} at {companyName}
               {persona?.personality_type_16 && (
                 <span className="ml-2 text-xs px-2 py-0.5 rounded-full font-semibold"
-                  style={{ background: 'rgba(232,55,42,0.1)', color: '#e8372a', border: '1px solid rgba(232,55,42,0.2)' }}>
+                  style={{ background: 'rgba(45,212,191,0.1)', color: '#2dd4bf', border: '1px solid rgba(45,212,191,0.2)' }}>
                   {persona.personality_type_16}
                 </span>
               )}
@@ -1400,8 +1400,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {/* ── Generating banner ── */}
         {isGenerating && (
           <div className="flex items-center gap-3 rounded-xl px-4 py-3 text-primary"
-            style={{ background: 'rgba(232,55,42,0.08)', border: '1px solid rgba(232,55,42,0.2)' }}>
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            style={{ background: 'rgba(45,212,191,0.08)', border: '1px solid rgba(45,212,191,0.2)' }}>
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-emerald-500/40 border-t-emerald-500" />
             <span className="font-medium">Analysing your performance with AI…</span>
           </div>
         )}
@@ -1409,7 +1409,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {/* ── Scoring error ── */}
         {scoringError && !isGenerating && (
           <div className="flex items-center justify-between rounded-xl px-4 py-3"
-            style={{ background: 'rgba(232,55,42,0.08)', border: '1px solid rgba(232,55,42,0.2)' }}>
+            style={{ background: 'rgba(45,212,191,0.08)', border: '1px solid rgba(45,212,191,0.2)' }}>
             <span className="font-medium text-destructive">{scoringError}</span>
             <Button variant="outline" size="sm" onClick={() => { scoreTriggeredRef.current = false; void triggerScoring({ force: true }); }}
               className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10">
@@ -1606,9 +1606,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     <span
                       className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                       style={{
-                        background: 'rgba(232,55,42,0.12)',
-                        color: '#e8372a',
-                        border: '1px solid rgba(232,55,42,0.25)',
+                        background: 'rgba(45,212,191,0.12)',
+                        color: '#2dd4bf',
+                        border: '1px solid rgba(45,212,191,0.25)',
                       }}
                     >
                       {persona.personality_type_16}
@@ -1835,8 +1835,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                             <div
                               className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
                               style={{
-                                background: 'rgba(232,55,42,0.15)',
-                                border: '1px solid rgba(232,55,42,0.3)',
+                                background: 'rgba(45,212,191,0.15)',
+                                border: '1px solid rgba(45,212,191,0.3)',
                               }}
                             >
                               <User className="h-4 w-4 text-red-700 dark:text-red-400" />
@@ -1923,7 +1923,7 @@ export default function ResultsPage({ params }: { params: { sessionId?: string }
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-background">
-          <div className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-primary" />
+          <div className="h-12 w-12 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-emerald-500" />
         </div>
       }
     >

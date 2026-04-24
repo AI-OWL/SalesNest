@@ -108,7 +108,7 @@ export default function TranscriptPage() {
         <AppShell>
           <div className="flex items-center justify-center h-screen">
             <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500"></div>
               <p className="mt-4 text-foreground font-medium">Loading transcript...</p>
             </div>
           </div>

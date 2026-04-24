@@ -1,0 +1,73 @@
+.footer {
+  position: relative;
+  z-index: 1;
+}
+.row {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.logo {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+  text-decoration: none;
+}
+.logo span {
+  color: var(--teal);
+}
+.nav {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.nav a {
+  color: var(--text-60);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav a:hover {
+  color: var(--text);
+}
+.footerLink {
+  color: var(--text-60);
+  text-decoration: none;
+  font-size: 13px;
+  transition: color 0.2s;
+}
+.footerLink:hover {
+  color: var(--text);
+}
+.muted {
+  color: var(--text-20);
+  font-size: 13px;
+}
+.copy {
+  font-size: 13px;
+  color: var(--text-40);
+}
+.notice {
+  background: rgba(255, 255, 255, 0.02);
+  text-align: center;
+  padding: 18px 48px;
+  line-height: 1.55;
+}
+.noticeText {
+  margin: 0;
+  max-width: 56rem;
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.42);
+}
+.noticeLead {
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.72);
+}

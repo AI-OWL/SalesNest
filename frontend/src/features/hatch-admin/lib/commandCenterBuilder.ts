@@ -152,7 +152,7 @@ function buildRepDetail(row: SkillMatrixRow, dims: Record<SkillRadarDimension, n
     name: row.name,
     initials: row.initials,
     role: 'Sales rep',
-    moduleLabel: 'Hatch core track',
+    moduleLabel: 'Core program track',
     sessionsCount: 12 + idx * 2,
     dimensions: dims,
     session_history: history,
@@ -168,7 +168,7 @@ function defaultSignals(stats: EnhancedDashboardData['team_stats']): CoachingSig
     {
       color: 'hsl(var(--success))',
       label: 'Module throughput',
-      body: `${stats.in_progress} learners currently in Hatch courses — keep required modules unblocked so onboarding does not stall.`,
+      body: `${stats.in_progress} learners in assigned paths—keep required modules unblocked so onboarding does not stall.`,
     },
     {
       color: 'hsl(var(--warning))',
@@ -178,7 +178,7 @@ function defaultSignals(stats: EnhancedDashboardData['team_stats']): CoachingSig
     {
       color: 'hsl(var(--muted-foreground))',
       label: 'Program milestones',
-      body: `${stats.graduated} finished the track — schedule capstones and refresh Hatch assignments for the next onboarding class.`,
+      body: `${stats.graduated} finished the track—schedule capstones and refresh assignments for the next onboarding class.`,
     },
   ];
 }
@@ -194,7 +194,7 @@ function coachingBlock(dashboard: EnhancedDashboardData): { title: string; body:
     has_hatch_config,
   } = dashboard;
   const modules = course_summary.module_count ?? 0;
-  const courseLabel = course_summary.title?.trim() || 'your Hatch course';
+  const courseLabel = course_summary.title?.trim() || 'your training program';
   const setupSteps = checklist.total_count > 0 ? `${checklist.completed_count}/${checklist.total_count}` : null;
   const readiness = Math.round(t.avg_progress_percent);
 
@@ -204,13 +204,13 @@ function coachingBlock(dashboard: EnhancedDashboardData): { title: string; body:
         ? `Owner setup is ${setupSteps} steps complete${has_company_dna ? ', company DNA on' : ''}${has_hatch_config ? ', training config on' : ''}.`
         : 'Finish owner setup so the cohort sees modules, scenarios, and scored sims in one place.';
       return {
-        title: 'Hatch overview — finish the runway, then enroll',
-        body: `${organization_name} on the Hatch overview: ${modules} published module${modules === 1 ? '' : 's'} in ${courseLabel}. ${setupHint} Once learners enroll, this screen tracks onboarding velocity, Hatch course progress, and where to coach first.`,
+        title: 'Finish setup, then enroll your first cohort',
+        body: `${organization_name}: ${modules} published module${modules === 1 ? '' : 's'} in ${courseLabel}. ${setupHint} After learners enroll, velocity and completion charts populate automatically.`,
       };
     }
     return {
-      title: 'Hatch overview — invite your first cohort',
-      body: `${organization_name}: owner setup is complete with ${modules} live module${modules === 1 ? '' : 's'} in ${courseLabel}. Invite learners so onboarding velocity, Hatch course activity, and the matrix below reflect real usage.`,
+      title: 'Invite your first cohort',
+      body: `${organization_name}: setup is complete with ${modules} live module${modules === 1 ? '' : 's'} in ${courseLabel}. Invite learners so velocity, activity, and the skill matrix reflect real usage.`,
     };
   }
 
@@ -219,14 +219,14 @@ function coachingBlock(dashboard: EnhancedDashboardData): { title: string; body:
       ? `Checklist progress ${setupSteps}.`
       : 'Complete remaining owner checklist items.';
     return {
-      title: 'Hatch overview — finish setup while reps train',
-      body: `${organization_name} already has ${t.total_enrolled} enrolled; ${setupHint} Watch course completion (${Math.round(t.avg_progress_percent)}%) and onboarding velocity so Hatch modules stay on schedule.`,
+      title: 'Finish setup while reps train',
+      body: `${organization_name} has ${t.total_enrolled} enrolled; ${setupHint} Watch completion (${Math.round(t.avg_progress_percent)}%) and velocity so modules stay on schedule.`,
     };
   }
 
   return {
-    title: `Hatch overview — ${t.in_progress} active, cohort readiness ${readiness}%`,
-    body: `Across ${organization_name}, ${t.total_enrolled} enrolled (${t.graduated} graduated, ${t.completed} completed tracks) with ${modules} live Hatch module${modules === 1 ? '' : 's'}. Use velocity and the matrix below to run onboarding: unblock stuck learners, tighten module sequencing, and keep scored practice tied to each course milestone.`,
+    title: `${t.in_progress} active learners · cohort readiness ${readiness}%`,
+    body: `${organization_name}: ${t.total_enrolled} enrolled (${t.graduated} graduated, ${t.completed} completed tracks), ${modules} live module${modules === 1 ? '' : 's'}. Use velocity and the matrix to unblock learners and align practice with milestones.`,
   };
 }
 
@@ -350,8 +350,8 @@ export function buildCommandCenterResponse(
   const weekly_insight =
     embeddedBase?.weekly_insight ??
     (dashboard.team_stats.total_enrolled === 0
-      ? '**Publish** your Hatch path and **enroll** the first cohort so onboarding velocity and course analytics populate here.'
-      : `**${dashboard.team_stats.in_progress}** learners in Hatch — keep **module deadlines** realistic and align **simulations** with the next course milestone so onboarding stays predictable.`);
+      ? '**Publish** your path and **enroll** the first cohort so velocity and course analytics populate here.'
+      : `**${dashboard.team_stats.in_progress}** active learners—keep **deadlines** realistic and align **simulations** with the next milestone so onboarding stays predictable.`);
 
   const matrixRows = (skill_matrix.length ? skill_matrix : []).slice(0, 12);
   const skill_radar_reps: SkillRadarRepSeries[] = matrixRows.map((row) => ({

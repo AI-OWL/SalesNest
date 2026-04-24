@@ -293,8 +293,14 @@ export function EmotionHeatmap({ callId, mode, websocket, oceanScore, onTimestam
             exit={{ opacity: 0, height: 0 }}
             className="flex items-start gap-2 rounded-lg px-3 py-2 text-xs"
             style={{
-              background: ins.type === 'good' ? 'var(--sn-green-soft)' : ins.type === 'warn' ? 'var(--sn-red-soft)' : 'var(--sn-blue-soft)',
-              color: ins.type === 'good' ? 'var(--sn-green)' : ins.type === 'warn' ? 'var(--sn-red)' : 'var(--sn-blue)',
+              background:
+                ins.type === 'good'
+                  ? 'var(--sn-green-soft)'
+                  : ins.type === 'warn'
+                    ? 'var(--sn-warning-soft)'
+                    : 'var(--sn-blue-soft)',
+              color:
+                ins.type === 'good' ? 'var(--sn-green)' : ins.type === 'warn' ? 'var(--sn-warning)' : 'var(--sn-blue)',
             }}
           >
             {ins.type === 'good' ? <CheckCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> : <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />}

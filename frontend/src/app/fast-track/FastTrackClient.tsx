@@ -59,11 +59,11 @@ export default function FastTrackClient() {
               style={{ borderColor: 'var(--sn-border)', background: 'var(--sn-bg-card)' }}
             >
               <p className="text-sm max-w-md mx-auto leading-relaxed">
-                No fast-track sessions yet. When you complete Hatch onboarding with a fast-track
+                No fast-track sessions yet. When you complete training onboarding with a fast-track
                 training path, or start sessions tagged for fast track, they will appear here.
               </p>
               <Button className="mt-6" variant="outline" onClick={() => router.push('/hatch/admin')}>
-                Go to Hatch
+                Go to program admin
               </Button>
             </div>
           ) : (

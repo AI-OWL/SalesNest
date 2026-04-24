@@ -11,8 +11,8 @@ interface SalesNestLogoProps {
 }
 
 /**
- * Brand lockup aligned with SalesNest marketing: white woven nest, coral growth arrow
- * on a soft warm glow; wordmark “Sales” (foreground) + “Nest” (primary accent).
+ * Brand lockup: white woven nest, teal growth arrow on a soft glow;
+ * wordmark “Sales” (foreground) + “Nest” (primary accent — theme token).
  */
 export function SalesNestLogo({ className, variant = 'full' }: SalesNestLogoProps) {
   const uid = useId().replace(/:/g, '');
@@ -27,7 +27,7 @@ export function SalesNestLogo({ className, variant = 'full' }: SalesNestLogoProp
           <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {/* Warm glow behind arrow (dark coral wash) */}
+      {/* Soft glow behind arrow */}
       <ellipse cx="52" cy="56" rx="36" ry="44" fill={`url(#${glowId})`} />
       {/* Nest — thick woven curves in white / foreground */}
       <g transform="translate(-28, 14) scale(0.72)">
@@ -44,7 +44,7 @@ export function SalesNestLogo({ className, variant = 'full' }: SalesNestLogoProp
           d="M148.85,69.75c21.32,4.28,32.68,21.43,6.52,31.48-10.68,4.1-22.54,4.82-33.05,9.54l-6.9-4.39c.98-1.04,2.94-1.79,4.27-2.36,12.05-5.2,27.08-5.64,38.16-11.75,12.94-7.14-1.63-12.9-9.01-15.19v-7.33Z"
         />
       </g>
-      {/* Growth arrow — coral / primary */}
+      {/* Growth arrow — brand primary */}
       <path
         fill="none"
         stroke="hsl(var(--primary))"

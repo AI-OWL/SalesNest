@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { motion } from 'framer-motion'
+import { fadeUp, staggerContainer, viewportOnce } from '@/lib/animations'
 import styles from './Features.module.css'
 
 const features = [
@@ -57,57 +58,44 @@ const features = [
 ]
 
 export function Features() {
-  const cardRefs = useRef<(HTMLDivElement | null)[]>([])
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            const idx = cardRefs.current.indexOf(e.target as HTMLDivElement)
-            setTimeout(() => {
-              const el = e.target as HTMLElement
-              el.style.opacity = '1'
-              el.style.transform = 'translate3d(0, 0, 0)'
-            }, Math.max(0, idx) * 80)
-            obs.unobserve(e.target)
-          }
-        })
-      },
-      { threshold: 0.1 },
-    )
-    cardRefs.current.forEach((el) => el && obs.observe(el))
-    return () => obs.disconnect()
-  }, [])
-
   return (
     <section className={styles.section} id="features">
       <div className={styles.container}>
-        <div className={styles.header}>
-          <div className="section-eyebrow reveal reveal-l">What we build for you</div>
-          <h2 className={`${styles.h2} reveal reveal-r reveal-d1`}>
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          className={styles.header}
+        >
+          <motion.div variants={fadeUp} className="section-eyebrow">
+            What we build for you
+          </motion.div>
+          <motion.h2 variants={fadeUp} className={styles.h2}>
             From chaos to a team that
             <br />
             <em className={styles.accent}>trains itself</em>
-          </h2>
-          <p className={`${styles.sub} reveal reveal-l reveal-d2`}>
-            Upload your SOPs, call recordings, and playbooks. SalesNest builds the rest — automatically, for every role.
-          </p>
-        </div>
+          </motion.h2>
+          <motion.p variants={fadeUp} className={styles.sub}>
+            Upload your SOPs, call recordings, and playbooks. SalesNest builds the rest — automatically, for every
+            role.
+          </motion.p>
+        </motion.div>
 
-        <div className={styles.grid}>
-          {features.map((f, i) => (
-            <div
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          className={styles.grid}
+        >
+          {features.map((f) => (
+            <motion.div
               key={f.title}
-              ref={(el) => {
-                cardRefs.current[i] = el
-              }}
+              variants={fadeUp}
+              whileHover={{ y: -4, transition: { duration: 0.2 } }}
               className={`${styles.card} ${f.wide ? styles.cardWide : ''} ${styles[`accent-${f.color}`]}`}
-              style={{
-                opacity: 0,
-                transform: `translate3d(${i % 2 === 0 ? -48 : 48}px, 36px, 0)`,
-                transition: 'opacity .85s var(--ease-expo), transform 1s var(--ease-expo)',
-              }}
+              style={{ opacity: 1, transform: 'none' }}
             >
               <div className={styles.cardLead}>
                 <span className={styles.cardEmoji} aria-hidden>
@@ -142,9 +130,9 @@ export function Features() {
                   ))}
                 </div>
               )}
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
       </div>
     </section>
   )

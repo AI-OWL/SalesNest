@@ -56,15 +56,14 @@
   border: none;
   border-radius: 10px;
   padding: 14px 28px;
-  cursor: none;
+  cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  transition: opacity 0.2s, transform 0.2s;
+  transition: background 0.2s;
 }
 .btnPrimary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
+  background: #5fffd0;
 }
 .btnGhost {
   font-family: var(--font-body);
@@ -75,7 +74,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 14px 24px;
-  cursor: none;
+  cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;

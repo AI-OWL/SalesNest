@@ -23,7 +23,7 @@ export function CosmosFlowBoundary({
   label,
   children,
   gridAccent = false,
-  snap = true,
+  snap = false,
   chromeWeight = 'full',
   className,
 }: CosmosFlowBoundaryProps) {

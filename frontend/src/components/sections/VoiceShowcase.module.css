@@ -8,7 +8,7 @@
   padding: 0 48px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 64px;
+  gap: 80px;
   align-items: center;
 }
 
@@ -58,15 +58,6 @@
   border: none;
   border-radius: 0;
   padding: 8px 0 0;
-  opacity: 0;
-  transform: translate3d(88px, 32px, 0);
-  transition:
-    opacity 0.95s var(--ease-expo),
-    transform 1.05s var(--ease-expo);
-}
-.panel.in {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
 }
 
 .wave {

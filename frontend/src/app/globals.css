@@ -2102,6 +2102,83 @@ nav[aria-label='Company DNA sections'] button {
   }
 }
 
+/* ── Landing page utilities ─────────────────────────────────────────────── */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Remove floating scroll dot */
+.scroll-dot {
+  display: none;
+}
+
+/* Gradient text */
+.gradient-text-teal {
+  background: linear-gradient(135deg, #2dd4bf 0%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Noise overlay for hero section */
+.noise-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow pulse */
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(45, 212, 191, 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 40px rgba(45, 212, 191, 0.6),
+      0 0 80px rgba(45, 212, 191, 0.2);
+  }
+}
+
+.glow-teal {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* Shimmer for loading states */
+@keyframes shimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+/* Dot grid background */
+.dot-grid {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Section divider */
+.section-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.3), transparent);
+  margin: 0;
+}
+
+/* Respect reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .glow-teal {
+    animation: none;
+  }
+}
+
 .lab-ai-rec-card {
   position: relative;
   overflow: hidden;

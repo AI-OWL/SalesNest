@@ -1,32 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
+import { slideFromLeft, slideFromRight, viewportOnce } from '@/lib/animations'
 import styles from './VoiceShowcase.module.css'
 
 const BAR_COUNT = 16
 
 export function VoiceShowcase() {
-  const panelRef = useRef<HTMLDivElement>(null)
-  const [panelIn, setPanelIn] = useState(false)
-  const [heights, setHeights] = useState(() => Array.from({ length: BAR_COUNT }, () => 20 + Math.random() * 80))
-
-  useEffect(() => {
-    const el = panelRef.current
-    if (!el) return
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            setPanelIn(true)
-            obs.unobserve(e.target)
-          }
-        })
-      },
-      { threshold: 0.15 },
-    )
-    obs.observe(el)
-    return () => obs.disconnect()
-  }, [])
+  const [heights, setHeights] = useState(() =>
+    Array.from({ length: BAR_COUNT }, () => 20 + Math.random() * 80),
+  )
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -38,14 +22,20 @@ export function VoiceShowcase() {
   return (
     <section className={styles.section} id="voice">
       <div className={styles.row}>
-        <div className={styles.left}>
-          <div className="section-eyebrow reveal reveal-l">Voice intelligence</div>
-          <h2 className={`${styles.h2} reveal reveal-l reveal-d1`}>Practice that sounds like the real call</h2>
-          <p className={`${styles.sub} reveal reveal-r reveal-d2`}>
+        <motion.div
+          className={styles.left}
+          variants={slideFromLeft}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+        >
+          <div className="section-eyebrow">Voice intelligence</div>
+          <h2 className={styles.h2}>Practice that sounds like the real call</h2>
+          <p className={styles.sub}>
             Live-scored sessions with objection personas, pacing feedback, and transcripts your managers can skim in
             seconds.
           </p>
-          <div className={`${styles.bullets} reveal reveal-up reveal-d3`}>
+          <div className={styles.bullets}>
             {[
               'Buyer personas tuned to your ICP and talk tracks',
               'Instant scoring on tone, clarity, and objection handling',
@@ -57,9 +47,16 @@ export function VoiceShowcase() {
               </div>
             ))}
           </div>
-        </div>
+        </motion.div>
 
-        <div ref={panelRef} className={`${styles.panel} ${panelIn ? styles.in : ''}`}>
+        <motion.div
+          className={styles.panel}
+          variants={slideFromRight}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          style={{ opacity: 1 }}
+        >
           <div className={styles.wave} aria-hidden>
             {heights.map((h, i) => (
               <div
@@ -76,7 +73,7 @@ export function VoiceShowcase() {
           <div className={styles.transcript}>
             <div className={styles.line}>
               <span className={styles.label}>AI</span>
-              “Price is too high compared to X.” — try reframing to outcomes before you concede.
+              &quot;Price is too high compared to X.&quot; — try reframing to outcomes before you concede.
             </div>
             <div className={styles.line}>
               <span className={styles.label}>Rep</span>
@@ -110,7 +107,7 @@ export function VoiceShowcase() {
             <span className={`${styles.chip} ${styles.chipAmber}`}>↗ Deepen discovery</span>
             <span className={`${styles.chip} ${styles.chipPurple}`}>Try: social proof close</span>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   )

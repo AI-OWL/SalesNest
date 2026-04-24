@@ -52,25 +52,13 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Landing: one column layout; inner scroller owns vertical scroll + snap */
+/* Landing: regular document scroll, no snap */
 .obsidian-cosmos.cosmos-landing-root {
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
 }
 
 .obsidian-cosmos .cosmos-viewport-scroller {
-  flex: 1 1 auto;
-  min-height: 0;
   overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: y mandatory;
-  scroll-padding-top: 0;
-  -webkit-overflow-scrolling: touch;
 }
 
 .obsidian-cosmos .cosmos-main {
@@ -78,11 +66,8 @@
   z-index: 1;
 }
 
-/* Full-viewport snap pages (inside marketing scroller = one “screen” per tick) */
+/* Sections converted to regular layout */
 .obsidian-cosmos .cosmos-snap-section {
-  min-height: 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   justify-content: center;

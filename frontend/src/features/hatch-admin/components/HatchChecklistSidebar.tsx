@@ -14,6 +14,11 @@ export function HatchChecklistSidebar() {
     fetchChecklist();
   }, [fetchChecklist]);
 
+  const sortedItems = useMemo(
+    () => (checklist ? [...checklist.items].sort((a, b) => a.order - b.order) : []),
+    [checklist],
+  );
+
   if (loading && !checklist) {
     return (
       <div className="space-y-4 animate-pulse">
@@ -28,11 +33,6 @@ export function HatchChecklistSidebar() {
   }
 
   if (!checklist) return null;
-
-  const sortedItems = useMemo(
-    () => [...checklist.items].sort((a, b) => a.order - b.order),
-    [checklist.items],
-  );
 
   return (
     <div className="space-y-6">

@@ -1,88 +1,92 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { motion } from 'framer-motion'
 import { Users, BarChart3, Shield } from 'lucide-react'
+import { fadeUp, staggerContainer, viewportOnce } from '@/lib/animations'
 import styles from './ForTeams.module.css'
 
 const teamCards = [
   {
     icon: Users,
-    color: 'teal' as const,
     title: 'Team readiness dashboard',
     desc: 'See which reps are practicing, their streaks, skill progression, and completion rates. Coach with data, not guesswork.',
+    iconColor: 'var(--teal)',
   },
   {
     icon: BarChart3,
-    color: 'purple' as const,
     title: 'Skill & scenario analytics',
     desc: 'Break down performance by module, difficulty, and talk track — ideal for QBRs and enablement planning sessions.',
+    iconColor: '#a5b4fc',
   },
   {
     icon: Shield,
-    color: 'amber' as const,
     title: 'Governance you can stand behind',
     desc: 'Enterprise-grade controls and export-friendly summaries for RevOps, security reviews, and compliance teams.',
+    iconColor: 'var(--amber)',
   },
 ]
 
 export function ForTeams() {
-  const refs = useRef<(HTMLDivElement | null)[]>([])
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            const idx = refs.current.indexOf(e.target as HTMLDivElement)
-            setTimeout(() => {
-              ;(e.target as HTMLElement).classList.add(styles.cardIn)
-            }, Math.max(0, idx) * 120)
-            obs.unobserve(e.target)
-          }
-        })
-      },
-      { threshold: 0.12 },
-    )
-    refs.current.forEach((el) => el && obs.observe(el))
-    return () => obs.disconnect()
-  }, [])
-
   return (
     <section className={styles.section} id="teams">
       <div className={styles.container}>
-        <div className={styles.header}>
-          <div className="section-eyebrow reveal reveal-scale">For teams</div>
-          <h2 className={`${styles.h2} reveal reveal-l reveal-d1`}>Built for managers who live in the forecast</h2>
-          <p className={`${styles.sub} reveal reveal-r reveal-d2`}>
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          className={styles.header}
+        >
+          <motion.div variants={fadeUp} className="section-eyebrow">For teams</motion.div>
+          <motion.h2 variants={fadeUp} className={styles.h2}>
+            Built for managers who live in the forecast
+          </motion.h2>
+          <motion.p variants={fadeUp} className={styles.sub}>
             Readiness signals, not vanity charts — so you know who is sharp before they hit the dialer.
-          </p>
-        </div>
-        <div className={styles.grid}>
-          {teamCards.map((c, i) => {
+          </motion.p>
+        </motion.div>
+
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          className={styles.grid}
+        >
+          {teamCards.map((c) => {
             const Icon = c.icon
             return (
-              <div
+              <motion.div
                 key={c.title}
-                ref={(el) => {
-                  refs.current[i] = el
-                }}
+                variants={fadeUp}
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.2 }}
                 className={styles.card}
+                style={{ opacity: 1, transform: 'none' }}
               >
                 <div className={styles.cardLead}>
-                  <span
-                    className={`${styles.accentBar} ${
-                      c.color === 'teal' ? styles.barTeal : c.color === 'purple' ? styles.barPurple : styles.barAmber
-                    }`}
-                    aria-hidden
-                  />
-                  <Icon className={styles.cardIcon} aria-hidden />
+                  <div
+                    style={{
+                      width: 40,
+                      height: 40,
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: 12,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon size={18} style={{ color: c.iconColor }} aria-hidden />
+                  </div>
                 </div>
                 <h3 className={styles.title}>{c.title}</h3>
                 <p className={styles.desc}>{c.desc}</p>
-              </div>
+              </motion.div>
             )
           })}
-        </div>
+        </motion.div>
       </div>
     </section>
   )

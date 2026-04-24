@@ -70,6 +70,11 @@ export default function RootLayout({
       className={`${inter.variable} ${plusJakarta.variable} ${syne.variable} ${dmSans.variable} ${cosmosMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        {/* Preconnect to Spline CDN — reduces scene load latency */}
+        <link rel="preconnect" href="https://prod.spline.design" />
+        <link rel="dns-prefetch" href="https://prod.spline.design" />
+      </head>
       <body className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}>
         {CANONICAL_HOST_REDIRECT_JS ? (
           <Script

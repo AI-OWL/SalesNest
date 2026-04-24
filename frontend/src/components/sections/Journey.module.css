@@ -39,22 +39,10 @@
 .step {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(52px, 72px) 1fr;
+  grid-template-columns: minmax(60px, 80px) 1fr;
   gap: 8px 28px;
   padding: clamp(28px, 4vh, 40px) 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  opacity: 0;
-  transform: translate3d(0, 28px, 0);
-  transition:
-    opacity 0.8s var(--ease-expo),
-    transform 0.95s var(--ease-expo);
-}
-
-.step:nth-child(odd) {
-  transform: translate3d(-36px, 28px, 0);
-}
-.step:nth-child(even) {
-  transform: translate3d(36px, 28px, 0);
 }
 
 .step:last-child {

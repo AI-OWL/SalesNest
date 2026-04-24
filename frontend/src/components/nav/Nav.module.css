@@ -16,12 +16,7 @@
     backdrop-filter 0.4s;
 }
 
-.scrolled {
-  background: rgba(12, 12, 26, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-color: var(--border);
-}
+/* scroll-aware bg now applied via inline styles in Nav.tsx for precise control */
 
 .logo {
   font-family: var(--font-display);
@@ -80,19 +75,16 @@
   border: none;
   border-radius: 8px;
   padding: 9px 20px;
-  cursor: none;
+  cursor: pointer;
   letter-spacing: -0.01em;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
+  transition: background 0.2s;
 }
 .ctaBtn:hover {
-  opacity: 0.88;
-  transform: translateY(-1px);
+  background: #5fffd0;
 }
 
 @media (max-width: 768px) {

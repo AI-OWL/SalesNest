@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 
 type ScrollProgressProps = {
-  /** When set, progress follows this scroll container (e.g. snap viewport) */
   scrollRootRef?: RefObject<HTMLElement | null>
 }
 
@@ -37,17 +36,19 @@ export function ScrollProgress({ scrollRootRef }: ScrollProgressProps) {
   return (
     <div
       ref={barRef}
+      aria-hidden
       style={{
         position: 'fixed',
         top: 0,
         left: 0,
         height: 2,
         width: '100%',
-        background: 'linear-gradient(90deg, var(--teal), var(--purple))',
+        background: 'linear-gradient(90deg, #3dffc0, #6366f1)',
         transformOrigin: 'left',
         transform: 'scaleX(0)',
         zIndex: 9999,
-        transition: 'transform 0.08s linear',
+        transition: 'transform 0.1s linear',
+        pointerEvents: 'none',
       }}
     />
   )

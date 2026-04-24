@@ -68,7 +68,7 @@ export function Features() {
             setTimeout(() => {
               const el = e.target as HTMLElement
               el.style.opacity = '1'
-              el.style.transform = 'translateY(0)'
+              el.style.transform = 'translate3d(0, 0, 0)'
             }, Math.max(0, idx) * 80)
             obs.unobserve(e.target)
           }
@@ -84,13 +84,13 @@ export function Features() {
     <section className={styles.section} id="features">
       <div className={styles.container}>
         <div className={styles.header}>
-          <div className="section-eyebrow reveal">What we build for you</div>
-          <h2 className={`${styles.h2} reveal reveal-d1`}>
+          <div className="section-eyebrow reveal reveal-l">What we build for you</div>
+          <h2 className={`${styles.h2} reveal reveal-r reveal-d1`}>
             From chaos to a team that
             <br />
             <em className={styles.accent}>trains itself</em>
           </h2>
-          <p className={`${styles.sub} reveal reveal-d2`}>
+          <p className={`${styles.sub} reveal reveal-l reveal-d2`}>
             Upload your SOPs, call recordings, and playbooks. SalesNest builds the rest — automatically, for every role.
           </p>
         </div>
@@ -102,15 +102,19 @@ export function Features() {
               ref={(el) => {
                 cardRefs.current[i] = el
               }}
-              className={`${styles.card} ${f.wide ? styles.cardWide : ''}`}
+              className={`${styles.card} ${f.wide ? styles.cardWide : ''} ${styles[`accent-${f.color}`]}`}
               style={{
                 opacity: 0,
-                transform: 'translateY(28px)',
-                transition: 'opacity .75s var(--ease-expo), transform .85s var(--ease-expo)',
+                transform: `translate3d(${i % 2 === 0 ? -48 : 48}px, 36px, 0)`,
+                transition: 'opacity .85s var(--ease-expo), transform 1s var(--ease-expo)',
               }}
             >
-              <div className={`${styles.iconWrap} ${styles[`icon-${f.color}`]}`}>{f.icon}</div>
-              <div className={styles.cardTag}>{f.tag}</div>
+              <div className={styles.cardLead}>
+                <span className={styles.cardEmoji} aria-hidden>
+                  {f.icon}
+                </span>
+                <span className={styles.cardTag}>{f.tag}</span>
+              </div>
               <h3 className={styles.cardTitle}>{f.title}</h3>
               <p className={styles.cardDesc}>{f.desc}</p>
 
@@ -119,7 +123,6 @@ export function Features() {
                   <div className={styles.checkList}>
                     {f.checks.map((c) => (
                       <div key={c} className={styles.checkItem}>
-                        <div className={styles.checkTick} />
                         {c}
                       </div>
                     ))}

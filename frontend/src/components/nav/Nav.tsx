@@ -8,9 +8,15 @@ export function Nav() {
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const scroller = document.querySelector<HTMLElement>('.cosmos-viewport-scroller')
+    const onScroll = () => {
+      const y = scroller ? scroller.scrollTop : window.scrollY
+      setScrolled(y > 40)
+    }
+    const target: HTMLElement | Window = scroller ?? window
+    target.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => target.removeEventListener('scroll', onScroll)
   }, [])
 
   return (

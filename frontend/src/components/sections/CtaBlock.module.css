@@ -1,5 +1,5 @@
 .section {
-  padding: 120px 48px 100px;
+  padding: clamp(2rem, 5vh, 4rem) 48px;
   position: relative;
   overflow: hidden;
 }
@@ -23,12 +23,12 @@
 }
 .h2 {
   font-family: var(--font-display);
-  font-size: clamp(28px, 4vw, 44px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: clamp(32px, 4.5vw, 54px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
   color: var(--text);
   margin-top: 14px;
-  line-height: 1.1;
+  line-height: 1.06;
 }
 .em {
   font-style: italic;
@@ -36,9 +36,9 @@
 }
 .sub {
   margin-top: 16px;
-  font-size: 15px;
+  font-size: clamp(15px, 1.5vw, 17px);
   color: var(--text-40);
-  font-weight: 300;
+  font-weight: 400;
 }
 .actions {
   margin-top: 28px;
@@ -51,7 +51,7 @@
   font-family: var(--font-body);
   font-size: 15px;
   font-weight: 700;
-  color: #000;
+  color: var(--cosmos-base, #0c0c1a);
   background: var(--teal);
   border: none;
   border-radius: 10px;

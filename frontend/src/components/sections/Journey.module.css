@@ -1,142 +1,143 @@
 .section {
-  padding: 120px 0;
+  padding: clamp(2rem, 5vh, 4rem) 0;
   position: relative;
 }
 .container {
-  max-width: 1200px;
+  max-width: 880px;
   margin: 0 auto;
-  padding: 0 48px;
+  padding: 0 clamp(20px, 4vw, 48px);
 }
 .header {
   text-align: center;
-  margin-bottom: 56px;
+  margin-bottom: clamp(40px, 7vh, 72px);
 }
 .h2 {
   font-family: var(--font-display);
-  font-size: clamp(28px, 3.5vw, 44px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: clamp(30px, 4.2vw, 52px);
+  font-weight: 700;
+  letter-spacing: -0.038em;
+  line-height: 1.05;
   color: var(--text);
   margin-top: 12px;
 }
 .sub {
   margin-top: 12px;
-  font-size: 15px;
+  font-size: clamp(15px, 1.5vw, 17px);
   color: var(--text-40);
-  font-weight: 300;
+  font-weight: 400;
   max-width: 520px;
   margin-left: auto;
   margin-right: auto;
   line-height: 1.65;
 }
 
-.gridWrap {
-  position: relative;
-}
-.connector {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 54px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(61, 255, 192, 0.35), transparent);
-  pointer-events: none;
-  opacity: 0.7;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2px;
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  overflow: hidden;
-  position: relative;
+.stack {
+  display: flex;
+  flex-direction: column;
 }
 
 .step {
-  background: var(--bg);
-  padding: 40px 28px 36px;
   position: relative;
-  min-height: 220px;
+  display: grid;
+  grid-template-columns: minmax(52px, 72px) 1fr;
+  gap: 8px 28px;
+  padding: clamp(28px, 4vh, 40px) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   opacity: 0;
-  transform: translateY(24px);
+  transform: translate3d(0, 28px, 0);
   transition:
-    opacity 0.75s var(--ease-expo),
-    transform 0.85s var(--ease-expo),
-    background 0.3s;
+    opacity 0.8s var(--ease-expo),
+    transform 0.95s var(--ease-expo);
 }
-.step:hover {
-  background: rgba(255, 255, 255, 0.02);
+
+.step:nth-child(odd) {
+  transform: translate3d(-36px, 28px, 0);
+}
+.step:nth-child(even) {
+  transform: translate3d(36px, 28px, 0);
+}
+
+.step:last-child {
+  border-bottom: none;
 }
 
 .bgNum {
   position: absolute;
-  top: 12px;
-  right: 16px;
+  right: 0;
+  top: 8px;
   font-family: var(--font-display);
-  font-size: 64px;
+  font-size: clamp(56px, 11vw, 96px);
   font-weight: 800;
   color: rgba(255, 255, 255, 0.04);
   line-height: 1;
   pointer-events: none;
+  letter-spacing: -0.06em;
 }
 
-.pill {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 800;
-  margin-bottom: 16px;
-  color: #000;
+.stepMeta {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  padding-top: 4px;
 }
-.pill-teal {
-  background: var(--teal);
+
+.stepIdx {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  color: var(--text-40);
+  display: block;
+  padding-left: 14px;
+  border-left: 2px solid rgba(255, 255, 255, 0.12);
 }
-.pill-purple {
-  background: var(--purple);
+
+.rail-teal .stepIdx {
+  color: var(--teal);
+  border-left-color: rgba(61, 255, 192, 0.55);
 }
-.pill-amber {
-  background: var(--amber);
+.rail-purple .stepIdx {
+  color: #a5b4fc;
+  border-left-color: rgba(129, 140, 248, 0.55);
 }
-.pill-blue {
-  background: var(--blue);
-  color: #0a0a12;
+.rail-amber .stepIdx {
+  color: var(--amber);
+  border-left-color: rgba(251, 191, 36, 0.55);
+}
+.rail-blue .stepIdx {
+  color: var(--blue);
+  border-left-color: rgba(96, 165, 250, 0.55);
+}
+
+.stepBody {
+  position: relative;
+  z-index: 1;
 }
 
 .title {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: clamp(17px, 2vw, 20px);
   font-weight: 800;
   letter-spacing: -0.02em;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   color: var(--text);
 }
 .desc {
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--text-40);
-  font-weight: 300;
+  font-weight: 400;
 }
 
-@media (max-width: 1000px) {
-  .grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .connector {
+@media (max-width: 560px) {
+  .bgNum {
     display: none;
   }
-}
-@media (max-width: 560px) {
-  .grid {
+  .step {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
-  .container {
-    padding: 0 24px;
+  .stepMeta {
+    padding-top: 0;
   }
 }

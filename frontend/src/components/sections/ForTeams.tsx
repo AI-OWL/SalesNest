@@ -51,9 +51,9 @@ export function ForTeams() {
     <section className={styles.section} id="teams">
       <div className={styles.container}>
         <div className={styles.header}>
-          <div className="section-eyebrow reveal">For teams</div>
-          <h2 className={`${styles.h2} reveal reveal-d1`}>Built for managers who live in the forecast</h2>
-          <p className={`${styles.sub} reveal reveal-d2`}>
+          <div className="section-eyebrow reveal reveal-scale">For teams</div>
+          <h2 className={`${styles.h2} reveal reveal-l reveal-d1`}>Built for managers who live in the forecast</h2>
+          <p className={`${styles.sub} reveal reveal-r reveal-d2`}>
             Readiness signals, not vanity charts — so you know who is sharp before they hit the dialer.
           </p>
         </div>
@@ -68,12 +68,14 @@ export function ForTeams() {
                 }}
                 className={styles.card}
               >
-                <div
-                  className={`${styles.icon} ${
-                    c.color === 'teal' ? styles.iconTeal : c.color === 'purple' ? styles.iconPurple : styles.iconAmber
-                  }`}
-                >
-                  <Icon className="h-5 w-5" aria-hidden />
+                <div className={styles.cardLead}>
+                  <span
+                    className={`${styles.accentBar} ${
+                      c.color === 'teal' ? styles.barTeal : c.color === 'purple' ? styles.barPurple : styles.barAmber
+                    }`}
+                    aria-hidden
+                  />
+                  <Icon className={styles.cardIcon} aria-hidden />
                 </div>
                 <h3 className={styles.title}>{c.title}</h3>
                 <p className={styles.desc}>{c.desc}</p>

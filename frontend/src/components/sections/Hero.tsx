@@ -13,20 +13,22 @@ export function Hero() {
   useEffect(() => {
     const el = parallaxRef.current
     if (!el) return
+    const scroller = document.querySelector<HTMLElement>('.cosmos-viewport-scroller')
+    const scrollTop = () => (scroller ? scroller.scrollTop : window.scrollY)
     const onScroll = () => {
-      const s = window.scrollY
+      const s = scrollTop()
       const rotX = Math.max(0, 6 - s * 0.006)
       const transY = s * 0.15
       el.style.transform = `perspective(1200px) rotateX(${rotX}deg) translateY(${transY}px)`
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    const target: HTMLElement | Window = scroller ?? window
+    target.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => target.removeEventListener('scroll', onScroll)
   }, [])
 
   return (
     <section className={styles.hero} id="hero">
-      <div className={styles.grid} />
       <div className={`${styles.orb} ${styles.orb1}`} />
       <div className={`${styles.orb} ${styles.orb2}`} />
       <div className={`${styles.orb} ${styles.orb3}`} />

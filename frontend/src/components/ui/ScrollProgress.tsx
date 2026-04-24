@@ -1,22 +1,38 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type RefObject } from 'react'
 
-export function ScrollProgress() {
+type ScrollProgressProps = {
+  /** When set, progress follows this scroll container (e.g. snap viewport) */
+  scrollRootRef?: RefObject<HTMLElement | null>
+}
+
+export function ScrollProgress({ scrollRootRef }: ScrollProgressProps) {
   const barRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const bar = barRef.current
     if (!bar) return
+
+    const root = scrollRootRef?.current ?? null
+
     const onScroll = () => {
-      const max = document.body.scrollHeight - window.innerHeight
-      const pct = max > 0 ? window.scrollY / max : 0
-      bar.style.transform = `scaleX(${Math.min(1, Math.max(0, pct))})`
+      if (root) {
+        const max = root.scrollHeight - root.clientHeight
+        const pct = max > 0 ? root.scrollTop / max : 0
+        bar.style.transform = `scaleX(${Math.min(1, Math.max(0, pct))})`
+      } else {
+        const max = document.body.scrollHeight - window.innerHeight
+        const pct = max > 0 ? window.scrollY / max : 0
+        bar.style.transform = `scaleX(${Math.min(1, Math.max(0, pct))})`
+      }
     }
+
     onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    const target: HTMLElement | Window = root ?? window
+    target.addEventListener('scroll', onScroll, { passive: true })
+    return () => target.removeEventListener('scroll', onScroll)
+  }, [scrollRootRef])
 
   return (
     <div

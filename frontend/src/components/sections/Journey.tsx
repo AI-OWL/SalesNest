@@ -42,7 +42,7 @@ export function Journey() {
             setTimeout(() => {
               const el = e.target as HTMLElement
               el.style.opacity = '1'
-              el.style.transform = 'translateY(0)'
+              el.style.transform = 'translate3d(0, 0, 0)'
             }, Math.max(0, idx) * 100)
             obs.unobserve(e.target)
           }
@@ -58,31 +58,32 @@ export function Journey() {
     <section className={styles.section} id="journey">
       <div className={styles.container}>
         <div className={styles.header}>
-          <div className="section-eyebrow reveal">How it works</div>
-          <h2 className={`${styles.h2} reveal reveal-d1`}>From DNA to deals in four moves</h2>
-          <p className={`${styles.sub} reveal reveal-d2`}>
+          <div className="section-eyebrow reveal reveal-r">How it works</div>
+          <h2 className={`${styles.h2} reveal reveal-l reveal-d1`}>From DNA to deals in four moves</h2>
+          <p className={`${styles.sub} reveal reveal-r reveal-d2`}>
             A clear path for enablement: ingest, generate, practice, report — without another tool to babysit.
           </p>
         </div>
 
-        <div className={styles.gridWrap}>
-          <div className={styles.connector} aria-hidden />
-          <div className={styles.grid}>
-            {steps.map((s, i) => (
-              <div
-                key={s.num}
-                ref={(el) => {
-                  refs.current[i] = el
-                }}
-                className={styles.step}
-              >
-                <span className={styles.bgNum}>{s.num}</span>
-                <div className={`${styles.pill} ${styles[`pill-${s.color}`]}`}>{s.num}</div>
+        <div className={styles.stack}>
+          {steps.map((s, i) => (
+            <div
+              key={s.num}
+              ref={(el) => {
+                refs.current[i] = el
+              }}
+              className={`${styles.step} ${styles[`rail-${s.color}`]}`}
+            >
+              <span className={styles.bgNum}>{s.num}</span>
+              <div className={styles.stepMeta}>
+                <span className={styles.stepIdx}>0{s.num}</span>
+              </div>
+              <div className={styles.stepBody}>
                 <h3 className={styles.title}>{s.title}</h3>
                 <p className={styles.desc}>{s.desc}</p>
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>

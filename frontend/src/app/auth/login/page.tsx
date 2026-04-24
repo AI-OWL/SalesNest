@@ -8,7 +8,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#09090f]">
+        <div className="flex min-h-screen items-center justify-center bg-[#0c0c1a]">
           <Loader2 className="h-8 w-8 animate-spin text-[#3dffc0]" aria-hidden />
         </div>
       }

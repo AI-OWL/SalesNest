@@ -39,13 +39,13 @@ export function VoiceShowcase() {
     <section className={styles.section} id="voice">
       <div className={styles.row}>
         <div className={styles.left}>
-          <div className="section-eyebrow reveal">Voice intelligence</div>
-          <h2 className={`${styles.h2} reveal reveal-d1`}>Practice that sounds like the real call</h2>
-          <p className={`${styles.sub} reveal reveal-d2`}>
+          <div className="section-eyebrow reveal reveal-l">Voice intelligence</div>
+          <h2 className={`${styles.h2} reveal reveal-l reveal-d1`}>Practice that sounds like the real call</h2>
+          <p className={`${styles.sub} reveal reveal-r reveal-d2`}>
             Live-scored sessions with objection personas, pacing feedback, and transcripts your managers can skim in
             seconds.
           </p>
-          <div className={`${styles.bullets} reveal reveal-d3`}>
+          <div className={`${styles.bullets} reveal reveal-up reveal-d3`}>
             {[
               'Buyer personas tuned to your ICP and talk tracks',
               'Instant scoring on tone, clarity, and objection handling',

@@ -1,6 +1,6 @@
 .section {
-  padding: 120px 0;
-  border-top: 1px solid var(--border);
+  padding: clamp(2rem, 5vh, 4rem) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 .row {
   max-width: 1200px;
@@ -17,18 +17,19 @@
 }
 .h2 {
   font-family: var(--font-display);
-  font-size: clamp(26px, 3vw, 40px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: clamp(28px, 3.8vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
   margin-top: 12px;
   margin-bottom: 14px;
   color: var(--text);
 }
 .sub {
-  font-size: 15px;
+  font-size: clamp(15px, 1.5vw, 17px);
   line-height: 1.65;
   color: var(--text-40);
-  font-weight: 300;
+  font-weight: 400;
   margin-bottom: 24px;
 }
 .bullets {
@@ -53,19 +54,19 @@
 }
 
 .panel {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 24px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 8px 0 0;
   opacity: 0;
-  transform: translateX(40px);
+  transform: translate3d(88px, 32px, 0);
   transition:
-    opacity 0.85s var(--ease-expo),
-    transform 0.9s var(--ease-expo);
+    opacity 0.95s var(--ease-expo),
+    transform 1.05s var(--ease-expo);
 }
 .panel.in {
   opacity: 1;
-  transform: translateX(0);
+  transform: translate3d(0, 0, 0);
 }
 
 .wave {
@@ -74,6 +75,8 @@
   gap: 4px;
   height: 48px;
   margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 .bar {
   width: 3px;
@@ -84,7 +87,8 @@
 }
 
 .transcript {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   line-height: 1.55;
   color: var(--text-60);
   margin-bottom: 16px;
@@ -94,7 +98,7 @@
 }
 .label {
   color: var(--teal);
-  font-weight: 600;
+  font-weight: 500;
   margin-right: 6px;
 }
 
@@ -109,6 +113,9 @@
   font-size: 11px;
 }
 .scoreLabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
   width: 140px;
   flex-shrink: 0;
   color: var(--text-40);
@@ -136,22 +143,24 @@
   gap: 8px;
 }
 .chip {
-  border-radius: 9999px;
-  padding: 4px 10px;
+  font-family: var(--font-mono);
+  border-radius: 6px;
+  padding: 5px 10px;
   font-size: 10px;
-  font-weight: 600;
-  border: 1px solid;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border: none;
 }
 .chipTeal {
-  border-color: rgba(61, 255, 192, 0.35);
+  background: rgba(61, 255, 192, 0.08);
   color: var(--teal);
 }
 .chipAmber {
-  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(251, 191, 36, 0.1);
   color: var(--amber);
 }
 .chipPurple {
-  border-color: rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.12);
   color: #a5b4fc;
 }
 
@@ -162,9 +171,9 @@
     padding: 0 24px;
   }
   .panel {
-    transform: translateY(24px);
+    transform: translate3d(0, 40px, 0);
   }
   .panel.in {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }

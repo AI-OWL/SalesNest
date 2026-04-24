@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Inter, Plus_Jakarta_Sans, Syne, DM_Sans } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans, Syne, DM_Sans, JetBrains_Mono } from 'next/font/google'
 import '@/styles/sn-tokens-v3.css'
 import './globals.css'
 import '@/styles/obsidian-cosmos.css'
@@ -34,6 +34,13 @@ const dmSans = DM_Sans({
   weight: ['300', '400', '500', '600'],
 })
 
+const cosmosMono = JetBrains_Mono({
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-cosmos-mono',
+  weight: ['400', '500'],
+})
+
 export const metadata: Metadata = {
   title: 'SalesNest',
   description: 'AI-powered sales training platform',
@@ -60,7 +67,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${plusJakarta.variable} ${syne.variable} ${dmSans.variable}`}
+      className={`${inter.variable} ${plusJakarta.variable} ${syne.variable} ${dmSans.variable} ${cosmosMono.variable}`}
       suppressHydrationWarning
     >
       <body className={`${inter.className} bg-background text-foreground font-sans antialiased not-italic`}>

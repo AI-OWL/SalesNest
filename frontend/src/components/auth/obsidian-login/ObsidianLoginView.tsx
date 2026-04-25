@@ -4,17 +4,27 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
-import { Loader2, Eye, EyeOff, ArrowLeft } from 'lucide-react'
+import { Loader2, Eye, EyeOff, ChevronLeft, Sparkles } from 'lucide-react'
 import { Cursor } from '@/components/ui/Cursor'
-import styles from './ObsidianLogin.module.css'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { AuthFloatingPaths, AuthEmailSeparator, AuthGoogleGlyph } from '@/components/ui/auth-page'
+import { cn } from '@/lib/utils'
 
-function passwordScore(pw: string): number {
-  let s = 0
-  if (pw.length >= 8) s++
-  if (/[0-9]/.test(pw)) s++
-  if (/[A-Z]/.test(pw)) s++
-  if (/[^A-Za-z0-9]/.test(pw)) s++
-  return s
+function Alert({ variant, children }: { variant: 'warn' | 'ok' | 'error'; children: React.ReactNode }) {
+  return (
+    <div
+      role={variant === 'ok' ? 'status' : undefined}
+      className={cn(
+        'rounded-xl border px-4 py-3 text-sm leading-relaxed',
+        variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-50',
+        variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-50',
+        variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-50',
+      )}
+    >
+      {children}
+    </div>
+  )
 }
 
 export function ObsidianLoginView() {
@@ -22,28 +32,25 @@ export function ObsidianLoginView() {
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect')
   const message = searchParams.get('message')
-  const { signIn, signUp, signInWithGoogle, initialize, initialized } = useAuthStore()
+  const { signIn, signInWithGoogle, initialize, initialized } = useAuthStore()
 
-  const [tab, setTab] = useState<'signin' | 'create'>('signin')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loginEmail, setLoginEmail] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
-  const [fullName, setFullName] = useState('')
-  const [createPassword, setCreatePassword] = useState('')
   const [googleLoading, setGoogleLoading] = useState(false)
   const [showPw, setShowPw] = useState(false)
   const [authOriginMismatch, setAuthOriginMismatch] = useState<string | null>(null)
-  const [emailConfirmSentTo, setEmailConfirmSentTo] = useState<string | null>(null)
 
   useEffect(() => {
     if (!initialized) initialize()
   }, [initialized, initialize])
 
   useEffect(() => {
-    const t = searchParams.get('tab')
-    if (t === 'create') setTab('create')
-  }, [searchParams])
+    if (searchParams.get('tab') === 'create') {
+      router.replace('/onboarding')
+    }
+  }, [searchParams, router])
 
   useEffect(() => {
     if (isLocalMode) return
@@ -92,28 +99,6 @@ export function ObsidianLoginView() {
     }
   }
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
-    setError(null)
-    setEmailConfirmSentTo(null)
-    const { error: err, needsEmailConfirmation } = await signUp(loginEmail, createPassword, fullName)
-    if (err) {
-      setError(err.message || 'Failed to create account')
-      setLoading(false)
-    } else if (needsEmailConfirmation) {
-      setEmailConfirmSentTo(loginEmail.trim())
-      setLoading(false)
-    } else {
-      try {
-        sessionStorage.removeItem('sn-login-anim-played')
-      } catch {
-        // ignore
-      }
-      router.push(redirectTo || '/onboarding')
-    }
-  }
-
   const handleGoogle = async () => {
     setGoogleLoading(true)
     setError(null)
@@ -127,350 +112,233 @@ export function ObsidianLoginView() {
     }
   }
 
-  const pwScore = passwordScore(createPassword)
-
   return (
-    <div className="obsidian-cosmos min-h-screen">
+    <div className="obsidian-cosmos min-h-screen bg-[#0D1117] text-foreground">
       <Cursor />
-      <div className={styles.page}>
-          <div className={styles.left}>
-            <div className={styles.gridBg} aria-hidden />
-            <div className={styles.orbTeal} aria-hidden />
-            <div className={styles.orbPurple} aria-hidden />
+      <main className="relative min-h-screen lg:grid lg:grid-cols-2 lg:h-[min(100dvh,100vh)] lg:overflow-hidden">
+        {/* ── Left: marketing + motion ── */}
+        <div className="relative hidden flex-col justify-between border-r border-white/[0.06] bg-[#0a0e14] p-10 lg:flex">
+          <div className="pointer-events-none absolute inset-0">
+            <AuthFloatingPaths />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0e14] via-[#0a0e14]/80 to-[#0a0e14]/40" />
+          </div>
 
-            <Link href="/" className={styles.back}>
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              Back to home
-            </Link>
+          <Link
+            href="/"
+            className="relative z-10 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-slate-200"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+            Back to home
+          </Link>
 
-            <div className={styles.mid}>
-              <div className={styles.logoRow}>
-                Sales<span>Nest</span>
-              </div>
-              <h1 className={styles.headline}>
-                Train smarter. <span>Close more.</span>
-              </h1>
-              <p className={styles.lede}>
-                AI roleplay, real-time scoring, and manager-ready reporting — so ramp time drops and quota confidence
-                rises.
-              </p>
+          <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+            <div className="font-display text-2xl font-extrabold tracking-tight text-white">
+              Sales<span className="text-primary">Nest</span>
+            </div>
+            <h1 className="font-display mt-6 text-balance text-3xl font-extrabold leading-[1.08] tracking-tight text-white lg:text-4xl">
+              Onboarding that runs itself. <span className="text-primary">You stay in control.</span>
+            </h1>
+            <p className="mt-5 text-pretty text-sm leading-relaxed text-slate-400 lg:text-[15px]">
+              Automated pre-training, go-live modules, and post-training check-ins — so every new hire lands ready
+              and leaders spend less time chasing tasks.
+            </p>
 
-              <div className={styles.scoreCard}>
-                <div className={styles.scoreTop}>
-                  <div>
-                    <div className={styles.scoreName}>Jamie D.</div>
-                    <div className={styles.scoreMeta}>Account Executive · Week 3</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div className={styles.scoreBig}>91</div>
-                    <div className={styles.scoreLbl}>Score</div>
-                  </div>
+            <div className="mt-10 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-5 backdrop-blur-sm">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-white">Jamie D.</p>
+                  <p className="mt-0.5 text-xs text-slate-500">New hire · Week 3</p>
                 </div>
+                <div className="text-right">
+                  <p className="font-display text-3xl font-extrabold text-primary">91</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">Readiness</p>
+                </div>
+              </div>
+              <div className="mt-5 space-y-3">
                 {[
-                  { k: 'Objections', v: 88, c: 'var(--teal)' },
-                  { k: 'Tone', v: 95, c: 'var(--purple)' },
-                  { k: 'Closing', v: 82, c: 'var(--amber)' },
-                  { k: 'Discovery', v: 90, c: 'var(--teal)' },
+                  { k: 'Pre-training', v: 94, c: 'bg-primary' },
+                  { k: 'Go-live modules', v: 88, c: 'bg-violet-400' },
+                  { k: 'Post-training', v: 91, c: 'bg-primary' },
                 ].map((b) => (
-                  <div key={b.k} className={styles.barBlock}>
-                    <div className={styles.barHead}>
+                  <div key={b.k}>
+                    <div className="mb-1 flex justify-between text-[11px] text-slate-400">
                       <span>{b.k}</span>
                       <span>{b.v}%</span>
                     </div>
-                    <div className={styles.barTrack}>
-                      <div className={styles.barFill} style={{ width: `${b.v}%`, background: b.c }} />
+                    <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                      <div className={cn('h-full rounded-full transition-all', b.c)} style={{ width: `${b.v}%` }} />
                     </div>
                   </div>
                 ))}
               </div>
             </div>
-
-            <div className={styles.statsRow}>
-              <div className={styles.statCell}>
-                <div className={styles.statNum}>12k+</div>
-                <div className={styles.statCap}>Reps trained</div>
-              </div>
-              <div className={styles.statCell}>
-                <div className={styles.statNum}>3×</div>
-                <div className={styles.statCap}>Faster ramp</div>
-              </div>
-              <div className={styles.statCell}>
-                <div className={styles.statNum}>94%</div>
-                <div className={styles.statCap}>Completion</div>
-              </div>
-            </div>
           </div>
 
-          <div className={styles.right}>
-            <div className={styles.inner}>
-              <div className={styles.mobileBrand}>
-                <div className={styles.logoRow}>
-                  Sales<span>Nest</span>
-                </div>
+          <div className="relative z-10 mt-10 grid grid-cols-3 gap-4 border-t border-white/[0.06] pt-8">
+            {[
+              { n: '12k+', l: 'People onboarded' },
+              { n: '3×', l: 'Faster ramp' },
+              { n: '94%', l: 'Programs completed' },
+            ].map((s) => (
+              <div key={s.l} className="text-center">
+                <p className="font-display text-xl font-extrabold text-primary">{s.n}</p>
+                <p className="mt-1 text-[11px] text-slate-500">{s.l}</p>
               </div>
-
-              <div className={styles.formWrap}>
-                <p
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    letterSpacing: '0.22em',
-                    textTransform: 'uppercase',
-                    color: 'var(--teal)',
-                    marginBottom: 8,
-                  }}
-                >
-                  Sign in
-                </p>
-                <h2
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '28px',
-                    fontWeight: 800,
-                    letterSpacing: '-0.03em',
-                    marginBottom: 8,
-                  }}
-                >
-                  Access your workspace
-                </h2>
-                <p style={{ fontSize: '14px', color: 'var(--text-40)', fontWeight: 300, marginBottom: 20 }}>
-                  Pick up right where you left off.
-                </p>
-
-                {isLocalMode && (
-                  <div className={`${styles.alert} ${styles.alertWarn}`}>
-                    Local development: use email and password only (OAuth disabled).
-                  </div>
-                )}
-                {message && <div className={`${styles.alert} ${styles.alertOk}`}>{message}</div>}
-                {searchParams.get('error') && (
-                  <div className={`${styles.alert} ${styles.alertError}`}>{searchParams.get('error')}</div>
-                )}
-                {authOriginMismatch && <div className={`${styles.alert} ${styles.alertWarn}`}>{authOriginMismatch}</div>}
-
-                <div className={styles.tabs}>
-                  <button
-                    type="button"
-                    className={`${styles.tab} ${tab === 'signin' ? styles.tabActive : ''}`}
-                    onClick={() => {
-                      setTab('signin')
-                      setError(null)
-                      setEmailConfirmSentTo(null)
-                    }}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.tab} ${tab === 'create' ? styles.tabActive : ''}`}
-                    onClick={() => {
-                      setTab('create')
-                      setError(null)
-                      setEmailConfirmSentTo(null)
-                    }}
-                  >
-                    Create account
-                  </button>
-                </div>
-
-                {emailConfirmSentTo && (
-                  <div className={`${styles.alert} ${styles.alertOk}`} role="status">
-                    We sent a confirmation link to <strong>{emailConfirmSentTo}</strong>. Open the email to verify your
-                    address, then return here and sign in.
-                  </div>
-                )}
-
-                {!isLocalMode && (
-                  <>
-                    <button type="button" className={styles.googleBtn} onClick={handleGoogle} disabled={googleLoading || loading}>
-                      {googleLoading ? (
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                      ) : (
-                        <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden>
-                          <path
-                            fill="#4285F4"
-                            d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                          />
-                          <path
-                            fill="#34A853"
-                            d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                          />
-                          <path
-                            fill="#FBBC05"
-                            d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                          />
-                          <path
-                            fill="#EA4335"
-                            d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                          />
-                        </svg>
-                      )}
-                      {googleLoading ? 'Redirecting…' : 'Continue with Google'}
-                    </button>
-                    <div className={styles.divider}>or use work email</div>
-                  </>
-                )}
-
-                {tab === 'signin' ? (
-                  <form onSubmit={handleLogin}>
-                    <div className={styles.field}>
-                      <label className={styles.label} htmlFor="oc-email">
-                        Work email
-                      </label>
-                      <input
-                        id="oc-email"
-                        className={styles.input}
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        disabled={loading}
-                        placeholder="name@company.com"
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <div className={styles.rowBetween}>
-                        <label className={styles.label} htmlFor="oc-pw">
-                          Password
-                        </label>
-                        <Link href="/auth/forgot-password" className={styles.forgot}>
-                          Forgot?
-                        </Link>
-                      </div>
-                      <div className={styles.inputWrap}>
-                        <input
-                          id="oc-pw"
-                          className={styles.input}
-                          style={{ paddingRight: 40 }}
-                          type={showPw ? 'text' : 'password'}
-                          autoComplete="current-password"
-                          required
-                          value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
-                          disabled={loading}
-                          placeholder="••••••••"
-                        />
-                        <button
-                          type="button"
-                          className={styles.eye}
-                          aria-label={showPw ? 'Hide password' : 'Show password'}
-                          onClick={() => setShowPw((v) => !v)}
-                        >
-                          {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-                    {error && <div className={`${styles.alert} ${styles.alertError}`}>{error}</div>}
-                    <button type="submit" className={styles.submit} disabled={loading}>
-                      {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Sign in →</>}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handleCreate}>
-                    <div className={styles.field}>
-                      <label className={styles.label} htmlFor="oc-name">
-                        Full name
-                      </label>
-                      <input
-                        id="oc-name"
-                        className={styles.input}
-                        type="text"
-                        autoComplete="name"
-                        required
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        disabled={loading}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label className={styles.label} htmlFor="oc-cemail">
-                        Work email
-                      </label>
-                      <input
-                        id="oc-cemail"
-                        className={styles.input}
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={loginEmail}
-                        onChange={(e) => setLoginEmail(e.target.value)}
-                        disabled={loading}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label className={styles.label} htmlFor="oc-cpw">
-                        Password
-                      </label>
-                      <div className={styles.inputWrap}>
-                        <input
-                          id="oc-cpw"
-                          className={styles.input}
-                          style={{ paddingRight: 40 }}
-                          type={showPw ? 'text' : 'password'}
-                          autoComplete="new-password"
-                          required
-                          value={createPassword}
-                          onChange={(e) => setCreatePassword(e.target.value)}
-                          disabled={loading}
-                        />
-                        <button type="button" className={styles.eye} onClick={() => setShowPw((v) => !v)}>
-                          {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                      <div className={styles.strength} aria-hidden>
-                        {[0, 1, 2, 3].map((i) => {
-                          const on = pwScore > i
-                          const fill = !on
-                            ? ''
-                            : pwScore === 1
-                              ? styles.segWeak
-                              : pwScore === 2
-                                ? styles.segMid
-                                : pwScore === 3
-                                  ? styles.segOn3
-                                  : styles.segOn4
-                          return <div key={i} className={`${styles.seg} ${fill}`} />
-                        })}
-                      </div>
-                    </div>
-                    {error && <div className={`${styles.alert} ${styles.alertError}`}>{error}</div>}
-                    <button type="submit" className={styles.submit} disabled={loading}>
-                      {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Create account →</>}
-                    </button>
-                  </form>
-                )}
-
-                <p className={styles.hint}>🔒 Secure sign-in. Work email only. Encrypted in transit.</p>
-
-                <div className={styles.bottomStrip}>
-                  <div>
-                    <p style={{ fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-40)' }}>
-                      New here?
-                    </p>
-                    <p style={{ fontSize: '13px', color: 'var(--text-40)', marginTop: 4 }}>
-                      Start onboarding to set your vertical.
-                    </p>
-                  </div>
-                  <Link href="/onboarding" className={styles.onbLink}>
-                    Start onboarding →
-                  </Link>
-                </div>
-
-                <p className={styles.legal}>
-                  By continuing you agree to{' '}
-                  <a href="mailto:info@salesnest.org?subject=Terms" className={styles.legalLink}>
-                    Terms
-                  </a>{' '}
-                  ·{' '}
-                  <a href="mailto:info@salesnest.org?subject=Privacy" className={styles.legalLink}>
-                    Privacy
-                  </a>
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
+
+        {/* ── Right: sign in ── */}
+        <div className="relative flex min-h-screen flex-col justify-center bg-[#0D1117] px-5 py-16 sm:px-8 sm:py-20 lg:min-h-0 lg:overflow-y-auto lg:py-14 lg:pl-10 lg:pr-12">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 opacity-50"
+            style={{
+              background:
+                'radial-gradient(60% 50% at 85% 12%, rgba(45,212,191,0.08) 0%, transparent 55%), radial-gradient(40% 40% at 10% 80%, rgba(99,102,241,0.06) 0%, transparent 50%)',
+            }}
+          />
+
+          <Button variant="ghost" className="absolute left-4 top-5 sm:left-6 sm:top-6 lg:left-8 lg:top-8" asChild>
+            <Link href="/" className="text-slate-400 hover:text-white">
+              <ChevronLeft className="h-4 w-4" />
+              Home
+            </Link>
+          </Button>
+
+          <div className="mx-auto w-full max-w-[400px] space-y-6 pt-10 lg:pt-0">
+            <div className="flex items-center gap-2 lg:hidden">
+              <span className="font-display text-xl font-extrabold text-white">
+                Sales<span className="text-primary">Nest</span>
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Sign in</p>
+              <h2 className="font-display text-balance text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                Welcome back
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-400">Use your work email — pick up where you left off.</p>
+            </div>
+
+            {isLocalMode && <Alert variant="warn">Local development: use email and password only (OAuth disabled).</Alert>}
+            {message && <Alert variant="ok">{message}</Alert>}
+            {searchParams.get('error') && <Alert variant="error">{searchParams.get('error')}</Alert>}
+            {authOriginMismatch && <Alert variant="warn">{authOriginMismatch}</Alert>}
+            {error && <Alert variant="error">{error}</Alert>}
+
+            {!isLocalMode && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="h-12 w-full border-slate-200 bg-white text-base font-semibold text-slate-900 shadow-sm hover:bg-slate-50"
+                  onClick={handleGoogle}
+                  disabled={googleLoading || loading}
+                >
+                  {googleLoading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <>
+                      <AuthGoogleGlyph className="h-5 w-5" />
+                      Continue with Google
+                    </>
+                  )}
+                </Button>
+                <AuthEmailSeparator />
+              </>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="oc-email" className="text-xs font-semibold text-slate-400">
+                  Work email
+                </label>
+                <Input
+                  id="oc-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  disabled={loading}
+                  placeholder="name@company.com"
+                  className="h-12 border-white/10 bg-white/[0.04] text-white placeholder:text-slate-600"
+                />
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="oc-pw" className="text-xs font-semibold text-slate-400">
+                    Password
+                  </label>
+                  <Link href="/auth/forgot-password" className="text-xs font-medium text-primary hover:underline">
+                    Forgot?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Input
+                    id="oc-pw"
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    disabled={loading}
+                    placeholder="••••••••"
+                    className="h-12 border-white/10 bg-white/[0.04] pr-11 text-white placeholder:text-slate-600"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-slate-500 hover:bg-white/5 hover:text-slate-300"
+                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPw((v) => !v)}
+                  >
+                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+              <Button type="submit" size="lg" className="h-12 w-full text-base font-bold" disabled={loading}>
+                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Sign in</>}
+              </Button>
+            </form>
+
+            <p className="flex items-center justify-center gap-2 text-center text-xs text-slate-500">
+              <span aria-hidden>🔒</span>
+              Secure sign-in · Encrypted in transit
+            </p>
+
+            <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-transparent to-violet-500/5 p-5 sm:p-6">
+              <div className="flex gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                  <Sparkles className="h-5 w-5" aria-hidden />
+                </div>
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-primary">New here?</p>
+                  <p className="text-sm leading-relaxed text-slate-300">
+                    Start guided onboarding — we&apos;ll capture your industry, team shape, and training paths so your
+                    workspace isn&apos;t empty on day one.
+                  </p>
+                  <Button variant="outline" size="lg" className="mt-3 w-full border-primary/40 text-primary hover:bg-primary/10 sm:w-auto" asChild>
+                    <Link href="/onboarding">Start onboarding →</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-center text-xs text-slate-500">
+              By continuing you agree to{' '}
+              <a href="mailto:info@salesnest.org?subject=Terms" className="text-slate-400 underline underline-offset-2 hover:text-white">
+                Terms
+              </a>{' '}
+              ·{' '}
+              <a href="mailto:info@salesnest.org?subject=Privacy" className="text-slate-400 underline underline-offset-2 hover:text-white">
+                Privacy
+              </a>
+            </p>
+          </div>
+        </div>
+      </main>
     </div>
   )
 }

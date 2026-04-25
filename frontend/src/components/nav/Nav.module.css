@@ -11,9 +11,9 @@
   justify-content: space-between;
   border-bottom: 1px solid transparent;
   transition:
-    background 0.4s,
-    border-color 0.4s,
-    backdrop-filter 0.4s;
+    background 0.45s ease,
+    border-color 0.45s ease,
+    backdrop-filter 0.45s ease;
 }
 
 /* scroll-aware bg now applied via inline styles in Nav.tsx for precise control */
@@ -30,23 +30,6 @@
   color: var(--teal);
 }
 
-.links {
-  display: flex;
-  gap: 32px;
-  list-style: none;
-}
-.links a {
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--text-60);
-  text-decoration: none;
-  letter-spacing: -0.01em;
-  transition: color 0.2s;
-}
-.links a:hover {
-  color: var(--text);
-}
-
 .actions {
   display: flex;
   align-items: center;
@@ -57,41 +40,17 @@
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-60);
+  color: rgba(230, 225, 215, 0.72);
   text-decoration: none;
   transition: color 0.2s;
-  padding: 8px 0;
+  padding: 8px 4px;
 }
 .loginBtn:hover {
-  color: var(--text);
-}
-
-.ctaBtn {
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--cosmos-base, #0c0c1a);
-  background: var(--teal);
-  border: none;
-  border-radius: 8px;
-  padding: 9px 20px;
-  cursor: pointer;
-  letter-spacing: -0.01em;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s;
-}
-.ctaBtn:hover {
-  background: #5fffd0;
+  color: var(--teal);
 }
 
 @media (max-width: 768px) {
   .nav {
     padding: 0 24px;
-  }
-  .links {
-    display: none;
   }
 }

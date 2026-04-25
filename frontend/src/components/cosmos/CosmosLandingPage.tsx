@@ -30,7 +30,7 @@ export function CosmosLandingPage() {
 
       <div className="cosmos-viewport-scroller">
         <main className="cosmos-main">
-          {/* ── SECTION 1: 3D Spline hero + dashboard preview ── */}
+          {/* ── SECTION 1: Hero + onboarding preview ── */}
           {/* No CosmosFlowBoundary here — hero owns its full viewport */}
           <HeroSection3D />
 

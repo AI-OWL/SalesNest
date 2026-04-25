@@ -2205,3 +2205,140 @@ html {
     opacity: 0;
   }
 }
+
+/* ── SalesNest reference hero (`data-sn-hero-tpl` + .word, .grid-line, …) ─── */
+@keyframes sn-ref-word-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.8);
+    filter: blur(10px);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateY(10px) scale(0.95);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes sn-ref-grid-draw {
+  0% {
+    stroke-dashoffset: 1000;
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.16;
+  }
+}
+
+@keyframes sn-ref-pulse-ripple {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(14);
+  }
+}
+
+@keyframes sn-ref-float {
+  0%,
+  100% {
+    transform: translateY(0) translateX(0);
+    opacity: 0.22;
+  }
+  25% {
+    transform: translateY(-10px) translateX(5px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-5px) translateX(-3px);
+    opacity: 0.38;
+  }
+  75% {
+    transform: translateY(-15px) translateX(7px);
+    opacity: 0.78;
+  }
+}
+
+[data-sn-hero-tpl] .word {
+  opacity: 0;
+}
+
+[data-sn-hero-tpl] .grid-line {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: sn-ref-grid-draw 2.2s ease-out forwards;
+}
+
+[data-sn-hero-tpl] .detail-dot {
+  opacity: 0;
+  animation: sn-ref-word-appear 0.85s ease-out forwards;
+}
+
+[data-sn-hero-tpl] .corner-element {
+  opacity: 0;
+  animation: sn-ref-word-appear 0.85s ease-out forwards;
+}
+
+[data-sn-hero-tpl] .floating-element {
+  position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(200, 180, 160, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+  animation: sn-ref-float 14s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+[data-sn-hero-tpl] .floating-element--dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(45, 212, 191, 0.22);
+}
+
+[data-sn-hero-tpl] .floating-element.floating-element--run {
+  animation-play-state: running;
+}
+
+.sn-ref-ripple {
+  position: fixed;
+  z-index: 9999;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(45, 212, 191, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: sn-ref-pulse-ripple 1s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sn-hero-tpl] .grid-line {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 0.14 !important;
+  }
+  [data-sn-hero-tpl] .detail-dot,
+  [data-sn-hero-tpl] .corner-element {
+    animation: none !important;
+    opacity: 0.45 !important;
+  }
+  [data-sn-hero-tpl] .floating-element {
+    animation: none !important;
+    opacity: 0.28 !important;
+  }
+}

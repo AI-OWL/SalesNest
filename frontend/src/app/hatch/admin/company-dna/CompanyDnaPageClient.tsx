@@ -13,7 +13,7 @@ import { CompanyDocInput } from '@/features/hatch-admin/components/CompanyDocInp
 import { DynamicListInput } from '@/features/hatch-admin/components/DynamicListInput';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
-import type { CompanyDnaInput, HatchConfigInput } from '@/features/hatch-admin/api';
+import type { CompanyDna, CompanyDnaInput, HatchConfig, HatchConfigInput } from '@/features/hatch-admin/api';
 import { getCrmEnrichmentStatus, getDnaEnrichmentStatus, uploadCompanyDocument, type CrmEnrichmentStatusApi } from '@/features/hatch-admin/api';
 import {
   buildCustomMethodology,
@@ -35,6 +35,21 @@ const INDUSTRIES = [
   'Automotive', 'Real Estate', 'Professional Services', 'Education',
   'Government', 'Energy', 'Logistics', 'Other',
 ] as const;
+
+/** Mirrored from backend `_is_company_dna_step_complete` (company DNA + product/value props in HatchConfig). */
+function isCompanyDnaStepCompleteOnServer(
+  d: CompanyDna | null | undefined,
+  c: HatchConfig | null | undefined,
+): boolean {
+  if (!d || !c) return false;
+  if (!d.company_name?.trim() || !d.industry?.trim() || !d.icp_description?.trim() || !d.prospect_roles || d.prospect_roles.length === 0) {
+    return false;
+  }
+  if (!c.product_description?.trim() || !c.core_value_proposition?.trim()) {
+    return false;
+  }
+  return true;
+}
 
 const dna = {
   pageRoot: 'w-full max-w-6xl mx-auto px-4 py-6 text-foreground sm:px-5 sm:py-8 lg:px-8 lg:py-9',
@@ -742,6 +757,7 @@ export default function CompanyDnaPageClient() {
   const [showResumeBanner, setShowResumeBanner] = useState(false);
   const [enrichStatus, setEnrichStatus] = useState<import('@/features/hatch-admin/api').DnaEnrichmentStatus | null>(null);
   const [crmDealAnalysisStatus, setCrmDealAnalysisStatus] = useState<CrmEnrichmentStatusApi | null>(null);
+  const scrollCtaAfterUserConfirmRef = useRef(false);
 
   const [form, setForm] = useState<CompanyDnaInput>({ company_name: '', industry: '', company_size: '', company_one_pager: '', company_description: '', company_website: '', prospect_roles: [], icp_description: '', prospect_company_size_range: '', sales_methodology: '' });
   const [hatch, setHatch] = useState<{ product_description: string; core_value_proposition: string; common_objections: string[]; common_buying_scenarios: string[] }>({ product_description: '', core_value_proposition: '', common_objections: [], common_buying_scenarios: [] });
@@ -780,6 +796,15 @@ export default function CompanyDnaPageClient() {
     const state = { approvedGroups: [...approvedGroups], visibleGroups };
     localStorage.setItem(DNA_CHAT_STATE_KEY, JSON.stringify(state));
   }, [approvedGroups, visibleGroups, orgId, DNA_CHAT_STATE_KEY]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!isCompanyDnaStepCompleteOnServer(companyDna, hatchConfig)) return;
+    setApprovedGroups(new Set([0, 1, 2, 3, 4]));
+    setVisibleGroups([0, 1, 2, 3, 4, 5]);
+    setDnaSaved(true);
+    setShowResumeBanner(false);
+  }, [ready, companyDna, hatchConfig]);
 
   useEffect(() => {
     (async () => {
@@ -886,6 +911,7 @@ export default function CompanyDnaPageClient() {
     const dnaOk = await saveCompanyDna({ ...form, sales_methodology: smFinal, ai_insights: { ...((ai) ?? {}), competitive_landscape_notes: competitiveNotesDraft } as Record<string, unknown> });
     const hOk = await saveHatchConfig({ product_description: hatch.product_description, core_value_proposition: hatch.core_value_proposition, common_objections: hatch.common_objections, common_buying_scenarios: hatch.common_buying_scenarios } satisfies HatchConfigInput);
     if (dnaOk && hOk) {
+      scrollCtaAfterUserConfirmRef.current = true;
       setDnaSaved(true);
       if (orgId) localStorage.removeItem(`dna-chat-state-${orgId}`);
       void fetchCompanyDna({ silent: true });
@@ -922,6 +948,8 @@ export default function CompanyDnaPageClient() {
 
   useEffect(() => {
     if (!dnaSaved) return;
+    if (!scrollCtaAfterUserConfirmRef.current) return;
+    scrollCtaAfterUserConfirmRef.current = false;
     requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('dna-saved-generate-cta')?.scrollIntoView({ behavior: 'smooth', block: 'center' })));
   }, [dnaSaved]);
 
@@ -962,7 +990,13 @@ export default function CompanyDnaPageClient() {
         <header className={dna.pageHeader}>
           <p className={dna.eyebrow}>{isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}</p>
           <h1 className={dna.title}>Your company DNA</h1>
-          <p className={dna.subtitle}>{isSetup ? 'Walk through the review below. Each section opens as you go — the conversation is the source of truth.' : 'Review and refine your profile in the thread below. Edit any field before you confirm and save.'}</p>
+          <p className={dna.subtitle}>
+            {dnaSaved
+              ? 'Here&rsquo;s the company DNA we have on file from your last visit. Open any block below to make changes, then save from that section (or re-run Confirm) when you&rsquo;re done.'
+              : isSetup
+                ? 'Walk through the review below. Each section opens as you go — the conversation is the source of truth.'
+                : 'Review and refine your profile in the thread below. Edit any field before you confirm and save.'}
+          </p>
           <div className={dna.addOnsHint}>
             <a href="#dna-optional-addons" className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#2dd4bf] underline decoration-[#2dd4bf]/30 underline-offset-2 transition-colors hover:decoration-[#2dd4bf]/80 lg:hidden">CRM &amp; document add-ons <span aria-hidden>↓</span></a>
             <p className="hidden text-[11px] leading-relaxed text-muted-foreground/90 lg:block">Optional add-ons: connect your CRM and upload a document in the right-hand column. They improve training but aren&apos;t required to finish the review.</p>
@@ -1241,10 +1275,34 @@ export default function CompanyDnaPageClient() {
                               <p className="text-[15px] font-medium leading-snug text-slate-100">That&rsquo;s everything 🎉 You&rsquo;ve reviewed it all. Save your company DNA to lock in what we&rsquo;ve captured — then you can start building your training.</p>
                             </div>
                           </div>
-                          <div className={cn(dna.confirmRowFinal, 'mt-6 animate-in fade-in slide-in-from-bottom-2 duration-500')} role="region" aria-label="Save company DNA">
-                            <Button type="button" size="default" className={dna.confirmCta} disabled={saving || !allFiveApproved} onClick={() => { void handleConfirm(); }}>
-                              {saving ? 'Saving…' : 'Confirm & save →'}
-                            </Button>
+                          <div className={cn(dna.confirmRowFinal, 'mt-6 animate-in fade-in slide-in-from-bottom-2 duration-500')} role="region" aria-label={dnaSaved ? 'Company DNA already saved' : 'Save company DNA'}>
+                            {dnaSaved ? (
+                              <div className="flex w-full min-w-0 flex-col items-center gap-2.5 text-center [text-wrap:pretty] sm:px-2" role="status">
+                                <p className="text-[13px] font-medium leading-relaxed text-slate-500 sm:text-sm">
+                                  <span className="inline-flex items-center gap-1.5 text-emerald-400/95">
+                                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+                                    Company DNA is saved
+                                  </span>
+                                </p>
+                                <p className="w-full text-left text-xs font-normal leading-relaxed text-slate-500/90 sm:max-w-md sm:text-center">
+                                  Edit a section above if you need to change something. Use the button to save your full company DNA again (same as your first time).
+                                </p>
+                                <Button
+                                  type="button"
+                                  variant="secondary"
+                                  size="default"
+                                  className="h-11 w-full !rounded-2xl !text-sm"
+                                  disabled={saving}
+                                  onClick={() => { void handleConfirm(); }}
+                                >
+                                  {saving ? 'Saving…' : 'Confirm & save again'}
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button type="button" size="default" className={dna.confirmCta} disabled={saving || !allFiveApproved} onClick={() => { void handleConfirm(); }}>
+                                {saving ? 'Saving…' : 'Confirm & save →'}
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>

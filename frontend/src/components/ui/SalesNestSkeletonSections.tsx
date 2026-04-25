@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { HATCH_METRIC_KPI_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import { SkBar, SkCard, SkCircle, SkRect, SkText, LoadingStatus, SnLoadingBar } from '@/components/ui/SalesNestSkeleton';
@@ -234,18 +235,48 @@ export function CommandCenterRouteSkeleton() {
 }
 
 /**
- * Default route transition shell — same top sweep bar + status row + metric strip + table
- * as Command Center / Sessions-style pages. Use in `loading.tsx` for any route without a bespoke skeleton.
+ * Lightweight route transition — top sweep + centered spinner. Avoids dashboard-style chrome
+ * when navigating from marketing/auth into the app (or between public routes).
+ */
+export function SalesNestMinimalRouteLoading() {
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <SnLoadingBar fullWidth />
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12">
+        <Loader2 className="h-8 w-8 shrink-0 animate-spin text-muted-foreground" aria-hidden />
+        <span className="sr-only">Loading</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Route transition shell for `loading.tsx`.
+ * - `variant="minimal"` (default): spinner only — use for most routes.
+ * - `variant="workspace"`: metric strip + table — reserve for true dashboard first paint (e.g. `/home`).
  */
 export function SalesNestGenericRouteSkeleton({
   page,
   detail,
   maxWidthClassName = 'max-w-[1200px]',
+  variant = 'minimal',
 }: {
   page: string;
   detail: string;
   maxWidthClassName?: string;
+  variant?: 'minimal' | 'workspace';
 }) {
+  if (variant === 'minimal') {
+    return (
+      <>
+        <span className="sr-only">
+          Loading {page} — {detail}
+        </span>
+        <SalesNestMinimalRouteLoading />
+      </>
+    );
+  }
+
   return (
     <>
       <SnLoadingBar />

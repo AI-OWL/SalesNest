@@ -1,6 +1,6 @@
 'use client'
 
-import { Nav } from '@/components/nav/Nav'
+import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
 import { StatsTicker } from '@/components/sections/StatsTicker'
 import { Features } from '@/components/sections/Features'
@@ -25,8 +25,7 @@ export function CosmosLandingPage() {
       {/* Thin teal progress bar — top of viewport, replaces floating dot */}
       <ScrollProgress />
 
-      {/* Fixed nav — sits above Spline z-index via z-[100] in CSS */}
-      <Nav />
+      <LandingNav />
 
       <div className="cosmos-viewport-scroller">
         <main className="cosmos-main">

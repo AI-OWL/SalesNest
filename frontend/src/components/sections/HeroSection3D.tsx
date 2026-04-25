@@ -1,22 +1,13 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-import { Component, SalesNestHeroFooter } from '@/components/ui/hero-section'
+import { NexusHero } from '@/components/ui/hero-section-nexus'
+import { SalesNestHeroFooter } from '@/components/ui/hero-section'
 
-// ─── ONBOARDING PREVIEW (product window) ─────────────────────────────────────
-function DashboardPreview({ previewRef }: { previewRef: React.RefObject<HTMLDivElement> }) {
+// ─── ONBOARDING PREVIEW (product window) — own section below hero (no parallax overlap) ──
+function DashboardPreview() {
   return (
     <div
-      ref={previewRef}
-      style={{
-        position: 'relative',
-        zIndex: 10,
-        width: '100%',
-        maxWidth: 920,
-        margin: '0 auto',
-        padding: '0 28px',
-        willChange: 'transform',
-      }}
+      className="relative z-10 mx-auto w-full max-w-[920px] px-5 sm:px-7"
     >
       <p
         style={{
@@ -216,44 +207,18 @@ function DashboardPreview({ previewRef }: { previewRef: React.RefObject<HTMLDivE
 }
 
 // ─── MAIN EXPORT ──────────────────────────────────────────────────────────────
+/** Product preview sits in normal flow below the hero — no useRef / scroll parallax. */
 export function HeroSection3D() {
-  const previewRef = useRef<HTMLDivElement>(null!)
-
-  useEffect(() => {
-    let ticking = false
-
-    const handleScroll = () => {
-      if (ticking) return
-      ticking = true
-
-      requestAnimationFrame(() => {
-        const scrollY = window.pageYOffset
-        if (previewRef.current) {
-          previewRef.current.style.transform = `translateY(-${scrollY * 0.4}px)`
-        }
-        ticking = false
-      })
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
   return (
     <div className="bg-[#0D1117]">
-      <Component footer={<SalesNestHeroFooter />} />
+      <NexusHero footer={<SalesNestHeroFooter />} />
 
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          background: '#0D1117',
-          paddingTop: 56,
-          paddingBottom: 100,
-        }}
+      <section
+        aria-label="Product preview"
+        className="relative z-10 border-t border-white/[0.06] bg-[#0D1117] pb-24 pt-16 md:pb-28 md:pt-24 lg:pb-32 lg:pt-28"
       >
-        <DashboardPreview previewRef={previewRef} />
-      </div>
+        <DashboardPreview />
+      </section>
     </div>
   )
 }

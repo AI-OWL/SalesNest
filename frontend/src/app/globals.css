@@ -2271,6 +2271,71 @@ html {
   }
 }
 
+/* Prompt aliases (hero can reference these names in inline styles if needed) */
+@keyframes word-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.8);
+    filter: blur(10px);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translateY(10px) scale(0.95);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes grid-draw {
+  0% {
+    stroke-dashoffset: 1000;
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.3;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.15;
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+@keyframes underline-grow {
+  to {
+    width: 100%;
+  }
+}
+
+/* Nexus hero — shiny pill sweep */
+@keyframes sn-nexus-shine-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.sn-nexus-shine-sweep {
+  animation: sn-nexus-shine-sweep 2.5s linear infinite;
+}
+
 [data-sn-hero-tpl] .word {
   opacity: 0;
 }
@@ -2314,6 +2379,36 @@ html {
   animation-play-state: running;
 }
 
+/* Subhead underline — same “draw” language as grid accents */
+@keyframes sn-hero-sub-underline-grow {
+  0% {
+    width: 0;
+    opacity: 0;
+  }
+  100% {
+    width: 100%;
+    opacity: 1;
+  }
+}
+
+[data-sn-hero-tpl] .sn-hero-sub-underline {
+  height: 1px;
+  width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: min(42rem, 92vw);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(200, 180, 160, 0.12) 15%,
+    rgba(200, 180, 160, 0.5) 50%,
+    rgba(200, 180, 160, 0.12) 85%,
+    transparent 100%
+  );
+  opacity: 0;
+  animation: sn-hero-sub-underline-grow 1.35s cubic-bezier(0.22, 1, 0.36, 1) 2.85s forwards;
+}
+
 .sn-ref-ripple {
   position: fixed;
   z-index: 9999;
@@ -2340,5 +2435,10 @@ html {
   [data-sn-hero-tpl] .floating-element {
     animation: none !important;
     opacity: 0.28 !important;
+  }
+  [data-sn-hero-tpl] .sn-hero-sub-underline {
+    animation: none !important;
+    width: 100% !important;
+    opacity: 0.55 !important;
   }
 }

@@ -1,8 +1,8 @@
 'use client'
 
+import { useEffect } from 'react'
 import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
-import { StatsTicker } from '@/components/sections/StatsTicker'
 import { Features } from '@/components/sections/Features'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
@@ -20,6 +20,12 @@ const FLOW_TOTAL = 7
 export function CosmosLandingPage() {
   useReveal('.obsidian-cosmos .reveal')
 
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('cosmos-landing-snap')
+    return () => root.classList.remove('cosmos-landing-snap')
+  }, [])
+
   return (
     <div className="obsidian-cosmos cosmos-landing-root">
       {/* Thin teal progress bar — top of viewport, replaces floating dot */}
@@ -32,11 +38,6 @@ export function CosmosLandingPage() {
           {/* ── SECTION 1: Hero + onboarding preview ── */}
           {/* No CosmosFlowBoundary here — hero owns its full viewport */}
           <HeroSection3D />
-
-          {/* Stats ticker — appears right below the dashboard preview */}
-          <div style={{ background: '#0D1117', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-            <StatsTicker />
-          </div>
 
           <hr className="section-divider" />
 

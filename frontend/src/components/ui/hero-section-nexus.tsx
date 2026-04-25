@@ -553,7 +553,7 @@ export function NexusHero({ className, footer }: NexusHeroProps) {
       />
 
       <main
-        className="relative z-10 flex flex-1 flex-col justify-center px-4 py-6 text-center sm:px-8 lg:px-12"
+        className="relative z-10 flex flex-1 flex-col justify-start px-4 pb-6 pt-6 text-center sm:px-8 sm:pb-8 sm:pt-8 lg:px-12"
         style={{ minHeight: `calc(100dvh - ${LANDING_NAV_OFFSET_PX}px)` }}
       >
         <div className="mx-auto w-full max-w-[min(100%,144rem)] xl:max-w-[min(100%,160rem)] 2xl:max-w-[min(100%,180rem)]">
@@ -613,7 +613,7 @@ export function NexusHero({ className, footer }: NexusHeroProps) {
               variants={footerVariants}
               initial="hidden"
               animate="visible"
-              className="mb-12 flex flex-wrap items-center justify-center gap-4 md:gap-5"
+              className="mb-6 flex flex-wrap items-center justify-center gap-4 md:mb-8 md:gap-5"
             >
               {footer}
             </motion.div>
@@ -623,7 +623,7 @@ export function NexusHero({ className, footer }: NexusHeroProps) {
             variants={worksWithVariants}
             initial="hidden"
             animate="visible"
-            className="flex flex-col items-center justify-center space-y-4"
+            className="flex flex-col items-center justify-center space-y-3 pb-2 md:space-y-4 md:pb-4"
           >
             <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Works with</span>
             <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 text-base text-gray-200 md:text-lg">

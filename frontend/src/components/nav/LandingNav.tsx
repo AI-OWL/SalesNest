@@ -46,7 +46,7 @@ export function LandingNav() {
           : 'border-transparent bg-transparent',
       )}
     >
-      <nav className="mx-auto flex h-full max-w-[min(100%,160rem)] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+      <nav className="relative mx-auto flex h-full w-full max-w-[min(100%,160rem)] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
         <Link
           href="/"
           className="shrink-0 font-[family-name:var(--font-display)] text-lg font-extrabold tracking-tight text-[var(--text)]"
@@ -55,7 +55,7 @@ export function LandingNav() {
           Sales<span className="text-[var(--teal)]">Nest</span>
         </Link>
 
-        <div className="hidden flex-1 items-center justify-center gap-1 md:flex lg:gap-2">
+        <div className="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1 md:flex lg:gap-2">
           {NAV_LINKS.map(({ href, label }) => (
             <a
               key={href}

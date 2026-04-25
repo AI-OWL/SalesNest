@@ -1,224 +1,46 @@
 'use client'
 
-import { NexusHero } from '@/components/ui/hero-section-nexus'
-import { SalesNestHeroFooter } from '@/components/ui/hero-section'
+import { HeroSection } from '@/components/ui/hero-4'
+import { StatsTicker } from '@/components/sections/StatsTicker'
+import CometHero from '@/components/ui/comet-hero'
 
-// ─── ONBOARDING PREVIEW (product window) — own section below hero (no parallax overlap) ──
-function DashboardPreview() {
-  return (
-    <div
-      className="relative z-10 mx-auto w-full max-w-[920px] px-5 sm:px-7"
-    >
-      <p
-        style={{
-          margin: '0 0 16px',
-          textAlign: 'center',
-          fontSize: 11,
-          fontFamily: 'monospace',
-          letterSpacing: '0.2em',
-          textTransform: 'uppercase',
-          color: '#64748B',
-        }}
-      >
-        One calm view of your program
-      </p>
-      <div
-        style={{
-          position: 'relative',
-          borderRadius: 24,
-          overflow: 'hidden',
-          border: '1px solid rgba(255,255,255,0.09)',
-          boxShadow: '0 24px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04)',
-          background: '#0D1117',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            padding: '14px 20px',
-            background: '#121820',
-            borderBottom: '1px solid rgba(255,255,255,0.06)',
-          }}
-        >
-          <div style={{ display: 'flex', gap: 7 }}>
-            <div style={{ width: 10, height: 10, borderRadius: '50%', background: 'rgba(239,68,68,0.55)' }} />
-            <div style={{ width: 10, height: 10, borderRadius: '50%', background: 'rgba(245,158,11,0.55)' }} />
-            <div style={{ width: 10, height: 10, borderRadius: '50%', background: 'rgba(34,197,94,0.45)' }} />
-          </div>
-          <div
-            style={{
-              flex: 1,
-              height: 30,
-              background: '#0D1117',
-              borderRadius: 8,
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0 14px',
-              border: '1px solid rgba(255,255,255,0.05)',
-            }}
-          >
-            <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#64748B' }}>
-              app.salesnest.io · Onboarding
-            </span>
-          </div>
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: '#2DD4BF',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            All green
-          </span>
-        </div>
+const HERO_AVATARS = [
+  { src: 'https://i.pravatar.cc/150?img=11', alt: 'Program manager', fallback: 'PM' },
+  { src: 'https://i.pravatar.cc/150?img=32', alt: 'Enablement lead', fallback: 'EL' },
+  { src: 'https://i.pravatar.cc/150?img=50', alt: 'Operations lead', fallback: 'OL' },
+]
 
-        <div style={{ display: 'flex', minHeight: 360, background: '#0D1117' }}>
-          <aside
-            style={{
-              width: 200,
-              flexShrink: 0,
-              padding: '20px 14px',
-              borderRight: '1px solid rgba(255,255,255,0.06)',
-              background: '#0A0F14',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 22, paddingLeft: 6 }}>
-              <div
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 8,
-                  background: '#2DD4BF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <span style={{ fontSize: 11, fontWeight: 900, color: '#0D1117' }}>SN</span>
-              </div>
-              <span style={{ fontSize: 14, fontWeight: 700, color: '#F8FAFC' }}>SalesNest</span>
-            </div>
-            {[
-              { name: 'Overview', active: true },
-              { name: 'Pre-training', active: false },
-              { name: 'Go-live', active: false },
-              { name: 'Post-training', active: false },
-              { name: 'Reports', active: false },
-            ].map((item) => (
-              <div
-                key={item.name}
-                style={{
-                  padding: '11px 14px',
-                  borderRadius: 10,
-                  fontSize: 13,
-                  marginBottom: 4,
-                  fontWeight: item.active ? 600 : 400,
-                  background: item.active ? 'rgba(45,212,191,0.12)' : 'transparent',
-                  color: item.active ? '#2DD4BF' : '#94A3B8',
-                }}
-              >
-                {item.name}
-              </div>
-            ))}
-          </aside>
-
-          <div style={{ flex: 1, padding: '28px 32px 32px' }}>
-            <div style={{ marginBottom: 28 }}>
-              <div style={{ fontSize: 12, color: '#64748B', marginBottom: 6 }}>March cohort · Design</div>
-              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, color: '#F8FAFC', letterSpacing: '-0.02em' }}>
-                Onboarding is on rails — pre, launch, and post.
-              </h2>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(168px, 1fr))',
-                gap: 16,
-                marginBottom: 28,
-              }}
-            >
-              {[
-                { label: 'Pre-training done', val: '94%', hint: 'ahead of start date', accent: '#2DD4BF' },
-                { label: 'Go-live ready', val: '12', hint: 'people cleared this week', accent: '#94A3B8' },
-                { label: 'Post-training', val: '89%', hint: 'check-ins completed', accent: '#2DD4BF' },
-              ].map((k) => (
-                <div
-                  key={k.label}
-                  style={{
-                    borderRadius: 16,
-                    padding: '18px 18px 16px',
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid rgba(255,255,255,0.06)',
-                  }}
-                >
-                  <div style={{ fontSize: 10, fontFamily: 'monospace', letterSpacing: '0.14em', color: '#64748B', marginBottom: 10 }}>
-                    {k.label.toUpperCase()}
-                  </div>
-                  <div style={{ fontSize: 28, fontWeight: 800, color: '#fff', lineHeight: 1.1, marginBottom: 6 }}>{k.val}</div>
-                  <div style={{ fontSize: 12, color: k.accent, opacity: 0.95 }}>{k.hint}</div>
-                </div>
-              ))}
-            </div>
-
-            <div
-              style={{
-                borderRadius: 16,
-                padding: '20px 22px',
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.06)',
-              }}
-            >
-              <div style={{ fontSize: 11, fontFamily: 'monospace', letterSpacing: '0.12em', color: '#64748B', marginBottom: 16 }}>
-                NEXT AUTOMATED STEPS
-              </div>
-              {[
-                { t: 'Pre-training pack sent · Day -14', ok: true },
-                { t: 'Role paths unlocked · Day 1', ok: true },
-                { t: 'Post-training survey · Day 30', ok: false },
-              ].map((row, i) => (
-                <div
-                  key={row.t}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '12px 0',
-                    borderTop: i > 0 ? '1px solid rgba(255,255,255,0.05)' : undefined,
-                    fontSize: 14,
-                    color: '#E2E8F0',
-                  }}
-                >
-                  <span>{row.t}</span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: row.ok ? '#2DD4BF' : '#64748B' }}>
-                    {row.ok ? 'Done' : 'Scheduled'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ─── MAIN EXPORT ──────────────────────────────────────────────────────────────
-/** Product preview sits in normal flow below the hero — no useRef / scroll parallax. */
 export function HeroSection3D() {
   return (
     <div className="bg-[#0D1117]">
-      <NexusHero footer={<SalesNestHeroFooter />} />
-
-      <section
-        aria-label="Product preview"
-        className="relative z-10 border-t border-white/[0.06] bg-[#0D1117] pb-24 pt-16 md:pb-28 md:pt-24 lg:pb-32 lg:pt-28"
+      <div
+        className="cosmos-landing-snap-section flex min-h-dvh flex-col snap-start"
+        data-landing-snap
       >
-        <DashboardPreview />
-      </section>
+        <div className="pointer-events-none absolute inset-x-0 top-16 z-0 mx-auto w-full max-w-[980px] opacity-35 blur-[0.3px]">
+          <CometHero />
+        </div>
+
+        <HeroSection
+          className="relative z-10 flex-1 min-h-0 pt-16 pb-8 md:pt-20 md:pb-10 lg:pt-24 lg:pb-12"
+          title={
+            <>
+              Launch onboarding programs
+              <br />
+            </>
+          }
+          animatedTexts={['with calm operations', 'with executive visibility', 'with less manual follow-up']}
+          subtitle="SalesNest gives your team one clear operating view for pre-training, go-live, and post-training so every cohort starts strong."
+          infoBadgeText="Teams cut launch coordination time by 48% on average"
+          ctaButtonText="Get started today"
+          socialProofText="Trusted by 500+ enablement teams"
+          avatars={HERO_AVATARS}
+        />
+
+        <div className="w-full border-t border-white/[0.06] bg-[#0D1117]">
+          <StatsTicker />
+        </div>
+      </div>
     </div>
   )
 }

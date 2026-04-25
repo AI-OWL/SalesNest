@@ -40,6 +40,7 @@ const nextConfig = {
       { protocol: 'https', hostname: 'avatars.slack-edge.com', pathname: '/**' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '/**' },
       { protocol: 'https', hostname: 'prod.spline.design', pathname: '/**' },
+      { protocol: 'https', hostname: 'images.unsplash.com', pathname: '/**' },
     ],
   },
 }

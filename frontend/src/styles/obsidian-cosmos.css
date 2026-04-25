@@ -52,9 +52,20 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Landing: regular document scroll, no snap */
+/* Landing: regular document scroll; optional full-page snap via html.cosmos-landing-snap */
 .obsidian-cosmos.cosmos-landing-root {
   min-height: 100dvh;
+}
+
+html.cosmos-landing-snap {
+  scroll-snap-type: y proximity;
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.25rem;
+}
+
+.obsidian-cosmos .cosmos-landing-snap-section[data-landing-snap] {
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
 }
 
 .obsidian-cosmos .cosmos-viewport-scroller {

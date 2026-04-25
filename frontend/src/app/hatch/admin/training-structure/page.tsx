@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Check, ListChecks, Loader2, SkipForward, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
-import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
+import { appendQueryParam, useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 import { cn } from '@/lib/utils';
 import {
   ChapterLabel,
@@ -31,6 +31,8 @@ const DURATION_META: Record<
 
 export default function TrainingStructurePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const fromCompanyDna = searchParams.get('fromDna') === '1';
   const paths = useHatchSetupPaths();
   const {
     hatchConfig,
@@ -94,7 +96,11 @@ export default function TrainingStructurePage() {
       can_retry_failed: canRetryFailed,
     });
     if (success) {
-      router.push(paths.courseCreate);
+      if (fromCompanyDna) {
+        router.push(appendQueryParam(paths.courseCreate, 'source', 'dna'));
+      } else {
+        router.push(paths.courseCreate);
+      }
     }
   };
 
@@ -155,6 +161,18 @@ export default function TrainingStructurePage() {
           className="mx-auto mb-6 max-w-3xl rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
           {error}
+        </div>
+      ) : null}
+
+      {fromCompanyDna ? (
+        <div
+          className="mx-auto mb-6 max-w-3xl rounded-xl border border-[#2dd4bf]/25 bg-[#2dd4bf]/[0.08] px-4 py-3 text-left text-[13px] leading-snug text-foreground [text-wrap:pretty] sm:px-5"
+          role="status"
+        >
+          <p className="font-semibold text-foreground">You&rsquo;re continuing from Company DNA</p>
+          <p className="mt-1.5 text-muted-foreground">
+            Set these training rules, then <span className="text-foreground/90">Continue</span> to generate your <strong>module path from your saved DNA</strong> — the Q&amp;A &ldquo;guided wizard&rdquo; is a separate path you can use anytime from the course screen if you prefer to shape a course from questions instead.
+          </p>
         </div>
       ) : null}
 

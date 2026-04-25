@@ -18,13 +18,19 @@ export function useHatchSetupPaths() {
     /** Alias for admin product context (Company DNA flows) */
     productContext: '/hatch/admin/product-context',
     crmEnrichment: '/hatch/admin/crm-enrichment',
-    configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',
-    courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
-    /** First-time course from Company DNA; falls back in UI when not set. */
+  configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',
+  courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
+  /** First-time course from Company DNA; falls back in UI when not set. */
     courseGeneration: '/hatch/admin/generate-course',
     invite: '/hatch/admin/invite',
     teamProgress: '/hatch/team-progress',
     courseOverview: '/lab',
     adminHome: '/hatch/admin',
   };
+}
+
+/** Safely append a single `key=value` to a path that may already have a query string. */
+export function appendQueryParam(path: string, key: string, value: string): string {
+  const sep = path.includes('?') ? '&' : '?';
+  return `${path}${sep}${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
 }

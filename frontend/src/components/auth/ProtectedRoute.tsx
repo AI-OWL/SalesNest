@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { LoadingStatus, SkRect, SkText, SnLoadingBar } from "@/components/ui/SalesNestSkeleton";
+import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
 
 interface ProtectedRouteProps {
@@ -86,21 +86,7 @@ export function ProtectedRoute({
   if (authState === "loading" || (authState === "authenticated" && profile === null)) {
     if (loadingFallback) return <>{loadingFallback}</>;
 
-    return (
-      <div className="min-h-screen bg-background">
-        <SnLoadingBar fullWidth />
-        <div className="mx-auto flex max-w-md flex-col gap-4 px-6 py-16">
-          <LoadingStatus page="SalesNest" detail="verifying your session and workspace access" />
-          <SkText width="100%" height={14} borderRadius={4} />
-          <SkText width="85%" height={14} borderRadius={4} />
-          <SkRect width="100%" height={160} borderRadius={12} />
-          <div className="grid grid-cols-2 gap-3">
-            <SkRect height={72} borderRadius={10} />
-            <SkRect height={72} borderRadius={10} />
-          </div>
-        </div>
-      </div>
-    );
+    return <RouteMorphLoading label="Verifying your session" />;
   }
 
   if (authState === "unauthenticated") {

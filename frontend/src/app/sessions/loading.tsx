@@ -1,5 +1,5 @@
-import { SessionsRouteSkeleton } from './SessionsRouteSkeleton'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 
 export default function SessionsLoading() {
-  return <SessionsRouteSkeleton />
+  return <RouteMorphLoading label="Loading sessions" />
 }

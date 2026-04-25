@@ -13,17 +13,12 @@ import { LabTracksPanel } from '@/components/lab/LabTracksPanel';
 import { LabPageSkeleton } from '@/components/lab/LabPageSkeleton';
 import { useLabUiStore, type LabTopTab } from '@/store/labUiStore';
 import { Button } from '@/components/ui/button';
-import { SkRect } from '@/components/ui/SalesNestSkeleton';
+import UniqueLoading from '@/components/ui/morph-loading';
 
 function LabSectionPlaceholder({ minHeight }: { minHeight: string }) {
   return (
-    <div
-      className={`flex w-full flex-col gap-3 rounded-[13px] border border-border bg-card/30 p-4 sm:p-5 ${minHeight}`}
-      aria-hidden
-    >
-      <SkRect width="38%" height={14} borderRadius={6} />
-      <SkRect width="100%" height={10} borderRadius={4} />
-      <SkRect width="72%" height={10} borderRadius={4} />
+    <div className={`flex w-full items-center justify-center rounded-[13px] border border-border bg-card/20 p-4 sm:p-5 ${minHeight}`} aria-hidden>
+      <UniqueLoading size="sm" className="opacity-95" />
     </div>
   );
 }

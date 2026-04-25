@@ -1,5 +1,5 @@
-import { IntegrationsLoadingSkeleton } from '@/components/integrations/IntegrationsLoadingSkeleton'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 
 export default function IntegrationsLoading() {
-  return <IntegrationsLoadingSkeleton />
+  return <RouteMorphLoading label="Loading integrations" />
 }

@@ -1,5 +1,5 @@
-import { LabPageSkeleton } from '@/components/lab/LabPageSkeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 export default function LabLoading() {
-  return <LabPageSkeleton />;
+  return <RouteMorphLoading label="Loading workspace" />;
 }

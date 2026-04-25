@@ -132,7 +132,7 @@ export function HatchManagerCommandCenter({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)]">
-      <header className="border-b border-border/70 bg-[var(--bg-page)] px-8 pb-6 pt-5">
+      <header className="bg-[var(--bg-page)] px-8 pb-6 pt-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{programRoleEyebrow(role)}</p>

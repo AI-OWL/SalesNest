@@ -1,9 +1,9 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { HATCH_METRIC_KPI_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
-import { SkBar, SkCard, SkCircle, SkRect, SkText, LoadingStatus, SnLoadingBar } from '@/components/ui/SalesNestSkeleton';
+import { SkBar, SkCard, SkCircle, SkRect, SkText, LoadingStatus } from '@/components/ui/SalesNestSkeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 const shellBorder = '1px solid var(--border-1)';
 const shellBg = 'var(--bg-1)';
@@ -226,12 +226,7 @@ export function CommandCenterRouteSkeletonContent() {
 
 /** Full route loading: top progress bar + command center skeleton */
 export function CommandCenterRouteSkeleton() {
-  return (
-    <>
-      <SnLoadingBar />
-      <CommandCenterRouteSkeletonContent />
-    </>
-  );
+  return <RouteMorphLoading label="Loading workspace" />;
 }
 
 /**
@@ -239,15 +234,7 @@ export function CommandCenterRouteSkeleton() {
  * when navigating from marketing/auth into the app (or between public routes).
  */
 export function SalesNestMinimalRouteLoading() {
-  return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <SnLoadingBar fullWidth />
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-12">
-        <Loader2 className="h-8 w-8 shrink-0 animate-spin text-muted-foreground" aria-hidden />
-        <span className="sr-only">Loading</span>
-      </div>
-    </div>
-  );
+  return <RouteMorphLoading label="Loading" />;
 }
 
 /**
@@ -277,15 +264,5 @@ export function SalesNestGenericRouteSkeleton({
     );
   }
 
-  return (
-    <>
-      <SnLoadingBar />
-      <div className={cn('mx-auto flex w-full flex-col gap-[18px] px-4 py-6 sm:px-6 lg:px-8', maxWidthClassName)}>
-        <SkPageHeader />
-        <LoadingStatus page={page} detail={detail} />
-        <SkMetricStrip />
-        <SkTable rows={5} showFilter />
-      </div>
-    </>
-  );
+  return <RouteMorphLoading label={`Loading ${page}`} />;
 }

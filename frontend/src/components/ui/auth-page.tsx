@@ -15,6 +15,7 @@ import {
   EyeOff,
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Cursor } from '@/components/ui/Cursor'
@@ -206,7 +207,8 @@ export function AuthPage() {
       } catch {
         // ignore
       }
-      router.push(redirectTo || '/home')
+      const roleHome = defaultAppHomeForRole(useAuthStore.getState().role)
+      router.push(redirectTo || roleHome)
     }
   }
 

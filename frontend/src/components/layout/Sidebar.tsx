@@ -4,17 +4,21 @@ import { useState, useEffect, useRef, useMemo, type CSSProperties, type ElementT
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
+  User,
+  LogOut,
   ChevronLeft,
   ChevronRight,
   Layers,
   Users,
   Trophy,
   Link2,
+  Bell,
   BarChart3,
   BookOpen,
   Wand2,
   Sparkles,
   Settings,
+  HelpCircle,
   Telescope,
   History,
   Menu,
@@ -23,6 +27,7 @@ import {
   GraduationCap,
   Medal,
   Mic,
+  Search,
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -31,8 +36,6 @@ import { useAuthStore } from '@/store/authStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
-import { AccountSettingsSection } from '@/components/layout/AccountSettingsSection';
-import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
   HATCH_LEARN_NAV_BASE,
@@ -61,11 +64,41 @@ const INTEGRATIONS_ITEM = {
   icon: Link2,
 };
 
+const MODULE_ITEM = {
+  label: 'Module',
+  href: '/module' as const,
+  icon: Layers,
+};
+
+const NOTIFICATIONS_ITEM = {
+  label: 'Notifications',
+  href: '/notifications' as const,
+  icon: Bell,
+};
+
+const PROFILE_ITEM = {
+  label: 'Profile',
+  href: '/profile' as const,
+  icon: User,
+};
+
+const SETTINGS_ITEM = {
+  label: 'Settings',
+  href: '/settings' as const,
+  icon: Settings,
+};
+
+const HELP_ITEM = {
+  label: 'Help & support',
+  href: '/help' as const,
+  icon: HelpCircle,
+};
+
 /** First-class program operator links (order matters). Intelligence Hub lives only under Program administration. */
 const PROGRAM_PRIORITY_WORKSPACE = [
-  { label: 'Command Center', href: '/dashboard' as const, icon: Gauge },
-  { label: 'The Lab', href: '/lab' as const, icon: BookOpen },
+  { label: 'Workspace', href: '/dashboard' as const, icon: BookOpen },
   { label: 'Sessions', href: '/sessions' as const, icon: Mic },
+  MODULE_ITEM,
   INTEGRATIONS_ITEM,
 ] as const;
 
@@ -76,29 +109,35 @@ const TRAINING_HUB = {
 };
 
 const DASHBOARD_ITEM = {
-  label: 'Dashboard',
+  label: 'Home',
   href: '/home' as const,
   icon: LayoutDashboard,
 };
 
-function workspaceNavForRole(role: UserRole | undefined) {
+type SidebarNavItem = {
+  label: string;
+  href: string;
+  icon: ElementType;
+};
+
+function workspaceNavForRole(role: UserRole | undefined): SidebarNavItem[] {
   const training = role === 'salesrep' ? [TRAINING_HUB] : [];
   const repSessionsLeader = [...SESSIONS_LEADER];
 
   if (role === 'owner' || role === 'admin') {
     const priority = [...PROGRAM_PRIORITY_WORKSPACE];
     if (role === 'admin') {
-      return [...priority, DASHBOARD_ITEM, ...training, ...LEADERBOARD_TAIL] as const;
+      return [...priority, DASHBOARD_ITEM, ...training, ...LEADERBOARD_TAIL];
     }
-    return [...priority, ...training, ...LEADERBOARD_TAIL] as const;
+    return [...priority, ...training, ...LEADERBOARD_TAIL];
   }
 
-  return [DASHBOARD_ITEM, ...training, ...repSessionsLeader, INTEGRATIONS_ITEM] as const;
+  return [DASHBOARD_ITEM, ...training, ...repSessionsLeader, PROFILE_ITEM, NOTIFICATIONS_ITEM, HELP_ITEM, SETTINGS_ITEM, INTEGRATIONS_ITEM];
 }
 
 // Manager / admin — org visibility (between workspace and program surfaces)
 const MANAGER_ITEMS = [
-  { label: 'Team performance', href: '/analytics/team', icon: Users },
+  { label: 'Team insights', href: '/analytics/team', icon: Users },
 ] as const;
 
 const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'], ElementType> = {
@@ -189,12 +228,11 @@ function NavItem({
         aria-label={!isExpanded ? label : undefined}
         title={!isExpanded ? label : undefined}
         className={cn(
-          'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150 no-underline',
+          'relative w-full flex items-center rounded-xl border text-sm font-medium transition-all duration-150 no-underline',
           isExpanded ? 'gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:px-3' : 'justify-center px-0 py-2.5 min-h-[40px]',
           isActive
-            ? 'text-primary'
-            : 'text-muted-foreground hover:text-foreground',
-          isActive && 'bg-primary/[0.10]',
+            ? 'border-primary/25 bg-primary/[0.12] text-primary'
+            : 'border-transparent text-slate-400 hover:border-white/[0.08] hover:bg-white/[0.04] hover:text-slate-100',
         )}
         onMouseOver={e => {
           if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--sn-bg-elevated)';
@@ -214,12 +252,7 @@ function NavItem({
 
         {/* Icon + attention dot */}
         <div className="relative flex-shrink-0">
-          <Icon
-            className={cn(
-              'w-[18px] h-[18px]',
-              isActive ? 'text-primary opacity-100' : 'opacity-60',
-            )}
-          />
+          <Icon className={cn('w-[18px] h-[18px]', isActive ? 'text-primary opacity-100' : 'opacity-80')} />
           {showRedDot && !isActive && (
             <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_6px_hsl(var(--primary)/0.5)]" />
           )}
@@ -253,7 +286,7 @@ function NavItem({
       {!isExpanded && hovered && !suppressCollapsedTooltip && (
         <div
           role="tooltip"
-          className="fixed z-[200] pointer-events-none px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-card border border-border text-foreground shadow-xl"
+          className="fixed z-[200] pointer-events-none whitespace-nowrap rounded-lg border border-white/[0.12] bg-[#0D1117] px-2.5 py-1.5 text-xs font-semibold text-slate-100 shadow-xl"
           style={{ top: tooltipTop, left: 72, transform: 'translateY(-50%)', animation: 'tooltipFade 150ms ease' }}
         >
           {label}
@@ -282,12 +315,9 @@ function formatRoleLabel(raw: string | undefined | null): string {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user, role, profile } = useAuthStore();
+  const { user, role, profile, signOut } = useAuthStore();
   useGamificationStore(); // keep store hydrated for future use
   const [avatarError, setAvatarError] = useState(false);
-  const unreadCount = useUnreadNotificationCount();
-  /** Radix popover collision boundary so account/settings menu stays inside the sidebar strip. */
-  const [sidebarRootEl, setSidebarRootEl] = useState<HTMLElement | null>(null);
 
   // ── Collapse state (persisted to localStorage) ──
   const [isExpanded, setIsExpanded] = useState<boolean>(() => {
@@ -303,6 +333,7 @@ export function Sidebar() {
 
   const isMobile = useIsMobile();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [navQuery, setNavQuery] = useState('');
 
   useEffect(() => {
     setMobileOpen(false);
@@ -338,6 +369,12 @@ export function Sidebar() {
         return d !== 'there' ? d : user.email?.split('@')[0] ?? 'SalesNest User';
       })()
     : 'SalesNest User';
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || 'SN';
 
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
@@ -358,7 +395,7 @@ export function Sidebar() {
   const workspaceNavItems = useMemo(() => workspaceNavForRole(role), [role]);
 
   const programAdminNavItems = useMemo(() => {
-    const inWorkspace = new Set(['overview', 'course', 'teamProgress']);
+    const inWorkspace = new Set(['overview', 'course', 'teamProgress', 'companyResearch', 'setup', 'settings', 'companyDna', 'programTeam']);
     if (role === 'owner' || role === 'admin') {
       return HATCH_PROGRAM_ADMIN_NAV.filter((i) => !inWorkspace.has(i.key));
     }
@@ -369,6 +406,7 @@ export function Sidebar() {
 
   const isActive = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
+    if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/dashboard') return pathname === '/dashboard';
@@ -391,6 +429,16 @@ export function Sidebar() {
 
   const navLabelsExpanded = isMobile ? true : isExpanded;
   const sidebarW = isExpanded ? 220 : 64;
+  const navQueryNorm = navQuery.trim().toLowerCase();
+
+  const filterByQuery = <T extends { label: string }>(items: readonly T[]) =>
+    navQueryNorm ? items.filter((item) => item.label.toLowerCase().includes(navQueryNorm)) : items;
+
+  const filteredWorkspaceNavItems = filterByQuery(workspaceNavItems);
+  const filteredManagerItems = filterByQuery(MANAGER_ITEMS);
+  const filteredLearnNavItems = filterByQuery(learnNavItems);
+  const filteredProgramAdminNavItems = filterByQuery(programAdminNavItems);
+  const filteredProgramUtilityItems = filterByQuery([PROFILE_ITEM, NOTIFICATIONS_ITEM, HELP_ITEM, SETTINGS_ITEM] as const);
 
   const asideStyle: CSSProperties = isMobile
     ? {
@@ -410,7 +458,7 @@ export function Sidebar() {
       {isMobile && (
         <header
           aria-label="SalesNest"
-          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-border bg-[var(--bg-surface)] px-3 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-[var(--bg-surface)] md:hidden"
+          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-[color:var(--sn-border)] bg-[var(--bg-surface)] px-3 shadow-sm backdrop-blur-md md:hidden"
           style={{
             paddingTop: 'max(0px, env(safe-area-inset-top, 0px))',
             minHeight: 'calc(3.5rem + env(safe-area-inset-top, 0px))',
@@ -419,7 +467,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-100 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
             aria-controls="sn-primary-nav"
@@ -442,10 +490,9 @@ export function Sidebar() {
 
       <aside
         id="sn-primary-nav"
-        ref={setSidebarRootEl}
         style={asideStyle}
         className={cn(
-          'fixed left-0 z-[58] flex flex-col overflow-hidden border-r border-border bg-[var(--bg-surface)] shadow-sm',
+          'fixed left-0 z-[58] flex flex-col overflow-hidden border-r border-[color:var(--sn-border)] bg-[var(--bg-surface)] shadow-sm',
           'motion-reduce:transition-none',
           'md:inset-y-0 md:translate-x-0',
           'bottom-0 top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-0',
@@ -453,9 +500,17 @@ export function Sidebar() {
           isMobile && mobileOpen && 'translate-x-0 shadow-xl'
         )}
       >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(70% 35% at 15% 0%, rgba(45,212,191,0.08), transparent 48%), radial-gradient(55% 28% at 90% 92%, rgba(99,102,241,0.06), transparent 52%)',
+          }}
+        />
         {/* ── Logo row: mobile drawer = brand block on top (logo + close); desktop = unchanged ── */}
         {isMobile && navLabelsExpanded ? (
-          <div className="select-none border-b border-border/60 px-4 pb-4 pt-3">
+          <div className="relative z-[1] select-none border-b border-[color:var(--sn-border)] px-4 pb-4 pt-3">
             <div className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-3">
                 <Link
@@ -469,7 +524,7 @@ export function Sidebar() {
                 <button
                   type="button"
                   onClick={closeMobileMenu}
-                  className="shrink-0 rounded-xl p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="shrink-0 rounded-xl p-2.5 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100"
                   aria-label="Close menu"
                 >
                   <X className="h-5 w-5" />
@@ -481,7 +536,7 @@ export function Sidebar() {
           <>
             <div
               className={cn(
-                'relative flex items-center pt-4 pb-2 select-none overflow-hidden',
+                'relative z-[1] flex items-center overflow-hidden pb-2 pt-4 select-none',
                 navLabelsExpanded ? 'justify-between px-4' : 'justify-center px-0'
               )}
               style={{ minHeight: 60 }}
@@ -499,7 +554,7 @@ export function Sidebar() {
                   <button
                     type="button"
                     onClick={() => setIsExpanded(false)}
-                    className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100"
                     aria-label="Collapse sidebar"
                   >
                     <ChevronLeft className="h-4 w-4" />
@@ -508,7 +563,7 @@ export function Sidebar() {
               ) : (
                 <button
                   onClick={() => setIsExpanded(true)}
-                  className="flex flex-col items-center gap-1 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="flex flex-col items-center gap-1 rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/[0.06] hover:text-slate-100"
                   aria-label="Expand sidebar"
                 >
                   <SalesNestLogo variant="mark" className="h-9 w-9 shrink-0" />
@@ -518,8 +573,25 @@ export function Sidebar() {
             </div>
 
             <div className={cn('mb-2', navLabelsExpanded ? 'px-3' : 'px-2')}>
-              <div className="h-px w-full bg-border/50" />
+              <div className="h-px w-full bg-[color:var(--sn-border)]" />
             </div>
+            {navLabelsExpanded ? (
+              <div className="mb-2 px-3">
+                <label htmlFor="sn-side-nav-search" className="sr-only">
+                  Search navigation
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                  <input
+                    id="sn-side-nav-search"
+                    value={navQuery}
+                    onChange={(e) => setNavQuery(e.target.value)}
+                    placeholder="Search menu"
+                    className="h-8 w-full rounded-md border border-[color:var(--sn-border-md)] bg-[var(--sn-bg-elevated)] pl-8 pr-2 text-xs text-slate-100 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                  />
+                </div>
+              </div>
+            ) : null}
           </>
         )}
 
@@ -531,7 +603,7 @@ export function Sidebar() {
           )}
         >
           {/* Core workspace */}
-          {workspaceNavItems.map((item) => (
+          {filteredWorkspaceNavItems.map((item) => (
             <NavItem
               key={`${item.label}-${item.href}`}
               href={item.href}
@@ -547,8 +619,8 @@ export function Sidebar() {
           {/* Organization — manager / admin */}
           {showTeam && (
             <>
-              <NavSectionLabel label="Organization" navLabelsExpanded={navLabelsExpanded} />
-              {MANAGER_ITEMS.map((item) => (
+              <NavSectionLabel label="Team" navLabelsExpanded={navLabelsExpanded} />
+              {filteredManagerItems.map((item) => (
                 <NavItem
                   key={item.href}
                   href={item.href}
@@ -566,8 +638,8 @@ export function Sidebar() {
           {/* Assigned learning program (learners) */}
           {showLearnNav && (
             <>
-              <NavSectionLabel label="Learning program" navLabelsExpanded={navLabelsExpanded} />
-              {learnNavItems.map((item) => {
+              <NavSectionLabel label="Learn" navLabelsExpanded={navLabelsExpanded} />
+              {filteredLearnNavItems.map((item) => {
                 const Icon = HATCH_LEARN_ICONS[item.key];
                 return (
                   <NavItem
@@ -588,8 +660,8 @@ export function Sidebar() {
           {/* Program owner / admin — curriculum & rollout */}
           {showProgramAdminNav && (
             <>
-              <NavSectionLabel label="Program administration" navLabelsExpanded={navLabelsExpanded} />
-              {programAdminNavItems.map((item) => {
+              <NavSectionLabel label="Program" navLabelsExpanded={navLabelsExpanded} />
+              {filteredProgramAdminNavItems.map((item) => {
                 const Icon = HATCH_PROGRAM_ICONS[item.key];
                 return (
                   <NavItem
@@ -607,36 +679,101 @@ export function Sidebar() {
                   />
                 );
               })}
+              {filteredProgramUtilityItems.map((item) => (
+                <NavItem
+                  key={`${item.label}-${item.href}`}
+                  href={item.href}
+                  label={item.label}
+                  icon={item.icon}
+                  isActive={isActive(item.href)}
+                  isExpanded={navLabelsExpanded}
+                  onNavigate={isMobile ? closeMobileMenu : undefined}
+                  suppressCollapsedTooltip={isMobile}
+                />
+              ))}
             </>
           )}
         </nav>
 
-        {/* ── Bottom section — account menu (notifications live in profile popover) ── */}
-        <div className={cn('border-t border-border pb-3 pt-2', navLabelsExpanded ? 'px-3' : 'px-2')}>
+        {/* ── Bottom section — profile + logout card ── */}
+        <div className={cn('relative z-[1] border-t border-[color:var(--sn-border)] bg-[var(--bg-surface)] pb-3 pt-2', navLabelsExpanded ? 'px-3' : 'px-2')}>
           {navLabelsExpanded ? (
-            <div className="rounded-xl px-2 py-2">
-              <AccountSettingsSection
-                isExpanded
-                displayName={displayName}
-                roleLabel={formatRoleLabel(profile?.role ?? role)}
-                showAvatar={showAvatar}
-                avatarUrl={avatarUrl}
-                onAvatarError={() => setAvatarError(true)}
-                popoverCollisionBoundary={sidebarRootEl}
-                unreadNotificationCount={unreadCount}
-              />
+            <div className="overflow-hidden rounded-none border-none bg-transparent shadow-none">
+              <div className="border-b border-[color:var(--sn-border)] px-1 py-3">
+                <div className="flex items-center gap-3 rounded-lg px-1 py-1">
+                  <div className="relative">
+                    {showAvatar ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- sidebar profile avatar from auth provider URL
+                      <img
+                        src={avatarUrl}
+                        alt={`${displayName} avatar`}
+                        className="h-11 w-11 rounded-full border border-white/[0.12] object-cover"
+                        onError={() => setAvatarError(true)}
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.12] bg-[#EAF2FF]">
+                        <span className="text-sm font-semibold text-slate-700">{initials}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-base font-semibold leading-none text-white">{displayName}</p>
+                    <p className="mt-1.5 truncate text-sm font-medium leading-none text-slate-400">
+                      {formatRoleLabel(profile?.role ?? role)}
+                    </p>
+                  </div>
+                  <span
+                    className="h-3.5 w-3.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_0_3px_rgba(16,185,129,0.2)]"
+                    aria-label="Online"
+                    title="Online"
+                  />
+                </div>
+              </div>
+              <div className="px-1 py-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void signOut('/auth/login');
+                  }}
+                  className="group flex w-full items-center gap-2.5 rounded-lg border border-red-500/25 bg-[color:var(--sn-danger-soft)] px-2.5 py-2 text-left text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/[0.16] hover:text-red-200"
+                >
+                  <LogOut className="h-4.5 w-4.5 shrink-0 text-red-300 group-hover:text-red-200" />
+                  <span>Logout</span>
+                </button>
+              </div>
             </div>
           ) : (
-            <AccountSettingsSection
-              isExpanded={false}
-              displayName={displayName}
-              roleLabel={formatRoleLabel(profile?.role ?? role)}
-              showAvatar={showAvatar}
-              avatarUrl={avatarUrl}
-              onAvatarError={() => setAvatarError(true)}
-              popoverCollisionBoundary={sidebarRootEl}
-              unreadNotificationCount={unreadCount}
-            />
+            <div className="space-y-2">
+              <div className="flex justify-center rounded-lg border border-transparent bg-transparent py-2">
+                <div className="relative">
+                  {showAvatar ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- sidebar profile avatar from auth provider URL
+                    <img
+                      src={avatarUrl}
+                      alt={`${displayName} avatar`}
+                      className="h-9 w-9 rounded-full border border-white/[0.12] object-cover"
+                      onError={() => setAvatarError(true)}
+                    />
+                  ) : (
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.12] bg-[#EAF2FF]">
+                      <span className="text-xs font-semibold text-slate-700">{initials}</span>
+                    </div>
+                  )}
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-white bg-emerald-500" />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  void signOut('/auth/login');
+                }}
+                className="flex w-full items-center justify-center rounded-lg border border-red-500/20 bg-red-500/[0.06] p-2 text-red-300 transition-colors hover:bg-red-500/[0.12] hover:text-red-200"
+                title="Logout"
+                aria-label="Logout"
+              >
+                <LogOut className="h-4.5 w-4.5" />
+              </button>
+            </div>
           )}
         </div>
       </aside>

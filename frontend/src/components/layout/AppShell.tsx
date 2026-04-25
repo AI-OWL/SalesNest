@@ -89,7 +89,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   return (
     <div
       className={cn(
-        'flex min-w-0 bg-background',
+        'flex min-w-0 bg-[var(--bg-page)]',
         enterpriseFrame ? 'h-[100dvh] max-h-[100dvh] min-h-0' : 'min-h-screen',
       )}
     >

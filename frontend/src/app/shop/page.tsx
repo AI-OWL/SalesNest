@@ -11,6 +11,7 @@ import {
 import { AppShell } from '@/components/layout/AppShell'
 import { useShop, type PowerUpItem, type ShopFilter, type ActiveEffect } from '@/hooks/useShop'
 import { useActiveEffects } from '@/hooks/useActiveEffects'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import Link from 'next/link'
 
 // ─── Category config ─────────────────────────────────────────────────────────
@@ -142,49 +143,7 @@ function ActiveEffectsBanner({ effects }: { effects: ActiveEffect[] }) {
 
 // ─── Skeleton loading ─────────────────────────────────────────────────────────
 function ShopSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl sn-skeleton" />
-          <div className="space-y-2">
-            <div className="w-40 h-5 rounded sn-skeleton" />
-            <div className="w-56 h-3.5 rounded sn-skeleton" />
-          </div>
-        </div>
-        <div className="flex gap-3">
-          <div className="w-28 h-9 rounded-xl sn-skeleton" />
-          <div className="w-24 h-9 rounded-xl sn-skeleton" />
-        </div>
-      </div>
-      <div className="flex gap-2 flex-wrap">
-        {[80, 90, 70, 60, 65, 75].map((w, i) => (
-          <div key={i} className="h-7 rounded-full sn-skeleton" style={{ width: w }} />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {[...Array(9)].map((_, i) => (
-          <div key={i} className="rounded-2xl border p-5 space-y-3 sn-skeleton-card"
-            style={{ borderColor: 'var(--sn-border)', animationDelay: `${i * 40}ms` }}>
-            <div className="flex items-start justify-between">
-              <div className="w-11 h-11 rounded-xl sn-skeleton" />
-              <div className="w-16 h-5 rounded-full sn-skeleton" />
-            </div>
-            <div className="space-y-2">
-              <div className="w-3/4 h-4 rounded sn-skeleton" />
-              <div className="w-full h-3 rounded sn-skeleton" />
-              <div className="w-2/3 h-3 rounded sn-skeleton" />
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="w-16 h-4 rounded sn-skeleton" />
-              <div className="w-14 h-4 rounded sn-skeleton" />
-            </div>
-            <div className="w-full h-8 rounded-lg sn-skeleton" />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+  return <RouteMorphLoading label="Loading shop" />
 }
 
 // ─── Purchase modal ───────────────────────────────────────────────────────────

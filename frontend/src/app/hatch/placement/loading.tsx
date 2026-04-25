@@ -1,5 +1,5 @@
-import { HatchLearnPageSkeleton } from '@/components/hatch/HatchLearnPageSkeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 export default function HatchPlacementLoading() {
-  return <HatchLearnPageSkeleton />;
+  return <RouteMorphLoading label="Loading placement" />;
 }

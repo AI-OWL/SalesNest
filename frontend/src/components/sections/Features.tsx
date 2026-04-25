@@ -1,139 +1,73 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { fadeUp, staggerContainer, viewportOnce } from '@/lib/animations'
-import styles from './Features.module.css'
+import { FullScreenScrollFX } from '@/components/ui/full-screen-scroll-fx'
 
-const features = [
+const sections = [
   {
-    tag: '01 · Foundation',
-    title: 'Company DNA Engine',
-    desc: 'Upload your SOPs, call transcripts, and playbooks. Our AI builds a living knowledge graph unique to your organization — then generates role-specific training modules automatically.',
-    icon: '🧬',
-    color: 'teal' as const,
-    wide: true,
-    checks: [
-      'SOPs & company policies ingested',
-      '48 call transcripts analyzed',
-      'Product decks & pricing extracted',
-      'Role-specific modules generated',
-    ],
+    id: 'dna',
+    leftLabel: 'Foundation',
+    rightLabel: 'DNA Engine',
+    title: <>Capture your team&apos;s<br />operating DNA</>,
+    background: '',
+    renderBackground: () => (
+      <div className="absolute inset-0 bg-[radial-gradient(120%_70%_at_20%_10%,rgba(45,212,191,0.22),transparent_55%),linear-gradient(180deg,#0D1117_0%,#090d16_100%)]" />
+    ),
   },
   {
-    tag: '02 · Practice',
-    title: 'AI Voice Training',
-    desc: 'Practice live calls with AI personas that know your product, vertical, and objections. Scored in real time on tone, pacing, and technique.',
-    icon: '🎙️',
-    color: 'purple' as const,
-    bars: [
-      { label: 'Tone & energy', pct: 91, color: 'var(--teal)' },
-      { label: 'Objection handling', pct: 78, color: 'var(--purple)' },
-      { label: 'Closing technique', pct: 85, color: 'var(--teal)' },
-    ],
+    id: 'voice',
+    leftLabel: 'Practice',
+    rightLabel: 'AI Voice',
+    title: <>Coach every rep<br />in live simulation</>,
+    background: '',
+    renderBackground: () => (
+      <div className="absolute inset-0 bg-[radial-gradient(110%_70%_at_80%_12%,rgba(99,102,241,0.2),transparent_58%),linear-gradient(180deg,#0D1117_0%,#0a0f1b_100%)]" />
+    ),
   },
   {
-    tag: '03 · Intelligence',
-    title: 'Pre · Live · Post Call',
-    desc: 'Warm up before the call, get coached during, debrief after. The only platform that wraps every call in full AI intelligence.',
-    icon: '⚡',
-    color: 'amber' as const,
-    checks: [
-      'Pre-call: buyer research brief',
-      'Live: real-time objection cues',
-      'Post: talk-time & next steps analysis',
-    ],
+    id: 'intel',
+    leftLabel: 'Execution',
+    rightLabel: 'Call Intel',
+    title: <>Pre-call to post-call<br />intelligence in one flow</>,
+    background: '',
+    renderBackground: () => (
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_5%,rgba(45,212,191,0.16),transparent_52%),radial-gradient(100%_70%_at_10%_90%,rgba(251,191,36,0.12),transparent_58%),linear-gradient(180deg,#0D1117_0%,#0b101b_100%)]" />
+    ),
   },
   {
-    tag: '04 · Reporting',
-    title: 'Zero-Work Manager Reports',
-    desc: 'Objection maps, skill gap heatmaps, and rep progression velocity — delivered to managers automatically. No dashboards to build.',
-    icon: '📊',
-    color: 'blue' as const,
-    checks: [
-      'Weekly objection frequency map',
-      'Rep-by-rep skill gap analysis',
-      'Ramp velocity benchmarks',
-    ],
+    id: 'reporting',
+    leftLabel: 'Managers',
+    rightLabel: 'Reporting',
+    title: <>Automatic reports<br />without dashboard work</>,
+    background: '',
+    renderBackground: () => (
+      <div className="absolute inset-0 bg-[radial-gradient(120%_75%_at_85%_15%,rgba(45,212,191,0.2),transparent_58%),linear-gradient(180deg,#0D1117_0%,#0a0f17_100%)]" />
+    ),
   },
 ]
 
 export function Features() {
   return (
-    <section className={styles.section} id="features">
-      <div className={styles.container}>
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          className={styles.header}
-        >
-          <motion.div variants={fadeUp} className="section-eyebrow">
-            What we build for you
-          </motion.div>
-          <motion.h2 variants={fadeUp} className={styles.h2}>
-            From chaos to a team that
-            <br />
-            <em className={styles.accent}>trains itself</em>
-          </motion.h2>
-          <motion.p variants={fadeUp} className={styles.sub}>
-            Upload your SOPs, call recordings, and playbooks. SalesNest builds the rest — automatically, for every
-            role.
-          </motion.p>
-        </motion.div>
-
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          className={styles.grid}
-        >
-          {features.map((f) => (
-            <motion.div
-              key={f.title}
-              variants={fadeUp}
-              whileHover={{ y: -4, transition: { duration: 0.2 } }}
-              className={`${styles.card} ${f.wide ? styles.cardWide : ''} ${styles[`accent-${f.color}`]}`}
-              style={{ opacity: 1, transform: 'none' }}
-            >
-              <div className={styles.cardLead}>
-                <span className={styles.cardEmoji} aria-hidden>
-                  {f.icon}
-                </span>
-                <span className={styles.cardTag}>{f.tag}</span>
-              </div>
-              <h3 className={styles.cardTitle}>{f.title}</h3>
-              <p className={styles.cardDesc}>{f.desc}</p>
-
-              {f.checks && (
-                <div className={styles.cardVisual}>
-                  <div className={styles.checkList}>
-                    {f.checks.map((c) => (
-                      <div key={c} className={styles.checkItem}>
-                        {c}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {f.bars && (
-                <div className={styles.cardVisual}>
-                  {f.bars.map((b) => (
-                    <div key={b.label} className={styles.barRow}>
-                      <span className={styles.barLabel}>{b.label}</span>
-                      <div className={styles.barTrack}>
-                        <div className={styles.barFill} style={{ width: `${b.pct}%`, background: b.color }} />
-                      </div>
-                      <span className={styles.barNum}>{b.pct}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
+    <section id="features" className="relative overflow-hidden bg-[#0D1117]">
+      <FullScreenScrollFX
+        sections={sections}
+        header={
+          <>
+            <div className="section-eyebrow">What we build for you</div>
+            <div>From chaos to a team that</div>
+            <div className="text-[#2DD4BF]">trains itself</div>
+          </>
+        }
+        footer={<div className="text-[rgba(245,245,245,0.42)]">SalesNest</div>}
+        showProgress
+        durations={{ change: 0.7, snap: 800 }}
+        colors={{
+          text: 'rgba(245,245,245,0.95)',
+          overlay: 'rgba(8,11,17,0.48)',
+          pageBg: '#0D1117',
+          stageBg: '#07090f',
+        }}
+        className="border-y border-white/[0.06]"
+      />
     </section>
   )
 }

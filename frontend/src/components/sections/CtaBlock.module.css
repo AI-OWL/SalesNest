@@ -1,8 +1,11 @@
 .section {
-  padding: clamp(3rem, 8vh, 5rem) clamp(24px, 5vw, 48px);
+  padding: clamp(5.5rem, 12vh, 8rem) clamp(24px, 5vw, 48px) clamp(3.5rem, 7vh, 5.5rem);
   position: relative;
   overflow: hidden;
-  min-height: min(72vh, 640px);
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   /* Pointer hits section so ribbon physics can track cursor over the whole CTA */
   cursor: default;
 }

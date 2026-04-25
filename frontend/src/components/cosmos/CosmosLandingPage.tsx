@@ -10,7 +10,6 @@ import { ForTeams } from '@/components/sections/ForTeams'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
 import { PricingSection } from '@/components/sections/PricingSection'
 import { CtaBlock } from '@/components/sections/CtaBlock'
-import { Footer } from '@/components/ui/footer'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
@@ -77,10 +76,6 @@ export function CosmosLandingPage() {
             <CtaBlock />
           </CosmosFlowBoundary>
         </main>
-
-        <div className="cosmos-after-snap">
-          <Footer />
-        </div>
       </div>
     </div>
   )

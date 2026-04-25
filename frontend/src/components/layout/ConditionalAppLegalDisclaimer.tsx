@@ -16,7 +16,7 @@ export function ConditionalAppLegalDisclaimer() {
   )
     return null;
 
-  /** Marketing shell renders `Footer` with its own training strip — avoid duplicate disclaimers. */
+  /** Home has no stacked marketing footer; `/lp` and `/help` use their own shells. */
   if (pathname === '/' || pathname.startsWith('/help') || pathname.startsWith('/lp')) return null;
 
   /** Integrations ships a single merged footer inside the page column. */

@@ -2441,4 +2441,9 @@ html {
     width: 100% !important;
     opacity: 0.55 !important;
   }
+
+  .animate-marquee,
+  .animate-marquee-vertical {
+    animation: none !important;
+  }
 }

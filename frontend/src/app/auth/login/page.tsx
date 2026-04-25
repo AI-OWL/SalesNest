@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react'
 import { Loader2 } from 'lucide-react'
-import { ObsidianLoginView } from '@/components/auth/obsidian-login/ObsidianLoginView'
+import { AuthPage } from '@/components/ui/auth-page'
 
 export default function LoginPage() {
   return (
@@ -13,7 +13,7 @@ export default function LoginPage() {
         </div>
       }
     >
-      <ObsidianLoginView />
+      <AuthPage />
     </Suspense>
   )
 }

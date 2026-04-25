@@ -1,7 +1,24 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
+import {
+  Apple,
+  AtSign,
+  ChevronLeft,
+  Github,
+  Grid2x2Plus,
+  Loader2,
+  Eye,
+  EyeOff,
+} from 'lucide-react'
+import { useAuthStore, isLocalMode } from '@/store/authStore'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Cursor } from '@/components/ui/Cursor'
+import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
 import { cn } from '@/lib/utils'
 
 /**
@@ -88,5 +105,294 @@ export function AuthGoogleGlyph(props: React.ComponentProps<'svg'>) {
         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
       />
     </svg>
+  )
+}
+
+function AuthPageSeparator() {
+  return (
+    <div className="flex w-full items-center justify-center gap-2 py-0.5">
+      <div className="h-px flex-1 bg-border" />
+      <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">or</span>
+      <div className="h-px flex-1 bg-border" />
+    </div>
+  )
+}
+
+function AuthAlert({ variant, children }: { variant: 'warn' | 'ok' | 'error'; children: React.ReactNode }) {
+  return (
+    <div
+      role={variant === 'ok' ? 'status' : undefined}
+      className={cn(
+        'rounded-md border px-2.5 py-1.5 text-[11px] leading-snug',
+        variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-50',
+        variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-50',
+        variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-50',
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+/**
+ * SalesNest auth shell: split layout, 3D testimonial marquees on desktop, compact form.
+ * Replaces legacy obsidian login visuals while preserving Supabase / local auth behavior.
+ */
+export function AuthPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = searchParams.get('redirect')
+  const message = searchParams.get('message')
+  const { signIn, signInWithGoogle, initialize, initialized } = useAuthStore()
+
+  const [loading, setLoading] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+  const [loginEmail, setLoginEmail] = React.useState('')
+  const [loginPassword, setLoginPassword] = React.useState('')
+  const [googleLoading, setGoogleLoading] = React.useState(false)
+  const [showPw, setShowPw] = React.useState(false)
+  const [authOriginMismatch, setAuthOriginMismatch] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!initialized) void initialize()
+  }, [initialized, initialize])
+
+  React.useEffect(() => {
+    if (searchParams.get('tab') === 'create') {
+      router.replace('/onboarding')
+    }
+  }, [searchParams, router])
+
+  React.useEffect(() => {
+    if (isLocalMode) return
+    const configured =
+      process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() ||
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '').trim()
+    const live = window.location.origin
+    const h = window.location.hostname
+    const dockerLikeHost =
+      /^[0-9a-f]{12}$/i.test(h) || (/^[0-9a-f]{8,16}$/i.test(h) && !h.includes('.'))
+
+    if (dockerLikeHost && !configured) {
+      setAuthOriginMismatch(
+        `You opened this app using an internal Docker hostname (“${h}”), which the browser cannot use for Google login. ` +
+          `Open your real public URL in the address bar (for example https://salesnest.org/auth/login), not the container host. ` +
+          `Also redeploy the frontend so the image is built with GitHub Variables FRONTEND_PUBLIC_URL and API_PUBLIC_URL set to that same public URL.`,
+      )
+      return
+    }
+
+    if (!configured) return
+    if (configured !== live) {
+      setAuthOriginMismatch(
+        `This deployment was built for “${configured}”, but you are on “${live}”. ` +
+          `OAuth often ends on the wrong domain (bad_oauth_state). Fix: set GitHub variable FRONTEND_PUBLIC_URL to your real URL (e.g. ${live}), redeploy the frontend, ` +
+          `and in Supabase → Authentication → URL Configuration set Site URL to ${live} and add Redirect URL ${live}/**.`,
+      )
+    }
+  }, [])
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    setError(null)
+    const { error: err } = await signIn(loginEmail, loginPassword)
+    if (err) {
+      setError(err.message || 'Failed to sign in')
+      setLoading(false)
+    } else {
+      try {
+        sessionStorage.removeItem('sn-login-anim-played')
+      } catch {
+        // ignore
+      }
+      router.push(redirectTo || '/home')
+    }
+  }
+
+  const handleGoogle = async () => {
+    setGoogleLoading(true)
+    setError(null)
+    try {
+      const { error: err } = await signInWithGoogle(redirectTo || undefined)
+      if (err) setError(err.message || 'Could not sign in with Google')
+    } finally {
+      setGoogleLoading(false)
+    }
+  }
+
+  return (
+    <div className="obsidian-cosmos h-[100dvh] max-h-[100dvh] overflow-hidden bg-[#0D1117] text-foreground">
+      <Cursor />
+      <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
+        <div className="relative hidden h-full min-h-0 flex-col border-r border-white/[0.06] bg-[#0a0e14] p-8 lg:flex">
+          <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#0a0e14] via-transparent to-[#0a0e14]/40" />
+          <div className="relative z-20 flex shrink-0 items-center gap-2 text-lg font-semibold text-white">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-white/10">
+              <Grid2x2Plus className="size-5 text-primary" aria-hidden />
+            </div>
+            <span className="font-display tracking-tight">
+              Sales<span className="text-primary">Nest</span>
+            </span>
+          </div>
+          <div className="relative z-[5] min-h-0 flex-1 overflow-hidden">
+            <AuthLoginLeft3dTestimonials />
+          </div>
+          <div className="relative z-20 mt-auto shrink-0 pb-1 pt-4">
+            <blockquote className="max-w-md space-y-1.5 text-pretty">
+              <p className="text-sm font-medium leading-snug text-slate-200 lg:text-base">
+                &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
+              </p>
+              <footer className="font-mono text-[11px] font-semibold text-slate-500">Enablement lead · GTM org</footer>
+            </blockquote>
+          </div>
+        </div>
+
+        <div className="relative flex min-h-0 flex-col justify-center overflow-hidden bg-[#0D1117] p-4 sm:p-5">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 opacity-70"
+            style={{
+              background:
+                'radial-gradient(60% 45% at 90% 8%, rgba(45,212,191,0.12) 0%, transparent 55%), radial-gradient(45% 40% at 8% 92%, rgba(99,102,241,0.1) 0%, transparent 50%)',
+            }}
+          />
+
+          <Button variant="ghost" size="sm" className="absolute left-3 top-3 z-20 h-8 px-2 text-slate-400 hover:text-white sm:left-4 sm:top-4" asChild>
+            <Link href="/">
+              <ChevronLeft className="size-4" aria-hidden />
+              Home
+            </Link>
+          </Button>
+
+          <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-3 pt-10 sm:pt-8 lg:pt-0">
+            <div className="flex items-center gap-2 lg:hidden">
+              <Grid2x2Plus className="size-5 text-primary" aria-hidden />
+              <p className="font-display text-lg font-bold tracking-tight text-white">
+                Sales<span className="text-primary">Nest</span>
+              </p>
+            </div>
+
+            <div className="space-y-0.5">
+              <h1 className="font-display text-xl font-bold tracking-tight text-white sm:text-2xl">Sign in</h1>
+              <p className="text-xs leading-snug text-slate-400 sm:text-sm">Use your work email and password, or continue with Google.</p>
+            </div>
+
+            <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
+              {isLocalMode && <AuthAlert variant="warn">Local dev: email and password only.</AuthAlert>}
+              {message ? <AuthAlert variant="ok">{message}</AuthAlert> : null}
+              {searchParams.get('error') ? <AuthAlert variant="error">{searchParams.get('error')}</AuthAlert> : null}
+              {authOriginMismatch ? <AuthAlert variant="warn">{authOriginMismatch}</AuthAlert> : null}
+              {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
+
+              {!isLocalMode ? (
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="h-10 w-full border border-white/10 bg-white text-sm font-semibold text-slate-900 hover:bg-slate-100"
+                    onClick={handleGoogle}
+                    disabled={googleLoading || loading}
+                  >
+                    {googleLoading ? (
+                      <Loader2 className="size-4 animate-spin" aria-hidden />
+                    ) : (
+                      <>
+                        <AuthGoogleGlyph className="me-2 size-4" />
+                        Continue with Google
+                      </>
+                    )}
+                  </Button>
+                  <Button type="button" size="lg" variant="outline" className="h-10 w-full text-sm" disabled>
+                    <Apple className="me-2 size-4 opacity-60" aria-hidden />
+                    Continue with Apple
+                  </Button>
+                  <Button type="button" size="lg" variant="outline" className="h-10 w-full text-sm" disabled>
+                    <Github className="me-2 size-4 opacity-60" aria-hidden />
+                    Continue with GitHub
+                  </Button>
+                </div>
+              ) : null}
+
+              {!isLocalMode ? <AuthPageSeparator /> : null}
+
+              <form onSubmit={handleLogin} className="space-y-2">
+                <p className="text-start text-[11px] text-muted-foreground">Work email and password</p>
+                <div className="relative">
+                  <Input
+                    id="auth-email"
+                    placeholder="name@company.com"
+                    className="peer h-10 border-white/10 bg-white/[0.04] ps-9 text-sm text-white placeholder:text-slate-600"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    disabled={loading}
+                  />
+                  <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-slate-500 peer-disabled:opacity-50">
+                    <AtSign className="size-4" aria-hidden />
+                  </div>
+                </div>
+                <div className="relative">
+                  <Input
+                    id="auth-password"
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    disabled={loading}
+                    placeholder="Password"
+                    className="h-10 border-white/10 bg-white/[0.04] pr-10 text-sm text-white placeholder:text-slate-600"
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-slate-500 hover:bg-white/5 hover:text-slate-300"
+                    aria-label={showPw ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPw((v) => !v)}
+                  >
+                    {showPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+                <div className="flex items-center justify-end">
+                  <Link href="/auth/forgot-password" className="text-[11px] font-medium text-primary hover:underline">
+                    Forgot password?
+                  </Link>
+                </div>
+                <Button type="submit" size="lg" className="h-10 w-full text-sm font-bold" disabled={loading}>
+                  {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Sign in'}
+                </Button>
+              </form>
+
+              <p className="text-center text-[10px] text-slate-500">
+                New here?{' '}
+                <Link href="/onboarding" className="font-medium text-primary hover:underline">
+                  Start onboarding
+                </Link>
+              </p>
+
+              <p className="text-center text-[10px] leading-snug text-slate-500">
+                By continuing you agree to our{' '}
+                <a
+                  href="mailto:info@salesnest.org?subject=Terms%20of%20Service"
+                  className="text-slate-400 underline underline-offset-2 hover:text-white"
+                >
+                  Terms
+                </a>{' '}
+                and{' '}
+                <a
+                  href="mailto:info@salesnest.org?subject=Privacy%20Policy"
+                  className="text-slate-400 underline underline-offset-2 hover:text-white"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
   )
 }

@@ -162,9 +162,19 @@ const config: Config = {
 			'waveform-4': 'waveform-4 1.1s ease-in-out infinite',
 			'waveform-5': 'waveform-5 0.9s ease-in-out infinite',
 			'speaking-ring': 'speaking-ring 2.5s ease-in-out infinite',
-			'shake': 'shake 0.4s ease-in-out'
+			'shake': 'shake 0.4s ease-in-out',
+			marquee: 'marquee var(--duration, 40s) linear infinite',
+			'marquee-vertical': 'marquee-vertical var(--duration, 40s) linear infinite',
 		},
 		keyframes: {
+			marquee: {
+				from: { transform: 'translateX(0)' },
+				to: { transform: 'translateX(calc(-100% - var(--gap, 1rem)))' },
+			},
+			'marquee-vertical': {
+				from: { transform: 'translateY(0)' },
+				to: { transform: 'translateY(calc(-100% - var(--gap, 1rem)))' },
+			},
 			'shake': {
 				'0%, 100%': { transform: 'translateX(0)' },
 				'20%': { transform: 'translateX(-6px)' },

@@ -261,7 +261,200 @@ tr.row-interactive {
   background: hsl(var(--muted)) !important;
 }
 
+/* ============================================================
+   SALES REP HOME — primary accent #3B82F6 (Tailwind blue-500)
+   Scopes to .sn-salesrep-dashboard only; does not affect the rest
+   of the app. HSL: #3B82F6 ≈ 217.2 91.2% 59.8%
+   ============================================================ */
+.sn-salesrep-dashboard {
+  /* #3B82F6 (Tailwind blue-500) */
+  --primary: 217 91% 60%;
+  --primary-foreground: 0 0% 100%;
+  --primary-hover: 217 84% 52%;
+  --ring: 217 91% 60%;
+  --accent: 217 91% 60%;
+  --accent-foreground: 0 0% 100%;
+  /* Level / CTA bar (ProgressBar, charts) */
+  --sndr-level-bar: #3b82f6;
+  /* Scores: strong = theme blue, warn = amber, low = red */
+  --sndr-score-strong: #3b82f6;
+  --sndr-score-strong-bg: rgba(59, 130, 246, 0.12);
+  --sndr-score-warn: #f59e0b;
+  --sndr-score-warn-bg: rgba(245, 158, 11, 0.12);
+  --sndr-score-low: #ef4444;
+  --sndr-score-low-bg: rgba(239, 68, 68, 0.12);
+  /* Depth — calm, “console” feel */
+  --sndr-shadow-sm: 0 1px 0 0 hsl(0 0% 100% / 0.05);
+  --sndr-shadow-card:
+    0 4px 28px -6px hsl(0 0% 0% / 0.55),
+    0 0 0 1px hsl(0 0% 100% / 0.04) inset;
+  --sndr-shadow-stat:
+    0 1px 0 0 hsl(var(--primary) / 0.14),
+    0 12px 40px -16px hsl(0 0% 0% / 0.6);
+  --sndr-shadow-directive:
+    0 0 0 1px hsl(var(--primary) / 0.12),
+    0 20px 50px -20px hsl(var(--primary) / 0.25);
+  /* Legacy token bridge (red name ≈ product accent) */
+  --sn-red: #3b82f6;
+  --sn-red-hover: #2563eb;
+  --sn-red-soft: rgba(59, 130, 246, 0.12);
+  --sn-red-border: rgba(59, 130, 246, 0.25);
+  --color-primary: #3b82f6;
+  --sn-accent: #3b82f6;
+  --sn-info: #3b82f6;
+  --blue: #3b82f6;
+  --blue-h: #2563eb;
+  --bt: rgba(59, 130, 246, 0.1);
+  --bb: rgba(59, 130, 246, 0.18);
+  /* Habit + target chips */
+  --sndr-habit-active: #3b82f6;
+  --sndr-habit-glow: rgba(59, 130, 246, 0.45);
+  --sndr-habit-day-ring: #60a5fa;
+  /* Urgency (assignments) — all in blue family */
+  --sndr-urgency-high: #1d4ed8;
+  --sndr-urgency-high-bg: rgba(29, 78, 216, 0.12);
+  --sndr-urgency-med: #3b82f6;
+  --sndr-urgency-med-bg: rgba(59, 130, 246, 0.12);
+}
 
+@keyframes sndr-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* .sndr-hero-gradient — gradient from Tailwind in SalesRepHomeDashboard.tsx */
+.sn-salesrep-dashboard .sndr-hero-veil {
+  background: linear-gradient(180deg, hsl(0 0% 0% / 0) 0%, hsl(var(--background)) 100%);
+  bottom: 0; left: 0; right: 0; height: 45%;
+  pointer-events: none;
+  position: absolute;
+}
+/* Stat card visuals driven by Tailwind in SalesRepHomeDashboard.tsx */
+.sn-salesrep-dashboard .sndr-stat-card {
+  transition: border-color 0.2s, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.sn-salesrep-dashboard .sndr-stat-card:hover {
+  border-color: hsl(var(--primary) / 0.22);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.06);
+}
+.sn-salesrep-dashboard .sndr-stat-delta {
+  font-size: 11px;
+  margin-top: 5px;
+  font-weight: 500;
+}
+.sn-salesrep-dashboard .sndr-directive-card {
+  box-shadow: var(--sndr-shadow-directive);
+  backdrop-filter: blur(6px);
+}
+.sn-salesrep-dashboard .sndr-eyebrow {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: hsl(var(--primary));
+  margin-bottom: 6px;
+}
+.sn-salesrep-dashboard .sndr-card {
+  box-shadow: var(--sndr-shadow-card);
+}
+.sn-salesrep-dashboard .sndr-chart-surface {
+  position: relative;
+}
+.sn-salesrep-dashboard .sndr-pill {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.sn-salesrep-dashboard .sndr-hero-kicker {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+/* .sndr-title-xl — typography from Tailwind in SalesRepHomeDashboard.tsx */
+.sn-salesrep-dashboard .sndr-sub {
+  max-width: 32rem;
+  line-height: 1.5;
+  font-size: 0.9375rem;
+  color: hsl(var(--muted-foreground));
+}
+/* .sndr-footer-note, .sndr-empty, .sndr-moment — visuals from Tailwind in SalesRepHomeDashboard.tsx */
+.sn-salesrep-dashboard .sndr-replay-btn {
+  width: 100%;
+  border-radius: 0.7rem;
+  border: 1px solid hsl(var(--border) / 0.45);
+  background: hsl(0 0% 0% / 0.18);
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+}
+.sn-salesrep-dashboard .sndr-replay-btn:hover {
+  background: hsl(var(--primary) / 0.06);
+  border-color: hsl(var(--primary) / 0.2);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.1);
+}
+.sn-salesrep-dashboard .sndr-eyebrow-sm {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 3px;
+}
+.sn-salesrep-dashboard .sndr-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+/* .sndr-skill-bar-bg / fill — track & fill from Tailwind in SalesRepHomeDashboard.tsx */
+.sn-salesrep-dashboard .sndr-lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  transition: background 0.15s;
+  border-radius: 10px;
+}
+.sn-salesrep-dashboard .sndr-lb-row:hover { background: hsl(var(--muted) / 0.5); }
+.sn-salesrep-dashboard .sndr-lb-row.me {
+  background: hsl(var(--primary) / 0.08);
+  border: 1px solid hsl(var(--primary) / 0.2);
+}
+.sn-salesrep-dashboard .sndr-avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  flex-shrink: 0;
+}
+/* .sndr-session-row, .sndr-score-chip, .sndr-habit-dot — from Tailwind in SalesRepHomeDashboard.tsx */
+.sn-salesrep-dashboard .sndr-week-btn {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--border));
+  background: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+  color: hsl(var(--foreground));
+}
+.sn-salesrep-dashboard .sndr-week-btn:hover:not(:disabled) {
+  background: hsl(var(--primary) / 0.12);
+  border-color: hsl(var(--primary) / 0.35);
+  color: hsl(var(--primary));
+}
+.sn-salesrep-dashboard .sndr-week-btn:disabled { opacity: 0.3; cursor: default; }
+/* .sndr-assign-row, .sndr-urgency-badge, .sndr-momentum-badge — from Tailwind in SalesRepHomeDashboard.tsx */
+.sn-salesrep-dashboard .sndr-animate-in { animation: sndr-fade-up 0.45s ease both; }
+.sn-salesrep-dashboard .sndr-animate-in-1 { animation-delay: 0.05s; }
+.sn-salesrep-dashboard .sndr-animate-in-2 { animation-delay: 0.12s; }
+.sn-salesrep-dashboard .sndr-animate-in-3 { animation-delay: 0.2s; }
+.sn-salesrep-dashboard .sndr-animate-in-4 { animation-delay: 0.28s; }
 
 /* Force light theme tokens inside Course Rooms light mode subtree */
 .hatch-learn-light-mode {

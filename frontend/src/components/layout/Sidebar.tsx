@@ -24,7 +24,6 @@ import {
   Gauge,
   GraduationCap,
   History,
-  Medal,
   Sparkles,
   Telescope,
 } from 'lucide-react';
@@ -37,7 +36,6 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
   HATCH_LEARN_NAV_BASE,
-  HATCH_LEARN_NAV_REP_LEADERBOARD,
   HATCH_PROGRAM_ADMIN_NAV,
   isHatchLearnNavActive,
   isHatchProgramAdminNavActive,
@@ -112,7 +110,6 @@ const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   learnOverview: GraduationCap,
   myTraining: BookOpen,
   history: History,
-  learnLb: Medal,
 };
 
 const MANAGER_ITEMS = [{ label: 'Team insights', href: '/analytics/team', icon: Users }] as const;
@@ -275,10 +272,7 @@ export function Sidebar() {
     role === 'admin' ||
     (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
 
-  const learnNavItems = useMemo(
-    () => [...HATCH_LEARN_NAV_BASE, ...(role === 'salesrep' ? [HATCH_LEARN_NAV_REP_LEADERBOARD] : [])],
-    [role],
-  );
+  const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
   const programAdminNavItems = useMemo(() => {
     const inWorkspace = new Set([
@@ -338,17 +332,19 @@ export function Sidebar() {
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
-  const primaryMenu = useMemo(
-    () =>
-      [
-        { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-        { label: 'Sessions', href: '/sessions', icon: Clock },
-        { label: 'Library', href: '/library', icon: 'modulesLines' as const },
-        { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
-        { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
-      ] as const,
-    [workspaceHref, workspaceLabel],
-  );
+  const primaryMenu = useMemo(() => {
+    const items = [
+      { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+      { label: 'Sessions', href: '/sessions', icon: Clock },
+      { label: 'Library', href: '/library', icon: 'modulesLines' as const },
+      { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
+      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
+    ] as const;
+    if (role === 'salesrep') {
+      return items.filter((i) => i.label !== 'Leaderboard' && i.label !== 'Integrations');
+    }
+    return items;
+  }, [workspaceHref, workspaceLabel, role]);
 
   const accountMenu = useMemo(
     () =>

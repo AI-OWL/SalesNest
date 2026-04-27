@@ -14,8 +14,8 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
-from app.features.auth import AuthContext, require_admin
 from app.database import get_db_session
+from app.features.auth import AuthContext, require_admin
 
 from .schemas import (
     AiEditRequest,
@@ -86,7 +86,7 @@ def _cached_scaffolding_from_messages(messages: list | None) -> dict | None:
         content = msg.get("content")
         if not isinstance(content, str) or not content.startswith(_SCAFFOLDING_CACHE_PREFIX):
             continue
-        raw_json = content[len(_SCAFFOLDING_CACHE_PREFIX):]
+        raw_json = content[len(_SCAFFOLDING_CACHE_PREFIX) :]
         try:
             data = json.loads(raw_json)
         except json.JSONDecodeError:
@@ -206,9 +206,7 @@ async def get_static_scaffolding_preview(
         )
     except Exception:
         logger.exception("Static scaffolding preview failed")
-        raise HTTPException(
-            status_code=500, detail="Failed to generate static scaffolding preview"
-        )
+        raise HTTPException(status_code=500, detail="Failed to generate static scaffolding preview")
 
     # Write cache synchronously so approve-scaffolding always gets a HIT
     # This is a fast DB write (~10-50ms) — negligible after a 30s LLM call
@@ -313,6 +311,7 @@ async def wizard_next(
         raise HTTPException(status_code=404, detail="Course not found")
     try:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
+
         agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
         result = await agent.process_answer(payload.answer)
         return result
@@ -332,6 +331,7 @@ async def generate_scaffolding(
         raise HTTPException(status_code=404, detail="Course not found")
     try:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
+
         agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
         result = await agent.generate_scaffolding()
         return result
@@ -411,11 +411,10 @@ async def approve_scaffolding(
                 )
             except Exception:
                 logger.exception("approve-scaffolding static flow planning failed")
-                raise HTTPException(
-                    status_code=500, detail="Failed to generate scaffolding"
-                )
+                raise HTTPException(status_code=500, detail="Failed to generate scaffolding")
     else:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
+
         agent = CourseScaffoldingAgent(UUID(course_id), auth.org_id)
         scaffolding = agent.get_latest_scaffolding()
         if not scaffolding:
@@ -464,13 +463,12 @@ async def generate_content(
             block_id = _optional_uuid(payload.block_id, "block_id")
 
     if block_id and not module_id:
-        raise HTTPException(
-            status_code=400, detail="module_id is required when block_id is set"
-        )
+        raise HTTPException(status_code=400, detail="module_id is required when block_id is set")
 
     # Count modules that will be generated
     with get_db_session() as db:
         from app.models.hatch_modules import HatchModule
+
         q = db.query(HatchModule).filter(HatchModule.course_id == cid)
         if module_id:
             q = q.filter(HatchModule.id == module_id)
@@ -480,6 +478,7 @@ async def generate_content(
     if block_id:
         try:
             from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
             generator = ContentGenerator(cid, auth.org_id)
             result = await generator.regenerate_single_block(module_id, block_id)
             return GenerateContentResponse(
@@ -495,9 +494,7 @@ async def generate_content(
             raise HTTPException(status_code=400, detail=msg) from e
         except Exception as e:
             logger.error(f"Block regeneration failed: {e}")
-            raise HTTPException(
-                status_code=500, detail=f"Block regeneration failed: {str(e)}"
-            )
+            raise HTTPException(status_code=500, detail=f"Block regeneration failed: {str(e)}")
 
     # Full course/module generation — run in background, return immediately
     org_id = auth.org_id
@@ -505,11 +502,11 @@ async def generate_content(
     async def _run_generation():
         try:
             from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
             generator = ContentGenerator(cid, org_id)
             result = await generator.generate_content(module_id=module_id)
             logger.info(
-                "[generate_content] Background generation complete: "
-                "%d module(s) for course %s",
+                "[generate_content] Background generation complete: " "%d module(s) for course %s",
                 result["modules_generated"],
                 cid,
             )
@@ -547,14 +544,10 @@ async def generation_status(
         raise HTTPException(status_code=404, detail="Course not found")
 
     with get_db_session() as db:
-        from app.models.hatch_modules import HatchModule
         from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+        from app.models.hatch_modules import HatchModule
 
-        modules = (
-            db.query(HatchModule)
-            .filter(HatchModule.course_id == cid)
-            .all()
-        )
+        modules = db.query(HatchModule).filter(HatchModule.course_id == cid).all()
         total = len(modules)
         ready = 0
         for m in modules:
@@ -592,6 +585,7 @@ async def create_module_from_document(
         from app.features.hatch_courses.document_module_generator import (
             create_module_from_document as run_document_module,
         )
+
         module = await run_document_module(
             course_id=cid,
             organization_id=auth.org_id,
@@ -610,9 +604,7 @@ async def create_module_from_document(
         raise HTTPException(status_code=400, detail=msg) from e
     except Exception as e:
         logger.error(f"Document module creation failed: {e}")
-        raise HTTPException(
-            status_code=500, detail=f"AI generation failed: {str(e)}"
-        ) from e
+        raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}") from e
 
 
 # ============================================================
@@ -627,9 +619,7 @@ async def add_module(
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchCourseService()
-    module = service.add_module(
-        UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
-    )
+    module = service.add_module(UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True))
     return module
 
 
@@ -724,9 +714,7 @@ async def reorder_blocks(
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchCourseService()
-    count = service.reorder_blocks(
-        UUID(module_id), [item.model_dump() for item in payload.blocks]
-    )
+    count = service.reorder_blocks(UUID(module_id), [item.model_dump() for item in payload.blocks])
     return {"message": "Blocks reordered", "count": count}
 
 
@@ -747,6 +735,7 @@ async def edit_with_ai_stream(
         raise HTTPException(status_code=404, detail="Course not found")
 
     from app.features.hatch_courses.ai_edit_agent import EditAgent
+
     agent = EditAgent(UUID(course_id), auth.org_id)
 
     async def event_generator():
@@ -780,6 +769,7 @@ async def edit_with_ai(
         raise HTTPException(status_code=404, detail="Course not found")
     try:
         from app.features.hatch_courses.ai_edit_agent import EditAgent
+
         agent = EditAgent(UUID(course_id), auth.org_id)
         result = await agent.process_instruction(payload.instruction)
         return result

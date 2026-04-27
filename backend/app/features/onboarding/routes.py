@@ -17,12 +17,11 @@ from app.features.hatch_ai.deep_enrichment import (
     mark_dna_enrichment_pending,
     report_dna_enrichment_failure,
 )
+from app.features.hatch_ai.service import improve_text
 from app.models.organizations import Organization
 
 from .coach_hints import build_coach_hints
 from .engine import OnboardingEngine
-from app.features.hatch_ai.service import improve_text
-
 from .schemas import (
     CompleteIndividualOnboardingPayload,
     CompleteOnboardingPayload,
@@ -188,7 +187,9 @@ def onboarding_coach_hints(body: OnboardingCoachHintsRequest):
     "/improve-description",
     response_model=ImproveDescriptionResponse,
 )
-async def improve_onboarding_description(body: ImproveDescriptionRequest) -> ImproveDescriptionResponse:
+async def improve_onboarding_description(
+    body: ImproveDescriptionRequest,
+) -> ImproveDescriptionResponse:
     """
     Same implementation as product & messaging "Improve with AI" (hatch_ai.service.improve_text
     → openai_chat_text, app.config settings.DEFAULT_CHAT_MODEL, shared system prompt). No auth: used before JWT exists.
@@ -201,10 +202,7 @@ async def improve_onboarding_description(body: ImproveDescriptionRequest) -> Imp
         raise HTTPException(status_code=400, detail="Text is required")
 
     # Context label matches product-context page: "Product & messaging — what we sell", plus org hints.
-    context = (
-        "Product & messaging — what we sell. "
-        f"Company: {company}. Industry: {ind}."
-    )
+    context = "Product & messaging — what we sell. " f"Company: {company}. Industry: {ind}."
 
     try:
         raw = await improve_text(text, context)
@@ -216,9 +214,7 @@ async def improve_onboarding_description(body: ImproveDescriptionRequest) -> Imp
         raise HTTPException(status_code=500, detail="Couldn't improve — try again") from e
     except Exception:  # noqa: BLE001
         logger.exception("onboarding improve-description: OpenAI call failed")
-        raise HTTPException(
-            status_code=500, detail="Couldn't improve — try again"
-        ) from None
+        raise HTTPException(status_code=500, detail="Couldn't improve — try again") from None
 
     improved = (raw or "").strip()
     if not improved:

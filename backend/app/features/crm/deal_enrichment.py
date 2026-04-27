@@ -357,9 +357,7 @@ async def pull_hubspot_deals(
                     source="hubspot",
                 )
 
-            out: List[DealRecord] = list(
-                await asyncio.gather(*[build_one(x) for x in all_rows])
-            )
+            out: List[DealRecord] = list(await asyncio.gather(*[build_one(x) for x in all_rows]))
         return out
     except httpx.HTTPStatusError as e:
         if e.response is not None and e.response.status_code == 403:
@@ -555,7 +553,9 @@ async def pull_deals_for_org(
             )
         elif provider == "salesforce":
             if not creds.instance_url:
-                logger.warning("Salesforce instance_url missing; cannot load deals for org %s", organization_id)
+                logger.warning(
+                    "Salesforce instance_url missing; cannot load deals for org %s", organization_id
+                )
                 return []
             deals = await pull_salesforce_deals(
                 access_token=creds.access_token,

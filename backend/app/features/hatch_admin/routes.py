@@ -11,15 +11,15 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Up
 from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
-from app.models import CRMConnection
+from app.features.auth import AuthContext, require_admin
 from app.features.hatch_ai.deep_enrichment import (
     get_crm_enrichment_status_for_admin,
+    get_dna_enrichment_status,
     merge_crm_enrichment_org_settings,
     run_admin_crm_enrichment_job,
 )
-
-from app.features.auth import AuthContext, require_admin
 from app.features.hatch_courses.service import HatchCourseService
+from app.models import CRMConnection
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
@@ -30,8 +30,6 @@ from .doc_extract import (
     MAX_FILE_SIZE_BYTES,
     extract_text,
 )
-from app.features.hatch_ai.deep_enrichment import get_dna_enrichment_status
-
 from .schemas import (
     AnalyzeCompanyRequest,
     AnalyzeCompanyResponse,

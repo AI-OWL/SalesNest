@@ -327,14 +327,6 @@ export function Sidebar() {
   const hidePrimaryRailForImmersiveHatchLearn =
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
-  if (hidePrimaryRailForImmersiveHatchLearn) {
-    return null;
-  }
-
-  const navQueryNorm = navQuery.trim().toLowerCase();
-  const filterByQuery = <T extends { label: string }>(items: readonly T[]) =>
-    navQueryNorm ? items.filter((item) => item.label.toLowerCase().includes(navQueryNorm)) : items;
-
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
@@ -360,6 +352,14 @@ export function Sidebar() {
       ] as const,
     [],
   );
+
+  if (hidePrimaryRailForImmersiveHatchLearn) {
+    return null;
+  }
+
+  const navQueryNorm = navQuery.trim().toLowerCase();
+  const filterByQuery = <T extends { label: string }>(items: readonly T[]) =>
+    navQueryNorm ? items.filter((item) => item.label.toLowerCase().includes(navQueryNorm)) : items;
 
   const filteredPrimary = filterByQuery(primaryMenu);
   const filteredAccount = filterByQuery(accountMenu);

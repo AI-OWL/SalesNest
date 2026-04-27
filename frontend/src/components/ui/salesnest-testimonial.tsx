@@ -20,7 +20,7 @@ const testimonials = [
     role: "VP Sales",
     company: "Meridian SaaS",
     metric: "52 days faster ramp",
-    metricColor: "#2DD4BF",
+    metricColor: "#4F8EF7",
   },
   {
     id: 2,
@@ -40,7 +40,7 @@ const testimonials = [
     role: "Head of Revenue Enablement",
     company: "CloudDock",
     metric: "89% rep engagement rate",
-    metricColor: "#2DD4BF",
+    metricColor: "#4F8EF7",
   },
   {
     id: 4,
@@ -60,7 +60,7 @@ const testimonials = [
     role: "VP Revenue Operations",
     company: "Hivestack",
     metric: "4 hrs saved per manager weekly",
-    metricColor: "#2DD4BF",
+    metricColor: "#30D158",
   },
   {
     id: 6,
@@ -137,7 +137,7 @@ export function SalesNestTestimonial() {
   return (
     <section
       className="relative overflow-hidden"
-      style={{ background: "#0D1117", padding: "120px 0 140px" }}
+      style={{ background: "#141416", padding: "120px 0 140px" }}
     >
       {/* Top gradient — blends from the section above */}
       <div
@@ -148,13 +148,13 @@ export function SalesNestTestimonial() {
           left: 0,
           right: 0,
           height: 120,
-          background: "linear-gradient(to bottom, #0D1117, transparent)",
+          background: "linear-gradient(to bottom, #141416, transparent)",
           pointerEvents: "none",
           zIndex: 1,
         }}
       />
 
-      {/* Ambient teal glow */}
+      {/* Ambient accent glow */}
       <div
         aria-hidden
         style={{
@@ -165,7 +165,7 @@ export function SalesNestTestimonial() {
           width: "80vw",
           height: "60vh",
           background:
-            "radial-gradient(ellipse at center, rgba(45,212,191,0.045) 0%, transparent 68%)",
+            "radial-gradient(ellipse at center, rgba(79,142,247,0.045) 0%, transparent 68%)",
           pointerEvents: "none",
           zIndex: 0,
         }}
@@ -189,7 +189,7 @@ export function SalesNestTestimonial() {
               fontWeight: 500,
               letterSpacing: "0.28em",
               textTransform: "uppercase",
-              color: "#2DD4BF",
+              color: "#4F8EF7",
               marginBottom: 14,
             }}
           >
@@ -201,7 +201,7 @@ export function SalesNestTestimonial() {
               fontWeight: 700,
               letterSpacing: "-0.035em",
               lineHeight: 1.06,
-              color: "#FFFFFF",
+              color: "#F2F2F7",
               margin: "0 0 16px",
             }}
           >
@@ -210,7 +210,7 @@ export function SalesNestTestimonial() {
           <p
             style={{
               fontSize: 16,
-              color: "#64748B",
+              color: "#8E8E9A",
               maxWidth: 480,
               margin: "0 auto",
               lineHeight: 1.7,
@@ -256,7 +256,7 @@ export function SalesNestTestimonial() {
                 translateY: "-50%",
                 fontSize: "clamp(12rem, 28vw, 26rem)",
                 fontWeight: 800,
-                color: "rgba(255,255,255,0.024)",
+                color: "rgba(255,255,255,0.04)",
                 letterSpacing: "-0.05em",
                 lineHeight: 1,
                 zIndex: 0,
@@ -289,7 +289,7 @@ export function SalesNestTestimonial() {
                   alignItems: "center",
                   justifyContent: "center",
                   paddingRight: 48,
-                  borderRight: "1px solid rgba(255,255,255,0.08)",
+                  borderRight: "1px solid rgba(255,255,255,0.07)",
                   flexShrink: 0,
                 }}
               >
@@ -306,7 +306,7 @@ export function SalesNestTestimonial() {
                     fontWeight: 500,
                     letterSpacing: "0.22em",
                     textTransform: "uppercase",
-                    color: "#2DD4BF",
+                    color: "#505058",
                   }}
                 >
                   Testimonials
@@ -319,7 +319,7 @@ export function SalesNestTestimonial() {
                     marginTop: 28,
                     height: 128,
                     width: 1,
-                    background: "rgba(255,255,255,0.08)",
+                    background: "rgba(255,255,255,0.07)",
                   }}
                 >
                   <motion.div
@@ -328,7 +328,7 @@ export function SalesNestTestimonial() {
                       top: 0,
                       left: 0,
                       width: "100%",
-                      background: "#2DD4BF",
+                      background: "#4F8EF7",
                       transformOrigin: "top",
                     }}
                     animate={{
@@ -344,7 +344,7 @@ export function SalesNestTestimonial() {
                     marginTop: 12,
                     fontSize: 11,
                     fontFamily: "monospace",
-                    color: "#475569",
+                    color: "#505058",
                   }}
                 >
                   {String(activeIndex + 1).padStart(2, "0")}/
@@ -379,9 +379,9 @@ export function SalesNestTestimonial() {
                         gap: 8,
                         fontSize: 11,
                         fontFamily: "monospace",
-                        color: "#64748B",
-                        border: "1px solid rgba(255,255,255,0.08)",
-                        background: "rgba(255,255,255,0.03)",
+                        color: "#8E8E9A",
+                        border: "1px solid rgba(255,255,255,0.11)",
+                        background: "#222226",
                         borderRadius: 999,
                         padding: "5px 14px",
                       }}
@@ -414,10 +414,10 @@ export function SalesNestTestimonial() {
                         fontWeight: 300,
                         lineHeight: 1.25,
                         letterSpacing: "-0.02em",
-                        color: "#FFFFFF",
+                        color: "#F2F2F7",
                         margin: 0,
                         // textShadow glow on the full quote
-                        textShadow: "0 0 80px rgba(45,212,191,0.07)",
+                        textShadow: "0 0 80px rgba(79,142,247,0.07)",
                         // perspective required so rotateX is visible in 3D
                         perspective: "900px",
                         transformStyle: "preserve-3d",
@@ -436,7 +436,7 @@ export function SalesNestTestimonial() {
                         }}
                         style={{
                           display: "inline-block",
-                          color: "#2DD4BF",
+                          color: "#4F8EF7",
                           fontSize: "1.4em",
                           lineHeight: 0.8,
                           verticalAlign: "top",
@@ -497,7 +497,7 @@ export function SalesNestTestimonial() {
                         }}
                         style={{
                           display: "inline-block",
-                          color: "#2DD4BF",
+                          color: "#4F8EF7",
                         }}
                       >
                         &rdquo;
@@ -536,7 +536,7 @@ export function SalesNestTestimonial() {
                           style={{
                             width: 32,
                             height: 1,
-                            background: "#2DD4BF",
+                            background: "#4F8EF7",
                             transformOrigin: "left",
                             flexShrink: 0,
                           }}
@@ -546,13 +546,13 @@ export function SalesNestTestimonial() {
                             style={{
                               fontSize: 15,
                               fontWeight: 600,
-                              color: "#FFFFFF",
+                              color: "#F2F2F7",
                               margin: "0 0 3px",
                             }}
                           >
                             {current.author}
                           </p>
-                          <p style={{ fontSize: 13, color: "#64748B", margin: 0 }}>
+                          <p style={{ fontSize: 13, color: "#8E8E9A", margin: 0 }}>
                             {current.role} · {current.company}
                           </p>
                         </div>
@@ -609,7 +609,7 @@ export function SalesNestTestimonial() {
                             cursor: "pointer",
                             background:
                               i === activeIndex
-                                ? "#2DD4BF"
+                                ? "#4F8EF7"
                                 : "rgba(255,255,255,0.15)",
                             transition: "width 0.35s ease, background 0.3s ease",
                             padding: 0,
@@ -630,7 +630,7 @@ export function SalesNestTestimonial() {
                         width: 48,
                         height: 48,
                         borderRadius: "50%",
-                        border: "1px solid rgba(255,255,255,0.12)",
+                        border: "1px solid rgba(255,255,255,0.11)",
                         background: "transparent",
                         cursor: "pointer",
                         overflow: "hidden",
@@ -652,7 +652,7 @@ export function SalesNestTestimonial() {
                         style={{
                           position: "absolute",
                           inset: 0,
-                          background: "#2DD4BF",
+                          background: "#222226",
                           borderRadius: "50%",
                         }}
                       />
@@ -664,7 +664,7 @@ export function SalesNestTestimonial() {
                         style={{
                           position: "relative",
                           zIndex: 1,
-                          color: "rgba(255,255,255,0.7)",
+                          color: "#8E8E9A",
                         }}
                       >
                         <path
@@ -689,7 +689,7 @@ export function SalesNestTestimonial() {
                         width: 48,
                         height: 48,
                         borderRadius: "50%",
-                        border: "1px solid rgba(255,255,255,0.12)",
+                        border: "1px solid rgba(255,255,255,0.11)",
                         background: "transparent",
                         cursor: "pointer",
                         overflow: "hidden",
@@ -711,7 +711,7 @@ export function SalesNestTestimonial() {
                         style={{
                           position: "absolute",
                           inset: 0,
-                          background: "#2DD4BF",
+                          background: "#222226",
                           borderRadius: "50%",
                         }}
                       />
@@ -723,7 +723,7 @@ export function SalesNestTestimonial() {
                         style={{
                           position: "relative",
                           zIndex: 1,
-                          color: "rgba(255,255,255,0.7)",
+                          color: "#8E8E9A",
                         }}
                       >
                         <path
@@ -753,7 +753,7 @@ export function SalesNestTestimonial() {
                   fontSize: "clamp(2.2rem, 7vw, 4.5rem)",
                   fontWeight: 800,
                   letterSpacing: "-0.04em",
-                  color: "#FFFFFF",
+                  color: "#F2F2F7",
                 }}
                 animate={{ x: [0, -1200] }}
                 transition={{
@@ -784,7 +784,7 @@ export function SalesNestTestimonial() {
           left: 0,
           right: 0,
           height: 120,
-          background: "linear-gradient(to top, #0D1117, transparent)",
+          background: "linear-gradient(to top, #141416, transparent)",
           pointerEvents: "none",
           zIndex: 1,
         }}

@@ -198,7 +198,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             badge="Targeted"
             description="Skip the full beginner arc. Assign only the modules they need — product deltas, objections, or skills gaps you choose."
             cta="Assign targeted modules"
-            onClick={() => router.push('/lab?audience=existing')}
+            onClick={() => router.push('/library?audience=existing')}
           />
           <PathCard
             accent="amber"
@@ -207,7 +207,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             badge="One-off / admin-led"
             description="Create a focused module from your material (or generate from Company DNA). Ideal for a campaign, launch, or coaching moment."
             cta="Create or generate module"
-            onClick={() => router.push('/lab?audience=custom')}
+            onClick={() => router.push('/library?audience=custom')}
           />
         </div>
 

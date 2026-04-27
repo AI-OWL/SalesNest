@@ -11,6 +11,7 @@ const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-inter',
+  weight: ['300', '400', '500', '600', '700'],
 })
 
 const plusJakarta = Plus_Jakarta_Sans({

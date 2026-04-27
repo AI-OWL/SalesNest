@@ -1,6 +1,5 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import {
@@ -14,10 +13,8 @@ import { OnboardingVelocityChart } from '@/features/hatch-admin/components/Onboa
 import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourseCreate';
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
+import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { IntelligenceFeed } from '@/components/dashboard/IntelligenceFeed';
-import { IntegrationsOverview } from '@/components/dashboard/IntegrationsOverview';
-import { LeaderboardOverview } from '@/components/dashboard/LeaderboardOverview';
-import { SessionsOverview } from '@/components/dashboard/SessionsOverview';
 import { MetricStrip } from '@/components/dashboard/MetricStrip';
 import { PathCards } from '@/components/dashboard/PathCards';
 import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
@@ -26,23 +23,6 @@ import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCe
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import type { UserRole } from '@/store/authStore';
 import { useAuthStore } from '@/store/authStore';
-
-const CommandCenterActivityCharts = dynamic(
-  () =>
-    import('@/components/dashboard/CommandCenterActivityCharts').then((mod) => ({
-      default: mod.CommandCenterActivityCharts,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-busy aria-label="Loading charts">
-        {[0, 1].map((i) => (
-          <div key={i} className="h-[220px] animate-pulse rounded-2xl border border-border bg-muted/50" />
-        ))}
-      </div>
-    ),
-  },
-);
 
 function programRoleEyebrow(role: UserRole): string {
   if (role === 'owner') return 'Owner';
@@ -70,8 +50,8 @@ export type HatchManagerCommandCenterProps = {
   /** Hatch admin progress — merged into skill matrix / radar when heatmap has no row yet */
   enrolledProgressReps?: HatchRepProgressRow[];
   /**
-   * `enterprise`: Phosphor metric strip under greeting, invite CTA inside empty radar, no duplicate KPI row.
-   * `legacy`: original inline four KPI tiles.
+   * `enterprise`: metric strip under greeting (both scroll with the main column); invite CTA inside empty radar.
+   * `legacy`: greeting + original inline four KPI tiles.
    */
   layoutVariant?: 'legacy' | 'enterprise';
   /** Owner setup checklist — rendered under greeting (enterprise) so it sits above the overview body. */
@@ -132,82 +112,87 @@ export function HatchManagerCommandCenter({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)]">
-      <header className="bg-[var(--bg-page)] px-8 pb-6 pt-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{programRoleEyebrow(role)}</p>
-            <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground">
-              {greeting}, {displayFirstName}
-            </h1>
-            <p className="mt-1 truncate text-xs text-muted-foreground">
-              {dashboard.organization_name}
-              {industryLine ? (
-                <>
-                  <span className="text-muted-foreground/80"> · </span>
-                  <span>{industryLine}</span>
-                </>
-              ) : null}
-            </p>
-            <p className={cn('mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground', isEnterprise && 'line-clamp-2')}>
-              Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
-              the path you designed.
-            </p>
-            <div className="mt-4 flex items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:hidden">
-              {RANGE_OPTIONS.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => onRangeDaysChange(d)}
-                  className={cn(
-                    'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
-                    rangeDays === d
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:bg-background hover:text-foreground',
-                  )}
-                >
-                  {d}d
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="hidden shrink-0 items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:flex">
-            {RANGE_OPTIONS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => onRangeDaysChange(d)}
-                className={cn(
-                  'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
-                  rangeDays === d
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'text-muted-foreground hover:bg-background hover:text-foreground',
-                )}
-              >
-                {d}d
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
-
-      {isEnterprise ? (
-        <div className="shrink-0 px-8 pb-3">
-          <MetricStrip
-            enrolled={ts.total_enrolled}
-            enrolledDelta={cc.metrics.active_reps_delta}
-            avgProgressPct={ts.avg_progress_percent}
-            sessionsThisWeek={cc.sessions_this_week}
-            graduated={ts.graduated}
-            loading={false}
-            variant="flush"
-          />
-        </div>
-      ) : null}
-
-      {setupBanner ? <div className="shrink-0 px-8 pb-4">{setupBanner}</div> : null}
-
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar bg-[var(--bg-page)]">
         <div className="mx-auto w-full max-w-[1400px] space-y-5 bg-transparent px-8 py-6">
+          <header className="bg-[var(--bg-page)] pb-6 pt-1">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{programRoleEyebrow(role)}</p>
+                <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground">
+                  {greeting}, {displayFirstName}
+                </h1>
+                <p className="mt-1 truncate text-xs text-muted-foreground">
+                  {dashboard.organization_name}
+                  {industryLine ? (
+                    <>
+                      <span className="text-muted-foreground/80"> · </span>
+                      <span>{industryLine}</span>
+                    </>
+                  ) : null}
+                </p>
+                <p
+                  className={cn(
+                    'mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground',
+                    isEnterprise && 'line-clamp-2',
+                  )}
+                >
+                  Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
+                  the path you designed.
+                </p>
+                <div className="mt-4 flex items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:hidden">
+                  {RANGE_OPTIONS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => onRangeDaysChange(d)}
+                      className={cn(
+                        'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
+                        rangeDays === d
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'text-muted-foreground hover:bg-background hover:text-foreground',
+                      )}
+                    >
+                      {d}d
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="hidden shrink-0 items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:flex">
+                {RANGE_OPTIONS.map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => onRangeDaysChange(d)}
+                    className={cn(
+                      'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
+                      rangeDays === d
+                        ? 'bg-primary text-primary-foreground shadow-sm'
+                        : 'text-muted-foreground hover:bg-background hover:text-foreground',
+                    )}
+                  >
+                    {d}d
+                  </button>
+                ))}
+              </div>
+            </div>
+          </header>
+
+          {isEnterprise ? (
+            <div className="pb-1">
+              <MetricStrip
+                enrolled={ts.total_enrolled}
+                enrolledDelta={cc.metrics.active_reps_delta}
+                avgProgressPct={ts.avg_progress_percent}
+                sessionsThisWeek={cc.sessions_this_week}
+                graduated={ts.graduated}
+                loading={false}
+                variant="flush"
+              />
+            </div>
+          ) : null}
+
+          {setupBanner ? <div className="pb-2">{setupBanner}</div> : null}
+
           {!isEnterprise ? (
             <AdminCoachingBrief
               coaching_brief={cc.coaching_brief}
@@ -283,33 +268,11 @@ export function HatchManagerCommandCenter({
 
           {isEnterprise ? (
             <div className="space-y-4">
-              <CommandCenterActivityCharts
-                completion={teamAnalytics?.completion_over_time ?? []}
-                velocity={cc.velocity_trend}
-              />
               <IntelligenceFeed
                 hasCompanyDna={cc.company_dna_ready}
                 enrolledCount={ts.total_enrolled}
                 setupComplete={dashboard.setup_completed}
               />
-              <div className="space-y-4" aria-label="Program areas">
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
-                  <LeaderboardOverview
-                    totalEnrolled={ts.total_enrolled}
-                    avgProgressPercent={ts.avg_progress_percent}
-                    graduated={ts.graduated}
-                    topSkills={cc.skill_matrix}
-                    radarFallback={cc.skill_radar_reps}
-                  />
-                  <SessionsOverview
-                    sessionsThisWeek={cc.sessions_this_week}
-                    totalEnrolled={ts.total_enrolled}
-                    inProgress={ts.in_progress}
-                    pulsePreview={cc.live_pulse}
-                  />
-                </div>
-                <IntegrationsOverview />
-              </div>
             </div>
           ) : (
             <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
@@ -328,7 +291,7 @@ export function HatchManagerCommandCenter({
                   </div>
                   <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
                     <span
-                      className="h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_10px_rgba(45,212,191,0.45)]"
+                      className="h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_10px_rgba(79,142,247,0.45)]"
                       aria-hidden
                     />
                     Over time
@@ -353,7 +316,7 @@ export function HatchManagerCommandCenter({
                   <div className="flex items-center gap-2 rounded-full border border-nestAccent/25 bg-nestAccent/10 px-2.5 py-1 text-[10px] font-bold text-nestAccent">
                     <span className="relative flex h-2 w-2">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-nestAccent opacity-50" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_8px_rgba(45,212,191,0.5)]" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_8px_rgba(79,142,247,0.5)]" />
                     </span>
                     Live
                   </div>
@@ -458,13 +421,13 @@ export function HatchManagerCommandCenter({
           <section className={cn(softCommandPanel, 'p-8')}>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Skill coverage</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Skill coverage</p>
                 <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">Organization skill matrix</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Scores from simulations by competency</p>
               </div>
               <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm bg-amber-500/80" />
+                  <span className="h-3 w-3 rounded-sm bg-[#FF9F0A]" />
                   Gap
                 </div>
                 <div className="flex items-center gap-2">
@@ -472,7 +435,7 @@ export function HatchManagerCommandCenter({
                   Developing
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm bg-primary/90" />
+                  <span className="h-3 w-3 rounded-sm bg-[#30D158]" />
                   Mastery
                 </div>
               </div>
@@ -519,7 +482,7 @@ export function HatchManagerCommandCenter({
                 <div className="flex justify-center">
                   <Link
                     href="/hatch/admin/invite"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-primary/30 bg-primary/10 px-4 text-sm font-semibold text-primary transition-colors hover:bg-primary/15"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border-0 bg-[#4F8EF7] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3D7DE0]"
                   >
                     Invite reps
                   </Link>
@@ -555,6 +518,7 @@ export function HatchManagerCommandCenter({
             )}
           </section>
 
+          {isEnterprise ? <DashboardAppFooter /> : null}
         </div>
       </div>
 

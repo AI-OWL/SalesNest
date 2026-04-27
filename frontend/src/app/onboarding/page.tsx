@@ -91,12 +91,12 @@ export default function OnboardingPage() {
           <PathSelector onSelect={handlePathSelect} />
         </div>
       </div>
-      <p className="pb-8 text-center text-xs text-muted-foreground">
+      <p className="pb-8 text-center text-xs text-[#8E8E9A]">
         Already have an account?{' '}
         <button
           type="button"
           onClick={() => router.push('/auth/login')}
-          className="font-medium text-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
+          className="font-medium text-[#4F8EF7] underline underline-offset-4 transition-colors hover:text-[#3D7DE0]"
         >
           Sign in
         </button>

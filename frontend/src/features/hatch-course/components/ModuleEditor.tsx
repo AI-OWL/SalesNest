@@ -115,7 +115,7 @@ export function ModuleEditor({ moduleId, courseId }: ModuleEditorProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <Link
-          href="/lab"
+          href="/library"
           className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />

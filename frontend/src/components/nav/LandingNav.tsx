@@ -42,7 +42,7 @@ export function LandingNav() {
       className={cn(
         'fixed left-0 right-0 top-0 z-[100] h-16 border-b transition-[background,backdrop-filter,border-color] duration-300',
         scrolled
-          ? 'border-white/[0.06] bg-[#0D1117]/72 backdrop-blur-md'
+          ? 'border-white/[0.07] bg-[#1C1C1F]/72 backdrop-blur-md'
           : 'border-transparent bg-transparent',
       )}
     >
@@ -60,7 +60,7 @@ export function LandingNav() {
             <a
               key={href}
               href={href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-[rgba(230,225,215,0.78)] transition-colors hover:text-[var(--teal)]"
+              className="rounded-md px-3 py-2 text-sm font-medium text-[#8E8E9A] transition-colors hover:text-[#F2F2F7]"
             >
               {label}
             </a>
@@ -70,19 +70,19 @@ export function LandingNav() {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <Link
             href="/auth/login"
-            className="hidden rounded-md px-3 py-2 text-sm font-medium text-[rgba(230,225,215,0.78)] transition-colors hover:text-[var(--teal)] sm:inline-block"
+            className="hidden rounded-md px-3 py-2 text-sm font-medium text-[#8E8E9A] transition-colors hover:text-[#F2F2F7] sm:inline-block"
           >
             Log in
           </Link>
           <Link
             href="/lp/request-demo"
-            className="hidden rounded-md bg-[var(--teal)] px-3 py-2 text-sm font-semibold text-[#0D1117] shadow-sm transition-opacity hover:opacity-90 md:inline-block"
+            className="hidden rounded-md bg-[var(--teal)] px-3 py-2 text-sm font-semibold text-[#FFFFFF] shadow-sm transition-colors hover:bg-[#3D7DE0] md:inline-block"
           >
             Book a demo
           </Link>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[rgba(230,225,215,0.85)] hover:bg-white/5 hover:text-white md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-[#8E8E9A] hover:bg-white/5 hover:text-[#F2F2F7] md:hidden"
             aria-expanded={open}
             aria-label={open ? 'Close menu' : 'Open menu'}
             onClick={() => setOpen((v) => !v)}
@@ -99,30 +99,30 @@ export function LandingNav() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="absolute left-0 right-0 top-full overflow-hidden border-b border-white/[0.06] bg-[#0D1117]/95 backdrop-blur-md md:hidden"
+            className="absolute left-0 right-0 top-full overflow-hidden border-b border-white/[0.07] bg-[#1C1C1F]/95 backdrop-blur-md md:hidden"
           >
             <div className="flex max-h-[min(70vh,28rem)] flex-col gap-1 overflow-y-auto px-4 py-4">
               {NAV_LINKS.map(({ href, label }) => (
                 <a
                   key={href}
                   href={href}
-                  className="rounded-lg px-3 py-3 text-base font-medium text-[rgba(230,225,215,0.9)] hover:bg-white/5 hover:text-[var(--teal)]"
+                  className="rounded-lg px-3 py-3 text-base font-medium text-[#8E8E9A] hover:bg-white/5 hover:text-[#F2F2F7]"
                   onClick={() => setOpen(false)}
                 >
                   {label}
                 </a>
               ))}
-              <hr className="my-2 border-white/[0.08]" />
+              <hr className="my-2 border-white/[0.07]" />
               <Link
                 href="/auth/login"
-                className="rounded-lg px-3 py-3 text-base font-medium text-[rgba(230,225,215,0.9)] hover:bg-white/5"
+                className="rounded-lg px-3 py-3 text-base font-medium text-[#8E8E9A] hover:bg-white/5"
                 onClick={() => setOpen(false)}
               >
                 Log in
               </Link>
               <Link
                 href="/lp/request-demo"
-                className="mx-3 mb-2 mt-1 rounded-lg bg-[var(--teal)] py-3 text-center text-base font-semibold text-[#0D1117]"
+                className="mx-3 mb-2 mt-1 rounded-lg bg-[var(--teal)] py-3 text-center text-base font-semibold text-[#FFFFFF] hover:bg-[#3D7DE0]"
                 onClick={() => setOpen(false)}
               >
                 Book a demo

@@ -11,9 +11,13 @@ import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 /**
  * Program owner/admin layout: content beside the global SalesNest sidebar (navigation lives in Sidebar).
  */
+/** Routes rendered inside this shell with command-center chrome (no canvas padding). */
+const INNER_APP_CANVAS_PATH = /^\/dashboard(\/|$)/;
+
 function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const isModuleEditor = /^\/hatch\/admin\/course\/modules\/[^/]+$/.test(pathname);
+  const innerAppCanvas = INNER_APP_CANVAS_PATH.test(pathname);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -39,21 +43,29 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen min-w-0 bg-background font-sans text-foreground">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg)] font-sans text-[color:var(--t1)]">
       <div
         className={cn(
-          'flex-1 min-w-0 overflow-x-hidden bg-background text-foreground',
+          'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden',
           isModuleEditor
-            ? 'flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden overscroll-none'
-            : 'min-h-screen overflow-y-auto',
+            ? 'h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none'
+            : innerAppCanvas
+              ? 'min-h-0 flex-1 overflow-hidden'
+              : 'min-h-screen overflow-y-auto',
         )}
       >
         {isModuleEditor ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (
           <>
-            <SnHatchPageCanvas className={HATCH_ADMIN_CANVAS_CLASS}>{children}</SnHatchPageCanvas>
-            <DashboardAppFooter />
+            <SnHatchPageCanvas
+              fullBleed={innerAppCanvas}
+              className={cn(HATCH_ADMIN_CANVAS_CLASS, innerAppCanvas && 'min-h-0 flex-1 pb-0')}
+            >
+              {children}
+            </SnHatchPageCanvas>
+            {/* Workspace scrolls as one column — footer lives inside command center. Other Hatch pages keep shell footer. */}
+            {!innerAppCanvas ? <DashboardAppFooter /> : null}
           </>
         )}
       </div>

@@ -41,10 +41,10 @@ const steps = [
 ]
 
 const iconColors: Record<string, string> = {
-  teal: 'var(--teal)',
-  purple: '#a5b4fc',
-  amber: 'var(--amber)',
-  blue: 'var(--blue)',
+  teal: '#4F8EF7',
+  purple: '#4F8EF7',
+  amber: '#4F8EF7',
+  blue: '#4F8EF7',
 }
 
 export function Journey() {
@@ -90,8 +90,8 @@ export function Journey() {
                       width: 40,
                       height: 40,
                       borderRadius: 10,
-                      background: 'rgba(255,255,255,0.04)',
-                      border: '1px solid rgba(255,255,255,0.08)',
+                      background: '#222226',
+                      border: '1px solid rgba(255,255,255,0.07)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

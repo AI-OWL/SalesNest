@@ -38,7 +38,7 @@ export function CtaBlock() {
           </motion.p>
           <motion.div variants={fadeUp} className={styles.actions}>
             <motion.div
-              whileHover={{ scale: 1.04, boxShadow: '0 0 48px rgba(45,212,191,0.45)' }}
+              whileHover={{ scale: 1.04, boxShadow: '0 0 48px rgba(79,142,247,0.45)' }}
               whileTap={{ scale: 0.96 }}
             >
               <Link href="/auth/login?tab=create" className={styles.btnPrimary}>

@@ -9,9 +9,9 @@ const badge2Variants = cva(
   {
     variants: {
       variant: {
-        success: 'bg-[#0f2d21] text-[#24d37b]',
-        destructive: 'bg-[#2b1518] text-[#ef4444]',
-        primary: 'bg-primary/20 text-primary',
+        success: 'bg-[var(--sn-accent-muted)] text-[var(--sn-success)]',
+        destructive: 'bg-[color:rgba(226,75,74,0.10)] text-[var(--sn-danger)]',
+        primary: 'bg-[var(--sn-accent-muted)] text-[var(--sn-accent)]',
       },
       appearance: {
         default: '',

@@ -100,6 +100,7 @@ export function buildLabModulesFromCourses(courses: Course[]): LabModule[] {
       const status = mapModuleStatus(m, course);
       rows.push({
         id: m.id,
+        courseId: course.id,
         title: m.title,
         track,
         source,

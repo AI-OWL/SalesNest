@@ -66,7 +66,8 @@ export function HatchDashboardContent({ variant }: { variant: HatchDashboardVari
   return (
     <HatchLeadLibraryPageChrome
       className="flex min-h-0 flex-1 flex-col"
-      contentClassName="space-y-4 pb-10 sm:space-y-5 sm:pb-12 lg:pb-14"
+      contentClassName={variant === 'enterprise' ? undefined : 'space-y-4 pb-10 sm:space-y-5 sm:pb-12 lg:pb-14'}
+      flat={variant === 'enterprise'}
     >
       <HatchManagerCommandCenter
         dashboard={enhancedDashboard}

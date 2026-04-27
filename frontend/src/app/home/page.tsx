@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
-import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
+import { displayNameFromAuth } from '@/lib/utils/display'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { api, authFetch } from '@/lib/api/authFetch'
 import { IndustryContextBadge } from '@/components/layout/IndustryContextBadge'
@@ -78,6 +78,10 @@ const DailyChallengePanel = dynamic(
 const WeeklyIntelligencePanel = dynamic(
   () => import('@/components/analytics/WeeklyIntelligencePanel').then((m) => m.WeeklyIntelligencePanel),
   { ssr: false },
+);
+const MultiSeriesBarBig = dynamic(
+  () => import('@/components/ui/multi-series-bar-big'),
+  { ssr: false, loading: () => <Skeleton className="h-[620px] w-full rounded-2xl" /> },
 );
 
 function homeLbRowFromEntry(e: LeaderboardEntry): {
@@ -143,14 +147,6 @@ function formatStreakWeekLabel(viewMonday: Date, weekOffset: number): string {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Local-time greeting: morning 5:00–11:59, afternoon 12:00–16:59, evening otherwise. */
-function getTimeBasedGreetingPrefix(): string {
-  const h = new Date().getHours()
-  if (h >= 5 && h < 12) return 'Good morning'
-  if (h >= 12 && h < 17) return 'Good afternoon'
-  return 'Good evening'
-}
 
 // ── Animated number — reactive to value changes (works with async data) ──────
 function AnimatedNumber({ value, suffix = '' }: { value: number; suffix?: string }) {
@@ -263,7 +259,7 @@ function HomeDashboardSkeleton() {
 // ── Main dashboard ────────────────────────────────────────────────────────────
 export default function Home() {
   const router = useRouter()
-  const { user, role } = useAuthStore()
+  const { user, role, profile } = useAuthStore()
   const isSalesRep = role === 'salesrep'
 
   useEffect(() => {
@@ -373,16 +369,28 @@ export default function Home() {
   }, [authInitialized, user, session, gamInitialized, initGamification])
 
   // ── Derived values ──
-  const displayName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'User'
+  const authDisplay = user != null ? displayNameFromAuth(user, profile) : 'there'
+  const displayName = authDisplay === 'there' ? user?.email?.split('@')[0] || 'User' : authDisplay
 
-  /** Refresh heading when the hour can change (tab left open across morning → afternoon, etc.). */
-  const [greetingClock, setGreetingClock] = useState(0)
-  useEffect(() => {
-    const id = setInterval(() => setGreetingClock((n) => n + 1), 60_000)
-    return () => clearInterval(id)
-  }, [])
-  // greetingClock bumps every minute so this line re-evaluates (interval only updates state).
-  const welcomeHeading = `${getTimeBasedGreetingPrefix()}, ${displayName}`
+  const organizationLine = useMemo(() => {
+    const p = profile as Record<string, unknown> | null | undefined
+    const meta = user?.user_metadata as Record<string, unknown> | undefined
+    const org =
+      (p && typeof p.organization_name === 'string' && p.organization_name.trim()) ||
+      (p && typeof p.org_name === 'string' && p.org_name.trim()) ||
+      (typeof meta?.organization_name === 'string' && meta.organization_name.trim()) ||
+      ''
+    const industry =
+      (p && typeof p.industry === 'string' && p.industry.trim()) ||
+      (typeof meta?.industry === 'string' && meta.industry.trim()) ||
+      ''
+    if (org && industry) return `${org} · ${industry}`
+    if (org) return org
+    if (industry) return industry
+    return null
+  }, [profile, user?.user_metadata])
+
+  const welcomeHeading = displayName
   const currentXP = summary?.xp_in_level ?? 0
   const xpToNext = summary?.xp_to_next ?? 100
   const totalXP = summary?.xp_total ?? 0
@@ -671,41 +679,44 @@ export default function Home() {
           <LoginSuccessAnimator data={animData} onDone={onAnimDone} />
         )}
 
-        <div className="sn-dashboard relative flex min-h-full flex-1 flex-col overflow-x-hidden bg-background not-italic font-sans">
+        <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full flex-1 flex-col overflow-x-hidden bg-background not-italic font-sans">
           <div
             className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-primary/8 via-fuchsia-500/5 to-transparent dark:from-primary/18 dark:via-fuchsia-500/10"
             aria-hidden
           />
           <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-4 pb-10 pt-8 sm:px-5 sm:pt-10 md:px-6 lg:px-8">
-          {/* ── Page header + pills ── */}
+          {/* ── Page header + pills (hero: org → greeting → AI tag → description; status chips right) ── */}
           <motion.div
             initial={false}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6"
+            className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8"
           >
-            <div className="min-w-0 space-y-3">
-              <div className="flex flex-col gap-2.5 min-[520px]:flex-row min-[520px]:flex-wrap min-[520px]:items-center min-[520px]:gap-x-3">
-                <h1
-                  className="sn-page-title sn-dashboard-greeting text-balance"
-                  style={{ color: 'var(--sn-dash-text-primary, var(--foreground))' }}
-                >
-                  {welcomeHeading}
-                </h1>
-                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-primary">
-                  <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
-                  AI coaching
-                </span>
-              </div>
-              <p className="max-w-2xl text-sm font-normal leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
+            <div className="min-w-0 max-w-3xl flex-1 space-y-3">
+              {organizationLine ? (
+                <p className="sn-home-company-line text-balance" style={{ color: 'var(--sn-text-2)' }}>
+                  {organizationLine}
+                </p>
+              ) : null}
+              <h1
+                className="sn-home-welcome-title text-balance"
+                style={{ color: 'var(--sn-dash-text-primary, var(--foreground))' }}
+              >
+                {welcomeHeading}
+              </h1>
+              <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-primary/35 bg-primary/12 px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-primary sm:text-[13px]">
+                <Sparkles className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
+                AI coaching
+              </span>
+              <p className="max-w-2xl text-pretty font-normal leading-relaxed" style={{ color: 'var(--sn-text-2)', fontSize: 'clamp(0.9375rem, 0.88rem + 0.2vw, 1.0625rem)' }}>
                 Your home base for scored practice, lead intel, and what to do next — we surface leverage so you rehearse
                 with intent, not guesswork.
               </p>
             </div>
             {dashboardContentReady ? (
-              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <div className="flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                 <IndustryContextBadge />
                 <div
-                  className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
+                  className="flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-semibold tabular-nums sm:min-h-[42px] sm:px-4 sm:text-[15px]"
                   style={{
                     borderColor: 'var(--sn-dash-streak-border)',
                     color: 'var(--sn-dash-streak)',
@@ -713,27 +724,27 @@ export default function Home() {
                     transition: 'opacity 150ms cubic-bezier(0.4, 0, 0.2, 1)',
                   }}
                 >
-                  <Flame className="h-4 w-4 shrink-0" aria-hidden />
+                  <Flame className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]" aria-hidden />
                   <span>
                     {streak} {streak === 1 ? 'day' : 'days'} streak
                   </span>
                 </div>
                 <div
-                  className="flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums"
+                  className="flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-semibold tabular-nums sm:min-h-[42px] sm:px-4 sm:text-[15px]"
                   style={{
                     borderColor: 'var(--sn-dash-gold-border)',
                     color: 'var(--sn-dash-text-xp)',
                     background: 'var(--sn-dash-gold-bg)',
                   }}
                 >
-                  <Zap className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--sn-dash-text-xp)' }} aria-hidden />
+                  <Zap className="h-4 w-4 shrink-0 sm:h-[18px] sm:w-[18px]" style={{ color: 'var(--sn-dash-text-xp)' }} aria-hidden />
                   {totalXP.toLocaleString()} XP
                 </div>
               </div>
             ) : (
-              <div className="flex shrink-0 items-center gap-2" aria-hidden>
-                <Skeleton className="h-9 w-[132px] rounded-full" />
-                <Skeleton className="h-9 w-[100px] rounded-full" />
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center" aria-hidden>
+                <Skeleton className="h-10 w-full min-w-[200px] rounded-full sm:w-[148px]" />
+                <Skeleton className="h-10 w-[108px] rounded-full" />
               </div>
             )}
           </motion.div>
@@ -889,6 +900,17 @@ export default function Home() {
               </CardContent>
             </Card>
           </motion.div>
+
+          {isSalesRep ? (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.12 }}
+              className="mt-6"
+            >
+              <MultiSeriesBarBig />
+            </motion.div>
+          ) : null}
 
           {/* ── Main layout: primary column + sidebar, then leaderboard + weekly, then Recent + Daily ── */}
           <div className="mt-6 flex flex-col gap-5">

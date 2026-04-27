@@ -1,0 +1,96 @@
+/* Module library — scoped tokens (Section 1) */
+.sn-module-library {
+  --ml-bg: #141416;
+  --ml-s1: #1c1c1f;
+  --ml-s2: #222226;
+  --ml-s3: #2a2a2f;
+  --ml-s4: #303036;
+  --ml-line: rgba(255, 255, 255, 0.06);
+  --ml-line2: rgba(255, 255, 255, 0.11);
+  --ml-blue: #4f8ef7;
+  --ml-bd: #3d7de0;
+  --ml-bt: rgba(79, 142, 247, 0.09);
+  --ml-bb: rgba(79, 142, 247, 0.2);
+  --ml-t1: #f2f2f7;
+  --ml-t2: #8e8e9a;
+  --ml-t3: #505058;
+  --ml-g: #30d158;
+  --ml-gt: rgba(48, 209, 88, 0.1);
+  --ml-gb: rgba(48, 209, 88, 0.18);
+  --ml-a: #ff9f0a;
+  --ml-at: rgba(255, 159, 10, 0.1);
+  --ml-ab: rgba(255, 159, 10, 0.18);
+  --ml-r: #ff453a;
+  --ml-rt: rgba(255, 69, 58, 0.1);
+  --ml-pu: #8b5cf6;
+  --ml-put: rgba(139, 92, 246, 0.1);
+}
+
+.sn-module-library .ml-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background: var(--ml-bg);
+  color: var(--ml-t1);
+}
+
+.sn-module-library .ml-topbar {
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: var(--ml-s1);
+  border-bottom: 1px solid var(--ml-line);
+}
+
+.sn-module-library .ml-tabs {
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  background: var(--ml-s1);
+  border-bottom: 1px solid var(--ml-line);
+}
+
+.sn-module-library .ml-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--ml-bg);
+}
+
+.sn-module-library .ml-search:focus-within {
+  border-color: var(--ml-bb);
+  box-shadow: none;
+}
+
+.sn-module-library .ml-book-visual {
+  position: relative;
+  height: 100px;
+  overflow: hidden;
+}
+
+.sn-module-library .ml-grid-modules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1100px) {
+  .sn-module-library .ml-grid-modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .sn-module-library .ml-grid-modules {
+    grid-template-columns: 1fr;
+  }
+}

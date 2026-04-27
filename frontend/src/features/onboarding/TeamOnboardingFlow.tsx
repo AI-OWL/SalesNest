@@ -144,11 +144,11 @@ function StepProgress({ step }: { step: number }) {
   return (
     <>
       <div className="fixed left-0 right-0 top-0 z-[3] h-0.5 bg-transparent">
-        <div className="h-full bg-primary transition-all duration-500" style={{ width: `${pct}%` }} aria-hidden />
+        <div className="h-full bg-[#4F8EF7] transition-all duration-500" style={{ width: `${pct}%` }} aria-hidden />
       </div>
       <div className="fixed left-0 right-0 top-1 z-[2] flex justify-center gap-1.5 sm:top-1.5">
         {Array.from({ length: STEPS }, (_, i) => (
-          <span key={i} className={cn('h-1.5 w-1.5 rounded-full border border-primary/40 transition-all sm:h-2 sm:w-2', i === step ? 'bg-primary' : 'bg-transparent opacity-50')} aria-hidden />
+          <span key={i} className={cn('h-1.5 w-1.5 rounded-full border transition-all sm:h-2 sm:w-2', i === step ? 'border-[#4F8EF7] bg-[#4F8EF7]' : 'border-white/[0.12] bg-transparent opacity-50')} aria-hidden />
         ))}
       </div>
     </>
@@ -668,25 +668,25 @@ export function TeamOnboardingFlow() {
 
           {step === 1 && (
             <form onSubmit={onSubmitAccount} className={cn('w-full max-w-[420px]', stepAnim)} key="p1">
-              <h1 className="text-center text-2xl font-semibold sm:text-3xl">Create your workspace</h1>
-              <p className="mt-2 text-center text-sm text-muted-foreground sm:text-base">Start with your work email — we&apos;ll build your company profile automatically</p>
+              <h1 className="text-center text-2xl font-semibold text-[#F2F2F7] sm:text-3xl">Create your workspace</h1>
+              <p className="mt-2 text-center text-sm text-[#8E8E9A] sm:text-base">Start with your work email — we&apos;ll build your company profile automatically</p>
               {submitError ? <Alert variant="destructive" className="mt-4 text-left"><AlertDescription>{submitError}</AlertDescription></Alert> : null}
               <div className="mt-6 space-y-4 text-left">
                 <div>
                   <Label htmlFor="work-email">Work email</Label>
-                  <Input id="work-email" type="email" className="mt-1.5 h-12 text-base" autoFocus autoComplete="email" value={email} onChange={(e) => onEmailFieldChange(e.target.value)} onBlur={() => onEmailFieldChange(email)} required disabled={submitting} />
+                  <Input id="work-email" type="email" className="mt-1.5 h-12 border-white/[0.07] bg-[#222226] text-base text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0" autoFocus autoComplete="email" value={email} onChange={(e) => onEmailFieldChange(e.target.value)} onBlur={() => onEmailFieldChange(email)} required disabled={submitting} />
                   {emailDomain && !isPersonal && domainHelpPill ? <p className="mt-2 inline-flex w-full flex-wrap items-center gap-1 rounded-full border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground" role="status"><span>We&apos;ll look up {emailDomain} for you</span></p> : null}
                   {isPersonal && emailDomain ? <p className="mt-2 text-xs text-muted-foreground" role="status">Looks personal — what company do you work for?</p> : null}
                 </div>
-                {isPersonal && emailDomain ? <div><Label htmlFor="co-personal">Company name</Label><Input id="co-personal" className="mt-1.5 h-12" value={companyForPersonal} onChange={(e) => setCompanyForPersonal(e.target.value)} placeholder="Acme Inc" required disabled={submitting} /></div> : null}
-                <div><Label htmlFor="full-name">Full name</Label><Input id="full-name" className="mt-1.5 h-11" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required disabled={submitting} /></div>
-                <div><Label htmlFor="pw1">Password</Label><Input id="pw1" type="password" className="mt-1.5 h-11" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required disabled={submitting} /></div>
-                <div><Label htmlFor="pw2">Confirm password</Label><Input id="pw2" type="password" className="mt-1.5 h-11" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} required disabled={submitting} /></div>
+                {isPersonal && emailDomain ? <div><Label htmlFor="co-personal">Company name</Label><Input id="co-personal" className="mt-1.5 h-12 border-white/[0.07] bg-[#222226] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0" value={companyForPersonal} onChange={(e) => setCompanyForPersonal(e.target.value)} placeholder="Acme Inc" required disabled={submitting} /></div> : null}
+                <div><Label htmlFor="full-name">Full name</Label><Input id="full-name" className="mt-1.5 h-11 border-white/[0.07] bg-[#222226] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" required disabled={submitting} /></div>
+                <div><Label htmlFor="pw1">Password</Label><Input id="pw1" type="password" className="mt-1.5 h-11 border-white/[0.07] bg-[#222226] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required disabled={submitting} /></div>
+                <div><Label htmlFor="pw2">Confirm password</Label><Input id="pw2" type="password" className="mt-1.5 h-11 border-white/[0.07] bg-[#222226] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} required disabled={submitting} /></div>
               </div>
-              <Button type="submit" className="mt-6 w-full rounded-xl shadow-btn-3d" size="lg" disabled={submitting}>
+              <Button type="submit" className="mt-6 w-full rounded-xl border-0 bg-[#4F8EF7] text-[#FFFFFF] shadow-btn-3d hover:bg-[#3D7DE0] active:bg-[#3269C8]" size="lg" disabled={submitting}>
                 {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />One moment</> : <>Continue &rarr;</>}
               </Button>
-              <p className="mt-4 text-center text-xs text-muted-foreground">Already have an account?{' '}<Link className="font-medium text-primary underline-offset-2 hover:underline" href="/auth/login">Sign in</Link></p>
+              <p className="mt-4 text-center text-xs text-[#8E8E9A]">Already have an account?{' '}<Link className="font-medium text-[#4F8EF7] underline-offset-2 hover:text-[#3D7DE0] hover:underline" href="/auth/login">Sign in</Link></p>
             </form>
           )}
 

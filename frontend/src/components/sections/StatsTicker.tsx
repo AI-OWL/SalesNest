@@ -85,9 +85,9 @@ function StatValue({
   const v = useCountUp(endValue, active, delayMs, duration, instant)
   const shown = instant && active ? endValue : Math.round(v)
   return (
-    <span className="font-[family-name:var(--font-display)] text-[clamp(1.5rem,4vw,1.75rem)] font-extrabold tracking-[-0.04em] text-white md:text-[28px]">
+    <span className="font-[family-name:var(--font-display)] text-[clamp(1.5rem,4vw,1.75rem)] font-extrabold tracking-[-0.04em] text-[#F2F2F7] md:text-[28px]">
       {shown}
-      {suffix ? <span className="text-[var(--teal)]">{suffix}</span> : null}
+      {suffix ? <span className="text-[#4F8EF7]">{suffix}</span> : null}
     </span>
   )
 }
@@ -129,12 +129,12 @@ export function StatsTicker() {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden border-y border-white/[0.07] bg-[#0a0a0a]"
+      className="relative overflow-hidden border-y border-white/[0.07] bg-[#1C1C1F]"
       aria-label="Key outcomes"
     >
       <div className="relative mx-auto w-full max-w-[min(100%,144rem)] px-2 sm:px-4 lg:px-8">
         <motion.div
-          className="grid grid-cols-2 gap-px bg-white/[0.1] sm:grid-cols-3 xl:grid-cols-6"
+          className="grid grid-cols-2 gap-px bg-white/[0.07] sm:grid-cols-3 xl:grid-cols-6"
           style={{ x }}
           variants={containerVariants}
           initial="hidden"
@@ -144,7 +144,7 @@ export function StatsTicker() {
             <motion.div
               key={item.id}
               variants={cellVariants}
-              className="flex min-h-[92px] flex-col justify-center gap-1.5 bg-[#0a0a0a] px-4 py-5 sm:min-h-0 sm:flex-row sm:items-center sm:gap-3 sm:px-5 sm:py-6"
+              className="flex min-h-[92px] flex-col justify-center gap-1.5 bg-[#1C1C1F] px-4 py-5 sm:min-h-0 sm:flex-row sm:items-center sm:gap-3 sm:px-5 sm:py-6"
             >
               <StatValue
                 endValue={item.endValue}
@@ -154,7 +154,7 @@ export function StatsTicker() {
                 duration={reduceMotion ? 0 : item.duration ?? 1.2}
                 instant={!!reduceMotion}
               />
-              <span className="max-w-[11rem] text-left text-[11px] font-light leading-snug text-white/45 sm:max-w-[10.5rem] sm:text-[13px] xl:max-w-none">
+              <span className="max-w-[11rem] text-left text-[11px] font-light leading-snug text-[#8E8E9A] sm:max-w-[10.5rem] sm:text-[13px] xl:max-w-none">
                 {item.label}
               </span>
             </motion.div>

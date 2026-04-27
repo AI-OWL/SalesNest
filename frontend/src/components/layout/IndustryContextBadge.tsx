@@ -44,7 +44,7 @@ export function IndustryContextBadge() {
 
   return (
     <div
-      className="inline-flex max-w-[min(100vw-2rem,320px)] items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-semibold"
+      className="inline-flex max-w-[min(100vw-2rem,340px)] min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-semibold sm:min-h-[42px] sm:px-4 sm:text-[15px]"
       style={{
         borderColor: 'var(--sn-dash-gold-border, var(--border))',
         background: 'var(--sn-dash-gold-bg, var(--muted))',
@@ -53,14 +53,14 @@ export function IndustryContextBadge() {
       title="Your selling vertical (set when you joined). Training and practice use this context."
     >
       {isLoading ? (
-        <Loader2 size={14} className="shrink-0 animate-spin text-muted-foreground" />
+        <Loader2 size={16} className="shrink-0 animate-spin text-muted-foreground" />
       ) : (
         <span className="text-base leading-none" aria-hidden>
           {activeContext.icon}
         </span>
       )}
       <span className="truncate font-medium">{line ?? activeContext.label}</span>
-      <span className="hidden text-[10px] font-normal text-muted-foreground sm:inline">· locked</span>
+      <span className="hidden text-[11px] font-normal text-muted-foreground sm:inline">· locked</span>
     </div>
   )
 }

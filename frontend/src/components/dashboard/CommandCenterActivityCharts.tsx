@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Line,
   LineChart,
   ReferenceLine,
@@ -15,11 +16,13 @@ import {
 } from 'recharts';
 import type { VelocityPoint } from '@/features/hatch-admin/types/commandCenterTypes';
 
-const PRIMARY_BAR = '#4f46e5';
+const PRIMARY_BAR = '#4f8ef7';
+const INACTIVE_BAR = '#303036';
+const GHOST_BAR = 'rgba(79,142,247,0.28)';
 const AMBER_LINE = '#d97706';
-const INDIGO_REF = '#4f46e5';
-const GRID = 'rgba(148, 163, 184, 0.35)';
-const AXIS = '#9ca3af';
+const INDIGO_REF = '#4f8ef7';
+const GRID = 'rgba(255,255,255,0.07)';
+const AXIS = '#505058';
 
 type CompletionRow = { date: string; completion_pct: number };
 
@@ -77,11 +80,21 @@ export function CommandCenterActivityCharts({
               <Bar
                 dataKey="pct"
                 fill={PRIMARY_BAR}
-                fillOpacity={0.35}
-                stroke={PRIMARY_BAR}
-                strokeWidth={1.5}
+                stroke="none"
                 radius={[4, 4, 0, 0]}
-              />
+              >
+                {barData.map((_, idx) => {
+                  const isActive = idx === barData.length - 1;
+                  const isGhost = idx === barData.length - 2;
+                  return (
+                    <Cell
+                      // eslint-disable-next-line react/no-array-index-key -- deterministic bar order
+                      key={`bar-${idx}`}
+                      fill={isActive ? PRIMARY_BAR : isGhost ? GHOST_BAR : INACTIVE_BAR}
+                    />
+                  );
+                })}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -107,11 +120,11 @@ export function CommandCenterActivityCharts({
               />
               <Tooltip contentStyle={tooltipStyle} />
               <ReferenceLine
-                y={7}
+                y={5}
                 stroke={INDIGO_REF}
                 strokeDasharray="5 4"
                 strokeWidth={1}
-                label={{ value: '7d target', fill: AXIS, fontSize: 9 }}
+                label={{ value: 'Target <= 5 days', fill: AXIS, fontSize: 9 }}
               />
               <Line
                 type="monotone"

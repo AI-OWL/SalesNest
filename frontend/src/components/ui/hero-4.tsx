@@ -65,29 +65,29 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
         {...props}
       >
         <div className="max-w-[min(100%,126rem)]">
-          <h1 className="text-balance text-[clamp(6.5rem,15vw,14.8rem)] font-bold leading-[0.89] tracking-tight text-white">
+          <h1 className="text-balance text-[clamp(6.5rem,15vw,14.8rem)] font-bold leading-[0.89] tracking-tight text-[#F2F2F7]">
             {title}
             <span className="relative mx-auto mt-2 block w-fit">
-              <span className="inline-block min-h-[2.05em] leading-[0.92] text-[#2DD4BF]">
+              <span className="inline-block min-h-[2.05em] leading-[0.92] text-[#4F8EF7]">
                 {displayText}
                 <span className="animate-pulse">|</span>
               </span>
             </span>
           </h1>
 
-          <p className="mx-auto mt-2 max-w-lg text-[clamp(0.88rem,1.05vw,1rem)] leading-[1.35] text-white/56">
+          <p className="mx-auto mt-2 max-w-lg text-[clamp(0.88rem,1.05vw,1rem)] leading-[1.35] text-[#8E8E9A]">
             {subtitle}
           </p>
         </div>
 
         <div className="mt-10 flex flex-col items-center gap-5 md:mt-12">
-          <div className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 px-3.5 py-1 text-xs font-medium text-white/78 md:text-sm">
+          <div className="inline-flex items-center rounded-lg border border-white/[0.11] bg-[#1C1C1F] px-3.5 py-1 text-xs font-medium text-[#8E8E9A] md:text-sm">
             {infoBadgeText}
           </div>
 
           <Button
             size="lg"
-            className="rounded-xl bg-[#2DD4BF] px-9 py-5 text-base font-semibold text-[#04100d] shadow-[0_10px_28px_rgba(45,212,191,0.28)] transition-transform hover:bg-[#5af0d0] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
+            className="rounded-xl bg-[#4F8EF7] px-9 py-5 text-base font-semibold text-[#FFFFFF] shadow-[0_10px_28px_rgba(79,142,247,0.28)] transition-transform hover:bg-[#3D7DE0] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
           >
             {ctaButtonText}
           </Button>
@@ -95,13 +95,13 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
           <div className="mt-2 flex items-center justify-center">
             <div className="flex -space-x-3">
               {avatars.map((avatar) => (
-                <Avatar key={avatar.alt} className="border-2 border-[#0D1117]">
+                <Avatar key={avatar.alt} className="border-2 border-[#141416]">
                   <AvatarImage src={avatar.src} alt={avatar.alt} />
                   <AvatarFallback>{avatar.fallback}</AvatarFallback>
                 </Avatar>
               ))}
             </div>
-            <p className="ml-4 text-xs font-medium text-white/58 md:text-sm">{socialProofText}</p>
+            <p className="ml-4 text-xs font-medium text-[#8E8E9A] md:text-sm">{socialProofText}</p>
           </div>
         </div>
 

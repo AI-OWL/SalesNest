@@ -73,7 +73,7 @@ export default function TeamProgressPage() {
           <strong className="font-semibold text-foreground">Assigning training:</strong> publishing a Hatch course and
           inviting reps enrolls them in that curriculum. To target specific modules for specific people, use separate
           courses or curated tracks from{' '}
-          <Link href="/lab" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link href="/library" className="font-medium text-primary underline-offset-4 hover:underline">
             The Lab
           </Link>{' '}
           — per-user module subsets within one enrollment are on the roadmap.

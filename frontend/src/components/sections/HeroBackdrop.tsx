@@ -12,7 +12,7 @@ export function HeroBackdrop() {
         width: '100%',
         height: '100vh',
         overflow: 'hidden',
-        background: '#0D1117',
+        background: '#141416',
       }}
     >
       <div
@@ -20,7 +20,7 @@ export function HeroBackdrop() {
           position: 'absolute',
           inset: 0,
           background: `
-            radial-gradient(ellipse 85% 55% at 50% 42%, rgba(45, 212, 191, 0.09) 0%, transparent 55%),
+            radial-gradient(ellipse 85% 55% at 50% 42%, rgba(79, 142, 247, 0.09) 0%, transparent 55%),
             radial-gradient(ellipse 50% 40% at 50% 100%, rgba(15, 23, 42, 0.9) 0%, transparent 50%)
           `,
           pointerEvents: 'none',

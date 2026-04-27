@@ -10,6 +10,7 @@ export function ConditionalAppLegalDisclaimer() {
   const pathname = usePathname() ?? '';
   if (
     pathname.startsWith('/hatch') ||
+    pathname.startsWith('/library') ||
     pathname.startsWith('/lab') ||
     pathname === '/dashboard' ||
     pathname.startsWith('/dashboard/')

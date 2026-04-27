@@ -42,10 +42,10 @@ export function TrainingFlowBackButton({
         else if (href) router.push(href);
       }}
       className={cn(
-        'shrink-0 rounded-full p-0',
+        'shrink-0 p-0',
         subtle
-          ? 'h-10 w-10 border-border/70 bg-background/80 shadow-sm [&_svg]:h-[18px] [&_svg]:w-[18px] hover:bg-muted'
-          : '[&_svg]:h-6 [&_svg]:w-6',
+          ? 'h-[28px] w-[28px] rounded-[7px] border border-[color:var(--line)] bg-[var(--s2)] transition-colors duration-150 hover:bg-[var(--s3)] [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-[color:var(--t2)]'
+          : 'rounded-full [&_svg]:h-6 [&_svg]:w-6',
         className,
       )}
       aria-label={ariaLabel}

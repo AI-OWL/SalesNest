@@ -186,7 +186,7 @@ export function TeamSkillRadar({
   const wellShell = cn(
     'mt-4 flex min-h-[300px] flex-1 flex-col sm:min-h-[320px]',
     inviteEmptyState && radarEmpty
-      ? 'items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 px-4 py-8'
+      ? 'items-center justify-center rounded-xl border border-dashed border-white/10 bg-muted/30 px-4 py-8'
       : cn(HATCH_COMMAND_CHART_WELL_CLASS),
   );
 
@@ -209,7 +209,7 @@ export function TeamSkillRadar({
     >
       <div className="grid min-h-0 grid-cols-1 gap-6 xl:min-h-[400px] xl:grid-cols-2 xl:grid-rows-1 xl:items-stretch">
         <div className={columnShell}>
-          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Command center</p>
+          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Command center</p>
           <h2 className="mt-1 shrink-0 text-lg font-semibold tracking-tight text-foreground">Team skill radar</h2>
           <p className="mt-1 shrink-0 text-xs leading-relaxed text-muted-foreground">{radarBlurb}</p>
           <div className={wellShell}>
@@ -225,7 +225,7 @@ export function TeamSkillRadar({
                     </div>
                     <Link
                       href="/hatch/admin/invite"
-                      className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                      className="inline-flex items-center gap-2 rounded-full border-0 bg-[#4F8EF7] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3D7DE0]"
                     >
                       Invite reps
                       <ArrowSquareOut className="h-4 w-4" aria-hidden />
@@ -343,7 +343,7 @@ export function TeamSkillRadar({
         </div>
 
         <div className={columnShell}>
-          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Coaching focus</p>
+          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Coaching focus</p>
           <h3 className="mt-1 shrink-0 text-lg font-semibold tracking-tight text-foreground">{focusTitle}</h3>
           <p className="mt-1 shrink-0 text-sm text-muted-foreground">
             {focusSubtitle}: <span className="font-semibold text-foreground">{focusAvg}%</span>
@@ -367,7 +367,7 @@ export function TeamSkillRadar({
               ))}
             </ul>
             <div className="mt-auto flex shrink-0 justify-end border-t border-border pt-4">
-              <span className="rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
+              <span className="rounded-full border border-[rgba(79,142,247,0.18)] bg-[rgba(79,142,247,0.10)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4F8EF7]">
                 Training modules
               </span>
             </div>

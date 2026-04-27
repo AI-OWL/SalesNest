@@ -30,7 +30,7 @@ export default function CourseEditWithAiPage() {
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground mb-4">No course found to edit.</p>
-        <Button onClick={() => router.push('/lab')}>
+        <Button onClick={() => router.push('/library')}>
           Back to The Lab
         </Button>
       </div>
@@ -47,7 +47,7 @@ export default function CourseEditWithAiPage() {
         badge="AI assist"
         title="Edit with AI"
         description="Review structure and apply AI-suggested updates to your Hatch course."
-        backHref="/lab"
+        backHref="/library"
         backLabel="Back to course"
       />
 

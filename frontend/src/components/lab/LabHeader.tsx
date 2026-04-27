@@ -133,7 +133,7 @@ export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
                     key={t.id}
                     onClick={() => {
                       setTopTab(t.id);
-                      router.replace(t.id === 'modules' ? '/lab' : `/lab?tab=${t.id}`, { scroll: false });
+                      router.replace(t.id === 'modules' ? '/library' : `/library?tab=${t.id}`, { scroll: false });
                     }}
                   >
                     {t.label}

@@ -12,7 +12,7 @@ const HERO_AVATARS = [
 
 export function HeroSection3D() {
   return (
-    <div className="bg-[#0D1117]">
+    <div className="bg-[#141416]">
       <div
         className="cosmos-landing-snap-section flex min-h-dvh flex-col snap-start"
         data-landing-snap
@@ -37,7 +37,7 @@ export function HeroSection3D() {
           avatars={HERO_AVATARS}
         />
 
-        <div className="w-full border-t border-white/[0.06] bg-[#0D1117]">
+        <div className="w-full border-t border-white/[0.07] bg-[#1C1C1F]">
           <StatsTicker />
         </div>
       </div>

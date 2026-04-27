@@ -12,7 +12,7 @@ export const HATCH_PROGRAM_ADMIN_NAV: readonly HatchProgramAdminNavItem[] = [
   { key: 'overview', label: 'Command Center', href: '/dashboard', match: 'exact' },
   { key: 'companyResearch', label: 'Intelligence Hub', href: '/hatch/company-research', match: 'prefix' },
   { key: 'companyDna', label: 'Company DNA', href: '/hatch/admin/company-dna', match: 'prefix' },
-  { key: 'course', label: 'The Lab', href: '/lab', match: 'lab' },
+  { key: 'course', label: 'Library', href: '/library', match: 'lab' },
   { key: 'teamProgress', label: 'Team overview', href: '/hatch/team-progress', match: 'prefix' },
   { key: 'programTeam', label: 'Program Team', href: '/hatch/admin/team', match: 'prefix' },
   { key: 'setup', label: 'Setup wizard', href: '/hatch/setup', match: 'prefix' },
@@ -25,6 +25,7 @@ export function isHatchProgramAdminNavActive(
 ): boolean {
   if (item.match === 'lab') {
     return (
+      pathname.startsWith('/library') ||
       pathname.startsWith('/lab') ||
       pathname.startsWith('/hatch/admin/course') ||
       pathname.includes('/hatch/admin/preview/')

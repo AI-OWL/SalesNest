@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 type AlertTone = 'signal' | 'pivot' | 'info' | 'achieve';
 
-/** Left bar + wash — no single purple accent */
+/** Fallback skins when not using id-specific workspace palette */
 const toneWrap: Record<AlertTone, string> = {
   signal:
     'border-l-[3px] border-l-emerald-600 bg-emerald-500/[0.06] border-emerald-500/20 dark:border-l-emerald-400',
@@ -15,7 +15,6 @@ const toneWrap: Record<AlertTone, string> = {
   achieve: 'border-l-[3px] border-l-sky-500 bg-sky-500/[0.06] border-sky-400/25 dark:border-l-sky-400',
 };
 
-/** CTA matches card tone — avoids one purple for every link */
 const toneLink: Record<AlertTone, string> = {
   signal: 'text-emerald-700 hover:underline dark:text-emerald-300',
   pivot: 'text-amber-800 hover:underline dark:text-amber-100',
@@ -32,13 +31,66 @@ type AlertItem = {
   cta: string;
 };
 
+/** Pulse grid: semantic colours per card (green live, amber attention, blue info). */
+function alertCardShell(id: string, tone: AlertTone): string {
+  switch (id) {
+    case 'pulse':
+      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(48,209,88,0.18)] border-l-[#30D158] bg-[rgba(48,209,88,0.10)] p-3.5 pl-3';
+    case 'invite':
+      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(255,159,10,0.18)] border-l-[#FF9F0A] bg-[rgba(255,159,10,0.10)] p-3.5 pl-3';
+    case 'coach':
+      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(79,142,247,0.18)] border-l-[#4F8EF7] bg-[rgba(79,142,247,0.09)] p-3.5 pl-3';
+    default:
+      return cn('rounded-r-[10px] border border-l-[3px] p-3.5 pl-3', toneWrap[tone]);
+  }
+}
+
+function alertTitleClass(id: string, tone: AlertTone): string {
+  switch (id) {
+    case 'pulse':
+      return 'text-sm font-semibold text-[#30D158]';
+    case 'invite':
+      return 'text-sm font-semibold text-[#FF9F0A]';
+    case 'coach':
+      return 'text-sm font-semibold text-[#4F8EF7]';
+    default:
+      return 'text-sm font-semibold text-foreground';
+  }
+}
+
+function alertBodyClass(id: string): string {
+  switch (id) {
+    case 'pulse':
+      return 'mt-1 text-xs leading-snug text-[rgba(48,209,88,0.65)]';
+    case 'invite':
+      return 'mt-1 text-xs leading-snug text-[rgba(255,159,10,0.65)]';
+    case 'coach':
+      return 'mt-1 text-xs leading-snug text-[rgba(79,142,247,0.65)]';
+    default:
+      return 'mt-1 text-xs leading-snug text-muted-foreground';
+  }
+}
+
+function alertLinkClass(id: string, tone: AlertTone): string {
+  switch (id) {
+    case 'pulse':
+      return 'mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#30D158] hover:underline';
+    case 'invite':
+      return 'mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#FF9F0A] hover:underline';
+    case 'coach':
+      return 'mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#4F8EF7] hover:underline';
+    default:
+      return cn('mt-2 inline-flex items-center gap-1 text-xs font-semibold', toneLink[tone]);
+  }
+}
+
 const FALLBACK_ALERTS: AlertItem[] = [
   {
     id: 'modules',
     tone: 'info',
     title: 'Review module pacing',
     body: 'Keep weekly targets visible so reps know what “done” looks like this sprint.',
-    href: '/lab',
+    href: '/library',
     cta: 'Open training modules',
   },
   {
@@ -144,15 +196,16 @@ export function IntelligenceFeed({
     <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-            Pulse intelligence
-          </p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Pulse intelligence</p>
           <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">What changed this week</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Auto-detected signals and program health — open items for a quick next step.
           </p>
         </div>
-        <Link href="/hatch/company-research" className="text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-300">
+        <Link
+          href="/hatch/company-research"
+          className="text-xs font-semibold text-[#4F8EF7] hover:underline"
+        >
           View all in Intelligence Hub
           <ArrowRight className="ml-0.5 inline h-3 w-3" />
         </Link>
@@ -160,10 +213,10 @@ export function IntelligenceFeed({
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {merged.map((a) => (
-          <div key={a.id} className={cn('rounded-r-[10px] border border-l-[3px] p-3.5 pl-3', toneWrap[a.tone])}>
-            <p className="text-sm font-semibold text-foreground">{a.title}</p>
-            <p className="mt-1 text-xs leading-snug text-muted-foreground">{a.body}</p>
-            <Link href={a.href} className={cn('mt-2 inline-flex items-center gap-1 text-xs font-semibold', toneLink[a.tone])}>
+          <div key={a.id} className={alertCardShell(a.id, a.tone)}>
+            <p className={alertTitleClass(a.id, a.tone)}>{a.title}</p>
+            <p className={alertBodyClass(a.id)}>{a.body}</p>
+            <Link href={a.href} className={alertLinkClass(a.id, a.tone)}>
               {a.cta}
               <ArrowRight className="h-3 w-3" />
             </Link>

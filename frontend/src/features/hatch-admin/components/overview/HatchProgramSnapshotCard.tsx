@@ -78,7 +78,7 @@ export function HatchProgramSnapshotCard({ dashboard }: Props) {
         </div>
       </div>
       <Link
-        href="/lab"
+        href="/library"
         className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-nestAccent transition-opacity hover:opacity-90"
       >
         <BookOpen className="h-3.5 w-3.5" aria-hidden />

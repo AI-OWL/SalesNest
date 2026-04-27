@@ -1,7 +1,5 @@
-'use client';
-
-import { LabPageClient } from '@/components/lab/LabPageClient';
+import { redirect } from 'next/navigation';
 
 export default function LabPage() {
-  return <LabPageClient />;
+  redirect('/library');
 }

@@ -182,8 +182,7 @@ export const HATCH_HUB_AMBIENT_STYLE = {
  * Main Hatch admin content column — uses `--app-canvas` tokens (globals.css).
  * tailwind-merge drops conflicting `bg-background` from SnHatchPageCanvas when this is passed.
  */
-export const HATCH_ADMIN_CANVAS_CLASS =
-  'bg-[var(--bg-page)] font-sans text-foreground';
+export const HATCH_ADMIN_CANVAS_CLASS = 'bg-[var(--bg)] font-sans text-[color:var(--t1)]';
 
 /**
  * Card surfaces — align with Sessions / `app-surface-card` (see globals.css).

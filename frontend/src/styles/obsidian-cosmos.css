@@ -4,18 +4,18 @@
 
 .obsidian-cosmos {
   /* Deep cosmos surface + layered steps (no flat black) */
-  --cosmos-base: #0c0c1a;
+  --cosmos-base: #141416;
   --bg: var(--cosmos-base);
-  --bg2: #101028;
-  --bg3: #181836;
+  --bg2: #1c1c1f;
+  --bg3: #222226;
   --font-mono: var(--font-cosmos-mono, ui-monospace, 'SF Mono', Menlo, monospace);
 
   /* Brand accent — electric teal */
-  --teal: #3dffc0;
-  --teal-10: rgba(61, 255, 192, 0.1);
-  --teal-06: rgba(61, 255, 192, 0.06);
-  --teal-03: rgba(61, 255, 192, 0.03);
-  --teal-glow: rgba(61, 255, 192, 0.18);
+  --teal: #4f8ef7;
+  --teal-10: rgba(79, 142, 247, 0.1);
+  --teal-06: rgba(79, 142, 247, 0.06);
+  --teal-03: rgba(79, 142, 247, 0.03);
+  --teal-glow: rgba(79, 142, 247, 0.18);
 
   /* Secondary */
   --purple: #6366f1;
@@ -24,9 +24,9 @@
   --blue: #60a5fa;
 
   /* Text */
-  --text: #ffffff;
-  --text-60: rgba(255, 255, 255, 0.6);
-  --text-40: rgba(255, 255, 255, 0.4);
+  --text: #f2f2f7;
+  --text-60: rgba(142, 142, 154, 0.95);
+  --text-40: #8e8e9a;
   --text-20: rgba(255, 255, 255, 0.2);
   --text-10: rgba(255, 255, 255, 0.1);
 

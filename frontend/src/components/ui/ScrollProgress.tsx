@@ -43,7 +43,7 @@ export function ScrollProgress({ scrollRootRef }: ScrollProgressProps) {
         left: 0,
         height: 2,
         width: '100%',
-        background: 'linear-gradient(90deg, #3dffc0, #6366f1)',
+        background: 'linear-gradient(90deg, #4F8EF7, #3D7DE0)',
         transformOrigin: 'left',
         transform: 'scaleX(0)',
         zIndex: 9999,

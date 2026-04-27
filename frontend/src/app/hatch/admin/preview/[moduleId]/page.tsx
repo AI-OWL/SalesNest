@@ -35,7 +35,7 @@ export default function ModulePreviewPage() {
   const nextModule = moduleIndex < sortedModules.length - 1 ? sortedModules[moduleIndex + 1] : null;
 
   const handleBack = () => {
-    router.push('/lab');
+    router.push('/library');
   };
 
   const handlePrevModule = () => {

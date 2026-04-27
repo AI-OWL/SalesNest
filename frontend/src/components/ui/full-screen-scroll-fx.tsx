@@ -629,7 +629,7 @@ export const FullScreenScrollFX = forwardRef<HTMLDivElement, FullScreenFXProps>(
           .fx-header > :global(.section-eyebrow) {
             font-size: clamp(0.62rem, 0.9vw, 0.76rem);
             letter-spacing: 0.34em;
-            color: rgba(245, 245, 245, 0.72);
+            color: var(--fx-eyebrow, rgba(245, 245, 245, 0.72));
             margin-top: 0.2rem;
             margin-bottom: 0.5rem;
           }
@@ -660,7 +660,7 @@ export const FullScreenScrollFX = forwardRef<HTMLDivElement, FullScreenFXProps>(
             will-change: transform;
           }
           .fx-item {
-            color: var(--fx-text);
+            color: var(--fx-item, var(--fx-text));
             font-weight: 800;
             letter-spacing: 0;
             line-height: 1;
@@ -675,6 +675,7 @@ export const FullScreenScrollFX = forwardRef<HTMLDivElement, FullScreenFXProps>(
           .fx-left-item.active,
           .fx-right-item.active {
             opacity: 1;
+            color: var(--fx-item-active, var(--fx-text));
           }
           .fx-left-item.active {
             transform: translateX(10px);

@@ -152,7 +152,7 @@ function Pricing2({
           p.o = Math.random() * 0.22 + 0.08
         }
         // Teal-tinted particles — SalesNest accent
-        ctx.fillStyle = `rgba(45,212,191,${p.o})`
+        ctx.fillStyle = `rgba(79,142,247,${p.o})`
         ctx.fillRect(p.x, p.y, 0.8, 2.4)
       })
       raf = requestAnimationFrame(draw)
@@ -181,7 +181,7 @@ function Pricing2({
       className={cn(
         "relative isolate overflow-hidden py-24 text-slate-100 md:py-32",
         // SalesNest marketing surface — deep navy, not zinc (matches landing)
-        "bg-[#0D1117]",
+        "bg-[#141416]",
         className,
       )}
     >
@@ -203,7 +203,7 @@ function Pricing2({
         @keyframes sn-pr-fadeUp{to{opacity:1;transform:translateY(0)}}
       `}</style>
 
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_55%_at_50%_12%,rgba(45,212,191,0.07),transparent_58%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_55%_at_50%_12%,rgba(79,142,247,0.07),transparent_58%)]" />
 
       <div aria-hidden className="sn-pr-accent-lines">
         <div className="sn-pr-hline" />
@@ -222,28 +222,28 @@ function Pricing2({
 
       <div className="relative mx-auto max-w-6xl px-6 md:px-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-5 text-center">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[#2DD4BF]">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[#4F8EF7]">
             Pricing
           </span>
-          <h2 className="text-pretty text-3xl font-bold tracking-tight text-white md:text-5xl lg:text-[2.75rem]">
+          <h2 className="text-pretty text-3xl font-bold tracking-tight text-[#F2F2F7] md:text-5xl lg:text-[2.75rem]">
             {heading}
           </h2>
-          <p className="max-w-xl text-base text-slate-400 md:text-lg">{description}</p>
+          <p className="max-w-xl text-base text-[#8E8E9A] md:text-lg">{description}</p>
 
-          <div className="mt-1 flex items-center gap-3 text-sm text-slate-300 md:text-base">
-            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-slate-400">
+          <div className="mt-1 flex items-center gap-3 text-sm text-[#8E8E9A] md:text-base">
+            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-[#8E8E9A]">
               Monthly
             </Label>
             <Switch
               id="sn-pr-billing"
               checked={isYearly}
               onCheckedChange={setIsYearly}
-              className="data-[state=checked]:bg-[#2DD4BF]"
+              className="data-[state=checked]:bg-[#4F8EF7]"
             />
-            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-slate-400">
+            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-[#8E8E9A]">
               Yearly
             </Label>
-            <span className="ml-1 hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-[#2DD4BF] sm:inline">
+            <span className="ml-1 hidden rounded-full border border-white/[0.11] bg-[#222226] px-2.5 py-0.5 text-[11px] font-medium text-[#4F8EF7] sm:inline">
               Save 17%
             </span>
           </div>
@@ -260,29 +260,29 @@ function Pricing2({
                   className={cn(
                     "sn-pr-card-animate relative flex w-full max-w-md flex-1 flex-col justify-between border text-left md:max-w-none",
                     isFeatured
-                      ? "border-[#2DD4BF]/35 bg-[#0D1117]/80 shadow-[0_0_0_1px_rgba(45,212,191,0.12),0_24px_80px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md md:translate-y-1"
-                      : "border-white/[0.08] bg-white/[0.03] backdrop-blur-md",
+                      ? "border-[rgba(79,142,247,0.35)] bg-[#1C1C1F]/80 shadow-[0_0_0_1px_rgba(79,142,247,0.12),0_24px_80px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md md:translate-y-1"
+                      : "border-white/[0.07] bg-[#222226]/40 backdrop-blur-md",
                   )}
                   style={{ animationDelay: `${0.22 + i * 0.08}s` }}
                 >
                   {plan.badge ? (
-                    <div className="absolute right-4 top-4 rounded-full bg-[#2DD4BF] px-3 py-1 text-[11px] font-bold text-[#0D1117]">
+                    <div className="absolute right-4 top-4 rounded-full bg-[#4F8EF7] px-3 py-1 text-[11px] font-bold text-[#FFFFFF]">
                       {plan.badge}
                     </div>
                   ) : null}
 
                   <CardHeader className="gap-2 pb-2">
-                    <CardTitle className="text-xl font-bold text-white md:text-2xl">
+                    <CardTitle className="text-xl font-bold text-[#F2F2F7] md:text-2xl">
                       {plan.name}
                     </CardTitle>
-                    <p className="text-sm text-slate-400">{plan.description}</p>
+                    <p className="text-sm text-[#8E8E9A]">{plan.description}</p>
                     <div className="pt-2">
-                      <span className="text-4xl font-extrabold tracking-tight text-white md:text-5xl">
+                      <span className="text-4xl font-extrabold tracking-tight text-[#F2F2F7] md:text-5xl">
                         {formatUsd(perMonth)}
                       </span>
-                      <span className="ml-1 text-base font-medium text-slate-500">/mo</span>
+                      <span className="ml-1 text-base font-medium text-[#505058]">/mo</span>
                     </div>
-                    <p className="text-xs text-slate-500 md:text-sm">
+                    <p className="text-xs text-[#505058] md:text-sm">
                       {isYearly ? (
                         <>
                           Billed {formatUsd(annualTotal)} annually · same features, lower effective rate
@@ -294,14 +294,14 @@ function Pricing2({
                   </CardHeader>
 
                   <CardContent className="flex-1">
-                    <Separator className="mb-6 bg-white/[0.08]" />
+                    <Separator className="mb-6 bg-white/[0.07]" />
                     {plan.id === "pro" ? (
-                      <p className="mb-3 text-sm font-semibold text-slate-200">Everything in Starter, plus:</p>
+                      <p className="mb-3 text-sm font-semibold text-[#F2F2F7]">Everything in Starter, plus:</p>
                     ) : null}
                     <ul className="space-y-3.5">
                       {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-start gap-2.5 text-sm text-slate-200 md:text-[15px]">
-                          <CircleCheck className="mt-0.5 size-4 shrink-0 text-[#2DD4BF]" aria-hidden />
+                        <li key={index} className="flex items-start gap-2.5 text-sm text-[#F2F2F7] md:text-[15px]">
+                          <CircleCheck className="mt-0.5 size-4 shrink-0 text-[#4F8EF7]" aria-hidden />
                           <span>{feature.text}</span>
                         </li>
                       ))}
@@ -314,8 +314,8 @@ function Pricing2({
                       className={cn(
                         "h-11 w-full rounded-xl text-sm font-semibold",
                         isFeatured
-                          ? "bg-[#2DD4BF] text-[#0D1117] hover:bg-[#5eead4]"
-                          : "border border-white/15 bg-transparent text-white hover:bg-white/[0.06]",
+                          ? "bg-[#4F8EF7] text-[#FFFFFF] hover:bg-[#3D7DE0]"
+                          : "border border-white/[0.11] bg-transparent text-[#F2F2F7] hover:bg-[#222226]",
                       )}
                       variant={isFeatured ? "default" : "outline"}
                     >
@@ -330,10 +330,10 @@ function Pricing2({
             })}
           </div>
 
-          <p className="mt-10 max-w-2xl border border-dashed border-white/10 px-5 py-4 text-center text-sm text-slate-400 md:text-[15px]">
-            <span className="font-medium text-white">Enterprise team of 50+?</span> Custom pricing, dedicated
+          <p className="mt-10 max-w-2xl border border-dashed border-white/[0.11] px-5 py-4 text-center text-sm text-[#8E8E9A] md:text-[15px]">
+            <span className="font-medium text-[#F2F2F7]">Enterprise team of 50+?</span> Custom pricing, dedicated
             infrastructure, SLA, and white-glove onboarding.{" "}
-            <a href="mailto:enterprise@salesnest.org" className="text-[#2DD4BF] underline-offset-4 hover:underline">
+            <a href="mailto:enterprise@salesnest.org" className="text-[#4F8EF7] underline-offset-4 hover:underline">
               Talk to us →
             </a>
           </p>

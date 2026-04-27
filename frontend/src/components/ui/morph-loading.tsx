@@ -26,10 +26,13 @@ export default function UniqueLoading({
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
-              className="absolute h-4 w-4 bg-primary shadow-[0_0_20px_rgba(45,212,191,0.25)]"
+              className="absolute h-4 w-4 bg-[var(--sn-accent)]"
               style={{
                 animation: `morph-${i} 2s infinite ease-in-out`,
                 animationDelay: `${i * 0.2}s`,
+                boxShadow: 'none',
+                filter: 'none',
+                opacity: i === 1 || i === 3 ? 0.6 : i === 2 ? 0.3 : 1,
               }}
             />
           ))}

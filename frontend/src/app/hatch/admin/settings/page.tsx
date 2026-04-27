@@ -121,7 +121,7 @@ export default function SettingsPage() {
             <Button
               variant="outline"
               className="w-full justify-start rounded-xl border-border/70 dark:border-white/10"
-              onClick={() => router.push('/lab')}
+              onClick={() => router.push('/library')}
             >
               Edit course content
             </Button>

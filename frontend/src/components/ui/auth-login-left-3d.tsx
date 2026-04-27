@@ -63,25 +63,25 @@ function TestimonialCard({
     <Card
       variant="glass"
       className={cn(
-        'w-[200px] shrink-0 border-white/[0.08] bg-[#0f1419]/90 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
-        'transition-transform duration-300 hover:border-primary/25 hover:shadow-primary-cta/20',
+        'w-[200px] shrink-0 border-white/[0.07] bg-[#222226]/90 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
+        'transition-transform duration-300 hover:border-white/[0.11]',
       )}
     >
       <CardContent className="p-4 pt-4">
         <div className="flex items-center gap-2.5">
           <Avatar className="size-9 border border-white/10">
             <AvatarImage src={img} alt="" />
-            <AvatarFallback className="bg-primary/15 text-xs font-semibold text-primary">{name[0]}</AvatarFallback>
+            <AvatarFallback className="bg-[rgba(79,142,247,0.10)] text-xs font-semibold text-[#4F8EF7]">{name[0]}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1 flex-col">
-            <p className="truncate text-sm font-medium text-slate-100">{name}</p>
-            <p className="truncate text-[11px] font-medium text-slate-500">{username}</p>
+            <p className="truncate text-sm font-medium text-[#F2F2F7]">{name}</p>
+            <p className="truncate text-[11px] font-medium text-[#8E8E9A]">{username}</p>
           </div>
         </div>
-        <span className="mt-2 inline-block rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">
+        <span className="mt-2 inline-block rounded-full border border-[rgba(79,142,247,0.18)] bg-[rgba(79,142,247,0.10)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#4F8EF7]">
           {tag}
         </span>
-        <blockquote className="mt-2.5 text-[13px] leading-snug text-slate-300">&ldquo;{body}&rdquo;</blockquote>
+        <blockquote className="mt-2.5 text-[13px] leading-snug text-[#F2F2F7]">&ldquo;{body}&rdquo;</blockquote>
       </CardContent>
     </Card>
   )
@@ -102,8 +102,8 @@ export function AuthLoginLeft3dTestimonials({ className }: { className?: string 
       className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
       aria-hidden
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(45,212,191,0.08),transparent_65%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_45%_at_80%_20%,rgba(99,102,241,0.07),transparent_55%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(79,142,247,0.08),transparent_65%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_45%_at_80%_20%,rgba(79,142,247,0.06),transparent_55%)]" />
 
       <div className="flex h-full w-full items-center justify-center [perspective:1100px]">
         <div
@@ -129,10 +129,10 @@ export function AuthLoginLeft3dTestimonials({ className }: { className?: string 
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[18%] bg-gradient-to-b from-[#0a0e14]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[22%] bg-gradient-to-t from-[#0a0e14]" />
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[12%] bg-gradient-to-r from-[#0a0e14]" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[14%] bg-gradient-to-l from-[#0a0e14]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[18%] bg-gradient-to-b from-[#141416]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[22%] bg-gradient-to-t from-[#141416]" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[12%] bg-gradient-to-r from-[#141416]" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[14%] bg-gradient-to-l from-[#141416]" />
     </div>
   )
 }

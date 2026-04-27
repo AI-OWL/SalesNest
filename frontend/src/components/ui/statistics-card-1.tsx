@@ -1,104 +1,68 @@
-'use client'
+'use client';
 
-import type { ElementType } from 'react'
-import {
-  ArrowDown,
-  ArrowUp,
-  MoreHorizontal,
-  Pin,
-  Settings,
-  Share2,
-  Trash,
-  TriangleAlert,
-} from 'lucide-react'
-import { Badge } from '@/components/ui/badge-2'
-import { Button } from '@/components/ui/button-1'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/utils';
 
 export interface StatisticCardProps {
-  title: string
-  value: string
-  lastMonthValue?: string
-  delta?: number | null
-  icon?: ElementType
-  tone?: 'teal' | 'amber' | 'blue' | 'emerald'
-  suffix?: string
-  className?: string
+  title: string;
+  value: string;
+  lastMonthValue?: string;
+  delta?: number | null;
+  /** @deprecated Workspace cards ignore tone (Section 8 — semantic delta only). */
+  tone?: 'teal' | 'amber' | 'blue' | 'emerald';
+  suffix?: string;
+  className?: string;
 }
 
 export function StatisticsCard1({
   title,
   value,
-  lastMonthValue,
   delta,
   suffix,
   className,
 }: StatisticCardProps) {
-  const isPositive = (delta ?? 0) >= 0
+  const isPositive = (delta ?? 0) >= 0;
+  const hasDelta = typeof delta === 'number';
 
   return (
-    <Card
-      className={cn(
-        'relative overflow-hidden rounded-2xl border border-[#3a455b] bg-[#111827] shadow-[0_6px_18px_rgba(0,0,0,0.25)]',
-        className,
-      )}
+    <div
+      className={cn('border border-[color:var(--line)] bg-[var(--s2)]', className)}
+      style={{ borderRadius: 'var(--r-lg)', padding: '14px 16px' }}
     >
-      <CardHeader className="flex-row items-center justify-between space-y-0 p-4 pb-2">
-        <CardTitle className="text-xl font-medium tracking-tight text-slate-200">{title}</CardTitle>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={`${title} actions`}
-              variant="dim"
-              size="sm"
-              mode="icon"
-              className="h-8 w-8 rounded-md text-slate-500 hover:bg-white/5 hover:text-slate-200"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side="bottom">
-            <DropdownMenuItem><Settings className="mr-2 h-4 w-4" />Settings</DropdownMenuItem>
-            <DropdownMenuItem><TriangleAlert className="mr-2 h-4 w-4" />Add Alert</DropdownMenuItem>
-            <DropdownMenuItem><Pin className="mr-2 h-4 w-4" />Pin to Dashboard</DropdownMenuItem>
-            <DropdownMenuItem><Share2 className="mr-2 h-4 w-4" />Share</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-red-300 focus:text-red-200">
-              <Trash className="mr-2 h-4 w-4" />
-              Remove
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </CardHeader>
-      <CardContent className="space-y-2.5 p-4 pt-2">
-        <div className="flex items-center gap-2.5">
-          <span className="text-[40px] font-semibold leading-none tracking-tight text-white">
-            {value}
-            {suffix ? <span className="ml-0.5 text-lg text-slate-300">{suffix}</span> : null}
+      <p
+        className="mb-2"
+        style={{ fontSize: '11px', fontWeight: 400, letterSpacing: '-0.01em', color: 'var(--t3)' }}
+      >
+        {title}
+      </p>
+      <div className="flex flex-wrap items-baseline gap-x-1" style={{ lineHeight: 1 }}>
+        <span style={{ fontSize: '26px', fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--t1)' }}>
+          {value}
+        </span>
+        {suffix ? (
+          <span style={{ fontSize: '14px', fontWeight: 300, color: 'var(--t3)' }}>{suffix}</span>
+        ) : null}
+      </div>
+      {hasDelta ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span
+            className="inline-block font-semibold"
+            style={{
+              fontSize: '10px',
+              fontWeight: 600,
+              padding: '2px 6px',
+              borderRadius: '4px',
+              background: isPositive ? 'var(--gt)' : 'var(--rt)',
+              color: isPositive ? 'var(--g)' : 'var(--r)',
+            }}
+          >
+            {isPositive ? '+' : '−'}
+            {Math.abs(delta as number).toFixed(1)}%
           </span>
-          {typeof delta === 'number' ? (
-            <Badge variant={isPositive ? 'success' : 'destructive'} appearance="light">
-              {isPositive ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-              {Math.abs(delta).toFixed(1)}%
-            </Badge>
-          ) : null}
+          <span style={{ fontSize: '10px', color: 'var(--t3)' }}>vs last month</span>
         </div>
-        <div className="mt-2 border-t border-[#2f3a4d] pt-2.5 text-sm text-slate-400">
-          Vs last month:{' '}
-          <span className="font-semibold text-white">{lastMonthValue ?? '—'}</span>
-        </div>
-      </CardContent>
-    </Card>
-  )
+      ) : null}
+    </div>
+  );
 }
 
-// prompt-compatible export name
-export const Component = StatisticsCard1
+export const Component = StatisticsCard1;

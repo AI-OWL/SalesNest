@@ -22,7 +22,7 @@ export function useHatchSetupPaths() {
     courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
     invite: '/hatch/admin/invite',
     teamProgress: '/hatch/team-progress',
-    courseOverview: '/lab',
+    courseOverview: '/library',
     adminHome: '/hatch/admin',
   };
 }

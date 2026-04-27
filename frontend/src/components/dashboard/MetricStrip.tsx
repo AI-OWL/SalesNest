@@ -46,7 +46,7 @@ export function MetricStrip({
   const progressDeltaPct = computeDeltaPct(Math.round(avgProgressPct), progressPrevious);
 
   return (
-    <section aria-label="Key metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Key metrics" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <StatisticsCard1
         title="Enrolled reps"
         value={formatMetricValue(enrolled)}

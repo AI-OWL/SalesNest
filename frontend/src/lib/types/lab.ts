@@ -12,6 +12,8 @@ export type SkillCategory =
 /** ISO strings — safe across RSC → client serialization */
 export interface LabModule {
   id: string;
+  /** Parent Hatch course — used for admin links and detail context */
+  courseId: string;
   title: string;
   track: ModuleTrack;
   source: ModuleSource;

@@ -164,7 +164,7 @@ export function AdminModuleLearnerView({
       onExitLearnerView();
       return;
     }
-    router.push('/lab');
+    router.push('/library');
   };
 
   return (

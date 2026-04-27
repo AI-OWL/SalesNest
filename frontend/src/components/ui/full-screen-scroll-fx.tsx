@@ -254,6 +254,13 @@ export const FullScreenScrollFX = forwardRef<HTMLDivElement, FullScreenFXProps>(
         requestAnimationFrame(() => goTo(initialIndex, false))
       }
 
+      // Fonts / late layout can shift pin distances; refresh after first paint (helps prod).
+      requestAnimationFrame(() => {
+        computePositions()
+        measureAndCenterLists(lastIndexRef.current, false)
+        ScrollTrigger.refresh()
+      })
+
       const ro = new ResizeObserver(() => {
         computePositions()
         measureAndCenterLists(lastIndexRef.current, false)

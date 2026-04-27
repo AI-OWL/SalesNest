@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, UserPlus, Check, Send } from 'lucide-react';
+import { UserPlus, Check, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -17,19 +17,21 @@ import {
   type TimelineStep,
 } from '@/features/hatch-setup/components';
 import { getInviteCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
+import { getCrmEnrichmentStatus } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
 import {
   HATCH_DEEP_PANEL_CLASS,
   HATCH_HUB_AMBIENT_STYLE,
   HATCH_STAT_CARD_CLASSNAME,
 } from '@/components/hatch/hatchUiTokens';
+import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 const INVITE_MAIN_PANEL = cn('relative z-0 mx-auto max-w-[600px] overflow-hidden', HATCH_DEEP_PANEL_CLASS);
 
 /** Compact labels so the horizontal stepper never clips (see TimelineProgress). */
 const CHECKLIST_SHORT: Record<string, string> = {
   company_dna: 'DNA',
-  product_context: 'Product',
+  crm_deal_insights: 'Deals (opt.)',
   training_config: 'Training',
   generate_curriculum: 'Course',
   invite_new_hires: 'Invite',
@@ -40,6 +42,7 @@ export default function InvitePage() {
   const paths = useHatchSetupPaths();
   const { dashboard, checklist, loading, fetchDashboard, fetchChecklist } = useHatchAdminStore();
   const [inviteEmail, setInviteEmail] = useState('');
+  const [crmEnrichStatus, setCrmEnrichStatus] = useState<string | null>(null);
 
   const inviteEmailValid = useMemo(() => {
     const t = inviteEmail.trim().toLowerCase();
@@ -51,28 +54,45 @@ export default function InvitePage() {
     fetchChecklist();
   }, [fetchDashboard, fetchChecklist]);
 
+  useEffect(() => {
+    void (async () => {
+      const r = await getCrmEnrichmentStatus();
+      if (r.data && !r.error) {
+        setCrmEnrichStatus(r.data.status);
+      }
+    })();
+  }, []);
+
   const timelineSteps = useMemo((): TimelineStep[] => {
     if (!checklist?.items?.length) return [];
     const sorted = [...checklist.items].sort((a, b) => a.order - b.order);
-    return sorted.map((it, i) => {
-      const isLast = i === sorted.length - 1;
-      const base = {
+    const n = sorted.length;
+    const out: TimelineStep[] = [];
+    sorted.forEach((it, i) => {
+      const isLast = i === n - 1;
+      out.push({
         key: it.key,
         label: it.label,
         shortLabel: CHECKLIST_SHORT[it.key] ?? it.label,
-      };
-      if (isLast) {
-        return {
-          ...base,
-          variant: it.completed ? 'success' : 'current',
-        } as TimelineStep;
+        variant: isLast
+          ? it.completed
+            ? 'success'
+            : 'current'
+          : it.completed
+            ? 'success'
+            : 'pending',
+      } as TimelineStep);
+      if (it.key === 'company_dna') {
+        out.push({
+          key: 'crm_deal_insights',
+          label: 'Deal insights (optional — enrich with CRM data)',
+          shortLabel: CHECKLIST_SHORT.crm_deal_insights,
+          variant: crmEnrichStatus === 'complete' ? 'success' : 'pending',
+        } as TimelineStep);
       }
-      return {
-        ...base,
-        variant: it.completed ? 'success' : 'pending',
-      } as TimelineStep;
     });
-  }, [checklist]);
+    return out;
+  }, [checklist, crmEnrichStatus]);
 
   const inviteCoachInsight = useMemo(() => {
     if (!checklist?.items?.length || !dashboard) return '';
@@ -84,11 +104,7 @@ export default function InvitePage() {
   }, [checklist, dashboard]);
 
   if (loading && !dashboard) {
-    return (
-      <div className="flex min-h-[320px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <HatchInviteSkeleton />;
   }
 
   if (!dashboard || !checklist) return null;

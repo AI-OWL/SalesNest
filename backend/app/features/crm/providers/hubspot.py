@@ -42,7 +42,7 @@ class HubSpotProvider(CRMProvider):
     CONTACTS_URL = "https://api.hubapi.com/crm/v3/objects/contacts"
 
     # OAuth scopes needed
-    SCOPES = ["crm.objects.contacts.read"]
+    SCOPES = ["crm.objects.contacts.read", "crm.objects.deals.read"]
 
     # Contact properties to fetch
     CONTACT_PROPERTIES = [

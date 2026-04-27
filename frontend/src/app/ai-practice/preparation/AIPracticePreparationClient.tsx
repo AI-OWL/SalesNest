@@ -12,7 +12,7 @@ import {
   Sparkles,
   Loader2,
 } from 'lucide-react';
-import { CallLoadingModal } from '@/features/leads/components/CallLoadingModal';
+import { CallLoadingModal } from '@/features/training/components/CallLoadingModal';
 import { useAuthStore } from '@/store/authStore';
 import { invalidateTrainingDashboard } from '@/features/training/dashboardQuery';
 
@@ -356,7 +356,7 @@ export default function AIPracticePreparationPage() {
         <AppShell>
           <div className="flex items-center justify-center h-screen">
             <div className="text-center">
-              <Loader2 className="w-12 h-12 text-primary animate-spin mx-auto mb-4" />
+              <Loader2 className="w-12 h-12 text-emerald-600 animate-spin mx-auto mb-4" />
               <p className="text-primary font-semibold">Loading AI-generated scenario...</p>
             </div>
           </div>
@@ -393,7 +393,7 @@ export default function AIPracticePreparationPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500" />
       </div>
     }>
     <ProtectedRoute>

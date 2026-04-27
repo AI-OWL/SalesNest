@@ -1,5 +1,5 @@
-import { HatchSetupPageSkeleton } from '@/components/hatch/HatchLearnPageSkeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 export default function HatchSetupLoading() {
-  return <HatchSetupPageSkeleton />;
+  return <RouteMorphLoading label="Loading setup" />;
 }

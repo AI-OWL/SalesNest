@@ -1,16 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
-
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { SnHatchPageCanvas } from '@/components/hatch/SnHatchPageCanvas';
-import { HatchLearnSubnav } from '@/components/hatch/HatchLearnSubnav';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { HatchLearnThemeProvider, useHatchLearnTheme } from './HatchLearnThemeContext';
-import { useIsMobile } from '@/hooks/useMediaQuery';
 import { cn } from '@/lib/utils';
+import { usePathname } from 'next/navigation';
 
 interface HatchLearnLayoutProps {
   children: React.ReactNode;
@@ -21,14 +17,6 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
   const pathname = usePathname() || '';
   const immersiveLearn = hatchLearnIsImmersivePathname(pathname);
   const showLearnChrome = !hideNav && !immersiveLearn;
-  const isMobile = useIsMobile();
-  const [learnNavExpanded, setLearnNavExpanded] = useState(!isMobile);
-
-  useEffect(() => {
-    setLearnNavExpanded(!isMobile);
-  }, [isMobile]);
-
-  const learnNavWidthPx = learnNavExpanded ? 220 : 56;
 
   if (hideNav || immersiveLearn) {
     return (
@@ -47,15 +35,9 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
 
   return (
     <div className={cn('relative min-h-0 min-w-0 flex-1 bg-background transition-colors')}>
-      <HatchLearnSubnav expanded={learnNavExpanded} onExpandedChange={setLearnNavExpanded} />
-      <div
-        className="flex min-h-0 min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out"
-        style={{ paddingLeft: learnNavWidthPx }}
-      >
-        <SnHatchPageCanvas fullBleed={false} compactContent={showLearnChrome}>
-          <div className="min-h-0 min-w-0">{children}</div>
-        </SnHatchPageCanvas>
-      </div>
+      <SnHatchPageCanvas fullBleed={false} compactContent={showLearnChrome}>
+        <div className="min-h-0 min-w-0">{children}</div>
+      </SnHatchPageCanvas>
     </div>
   );
 }

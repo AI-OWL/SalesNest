@@ -294,6 +294,8 @@ class GenerateContentRequest(BaseModel):
 class GenerateContentResponse(BaseModel):
     modules_generated: int
     modules: List[ModuleResponse]
+    status: str = "complete"
+    message: str = ""
 
 
 # ============================================================

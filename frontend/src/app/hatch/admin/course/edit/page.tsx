@@ -2,12 +2,12 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
+import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 export default function CourseEditWithAiPage() {
   const router = useRouter();
@@ -20,8 +20,8 @@ export default function CourseEditWithAiPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="py-10">
+        <HatchFullPageSkeleton page="AI-assisted editor" detail="loading program content for editing" />
       </div>
     );
   }
@@ -30,8 +30,8 @@ export default function CourseEditWithAiPage() {
     return (
       <div className="text-center py-20">
         <p className="text-muted-foreground mb-4">No course found to edit.</p>
-        <Button onClick={() => router.push('/hatch/admin/course')}>
-          Go to Course Overview
+        <Button onClick={() => router.push('/library')}>
+          Back to The Lab
         </Button>
       </div>
     );
@@ -47,7 +47,7 @@ export default function CourseEditWithAiPage() {
         badge="AI assist"
         title="Edit with AI"
         description="Review structure and apply AI-suggested updates to your Hatch course."
-        backHref="/hatch/admin/course"
+        backHref="/library"
         backLabel="Back to course"
       />
 

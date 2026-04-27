@@ -1,5 +1,5 @@
-import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 export default function CompanyDnaLoading() {
-  return <HatchAdminPageSkeleton label="Loading Company DNA" />;
+  return <RouteMorphLoading label="Loading company DNA" />;
 }

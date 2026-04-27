@@ -1,0 +1,39 @@
+.root {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: hsl(48 100% 96% / 0.95);
+  border: 1px solid rgb(253 224 71 / 0.45);
+}
+
+.dark .root {
+  background: rgb(66 32 6 / 0.45);
+  border-color: rgb(245 158 11 / 0.22);
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  color: rgb(180 83 9);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.dark .icon {
+  color: rgb(251 191 36);
+}
+
+.text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(120 53 15);
+  font-weight: 400;
+}
+
+.dark .text {
+  color: rgb(254 243 199);
+}

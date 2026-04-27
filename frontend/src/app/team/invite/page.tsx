@@ -8,7 +8,7 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { SnHatchPageCanvas } from '@/components/hatch/SnHatchPageCanvas';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, CheckCircle, Loader2, Users } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Users } from 'lucide-react';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import {
   InviteEmailForm,
@@ -18,6 +18,7 @@ import {
   SeatUsageBar,
 } from '@/features/invitations/components';
 import { ChapterLabel, SetupHeadline, IconCircle } from '@/features/hatch-setup/components';
+import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 function InvitePageInner() {
   const searchParams = useSearchParams();
@@ -49,8 +50,8 @@ function InvitePageInner() {
   if (loading) {
     return (
       <SnHatchPageCanvas>
-        <div className="mx-auto flex min-h-[40vh] max-w-5xl items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="mx-auto min-h-[40vh] max-w-5xl">
+          <HatchInviteSkeleton />
         </div>
       </SnHatchPageCanvas>
     );
@@ -181,8 +182,8 @@ function InvitePageContent() {
     <Suspense
       fallback={
         <SnHatchPageCanvas>
-          <div className="mx-auto flex min-h-[40vh] max-w-5xl items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div className="mx-auto min-h-[40vh] max-w-5xl">
+            <HatchInviteSkeleton />
           </div>
         </SnHatchPageCanvas>
       }

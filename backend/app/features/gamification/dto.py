@@ -128,3 +128,20 @@ class LeaderboardPeerInsightResponse(BaseModel):
     session_story: str = ""
     your_playbook: List[str] = Field(default_factory=list)
     bridge_the_gap: List[str] = Field(default_factory=list)
+
+
+class RepCoachInsightRequest(BaseModel):
+    target_user_id: str = Field(..., min_length=1)
+
+
+class RepCoachInsightResponse(BaseModel):
+    """Owner/manager view: coach a sales rep from training telemetry (no peer \"catch up\" framing)."""
+
+    target_name: str = ""
+    target_team_rank: Optional[int] = None
+    headline: str = ""
+    doing_well: List[str] = Field(default_factory=list)
+    objections_focus: List[str] = Field(default_factory=list)
+    playbook_coaching: List[str] = Field(default_factory=list)
+    analysis: str = ""
+    coaching_actions: List[str] = Field(default_factory=list)

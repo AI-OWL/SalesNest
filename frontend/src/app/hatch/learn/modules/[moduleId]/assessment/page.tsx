@@ -3,18 +3,11 @@
 import { Suspense } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import {
-  ArrowLeft,
-  Loader2,
-  Mic,
-  Sparkles,
-  Target,
-  BookOpen,
-  CheckCircle2,
-} from 'lucide-react';
+import { ArrowLeft, Loader2, Mic, Sparkles, Target, BookOpen, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { authFetch } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
+import { HatchInlineQuerySkeleton, HatchLearnModuleRoomSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 interface AssessmentStatus {
   completed: boolean;
@@ -97,7 +90,7 @@ function HatchModuleAssessmentPageInner() {
             </p>
             <Button
               size="lg"
-              className="mt-10 rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(229,58,54,0.55)] hover:bg-[var(--sn-red-hover)]"
+              className="mt-10 rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(45,212,191,0.55)] hover:bg-[var(--sn-red-hover)]"
               onClick={() => router.push(`/hatch/learn/modules/${moduleId}`)}
             >
               Complete module →
@@ -155,12 +148,7 @@ function HatchModuleAssessmentPageInner() {
           </li>
         </ul>
 
-        {isPending && (
-          <div className="mt-8 flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            Loading assessment status…
-          </div>
-        )}
+        {isPending && <HatchInlineQuerySkeleton message="Loading assessment status…" />}
 
         {error && (
           <div className="mt-8 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -189,7 +177,7 @@ function HatchModuleAssessmentPageInner() {
             <Button
               size="lg"
               disabled={startCall.isPending}
-              className="rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(229,58,54,0.55)] hover:bg-[var(--sn-red-hover)]"
+              className="rounded-full bg-[var(--sn-red)] px-8 font-bold text-white shadow-[0_10px_24px_-10px_rgba(45,212,191,0.55)] hover:bg-[var(--sn-red-hover)]"
               onClick={() => startCall.mutate()}
             >
               {startCall.isPending ? (
@@ -220,13 +208,7 @@ function HatchModuleAssessmentPageInner() {
 
 export default function HatchModuleAssessmentPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-[40vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      }
-    >
+    <Suspense fallback={<HatchLearnModuleRoomSkeleton />}>
       <HatchModuleAssessmentPageInner />
     </Suspense>
   );

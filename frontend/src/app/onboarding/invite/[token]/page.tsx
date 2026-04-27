@@ -78,7 +78,7 @@ export default function InvitePage() {
   if (state.status === 'loading') {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-emerald-500" />
       </div>
     );
   }

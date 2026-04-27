@@ -2,9 +2,9 @@
 
 import { useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AdminModuleView } from '@/features/hatch-course/components/AdminModuleView';
+import { HatchModuleEditorSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 export default function ModuleEditorPage() {
   const params = useParams();
@@ -18,11 +18,7 @@ export default function ModuleEditorPage() {
   }, [fetchCourseWithFallback]);
 
   if (loading || !course) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+    return <HatchModuleEditorSkeleton />;
   }
 
   return <AdminModuleView moduleId={moduleId} courseId={course.id} />;

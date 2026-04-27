@@ -135,7 +135,7 @@ export function CreationProgress({ steps, currentStepIndex, className }: Creatio
                     <span className="mt-0.5 shrink-0" aria-hidden>
                       {isDone && <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
                       {isActive && (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden />
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-600" aria-hidden />
                       )}
                       {isPending && (
                         <Circle className="h-4 w-4 text-muted-foreground/45" strokeWidth={1.5} />

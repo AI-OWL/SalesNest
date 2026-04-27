@@ -59,7 +59,7 @@ export function OnboardingSection({
         'scroll-mt-36 rounded-2xl border bg-card/40 p-6 shadow-sm backdrop-blur-sm md:p-8',
         'ring-1 ring-black/[0.04] dark:ring-white/[0.06]',
         !reducedMotion &&
-          'transition-[transform,box-shadow,border-color,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+          'transition-[transform,box-shadow,border-color,background-color] duration-500 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]',
         reducedMotion && 'transition-[border-color,box-shadow,background-color] duration-200',
         isFocused
           ? 'border-primary/35 bg-card/55 ring-2 ring-primary/25 shadow-lg dark:bg-card/50'

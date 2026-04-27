@@ -337,7 +337,7 @@ export default function CompanyIntelligencePage() {
         title="KIA America Intelligence"
         description="Research hub: national OEM trajectories, model-vs-model maps, CFO/CMO/sales lenses, and a pinned local market from the Location tab. Refresh rebuilds the U.S. cache and (when configured) fetches a live web pulse."
         backHref="/hatch/admin"
-        backLabel="Back to Hatch admin"
+        backLabel="Back to program admin"
         actions={
           <Button type="button" variant="default" disabled={generating} onClick={() => void generate()}>
             {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
@@ -349,8 +349,9 @@ export default function CompanyIntelligencePage() {
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       {loading && (
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" /> Loading cache…
+        <div className="sn-loading-status">
+          <div className="sn-loading-dot" aria-hidden />
+          <span className="sn-loading-label">Loading cache…</span>
         </div>
       )}
 

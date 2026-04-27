@@ -2,11 +2,12 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { Loader2, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { RepProgressTable } from '@/features/hatch-admin/components/RepProgressTable';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
+import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { cn } from '@/lib/utils';
 import {
   HATCH_DEEP_PANEL_CLASS,
@@ -52,9 +53,7 @@ export default function TeamProgressPage() {
   if (loading && !enhancedDashboard) {
     return (
       <HatchLeadLibraryPageChrome>
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
+        <HatchFullPageSkeleton page="Program Team" detail="loading roster, enrollments, and progress" />
       </HatchLeadLibraryPageChrome>
     );
   }
@@ -74,8 +73,8 @@ export default function TeamProgressPage() {
           <strong className="font-semibold text-foreground">Assigning training:</strong> publishing a Hatch course and
           inviting reps enrolls them in that curriculum. To target specific modules for specific people, use separate
           courses or curated tracks from{' '}
-          <Link href="/hatch/admin/course" className="font-medium text-primary underline-offset-4 hover:underline">
-            Course
+          <Link href="/library" className="font-medium text-primary underline-offset-4 hover:underline">
+            The Lab
           </Link>{' '}
           — per-user module subsets within one enrollment are on the roadmap.
         </div>

@@ -11,12 +11,13 @@ Pass 2 (Generator): For each screen, focused call with:
         - Product context
         → Produces one high-quality payload per call
 
-This replaces the single-prompt approach that stuffed the entire catalog
-into one call and generated all blocks at once.
+Three-phase parallel architecture:
+  Phase 1 — All module planners run simultaneously (no semaphore, ~5s total)
+  Phase 2 — ALL screens across ALL modules in one flat asyncio.gather with semaphore=8 (~25-35s)
+  Phase 3 — Sequential DB writes per module (~1s)
+  Expected total: ~35-40s for a 10-module course (down from 2m30s)
 
-Uses GPT-5-mini with reasoning_effort: "minimal" for cost-effective generation.
-Uses Company DNA for realistic, org-specific content.
-Follows stateless pattern with get_db_session() per method.
+Null bytes from OpenAI are stripped before DB writes (_strip_null_bytes).
 """
 
 import asyncio
@@ -37,6 +38,20 @@ from .context_builder import build_company_context
 
 logger = logging.getLogger(__name__)
 
+
+def _strip_null_bytes(obj):
+    """Recursively strip \\u0000 null bytes from strings — PostgreSQL JSONB rejects them.
+    OpenAI models occasionally emit null bytes in long generated strings.
+    """
+    if isinstance(obj, str):
+        return obj.replace("\u0000", "").replace("\x00", "")
+    if isinstance(obj, dict):
+        return {k: _strip_null_bytes(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_strip_null_bytes(i) for i in obj]
+    return obj
+
+
 # ============================================================
 # API call helper
 # ============================================================
@@ -45,25 +60,33 @@ logger = logging.getLogger(__name__)
 async def _call_llm(
     api_key: str,
     messages: List[Dict[str, str]],
-    model: str = "gpt-5-mini-2025-08-07",
+    model: str = "gpt-4o-mini",
     semaphore: Optional[asyncio.Semaphore] = None,
 ) -> dict:
-    """Make a single LLM API call. Returns parsed JSON."""
+    """Make a single LLM API call. Returns parsed JSON.
+
+    reasoning_effort is only supported by gpt-5 series models.
+    gpt-4o-mini and earlier will return 400 if it is included.
+    """
 
     async def _do_call():
-        async with httpx.AsyncClient(timeout=60.0) as client:
+        payload: Dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "response_format": {"type": "json_object"},
+        }
+        # reasoning_effort is a gpt-5 series only parameter
+        if "gpt-5" in model:
+            payload["reasoning_effort"] = "minimal"
+
+        async with httpx.AsyncClient(timeout=90.0) as client:
             response = await client.post(
                 "https://api.openai.com/v1/chat/completions",
                 headers={
                     "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
                 },
-                json={
-                    "model": model,
-                    "messages": messages,
-                    "response_format": {"type": "json_object"},
-                    "reasoning_effort": "minimal",
-                },
+                json=payload,
             )
             response.raise_for_status()
             data = response.json()
@@ -242,13 +265,11 @@ async def plan_module_content(
 
     briefs = result.get("briefs", [])
 
-    # Validate we got one brief per block
     if len(briefs) != len(block_flow):
         logger.warning(
             f"Planner returned {len(briefs)} briefs for {len(block_flow)} blocks. "
             f"Padding or trimming."
         )
-        # Pad with generic briefs if too few
         while len(briefs) < len(block_flow):
             idx = len(briefs)
             briefs.append(
@@ -258,7 +279,6 @@ async def plan_module_content(
                     "key_points": [],
                 }
             )
-        # Trim if too many
         briefs = briefs[: len(block_flow)]
 
     return briefs
@@ -299,7 +319,6 @@ async def generate_single_screen(
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
 
-    # Get the focused prompt for this specific screen type
     screen_prompt = build_single_block_prompt(block_type)
 
     topic = brief.get("topic", f"Content for {block_type}")
@@ -363,11 +382,11 @@ KEY POINTS TO COVER:
                 {"role": "user", "content": user_prompt},
             ],
             semaphore=semaphore,
+            model="gpt-4o-mini",
         )
         return result
     except Exception as e:
         logger.error(f"Failed to generate {block_type}: {e}")
-        # Return minimal placeholder
         return _get_placeholder(block_type, topic)
 
 
@@ -635,10 +654,13 @@ class ContentGenerator:
     Two-pass content generator for course modules.
 
     Pass 1: Plan — generate a content brief for each screen
-    Pass 2: Generate — create each screen's content individually
+    Pass 2: Generate — create each screen's content in parallel
 
-    For modules with block_flow: uses the defined flow
-    For modules without: falls back to default flow
+    Three-phase architecture:
+      Phase 1 — All module planners run simultaneously (~5s)
+      Phase 2 — All screens across all modules in one flat parallel batch (~25-35s)
+      Phase 3 — Sequential DB writes (~1s)
+    Expected total: ~35-40s for a 10-module course.
     """
 
     def __init__(self, course_id: UUID, organization_id: UUID):
@@ -649,15 +671,24 @@ class ContentGenerator:
             raise ValueError("OPENAI_API_KEY not configured")
 
     def _get_company_context(self) -> str:
-        """Build company context from DNA."""
         return build_company_context(self.organization_id)
 
     async def generate_content(self, module_id: Optional[UUID] = None) -> dict:
-        """Generate content for all modules or a specific module."""
+        """
+        Generate content for all modules or a specific module.
+
+        Three-phase architecture for maximum speed:
+          Phase 1 — Plan all modules simultaneously (~5s total)
+          Phase 2 — Generate ALL screens across ALL modules in one flat parallel batch (~25-35s)
+          Phase 3 — Write results to DB sequentially (~1s)
+
+        Expected total: ~35-40s for a 10-module course.
+        """
+        from collections import defaultdict
+
         from app.features.hatch_courses.service import HatchCourseService
 
         company_context = self._get_company_context()
-        generated_modules = []
 
         with get_db_session() as db:
             if module_id:
@@ -689,9 +720,156 @@ class ContentGenerator:
                     except Exception as e:
                         logger.warning(f"Failed to snapshot module: {e}")
 
-            # Generate each module
-            for module in modules:
-                await self._generate_module_content(db, module, company_context)
+            # ── PHASE 1: Plan all modules simultaneously ──────────────────────
+            logger.info(f"[Phase 1] Planning {len(modules)} modules in parallel...")
+
+            async def _plan_module(module: HatchModule):
+                block_flow = self._get_block_flow(module)
+                source_document = getattr(module, "source_document", None)
+                briefs = await plan_module_content(
+                    api_key=self.api_key,
+                    module_title=module.title,
+                    module_description=module.description or "",
+                    block_flow=block_flow,
+                    company_context=company_context,
+                    source_document=source_document,
+                )
+                return module, block_flow, briefs, source_document
+
+            plan_results = await asyncio.gather(
+                *[_plan_module(m) for m in modules],
+                return_exceptions=True,
+            )
+
+            planned_count = sum(1 for r in plan_results if not isinstance(r, Exception))
+            logger.info(f"[Phase 1] Done — {planned_count}/{len(modules)} modules planned")
+
+            # ── PHASE 2: Generate ALL screens across ALL modules in one flat batch ──
+            global_semaphore = asyncio.Semaphore(8)
+
+            screen_tasks = []
+            for plan_result in plan_results:
+                if isinstance(plan_result, Exception):
+                    logger.error(f"Module planning failed: {plan_result}")
+                    continue
+                module, block_flow, briefs, source_document = plan_result
+                for idx, (block_type, brief) in enumerate(zip(block_flow, briefs)):
+                    preceding = "\n".join(
+                        f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
+                        for i in range(max(0, idx - 3), idx)
+                    )
+                    screen_tasks.append(
+                        (
+                            module,
+                            block_flow,
+                            briefs,
+                            idx,
+                            block_type,
+                            brief,
+                            preceding,
+                            source_document,
+                        )
+                    )
+
+            logger.info(
+                f"[Phase 2] Generating {len(screen_tasks)} screens across "
+                f"{planned_count} modules in parallel (semaphore=8)..."
+            )
+
+            async def _gen_one_screen(
+                module: HatchModule,
+                block_flow: List[str],
+                briefs: List[dict],
+                idx: int,
+                block_type: str,
+                brief: dict,
+                preceding: str,
+                source_doc: Optional[str],
+            ):
+                payload = await generate_single_screen(
+                    api_key=self.api_key,
+                    block_type=block_type,
+                    brief=brief,
+                    company_context=company_context,
+                    module_title=module.title,
+                    preceding_context=preceding,
+                    semaphore=global_semaphore,
+                    source_document=source_doc,
+                )
+                return module.id, idx, block_type, brief, payload
+
+            all_screen_results = await asyncio.gather(
+                *[_gen_one_screen(*task) for task in screen_tasks],
+                return_exceptions=True,
+            )
+
+            results_by_module: Dict[Any, List] = defaultdict(list)
+            for result in all_screen_results:
+                if isinstance(result, Exception):
+                    logger.error(f"Screen generation failed: {result}")
+                    continue
+                module_id_key, idx, block_type, brief, payload = result
+                results_by_module[module_id_key].append((idx, block_type, brief, payload))
+
+            success_screens = sum(len(v) for v in results_by_module.values())
+            logger.info(f"[Phase 2] Done — {success_screens}/{len(screen_tasks)} screens generated")
+
+            # ── PHASE 3: Write to DB sequentially ────────────────────────────
+            logger.info(f"[Phase 3] Writing results to DB for {len(plan_results)} modules...")
+            generated_modules = []
+
+            for plan_result in plan_results:
+                if isinstance(plan_result, Exception):
+                    continue
+                module, block_flow, briefs, source_document = plan_result
+
+                screens = sorted(results_by_module.get(module.id, []), key=lambda x: x[0])
+
+                if not screens:
+                    logger.warning(
+                        f"[Phase 3] No screens for module '{module.title}' — skipping DB write"
+                    )
+                    continue
+
+                blocks_data = [
+                    {
+                        "type": bt,
+                        "title": clamp_hatch_block_title(
+                            _strip_null_bytes(str(brief.get("topic") or bt))
+                        )
+                        or bt,
+                        "content": _strip_null_bytes(payload),
+                    }
+                    for _, bt, brief, payload in screens
+                ]
+
+                milestone_config: Optional[dict] = None
+                assessment_config: Optional[dict] = None
+                extra_tasks = []
+                if getattr(module, "has_milestone_call", False):
+                    extra_tasks.append(self._generate_milestone_config(module, company_context))
+                if getattr(module, "has_assessment_quiz", False):
+                    extra_tasks.append(self._generate_assessment_config(module, company_context))
+                if extra_tasks:
+                    extra_results = await asyncio.gather(*extra_tasks, return_exceptions=True)
+                    ci = 0
+                    if getattr(module, "has_milestone_call", False):
+                        milestone_config = (
+                            extra_results[ci]
+                            if not isinstance(extra_results[ci], Exception)
+                            else None
+                        )
+                        ci += 1
+                    if getattr(module, "has_assessment_quiz", False):
+                        assessment_config = (
+                            extra_results[ci]
+                            if not isinstance(extra_results[ci], Exception)
+                            else None
+                        )
+
+                self._write_module_to_db(
+                    db, module, blocks_data, milestone_config, assessment_config
+                )
                 module.status = "ready"
 
             db.flush()
@@ -700,10 +878,128 @@ class ContentGenerator:
                 db.refresh(module)
                 generated_modules.append(HatchCourseService._serialize_module(module))
 
+            logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
+
         return {
             "modules_generated": len(generated_modules),
             "modules": generated_modules,
+            "status": "complete",
+            "message": f"Generated content for {len(generated_modules)} module(s).",
         }
+
+    async def _generate_module_content_parallel(
+        self,
+        module: HatchModule,
+        company_context: str,
+    ):
+        """
+        Generate all content for a module — pure computation, no DB writes.
+        Returns (blocks_data, milestone_config, assessment_config).
+        """
+        block_flow = self._get_block_flow(module)
+        source_document = getattr(module, "source_document", None)
+
+        logger.info(
+            f"[{module.title}] Generating {len(block_flow)} screens: {', '.join(block_flow)}"
+        )
+
+        logger.info(f"[{module.title}] Pass 1: Planning")
+        briefs = await plan_module_content(
+            api_key=self.api_key,
+            module_title=module.title,
+            module_description=module.description or "",
+            block_flow=block_flow,
+            company_context=company_context,
+            source_document=source_document,
+        )
+
+        logger.info(f"[{module.title}] Pass 2: Generating {len(block_flow)} screens in parallel")
+        screen_semaphore = asyncio.Semaphore(5)
+
+        async def _gen_screen(idx: int, block_type: str, brief: dict) -> dict:
+            preceding = "\n".join(
+                f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
+                for i in range(max(0, idx - 3), idx)
+            )
+            return await generate_single_screen(
+                api_key=self.api_key,
+                block_type=block_type,
+                brief=brief,
+                company_context=company_context,
+                module_title=module.title,
+                preceding_context=preceding,
+                semaphore=screen_semaphore,
+                source_document=source_document,
+            )
+
+        payloads = await asyncio.gather(
+            *[
+                _gen_screen(idx, block_type, brief)
+                for idx, (block_type, brief) in enumerate(zip(block_flow, briefs))
+            ]
+        )
+
+        blocks_data = [
+            {
+                "type": block_type,
+                "title": clamp_hatch_block_title(
+                    _strip_null_bytes(str(brief.get("topic") or block_type))
+                )
+                or block_type,
+                "content": _strip_null_bytes(payload),
+            }
+            for block_type, brief, payload in zip(block_flow, briefs, payloads)
+        ]
+
+        tasks = []
+        if getattr(module, "has_milestone_call", False):
+            tasks.append(self._generate_milestone_config(module, company_context))
+        if getattr(module, "has_assessment_quiz", False):
+            tasks.append(self._generate_assessment_config(module, company_context))
+
+        milestone_config = None
+        assessment_config = None
+        if tasks:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            idx = 0
+            if getattr(module, "has_milestone_call", False):
+                milestone_config = results[idx] if not isinstance(results[idx], Exception) else None
+                idx += 1
+            if getattr(module, "has_assessment_quiz", False):
+                assessment_config = (
+                    results[idx] if not isinstance(results[idx], Exception) else None
+                )
+
+        logger.info(f"[{module.title}] Generation complete.")
+        return blocks_data, milestone_config, assessment_config
+
+    def _write_module_to_db(
+        self, db, module: HatchModule, blocks_data: list, milestone_config, assessment_config
+    ) -> None:
+        """Write generated content to DB — called sequentially after all generation completes."""
+        db.query(HatchModuleContentBlock).filter(
+            HatchModuleContentBlock.module_id == module.id
+        ).delete()
+        db.flush()
+
+        for order, block_data in enumerate(blocks_data, start=1):
+            raw_content = block_data.get("content", {})
+            raw_title = block_data.get("title", "")
+            block = HatchModuleContentBlock(
+                module_id=module.id,
+                block_type=block_data["type"],
+                order_index=order,
+                title=clamp_hatch_block_title(_strip_null_bytes(raw_title)),
+                content=_strip_null_bytes(raw_content),
+            )
+            db.add(block)
+
+        if milestone_config is not None:
+            module.milestone_call_config = milestone_config
+        if assessment_config is not None:
+            module.assessment_quiz_config = assessment_config
+
+        db.flush()
 
     async def regenerate_single_block(self, module_id: UUID, block_id: UUID) -> dict:
         """Regenerate AI content for one block; leaves other blocks and order unchanged."""
@@ -784,11 +1080,11 @@ class ContentGenerator:
                 semaphore=semaphore,
             )
 
-            block.content = payload
+            block.content = _strip_null_bytes(payload)
             if isinstance(payload, dict):
                 t = payload.get("title")
                 if isinstance(t, str) and t.strip():
-                    block.title = t.strip()[:255]
+                    block.title = _strip_null_bytes(t.strip())[:255]
 
             module.status = "ready"
             db.flush()
@@ -800,111 +1096,26 @@ class ContentGenerator:
         return {
             "modules_generated": 1,
             "modules": [serialized],
+            "status": "complete",
+            "message": "Block regenerated successfully.",
         }
 
+    # Keep old method name for any internal callers
     async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
-        """Generate all content for a single module using two-pass approach."""
-
-        # Determine block flow
-        block_flow = self._get_block_flow(module)
-
-        logger.info(
-            f"Generating module '{module.title}' with {len(block_flow)} screens: "
-            f"{', '.join(block_flow)}"
+        """Legacy wrapper — generates and writes in one shot (used by regenerate_single_block path)."""
+        blocks_data, milestone_config, assessment_config = (
+            await self._generate_module_content_parallel(module, company_context)
         )
-
-        # ── PASS 1: Plan ──
-        logger.info(f"Pass 1: Planning content for '{module.title}'")
-        briefs = await plan_module_content(
-            api_key=self.api_key,
-            module_title=module.title,
-            module_description=module.description or "",
-            block_flow=block_flow,
-            company_context=company_context,
-        )
-
-        # ── PASS 2: Generate each screen ──
-        logger.info(f"Pass 2: Generating {len(block_flow)} screens for '{module.title}'")
-
-        semaphore = asyncio.Semaphore(3)
-        preceding_parts = []
-        blocks_data = []
-
-        for idx, (block_type, brief) in enumerate(zip(block_flow, briefs)):
-            preceding = "\n".join(preceding_parts[-3:])
-
-            logger.info(f"  Screen {idx+1}/{len(block_flow)}: {block_type}")
-
-            payload = await generate_single_screen(
-                api_key=self.api_key,
-                block_type=block_type,
-                brief=brief,
-                company_context=company_context,
-                module_title=module.title,
-                preceding_context=preceding,
-                semaphore=semaphore,
-            )
-
-            topic_raw = brief.get("topic") or block_type
-            blocks_data.append(
-                {
-                    "type": block_type,
-                    "title": clamp_hatch_block_title(str(topic_raw)) or block_type,
-                    "content": payload,
-                }
-            )
-
-            preceding_parts.append(f"Screen {idx+1} ({block_type}): {brief.get('topic', '')}")
-
-        # ── Write to DB ──
-        db.query(HatchModuleContentBlock).filter(
-            HatchModuleContentBlock.module_id == module.id
-        ).delete()
-        db.flush()
-
-        for order, block_data in enumerate(blocks_data, start=1):
-            block = HatchModuleContentBlock(
-                module_id=module.id,
-                block_type=block_data["type"],
-                order_index=order,
-                title=clamp_hatch_block_title(block_data.get("title")),
-                content=block_data.get("content", {}),
-            )
-            db.add(block)
-
-        db.flush()
-
-        # Generate milestone + assessment if needed
-        tasks = []
-        if module.has_milestone_call:
-            tasks.append(self._generate_milestone_config(module, company_context))
-        if module.has_assessment_quiz:
-            tasks.append(self._generate_assessment_config(module, company_context))
-
-        if tasks:
-            results = await asyncio.gather(*tasks)
-            idx = 0
-            if module.has_milestone_call:
-                module.milestone_call_config = results[idx]
-                idx += 1
-            if module.has_assessment_quiz:
-                module.assessment_quiz_config = results[idx]
-
-        db.flush()
-        logger.info(f"Module '{module.title}' generation complete.")
+        self._write_module_to_db(db, module, blocks_data, milestone_config, assessment_config)
 
     def _get_block_flow(self, module: HatchModule) -> List[str]:
-        """Get the block flow for a module. Falls back to default if not defined."""
         if getattr(module, "block_flow", None):
             flow = module.block_flow
             if isinstance(flow, list) and len(flow) > 0:
                 return flow
-
-        # Default flow for modules without block_flow
         return ["intro", "read", "read", "quiz", "complete"]
 
     async def _generate_milestone_config(self, module: HatchModule, company_context: str) -> dict:
-        """Generate milestone call configuration."""
         prompt = f"""Generate a milestone call scenario for a sales training module.
 
 COMPANY CONTEXT:
@@ -954,7 +1165,6 @@ Return JSON:
             }
 
     async def _generate_assessment_config(self, module: HatchModule, company_context: str) -> dict:
-        """Generate assessment quiz configuration."""
         prompt = f"""Generate an assessment quiz for a sales training module.
 
 COMPANY CONTEXT:

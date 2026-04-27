@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { ModulePreviewView } from '@/features/hatch-admin/components/preview';
+import { HatchModulePreviewSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 export default function ModulePreviewPage() {
   const params = useParams();
@@ -35,7 +35,7 @@ export default function ModulePreviewPage() {
   const nextModule = moduleIndex < sortedModules.length - 1 ? sortedModules[moduleIndex + 1] : null;
 
   const handleBack = () => {
-    router.push('/hatch/admin/course');
+    router.push('/library');
   };
 
   const handlePrevModule = () => {
@@ -51,11 +51,7 @@ export default function ModulePreviewPage() {
   };
 
   if (loadingCoursePreview && !coursePreview) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <HatchModulePreviewSkeleton />;
   }
 
   if (!coursePreview) {
@@ -63,7 +59,7 @@ export default function ModulePreviewPage() {
       <div className="text-center py-20">
         <p className="text-muted-foreground mb-4">No course found.</p>
         <Button variant="outline" onClick={handleBack}>
-          Back to Course
+          Back to The Lab
         </Button>
       </div>
     );
@@ -74,7 +70,7 @@ export default function ModulePreviewPage() {
       <div className="text-center py-20">
         <p className="text-muted-foreground mb-4">Module not found.</p>
         <Button variant="outline" onClick={handleBack}>
-          Back to Course
+          Back to The Lab
         </Button>
       </div>
     );

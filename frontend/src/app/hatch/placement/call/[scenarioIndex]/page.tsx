@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchPlacementStore } from '@/store/hatchPlacementStore';
 import { PlacementProgress } from '@/features/hatch-placement/components/PlacementProgress';
@@ -10,6 +9,7 @@ import { PlacementCallSetup } from '@/features/hatch-placement/components/Placem
 import { PlacementCallUI } from '@/features/hatch-placement/components/PlacementCallUI';
 import type { CallStartResult } from '@/features/hatch-placement/api';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
+import { HatchInlineQuerySkeleton, HatchPlacementBootstrapSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 export default function PlacementCallPage() {
   const params = useParams();
@@ -87,11 +87,7 @@ export default function PlacementCallPage() {
   };
 
   if (loading && !initialized) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <HatchPlacementBootstrapSkeleton />;
   }
 
   if (error) {
@@ -139,9 +135,8 @@ export default function PlacementCallPage() {
           onComplete={handleCallComplete}
         />
       ) : completing ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">Scoring your call...</p>
+        <div className="mx-auto w-full max-w-md py-8">
+          <HatchInlineQuerySkeleton message="Scoring your call…" />
         </div>
       ) : (
         <PlacementCallSetup

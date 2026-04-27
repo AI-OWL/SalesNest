@@ -244,7 +244,7 @@ export function ModuleAssessmentVoiceSession({
   if (!token) {
     return (
       <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-background px-4">
-        <div className="mb-6 h-20 w-20 animate-spin rounded-full border-4 border-primary/30 border-t-primary" />
+        <div className="mb-6 h-20 w-20 animate-spin rounded-full border-4 border-emerald-500/30 border-t-emerald-500" />
         <h2 className="mb-2 text-xl font-bold text-foreground">Signing in…</h2>
         <p className="text-sm text-muted-foreground">Preparing your assessment call</p>
       </div>
@@ -319,7 +319,7 @@ export function ModuleAssessmentVoiceSession({
     return (
       <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-background px-4">
         <div className="relative mb-6">
-          <div className="h-20 w-20 animate-spin rounded-full border-4 border-primary/30 border-t-primary" />
+          <div className="h-20 w-20 animate-spin rounded-full border-4 border-emerald-500/30 border-t-emerald-500" />
           <Phone className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 animate-pulse text-primary" aria-hidden />
         </div>
         <h2 className="mb-2 text-xl font-bold text-foreground">{phaseLabel}</h2>
@@ -421,7 +421,7 @@ export function ModuleAssessmentVoiceSession({
           )}
           {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
             <div className="absolute -inset-2">
-              <div className="h-full w-full animate-spin rounded-full border-4 border-primary/50 border-t-primary" />
+              <div className="h-full w-full animate-spin rounded-full border-4 border-emerald-500/50 border-t-emerald-500" />
             </div>
           )}
           <Avatar

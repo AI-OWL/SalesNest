@@ -248,7 +248,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
                     e.is_you && 'ring-1 ring-[var(--sn-red)]/40',
                   )}
                   style={{
-                    background: e.is_you ? 'rgba(229,57,53,0.12)' : 'transparent',
+                    background: e.is_you ? 'rgba(45,212,191,0.12)' : 'transparent',
                     border: e.is_you ? '1px solid var(--sn-red-border)' : '1px solid transparent',
                   }}
                 >

@@ -56,6 +56,34 @@ def _fallback_rank_insight(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _fallback_coach_rep_insight(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    tn = ctx.get("target_name") or "This rep"
+    return {
+        "headline": f"Coaching snapshot for {tn}",
+        "doing_well": [
+            "Consistency in logged practice sessions — volume is the foundation of compounding skill.",
+            "Review recent high scores to double down on what already works in their talk track.",
+        ],
+        "objections_focus": [
+            "Watch for hesitation on price and timing objections — common lift areas from session debriefs.",
+            "If improvements repeat across runs, turn one into a micro-drill before the next live call.",
+        ],
+        "playbook_coaching": [
+            "Align 1:1 coaching to your company playbook: opening, discovery, objection map, close.",
+            "Use their last 3 scored sessions to pick one scenario to rehearse twice this week.",
+        ],
+        "analysis": (
+            f"Summarized from their training stats and recent scored sessions. Use this as a coaching agenda: "
+            f"celebrate momentum, isolate one objection theme, and assign one deliberate practice."
+        ),
+        "coaching_actions": [
+            f"Book a 15-minute review with {tn}: one win, one gap, one drill.",
+            "Share one relevant talk-track snippet from your playbook for the gap you pick.",
+            "Re-run the same scenario after coaching and compare scores.",
+        ],
+    }
+
+
 def _fallback_peer_insight(ctx: Dict[str, Any]) -> Dict[str, Any]:
     tn = ctx.get("target_name") or "This rep"
     return {
@@ -179,6 +207,61 @@ async def generate_peer_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
     except Exception as e:
         logger.warning("leaderboard peer insight LLM failed: %s", e)
         return _fallback_peer_insight(ctx)
+
+
+async def generate_coach_rep_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]:
+    key = (settings.OPENAI_API_KEY or "").strip()
+    if not key:
+        return _fallback_coach_rep_insight(ctx)
+
+    try:
+        from openai import AsyncOpenAI
+
+        client = AsyncOpenAI(api_key=key)
+        system = (
+            "You are a sales enablement coach helping a team lead (owner) coach a sales rep. "
+            "The viewer does NOT practice on this leaderboard — give manager-facing coaching only. "
+            "Use the rep's stats and recent session snippets (strengths/improvements). "
+            "Cover objections handling, playbook alignment, what is going well, and concrete ways the lead can help training. "
+            "Do not invent CRM deals or personal facts. Output valid JSON only."
+        )
+        user_prompt = json.dumps(
+            {
+                "task": "owner_coach_rep",
+                "context": ctx,
+                "schema": {
+                    "headline": "string — one line",
+                    "doing_well": "3-5 bullets — strengths / momentum",
+                    "objections_focus": "3-6 bullets — objection themes / gaps to coach from session data",
+                    "playbook_coaching": "3-6 bullets — tie to sales playbook / process",
+                    "analysis": "2-5 sentences — narrative synthesis for the manager",
+                    "coaching_actions": "4-7 bullets — specific next steps for the manager with this rep",
+                },
+            },
+            ensure_ascii=False,
+        )
+        resp = await client.chat.completions.create(
+            model="gpt-4o-mini",
+            temperature=0.35,
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user_prompt},
+            ],
+        )
+        raw = (resp.choices[0].message.content or "").strip()
+        data = json.loads(raw)
+        return {
+            "headline": str(data.get("headline") or "")[:200],
+            "doing_well": _as_str_list(data.get("doing_well"))[:10],
+            "objections_focus": _as_str_list(data.get("objections_focus"))[:12],
+            "playbook_coaching": _as_str_list(data.get("playbook_coaching"))[:12],
+            "analysis": str(data.get("analysis") or "")[:4000],
+            "coaching_actions": _as_str_list(data.get("coaching_actions"))[:12],
+        }
+    except Exception as e:
+        logger.warning("coach rep insight LLM failed: %s", e)
+        return _fallback_coach_rep_insight(ctx)
 
 
 def _as_str_list(val: Any) -> List[str]:

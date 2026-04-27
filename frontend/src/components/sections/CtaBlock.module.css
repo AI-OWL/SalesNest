@@ -1,0 +1,148 @@
+.section {
+  padding: clamp(5.5rem, 12vh, 8rem) clamp(24px, 5vw, 48px) clamp(3.5rem, 7vh, 5.5rem);
+  position: relative;
+  overflow: hidden;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Pointer hits section so ribbon physics can track cursor over the whole CTA */
+  cursor: default;
+}
+
+.waves {
+  z-index: 0;
+}
+
+/* Soft spotlight behind headline — matches reference */
+.spotlight {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 720px);
+  height: min(48vw, 320px);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(79, 142, 247, 0.14) 0%,
+    rgba(79, 142, 247, 0.04) 42%,
+    transparent 68%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.orb {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(79, 142, 247, 0.1) 0%, transparent 55%);
+  filter: blur(48px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.inner {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+/* Eyebrow — matches “GET STARTED TODAY” treatment */
+.eyebrow {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #505058;
+  margin-bottom: 4px;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4.5vw, 54px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--text);
+  margin-top: 14px;
+  line-height: 1.06;
+}
+.em {
+  font-style: italic;
+  color: #4f8ef7;
+  text-shadow: 0 0 72px rgba(79, 142, 247, 0.35);
+}
+.sub {
+  margin-top: 16px;
+  font-size: clamp(15px, 1.5vw, 17px);
+  color: var(--text-40);
+  font-weight: 400;
+}
+.actions {
+  margin-top: 28px;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btnPrimary {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  background: #4f8ef7;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 28px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+  box-shadow: 0 0 0 1px rgba(79, 142, 247, 0.25), 0 12px 40px -12px rgba(79, 142, 247, 0.35);
+}
+.btnPrimary:hover {
+  background: #3d7de0;
+  box-shadow: 0 0 0 1px rgba(79, 142, 247, 0.35), 0 16px 48px -8px rgba(79, 142, 247, 0.45);
+}
+.btnGhost {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-60);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 24px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+.btnGhost:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+.mail {
+  margin-top: 20px;
+  font-size: 13px;
+}
+.mail a {
+  color: #4f8ef7;
+  text-decoration: none;
+  font-weight: 600;
+}
+.mail a:hover {
+  text-decoration: underline;
+}

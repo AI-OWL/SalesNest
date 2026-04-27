@@ -144,7 +144,7 @@ export function ResearchMindMap({ mindMap }: { mindMap: unknown }) {
         className="pointer-events-none absolute inset-0 opacity-[0.45] dark:opacity-[0.55]"
         style={{
           background:
-            'radial-gradient(ellipse 80% 50% at 50% -20%, rgba(139,92,246,0.12), transparent 55%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(229,57,53,0.08), transparent 50%)',
+            'radial-gradient(ellipse 80% 50% at 50% -20%, rgba(139,92,246,0.12), transparent 55%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(45,212,191,0.08), transparent 50%)',
         }}
         aria-hidden
       />

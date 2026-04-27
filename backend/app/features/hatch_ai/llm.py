@@ -14,13 +14,15 @@ logger = logging.getLogger(__name__)
 async def openai_chat_json(
     system: str,
     user: str,
-    model: str = "gpt-4o-mini",
+    model: Optional[str] = None,
     temperature: float = 0.4,
     timeout: float = 90.0,
 ) -> Dict[str, Any]:
     key = settings.OPENAI_API_KEY
     if not key:
         raise ValueError("OPENAI_API_KEY not configured")
+
+    resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
 
     async with httpx.AsyncClient(timeout=timeout) as client:
         r = await client.post(
@@ -30,7 +32,7 @@ async def openai_chat_json(
                 "Content-Type": "application/json",
             },
             json={
-                "model": model,
+                "model": resolved_model,
                 "messages": [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
@@ -48,12 +50,14 @@ async def openai_chat_json(
 async def openai_chat_text(
     system: str,
     user: str,
-    model: str = "gpt-4o-mini",
+    model: Optional[str] = None,
     temperature: float = 0.5,
 ) -> str:
     key = settings.OPENAI_API_KEY
     if not key:
         raise ValueError("OPENAI_API_KEY not configured")
+
+    resolved_model = model if model is not None else settings.DEFAULT_CHAT_MODEL
 
     async with httpx.AsyncClient(timeout=90.0) as client:
         r = await client.post(
@@ -63,7 +67,7 @@ async def openai_chat_text(
                 "Content-Type": "application/json",
             },
             json={
-                "model": model,
+                "model": resolved_model,
                 "messages": [
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},

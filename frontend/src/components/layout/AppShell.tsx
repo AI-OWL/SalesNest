@@ -25,10 +25,21 @@ import {
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export type AppShellProps = {
+  children: React.ReactNode;
+  /**
+   * Dashboard / operator group: main column stays `bg-background` full width (no `sn-v3-canvas` seam).
+   * Horizontal rhythm comes from `SnHatchPageCanvas` / page chrome — avoid double inset here.
+   */
+  enterpriseFrame?: boolean;
+};
+
+export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
-  const { user } = useAuthStore();
+  /** Operator module library: no learner gamification overlays (Section 15). */
+  const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
+  const { user, role } = useAuthStore();
   const queryClient = useQueryClient();
   const { initialize, initialized, summary } = useGamificationStore();
   const [streakModalOpen, setStreakModalOpen] = useState(false);
@@ -55,33 +66,49 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       queryFn: ({ signal }) => fetchTrainingSessionsList(signal),
       staleTime: TRAINING_SESSIONS_LIST_STALE_MS,
     });
-    void queryClient.prefetchQuery({
-      queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
-      queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
-      staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
-    });
+    if (role === 'salesrep') {
+      void queryClient.prefetchQuery({
+        queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
+        queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
+        staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
+      });
+    }
     const lbLimit = 3;
     void queryClient.prefetchQuery({
       queryKey: ['gamification-leaderboard', uid, lbLimit],
       queryFn: () => getLeaderboard(lbLimit),
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
-  }, [user?.id, queryClient]);
+  }, [user?.id, queryClient, role]);
+
+  /** Enterprise: full-bleed column — no extra inset (avoids a dark “frame” from `sn-v3-canvas` vs `bg-background`). */
+  const mainInner = enterpriseFrame ? (
+    <div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
+  ) : (
+    children
+  );
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div
+      className={cn(
+        'flex min-w-0 bg-[var(--bg)]',
+        enterpriseFrame && 'sn-app-shell sn-inner-app h-[100dvh] max-h-[100dvh] min-h-0 overflow-hidden',
+        !enterpriseFrame && 'min-h-screen',
+      )}
+    >
       <Sidebar />
       <SettingsModal />
       <main
         className={cn(
-          'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-background not-italic font-sans text-foreground',
-          !immersiveHatchLearn &&
-            'pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-0'
+          'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
+          enterpriseFrame ? 'bg-[var(--bg)] text-[var(--t1)]' : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
+          !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
+          !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        {children}
+        {mainInner}
       </main>
-      {initialized && summary && (
+      {initialized && summary && !suppressLearnerChrome && (
         <StreakEndingModal
           streakEndsAt={summary.streak_ends_at ?? null}
           streakCurrent={summary.streak_current ?? 0}

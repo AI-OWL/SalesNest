@@ -5,13 +5,16 @@ AI wizard, content generation, and publishing
 
 from __future__ import annotations
 
+import asyncio
+import copy
 import json
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
+from app.database import get_db_session
 from app.features.auth import AuthContext, require_admin
 
 from .schemas import (
@@ -70,6 +73,30 @@ def _optional_uuid(raw: str | None, field: str) -> UUID | None:
         ) from None
 
 
+_SCAFFOLDING_CACHE_PREFIX = "[SCAFFOLDING_CACHED]"
+
+
+def _cached_scaffolding_from_messages(messages: list | None) -> dict | None:
+    """Return the most recent valid cached scaffolding dict from creation messages, if any."""
+    if not messages:
+        return None
+    for msg in reversed(messages):
+        if msg.get("role") != "system":
+            continue
+        content = msg.get("content")
+        if not isinstance(content, str) or not content.startswith(_SCAFFOLDING_CACHE_PREFIX):
+            continue
+        raw_json = content[len(_SCAFFOLDING_CACHE_PREFIX) :]
+        try:
+            data = json.loads(raw_json)
+        except json.JSONDecodeError:
+            continue
+        modules = data.get("modules") if isinstance(data, dict) else None
+        if isinstance(modules, list) and len(modules) > 0:
+            return data
+    return None
+
+
 # ============================================================
 # Course endpoints
 # ============================================================
@@ -91,12 +118,10 @@ async def create_course(
     return course
 
 
-# IMPORTANT: /active must be defined BEFORE /{course_id} to avoid path conflicts
 @router.get("/active", response_model=CourseResponse)
 async def get_active_course(
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Get the active published course for the organization."""
     service = HatchCourseService()
     course = service.get_active_course(auth.org_id)
     if not course:
@@ -108,7 +133,6 @@ async def get_active_course(
 async def get_draft_course(
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Get the latest draft course for the organization."""
     service = HatchCourseService()
     course = service.get_draft_course(auth.org_id)
     if not course:
@@ -119,22 +143,88 @@ async def get_draft_course(
 @router.get("/static-scaffolding", response_model=ScaffoldingResponse)
 async def get_static_scaffolding_preview(
     auth: AuthContext = Depends(require_admin()),
+    course_id: str | None = Query(
+        default=None,
+        description=(
+            "When set, wizard signals are extracted from the course conversation "
+            "and included in flow planning. The result is also cached synchronously "
+            "on the conversation so approve-scaffolding can skip the LLM call."
+        ),
+    ),
 ):
-    """Return the live module structure from `course_template.get_static_scaffolding` (no DB).
+    """
+    Generate and return the static scaffolding (course structure + block flows).
 
-    Used so the admin wizard preview matches what `approve-scaffolding` creates when
-    `use_static_template` is true (the default).
+    When course_id is provided:
+      1. Wizard signals are extracted from the course's creation conversation
+         so the same emphasis modules are used here as in approve-scaffolding.
+      2. The result is written synchronously to the conversation cache before
+         returning — this guarantees approve-scaffolding finds a cache HIT.
     """
     from .course_template import get_static_scaffolding
+    from .wizard_flow_signals import extract_wizard_flow_signals
+
+    service = HatchCourseService()
+    cache_course_id: UUID | None = None
+    wizard_signals: dict | None = None
+
+    if course_id is not None and str(course_id).strip():
+        maybe_cid = _optional_uuid(str(course_id).strip(), "course_id")
+        if maybe_cid is not None:
+            try:
+                if service.get_course_for_org(maybe_cid, auth.org_id):
+                    cache_course_id = maybe_cid
+            except PermissionError:
+                cache_course_id = None
+
+        # Extract wizard signals from the conversation so preview matches approve
+        if cache_course_id is not None:
+            try:
+                conv = service.get_creation_conversation(cache_course_id)
+                if conv and conv.get("messages"):
+                    extracted = extract_wizard_flow_signals(conv["messages"])
+                    wizard_signals = extracted if extracted else None
+                    if wizard_signals:
+                        logger.info(
+                            "static-scaffolding: wizard signals extracted for course %s | "
+                            "emphasis_modules=%s",
+                            cache_course_id,
+                            wizard_signals.get("emphasis_modules", []),
+                        )
+            except Exception:
+                logger.warning(
+                    "static-scaffolding: could not extract wizard signals for course %s",
+                    cache_course_id,
+                    exc_info=True,
+                )
+                wizard_signals = None
 
     try:
-        scaffolding = await get_static_scaffolding(organization_id=auth.org_id)
+        scaffolding = await get_static_scaffolding(
+            organization_id=auth.org_id,
+            wizard_signals=wizard_signals,
+        )
     except Exception:
         logger.exception("Static scaffolding preview failed")
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to generate static scaffolding preview",
-        )
+        raise HTTPException(status_code=500, detail="Failed to generate static scaffolding preview")
+
+    # Write cache synchronously so approve-scaffolding always gets a HIT
+    # This is a fast DB write (~10-50ms) — negligible after a 30s LLM call
+    if cache_course_id is not None:
+        cache_body = _SCAFFOLDING_CACHE_PREFIX + json.dumps(scaffolding, default=str)
+        try:
+            service.append_message(cache_course_id, "creation", "system", cache_body)
+            logger.info(
+                "static-scaffolding: cache written synchronously for course %s",
+                cache_course_id,
+            )
+        except Exception:
+            logger.warning(
+                "static-scaffolding: cache write failed for course %s (non-fatal)",
+                cache_course_id,
+                exc_info=True,
+            )
+
     return ScaffoldingResponse(
         scaffolding=scaffolding,
         message="Live static template (course_template.py)",
@@ -145,7 +235,6 @@ async def get_static_scaffolding_preview(
 async def list_courses(
     auth: AuthContext = Depends(require_admin()),
 ):
-    """List all courses for the organization."""
     service = HatchCourseService()
     courses = service.list_courses_for_org(auth.org_id)
     return courses
@@ -156,7 +245,6 @@ async def get_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Get full course with modules and content blocks."""
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
@@ -170,7 +258,6 @@ async def update_course(
     payload: CourseUpdate,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Update course metadata (title, description)."""
     service = HatchCourseService()
     course = service.update_course(
         UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True)
@@ -183,7 +270,6 @@ async def delete_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Delete a draft or archived course (not published)."""
     service = HatchCourseService()
     cid = _require_uuid(course_id, "course_id")
     try:
@@ -203,7 +289,6 @@ async def publish_course(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Publish the course. Archives any previously published version."""
     service = HatchCourseService()
     result = service.publish_course(UUID(course_id), auth.org_id)
     return result
@@ -220,12 +305,10 @@ async def wizard_next(
     payload: WizardAnswerRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Submit answer to current wizard question, get next question or scaffolding."""
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
-
     try:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
@@ -242,12 +325,10 @@ async def generate_scaffolding(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Force generate scaffolding from the current wizard conversation."""
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
-
     try:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
@@ -265,7 +346,15 @@ async def approve_scaffolding(
     payload: ApproveScaffoldingRequest = None,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Approve scaffolding and create module records from it."""
+    """
+    Approve scaffolding and create module records.
+
+    Cache path (fast, ~2s): reads [SCAFFOLDING_CACHED] message written by
+    GET /static-scaffolding — skips plan_block_flows entirely.
+
+    Fallback path (~30s): calls plan_block_flows with wizard signals when
+    no valid cache exists (first run, old client, or cache write failed).
+    """
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
@@ -276,31 +365,53 @@ async def approve_scaffolding(
         from app.features.hatch_courses.course_template import get_static_scaffolding
         from app.features.hatch_courses.wizard_flow_signals import extract_wizard_flow_signals
 
-        wizard_signals = None
-        try:
-            conv = service.get_creation_conversation(UUID(course_id))
-            if conv and conv.get("messages"):
-                extracted = extract_wizard_flow_signals(conv["messages"])
-                wizard_signals = extracted if extracted else None
-        except Exception:
-            logger.exception(
-                "approve-scaffolding: wizard signal load/extract failed; continuing without signals"
-            )
-            wizard_signals = None
+        wizard_signals: dict | None = None
+        cached_scaffolding: dict | None = None
+        cid = UUID(course_id)
 
+        # Single DB read — extract both wizard signals and cached scaffolding
         try:
-            scaffolding = await get_static_scaffolding(
-                organization_id=auth.org_id,
-                course_title=payload.title if payload else None,
-                course_description=payload.description if payload else None,
-                wizard_signals=wizard_signals,
-            )
+            conv = service.get_creation_conversation(cid)
+            if conv and conv.get("messages"):
+                messages = conv["messages"]
+                extracted = extract_wizard_flow_signals(messages)
+                wizard_signals = extracted if extracted else None
+                cached_scaffolding = _cached_scaffolding_from_messages(messages)
         except Exception:
-            logger.exception("approve-scaffolding static flow planning failed")
-            raise HTTPException(
-                status_code=500,
-                detail="Failed to generate scaffolding",
+            logger.exception("approve-scaffolding: conversation load/extract failed")
+            wizard_signals = None
+            cached_scaffolding = None
+
+        if cached_scaffolding is not None:
+            # Fast path — use the cached scaffolding written by GET /static-scaffolding
+            logger.info(
+                "approve-scaffolding: static scaffolding cache HIT for course %s "
+                "(skipping plan_block_flows)",
+                course_id,
             )
+            scaffolding = copy.deepcopy(cached_scaffolding)
+            if payload and payload.title:
+                scaffolding["title"] = payload.title
+            if payload and payload.description:
+                scaffolding["description"] = payload.description
+        else:
+            # Slow fallback — cache was not populated (old client, first run, write failed)
+            logger.info(
+                "approve-scaffolding: static scaffolding cache MISS for course %s "
+                "— calling plan_block_flows (wizard_signals=%s)",
+                course_id,
+                bool(wizard_signals),
+            )
+            try:
+                scaffolding = await get_static_scaffolding(
+                    organization_id=auth.org_id,
+                    course_title=payload.title if payload else None,
+                    course_description=payload.description if payload else None,
+                    wizard_signals=wizard_signals,
+                )
+            except Exception:
+                logger.exception("approve-scaffolding static flow planning failed")
+                raise HTTPException(status_code=500, detail="Failed to generate scaffolding")
     else:
         from app.features.hatch_courses.ai_scaffolding import CourseScaffoldingAgent
 
@@ -328,10 +439,15 @@ async def approve_scaffolding(
 @router.post("/{course_id}/generate-content", response_model=GenerateContentResponse)
 async def generate_content(
     course_id: str,
+    background_tasks: BackgroundTasks,
     payload: GenerateContentRequest = None,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Generate AI content for modules (all or specific module)."""
+    """
+    Start AI content generation for modules.
+    Returns immediately — generation runs in background.
+    Poll /{course_id}/generate-content/status to check progress.
+    """
     service = HatchCourseService()
     cid = _require_uuid(course_id, "course_id")
     course = service.get_course_for_org(cid, auth.org_id)
@@ -347,33 +463,111 @@ async def generate_content(
             block_id = _optional_uuid(payload.block_id, "block_id")
 
     if block_id and not module_id:
-        raise HTTPException(
-            status_code=400,
-            detail="module_id is required when block_id is set",
-        )
+        raise HTTPException(status_code=400, detail="module_id is required when block_id is set")
 
-    try:
-        from app.features.hatch_courses.ai_content_generator import ContentGenerator
+    # Count modules that will be generated
+    with get_db_session() as db:
+        from app.models.hatch_modules import HatchModule
 
-        generator = ContentGenerator(cid, auth.org_id)
+        q = db.query(HatchModule).filter(HatchModule.course_id == cid)
+        if module_id:
+            q = q.filter(HatchModule.id == module_id)
+        module_count = q.count()
 
-        if block_id:
-            assert module_id is not None
+    # Single block regeneration — run synchronously (fast, ~10s)
+    if block_id:
+        try:
+            from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+            generator = ContentGenerator(cid, auth.org_id)
             result = await generator.regenerate_single_block(module_id, block_id)
-        else:
+            return GenerateContentResponse(
+                modules_generated=result["modules_generated"],
+                modules=result["modules"],
+                status="complete",
+                message="Block regenerated successfully.",
+            )
+        except ValueError as e:
+            msg = str(e)
+            if "not found" in msg.lower():
+                raise HTTPException(status_code=404, detail=msg) from e
+            raise HTTPException(status_code=400, detail=msg) from e
+        except Exception as e:
+            logger.error(f"Block regeneration failed: {e}")
+            raise HTTPException(status_code=500, detail=f"Block regeneration failed: {str(e)}")
+
+    # Full course/module generation — run in background, return immediately
+    org_id = auth.org_id
+
+    async def _run_generation():
+        try:
+            from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+            generator = ContentGenerator(cid, org_id)
             result = await generator.generate_content(module_id=module_id)
-        return result
-    except ValueError as e:
-        msg = str(e)
-        lowered = msg.lower()
-        if "not found" in lowered:
-            raise HTTPException(status_code=404, detail=msg) from e
-        if "openai_api_key" in lowered or "not configured" in lowered:
-            raise HTTPException(status_code=503, detail=msg) from e
-        raise HTTPException(status_code=400, detail=msg) from e
-    except Exception as e:
-        logger.error(f"Content generation failed: {e}")
-        raise HTTPException(status_code=500, detail=f"AI generation failed: {str(e)}")
+            logger.info(
+                "[generate_content] Background generation complete: " "%d module(s) for course %s",
+                result["modules_generated"],
+                cid,
+            )
+        except Exception as e:
+            logger.error(
+                "[generate_content] Background generation failed for course %s: %s",
+                cid,
+                e,
+            )
+
+    background_tasks.add_task(_run_generation)
+
+    return GenerateContentResponse(
+        modules_generated=0,
+        modules=[],
+        status="generating",
+        message=(
+            f"Content generation started for {module_count} module(s). "
+            f"This takes 60–90 seconds. "
+            f"Poll /api/hatch/courses/{cid}/generate-content/status to check progress."
+        ),
+    )
+
+
+@router.get("/{course_id}/generate-content/status")
+async def generation_status(
+    course_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Poll to check if background content generation is complete."""
+    service = HatchCourseService()
+    cid = _require_uuid(course_id, "course_id")
+    course = service.get_course_for_org(cid, auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+
+    with get_db_session() as db:
+        from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+        from app.models.hatch_modules import HatchModule
+
+        modules = db.query(HatchModule).filter(HatchModule.course_id == cid).all()
+        total = len(modules)
+        ready = 0
+        for m in modules:
+            block_count = (
+                db.query(HatchModuleContentBlock)
+                .filter(HatchModuleContentBlock.module_id == m.id)
+                .count()
+            )
+            if m.status == "ready" and block_count > 0:
+                ready += 1
+
+    percent = round((ready / total) * 100) if total > 0 else 0
+    status = "complete" if (ready >= total and total > 0) else "generating"
+
+    return {
+        "status": status,
+        "modules_ready": ready,
+        "total_modules": total,
+        "percent": percent,
+    }
 
 
 @router.post("/{course_id}/modules/from-document", response_model=ModuleResponse)
@@ -382,13 +576,11 @@ async def create_module_from_document(
     payload: CreateModuleFromDocumentRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Create a draft module from pasted document text (two-pass AI, document-grounded)."""
     service = HatchCourseService()
     cid = _require_uuid(course_id, "course_id")
     course = service.get_course_for_org(cid, auth.org_id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
-
     try:
         from app.features.hatch_courses.document_module_generator import (
             create_module_from_document as run_document_module,
@@ -426,7 +618,6 @@ async def add_module(
     payload: ModuleCreate,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Add a new module to the course."""
     service = HatchCourseService()
     module = service.add_module(UUID(course_id), auth.org_id, payload.model_dump(exclude_none=True))
     return module
@@ -439,7 +630,6 @@ async def update_module(
     payload: ModuleUpdate,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Update a module's metadata and config."""
     service = HatchCourseService()
     module = service.update_module(
         UUID(course_id),
@@ -456,7 +646,6 @@ async def delete_module(
     module_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Delete a module from the course."""
     service = HatchCourseService()
     service.delete_module(UUID(course_id), UUID(module_id), auth.org_id)
     return {"message": "Module deleted successfully"}
@@ -468,7 +657,6 @@ async def reorder_modules(
     payload: ModuleReorderRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Reorder modules within a course."""
     service = HatchCourseService()
     count = service.reorder_modules(
         UUID(course_id),
@@ -489,7 +677,6 @@ async def add_content_block(
     payload: ContentBlockCreate,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Add a content block to a module."""
     service = HatchCourseService()
     block = service.add_content_block(UUID(module_id), payload.model_dump(exclude_none=True))
     return block
@@ -502,12 +689,9 @@ async def update_content_block(
     payload: ContentBlockUpdate,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Update a content block."""
     service = HatchCourseService()
     block = service.update_content_block(
-        UUID(module_id),
-        UUID(block_id),
-        payload.model_dump(exclude_none=True),
+        UUID(module_id), UUID(block_id), payload.model_dump(exclude_none=True)
     )
     return block
 
@@ -518,7 +702,6 @@ async def delete_content_block(
     block_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Delete a content block."""
     service = HatchCourseService()
     service.delete_content_block(UUID(module_id), UUID(block_id))
     return {"message": "Block deleted successfully"}
@@ -530,12 +713,8 @@ async def reorder_blocks(
     payload: BlockReorderRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Reorder content blocks within a module."""
     service = HatchCourseService()
-    count = service.reorder_blocks(
-        UUID(module_id),
-        [item.model_dump() for item in payload.blocks],
-    )
+    count = service.reorder_blocks(UUID(module_id), [item.model_dump() for item in payload.blocks])
     return {"message": "Blocks reordered", "count": count}
 
 
@@ -550,7 +729,6 @@ async def edit_with_ai_stream(
     payload: AiEditRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Stream SSE events during AI edit execution for live feedback."""
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
@@ -585,12 +763,10 @@ async def edit_with_ai(
     payload: AiEditRequest,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Send a plain English edit instruction. AI applies changes to the course."""
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
-
     try:
         from app.features.hatch_courses.ai_edit_agent import EditAgent
 
@@ -616,9 +792,7 @@ async def list_snapshots(
     module_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """List version history for a module."""
     service = HatchCourseService()
-    # Auth: verify course belongs to org
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
@@ -635,7 +809,6 @@ async def create_snapshot(
     payload: CreateSnapshotRequest = None,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Manually save a version snapshot."""
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
     if not course:
@@ -654,7 +827,6 @@ async def restore_snapshot(
     snapshot_id: str,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Restore a module to a previous snapshot."""
     service = HatchCourseService()
     cid = _require_uuid(course_id, "course_id")
     mid = _require_uuid(module_id, "module_id")

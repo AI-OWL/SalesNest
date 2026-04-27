@@ -10,23 +10,45 @@ import { SetupSurfaceTextarea } from '@/features/hatch-setup/components';
 interface CompanyDocInputProps {
   onExtractedText: (text: string) => void;
   disabled?: boolean;
+  /** Tighter layout; hides the long “Accepted documents” list (e.g. Company DNA add-ons). */
+  variant?: 'default' | 'compact';
+  /**
+   * When used inside a stretched grid cell next to a sibling, fills height and tapers padding
+   * so the pair matches (Company DNA optional add-ons).
+   */
+  layout?: 'default' | 'cell';
 }
 
-export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputProps) {
+export function CompanyDocInput({ onExtractedText, disabled, variant = 'default', layout = 'default' }: CompanyDocInputProps) {
+  const compact = variant === 'compact';
+  const cell = layout === 'cell' && compact;
+  const textareaRows = cell ? 3 : compact ? 4 : 6;
   const [mode, setMode] = useState<'upload' | 'paste'>('upload');
   const [pastedText, setPastedText] = useState('');
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   return (
-    <div className="overflow-visible rounded-xl border border-input bg-background shadow-sm">
-      <div className="flex rounded-t-[inherit] border-b border-border bg-muted/20">
+    <div
+      className={cn(
+        'overflow-visible rounded-xl border border-input bg-background shadow-sm',
+        compact && 'shadow-none',
+        cell && 'flex h-full min-h-0 flex-col',
+      )}
+    >
+      <div
+        className={cn(
+          'flex shrink-0 rounded-t-[inherit] border-b border-border bg-muted/20',
+          compact && 'min-h-0',
+        )}
+      >
         <button
           type="button"
           disabled={disabled}
           onClick={() => setMode('upload')}
           className={cn(
-            'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
+            'flex-1 border-b-2 -mb-px font-semibold transition-colors',
+            cell ? 'py-1.5 text-[12px]' : compact ? 'py-2 text-[12px]' : 'py-2.5 text-[13px]',
             mode === 'upload'
               ? 'border-foreground/60 bg-background text-foreground'
               : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -39,7 +61,8 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
           disabled={disabled}
           onClick={() => setMode('paste')}
           className={cn(
-            'flex-1 border-b-2 -mb-px py-2.5 text-[13px] font-semibold transition-colors',
+            'flex-1 border-b-2 -mb-px font-semibold transition-colors',
+            cell ? 'py-1.5 text-[12px]' : compact ? 'py-2 text-[12px]' : 'py-2.5 text-[13px]',
             mode === 'paste'
               ? 'border-foreground/60 bg-background text-foreground'
               : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -49,13 +72,22 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
         </button>
       </div>
 
-      <div className="overflow-visible bg-background p-4">
+      <div
+        className={cn(
+          'overflow-visible bg-background',
+          cell && 'min-h-0 flex-1 p-2.5',
+          !cell && (compact ? 'p-2.5 sm:p-3' : 'p-4'),
+        )}
+      >
         {mode === 'upload' ? (
-          <div className="space-y-2">
-            {uploadError && <p className="text-sm text-destructive">{uploadError}</p>}
+          <div
+            className={cn('space-y-2', compact && 'space-y-1.5', cell && 'flex h-full min-h-0 flex-col')}>
+            {uploadError && <p className="shrink-0 text-sm text-destructive">{uploadError}</p>}
             <label
               className={cn(
-                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-background px-6 py-10 text-center shadow-sm transition-colors hover:bg-muted/40',
+                'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input bg-background text-center shadow-sm transition-colors hover:bg-muted/40',
+                cell && 'min-h-0 flex-1 px-2.5 py-3 sm:py-4',
+                !cell && (compact ? 'px-3 py-5' : 'gap-2 rounded-xl px-6 py-10'),
                 (uploading || disabled) && 'pointer-events-none opacity-60',
               )}
             >
@@ -80,48 +112,66 @@ export function CompanyDocInput({ onExtractedText, disabled }: CompanyDocInputPr
                 }}
               />
               {uploading ? (
-                <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
+                <Loader2
+                  className={cn('animate-spin text-muted-foreground', compact ? 'h-5 w-5' : 'h-7 w-7')}
+                />
               ) : (
-                <Upload className="h-7 w-7 text-muted-foreground" />
+                <Upload className={cn('text-muted-foreground', compact ? 'h-5 w-5' : 'h-7 w-7')} />
               )}
-              <span className="text-[13px] font-normal leading-snug text-foreground">
+              <span className={cn('font-normal leading-snug text-foreground', compact ? 'text-[12px]' : 'text-[13px]')}>
                 Drop a PDF or DOCX here, or <span className="underline underline-offset-2">browse</span>
               </span>
-              <span className="text-[11px] text-muted-foreground">We&apos;ll extract text automatically</span>
+              <span className={cn('text-muted-foreground', compact ? 'text-[10px]' : 'text-[11px]')}>
+                We&apos;ll extract text automatically
+              </span>
             </label>
-            <div className="document-upload-help rounded-lg border border-border/60 bg-muted/30 px-3 py-3 text-left">
-              <p className="text-sm font-medium text-foreground/80">Accepted documents</p>
-              <ul className="mt-2 space-y-1.5">
-                {[
-                  { icon: '📋', text: 'Sales playbooks and scripts' },
-                  { icon: '🏢', text: 'Company overview / one-pagers' },
-                  { icon: '💰', text: 'Pricing sheets and product catalogs' },
-                  { icon: '❓', text: 'FAQ documents and objection guides' },
-                  { icon: '📣', text: 'Marketing materials and brochures' },
-                  { icon: '🎯', text: 'ICP definitions and buyer personas' },
-                  { icon: '📊', text: 'Competitive battle cards' },
-                ].map(({ icon, text }) => (
-                  <li key={text} className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <span aria-hidden>{icon}</span>
-                    {text}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs text-muted-foreground/80">
-                Formats: PDF, DOCX — Max 25MB per file (server may enforce a lower cap).
+            {compact ? (
+              <p
+                className={cn(
+                  'text-center text-[10px] text-muted-foreground/90',
+                  cell && 'shrink-0',
+                )}
+              >
+                PDF or DOCX · up to 25MB
               </p>
-            </div>
+            ) : (
+              <div className="document-upload-help rounded-lg border border-border/60 bg-muted/30 px-3 py-3 text-left">
+                <p className="text-sm font-medium text-foreground/80">Accepted documents</p>
+                <ul className="mt-2 space-y-1.5">
+                  {[
+                    { icon: '📋', text: 'Sales playbooks and scripts' },
+                    { icon: '🏢', text: 'Company overview / one-pagers' },
+                    { icon: '💰', text: 'Pricing sheets and product catalogs' },
+                    { icon: '❓', text: 'FAQ documents and objection guides' },
+                    { icon: '📣', text: 'Marketing materials and brochures' },
+                    { icon: '🎯', text: 'ICP definitions and buyer personas' },
+                    { icon: '📊', text: 'Competitive battle cards' },
+                  ].map(({ icon, text }) => (
+                    <li key={text} className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span aria-hidden>{icon}</span>
+                      {text}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-muted-foreground/80">
+                  Formats: PDF, DOCX — Max 25MB per file (server may enforce a lower cap).
+                </p>
+              </div>
+            )}
           </div>
         ) : (
-          <div className="space-y-2">
+          <div
+            className={cn('space-y-2', cell && 'flex h-full min-h-0 flex-col')}>
             <SetupSurfaceTextarea
+              className={cell ? 'min-h-0 flex-1' : undefined}
               value={pastedText}
               onChange={(e) => setPastedText(e.target.value)}
               disabled={disabled}
-              rows={6}
+              rows={textareaRows}
               placeholder="Paste your company's one-pager, pitch deck text, or product description…"
             />
             <Button
+              className={cell ? 'shrink-0' : undefined}
               type="button"
               size="sm"
               variant="secondary"

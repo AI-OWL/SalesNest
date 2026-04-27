@@ -19,7 +19,6 @@ import {
   PolarRadiusAxis,
   Legend,
 } from 'recharts';
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -37,6 +36,7 @@ import {
 import { cn } from '@/lib/utils';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
+import { HatchDialogDetailSkeleton, HatchTeamProgressSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { SectionLabel } from '@/components/ui/section-label';
 
 type HeatCell = {
@@ -55,10 +55,25 @@ function repBadge(score: number, lastActive?: string | null) {
     lastActive != null
       ? (Date.now() - new Date(lastActive).getTime()) / (1000 * 60 * 60 * 24)
       : 999;
-  if (daysSince > 5 && score < 40) return { label: 'At Risk', className: 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]' };
-  if (score < 40) return { label: 'At Risk', className: 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]' };
+  if (daysSince > 5 && score < 40) {
+    return {
+      label: 'At Risk',
+      className: 'border border-rose-500/35 bg-rose-500/10 text-rose-200 dark:border-rose-400/30',
+    };
+  }
+  if (score < 40) {
+    return {
+      label: 'At Risk',
+      className: 'border border-rose-500/35 bg-rose-500/10 text-rose-200 dark:border-rose-400/30',
+    };
+  }
   if (score < 65) return { label: 'Needs Coaching', className: 'bg-amber-500/15 text-amber-800 dark:text-amber-200' };
-  if (score <= 85) return { label: 'On Track', className: 'border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] text-[var(--sn-red)]' };
+  if (score <= 85) {
+    return {
+      label: 'On Track',
+      className: 'border border-primary/30 bg-primary/10 text-primary dark:border-primary/35',
+    };
+  }
   return { label: 'Top Performer', className: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-200' };
 }
 
@@ -225,11 +240,7 @@ export default function HatchTeamProgressPage() {
   const modulesList = detail?.modules as Record<string, unknown>[] | undefined;
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-24 text-muted-foreground">
-        <Loader2 className="h-8 w-8 animate-spin" />
-      </div>
-    );
+    return <HatchTeamProgressSkeleton />;
   }
 
   return (
@@ -238,8 +249,8 @@ export default function HatchTeamProgressPage() {
         badge="Team analytics"
         title="Team progress"
         description="Completion trends, score distribution, and a per-module heatmap so you can coach with context."
-        backHref="/hatch/dashboard"
-        backLabel="Back to Hatch dashboard"
+        backHref="/dashboard"
+        backLabel="Back to Command Center"
       />
 
       <div>
@@ -500,9 +511,7 @@ export default function HatchTeamProgressPage() {
             <DialogTitle>Rep report card</DialogTitle>
           </DialogHeader>
           {loadingDetail ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
+            <HatchDialogDetailSkeleton />
           ) : (
             <div className="space-y-6 text-sm">
               <div>

@@ -62,7 +62,7 @@ export function DnaCourseGeneratePanel() {
   };
 
   return (
-    <div className="rounded-xl border border-dashed border-border bg-muted/20 p-6 space-y-4 overflow-visible">
+    <div className="space-y-4 overflow-visible rounded-xl border border-dashed border-border/80 bg-card p-6 dark:border-white/[0.08]">
       <div className="flex items-start gap-3">
         <div
           className="flex h-10 w-10 items-center justify-center rounded-lg shrink-0"

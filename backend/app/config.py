@@ -26,9 +26,12 @@ class Settings(BaseSettings):
     # Local PostgreSQL (used when DB_MODE=local)
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/salesnest"
 
-    # SQLAlchemy pool (tune per Supabase pooler limits × uvicorn workers)
-    DB_POOL_SIZE: int = 5
-    DB_MAX_OVERFLOW: int = 10
+    # SQLAlchemy pool — keep (DB_POOL_SIZE + DB_MAX_OVERFLOW) * uvicorn workers small.
+    # Supabase session pooler (pooler:5432) is capped (~15 per project), so a single
+    # process with 5+10=15 can exhaust the pool. Defaults stay conservative; use
+    # transaction mode (port 6543) in DIRECT_URL to raise the limit for busy APIs.
+    DB_POOL_SIZE: int = 2
+    DB_MAX_OVERFLOW: int = 2
 
     # Supabase (used when DB_MODE=supabase)
     SUPABASE_URL: Optional[str] = None
@@ -42,6 +45,9 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = ""
     PERPLEXITY_API_KEY: str = ""
     GEMINI_API_KEY: str = ""  # For research orchestrator
+    # OpenAI model IDs (override in .env). Voice/realtime/audio/TTS are configured separately.
+    ENRICHMENT_MODEL: str = "gpt-4o-mini"
+    DEFAULT_CHAT_MODEL: str = "gpt-4o-mini"
 
     # Search Providers
     SERPER_API_KEY: str = ""  # Primary search provider (serper.dev)

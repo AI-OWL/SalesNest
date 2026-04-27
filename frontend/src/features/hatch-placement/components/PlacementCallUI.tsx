@@ -106,7 +106,7 @@ export function PlacementCallUI({
         {/* Connection status */}
         {isConnecting && (
           <div className="flex flex-col items-center gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
             <p className="text-sm text-muted-foreground">Connecting...</p>
           </div>
         )}

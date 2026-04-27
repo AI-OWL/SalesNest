@@ -2,7 +2,7 @@
  * Hatch Admin Store
  *
  * Manages state for the Hatch admin setup dashboard.
- * Follows the same Zustand pattern as authStore.ts, leadsStore.ts, etc.
+ * Follows the same Zustand pattern as authStore.ts, etc.
  */
 
 import { create } from 'zustand';

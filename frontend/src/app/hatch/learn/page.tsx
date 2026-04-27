@@ -10,7 +10,6 @@ import {
   History,
   LayoutDashboard,
   Lightbulb,
-  Loader2,
   Sparkles,
   Trophy,
   Zap,
@@ -23,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { cn } from '@/lib/utils';
+import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
@@ -166,7 +166,9 @@ function FlashLearningCard({ courseModules }: { courseModules: ModuleSummary[] }
             disabled={loading}
             className="ml-auto rounded-xl px-5 shadow-btn-3d"
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : (
+            {loading ? (
+              <span className="sn-sk-circle mr-1.5 inline-block h-4 w-4 shrink-0" aria-hidden />
+            ) : (
               <>
                 <Play className="mr-1.5 h-3.5 w-3.5 fill-current" aria-hidden />
                 Prep me
@@ -344,8 +346,8 @@ export default function HatchLearnOverviewPage() {
 
   if (loading) {
     return (
-      <HatchLearnDashboardShell innerClassName="flex justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+      <HatchLearnDashboardShell innerClassName="py-6">
+        <HatchLearnHomeSkeleton />
       </HatchLearnDashboardShell>
     );
   }

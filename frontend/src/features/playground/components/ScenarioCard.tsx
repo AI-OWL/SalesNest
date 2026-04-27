@@ -105,7 +105,7 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
       {/* Loading overlay */}
       {loading && (
         <div className="absolute inset-0 bg-card/80 rounded-2xl flex items-center justify-center">
-          <Loader2 className="w-5 h-5 text-primary animate-spin" />
+          <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" />
         </div>
       )}
     </button>

@@ -605,6 +605,7 @@ export function IndividualOnboardingFlow() {
                       required
                       disabled={submitLoading}
                       autoComplete="name"
+                      className="bg-[#222226] border-white/[0.07] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0"
                     />
                   </div>
                   <div className="space-y-2">
@@ -618,6 +619,7 @@ export function IndividualOnboardingFlow() {
                       required
                       disabled={submitLoading}
                       autoComplete="email"
+                      className="bg-[#222226] border-white/[0.07] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0"
                     />
                   </div>
                 </div>
@@ -633,6 +635,7 @@ export function IndividualOnboardingFlow() {
                       minLength={6}
                       disabled={submitLoading}
                       autoComplete="new-password"
+                      className="bg-[#222226] border-white/[0.07] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0"
                     />
                   </div>
                   <div className="space-y-2">
@@ -646,6 +649,7 @@ export function IndividualOnboardingFlow() {
                       minLength={6}
                       disabled={submitLoading}
                       autoComplete="new-password"
+                      className="bg-[#222226] border-white/[0.07] text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0"
                     />
                   </div>
                 </div>
@@ -658,7 +662,7 @@ export function IndividualOnboardingFlow() {
                   type="submit"
                   variant="gradient"
                   size="lg"
-                  className="w-full"
+                  className="w-full border-0 bg-[#4F8EF7] text-[#FFFFFF] hover:bg-[#3D7DE0] active:bg-[#3269C8]"
                   disabled={submitLoading || !canFinishProfile}
                 >
                   {submitLoading ? (
@@ -670,9 +674,9 @@ export function IndividualOnboardingFlow() {
                     'Create account & enter SalesNest'
                   )}
                 </Button>
-                <p className="text-center text-xs text-muted-foreground">
+                <p className="text-center text-xs text-[#8E8E9A]">
                   Already have an account?{' '}
-                  <Link href="/auth/login" className="font-medium text-primary underline underline-offset-4">
+                  <Link href="/auth/login" className="font-medium text-[#4F8EF7] underline underline-offset-4 hover:text-[#3D7DE0]">
                     Sign in
                   </Link>
                 </p>

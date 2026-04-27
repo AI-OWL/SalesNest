@@ -16,7 +16,7 @@ export default function TeamLayout({ children }: { children: React.ReactNode }) 
   const step = LEGACY_STEP[segment] ?? 1;
 
   if (unified) {
-    return <div className="flex w-full flex-col bg-background">{children}</div>;
+    return <div className="flex min-h-[100dvh] w-full flex-col bg-background">{children}</div>;
   }
 
   return (

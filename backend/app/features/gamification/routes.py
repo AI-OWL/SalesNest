@@ -8,13 +8,14 @@ import logging
 from datetime import date, timedelta
 from typing import Dict, List
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func
 from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
+from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.routes import get_current_user
-from app.models import TrainingSession, XpEvent
+from app.models import Profile, TrainingSession, XpEvent
 
 from .data import GamificationData
 from .dto import (
@@ -27,11 +28,17 @@ from .dto import (
     LeaderboardPeerInsightResponse,
     LeaderboardRankInsightRequest,
     LeaderboardRankInsightResponse,
+    RepCoachInsightRequest,
+    RepCoachInsightResponse,
     UserActivityResponse,
     XpTimeseriesPoint,
 )
 from .engine import GamificationEngine
-from .leaderboard_ai import generate_peer_insight_llm, generate_rank_insight_llm
+from .leaderboard_ai import (
+    generate_coach_rep_insight_llm,
+    generate_peer_insight_llm,
+    generate_rank_insight_llm,
+)
 from .user_summary import build_gamification_summary
 
 logger = logging.getLogger(__name__)
@@ -183,6 +190,48 @@ async def get_leaderboard(
 
         # Re-sort with current user included
         rows.sort(key=lambda x: (x["xp_total"], -x["total_sessions"]), reverse=True)
+
+    out: List[LeaderboardEntry] = []
+    for idx, r in enumerate(rows, start=1):
+        out.append(
+            LeaderboardEntry(
+                user_id=r["user_id"],
+                name=r["name"],
+                total_sessions=r["total_sessions"],
+                average_score=r["average_score"],
+                best_score=r["best_score"],
+                xp_total=r["xp_total"],
+                streak_current=r["streak_current"],
+                rank=idx,
+                previous_rank=prev_ranks.get(r["user_id"]),
+            )
+        )
+    return out
+
+
+@router.get("/leaderboard/team", response_model=List[LeaderboardEntry])
+async def get_team_leaderboard(
+    limit: int = Query(200, ge=1, le=500),
+    previous_days: int = Query(7, ge=1, le=30),
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Team-scoped standings for sales reps in the viewer's organization (rank 1..N within the team).
+    Only organization owners (and admins) may access. Excludes the owner from the board.
+    """
+    if auth.role not in ("owner", "admin"):
+        raise HTTPException(
+            status_code=403,
+            detail="Team leaderboard is only available for organization owners",
+        )
+    if not auth.org_id:
+        return []
+
+    data = GamificationData()
+    oid = str(auth.org_id)
+    rows = data.list_team_leaderboard(oid, limit=limit)
+    team_ids = [r["user_id"] for r in rows]
+    prev_ranks = data.compute_previous_ranks_for_users(team_ids, days=previous_days)
 
     out: List[LeaderboardEntry] = []
     for idx, r in enumerate(rows, start=1):
@@ -506,4 +555,63 @@ async def leaderboard_peer_insight(
         session_story=str(raw.get("session_story") or ""),
         your_playbook=list(raw.get("your_playbook") or []),
         bridge_the_gap=list(raw.get("bridge_the_gap") or []),
+    )
+
+
+@router.post("/leaderboard/insights/rep-coach", response_model=RepCoachInsightResponse)
+async def leaderboard_rep_coach_insight(
+    body: RepCoachInsightRequest,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Owner/admin coaching view for a rep: objections, playbook, strengths, and how to help."""
+    if auth.role not in ("owner", "admin"):
+        raise HTTPException(
+            status_code=403, detail="Team coaching insights are only for organization owners"
+        )
+
+    target_id = str(body.target_user_id).strip()
+    data = GamificationData()
+
+    with get_db_session() as db:
+        target = db.query(Profile).filter(Profile.id == target_id).first()
+        if not target:
+            raise HTTPException(status_code=404, detail="User not found")
+        tr = (target.role or "").lower()
+        if tr != "salesrep":
+            raise HTTPException(
+                status_code=400, detail="Coaching profile is only available for sales reps"
+            )
+        if not auth.org_id or str(target.organization_id) != str(auth.org_id):
+            raise HTTPException(status_code=403, detail="Not in your organization")
+
+    team_rank = None
+    if auth.org_id:
+        team_rows = data.list_team_leaderboard(str(auth.org_id), limit=500)
+        for i, r in enumerate(team_rows, start=1):
+            if r["user_id"] == target_id:
+                team_rank = i
+                break
+
+    target_sum = await run_in_threadpool(build_gamification_summary, target_id)
+    sessions = await run_in_threadpool(data.list_scored_sessions_compact, target_id, 24)
+    t_name = data.get_profile_name(target_id)
+
+    ctx = {
+        "viewer_name": data.get_profile_name(str(auth.user_id)),
+        "viewer_role": auth.role,
+        "target_name": t_name,
+        "target_team_rank": team_rank,
+        "target": target_sum.model_dump(mode="json"),
+        "recent_sessions": sessions,
+    }
+    raw = await generate_coach_rep_insight_llm(ctx)
+    return RepCoachInsightResponse(
+        target_name=t_name,
+        target_team_rank=team_rank,
+        headline=str(raw.get("headline") or ""),
+        doing_well=list(raw.get("doing_well") or []),
+        objections_focus=list(raw.get("objections_focus") or []),
+        playbook_coaching=list(raw.get("playbook_coaching") or []),
+        analysis=str(raw.get("analysis") or ""),
+        coaching_actions=list(raw.get("coaching_actions") or []),
     )

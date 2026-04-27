@@ -1,1 +1,5 @@
-export { default } from '../../admin/invite/page';
+import { redirect } from 'next/navigation';
+
+export default function HatchSetupInviteAlias() {
+  redirect('/hatch/admin/invite');
+}

@@ -330,7 +330,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
               )}
               {editStreamPhase === 'executing' && editCurrentTool && (
                 <div className="flex items-center gap-2 text-foreground text-xs">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
                   Applying {editCurrentTool.name.replace(/_/g, ' ')} ({editCurrentTool.index + 1}/{editCurrentTool.total})
                 </div>
               )}

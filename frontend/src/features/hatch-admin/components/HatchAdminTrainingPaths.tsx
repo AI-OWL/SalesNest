@@ -57,7 +57,7 @@ function InsightBanner({ insight }: { insight: string }) {
   return (
     <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mb-6')} role="status">
       <div
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(229,58,54,0.45)] dark:bg-[var(--sn-red)]/22"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(45,212,191,0.45)] dark:bg-[var(--sn-red)]/22"
         aria-hidden
       >
         <Sparkles className="h-4 w-4" />
@@ -81,7 +81,7 @@ function FooterInsightCallout() {
   return (
     <div className={cn(INSIGHT_CALLOUT_SURFACE, 'mt-5 text-xs leading-relaxed sm:text-sm sm:leading-relaxed')} role="note">
       <div
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(229,58,54,0.45)] dark:bg-[var(--sn-red)]/22 sm:mt-1"
+        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--sn-red)]/15 text-[var(--sn-red)] shadow-[0_0_20px_-4px_rgba(45,212,191,0.45)] dark:bg-[var(--sn-red)]/22 sm:mt-1"
         aria-hidden
       >
         <Sparkles className="h-4 w-4" />
@@ -198,7 +198,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             badge="Targeted"
             description="Skip the full beginner arc. Assign only the modules they need — product deltas, objections, or skills gaps you choose."
             cta="Assign targeted modules"
-            onClick={() => router.push('/hatch/admin/course?audience=existing')}
+            onClick={() => router.push('/library?audience=existing')}
           />
           <PathCard
             accent="amber"
@@ -207,7 +207,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             badge="One-off / admin-led"
             description="Create a focused module from your material (or generate from Company DNA). Ideal for a campaign, launch, or coaching moment."
             cta="Create or generate module"
-            onClick={() => router.push('/hatch/admin/course?audience=custom')}
+            onClick={() => router.push('/library?audience=custom')}
           />
         </div>
 

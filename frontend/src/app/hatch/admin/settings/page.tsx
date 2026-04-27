@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, CheckCircle2, Circle, Loader2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { ProgressRing } from '@/features/hatch-admin/components';
@@ -10,6 +10,7 @@ import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
 import { HATCH_DEEP_PANEL_CLASS, HATCH_HUB_AMBIENT_STYLE } from '@/components/hatch/hatchUiTokens';
+import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 const SETTINGS_PANEL = cn('relative z-0 overflow-hidden', HATCH_DEEP_PANEL_CLASS);
 
@@ -24,9 +25,7 @@ export default function SettingsPage() {
   if (loading && !checklist) {
     return (
       <HatchLeadLibraryPageChrome>
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
+        <HatchFullPageSkeleton page="Program settings" detail="loading setup checklist and configuration" />
       </HatchLeadLibraryPageChrome>
     );
   }
@@ -122,7 +121,7 @@ export default function SettingsPage() {
             <Button
               variant="outline"
               className="w-full justify-start rounded-xl border-border/70 dark:border-white/10"
-              onClick={() => router.push('/hatch/admin/course')}
+              onClick={() => router.push('/library')}
             >
               Edit course content
             </Button>

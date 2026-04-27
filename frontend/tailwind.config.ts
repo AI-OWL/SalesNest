@@ -11,6 +11,11 @@ const config: Config = {
   theme: {
   	extend: {
   		colors: {
+  			nestBg: 'hsl(var(--background))',
+  			nestCard: 'hsl(var(--card))',
+  			nestBorder: 'hsl(var(--border))',
+  			nestAccent: '#4f46e5',
+  			nestGreen: '#10b981',
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
@@ -107,6 +112,8 @@ const config: Config = {
   			sm: 'calc(var(--radius) - 8px)'
   		},
   		boxShadow: {
+  			'primary-cta': '0 4px 18px rgb(45 212 191 / 0.28)',
+  			'nest-accent-button': '0 10px 28px -8px rgb(45 212 191 / 0.22)',
   			'hatch-flow': '0 8px 28px hsl(var(--hatch-flow-accent) / 0.22)',
   			'hatch-flow-sm': '0 4px 16px hsl(var(--hatch-flow-accent) / 0.14)',
   			'glow': '0 0 20px hsl(var(--primary) / 0.4)',
@@ -135,7 +142,8 @@ const config: Config = {
   		},
   		fontFamily: {
   			sans: ['var(--font-sans)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-  			jakarta: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif']
+  			display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+  			jakarta: ['var(--font-plus-jakarta)', 'Inter', 'system-ui', 'sans-serif'],
   		},
 		animation: {
 			'float': 'float 20s linear infinite',
@@ -154,9 +162,19 @@ const config: Config = {
 			'waveform-4': 'waveform-4 1.1s ease-in-out infinite',
 			'waveform-5': 'waveform-5 0.9s ease-in-out infinite',
 			'speaking-ring': 'speaking-ring 2.5s ease-in-out infinite',
-			'shake': 'shake 0.4s ease-in-out'
+			'shake': 'shake 0.4s ease-in-out',
+			marquee: 'marquee var(--duration, 40s) linear infinite',
+			'marquee-vertical': 'marquee-vertical var(--duration, 40s) linear infinite',
 		},
 		keyframes: {
+			marquee: {
+				from: { transform: 'translateX(0)' },
+				to: { transform: 'translateX(calc(-100% - var(--gap, 1rem)))' },
+			},
+			'marquee-vertical': {
+				from: { transform: 'translateY(0)' },
+				to: { transform: 'translateY(calc(-100% - var(--gap, 1rem)))' },
+			},
 			'shake': {
 				'0%, 100%': { transform: 'translateX(0)' },
 				'20%': { transform: 'translateX(-6px)' },

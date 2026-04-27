@@ -68,7 +68,7 @@ export default function OnboardingPage() {
     return (
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4" />
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500 mx-auto mb-4" />
           <p className="text-muted-foreground">Loading...</p>
         </div>
       </div>
@@ -91,12 +91,12 @@ export default function OnboardingPage() {
           <PathSelector onSelect={handlePathSelect} />
         </div>
       </div>
-      <p className="pb-8 text-center text-xs text-muted-foreground">
+      <p className="pb-8 text-center text-xs text-[#8E8E9A]">
         Already have an account?{' '}
         <button
           type="button"
           onClick={() => router.push('/auth/login')}
-          className="font-medium text-foreground underline underline-offset-4 transition-opacity hover:opacity-80"
+          className="font-medium text-[#4F8EF7] underline underline-offset-4 transition-colors hover:text-[#3D7DE0]"
         >
           Sign in
         </button>

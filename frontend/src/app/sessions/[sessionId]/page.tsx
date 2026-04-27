@@ -172,7 +172,7 @@ export default function SessionDetailPage() {
         <AppShell>
           <div className="flex items-center justify-center h-screen">
             <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500" />
               <p className="mt-4 text-foreground font-medium">Loading session...</p>
             </div>
           </div>
@@ -258,7 +258,7 @@ export default function SessionDetailPage() {
           {/* Generating banner */}
           {isGeneratingScores && (
             <div className="flex items-center gap-3 rounded-xl bg-primary/10 border border-primary/30 px-4 py-3 text-primary">
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-emerald-500/40 border-t-emerald-500" />
               <span className="font-medium">Generating your scores…</span>
             </div>
           )}

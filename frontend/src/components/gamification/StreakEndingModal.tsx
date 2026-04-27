@@ -50,7 +50,7 @@ export function StreakEndingModal({ streakEndsAt, streakCurrent, open, onOpenCha
     sessionStorage.setItem(STREAK_DISMISS_KEY, String(Date.now()));
     setVisible(false);
     onOpenChange(false);
-    router.push('/leads');
+    router.push('/training');
   };
 
   const formatTimeLeft = () => {

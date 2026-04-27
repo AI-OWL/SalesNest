@@ -1,6 +1,25 @@
+@import '../styles/tokens.css';
+@import '../styles/typography.css';
+@import '../styles/components.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* App shell (Section 3): rounded frame only here */
+.sn-app-shell {
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+
+/* Inner app chrome: strip elevation / blur (Section 17) */
+.sn-inner-app,
+.sn-inner-app *,
+.sn-inner-app *::before,
+.sn-inner-app *::after {
+  box-shadow: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+}
 
 @layer utilities {
   .text-balance {
@@ -16,6 +35,19 @@
     display: none;
     width: 0;
     height: 0;
+  }
+
+  .glass {
+    background: rgba(17, 17, 17, 0.8);
+    backdrop-filter: blur(12px);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   /**
@@ -41,6 +73,12 @@
     padding-top: 0.5rem;
     padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
     scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
   }
 }
 
@@ -233,24 +271,24 @@ tr.row-interactive {
   --card-foreground: 224 71% 4%;
   --popover: 0 0% 100%;
   --popover-foreground: 224 71% 4%;
-  --primary: 1 76% 55%;
+  --primary: 239 76% 59%;
   --primary-foreground: 0 0% 100%;
   --secondary: 224 71% 4%;
   --secondary-foreground: 0 0% 100%;
-  --accent: 187 92% 53%;
-  --accent-foreground: 224 71% 4%;
+  --accent: 239 76% 59%;
+  --accent-foreground: 0 0% 100%;
   --success: 152 60% 40%;
   --success-foreground: 0 0% 100%;
   --warning: 38 92% 50%;
   --warning-foreground: 0 0% 100%;
-  --destructive: 1 76% 55%;
+  --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
   --muted: 220 14% 96%;
   --muted-foreground: 220 9% 46%;
   --border: 220 14% 82%;
   --border-strong: 220 14% 68%;
   --input: 220 14% 82%;
-  --ring: 222 32% 38%;
+  --ring: 239 76% 59%;
 }
 
 /* ============================================
@@ -532,7 +570,8 @@ tr.row-interactive {
   --sn-surface-shadow-strong: 0 18px 50px -24px rgba(0, 0, 0, 0.65);
   --sn-surface-shadow-soft: 0 18px 50px -28px rgba(0, 0, 0, 0.55);
 
-  --sn-brand-red-rgb: 229, 57, 53;
+  /* Brand accent — used in aurora washes + gradients; name kept for fewer refactors */
+  --sn-brand-red-rgb: 79, 142, 247;
   --sn-brand-blue-rgb: 59, 130, 246;
   --sn-brand-violet-rgb: 139, 92, 246;
   --sn-brand-violet-soft-rgb: 167, 139, 250;
@@ -540,7 +579,7 @@ tr.row-interactive {
 
   /*
    * Shared “professional” surfaces: Hatch admin canvas, Sessions list, Training hubs.
-   * Cool neutrals (220° hue) + slightly warm card white — pairs with brand primary (red) for CTAs only.
+   * Cool neutrals (220° hue) + slightly warm card white — pairs with brand primary (teal) for CTAs.
    */
   --app-canvas: 220 22% 97%;
   --app-canvas-dark: 222 47% 7%;
@@ -552,6 +591,7 @@ tr.row-interactive {
   --app-border-dark: 217 22% 20%;
   --app-text-muted: 220 9% 42%;
   --app-text-muted-dark: 215 16% 65%;
+  /* Light: soft rail tint. Dark: overridden to match nav rail (`--bg-surface`), not elevated `--card`. */
   --hatch-admin-sidebar: 220 24% 96%;
   --hatch-admin-sidebar-hover: 220 20% 92%;
   --hatch-admin-hero-tint: 220 35% 97%;
@@ -650,11 +690,6 @@ tr.row-interactive {
   --hatch-glow-primary-rgb: 124, 58, 237;
   --hatch-glow-lavender-rgb: 167, 139, 250;
   --hatch-skill-card-shadow: 0 8px 32px rgba(var(--hatch-glow-primary-rgb), 0.12), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
-}
-
-.dark {
-  --hatch-admin-sidebar: 222 41% 13%;
-  --hatch-admin-sidebar-hover: 217 32% 18%;
 }
 
 /* ============================================================
@@ -767,6 +802,28 @@ tr.row-interactive {
 .sn-dashboard-greeting {
   font-size: clamp(1.25rem, 0.95rem + 1.5vw, 2.05rem);
   line-height: 1.15;
+}
+
+/* Rep home — hero welcome (readable, no 800/900 weight) */
+.sn-home-welcome-title {
+  font-family: var(--font-app);
+  font-size: clamp(1.45rem, 1.05rem + 1.85vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.sn-home-company-line {
+  font-size: clamp(0.8125rem, 0.76rem + 0.35vw, 0.9375rem);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+/* Rep dashboard: slightly larger inherited body for long-form reading */
+.sn-dashboard-readable {
+  font-size: clamp(0.9375rem, 0.88rem + 0.22vw, 1.0625rem);
+  line-height: 1.55;
 }
 
 
@@ -911,11 +968,10 @@ tr.row-interactive {
 }
 
 /* ============================================
-   SALESNEST BRAND KIT v7.0
-   Theme: Close the Deal
-   Primary: #E53A36 — performance red
+   SALESNEST BRAND KIT v8.0
+   Primary / accent: teal (#2dd4bf family) — product + logo
    Anchor:  #111827 — near black
-   Accent:  #22D3EE — teal
+   Destructive: rose — reserved for errors / irreversible actions
    Light:   #F9FAFB
    ============================================ */
 
@@ -938,9 +994,9 @@ tr.row-interactive {
     --popover: 0 0% 100%;
     --popover-foreground: 224 71% 4%;
 
-    /* ===== Primary (Performance Red) ===== */
-    --primary: 1 76% 55%;                   /* #E53A36 */
-    --primary-hover: 1 76% 47%;
+    /* ===== Primary (Brand indigo — dashboards, CTAs, eyebrows) ===== */
+    --primary: 239 76% 59%;
+    --primary-hover: 239 72% 52%;
     --primary-foreground: 0 0% 100%;
 
     /* ===== Secondary (Near Black) ===== */
@@ -948,9 +1004,9 @@ tr.row-interactive {
     --secondary-hover: 220 40% 13%;
     --secondary-foreground: 0 0% 100%;
 
-    /* ===== Accent (Teal) ===== */
-    --accent: 187 92% 53%;                  /* #22D3EE */
-    --accent-foreground: 224 71% 4%;
+    /* ===== Accent (align with primary) ===== */
+    --accent: 239 76% 59%;
+    --accent-foreground: 0 0% 100%;
 
     /* ===== CRM Accent ===== */
     --crm-accent: 220 14% 46%;
@@ -963,7 +1019,7 @@ tr.row-interactive {
     --warning: 38 92% 50%;                  /* True amber #D97706 */
     --warning-foreground: 0 0% 100%;
 
-    --destructive: 1 76% 55%;               /* Same as primary */
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
     /* ===== Muted ===== */
@@ -980,19 +1036,32 @@ tr.row-interactive {
       0 1px 2px hsl(222 47% 11% / 0.05),
       0 4px 18px hsl(222 47% 11% / 0.07),
       0 0 0 1px hsl(var(--border));
-    /* Focus / keyboard: slate ring so panels are not outlined in brand red */
-    --ring: 222 32% 38%;
+    /* Focus / keyboard — brand ring */
+    --ring: 239 76% 59%;
+
+    /* Enterprise shell — page canvas + semantic hex aliases (inline styles / charts) */
+    --bg-page: #f5f6f8;
+    --bg-surface: #ffffff;
+    --pri: #4f46e5;
+    --pri-dark: #4338ca;
+    --pri-08: rgba(79, 70, 229, 0.08);
+    --pri-12: rgba(79, 70, 229, 0.12);
+    --pri-bdr: rgba(79, 70, 229, 0.28);
+    --path-ros: #e11d48;
+    --path-amb: #d97706;
+    --path-vio: #7c3aed;
+    --metric-grn: #047857;
 
     /* ═══════════════════════════════════════════════════════════════════════════
        Hatch / Learn — lesson UI (single place to tune all activity screens)
-       Default = brand “efire” red. Change only these + .dark block below to
+       Default = brand teal. Change only these + .dark block below to
        restyle every hatch screen; --sf-* accents alias here where noted.
        ═══════════════════════════════════════════════════════════════════════════ */
-    --hatch-flow-accent: 1 76% 55%;
-    --hatch-flow-accent-hover: 1 76% 47%;
-    --hatch-flow-accent-foreground: 0 0% 100%;
-    /* Slightly brighter same hue — progress fills, gradient ends, waveform 2 */
-    --hatch-flow-highlight: 1 76% 62%;
+    --hatch-flow-accent: 168 56% 50%;
+    --hatch-flow-accent-hover: 172 58% 42%;
+    --hatch-flow-accent-foreground: 168 67% 12%;
+    /* Slightly brighter — progress fills, gradient ends, waveform 2 */
+    --hatch-flow-highlight: 166 60% 58%;
     --hatch-flow-surface: 0 0% 100%;
     --hatch-flow-surface-elevated: 220 14% 97%;
     --hatch-flow-muted: 220 14% 96%;
@@ -1086,7 +1155,7 @@ tr.row-interactive {
     --level-diamond: 220 14% 88%;
 
     /* ===== Charts ===== */
-    --chart-1: 1 76% 55%;                   /* Brand #E53A36 */
+    --chart-1: 168 56% 50%;                 /* Brand teal */
     --chart-2: 224 71% 4%;                  /* Black */
     --chart-3: 187 92% 53%;                 /* Teal */
     --chart-4: 220 9% 46%;                  /* Slate */
@@ -1095,8 +1164,8 @@ tr.row-interactive {
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 1px 2px rgba(15,23,42,0.06), 0 4px 14px rgba(15,23,42,0.08);
     --shadow-card-hover: 0 2px 4px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.12);
-    --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 34%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 34%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(172 58% 28%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(172 58% 28%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 78%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 78%);
 
@@ -1134,27 +1203,41 @@ tr.row-interactive {
 
   /* ===== DARK MODE ===== */
   .dark {
-    --background: 224 35% 13%;
-    --foreground: 210 20% 95%;
+    --bg-page: #141416;
+    --bg-surface: #1c1c1f;
+    --pri: #4f8ef7;
+    --pri-dark: #3d7de0;
+    --pri-08: rgba(79, 142, 247, 0.1);
+    --pri-12: rgba(79, 142, 247, 0.12);
+    --pri-bdr: rgba(79, 142, 247, 0.18);
 
-    --surface: 224 35% 13%;
-    --surface-alt: 224 30% 18%;
+    /* Command ink canvas — same family as `--bg-page` (#0c1229) */
+    --background: 240 3% 8%;
+    --foreground: 240 25% 96%;
 
-    --card: 224 28% 19%;
-    --card-foreground: 210 20% 95%;
-    --popover: 224 35% 16%;
-    --popover-foreground: 210 20% 95%;
+    --surface: 240 3% 12%;
+    --surface-alt: 240 3% 14%;
 
-    --primary: 1 76% 58%;
-    --primary-hover: 1 76% 64%;
+    /* Solid elevated slabs — Tailwind slate-800 #1e293b (cards, onboarding, modals); nav rail stays `--bg-surface` */
+    --card: 240 3% 14%;
+    --card-foreground: 240 25% 96%;
+    /* Primary sidebar rail: canvas-adjacent, not the same as elevated card slabs */
+    --hatch-admin-sidebar: 240 3% 12%;
+    --hatch-admin-sidebar-hover: 240 3% 16%;
+    --popover: 240 3% 12%;
+    --popover-foreground: 240 25% 96%;
+
+    /* Teal / cyan CTAs — command center parity (dark) */
+    --primary: 217 91% 64%;
+    --primary-hover: 217 72% 56%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 14% 70%;
     --secondary-hover: 220 14% 78%;
     --secondary-foreground: 224 71% 3%;
 
-    --accent: 187 92% 59%;
-    --accent-foreground: 224 71% 3%;
+    --accent: 217 91% 64%;
+    --accent-foreground: 0 0% 100%;
 
     --crm-accent: 220 14% 55%;
     --crm-accent-foreground: 0 0% 100%;
@@ -1163,30 +1246,29 @@ tr.row-interactive {
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
-    --destructive: 1 76% 58%;
+    --destructive: 0 72% 54%;
     --destructive-foreground: 0 0% 100%;
 
-    --muted: 224 28% 16%;
-    --muted-foreground: 220 9% 58%;
+    --muted: 240 3% 14%;
+    --muted-foreground: 240 5% 58%;
 
-    --border: 224 22% 24%;
-    --border-strong: 224 20% 30%;
-    --input: 224 22% 24%;
-    /* Slate focus ring — avoids red halos on inputs (accent red stays on buttons/CTAs) */
-    --ring: 222 32% 55%;
+    --border: 240 4% 24%;
+    --border-strong: 240 4% 34%;
+    --input: 240 4% 24%;
+    --ring: 217 91% 64%;
     /* Screen flow (hatch course) shared — match light :root */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
     /* Hatch / Learn — dark (keep in sync with light block above) */
-    --hatch-flow-accent: 1 76% 58%;
-    --hatch-flow-accent-hover: 1 76% 64%;
+    --hatch-flow-accent: 217 91% 64%;
+    --hatch-flow-accent-hover: 217 72% 56%;
     --hatch-flow-accent-foreground: 0 0% 100%;
-    --hatch-flow-highlight: 1 76% 65%;
-    --hatch-flow-surface: 224 28% 19%;
-    --hatch-flow-surface-elevated: 224 30% 22%;
-    --hatch-flow-muted: 224 28% 16%;
-    --hatch-flow-border: 224 22% 24%;
-    --hatch-flow-muted-foreground: 220 9% 58%;
+    --hatch-flow-highlight: 166 60% 58%;
+    --hatch-flow-surface: 217.2 32.6% 17.5%;
+    --hatch-flow-surface-elevated: 217.2 31% 21%;
+    --hatch-flow-muted: 217.2 28% 14%;
+    --hatch-flow-border: 217.2 20% 24%;
+    --hatch-flow-muted-foreground: 215 14% 58%;
     --hatch-flow-shadow: 222 48% 4%;
     --hatch-flow-on-dark: 0 0% 98%;
 
@@ -1201,8 +1283,8 @@ tr.row-interactive {
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 2px 4px rgba(0,0,0,0.2), 0 8px 24px rgba(0,0,0,0.18);
     --shadow-card-hover: 0 4px 8px rgba(0,0,0,0.3), 0 16px 40px rgba(0,0,0,0.22);
-    --shadow-btn-3d: 0 4px 0 0 hsl(1 76% 32%);
-    --shadow-btn-3d-active: 0 1px 0 0 hsl(1 76% 32%);
+    --shadow-btn-3d: 0 4px 0 0 hsl(172 58% 22%);
+    --shadow-btn-3d-active: 0 1px 0 0 hsl(172 58% 22%);
     --shadow-card-3d: 0 4px 0 0 hsl(0 0% 13%);
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 13%);
 
@@ -1218,13 +1300,13 @@ tr.row-interactive {
     --level-diamond: 220 14% 90%;
 
     /* ===== Charts ===== */
-    --chart-1: 1 76% 58%;
+    --chart-1: 168 56% 50%;
     --chart-2: 220 14% 70%;
     --chart-3: 187 92% 59%;
     --chart-4: 220 9% 46%;
     --chart-5: 152 60% 48%;
 
-    /* ===== Pipeline (dark) — primary red, success green ===== */
+    /* ===== Pipeline (dark) — active lane highlight + success green ===== */
     --pipeline-road-completed: 160 84% 45%;
     --pipeline-road-active: 0 90% 73%;
     --pipeline-road-locked: 220 18% 18%;
@@ -1274,6 +1356,15 @@ tr.row-interactive {
     --sf-pers-expressive-header-bg: 1 76% 9%;
     --sf-pers-analytical-header-bg: 1 76% 9%;
     --sf-pers-amiable-header-bg: 1 76% 9%;
+
+    /* Raw enterprise stack (sn-tokens-v3) — align with command canvas */
+    --bg-0: #141416;
+    --bg-1: #1c1c1f;
+    --bg-2: #222226;
+    --bg-3: #303036;
+    --border-1: rgba(255, 255, 255, 0.07);
+    --text-2: #8e8e9a;
+    --text-3: #505058;
   }
 
   body {
@@ -1339,11 +1430,16 @@ html {
   --sn-bg-hover:       #E5E7EB;
   --sn-bg-active:      #D1D5DB;
 
-  /* Accent */
-  --sn-red:            #E53A36;
-  --sn-red-hover:      #C62828;
-  --sn-red-soft:       rgba(229,58,54,0.10);
-  --sn-red-border:     rgba(229,58,54,0.30);
+  /* Brand accent (legacy name `sn-red` — workspace blue) */
+  --sn-red:            #4f8ef7;
+  --sn-red-hover:      #3d7de0;
+  --sn-red-soft:       rgba(79, 142, 247, 0.12);
+  --sn-red-border:     rgba(79, 142, 247, 0.32);
+
+  /* Down / loss in charts — stays warm so it is not confused with brand teal */
+  --sn-chart-negative:       #f43f5e;
+  --sn-chart-negative-soft:  rgba(244, 63, 94, 0.12);
+  --sn-chart-negative-border: rgba(244, 63, 94, 0.28);
 
   /* Semantic colors */
   --sn-gold:           #F59E0B;
@@ -1391,7 +1487,7 @@ html {
   --dur-slow:          400ms;
 
   /* Sidebar */
-  --sidebar-w:         220px;
+  --sidebar-w:         240px;
   --sidebar-collapsed: 64px;
 
   /* ── Confidence Engine semantic tokens (2026) ── */
@@ -1417,10 +1513,11 @@ html {
 
 .dark {
   --sn-bg-deep:        #0D0F1A;
-  --sn-bg-card:        #141624;
-  --sn-bg-elevated:    #1C1F33;
-  --sn-bg-hover:       #232640;
-  --sn-bg-active:      #2A2E50;
+  /* Match shadcn `--card` / slate-800 for feature panels (Command Center, onboarding, tables) */
+  --sn-bg-card:        #1e293b;
+  --sn-bg-elevated:    #263244;
+  --sn-bg-hover:       #2d3e4e;
+  --sn-bg-active:      #344258;
 
   --sn-text-1:         #F1F3F9;
   --sn-text-2:         #8B90A7;
@@ -1437,45 +1534,45 @@ html {
 /* ── Home dashboard — GitHub-style surfaces + explicit tokens (scoped) ── */
 .sn-dashboard {
   --sn-dash-ease: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --sn-dash-brand: #e53a36;
-  --sn-dash-brand-hover: #c42f2b;
-  --sn-dash-brand-subtle: rgba(229, 58, 54, 0.12);
-  --sn-dash-brand-border: rgba(229, 58, 54, 0.35);
+  --sn-dash-brand: #4f8ef7;
+  --sn-dash-brand-hover: #3d7de0;
+  --sn-dash-brand-subtle: rgba(79, 142, 247, 0.1);
+  --sn-dash-brand-border: rgba(79, 142, 247, 0.18);
   --sn-dash-gold: #f5a623;
   --sn-dash-gold-bg: rgba(245, 166, 35, 0.12);
   --sn-dash-gold-border: rgba(245, 166, 35, 0.3);
   --sn-dash-insight-positive: #10b981;
   --sn-dash-insight-advisory: #f59e0b;
   /* Default below matches dark canvases; light mode overrides in next block */
-  --sn-dash-text-primary: #f0f4f8;
-  --sn-dash-text-secondary: #8892a0;
-  --sn-dash-text-tertiary: #4a5568;
-  --sn-dash-text-brand: #e53a36;
+  --sn-dash-text-primary: #f2f2f7;
+  --sn-dash-text-secondary: #8e8e9a;
+  --sn-dash-text-tertiary: #505058;
+  --sn-dash-text-brand: #4f8ef7;
   --sn-dash-text-xp: #f5a623;
   --sn-dash-streak: var(--sn-streak);
   --sn-dash-streak-bg: var(--sn-streak-bg);
   --sn-dash-streak-border: var(--sn-streak-border);
-  --sn-dash-border-subtle: rgba(255, 255, 255, 0.06);
-  --sn-dash-overlay: #21293b;
+  --sn-dash-border-subtle: rgba(255, 255, 255, 0.07);
+  --sn-dash-overlay: #2a2a2f;
   --sn-radius-dash-sm: 6px;
   --sn-radius-dash-md: 10px;
   --sn-radius-dash-lg: 14px;
   /* Shared “cap” strip on dashboard cards — dark ink-friendly in both themes */
-  --sn-dash-card-header-bg: #0a0f18;
-  --sn-dash-card-header-fg: #f8fafc;
-  --sn-dash-card-header-muted: #94a3b8;
+  --sn-dash-card-header-bg: #1c1c1f;
+  --sn-dash-card-header-fg: #f2f2f7;
+  --sn-dash-card-header-muted: #8e8e9a;
 }
 
 /* Light theme: dashboard sits on a light shell — use readable ink (fixes washed-out “Welcome back”) */
 html:not(.dark) .sn-dashboard {
-  --sn-dash-text-primary: #111827;
-  --sn-dash-text-secondary: #4b5563;
-  --sn-dash-text-tertiary: #6b7280;
-  --sn-dash-text-brand: #e53a36;
-  --sn-dash-border-subtle: rgba(15, 23, 42, 0.08);
-  --sn-dash-overlay: #f3f4f6;
+  --sn-dash-text-primary: #f2f2f7;
+  --sn-dash-text-secondary: #8e8e9a;
+  --sn-dash-text-tertiary: #505058;
+  --sn-dash-text-brand: #4f8ef7;
+  --sn-dash-border-subtle: rgba(255, 255, 255, 0.07);
+  --sn-dash-overlay: #2a2a2f;
   /* Slightly lighter than midnight so the strip still reads as a “hero cap” on white */
-  --sn-dash-card-header-bg: #1e293b;
+  --sn-dash-card-header-bg: #1c1c1f;
 }
 
 .dark .sn-dashboard {
@@ -1652,8 +1749,8 @@ html:not(.dark) .sn-dashboard {
 
 /* Primary button */
 .btn-primary {
-  background: var(--sn-red);
-  color: #fff;
+  background: #4f8ef7;
+  color: #ffffff;
   border: none;
   border-radius: var(--r-md);
   padding: 10px 20px;
@@ -1661,9 +1758,11 @@ html:not(.dark) .sn-dashboard {
   font-weight: 500;
   cursor: pointer;
   display: inline-flex; align-items: center; gap: 8px;
-  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+  box-shadow: 0 4px 18px rgba(79, 142, 247, 0.28);
+  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
 }
-.btn-primary:hover  { background: var(--sn-red-hover); transform: translateY(-1px); }
+.btn-primary:hover  { background: #3d7de0; color: #ffffff; opacity: 0.95; transform: translateY(-1px); }
 .btn-primary:active { transform: scale(0.97); }
 .btn-primary:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 
@@ -2007,4 +2106,486 @@ nav[aria-label='Company DNA sections'] button {
     background-color: hsl(var(--hatch-admin-flow-ribbon-dark));
     border-color: hsl(var(--app-border-dark) / 0.55);
   }
+}
+
+/* ── The Lab — module workspace (business palette; aligns with primary + muted success) ── */
+:root {
+  --lab-sig: #4f46e5;
+  --lab-sig-10: rgba(79, 70, 229, 0.1);
+  --lab-sig-06: rgba(79, 70, 229, 0.06);
+  --lab-sig-border: rgba(79, 70, 229, 0.28);
+  --lab-grn: #047857;
+  --lab-grn-10: rgba(4, 120, 87, 0.1);
+  --lab-inf: #6366f1;
+  --lab-inf-10: rgba(99, 102, 241, 0.1);
+  --lab-piv: #d97706;
+  --lab-piv-10: rgba(217, 119, 6, 0.1);
+  --lab-rose: #e11d48;
+  --lab-rose-10: rgba(225, 29, 72, 0.1);
+  --lab-bdr-0: var(--border-0);
+  --lab-bdr-1: var(--border-1);
+  --lab-bdr-2: var(--border-2);
+  --lab-t0: var(--text-0);
+  --lab-t3: var(--text-3);
+}
+
+@keyframes lab-ai-shimmer-sweep {
+  from {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.45;
+  }
+  to {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+/* ── Landing page utilities ─────────────────────────────────────────────── */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Remove floating scroll dot */
+.scroll-dot {
+  display: none;
+}
+
+/* Gradient text */
+.gradient-text-teal {
+  background: linear-gradient(135deg, #4F8EF7 0%, #3D7DE0 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Noise overlay for hero section */
+.noise-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Glow pulse */
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(79, 142, 247, 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 40px rgba(79, 142, 247, 0.6),
+      0 0 80px rgba(79, 142, 247, 0.2);
+  }
+}
+
+.glow-teal {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* Shimmer for loading states */
+@keyframes shimmer {
+  0% {
+    background-position: -200% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+/* Dot grid background */
+.dot-grid {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Section divider */
+.section-divider {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  margin: 0;
+}
+
+/* Respect reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .glow-teal {
+    animation: none;
+  }
+}
+
+.lab-ai-rec-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.lab-ai-rec-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(79, 70, 229, 0.1) 50%,
+    transparent 62%
+  );
+  transform: translateX(-100%);
+  animation: lab-ai-shimmer-sweep 1.35s ease-out 1 both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-ai-rec-card::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* ── SalesNest reference hero (`data-sn-hero-tpl` + .word, .grid-line, …) ─── */
+@keyframes sn-ref-word-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.8);
+    filter: blur(10px);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translateY(10px) scale(0.95);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes sn-ref-grid-draw {
+  0% {
+    stroke-dashoffset: 1000;
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.16;
+  }
+}
+
+@keyframes sn-ref-pulse-ripple {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: translate(-50%, -50%) scale(14);
+  }
+}
+
+@keyframes sn-ref-float {
+  0%,
+  100% {
+    transform: translateY(0) translateX(0);
+    opacity: 0.22;
+  }
+  25% {
+    transform: translateY(-10px) translateX(5px);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-5px) translateX(-3px);
+    opacity: 0.38;
+  }
+  75% {
+    transform: translateY(-15px) translateX(7px);
+    opacity: 0.78;
+  }
+}
+
+/* Prompt aliases (hero can reference these names in inline styles if needed) */
+@keyframes word-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.8);
+    filter: blur(10px);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translateY(10px) scale(0.95);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes grid-draw {
+  0% {
+    stroke-dashoffset: 1000;
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.3;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.15;
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+@keyframes underline-grow {
+  to {
+    width: 100%;
+  }
+}
+
+/* Nexus hero — shiny pill sweep */
+@keyframes sn-nexus-shine-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.sn-nexus-shine-sweep {
+  animation: sn-nexus-shine-sweep 2.5s linear infinite;
+}
+
+[data-sn-hero-tpl] .word {
+  opacity: 0;
+}
+
+[data-sn-hero-tpl] .grid-line {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: sn-ref-grid-draw 2.2s ease-out forwards;
+}
+
+[data-sn-hero-tpl] .detail-dot {
+  opacity: 0;
+  animation: sn-ref-word-appear 0.85s ease-out forwards;
+}
+
+[data-sn-hero-tpl] .corner-element {
+  opacity: 0;
+  animation: sn-ref-word-appear 0.85s ease-out forwards;
+}
+
+[data-sn-hero-tpl] .floating-element {
+  position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(200, 180, 160, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+  animation: sn-ref-float 14s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+[data-sn-hero-tpl] .floating-element--dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: none;
+  border-radius: 9999px;
+  background: rgba(79, 142, 247, 0.22);
+}
+
+[data-sn-hero-tpl] .floating-element.floating-element--run {
+  animation-play-state: running;
+}
+
+/* Subhead underline — same “draw” language as grid accents */
+@keyframes sn-hero-sub-underline-grow {
+  0% {
+    width: 0;
+    opacity: 0;
+  }
+  100% {
+    width: 100%;
+    opacity: 1;
+  }
+}
+
+[data-sn-hero-tpl] .sn-hero-sub-underline {
+  height: 1px;
+  width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: min(42rem, 92vw);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(200, 180, 160, 0.12) 15%,
+    rgba(200, 180, 160, 0.5) 50%,
+    rgba(200, 180, 160, 0.12) 85%,
+    transparent 100%
+  );
+  opacity: 0;
+  animation: sn-hero-sub-underline-grow 1.35s cubic-bezier(0.22, 1, 0.36, 1) 2.85s forwards;
+}
+
+.sn-ref-ripple {
+  position: fixed;
+  z-index: 9999;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(79, 142, 247, 0.45);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: sn-ref-pulse-ripple 1s ease-out forwards;
+}
+
+@keyframes morph-0 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    border-radius: 0%;
+  }
+  25% {
+    transform: translate(20px, -20px) scale(1.2);
+    border-radius: 50%;
+  }
+  50% {
+    transform: translate(40px, 0) scale(0.8);
+    border-radius: 25%;
+  }
+  75% {
+    transform: translate(20px, 20px) scale(1.1);
+    border-radius: 75%;
+  }
+}
+
+@keyframes morph-1 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    border-radius: 0%;
+  }
+  25% {
+    transform: translate(-20px, -20px) scale(1.3) rotate(90deg);
+    border-radius: 50%;
+  }
+  50% {
+    transform: translate(-40px, 0) scale(0.7) rotate(180deg);
+    border-radius: 25%;
+  }
+  75% {
+    transform: translate(-20px, 20px) scale(1.2) rotate(270deg);
+    border-radius: 75%;
+  }
+}
+
+@keyframes morph-2 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+    border-radius: 0%;
+  }
+  25% {
+    transform: translate(-20px, 20px) scale(0.9);
+    border-radius: 100%;
+  }
+  50% {
+    transform: translate(0, 40px) scale(1.4);
+    border-radius: 0%;
+  }
+  75% {
+    transform: translate(20px, 20px) scale(0.8);
+    border-radius: 50%;
+  }
+}
+
+@keyframes morph-3 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    border-radius: 0%;
+  }
+  25% {
+    transform: translate(20px, 20px) scale(1.1) rotate(-90deg);
+    border-radius: 25%;
+  }
+  50% {
+    transform: translate(0, -40px) scale(1.3) rotate(-180deg);
+    border-radius: 100%;
+  }
+  75% {
+    transform: translate(-20px, -20px) scale(0.9) rotate(-270deg);
+    border-radius: 75%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sn-hero-tpl] .grid-line {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 0.14 !important;
+  }
+  [data-sn-hero-tpl] .detail-dot,
+  [data-sn-hero-tpl] .corner-element {
+    animation: none !important;
+    opacity: 0.45 !important;
+  }
+  [data-sn-hero-tpl] .floating-element {
+    animation: none !important;
+    opacity: 0.28 !important;
+  }
+  [data-sn-hero-tpl] .sn-hero-sub-underline {
+    animation: none !important;
+    width: 100% !important;
+    opacity: 0.55 !important;
+  }
+
+  .animate-marquee,
+  .animate-marquee-vertical {
+    animation: none !important;
+  }
+}
+
+:root {
+  --color-primary:         #4F8EF7;
+  --color-primary-hover:   #3D7DE0;
+  --color-primary-active:  #3269C8;
+  --color-primary-ghost:   rgba(79,142,247,0.10);
+  --color-primary-border:  rgba(79,142,247,0.18);
+  --color-primary-ring:    rgba(79,142,247,0.20);
+
+  --color-bg-root:         #141416;
+  --color-bg-surface:      #1C1C1F;
+  --color-bg-card:         #222226;
+  --color-bg-hover:        #2A2A2F;
+
+  --color-text-primary:    #F2F2F7;
+  --color-text-secondary:  #8E8E9A;
+  --color-text-tertiary:   #505058;
+
+  --color-border:          rgba(255,255,255,0.07);
+  --color-border-strong:   rgba(255,255,255,0.11);
 }

@@ -219,7 +219,7 @@ def _openai_enrich(
                     "Content-Type": "application/json",
                 },
                 json={
-                    "model": "gpt-4o-mini",
+                    "model": settings.DEFAULT_CHAT_MODEL,
                     "messages": [
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},

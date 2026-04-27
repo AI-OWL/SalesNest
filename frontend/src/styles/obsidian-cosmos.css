@@ -1,0 +1,297 @@
+/* ================================================================
+   SALESNEST — OBSIDIAN COSMOS (scoped to .obsidian-cosmos only)
+   ================================================================ */
+
+.obsidian-cosmos {
+  /* Deep cosmos surface + layered steps (no flat black) */
+  --cosmos-base: #141416;
+  --bg: var(--cosmos-base);
+  --bg2: #1c1c1f;
+  --bg3: #222226;
+  --font-mono: var(--font-cosmos-mono, ui-monospace, 'SF Mono', Menlo, monospace);
+
+  /* Brand accent — electric teal */
+  --teal: #4f8ef7;
+  --teal-10: rgba(79, 142, 247, 0.1);
+  --teal-06: rgba(79, 142, 247, 0.06);
+  --teal-03: rgba(79, 142, 247, 0.03);
+  --teal-glow: rgba(79, 142, 247, 0.18);
+
+  /* Secondary */
+  --purple: #6366f1;
+  --purple-10: rgba(99, 102, 241, 0.1);
+  --amber: #fbbf24;
+  --blue: #60a5fa;
+
+  /* Text */
+  --text: #f2f2f7;
+  --text-60: rgba(142, 142, 154, 0.95);
+  --text-40: #8e8e9a;
+  --text-20: rgba(255, 255, 255, 0.2);
+  --text-10: rgba(255, 255, 255, 0.1);
+
+  /* Borders */
+  --border: rgba(255, 255, 255, 0.07);
+  --border-hover: rgba(255, 255, 255, 0.14);
+
+  /* Marketing display: geometric, readable (not display-blackletter) */
+  --font-display: var(--font-plus-jakarta, 'Plus Jakarta Sans', system-ui, sans-serif);
+  --font-body: var(--font-dm-sans, 'DM Sans', sans-serif);
+
+  /* Easing */
+  --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-in-expo: cubic-bezier(0.95, 0.05, 0.795, 0.035);
+
+  position: relative;
+  isolation: isolate;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Landing: regular document scroll; optional full-page snap via html.cosmos-landing-snap */
+.obsidian-cosmos.cosmos-landing-root {
+  min-height: 100dvh;
+}
+
+html.cosmos-landing-snap {
+  scroll-snap-type: y proximity;
+  scroll-behavior: smooth;
+  scroll-padding-top: 4.25rem;
+}
+
+.obsidian-cosmos .cosmos-landing-snap-section[data-landing-snap] {
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
+}
+
+.obsidian-cosmos .cosmos-viewport-scroller {
+  overflow-x: hidden;
+}
+
+.obsidian-cosmos .cosmos-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sections converted to regular layout */
+.obsidian-cosmos .cosmos-snap-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+/* Hero + ticker: hero centered in remaining space, ticker anchored to snap foot */
+.obsidian-cosmos .cosmos-launch-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.obsidian-cosmos .cosmos-launch-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.obsidian-cosmos .cosmos-launch-stack .cosmos-ticker-band {
+  flex-shrink: 0;
+}
+
+.obsidian-cosmos .cosmos-after-snap {
+  scroll-snap-align: none;
+  scroll-snap-stop: normal;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+/* First block inside a snap region fills the viewport frame */
+.obsidian-cosmos .cosmos-snap-section > :first-child {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+}
+
+.obsidian-cosmos .cosmos-ticker-band {
+  position: relative;
+  z-index: 1;
+}
+
+.obsidian-cosmos *,
+.obsidian-cosmos *::before,
+.obsidian-cosmos *::after {
+  box-sizing: border-box;
+}
+
+.obsidian-cosmos .reveal {
+  opacity: 0;
+  transform: translate3d(0, 48px, 0);
+  transition:
+    opacity 0.95s var(--ease-expo),
+    transform 1.05s var(--ease-expo);
+  will-change: opacity, transform;
+}
+
+/* Entry directions — combine with `.reveal` + optional `.in` */
+.obsidian-cosmos .reveal.reveal-l {
+  transform: translate3d(-72px, 40px, 0);
+}
+.obsidian-cosmos .reveal.reveal-r {
+  transform: translate3d(72px, 40px, 0);
+}
+.obsidian-cosmos .reveal.reveal-up {
+  transform: translate3d(0, 72px, 0);
+}
+.obsidian-cosmos .reveal.reveal-scale {
+  transform: translate3d(0, 36px, 0) scale(0.94);
+}
+
+.obsidian-cosmos .reveal.in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+.obsidian-cosmos .reveal.reveal-l.in,
+.obsidian-cosmos .reveal.reveal-r.in,
+.obsidian-cosmos .reveal.reveal-up.in,
+.obsidian-cosmos .reveal.reveal-scale.in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+.obsidian-cosmos .reveal-d1 {
+  transition-delay: 0.1s;
+}
+.obsidian-cosmos .reveal-d2 {
+  transition-delay: 0.2s;
+}
+.obsidian-cosmos .reveal-d3 {
+  transition-delay: 0.3s;
+}
+.obsidian-cosmos .reveal-d4 {
+  transition-delay: 0.4s;
+}
+
+.obsidian-cosmos .section-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--text-40);
+  margin-bottom: 16px;
+}
+.obsidian-cosmos .section-eyebrow::before {
+  display: none;
+}
+
+@keyframes sn-blink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+}
+
+@keyframes sn-drift-a {
+  from {
+    transform: translateY(0) translateX(0);
+  }
+  to {
+    transform: translateY(-40px) translateX(20px);
+  }
+}
+@keyframes sn-drift-b {
+  from {
+    transform: translateY(0) translateX(0);
+  }
+  to {
+    transform: translateY(30px) translateX(-25px);
+  }
+}
+
+@keyframes sn-wave {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes sn-ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes sn-grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 48px 48px;
+  }
+}
+
+@keyframes sn-form-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sn-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos *,
+  .obsidian-cosmos *::before,
+  .obsidian-cosmos *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .obsidian-cosmos .reveal,
+  .obsidian-cosmos .reveal.reveal-l,
+  .obsidian-cosmos .reveal.reveal-r,
+  .obsidian-cosmos .reveal.reveal-up,
+  .obsidian-cosmos .reveal.reveal-scale {
+    opacity: 1;
+    transform: none;
+    will-change: auto;
+  }
+}

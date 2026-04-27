@@ -342,7 +342,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   if (!currentModule) {
     return (
       <div className="flex min-h-[500px] items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
       </div>
     );
   }
@@ -359,7 +359,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         >
           <div className="mx-4 w-full max-w-sm rounded-2xl border border-border/60 bg-card p-8 text-center shadow-2xl">
             <Loader2
-              className="mx-auto h-10 w-10 animate-spin text-primary"
+              className="mx-auto h-10 w-10 animate-spin text-emerald-600"
               aria-hidden
             />
             <p
@@ -384,7 +384,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         <div className="flex items-center gap-4 px-6 py-4">
           {/* Left: Back button */}
           <Link
-            href="/hatch/admin/course"
+            href="/library"
             className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" />

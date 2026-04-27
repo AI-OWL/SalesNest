@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2, AlertCircle, CheckCircle2, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
@@ -39,6 +39,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
     creationSteps,
     generatingContent,
     clearError,
+    reset,
     startWizard,
     submitWizardAnswer,
     forceGenerateScaffolding,
@@ -53,15 +54,15 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
 
   const [editedTitle, setEditedTitle] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
-  const [started, setStarted] = useState(false);
 
-  // Start wizard on mount
+  // Start wizard on mount — ref guard prevents double-invocation in React StrictMode
+  // useState(false) resets on every StrictMode remount; useRef persists across remounts
+  const startedRef = useRef(false);
   useEffect(() => {
-    if (!started) {
-      setStarted(true);
-      startWizard();
-    }
-  }, [started, startWizard]);
+    if (startedRef.current) return;
+    startedRef.current = true;
+    startWizard();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Add question to thread when it arrives
   useEffect(() => {
@@ -85,11 +86,8 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
   }, [scaffolding, conversationPhase, setConversationPhase, addThreadMessage]);
 
   const handleAnswerSubmit = async (answer: string) => {
-    // Add answer to thread
     addThreadMessage({ type: 'answer', answer });
-    // Add thinking indicator
     addThreadMessage({ type: 'thinking' });
-    // Submit to API
     await submitWizardAnswer(answer);
   };
 
@@ -119,7 +117,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
   if (!wizardCourseId && wizardLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mb-4" />
         <p className="text-muted-foreground">Setting up the course wizard...</p>
       </div>
     );
@@ -136,6 +134,7 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
           size="sm"
           onClick={() => {
             clearError();
+            reset();
             startWizard();
           }}
         >
@@ -145,9 +144,8 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
     );
   }
 
-  // Filter out thinking indicators for display (replace with actual thinking state)
+  // Filter out thinking indicators that are followed by a question or scaffolding
   const displayThread = conversationThread.filter((msg, idx) => {
-    // Remove thinking indicators that are followed by a question or scaffolding
     if (msg.type === 'thinking') {
       const nextMsg = conversationThread[idx + 1];
       if (nextMsg && (nextMsg.type === 'question' || nextMsg.type === 'scaffolding')) {
@@ -163,7 +161,6 @@ export function ConversationalWizard({ onComplete }: ConversationalWizardProps) 
         <AnimatePresence mode="popLayout">
           {displayThread.map((message) => {
             if (message.type === 'answer' && message.answer) {
-              // Find the previous question for this answer
               const msgIndex = conversationThread.findIndex((m) => m.id === message.id);
               let questionText = 'Question';
               for (let i = msgIndex - 1; i >= 0; i--) {

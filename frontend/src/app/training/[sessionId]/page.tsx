@@ -248,7 +248,7 @@ export default function TrainingSessionPage() {
       <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
-            <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
+            <div className="w-20 h-20 border-4 border-emerald-500/30 rounded-full animate-spin border-t-emerald-500 mx-auto" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Signing in…</h2>
           <p className="text-muted-foreground">Preparing your practice session</p>
@@ -323,7 +323,7 @@ export default function TrainingSessionPage() {
       <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
-            <div className="w-20 h-20 border-4 border-primary/30 rounded-full animate-spin border-t-primary mx-auto" />
+            <div className="w-20 h-20 border-4 border-emerald-500/30 rounded-full animate-spin border-t-emerald-500 mx-auto" />
             <Phone className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">{phaseLabel}</h2>
@@ -466,7 +466,7 @@ export default function TrainingSessionPage() {
           {/* Thinking ring */}
           {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
             <div className="absolute -inset-2">
-              <div className="w-full h-full rounded-full border-4 border-primary/50 animate-spin border-t-primary" />
+              <div className="w-full h-full rounded-full border-4 border-emerald-500/50 animate-spin border-t-emerald-500" />
             </div>
           )}
 

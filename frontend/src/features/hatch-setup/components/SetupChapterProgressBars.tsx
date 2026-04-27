@@ -1,25 +1,34 @@
 import { cn } from '@/lib/utils';
 
-/** Thin bars: completed (emerald), active (primary), upcoming (muted). */
+/**
+ * One horizontal “chapter” segment track — all theme tokens (no mixed accent colors).
+ * Use under the main setup stepper for a single coherent progress read.
+ */
 export function SetupChapterProgressBars({
   activeIndex,
   total = 5,
   className,
+  'aria-label': ariaLabel = 'Setup chapter',
 }: {
   activeIndex: number;
   total?: number;
   className?: string;
+  'aria-label'?: string;
 }) {
   return (
-    <div className={cn('flex w-full max-w-[220px] flex-col gap-2 sm:ml-auto', className)} role="presentation">
+    <div
+      className={cn('flex w-full min-w-0 items-center gap-1.5 sm:gap-2', className)}
+      role="img"
+      aria-label={ariaLabel}
+    >
       {Array.from({ length: total }).map((_, i) => (
         <div
           key={i}
           className={cn(
-            'h-0.5 w-full rounded-full transition-colors',
-            i < activeIndex && 'bg-emerald-500/70',
-            i === activeIndex && 'bg-[var(--sn-red)]',
-            i > activeIndex && 'bg-muted/80 dark:bg-white/[0.06]',
+            'h-1 min-h-0 flex-1 rounded-full transition-all duration-300',
+            i < activeIndex && 'bg-primary/45',
+            i === activeIndex && 'bg-primary shadow-sm ring-1 ring-primary/25',
+            i > activeIndex && 'bg-muted/90 dark:bg-white/[0.08]',
           )}
         />
       ))}

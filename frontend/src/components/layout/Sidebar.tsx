@@ -1,219 +1,225 @@
 'use client';
 
-import { useState, useEffect, useRef, type CSSProperties } from 'react';
+import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import {
-  LayoutDashboard,
+  Bell,
+  Briefcase,
+  ChartColumn,
   ChevronLeft,
   ChevronRight,
-  Layers,
-  Users,
-  ClipboardList,
-  Trophy,
-  Link2,
-  Contact,
-  GraduationCap,
-  BarChart3,
+  Clock,
+  HelpCircle,
+  LogOut,
   Menu,
+  Search,
+  Settings,
+  User,
+  Users,
+  Wand2,
   X,
+  BarChart3,
+  BookOpen,
+  Gauge,
+  GraduationCap,
+  History,
+  Medal,
+  Sparkles,
+  Telescope,
 } from 'lucide-react';
-import Link from 'next/link';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
+import { displayNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
-import { AccountSettingsSection } from '@/components/layout/AccountSettingsSection';
-import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import {
+  HATCH_LEARN_NAV_BASE,
+  HATCH_LEARN_NAV_REP_LEADERBOARD,
+  HATCH_PROGRAM_ADMIN_NAV,
+  isHatchLearnNavActive,
+  isHatchProgramAdminNavActive,
+} from '@/lib/hatchSidebarNav';
+import { useHatchAdminStore } from '@/store/hatchAdminStore';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import type { UserRole } from '@/store/authStore';
 
-// ── Main nav (matches product dashboard IA) ──────────────────────────────────
-const MAIN_NAV = [
-  { label: 'Dashboard', href: '/home', icon: LayoutDashboard },
-  { label: 'Train on Leads', href: '/leads', icon: Contact },
-  { label: 'Training Hub', href: '/training', icon: Layers },
-  { label: 'Sessions', href: '/sessions', icon: ClipboardList },
-  { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
-  { label: 'CRM Integrations', href: '/settings/integrations', icon: Link2 },
-] as const;
+const LS_COLLAPSED = 'sb-collapsed';
+const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
-// Manager / admin only
-const MANAGER_ITEMS = [
-  { label: 'Team', href: '/analytics/team', icon: Users },
-] as const;
-
-// Hatch admin (matches /hatch/admin RoleProtectedRoute)
-const HATCH_NAV = [
-  { label: 'Hatch', href: '/hatch/dashboard', icon: GraduationCap },
-  { label: 'Team Progress', href: '/hatch/team-progress', icon: BarChart3 },
-] as const;
-
-// ── Nav button ────────────────────────────────────────────────────────────────
-
-function NavItem({
-  href,
-  label,
-  icon: Icon,
-  isActive,
-  isExpanded,
-  badge,
-  sublabel,
-  showRedDot,
-  onNavigate,
-  suppressCollapsedTooltip,
-}: {
-  href: string;
-  label: string;
-  icon: React.ElementType;
-  isActive: boolean;
-  isExpanded: boolean;
-  badge?: number;
-  sublabel?: string;
-  showRedDot?: boolean;
-  /** Close mobile drawer after navigation */
-  onNavigate?: () => void;
-  /** Mobile / touch: no hover tooltips for icon-only rail */
-  suppressCollapsedTooltip?: boolean;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const navRef = useRef<HTMLAnchorElement>(null);
-  const [tooltipTop, setTooltipTop] = useState(0);
-
-  const handleMouseEnter = () => {
-    if (!isExpanded && navRef.current) {
-      const rect = navRef.current.getBoundingClientRect();
-      setTooltipTop(rect.top + rect.height / 2);
-    }
-    setHovered(true);
-  };
-
+function LogoMarkSvg() {
   return (
-    <div className="relative">
-      <Link
-        ref={navRef}
-        href={href}
-        prefetch
-        onClick={() => onNavigate?.()}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={() => setHovered(false)}
-        aria-label={!isExpanded ? label : undefined}
-        title={!isExpanded ? label : undefined}
-        className={cn(
-          'relative w-full flex items-center rounded-xl text-sm font-medium transition-all duration-150 no-underline',
-          isExpanded ? 'gap-2.5 px-2.5 py-2.5 sm:gap-3 sm:px-3' : 'justify-center px-0 py-2.5 min-h-[40px]',
-          isActive
-            ? 'text-foreground'
-            : 'text-muted-foreground hover:text-foreground'
-        )}
-        style={{
-          background: isActive ? 'rgba(229,57,53,0.08)' : undefined,
-        }}
-        onMouseOver={e => {
-          if (!isActive) (e.currentTarget as HTMLElement).style.background = 'var(--sn-bg-elevated)';
-        }}
-        onMouseOut={e => {
-          if (!isActive) (e.currentTarget as HTMLElement).style.background = '';
-        }}
-        aria-current={isActive ? 'page' : undefined}
-      >
-        {/* Active left bar */}
-        {isActive && (
-          <span className="absolute left-0 top-[20%] bottom-[20%] w-[3px] rounded-r"
-            style={{ background: 'var(--sn-red)' }} />
-        )}
-
-        {/* Icon + red dot */}
-        <div className="relative flex-shrink-0">
-          <Icon
-            className={cn('w-[18px] h-[18px]', isActive ? 'opacity-100' : 'opacity-60')}
-            style={{ color: isActive ? 'var(--sn-red)' : undefined }}
-          />
-          {showRedDot && !isActive && (
-            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full"
-              style={{ background: 'var(--sn-red)' }} />
-          )}
-          {badge !== undefined && badge > 0 && !isExpanded && (
-            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full"
-              style={{ background: 'var(--sn-red)' }} />
-          )}
-        </div>
-
-        {/* Label — omit from layout when collapsed (avoids flex / width glitches) */}
-        {isExpanded && (
-          <span className="overflow-hidden whitespace-nowrap flex flex-col items-start leading-tight min-w-0 flex-1 text-left">
-            <span className="text-[13px]">{label}</span>
-            {sublabel && (
-              <span className="text-[10px] font-medium mt-0.5"
-                style={{ color: 'var(--sn-gold)', opacity: 0.85 }}>
-                {sublabel}
-              </span>
-            )}
-          </span>
-        )}
-
-        {/* Notification badge (expanded) */}
-        {badge !== undefined && badge > 0 && isExpanded && (
-          <span className="ml-auto min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white tabular-nums"
-            style={{ background: 'var(--sn-red)' }}>
-            {badge > 99 ? '99+' : badge}
-          </span>
-        )}
-      </Link>
-
-      {/* Tooltip when collapsed */}
-      {!isExpanded && hovered && !suppressCollapsedTooltip && (
-        <div
-          role="tooltip"
-          className="fixed z-[200] pointer-events-none px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-card border border-border text-foreground shadow-xl"
-          style={{ top: tooltipTop, left: 72, transform: 'translateY(-50%)', animation: 'tooltipFade 150ms ease' }}
-        >
-          {label}
-        </div>
-      )}
-    </div>
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <rect x="1" y="1" width="5" height="5" fill="white" />
+      <rect x="8" y="1" width="5" height="5" fill="white" fillOpacity="0.45" />
+      <rect x="1" y="8" width="5" height="5" fill="white" fillOpacity="0.45" />
+      <rect x="8" y="8" width="5" height="5" fill="white" fillOpacity="0.2" />
+    </svg>
   );
 }
 
-/** Readable role for sidebar (handles salesrep, snake_case, camelCase). */
+function IconWorkspaceGrid({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="17"
+      height="17"
+      viewBox="0 0 15 15"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+    >
+      <rect x="1" y="1" width="5.5" height="5.5" rx="1" fill="currentColor" />
+      <rect x="8.5" y="1" width="5.5" height="5.5" rx="1" fill="currentColor" />
+      <rect x="1" y="8.5" width="5.5" height="5.5" rx="1" fill="currentColor" />
+      <rect x="8.5" y="8.5" width="5.5" height="5.5" rx="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IconModulesStaggered({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="17"
+      height="17"
+      viewBox="0 0 15 15"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+    >
+      <rect x="1" y="3" width="10" height="2" rx="0.5" fill="currentColor" />
+      <rect x="1" y="6.5" width="13" height="2" rx="0.5" fill="currentColor" />
+      <rect x="1" y="10" width="7" height="2" rx="0.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'], LucideIcon> = {
+  overview: Gauge,
+  companyResearch: Telescope,
+  companyDna: Sparkles,
+  course: BookOpen,
+  teamProgress: BarChart3,
+  programTeam: Users,
+  setup: Wand2,
+  settings: Settings,
+};
+
+const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
+  learnOverview: GraduationCap,
+  myTraining: BookOpen,
+  history: History,
+  learnLb: Medal,
+};
+
+const MANAGER_ITEMS = [{ label: 'Team insights', href: '/analytics/team', icon: Users }] as const;
+
 function formatRoleLabel(raw: string | undefined | null): string {
-  if (raw == null || String(raw).trim() === '') return 'Sales rep'
-  let t = String(raw).trim()
-  if (/^salesrep$/i.test(t)) return 'Sales rep'
-  t = t.replace(/[_-]+/g, ' ')
-  t = t.replace(/([a-z])([A-Z])/g, '$1 $2')
-  t = t.replace(/\s+/g, ' ').trim()
-  if (!t) return 'Sales rep'
+  if (raw == null || String(raw).trim() === '') return 'Sales rep';
+  let t = String(raw).trim();
+  if (/^salesrep$/i.test(t)) return 'Sales rep';
+  t = t.replace(/[_-]+/g, ' ');
+  t = t.replace(/([a-z])([A-Z])/g, '$1 $2');
+  t = t.replace(/\s+/g, ' ').trim();
+  if (!t) return 'Sales rep';
   return t
     .split(' ')
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join(' ')
+    .join(' ');
 }
 
-// ── Sidebar ───────────────────────────────────────────────────────────────────
+type NavIcon = LucideIcon | 'workspaceGrid' | 'modulesLines';
+
+function NavIconRenderer({ kind, className }: { kind: NavIcon; className?: string }) {
+  if (kind === 'workspaceGrid') return <IconWorkspaceGrid className={className} />;
+  if (kind === 'modulesLines') return <IconModulesStaggered className={className} />;
+  const I = kind as LucideIcon;
+  return <I className={cn('h-[17px] w-[17px] shrink-0', className)} aria-hidden />;
+}
+
+function SidebarNavLink({
+  href,
+  label,
+  icon,
+  active,
+  collapsed,
+  onNavigate,
+  badge,
+  badgeVariant,
+}: {
+  href: string;
+  label: string;
+  icon: NavIcon;
+  active: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+  badge?: number;
+  badgeVariant?: 'sessions' | 'alert';
+}) {
+  const showBadge = badge !== undefined && badge > 0;
+  return (
+    <Link
+      href={href}
+      prefetch
+      onClick={() => onNavigate?.()}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
+      aria-current={active ? 'page' : undefined}
+      className={cn('sn-ni', active && 'on')}
+    >
+      <span className="sn-ni__icon">
+        <NavIconRenderer kind={icon} />
+      </span>
+      <span className="sn-ni__label hide-on-collapse">{label}</span>
+      {showBadge ? (
+        <span
+          className={cn(
+            'sn-ni__badge hide-on-collapse',
+            badgeVariant === 'alert' ? 'sn-ni__badge--alert' : 'sn-ni__badge--sessions',
+          )}
+        >
+          {badge! > 99 ? '99+' : badge}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user, role, profile } = useAuthStore();
-  useGamificationStore(); // keep store hydrated for future use
-  const [avatarError, setAvatarError] = useState(false);
-  const unreadCount = useUnreadNotificationCount();
-  /** Radix popover collision boundary so account/settings menu stays inside the sidebar strip. */
-  const [sidebarRootEl, setSidebarRootEl] = useState<HTMLElement | null>(null);
+  const { user, role, profile, signOut } = useAuthStore();
+  useGamificationStore();
 
-  // ── Collapse state (persisted to localStorage) ──
-  const [isExpanded, setIsExpanded] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    const stored = localStorage.getItem('sn-sidebar');
-    return stored === null ? true : stored === 'true';
+  const [collapsed, setCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const v = localStorage.getItem(LS_COLLAPSED);
+      if (v !== null) return v === 'true';
+      const legacy = localStorage.getItem(LS_LEGACY_EXPANDED);
+      if (legacy !== null) return legacy === 'false';
+    } catch {
+      /* ignore */
+    }
+    return false;
   });
 
-  // Persist preference (do not auto-collapse on route — CRM / Settings share /settings/*)
   useEffect(() => {
-    try { localStorage.setItem('sn-sidebar', String(isExpanded)); } catch { /* SSR */ }
-  }, [isExpanded]);
+    try {
+      localStorage.setItem(LS_COLLAPSED, String(collapsed));
+    } catch {
+      /* ignore */
+    }
+  }, [collapsed]);
 
   const isMobile = useIsMobile();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [navQuery, setNavQuery] = useState('');
+  const [avatarError, setAvatarError] = useState(false);
+
+  const effectiveCollapsed = isMobile ? false : collapsed;
 
   useEffect(() => {
     setMobileOpen(false);
@@ -241,40 +247,127 @@ export function Sidebar() {
 
   const avatarUrl = user?.user_metadata?.avatar_url;
   const showAvatar = avatarUrl && !avatarError;
-  useEffect(() => { setAvatarError(false); }, [avatarUrl]);
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarUrl]);
 
-  const displayName =
-    user?.user_metadata?.full_name ||
-    user?.user_metadata?.name ||
-    user?.email?.split('@')[0] ||
-    'SalesNest User';
+  const displayName = user
+    ? (() => {
+        const d = displayNameFromAuth(user, profile);
+        return d !== 'there' ? d : user.email?.split('@')[0] ?? 'SalesNest User';
+      })()
+    : 'SalesNest User';
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || 'SN';
 
   const showTeam = role === 'manager' || role === 'admin';
-  const showHatchSection = role === 'owner' || role === 'admin';
+  const showProgramAdminNav = role === 'owner' || role === 'admin';
+  const companyDna = useHatchAdminStore((s) => s.companyDna);
+  const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
-  const isActive = (href: string) => {
+  const showLearnNav =
+    role === 'salesrep' ||
+    role === 'manager' ||
+    role === 'admin' ||
+    (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
+
+  const learnNavItems = useMemo(
+    () => [...HATCH_LEARN_NAV_BASE, ...(role === 'salesrep' ? [HATCH_LEARN_NAV_REP_LEADERBOARD] : [])],
+    [role],
+  );
+
+  const programAdminNavItems = useMemo(() => {
+    const inWorkspace = new Set([
+      'overview',
+      'course',
+      'teamProgress',
+      'companyResearch',
+      'setup',
+      'settings',
+      'companyDna',
+      'programTeam',
+    ]);
+    if (role === 'owner' || role === 'admin') {
+      return HATCH_PROGRAM_ADMIN_NAV.filter((i) => !inWorkspace.has(i.key));
+    }
+    return HATCH_PROGRAM_ADMIN_NAV;
+  }, [role]);
+
+  const brandHomeHref = defaultAppHomeForRole(role);
+
+  const isActiveHref = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
-    if (href === '/leads') return pathname.startsWith('/leads');
+    if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
-    if (href === '/hatch/dashboard')
-      return pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup');
+    if (href === '/dashboard') return pathname === '/dashboard';
+    if (href === '/library') {
+      return (
+        pathname.startsWith('/library') ||
+        pathname.startsWith('/modules') ||
+        pathname.startsWith('/lab') ||
+        pathname.startsWith('/hatch/admin/course') ||
+        pathname.includes('/hatch/admin/preview/')
+      );
+    }
+    if (href === '/lab') {
+      return (
+        pathname.startsWith('/lab') ||
+        pathname.startsWith('/hatch/admin/course') ||
+        pathname.includes('/hatch/admin/preview/')
+      );
+    }
     return pathname === href || (href !== '/' && pathname.startsWith(href));
   };
 
-  /** Hatch admin/setup/owner routes use a dedicated Hatch sidebar; SalesNest rail stays icon-only. */
-  const isHatchShellRoute = Boolean(pathname?.startsWith('/hatch'));
   const hidePrimaryRailForImmersiveHatchLearn =
-    isHatchShellRoute && hatchLearnIsImmersivePathname(pathname ?? '');
+    Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
+
+  const workspaceHref = defaultAppHomeForRole(role);
+  const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
+
+  const primaryMenu = useMemo(
+    () =>
+      [
+        { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+        { label: 'Sessions', href: '/sessions', icon: Clock },
+        { label: 'Library', href: '/library', icon: 'modulesLines' as const },
+        { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
+        { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
+      ] as const,
+    [workspaceHref, workspaceLabel],
+  );
+
+  const accountMenu = useMemo(
+    () =>
+      [
+        { label: 'Profile', href: '/profile', icon: User },
+        { label: 'Notifications', href: '/notifications', icon: Bell },
+        { label: 'Help & support', href: '/help', icon: HelpCircle },
+        { label: 'Settings', href: '/settings', icon: Settings },
+      ] as const,
+    [],
+  );
 
   if (hidePrimaryRailForImmersiveHatchLearn) {
     return null;
   }
 
-  const effectiveExpanded = isHatchShellRoute ? false : isExpanded;
-  /** Drawer always shows labels; Hatch icon rail becomes full labels on small screens */
-  const navLabelsExpanded = isMobile ? true : effectiveExpanded;
-  const sidebarW = isHatchShellRoute ? 56 : isExpanded ? 220 : 64;
+  const navQueryNorm = navQuery.trim().toLowerCase();
+  const filterByQuery = <T extends { label: string }>(items: readonly T[]) =>
+    navQueryNorm ? items.filter((item) => item.label.toLowerCase().includes(navQueryNorm)) : items;
+
+  const filteredPrimary = filterByQuery(primaryMenu);
+  const filteredAccount = filterByQuery(accountMenu);
+  const filteredManagerItems = filterByQuery(MANAGER_ITEMS);
+  const filteredLearnNavItems = filterByQuery(learnNavItems);
+  const filteredProgramAdminNavItems = filterByQuery(programAdminNavItems);
+
+  const desktopWidth = effectiveCollapsed ? 52 : 240;
 
   const asideStyle: CSSProperties = isMobile
     ? {
@@ -283,299 +376,260 @@ export function Sidebar() {
         flexShrink: 0,
       }
     : {
-        width: sidebarW,
-        transition: 'width 250ms cubic-bezier(0.4,0,0.2,1)',
+        width: desktopWidth,
+        transition: 'width 200ms ease',
         flexShrink: 0,
       };
 
+  const shellClass = cn('sn-sidebar', effectiveCollapsed && 'sn-sidebar--collapsed');
+
   return (
     <>
-      {/* Mobile top bar — menu + brand (md+ uses persistent sidebar only) */}
       {isMobile && (
         <header
           aria-label="SalesNest"
-          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-border bg-card/95 px-3 shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-card/90 md:hidden"
+          className="fixed left-0 right-0 top-0 z-[60] flex items-center border-b border-[color:var(--line)] bg-[var(--s1)] px-3 md:hidden"
           style={{
             paddingTop: 'max(0px, env(safe-area-inset-top, 0px))',
-            minHeight: 'calc(3.5rem + env(safe-area-inset-top, 0px))',
+            minHeight: 'calc(52px + env(safe-area-inset-top, 0px))',
           }}
         >
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--r-md)] text-[color:var(--t2)] transition-colors duration-150 hover:bg-[var(--s2)] focus-visible:outline-none"
             aria-label="Open navigation menu"
             aria-expanded={mobileOpen}
-            aria-controls="sn-primary-nav"
+            aria-controls="sidebar"
           >
             <Menu className="h-5 w-5" />
           </button>
-          {/* Brand mark lives in the drawer only — avoids duplicating the wordmark next to the logo */}
         </header>
       )}
 
       {isMobile && mobileOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-[55] bg-black/50 backdrop-blur-[1px] md:hidden"
-          style={{ top: 'calc(3.5rem + env(safe-area-inset-top, 0px))' }}
+          className="fixed inset-0 z-[55] bg-black/50 md:hidden"
+          style={{ top: 'calc(52px + env(safe-area-inset-top, 0px))' }}
           aria-label="Close navigation menu"
           onClick={closeMobileMenu}
         />
       )}
 
       <aside
-        id="sn-primary-nav"
-        ref={setSidebarRootEl}
+        id="sidebar"
         style={asideStyle}
         className={cn(
-          'fixed left-0 z-[58] flex flex-col overflow-hidden border-r border-border bg-card',
-          'motion-reduce:transition-none',
+          shellClass,
+          'fixed left-0 z-[58] border-r border-[color:var(--line)]',
           'md:inset-y-0 md:translate-x-0',
-          'bottom-0 top-[calc(3.5rem+env(safe-area-inset-top,0px))] md:top-0',
+          'bottom-0 top-[calc(52px+env(safe-area-inset-top,0px))] md:top-0',
           isMobile && !mobileOpen && '-translate-x-full',
-          isMobile && mobileOpen && 'translate-x-0 shadow-xl'
+          isMobile && mobileOpen && 'translate-x-0 shadow-xl',
         )}
       >
-        {/* ── Logo row: mobile drawer = brand block on top (logo + close); desktop = unchanged ── */}
-        {isMobile && navLabelsExpanded ? (
-          <div className="select-none border-b border-border/60 px-4 pb-4 pt-3">
-            {isHatchShellRoute ? (
-              <div className="flex items-center justify-between gap-3">
-                <Link
-                  href="/home"
-                  onClick={closeMobileMenu}
-                  className="flex min-w-0 items-center gap-3 rounded-lg outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Back to SalesNest home"
-                >
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-                    style={{ background: 'var(--sn-red)' }}
-                  >
-                    <span className="text-lg font-black leading-none text-white">S</span>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground">Hatch</p>
-                    <p className="text-[11px] text-muted-foreground">App home</p>
-                  </div>
-                </Link>
-                <button
-                  type="button"
-                  onClick={closeMobileMenu}
-                  className="shrink-0 rounded-xl p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Close menu"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-start justify-between gap-3">
-                  <Link
-                    href="/home"
-                    onClick={closeMobileMenu}
-                    className="min-w-0 flex-1 rounded-lg pt-0.5 outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="SalesNest — home"
-                  >
-                    <SalesNestLogo className="h-10 w-auto max-w-[min(100%,220px)]" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={closeMobileMenu}
-                    className="shrink-0 rounded-xl p-2.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                    aria-label="Close menu"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
-                </div>
-              </div>
-            )}
+        {isMobile && mobileOpen ? (
+          <div className="sn-sidebar__logo-row">
+            <Link
+              href={brandHomeHref}
+              onClick={closeMobileMenu}
+              className="sn-sidebar__logo-mark"
+              aria-label="SalesNest home"
+            >
+              <LogoMarkSvg />
+            </Link>
+            <span className="hide-on-collapse sn-sidebar__brand-wordmark">
+              <span className="sn-sidebar__brand-sales">Sales</span>
+              <span className="sn-sidebar__brand-nest">Nest</span>
+            </span>
+            <button
+              type="button"
+              onClick={closeMobileMenu}
+              className="sn-sidebar__collapse-btn"
+              aria-label="Close menu"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
           </div>
         ) : (
-          <>
-            <div
-              className={cn(
-                'relative flex items-center pt-4 pb-2 select-none overflow-hidden',
-                navLabelsExpanded ? 'justify-between px-4' : 'justify-center px-0'
-              )}
-              style={{ minHeight: 60 }}
+          <div className="sn-sidebar__logo-row">
+            <Link
+              href={brandHomeHref}
+              onClick={closeMobileMenu}
+              className="sn-sidebar__logo-mark"
+              aria-label="SalesNest home"
             >
-              {isHatchShellRoute ? (
-                <Link
-                  href="/home"
-                  onClick={closeMobileMenu}
-                  className="flex items-center justify-center rounded-lg p-2 outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="SalesNest — home"
-                  title="SalesNest"
-                >
-                  <div
-                    className="flex h-8 w-8 items-center justify-center rounded-lg"
-                    style={{ background: 'var(--sn-red)' }}
-                  >
-                    <span className="text-sm font-black leading-none text-white">S</span>
-                  </div>
-                </Link>
-              ) : navLabelsExpanded ? (
-                <>
-                  <Link
-                    href="/home"
-                    onClick={closeMobileMenu}
-                    className="flex min-w-0 flex-1 items-center rounded-lg outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label="SalesNest — home"
-                  >
-                    <SalesNestLogo className="h-9 w-auto max-w-[min(132px,calc(100%-2rem))]" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setIsExpanded(false)}
-                    className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    aria-label="Collapse sidebar"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                </>
+              <LogoMarkSvg />
+            </Link>
+            <span className="hide-on-collapse sn-sidebar__brand-wordmark min-w-0">
+              <span className="sn-sidebar__brand-sales">Sales</span>
+              <span className="sn-sidebar__brand-nest">Nest</span>
+            </span>
+            <button
+              type="button"
+              className="sn-sidebar__collapse-btn md:flex hidden"
+              aria-label={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              onClick={() => setCollapsed((c) => !c)}
+            >
+              {effectiveCollapsed ? (
+                <ChevronRight strokeWidth={1.4} className="shrink-0" aria-hidden />
               ) : (
-                <button
-                  onClick={() => setIsExpanded(true)}
-                  className="flex flex-col items-center gap-0.5 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  aria-label="Expand sidebar"
-                >
-                  <div
-                    className="flex h-7 w-7 items-center justify-center rounded-lg"
-                    style={{ background: 'var(--sn-red)' }}
-                  >
-                    <span className="text-xs font-black text-white">S</span>
-                  </div>
-                  <ChevronRight className="h-3 w-3 opacity-50" />
-                </button>
+                <ChevronLeft strokeWidth={1.4} className="shrink-0" aria-hidden />
               )}
-            </div>
-
-            <div className={cn('mb-2', navLabelsExpanded ? 'px-3' : 'px-2')}>
-              <div className="h-px w-full bg-border/50" />
-            </div>
-          </>
+            </button>
+          </div>
         )}
 
-        {/* ── Main nav ── */}
-        <nav
-          className={cn(
-            'flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden pb-2',
-            navLabelsExpanded ? 'px-3' : 'px-2'
-          )}
-        >
-          {/* Core items */}
-          {MAIN_NAV.map((item) => (
-            <NavItem
+        <div className="sn-sidebar__search hide-on-collapse">
+          <Search strokeWidth={2} aria-hidden />
+          <label htmlFor="sn-side-nav-search" className="sr-only">
+            Search navigation
+          </label>
+          <input
+            id="sn-side-nav-search"
+            value={navQuery}
+            onChange={(e) => setNavQuery(e.target.value)}
+            placeholder="Search"
+            autoComplete="off"
+          />
+        </div>
+
+        <nav className="sn-sidebar__nav-wrap" aria-label="Main">
+          <p className="sn-sidebar__section-label hide-on-collapse">Menu</p>
+          {filteredPrimary.map((item) => (
+            <SidebarNavLink
               key={item.href}
               href={item.href}
               label={item.label}
               icon={item.icon}
-              isActive={isActive(item.href)}
-              isExpanded={navLabelsExpanded}
+              active={isActiveHref(item.href)}
+              collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
-              suppressCollapsedTooltip={isMobile}
             />
           ))}
 
-          {/* Team — managers / admins only */}
-          {showTeam && (
+          {showTeam ? (
             <>
-              {navLabelsExpanded ? (
-                <p
-                  className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest"
-                  style={{ color: 'var(--sn-text-3)' }}
-                >
-                  Team
-                </p>
-              ) : (
-                <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
-              )}
-              {MANAGER_ITEMS.map((item) => (
-                <NavItem
+              <p className="sn-sidebar__section-label hide-on-collapse">Team</p>
+              {filteredManagerItems.map((item) => (
+                <SidebarNavLink
                   key={item.href}
                   href={item.href}
                   label={item.label}
                   icon={item.icon}
-                  isActive={isActive(item.href)}
-                  isExpanded={navLabelsExpanded}
+                  active={isActiveHref(item.href)}
+                  collapsed={effectiveCollapsed}
                   onNavigate={isMobile ? closeMobileMenu : undefined}
-                  suppressCollapsedTooltip={isMobile}
                 />
               ))}
             </>
-          )}
+          ) : null}
 
-          {/* Hatch — owners / admins; hidden on Hatch shell (dedicated Hatch sidebar) */}
-          {showHatchSection && !isHatchShellRoute && (
+          {showLearnNav ? (
             <>
-              {navLabelsExpanded ? (
-                <p
-                  className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-widest"
-                  style={{ color: 'var(--sn-text-3)' }}
-                >
-                  Hatch
-                </p>
-              ) : (
-                <div className="h-px bg-border/40 mx-1 mt-3 mb-2" />
-              )}
-              {HATCH_NAV.map((item) => (
-                <NavItem
-                  key={item.href}
-                  href={item.href}
-                  label={item.label}
-                  icon={item.icon}
-                  isActive={
-                    item.href === '/hatch/team-progress'
-                      ? pathname.startsWith('/hatch/team-progress')
-                      : pathname === '/hatch/dashboard' || pathname.startsWith('/hatch/setup')
-                  }
-                  isExpanded={navLabelsExpanded}
-                  onNavigate={isMobile ? closeMobileMenu : undefined}
-                  suppressCollapsedTooltip={isMobile}
-                />
-              ))}
+              <p className="sn-sidebar__section-label hide-on-collapse">Learn</p>
+              {filteredLearnNavItems.map((item) => {
+                const Icon = HATCH_LEARN_ICONS[item.key];
+                return (
+                  <SidebarNavLink
+                    key={item.key}
+                    href={item.href}
+                    label={item.label}
+                    icon={Icon}
+                    active={isHatchLearnNavActive(pathname ?? '', item)}
+                    collapsed={effectiveCollapsed}
+                    onNavigate={isMobile ? closeMobileMenu : undefined}
+                  />
+                );
+              })}
             </>
-          )}
+          ) : null}
+
+          {showProgramAdminNav ? (
+            <>
+              <p className="sn-sidebar__section-label hide-on-collapse">Program</p>
+              {filteredProgramAdminNavItems.map((item) => {
+                const Icon = HATCH_PROGRAM_ICONS[item.key];
+                return (
+                  <SidebarNavLink
+                    key={item.key}
+                    href={item.href}
+                    label={item.label}
+                    icon={Icon}
+                    active={isHatchProgramAdminNavActive(pathname ?? '', item)}
+                    collapsed={effectiveCollapsed}
+                    onNavigate={isMobile ? closeMobileMenu : undefined}
+                  />
+                );
+              })}
+            </>
+          ) : null}
+
+          <div className="sn-sidebar__divider" aria-hidden />
+
+          <p className="sn-sidebar__section-label hide-on-collapse">Account</p>
+          {filteredAccount.map((item) => (
+            <SidebarNavLink
+              key={item.href}
+              href={item.href}
+              label={item.label}
+              icon={item.icon}
+              active={isActiveHref(item.href)}
+              collapsed={effectiveCollapsed}
+              onNavigate={isMobile ? closeMobileMenu : undefined}
+            />
+          ))}
         </nav>
 
-        {/* ── Bottom section — account menu (notifications live in profile popover) ── */}
-        <div className={cn('border-t border-border pb-3 pt-2', navLabelsExpanded ? 'px-3' : 'px-2')}>
-          {navLabelsExpanded ? (
-            <div className="rounded-xl px-2 py-2">
-              <AccountSettingsSection
-                isExpanded
-                displayName={displayName}
-                roleLabel={formatRoleLabel(profile?.role ?? role)}
-                showAvatar={showAvatar}
-                avatarUrl={avatarUrl}
-                onAvatarError={() => setAvatarError(true)}
-                popoverCollisionBoundary={sidebarRootEl}
-                unreadNotificationCount={unreadCount}
-              />
-            </div>
-          ) : (
-            <AccountSettingsSection
-              isExpanded={false}
-              displayName={displayName}
-              roleLabel={formatRoleLabel(profile?.role ?? role)}
-              showAvatar={showAvatar}
-              avatarUrl={avatarUrl}
-              onAvatarError={() => setAvatarError(true)}
-              popoverCollisionBoundary={sidebarRootEl}
-              unreadNotificationCount={unreadCount}
+        <div className="sn-sidebar__user-footer">
+          {showAvatar ? (
+            // eslint-disable-next-line @next/next/no-img-element -- auth provider URL
+            <img
+              src={avatarUrl}
+              alt=""
+              className="h-7 w-7 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
+              width={28}
+              height={28}
+              onError={() => setAvatarError(true)}
             />
+          ) : (
+            <div className="sn-sidebar__avatar" aria-hidden>
+              {initials}
+            </div>
           )}
+          <div className="min-w-0 flex-1 hide-on-collapse">
+            <p className="sn-sidebar__user-name">{displayName}</p>
+            <p className="sn-sidebar__user-role">{formatRoleLabel(profile?.role ?? role)}</p>
+          </div>
+          <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
+        </div>
+
+        <div className="border-t border-[color:var(--line)] px-2 pb-3 pt-2">
+          <button
+            type="button"
+            onClick={() => void signOut('/auth/login')}
+            className={cn(
+              'sn-ni w-full border-0 bg-transparent text-left',
+              'text-[color:var(--r)] hover:bg-[var(--rt)]',
+            )}
+            title="Log out"
+          >
+            <span className="sn-ni__icon text-[color:var(--r)]">
+              <LogOut className="h-[17px] w-[17px]" strokeWidth={2} aria-hidden />
+            </span>
+            <span className="sn-ni__label hide-on-collapse">Log out</span>
+          </button>
         </div>
       </aside>
 
-      {/* Layout spacer — desktop / tablet only; mobile uses overlay drawer */}
       <div
         className="hidden shrink-0 md:block"
         style={{
-          width: isMobile ? 0 : sidebarW,
-          transition: 'width 250ms cubic-bezier(0.4,0,0.2,1)',
+          width: isMobile ? 0 : desktopWidth,
+          transition: 'width 200ms ease',
         }}
+        aria-hidden
       />
     </>
   );

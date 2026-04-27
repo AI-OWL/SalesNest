@@ -2,8 +2,8 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { HatchLearnTrainingSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { CourseRoomsOverview } from '@/features/hatch-course-rooms';
 
@@ -30,8 +30,8 @@ export default function HatchLearnTrainingPage() {
 
   if (loading || !initialized) {
     return (
-      <HatchLearnDashboardShell innerClassName="flex min-h-[50vh] items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+      <HatchLearnDashboardShell innerClassName="py-6">
+        <HatchLearnTrainingSkeleton />
       </HatchLearnDashboardShell>
     );
   }

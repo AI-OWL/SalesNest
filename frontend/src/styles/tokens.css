@@ -1,0 +1,106 @@
+/* SalesNest inner app — single token source (Section 1).
+   Legacy `--sn-*` names alias here for gradual migration. */
+
+:root {
+  /* Workspace / command center semantic accents (canonical blues + success/warning) */
+  --color-primary: #4f8ef7;
+  --color-primary-hover: #3d7de0;
+  --color-primary-ghost: rgba(79, 142, 247, 0.09);
+  --color-primary-border: rgba(79, 142, 247, 0.18);
+  --color-primary-text: #ffffff;
+  --color-success: #30d158;
+  --color-success-ghost: rgba(48, 209, 88, 0.1);
+  --color-success-border: rgba(48, 209, 88, 0.18);
+  --color-warning: #ff9f0a;
+  --color-warning-ghost: rgba(255, 159, 10, 0.1);
+  --color-warning-border: rgba(255, 159, 10, 0.18);
+  /* Backgrounds — 5 levels, zero hue */
+  --bg: #141416;
+  --s1: #1c1c1f;
+  --s2: #222226;
+  --s3: #2a2a2f;
+  --s4: #303036;
+
+  /* Borders — opacity only */
+  --line: rgba(255, 255, 255, 0.06);
+  --line2: rgba(255, 255, 255, 0.1);
+
+  /* Primary accent */
+  --blue: #4f8ef7;
+  --blue-h: #3d7de0;
+  --blue-p: #3269c8;
+  --bt: rgba(79, 142, 247, 0.09);
+  --bb: rgba(79, 142, 247, 0.18);
+
+  /* Text */
+  --t1: #f2f2f7;
+  --t2: #8e8e9a;
+  --t3: #505058;
+
+  /* Semantic */
+  --g: #30d158;
+  --gt: rgba(48, 209, 88, 0.1);
+  --a: #ff9f0a;
+  --at: rgba(255, 159, 10, 0.1);
+  --r: #ff453a;
+  --rt: rgba(255, 69, 58, 0.1);
+
+  /* Radius */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 14px;
+
+  /* Spacing */
+  --sp-xs: 4px;
+  --sp-sm: 8px;
+  --sp-md: 12px;
+  --sp-lg: 16px;
+  --sp-xl: 20px;
+  --sp-2xl: 24px;
+
+  --ease: 150ms ease;
+
+  /* ── Legacy aliases (components / Tailwind theme bridge) ── */
+  --sn-bg-base: var(--bg);
+  --sn-bg-surface: var(--s1);
+  --sn-bg-card: var(--s2);
+  --sn-bg-raised: var(--s3);
+  --sn-border: var(--line);
+  --sn-border-md: var(--line2);
+  --sn-border-default: 1px solid var(--line);
+  --sn-accent: var(--blue);
+  --sn-accent-dim: var(--blue-h);
+  --sn-accent-muted: var(--bt);
+  --sn-text-1: var(--t1);
+  --sn-text-2: var(--t2);
+  --sn-text-3: var(--t3);
+  --sn-text-4: var(--t3);
+  --sn-success: var(--g);
+  --sn-warning: var(--a);
+  --sn-danger: var(--r);
+  --sn-info: var(--blue);
+  --sn-purple: #8b5cf6;
+  /* Sessions “Avg duration” chip (Section 8) — tokenised, not inline hex in components */
+  --session-duration-tint: rgba(139, 92, 246, 0.1);
+  --session-duration-icon: var(--sn-purple);
+  --sn-gold: var(--a);
+  --sn-gold-soft: var(--at);
+  --sn-gold-border: rgba(255, 159, 10, 0.18);
+  --sn-red: var(--blue);
+  --sn-red-hover: var(--blue-h);
+  --sn-red-soft: var(--bt);
+  --sn-red-border: var(--bb);
+  --sn-radius-sm: var(--r-sm);
+  --sn-radius-md: var(--r-md);
+  --sn-radius-lg: var(--r-lg);
+  --sn-radius-pill: 999px;
+  --sn-space-xs: var(--sp-xs);
+  --sn-space-sm: var(--sp-sm);
+  --sn-space-md: var(--sp-md);
+  --sn-space-lg: var(--sp-lg);
+  --sn-space-xl: var(--sp-xl);
+  --sn-space-2xl: var(--sp-2xl);
+  --bg-page: var(--bg);
+  --bg-surface: var(--s1);
+}

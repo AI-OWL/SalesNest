@@ -116,7 +116,7 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                className="w-20 h-20 rounded-full border-4 border-primary/20 border-t-primary"
+                className="w-20 h-20 rounded-full border-4 border-emerald-500/25 border-t-emerald-500"
               />
               {/* Inner pulsing circle */}
               <motion.div
@@ -128,7 +128,7 @@ export function UserProfileModal({ userId, userName, isOpen, onClose }: UserProf
               </motion.div>
               {/* Center icon */}
               <div className="absolute inset-0 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
               </div>
             </motion.div>
 

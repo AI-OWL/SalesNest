@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { fetchHatchAdminProgress, type HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { Button } from '@/components/ui/button';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
@@ -12,6 +11,7 @@ import {
   HATCH_HUB_AMBIENT_STYLE,
   HATCH_STAT_CARD_CLASSNAME,
 } from '@/components/hatch/hatchUiTokens';
+import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 const PROGRESS_PANEL = cn('relative z-0 overflow-hidden p-0', HATCH_DEEP_PANEL_CLASS);
 
@@ -58,10 +58,7 @@ export default function HatchAdminProgressPage() {
   if (loading) {
     return (
       <HatchLeadLibraryPageChrome>
-        <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
-          <Loader2 className="h-8 w-8 animate-spin" />
-          <span className="text-sm">Loading…</span>
-        </div>
+        <HatchFullPageSkeleton page="Progress" detail="loading rep enrollments and completion data" />
       </HatchLeadLibraryPageChrome>
     );
   }

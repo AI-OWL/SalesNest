@@ -9,10 +9,15 @@ import { cn } from '@/lib/utils';
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
   const isPathPickerLanding = pathname === '/onboarding';
+  const isTeamFullScreen = pathname === '/onboarding/team';
 
   return (
     <div
-      className={cn('flex min-h-0 flex-1 flex-col', !isPathPickerLanding && 'pt-14')}
+      className={cn(
+        'flex min-h-0 flex-1 flex-col',
+        !isPathPickerLanding && !isTeamFullScreen && 'pt-14',
+        isTeamFullScreen && 'min-h-0',
+      )}
     >
       {children}
     </div>

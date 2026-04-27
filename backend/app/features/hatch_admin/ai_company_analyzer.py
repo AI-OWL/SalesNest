@@ -167,7 +167,7 @@ Generate 3-5 prospect roles and 4-6 common objections. Make them specific to thi
                         "Content-Type": "application/json",
                     },
                     json={
-                        "model": "gpt-5-mini-2025-08-07",
+                        "model": settings.ENRICHMENT_MODEL,
                         "messages": [
                             {"role": "system", "content": system_prompt},
                             {"role": "user", "content": user_prompt},

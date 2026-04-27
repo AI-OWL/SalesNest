@@ -1,45 +1,35 @@
 'use client';
 
+import { useId } from 'react';
+
+export type SalesNestLogoVariant = 'full' | 'mark';
+
 interface SalesNestLogoProps {
   className?: string;
+  /** `mark` = icon only (collapsed rail). `full` = icon + SalesNest wordmark. */
+  variant?: SalesNestLogoVariant;
 }
 
-export function SalesNestLogo({ className }: SalesNestLogoProps) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 520 130"
-      className={className}
-      aria-label="SalesNest"
-    >
-      {/* Clip egg above nest overlap */}
+/**
+ * Brand lockup: white woven nest, teal growth arrow on a soft glow;
+ * wordmark “Sales” (foreground) + “Nest” (primary accent — theme token).
+ */
+export function SalesNestLogo({ className, variant = 'full' }: SalesNestLogoProps) {
+  const uid = useId().replace(/:/g, '');
+  const glowId = `sn-nest-glow-${uid}`;
+
+  const mark = (
+    <>
       <defs>
-        <clipPath id="egg-clip">
-          <rect x="0" y="0" width="104" height="80" />
-        </clipPath>
+        <radialGradient id={glowId} cx="48%" cy="42%" r="58%">
+          <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.42" />
+          <stop offset="55%" stopColor="hsl(var(--primary))" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0" />
+        </radialGradient>
       </defs>
-      {/* Icon — egg */}
-      <ellipse
-        cx="52" cy="58" rx="38" ry="48"
-        fill="hsl(var(--primary) / 0.12)"
-        stroke="hsl(var(--primary) / 0.25)"
-        strokeWidth="1.5"
-        clipPath="url(#egg-clip)"
-      />
-      {/* Icon — arrow chart */}
-      <path
-        fill="none"
-        stroke="hsl(var(--primary))"
-        strokeWidth="4.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M30,72 L42,52 L54,62 L74,32"
-      />
-      <path
-        fill="hsl(var(--primary))"
-        d="M68,28 L78,30 L74,40Z"
-      />
-      {/* Icon — nest (detailed basket from original logo) */}
+      {/* Soft glow behind arrow */}
+      <ellipse cx="52" cy="56" rx="36" ry="44" fill={`url(#${glowId})`} />
+      {/* Nest — thick woven curves in white / foreground */}
       <g transform="translate(-28, 14) scale(0.72)">
         <path
           fill="hsl(var(--foreground))"
@@ -54,15 +44,47 @@ export function SalesNestLogo({ className }: SalesNestLogoProps) {
           d="M148.85,69.75c21.32,4.28,32.68,21.43,6.52,31.48-10.68,4.1-22.54,4.82-33.05,9.54l-6.9-4.39c.98-1.04,2.94-1.79,4.27-2.36,12.05-5.2,27.08-5.64,38.16-11.75,12.94-7.14-1.63-12.9-9.01-15.19v-7.33Z"
         />
       </g>
-      {/* Wordmark */}
+      {/* Growth arrow — brand primary */}
+      <path
+        fill="none"
+        stroke="hsl(var(--primary))"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M30,72 L42,52 L54,62 L74,32"
+      />
+      <path fill="hsl(var(--primary))" d="M68,28 L78,30 L74,40Z" />
+    </>
+  );
+
+  if (variant === 'mark') {
+    return (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 104 130"
+        className={className}
+        aria-label="SalesNest"
+      >
+        {mark}
+      </svg>
+    );
+  }
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 130" className={className} aria-label="SalesNest">
+      {mark}
       <text
         y="82"
         fontSize="58"
-        letterSpacing="-0.03em"
+        letterSpacing="-0.04em"
         fontFamily="Inter, system-ui, sans-serif"
       >
-        <tspan x="110" fontWeight="800" fill="hsl(var(--foreground))">Sales</tspan>
-        <tspan fontWeight="500" fill="hsl(var(--primary))">Nest</tspan>
+        <tspan x="110" fontWeight="800" fill="hsl(var(--foreground))">
+          Sales
+        </tspan>
+        <tspan fontWeight="700" fill="hsl(var(--primary))">
+          Nest
+        </tspan>
       </text>
     </svg>
   );

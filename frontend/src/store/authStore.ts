@@ -119,7 +119,11 @@ interface AuthState {
   // Actions
   initialize: () => Promise<void>;
   awaitInitialized: () => Promise<void>;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<{ error: any; needsEmailConfirmation?: boolean }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInWithGoogle: (redirectTo?: string, loginHint?: string) => Promise<{ error: any }>;
   signInWithSlack: (redirectTo?: string) => Promise<{ error: any }>;
@@ -158,24 +162,84 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return initPromise;
   },
 
+  /**
+   * Loads profile from GET /api/auth/me (SQLAlchemy), which is the app source of
+   * truth, then merges `onboarding_completed` from GET /api/onboarding/status`
+   * as a cross-check. Avoids `supabase.from('profiles')` alone, which can
+   * reflect a trigger row (wrong role / placeholder org) after register.
+   */
   fetchProfile: async () => {
+    // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+    console.log('[AuthStore] refreshProfile called');
     const user = get().user;
     if (!user || isLocalMode) return;
 
+    const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
     try {
-      const [profileResult] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', user.id).single(),
+      const token = await get().getToken();
+      if (!token) {
+        log.warn('fetch_profile_no_token');
+        return;
+      }
+
+      const [meRes] = await Promise.all([
+        fetch(`${API_BASE}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        }),
         get().fetchPermissions(),
       ]);
 
-      const { data, error } = profileResult;
-      if (error) {
-        log.error('fetch_profile_failed', { ...withError(error) });
+      let row: Record<string, unknown> | null = null;
+      if (meRes.ok) {
+        const body = (await meRes.json()) as { profile?: Record<string, unknown> | null };
+        row = body.profile ? { ...body.profile } : null;
+        log.info('profile_loaded', { userId: user.id, role: row?.role });
+      } else {
+        log.warn('fetch_me_http', { status: meRes.status });
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', user.id)
+          .single();
+        if (error) {
+          log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
+          return;
+        }
+        row = data ? { ...data } : null;
+        log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
+      }
+
+      if (!row) {
+        log.warn('fetch_profile_empty');
         return;
       }
-      log.info('profile_loaded', { userId: user.id, role: data?.role });
 
-      set({ profile: data, role: normalizeRole(data?.role) });
+      try {
+        const res = await fetch(`${API_BASE}/api/onboarding/status`, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        });
+        if (res.ok) {
+          const st = (await res.json()) as { completed?: boolean };
+          if (typeof st?.completed === 'boolean') {
+            row = { ...row, onboarding_completed: st.completed };
+          }
+          log.info('onboarding_status_merged', { completed: st?.completed });
+        } else {
+          log.warn('onboarding_status_merge_http', { status: res.status });
+        }
+      } catch (e) {
+        log.warn('onboarding_status_merge_failed', withError(e));
+      }
+
+      set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
+      const p = get().profile;
+      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+      console.log('[AuthStore] profile loaded:', p);
+      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+      console.log('[AuthStore] onboarding_completed:', p?.onboarding_completed);
+      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
+      console.log('[AuthStore] refreshProfile result:', p);
     } catch (error) {
       log.error('fetch_profile_exception', withError(error));
     }
@@ -221,6 +285,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initialize: async () => {
+    /* Avoid re-running Supabase setup on every route mount when the session is already warm. */
+    if (get().initialized && get().session) {
+      return;
+    }
     if (initializing) return initPromise;
     initializing = true;
 
@@ -289,7 +357,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: mockUser,
         loading: false,
       });
-      return { error: null };
+      return { error: null, needsEmailConfirmation: false };
     }
 
     // Supabase mode: real signup
@@ -327,32 +395,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             id: data.user.id,
             email: data.user.email,
             full_name: fullName,
-            organization_id: null, // Can be set later
+            organization_id: null, // set at complete-team / invite
+            role: 'owner',
           });
 
         if (profileError) {
           log.error('signup_create_profile_failed', { ...withError(profileError) });
         }
 
-        // Create default John Doe lead for new user
-        const { error: leadError } = await supabase
-          .from('leads')
-          .insert({
-            user_id: data.user.id,
-            first_name: 'John',
-            last_name: 'Doe',
-            email: 'john.doe@example.com',
-            phone: '+1 (555) 123-4567',
-            company_name: 'Acme Corporation',
-            job_title: 'VP of Sales',
-            linkedin_url: 'https://linkedin.com/in/johndoe',
-            source: 'manual',
-            enrichment_status: 'pending',
-          });
-
-        if (leadError) {
-          log.error('signup_default_lead_failed', { ...withError(leadError) });
-        }
       }
 
       // Only set user/session if session exists (email already confirmed or confirmation disabled)
@@ -366,7 +416,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         });
       }
 
-      return { error: null };
+      const needsEmailConfirmation = Boolean(data.user && !data.session);
+      return { error: null, needsEmailConfirmation };
     } catch (error: any) {
       log.error('sign_up_exception', withError(error));
       return { error };
@@ -640,7 +691,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (typeof window !== 'undefined') {
         try {
           const { useGamificationStore } = await import('@/store/gamificationStore');
-          const { useLeadsStore } = await import('@/store/leadsStore');
           const { useCRMStore } = await import('@/store/crmStore');
           const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
           const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
@@ -650,7 +700,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
           useGamificationStore.getState().reset?.();
-          useLeadsStore.getState().reset?.();
           useCRMStore.getState().reset?.();
           useHatchAdminStore.getState().reset?.();
           useHatchCourseStore.getState().reset?.();
@@ -692,7 +741,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         try {
           const { useGamificationStore } = await import('@/store/gamificationStore');
-          const { useLeadsStore } = await import('@/store/leadsStore');
           const { useCRMStore } = await import('@/store/crmStore');
           const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
           const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
@@ -702,7 +750,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
           useGamificationStore.getState().reset?.();
-          useLeadsStore.getState().reset?.();
           useCRMStore.getState().reset?.();
           useHatchAdminStore.getState().reset?.();
           useHatchCourseStore.getState().reset?.();

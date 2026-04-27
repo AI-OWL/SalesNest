@@ -474,7 +474,7 @@ function TopRepRowCard({
       onClick={onOpen}
       className={cn(
         'group relative w-full rounded-2xl border border-white/[0.08] p-4 text-left transition-colors',
-        'hover:bg-[rgba(229,57,53,0.04)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+        'hover:bg-[rgba(45,212,191,0.04)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
         isMe && 'border-l-[3px] border-l-[#e53935]',
         isFirst && 'border-l-amber-400/80 bg-[rgba(245,158,11,0.08)] py-5',
       )}
@@ -734,7 +734,7 @@ export default function HatchLeaderboardPage() {
     <div className="h-full w-full overflow-y-auto bg-background font-sans">
       <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 py-8 pb-20">
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-          <TrainingFlowBackButton href="/hatch/learn" ariaLabel="Back to Hatch learning" className="mt-0.5" />
+          <TrainingFlowBackButton href="/hatch/learn" ariaLabel="Back to learning home" className="mt-0.5" />
           <div className="min-w-0 flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
               <h1 className="sn-page-title text-foreground">Hatch leaderboard</h1>
@@ -999,7 +999,7 @@ export default function HatchLeaderboardPage() {
                       }}
                       className={cn(
                         'cursor-pointer rounded-xl border border-border/80 bg-card/80 p-4 transition-colors dark:border-white/10 dark:bg-black/20',
-                        'hover:bg-[rgba(229,57,53,0.04)]',
+                        'hover:bg-[rgba(45,212,191,0.04)]',
                         isMe && 'border-l-[3px] border-l-[#e53935]',
                       )}
                     >

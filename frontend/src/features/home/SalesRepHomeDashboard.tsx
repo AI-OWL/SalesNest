@@ -3,21 +3,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
   BarChart3,
   BookOpen,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   Clock,
   Crosshair,
   Flame,
+  LineChart,
   ListChecks,
   Play,
   Sparkles,
   TrendingDown,
   TrendingUp,
   Trophy,
+  Video,
   Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -28,6 +33,7 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { api, authFetch } from '@/lib/api/authFetch';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { mapRawTrainingSessionToDashboardItem, type DashboardSessionItem } from '@/features/training/DashboardRecentSessions';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey, TRAINING_DASHBOARD_STALE_MS } from '@/features/training/dashboardQuery';
@@ -44,6 +50,15 @@ const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const LEVEL_NAMES: Record<number, string> = {
   1: 'Rookie', 2: 'Prospector', 3: 'Qualifier', 4: 'Sales Specialist',
   5: 'Account Executive', 6: 'Sales Pro', 7: 'Enterprise Closer', 8: 'Sales Legend',
+};
+
+/* ─── violet secondary token ─────────────────────────────────────────────── */
+const V = {
+  bg: 'rgba(127,119,221,0.1)',
+  border: 'rgba(127,119,221,0.25)',
+  color: '#a78bfa',
+  strong: '#7F77DD',
+  tag: { background: 'rgba(127,119,221,0.12)', color: '#a78bfa', border: '1px solid rgba(127,119,221,0.25)' },
 };
 
 /* ─── date helpers ───────────────────────────────────────────────────────── */
@@ -78,26 +93,38 @@ function initialsFromName(name: string): string {
 
 /* ─── score colour ───────────────────────────────────────────────────────── */
 function scoreColor(score: number | null | undefined): string {
-  if (score == null) return 'var(--color-text-tertiary, var(--sn-text-3))';
-  if (score >= 80) return '#639922';
-  if (score >= 65) return 'hsl(var(--primary))';
-  return '#E24B4A';
+  if (score == null) return 'var(--sn-text-2)';
+  if (score >= 80) return '#22c55e';
+  if (score >= 65) return '#f59e0b';
+  return '#ef4444';
 }
 function scoreBg(score: number | null | undefined): string {
-  if (score == null) return 'hsl(var(--muted))';
-  if (score >= 80) return '#EAF3DE';
-  if (score >= 65) return 'hsl(var(--primary) / 0.1)';
-  return '#FCEBEB';
+  if (score == null) return 'rgba(148,163,184,0.12)';
+  if (score >= 80) return 'rgba(34,197,94,0.12)';
+  if (score >= 65) return 'rgba(245,158,11,0.12)';
+  return 'rgba(239,68,68,0.12)';
 }
 function scoreTrendBarFill(score: number): string {
-  if (score >= 80) return '#639922';
+  if (score >= 80) return 'rgba(34,197,94,0.95)';
   if (score >= 65) return 'hsl(var(--primary))';
-  return '#E24B4A';
+  return 'rgba(239,68,68,0.95)';
 }
 function hoursLeftToday(): number {
   const now = new Date();
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
   return Math.max(0, Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60)));
+}
+
+/* ─── skill bar fill — violet for mid range ─────────────────────────────── */
+function skillBarFill(value: number): string {
+  if (value >= 75) return '#22c55e';
+  if (value >= 55) return V.strong;   // violet — developing
+  return '#ef4444';
+}
+function skillValueColor(value: number): string {
+  if (value >= 75) return '#22c55e';
+  if (value >= 55) return V.color;
+  return '#ef4444';
 }
 
 const DAILY_CHALLENGE_MOCK = {
@@ -120,32 +147,8 @@ type DailyChallengeStatus = {
 type CoachingNudge = { message: string; action_label: string; action_href: string };
 type LayoutVariant = 'home' | 'hatch';
 
-/* ─── layout tokens (inline design system) ─ */
-const C = {
-  /** Owner/manager home: `bg-card/90` */
-  cardSurface: 'hsl(var(--card) / 0.9)',
-  /** Nested rows / chips: `bg-muted` */
-  mutedSurface: 'hsl(var(--muted))',
-  borderTertiary: 'var(--color-border-tertiary, var(--sn-border-subtle))',
-  textPrimary: 'var(--color-text-primary, var(--sn-text-1))',
-  textSecondary: 'var(--color-text-secondary, var(--sn-text-2))',
-  textMuted: 'var(--color-text-tertiary, var(--sn-text-3))',
-  primaryCtaShadow: '0 2px 10px hsl(var(--primary) / 0.25)',
-} as const;
-
+/* ─── style tokens ───────────────────────────────────────────────────────── */
 const S = {
-  cardBase: {
-    background: C.cardSurface,
-    border: `0.5px solid ${C.borderTertiary}`,
-    borderRadius: '14px',
-    overflow: 'hidden',
-  } as React.CSSProperties,
-  statCard: {
-    background: C.cardSurface,
-    border: `0.5px solid ${C.borderTertiary}`,
-    borderRadius: '12px',
-    padding: '14px',
-  } as React.CSSProperties,
   cardHead: {
     padding: '14px 20px 0',
     display: 'flex',
@@ -153,110 +156,90 @@ const S = {
     justifyContent: 'space-between',
     marginBottom: '10px',
   } as React.CSSProperties,
-  cardHeadDivider: {
-    padding: '14px 20px',
-    marginBottom: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottom: `0.5px solid ${C.borderTertiary}`,
-  } as React.CSSProperties,
   cardBody: {
     padding: '0 20px 16px',
   } as React.CSSProperties,
   eyebrow: {
-    fontSize: '10px',
-    fontWeight: 500,
-    letterSpacing: '.12em',
+    fontSize: '9px',
+    fontWeight: 700,
+    letterSpacing: '.16em',
     textTransform: 'uppercase' as const,
-    color: C.textSecondary,
-    marginBottom: '4px',
+    color: 'rgba(148,163,184,0.5)',
+    marginBottom: '2px',
   } as React.CSSProperties,
   sectionTitle: {
-    fontSize: '17px',
-    fontWeight: 500,
-    color: C.textPrimary,
+    fontSize: '15px',
+    fontWeight: 600,
+    color: '#e2e8f0',
     lineHeight: 1.3,
   } as React.CSSProperties,
   cardLink: {
     fontSize: '11px',
-    fontWeight: 500,
-    color: C.textMuted,
+    color: 'rgba(148,163,184,0.5)',
     cursor: 'pointer',
     background: 'none',
     border: 'none',
     padding: 0,
   } as React.CSSProperties,
-  pill: (variant: 'streak-ok' | 'streak-bad' | 'xp' | 'rank') => {
-    const map = {
-      'streak-ok': { bg: '#FAEEDA', color: '#633806', border: '#FAC775' },
-      'streak-bad': { bg: '#FCEBEB', color: '#E24B4A', border: '#E24B4A' },
-      'xp': { bg: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary))', border: 'hsl(var(--primary) / 0.35)' },
-      'rank': { bg: C.mutedSurface, color: C.textMuted, border: C.borderTertiary },
-    };
-    const c = map[variant];
-    return {
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '5px',
-      fontSize: '12px',
-      fontWeight: 500,
-      padding: '6px 12px',
-      borderRadius: '20px',
-      border: `0.5px solid ${c.border}`,
-      background: c.bg,
-      color: c.color,
-    } as React.CSSProperties;
-  },
-  primaryBtn: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '6px',
-    background: 'hsl(var(--primary))',
-    color: '#fff',
-    border: 'none',
+  sectionIcon: {
+    width: '28px',
+    height: '28px',
     borderRadius: '8px',
-    padding: '9px 18px',
-    fontSize: '13px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    boxShadow: C.primaryCtaShadow,
-  } as React.CSSProperties,
-  primaryBtnFull: {
+    background: 'hsl(var(--primary) / 0.12)',
+    border: '1px solid hsl(var(--primary) / 0.2)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '100%',
-    textAlign: 'center' as const,
-    background: 'hsl(var(--primary))',
-    color: '#fff',
-    border: 'none',
-    borderRadius: '8px',
-    padding: '10px',
-    fontSize: '13px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    boxShadow: C.primaryCtaShadow,
+    flexShrink: 0,
+    color: 'hsl(var(--primary))',
   } as React.CSSProperties,
-  ghostBtn: {
-    display: 'inline-flex',
+  // violet variant for section icon
+  sectionIconViolet: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '8px',
+    background: V.bg,
+    border: `1px solid ${V.border}`,
+    display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: '6px',
-    background: 'transparent',
-    border: `0.5px solid var(--color-border-secondary, var(--sn-border-md))`,
-    borderRadius: '8px',
-    padding: '9px 18px',
-    fontSize: '13px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    color: C.textPrimary,
+    flexShrink: 0,
+    color: V.color,
   } as React.CSSProperties,
+  pill: (variant: 'streak-ok' | 'streak-bad' | 'xp' | 'rank') => {
+    const map = {
+      'streak-ok': { bg: 'rgba(251,146,60,0.12)', color: '#fb923c', border: 'rgba(251,146,60,0.3)' },
+      'streak-bad': { bg: 'rgba(239,68,68,0.12)', color: '#ef4444', border: 'rgba(239,68,68,0.3)' },
+      'xp': { bg: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))', border: 'hsl(var(--primary) / 0.3)' },
+      'rank': { bg: 'rgba(255,255,255,0.05)', color: '#94a3b8', border: 'rgba(255,255,255,0.12)' },
+    };
+    const c = map[variant];
+    return {
+      display: 'inline-flex', alignItems: 'center', gap: '6px',
+      fontSize: '12px', fontWeight: 600, padding: '7px 14px',
+      borderRadius: '20px', border: `1px solid ${c.border}`,
+      background: c.bg, color: c.color,
+    } as React.CSSProperties;
+  },
 };
 
-function PCard({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return <div style={{ ...S.cardBase, ...style }}>{children}</div>;
+/* ── Card wrapper ────────────────────────────────────────────────────────── */
+function PCard({ children, style, className }: { children: React.ReactNode; style?: React.CSSProperties; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl border border-border/80 bg-card/90 text-card-foreground shadow-none backdrop-blur-sm',
+        className,
+      )}
+      style={style}
+    >
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/12 to-transparent"
+        aria-hidden
+      />
+      {children}
+    </div>
+  );
 }
 
 /* ══════════════════════════════════════════════════════════════════════════ */
@@ -379,9 +362,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: LayoutVari
     : storeSummary;
 
   const activityForStreak = USE_MOCK_DATA ? SALES_REP_MOCK_DATA.activityForStreak : activityForStreakQuery;
-
   const skillRadar = USE_MOCK_DATA ? SALES_REP_MOCK_DATA.skillRadar : skillRadarQuery;
-
   const learnProgress = USE_MOCK_DATA ? SALES_REP_MOCK_DATA.learnProgress : learnProgressQuery;
 
   const leaderboardEntries = useMemo(() => {
@@ -576,338 +557,190 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: LayoutVari
 
   return (
     <div className={cn(shellClass, 'sn-salesrep-dashboard')}>
-      <div
-        style={{
-          position: 'relative',
-          marginLeft: 'auto',
-          marginRight: 'auto',
-          width: '100%',
-          maxWidth: 'min(100%, 90rem)',
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          boxSizing: 'border-box',
-          paddingLeft: layout === 'home' ? 'clamp(16px, 4vw, 32px)' : '16px',
-          paddingRight: layout === 'home' ? 'clamp(16px, 4vw, 32px)' : '24px',
-          paddingBottom: layout === 'home' ? '56px' : '32px',
-          paddingTop: layout === 'home' ? '28px' : '16px',
-        }}
-      >
+      <div className={layout === 'home'
+        ? 'relative mx-auto flex w-full max-w-[min(100%,90rem)] flex-1 flex-col px-4 pb-14 pt-7 sm:px-6 sm:pt-9 md:px-8'
+        : 'flex min-h-0 flex-1 flex-col px-4 pb-8 pt-4 sm:px-6'
+      }>
+
+        {/* ── Header ─────────────────────────────────────────────────────── */}
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            gap: '16px',
-            paddingBottom: '20px',
-            marginBottom: 0,
-            borderBottom: `0.5px solid ${C.borderTertiary}`,
-          }}
+          className="flex flex-col gap-4 border-b border-border/30 pb-7 lg:flex-row lg:items-end lg:justify-between"
         >
-          <div style={{ minWidth: 0, flex: '1 1 280px' }}>
-            <h1 style={{ fontSize: '22px', fontWeight: 500, color: C.textPrimary, margin: '0 0 8px', lineHeight: 1.25 }}>
-              Hey, {firstName}
+          <div className="min-w-0 max-w-2xl space-y-2">
+            {organizationLine && (
+              <p className="text-sm font-medium text-muted-foreground">{organizationLine}</p>
+            )}
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              Hey, {firstName} 👋
             </h1>
-            {(organizationLine || (profile && typeof (profile as Record<string, unknown>).job_title === 'string')) ? (
-              <p style={{ fontSize: '13px', fontWeight: 500, color: C.textMuted, margin: 0, lineHeight: 1.45 }}>
-                {organizationLine ?? ''}
-                {organizationLine && typeof (profile as Record<string, unknown>).job_title === 'string' ? ' · ' : ''}
-                {typeof (profile as Record<string, unknown>).job_title === 'string' ? String((profile as Record<string, unknown>).job_title) : ''}
-              </p>
-            ) : null}
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              A focused home for practice, learning, and what to do next — one calm surface, no noise.
+            </p>
           </div>
+
           {mainReady ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5">
               <div style={S.pill(streakAtRisk ? 'streak-bad' : 'streak-ok')}>
-                <Flame style={{ width: 14, height: 14, flexShrink: 0 }} />
+                <Flame className="h-3.5 w-3.5 shrink-0" />
                 {streakAtRisk ? 'Streak at risk' : `${streak}d streak`}
               </div>
               <div style={S.pill('xp')}>
-                <Zap style={{ width: 14, height: 14, flexShrink: 0 }} />
+                <Zap className="h-3.5 w-3.5 shrink-0" />
                 {totalXP.toLocaleString()} XP
               </div>
               {rank > 0 && (
                 <div style={S.pill('rank')}>
-                  <Trophy style={{ width: 14, height: 14, flexShrink: 0 }} />
+                  <Trophy className="h-3.5 w-3.5 shrink-0" />
                   #{rank}
                 </div>
               )}
             </div>
-          ) : <Skeleton style={{ height: 40, width: 224, borderRadius: 999 }} />}
+          ) : <Skeleton className="h-10 w-56 rounded-full" />}
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.04 }}
-          style={{ marginTop: '20px', width: '100%', minWidth: 0 }}
-        >
-          <div style={{ ...S.statCard, padding: '14px 16px' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 500, color: C.textPrimary }}>
+        {/* ── Level bar — violet gradient ── */}
+        <div className="mt-5 w-full min-w-0">
+          <div className="rounded-xl border border-border/80 bg-card/90 px-4 py-3 shadow-none backdrop-blur-sm sm:rounded-2xl">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="text-xs font-semibold text-foreground">
                 {levelTierName ? `Level ${level} — ${levelTierName}` : `Level ${level}`}
               </span>
-              <span style={{ fontSize: '12px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: C.textSecondary }}>
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {currentXP.toLocaleString()} / {xpToNext.toLocaleString()} XP to next
               </span>
             </div>
-            <ProgressBar value={xpPercent} height={4} color="hsl(var(--primary))" squareTrack />
-          </div>
-        </motion.div>
-
-        {!mainReady && (
-          <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <Skeleton style={{ height: 128, width: '100%', borderRadius: 14 }} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
-              {[...Array(4)].map((_, i) => <Skeleton key={i} style={{ height: 88, borderRadius: 12 }} />)}
+            {/* gradient bar: primary blue → violet */}
+            <div style={{ height: '5px', background: 'rgba(255,255,255,0.07)', borderRadius: '3px', overflow: 'hidden' }}>
+              <div style={{
+                height: '100%',
+                width: `${xpPercent}%`,
+                borderRadius: '3px',
+                background: `linear-gradient(90deg, hsl(var(--primary)), ${V.strong})`,
+                transition: 'width 0.6s ease-out',
+              }} />
             </div>
-            <Skeleton style={{ height: 192, width: '100%', borderRadius: 14 }} />
+          </div>
+        </div>
+
+        {/* ── Skeleton ── */}
+        {!mainReady && (
+          <div className="mt-6 space-y-4">
+            <Skeleton className="h-32 w-full rounded-2xl" />
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-4">
+              {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-[5.5rem] rounded-2xl" />)}
+            </div>
+            <Skeleton className="h-48 w-full rounded-2xl" />
           </div>
         )}
 
         {mainReady && (
-          <div style={{ marginTop: '32px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.06 }}>
-              <div style={{ position: 'relative', ...S.cardBase, padding: '18px 20px', border: '0.5px solid hsl(var(--primary) / 0.35)' }}>
-                {dailyChallenge && !dailyChallenge.completed && (dailyChallenge.xp_reward ?? 0) > 0 ? (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: 16,
-                      right: 16,
-                      fontSize: '11px',
-                      fontWeight: 500,
-                      padding: '4px 10px',
-                      borderRadius: '20px',
-                      border: '0.5px solid #FAC775',
-                      background: '#FAEEDA',
-                      color: '#633806',
-                    }}
-                  >
-                    {dailyChallenge.xp_reward} XP available
-                  </div>
-                ) : null}
-                <div style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
-                  <div
-                    style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: '10px',
-                      flexShrink: 0,
-                      background: 'hsl(var(--primary) / 0.1)',
-                      border: '0.5px solid hsl(var(--primary) / 0.25)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Sparkles style={{ width: 18, height: 18, color: 'hsl(var(--primary))' }} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: '10px', fontWeight: 500, letterSpacing: '.12em', textTransform: 'uppercase', color: 'hsl(var(--primary))', margin: '0 0 5px' }}>
-                      AI · your focus right now
-                    </p>
-                    <p style={{ fontSize: '17px', fontWeight: 500, color: C.textPrimary, lineHeight: 1.35, margin: '0 0 4px' }}>{aiDirectiveTitle}</p>
-                    <p style={{ fontSize: '13px', fontWeight: 500, color: C.textSecondary, lineHeight: 1.5, margin: '0 0 14px', maxWidth: 520 }}>{coachingBrief.subhead}</p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {nudgeEffective ? (
-                        <Link href={nudgeEffective.action_href} style={{ ...S.primaryBtn, textDecoration: 'none' }}>
-                          {nudgeEffective.action_label}
-                        </Link>
-                      ) : null}
-                      <button type="button" style={S.primaryBtn} onClick={() => router.push('/training')}>
-                        <Play style={{ width: 14, height: 14 }} />
-                        Start training
-                      </button>
-                      <button type="button" style={S.ghostBtn} onClick={() => router.push('/daily-challenge')}>
-                        Daily challenge
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+          <div className="mt-8 space-y-6">
 
-            {continueModule ? (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.08 }}>
-                <button
-                  type="button"
-                  onClick={() => router.push(continueModule.href)}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    background: C.cardSurface,
-                    border: `0.5px solid ${C.borderTertiary}`,
-                    borderRadius: '14px',
-                    padding: '14px 16px',
-                  }}
+            {/* ── Stat row — Sessions uses violet ── */}
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.05 }}
+              className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+            >
+              {([
+                { label: 'Total XP', value: totalXP.toLocaleString(), Icon: Zap, color: 'hsl(var(--primary))', bg: 'hsl(var(--primary) / 0.12)' },
+                { label: 'Avg Score', value: skillAverage > 0 ? `${skillAverage}%` : avgScore > 0 ? `${Math.round(avgScore)}%` : '—', Icon: Crosshair, color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
+                // Sessions → violet
+                { label: 'Sessions', value: String(totalSessions), Icon: BarChart3, color: V.color, bg: V.bg },
+                { label: 'Team rank', value: rank > 0 ? `#${rank}` : '—', Icon: Trophy, color: '#fbbf24', bg: 'rgba(251,191,36,0.12)' },
+              ] as { label: string; value: string; Icon: LucideIcon; color: string; bg: string }[]).map(({ label, value, Icon, color, bg }) => (
+                <div
+                  key={label}
+                  className="relative overflow-hidden rounded-2xl border border-border/80 bg-card/90 p-[14px] shadow-none backdrop-blur-sm"
                 >
-                  <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '9px',
-                      flexShrink: 0,
-                      background: '#EEEDFE',
-                      border: '0.5px solid #AFA9EC',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#7F77DD',
-                    }}
-                  >
-                    <BookOpen style={{ width: 18, height: 18 }} strokeWidth={2} />
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" aria-hidden />
+                  <div style={{ width: '24px', height: '24px', borderRadius: '8px', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '6px', color }}>
+                    <Icon className="h-3 w-3" strokeWidth={1.75} />
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: '10px', fontWeight: 500, letterSpacing: '.1em', textTransform: 'uppercase', color: '#7F77DD', margin: '0 0 2px' }}>Continue where you left off</p>
-                    <p style={{ fontSize: '13px', fontWeight: 500, color: C.textPrimary, margin: '0 0 6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{continueModule.title}</p>
-                    <div style={{ height: 3, background: C.borderTertiary, borderRadius: 2, overflow: 'hidden' }}>
-                      <div style={{ height: '100%', width: `${continueModule.pct}%`, background: '#7F77DD', borderRadius: 2 }} />
-                    </div>
-                    <p style={{ fontSize: '11px', fontWeight: 500, color: C.textSecondary, margin: '4px 0 0' }}>
-                      {continueModule.status === 'in_progress' ? `In progress · ${continueModule.pct}%` : 'Next up'}
-                    </p>
-                  </div>
-                  <ChevronRight style={{ width: 20, height: 20, flexShrink: 0, color: C.textMuted }} />
-                </button>
-              </motion.div>
-            ) : null}
-
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.1 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px' }}>
-                {([
-                  { label: 'Total XP', value: totalXP.toLocaleString(), Icon: Zap, iconBg: 'hsl(var(--primary) / 0.1)', iconColor: 'hsl(var(--primary))' },
-                  {
-                    label: 'Avg score',
-                    value: skillAverage > 0 ? `${skillAverage}%` : avgScore > 0 ? `${Math.round(avgScore)}%` : '—',
-                    Icon: Crosshair,
-                    iconBg: '#EAF3DE',
-                    iconColor: '#3B6D11',
-                  },
-                  { label: 'Sessions', value: String(totalSessions), Icon: BarChart3, iconBg: '#EEEDFE', iconColor: '#534AB7' },
-                  { label: 'Team rank', value: rank > 0 ? `#${rank}` : '—', Icon: Trophy, iconBg: '#FAEEDA', iconColor: '#854F0B' },
-                ] as const).map(({ label, value, Icon, iconBg, iconColor }) => (
-                  <div key={label} style={S.statCard}>
-                    <div style={{ width: 24, height: 24, borderRadius: 6, marginBottom: 8, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: iconColor }}>
-                      <Icon style={{ width: 12, height: 12 }} strokeWidth={1.75} />
-                    </div>
-                    <div style={{ fontSize: '10px', fontWeight: 500, letterSpacing: '.08em', textTransform: 'uppercase', color: C.textSecondary, marginBottom: 4 }}>{label}</div>
-                    <div style={{ fontSize: '20px', fontWeight: 500, color: C.textPrimary, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{value}</div>
-                  </div>
-                ))}
-              </div>
+                  <div style={{ fontSize: '9px', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'rgba(148,163,184,0.5)', marginBottom: '4px' }}>{label}</div>
+                  <div style={{ fontSize: '22px', fontWeight: 600, color: '#e2e8f0', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+                </div>
+              ))}
             </motion.div>
 
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.12 }} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
-              <PCard>
-                <div style={{ padding: '14px 20px 0' }}>
-                  <p style={{ ...S.eyebrow, letterSpacing: '.12em' }}>Progress</p>
-                  <p style={S.sectionTitle}>Am I improving?</p>
+            {/* ── Continue where you left off — violet accent ── */}
+            {continueModule && (
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, delay: 0.06 }}
+                onClick={() => router.push(continueModule.href)}
+                className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border bg-card/90 px-4 py-[14px] text-left shadow-none backdrop-blur-sm transition-colors hover:bg-muted/30"
+                style={{ borderColor: V.border }}
+              >
+                {/* violet icon */}
+                <div style={{
+                  width: '40px', height: '40px', borderRadius: '10px',
+                  background: V.bg, border: `1px solid ${V.border}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: V.color, flexShrink: 0,
+                }}>
+                  <BookOpen className="h-5 w-5" strokeWidth={2} />
                 </div>
-                <div style={{ ...S.cardBody, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  {trendScores.length < 2 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}>
-                      <p style={{ fontSize: '13px', fontWeight: 500, color: C.textSecondary, lineHeight: 1.55, margin: 0 }}>
-                        Complete 2+ scored sessions to see your improvement trend.
-                      </p>
-                      <button type="button" style={S.primaryBtn} onClick={() => router.push('/training')}>
-                        Start training →
-                      </button>
-                    </div>
-                  ) : (() => {
-                    const first = trendScores[0];
-                    const latest = trendScores[trendScores.length - 1];
-                    const delta = latest - first;
-                    const avg = trendScores.reduce((a, b) => a + b, 0) / trendScores.length;
-                    const barScores = trendScores.slice(-8);
-                    const better = delta > 0;
-                    const worse = delta < 0;
-                    return (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
-                          {better ? (
-                            <>
-                              <span style={{ fontSize: '26px', fontWeight: 500, color: '#639922', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>+{delta}%</span>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: '999px', background: '#EAF3DE', color: '#639922', fontSize: '12px', fontWeight: 500 }}>
-                                <TrendingUp style={{ width: 14, height: 14 }} />
-                                Trending up
-                              </span>
-                            </>
-                          ) : null}
-                          {worse ? (
-                            <>
-                              <span style={{ fontSize: '26px', fontWeight: 500, color: '#E24B4A', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{delta}%</span>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: '999px', background: '#FCEBEB', color: '#E24B4A', fontSize: '12px', fontWeight: 500 }}>
-                                <TrendingDown style={{ width: 14, height: 14 }} />
-                                Needs focus
-                              </span>
-                            </>
-                          ) : null}
-                          {!better && !worse ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: '999px', background: '#FAEEDA', color: '#BA7517', fontSize: '14px', fontWeight: 500 }}>
-                              Steady · Holding
-                            </span>
-                          ) : null}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '48px' }}>
-                          {barScores.map((score, i) => (
-                            <div
-                              key={i}
-                              style={{
-                                flex: 1,
-                                height: `${Math.max(4, Math.round((score / 100) * 44))}px`,
-                                borderRadius: '3px 3px 0 0',
-                                background: scoreTrendBarFill(score),
-                                minHeight: 4,
-                              }}
-                            />
-                          ))}
-                        </div>
-                        <p style={{ fontSize: '11px', fontWeight: 500, color: C.textSecondary, margin: '6px 0 0' }}>
-                          Latest: {latest}% · Avg: {Math.round(avg)}%
-                        </p>
-                      </div>
-                    );
-                  })()}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  {/* violet kicker */}
+                  <p style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: V.color, marginBottom: '4px' }}>
+                    Continue where you left off
+                  </p>
+                  <p style={{ fontSize: '15px', fontWeight: 600, color: '#f1f5f9', marginBottom: '6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {continueModule.title}
+                  </p>
+                  <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '8px' }}>
+                    {continueModule.status === 'in_progress'
+                      ? `In progress · ${continueModule.pct}% complete`
+                      : 'Next up'}
+                  </p>
+                  {/* violet progress bar */}
+                  <div style={{ height: '3px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
+                    <div style={{
+                      height: '100%', width: `${continueModule.pct}%`, borderRadius: '2px',
+                      background: `linear-gradient(90deg, ${V.bg}, ${V.strong})`,
+                    }} />
+                  </div>
                 </div>
-              </PCard>
+                <ArrowRight className="h-5 w-5 shrink-0" style={{ color: V.color }} />
+              </motion.button>
+            )}
 
+            {/* ── 4-card grid: Daily challenge / Habits / Score trend / Leaderboard ── */}
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.1 }}
+              className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start"
+            >
+              {/* ── Daily challenge ── */}
               <PCard>
-                <div style={{ padding: '14px 20px 0' }}>
-                  <p style={S.eyebrow}>Today</p>
-                  <p style={S.sectionTitle}>Daily challenge</p>
+                <div style={S.cardHead}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={S.sectionIcon}><CalendarDays className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                    <div>
+                      <p style={S.eyebrow}>Today</p>
+                      <p style={S.sectionTitle}>Daily challenge</p>
+                    </div>
+                  </div>
                 </div>
                 <div style={{ ...S.cardBody, display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   {dailyChallengePending ? (
-                    <Skeleton style={{ height: 80, width: '100%', borderRadius: 12 }} />
+                    <Skeleton className="h-24 w-full rounded-xl" />
                   ) : dailyChallenge?.completed ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', textAlign: 'center', padding: '4px 0' }}>
-                      <div
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: '50%',
-                          background: '#EAF3DE',
-                          border: '0.5px solid #639922',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Check style={{ width: 22, height: 22, color: '#639922' }} strokeWidth={2.5} />
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px', textAlign: 'center', padding: '4px 0' }}>
+                      <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(34,197,94,0.2)', border: '2px solid rgba(34,197,94,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <Check className="h-6 w-6 text-green-500" strokeWidth={2.75} />
                       </div>
-                      <p style={{ fontSize: '14px', fontWeight: 500, color: C.textPrimary, margin: 0 }}>Challenge complete!</p>
-                      <p style={{ fontSize: '12px', fontWeight: 500, color: '#639922', margin: 0 }}>
-                        +{(dailyChallenge?.xp_reward ?? 0).toLocaleString()} XP earned
-                      </p>
+                      <p style={{ fontSize: '15px', fontWeight: 600, color: '#e2e8f0', margin: 0 }}>Challenge complete!</p>
+                      <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>+{(dailyChallenge?.xp_reward ?? 0).toLocaleString()} XP earned today</p>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px', background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.35)' }}>Done</span>
                     </div>
                   ) : (
                     (() => {
@@ -917,109 +750,184 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: LayoutVari
                       const amber = hoursLeft < 6;
                       return (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                          {dc?.title ? (
-                            <p style={{ fontSize: '15px', fontWeight: 500, color: C.textPrimary, margin: 0, lineHeight: 1.35 }}>{dc.title}</p>
-                          ) : null}
-                          {dc?.description ? (
-                            <p style={{ fontSize: '12px', fontWeight: 500, color: C.textSecondary, margin: 0, lineHeight: 1.5 }}>{dc.description}</p>
-                          ) : null}
-                          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                fontSize: '12px',
-                                fontWeight: 500,
-                                padding: '6px 12px',
-                                borderRadius: '999px',
-                                background: '#FAEEDA',
-                                color: '#633806',
-                                border: '0.5px solid #FAC775',
-                              }}
-                            >
+                          {dc?.title && <p style={{ fontSize: '15px', fontWeight: 600, color: '#f1f5f9', margin: 0, lineHeight: 1.35 }}>{dc.title}</p>}
+                          {dc?.description && <p style={{ fontSize: '12px', color: '#64748b', margin: 0, lineHeight: 1.5 }}>{dc.description}</p>}
+                          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '12px', fontWeight: 700, padding: '6px 12px', borderRadius: '999px', background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary))', border: '1px solid hsl(var(--primary) / 0.35)' }}>
                               {xp} XP
                             </span>
-                            <span style={{ fontSize: '12px', fontWeight: 500, color: amber ? '#EF9F27' : C.textMuted }}>
+                            <span style={{ fontSize: '12px', color: amber ? '#f59e0b' : 'rgba(148,163,184,0.75)' }}>
                               {hoursLeft}h left today
                             </span>
                           </div>
-                          <button type="button" style={S.primaryBtnFull} onClick={() => router.push('/daily-challenge')}>
+                          <Button type="button" className="h-11 w-full rounded-xl font-semibold shadow-none" onClick={() => router.push('/daily-challenge')}>
                             Take the challenge →
-                          </button>
+                          </Button>
                         </div>
                       );
                     })()
                   )}
                 </div>
               </PCard>
-            </motion.div>
 
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.14 }} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px', alignItems: 'stretch' }}>
-              <PCard style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-                <div style={{ ...S.cardHead, borderBottom: `0.5px solid ${C.borderTertiary}`, paddingBottom: '12px', marginBottom: 0 }}>
-                  <div>
-                    <p style={S.eyebrow}>Leaderboard</p>
-                    <p style={S.sectionTitle}>Team standings</p>
+              {/* ── Habits — active dots use primary blue ── */}
+              <PCard>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '14px 20px', marginBottom: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={S.sectionIcon}><Flame className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                    <div>
+                      <p style={S.eyebrow}>Habits</p>
+                      <p style={S.sectionTitle}>{streakWeekTitle}</p>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                    <button type="button" disabled={!canStreakWeekPrev} onClick={() => setStreakWeekOffset((o) => o + 1)} aria-label="Previous week" style={{ width: '28px', height: '28px', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: canStreakWeekPrev ? 'pointer' : 'default', opacity: canStreakWeekPrev ? 1 : 0.3, color: '#94a3b8' }}>
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button type="button" disabled={!canStreakWeekNext} onClick={() => setStreakWeekOffset((o) => Math.max(0, o - 1))} aria-label="Next week" style={{ width: '28px', height: '28px', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: canStreakWeekNext ? 'pointer' : 'default', opacity: canStreakWeekNext ? 1 : 0.3, color: '#94a3b8' }}>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <div style={{ padding: '10px 20px 14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <p style={{ fontSize: '12px', color: '#64748b', lineHeight: 1.5 }}>{streakMessage}</p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
+                    {streakWeek.map((day, i) => (
+                      <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '10px', fontWeight: day.isActive ? 700 : 500, color: day.isActive ? 'hsl(var(--primary))' : '#334155', letterSpacing: '.05em' }}>{day.label}</span>
+                        <div style={{
+                          width: '28px', height: '28px', borderRadius: '50%',
+                          background: day.isActive ? 'hsl(var(--primary))' : day.isToday ? 'transparent' : 'rgba(255,255,255,0.04)',
+                          border: day.isActive ? '2px solid hsl(var(--primary) / 0.6)' : day.isToday ? '2px solid rgba(251,191,36,0.6)' : '1px solid rgba(255,255,255,0.08)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          opacity: day.isFuture && !day.isActive ? 0.35 : 1,
+                          boxShadow: day.isActive ? '0 0 8px hsl(var(--primary) / 0.35)' : 'none',
+                        }}>
+                          {day.isActive
+                            ? <Check className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
+                            : day.isToday
+                              ? <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#fbbf24', display: 'block' }} />
+                              : <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: 'rgba(148,163,184,0.3)', display: 'block' }} />}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </PCard>
+
+              {/* ── Score trend ── */}
+              <PCard>
+                <div style={S.cardHead}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={S.sectionIcon}><LineChart className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                    <div>
+                      <p style={S.eyebrow}>Progress</p>
+                      <p style={S.sectionTitle}>Am I improving?</p>
+                    </div>
+                  </div>
+                </div>
+                <div style={{ ...S.cardBody, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  {trendScores.length < 2 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}>
+                      <p style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.55 }}>Complete 2+ scored sessions to see your improvement trend.</p>
+                      <Button type="button" className="h-10 rounded-xl px-5 font-semibold shadow-none" onClick={() => router.push('/training')}>Start training →</Button>
+                    </div>
+                  ) : (() => {
+                    const first = trendScores[0];
+                    const latest = trendScores[trendScores.length - 1];
+                    const delta = latest - first;
+                    const avg = trendScores.reduce((a, b) => a + b, 0) / trendScores.length;
+                    const barScores = trendScores.slice(-8);
+                    const n = barScores.length;
+                    const vbGap = 1.2;
+                    const vbW = 100;
+                    const barW = n > 0 ? (vbW - vbGap * (n - 1)) / n : 0;
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                          {delta > 0 && (
+                            <><span style={{ fontSize: '32px', fontWeight: 700, color: '#22c55e', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>+{delta}%</span><TrendingUp className="h-7 w-7 shrink-0 text-green-500" strokeWidth={2.25} /><span style={{ fontSize: '13px', fontWeight: 600, color: '#22c55e' }}>Trending up</span></>
+                          )}
+                          {delta < 0 && (
+                            <><span style={{ fontSize: '32px', fontWeight: 700, color: '#ef4444', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{delta}%</span><TrendingDown className="h-7 w-7 shrink-0 text-red-500" strokeWidth={2.25} /><span style={{ fontSize: '13px', fontWeight: 600, color: '#ef4444' }}>Needs focus</span></>
+                          )}
+                          {delta === 0 && (
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                              <span style={{ fontSize: '28px', fontWeight: 700, color: '#f59e0b' }}>Steady</span>
+                              <span style={{ fontSize: '13px', fontWeight: 600, color: '#f59e0b' }}>Holding</span>
+                            </div>
+                          )}
+                        </div>
+                        <svg viewBox={`0 0 ${vbW} 60`} className="h-[48px] w-full" preserveAspectRatio="none" role="img" aria-label="Session scores">
+                          {barScores.map((score, i) => {
+                            const h = Math.max(2, (score / 100) * 58);
+                            const x = i * (barW + vbGap);
+                            const y = 60 - h;
+                            return <rect key={i} x={x} y={y} width={barW} height={h} rx={1.2} fill={scoreTrendBarFill(score)} />;
+                          })}
+                        </svg>
+                        <p style={{ fontSize: '12px', color: 'rgba(148,163,184,0.65)', margin: 0 }}>
+                          Latest: {latest}% &nbsp;·&nbsp; Avg: {Math.round(avg)}%
+                        </p>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </PCard>
+
+              {/* ── Leaderboard — #3 rank uses violet ── */}
+              <PCard>
+                <div style={S.cardHead}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={S.sectionIcon}><Trophy className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                    <div>
+                      <p style={S.eyebrow}>Leaderboard</p>
+                      <p style={S.sectionTitle}>Team standings</p>
+                    </div>
                   </div>
                   <button type="button" style={S.cardLink} onClick={() => router.push('/leaderboard')}>View all →</button>
                 </div>
-                <div style={{ ...S.cardBody, flex: 1, paddingTop: '8px' }}>
+                <div style={{ ...S.cardBody, paddingTop: '4px' }}>
                   {leaderboardTop.length === 0 ? (
-                    <p style={{ fontSize: '13px', fontWeight: 500, color: C.textSecondary, padding: '8px 0', textAlign: 'center', margin: 0 }}>No leaderboard data yet.</p>
+                    <p style={{ fontSize: '13px', color: '#64748b', padding: '4px 0', textAlign: 'center' }}>No leaderboard data yet.</p>
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      {leaderboardTop.slice(0, 8).map((row, idx, arr) => {
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', maxHeight: 'min(280px, 45vh)', overflowY: 'auto' }}>
+                      {leaderboardTop.slice(0, 8).map((row) => {
                         const isMe = Boolean(currentUserId && row.user_id === currentUserId);
-                        const last = idx === arr.length - 1;
+                        // rank color: #1 amber, #2 silver, #3 violet
+                        const rankColor = row.rank === 1 ? '#fbbf24' : row.rank === 2 ? '#94a3b8' : row.rank === 3 ? V.color : '#64748b';
                         return (
                           <div
                             key={`${row.rank}-${row.user_id ?? row.name}`}
                             style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '10px',
-                              padding: isMe ? '7px 8px' : '7px 0',
-                              margin: isMe ? '2px -4px' : undefined,
-                              borderRadius: isMe ? '8px' : undefined,
-                              background: isMe ? 'hsl(var(--primary) / 0.06)' : undefined,
-                              border: isMe ? '0.5px solid hsl(var(--primary) / 0.2)' : undefined,
-                              borderBottom: !last && !isMe ? `0.5px solid ${C.borderTertiary}` : undefined,
+                              display: 'flex', alignItems: 'center', gap: '10px',
+                              padding: '6px 10px', borderRadius: '10px',
+                              background: isMe ? 'hsl(var(--primary) / 0.08)' : 'transparent',
+                              border: isMe ? '1px solid hsl(var(--primary) / 0.2)' : '1px solid transparent',
                             }}
                           >
-                            <span style={{ width: '20px', fontSize: '11px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: row.rank === 1 ? '#BA7517' : C.textMuted }}>
-                              {row.rank}
-                            </span>
-                            <div
-                              style={{
-                                width: '26px',
-                                height: '26px',
-                                borderRadius: '50%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '9px',
-                                fontWeight: 500,
-                                flexShrink: 0,
-                                background: isMe ? 'hsl(var(--primary) / 0.12)' : C.mutedSurface,
-                                color: isMe ? 'hsl(var(--primary))' : C.textSecondary,
-                                border: isMe ? '0.5px solid hsl(var(--primary) / 0.3)' : `0.5px solid ${C.borderTertiary}`,
-                              }}
-                            >
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: rankColor, width: '22px', fontVariantNumeric: 'tabular-nums' }}>{row.rank}</span>
+                            <div style={{
+                              width: '26px', height: '26px', borderRadius: '50%',
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              fontSize: '9px', fontWeight: 700, flexShrink: 0,
+                              background: isMe ? 'hsl(var(--primary))' : 'rgba(255,255,255,0.06)',
+                              color: isMe ? '#fff' : '#94a3b8',
+                              border: isMe ? 'none' : '1px solid rgba(255,255,255,0.08)',
+                            }}>
                               {initialsFromName(row.name)}
                             </div>
-                            <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '5px' }}>
-                              <span style={{ fontSize: '13px', fontWeight: 500, color: C.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {row.name}
-                              </span>
-                              {isMe ? (
-                                <span style={{ fontSize: '9px', fontWeight: 500, padding: '2px 6px', borderRadius: '20px', background: 'hsl(var(--primary) / 0.1)', color: 'hsl(var(--primary))', border: '0.5px solid hsl(var(--primary) / 0.3)', flexShrink: 0 }}>
-                                  YOU
-                                </span>
-                              ) : null}
+                            <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
+                              <p style={{ flex: '1 1 auto', minWidth: 0, fontSize: '13px', fontWeight: 600, color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {row.name.split(/\s+/)[0]}
+                              </p>
+                              <span style={{ fontSize: '11px', color: '#475569', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{row.xp.toLocaleString()} XP</span>
                             </div>
-                            <span style={{ fontSize: '11px', fontWeight: isMe ? 500 : 500, fontVariantNumeric: 'tabular-nums', color: isMe ? 'hsl(var(--primary))' : C.textSecondary }}>
-                              {row.xp.toLocaleString()} XP
-                            </span>
+                            {isMe && (
+                              <span style={{ fontSize: '10px', fontWeight: 700, padding: '3px 8px', borderRadius: '999px', flexShrink: 0, background: 'hsl(var(--primary) / 0.15)', color: 'hsl(var(--primary))', border: '1px solid hsl(var(--primary) / 0.3)' }}>
+                                YOU
+                              </span>
+                            )}
                           </div>
                         );
                       })}
@@ -1027,275 +935,102 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: LayoutVari
                   )}
                 </div>
               </PCard>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', minWidth: 0 }}>
-                <PCard>
-                  <div style={S.cardHeadDivider}>
-                    <div>
-                      <p style={S.eyebrow}>Habits</p>
-                      <p style={S.sectionTitle}>{streakWeekTitle}</p>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                      <button type="button" disabled={!canStreakWeekPrev} onClick={() => setStreakWeekOffset((o) => o + 1)} aria-label="Previous week" style={{ width: '28px', height: '28px', borderRadius: '50%', border: `0.5px solid ${C.borderTertiary}`, background: C.mutedSurface, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: canStreakWeekPrev ? 'pointer' : 'default', opacity: canStreakWeekPrev ? 1 : 0.3, color: C.textMuted }}>
-                        <ChevronLeft style={{ width: 14, height: 14 }} />
-                      </button>
-                      <button type="button" disabled={!canStreakWeekNext} onClick={() => setStreakWeekOffset((o) => Math.max(0, o - 1))} aria-label="Next week" style={{ width: '28px', height: '28px', borderRadius: '50%', border: `0.5px solid ${C.borderTertiary}`, background: C.mutedSurface, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: canStreakWeekNext ? 'pointer' : 'default', opacity: canStreakWeekNext ? 1 : 0.3, color: C.textMuted }}>
-                        <ChevronRight style={{ width: 14, height: 14 }} />
-                      </button>
-                    </div>
-                  </div>
-                  <div style={{ padding: '10px 20px 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px' }}>
-                      {streakWeek.map((day, i) => (
-                        <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px' }}>
-                          <span style={{ fontSize: '9px', fontWeight: 500, color: day.isActive ? 'hsl(var(--primary))' : C.textMuted }}>{day.label}</span>
-                          <div
-                            style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '50%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              background: day.isActive ? 'hsl(var(--primary))' : day.isFuture ? 'transparent' : C.mutedSurface,
-                              border: day.isActive
-                                ? '0.5px solid hsl(var(--primary) / 0.6)'
-                                : day.isToday && !day.isActive
-                                  ? '0.5px solid #EF9F27'
-                                  : `0.5px solid ${C.borderTertiary}`,
-                              opacity: day.isFuture && !day.isActive ? 0.25 : 1,
-                            }}
-                          >
-                            {day.isActive ? (
-                              <Check style={{ width: 12, height: 12, color: '#fff' }} strokeWidth={2.5} />
-                            ) : day.isToday ? (
-                              <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#EF9F27', display: 'block' }} />
-                            ) : (
-                              <span style={{ width: day.isFuture ? 5 : 5, height: day.isFuture ? 5 : 5, borderRadius: '50%', background: day.isFuture ? 'rgba(80,80,88,0.3)' : 'rgba(80,80,88,0.35)', display: 'block' }} />
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <p style={{ fontSize: '12px', fontWeight: 500, color: C.textSecondary, lineHeight: 1.5, margin: 0 }}>{streakMessage}</p>
-                  </div>
-                </PCard>
-
-                <PCard>
-                  <div style={{ padding: '14px 20px 8px' }}>
-                    <p style={S.eyebrow}>Assignments</p>
-                    <p style={S.sectionTitle}>On your list</p>
-                    <p style={{ fontSize: '12px', fontWeight: 500, color: C.textSecondary, margin: '2px 0 0' }}>Required work first — stay aligned.</p>
-                  </div>
-                  {learnProgressLoading ? (
-                    <div style={{ padding: '0 20px 16px' }}><Skeleton style={{ height: 96, width: '100%', borderRadius: 12 }} /></div>
-                  ) : assignmentRows.length > 0 ? (
-                    <div style={{ padding: '0 20px 16px' }}>
-                      {assignmentRows.map((a, idx, arr) => {
-                        const last = idx === arr.length - 1;
-                        const barColor = a.urgency === 'high' ? '#E24B4A' : a.urgency === 'med' ? '#EF9F27' : 'var(--color-border-secondary, var(--sn-border-md))';
-                        return (
-                          <button
-                            key={a.id}
-                            type="button"
-                            onClick={() => router.push(a.href)}
-                            style={{
-                              width: '100%',
-                              display: 'flex',
-                              gap: '10px',
-                              alignItems: 'center',
-                              padding: last ? '9px 0 0' : '9px 0',
-                              borderBottom: last ? 'none' : `0.5px solid ${C.borderTertiary}`,
-                              background: 'none',
-                              borderLeft: 'none',
-                              borderRight: 'none',
-                              borderTop: 'none',
-                              cursor: 'pointer',
-                              textAlign: 'left',
-                            }}
-                          >
-                            <div style={{ width: '3px', height: '30px', borderRadius: '2px', flexShrink: 0, background: barColor }} />
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <p style={{ fontSize: '13px', fontWeight: 500, color: C.textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>{a.title}</p>
-                              <p style={{ fontSize: '11px', fontWeight: 500, color: C.textSecondary, margin: '1px 0 0' }}>
-                                {a.isRequired ? 'Required' : 'Recommended'}{a.inProg ? ' · in progress' : ' · not started'}
-                              </p>
-                            </div>
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                fontWeight: 500,
-                                padding: '2px 7px',
-                                borderRadius: '4px',
-                                flexShrink: 0,
-                                background: a.urgency === 'high' ? '#FCEBEB' : a.urgency === 'med' ? '#FAEEDA' : C.mutedSurface,
-                                color: a.urgency === 'high' ? '#A32D2D' : a.urgency === 'med' ? '#633806' : C.textSecondary,
-                              }}
-                            >
-                              {a.urgency === 'high' ? 'Priority' : a.urgency === 'med' ? 'Due soon' : 'Upcoming'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div style={{ padding: '8px 20px 16px' }}>
-                      <p style={{ fontSize: '13px', fontWeight: 500, color: C.textSecondary, textAlign: 'center', margin: 0 }}>
-                        No open assignments. Your manager can publish a track any time.
-                      </p>
-                    </div>
-                  )}
-                </PCard>
-              </div>
             </motion.div>
 
-            {skillBars.length > 0 ? (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.16 }}>
+            {/* ── Skills full width — violet for mid-range bars (55-75%) ── */}
+            {skillBars.length > 0 && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.12 }}>
                 <PCard>
-                  <div style={{ padding: '14px 20px 0' }}>
-                    <p style={S.eyebrow}>Skills</p>
-                    <p style={S.sectionTitle}>Strengths &amp; gaps</p>
+                  <div style={S.cardHead}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                      {/* violet icon for skills */}
+                      <div style={S.sectionIconViolet}><BarChart3 className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                      <div><p style={S.eyebrow}>Skills</p><p style={S.sectionTitle}>Strengths &amp; gaps</p></div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '10px', color: 'rgba(148,163,184,0.45)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#22c55e', display: 'inline-block' }} />Strong</span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '8px', height: '8px', borderRadius: '2px', background: V.strong, display: 'inline-block' }} />Developing</span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#ef4444', display: 'inline-block' }} />Focus</span>
+                    </div>
                   </div>
-                  <div style={S.cardBody}>
+                  <div style={{ ...S.cardBody }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 32px' }}>
-                      {skillBars.map((s) => {
-                        const fill = s.value >= 80 ? '#639922' : s.value >= 65 ? 'hsl(var(--primary))' : s.value >= 50 ? '#7F77DD' : '#E24B4A';
-                        return (
-                          <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <span style={{ width: '110px', flexShrink: 0, fontSize: '12px', fontWeight: 500, color: C.textSecondary }}>{s.label}</span>
-                            <div style={{ flex: 1, height: '4px', borderRadius: '2px', background: C.borderTertiary, overflow: 'hidden' }}>
-                              <div style={{ height: '100%', width: `${s.value}%`, borderRadius: '2px', background: fill }} />
-                            </div>
-                            <span style={{ width: '32px', textAlign: 'right', fontSize: '12px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: fill }}>{s.value}%</span>
+                      {skillBars.map((s) => (
+                        <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span style={{ fontSize: '12px', color: '#64748b', width: '110px', flexShrink: 0 }}>{s.label}</span>
+                          <div style={{ flex: 1, height: '5px', background: 'rgba(255,255,255,0.06)', borderRadius: '3px', overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${s.value}%`, borderRadius: '3px', background: skillBarFill(s.value) }} />
                           </div>
-                        );
-                      })}
+                          <span style={{ fontSize: '12px', fontWeight: 700, width: '32px', textAlign: 'right', flexShrink: 0, fontVariantNumeric: 'tabular-nums', color: skillValueColor(s.value) }}>
+                            {s.value}%
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </PCard>
               </motion.div>
-            ) : null}
+            )}
 
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.18 }} style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '14px' }}>
+            {/* ── Sessions + Replay ── */}
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.14 }} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <PCard>
-                <div style={{ padding: '14px 20px 0' }}>
-                  <p style={S.eyebrow}>Activity</p>
-                  <p style={S.sectionTitle}>Last 5 reps</p>
+                <div style={S.cardHead}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={S.sectionIcon}><BarChart3 className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                    <div><p style={S.eyebrow}>Activity</p><p style={S.sectionTitle}>Last 5 reps</p></div>
+                  </div>
                 </div>
-                <div style={{ ...S.cardBody, paddingTop: '8px' }}>
-                  {recentSessions.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '8px 0' }}>
-                      <p style={{ fontSize: '13px', fontWeight: 500, color: C.textSecondary, margin: '0 0 12px' }}>No sessions yet. Start a scored rep.</p>
-                      <button type="button" style={S.primaryBtn} onClick={() => router.push('/training')}>
-                        Start training →
-                      </button>
-                    </div>
-                  ) : (
-                    recentSessions.map((s, idx) => {
-                      const last = idx === recentSessions.length - 1;
-                      const shortDate = new Date(s.date).toLocaleString('en-US', { month: 'short', day: 'numeric' });
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => router.push(`/sessions/${s.id}`)}
-                          style={{
-                            width: '100%',
-                            display: 'flex',
-                            gap: '10px',
-                            alignItems: 'center',
-                            padding: '8px 0',
-                            borderBottom: last ? 'none' : `0.5px solid ${C.borderTertiary}`,
-                            background: 'none',
-                            borderLeft: 'none',
-                            borderRight: 'none',
-                            borderTop: 'none',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '8px',
-                              flexShrink: 0,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '11px',
-                              fontWeight: 500,
-                              fontVariantNumeric: 'tabular-nums',
-                              background: scoreBg(s.score),
-                              color: scoreColor(s.score),
-                            }}
-                          >
-                            {s.score != null ? Math.round(s.score) : '—'}
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <p style={{ fontSize: '13px', fontWeight: 500, color: C.textPrimary, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</p>
-                            <p style={{ fontSize: '11px', fontWeight: 500, color: C.textSecondary, margin: '1px 0 0' }}>
-                              {s.company} · {shortDate}
-                            </p>
-                          </div>
-                          <span style={{ fontSize: '13px', fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: scoreColor(s.score) }}>
-                            {s.score != null ? `${Math.round(s.score)}%` : '—'}
-                          </span>
-                        </button>
-                      );
-                    })
+                <div style={{ padding: '0 16px 16px' }}>
+                  {recentSessions.length > 0 ? recentSessions.map((s) => (
+                    <button key={s.id} type="button" onClick={() => router.push(`/sessions/${s.id}`)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'none', borderWidth: 0, borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: 'rgba(255,255,255,0.05)', cursor: 'pointer', textAlign: 'left' }}>
+                      <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: scoreBg(s.score), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 700, color: scoreColor(s.score), flexShrink: 0 }}>
+                        {s.score != null ? s.score : '—'}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ fontSize: '13px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#e2e8f0' }}>{s.name}</p>
+                        <p style={{ fontSize: '11px', color: '#475569', marginTop: '1px' }}>{s.company} · {new Date(s.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                      </div>
+                      <span style={{ fontSize: '13px', fontWeight: 700, color: scoreColor(s.score), flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{s.score != null ? `${s.score}%` : '—'}</span>
+                    </button>
+                  )) : (
+                    <p style={{ fontSize: '13px', color: '#475569', padding: '20px 0', textAlign: 'center' }}>No sessions yet. Start a scored rep from training.</p>
                   )}
                 </div>
               </PCard>
 
               <PCard>
                 <div style={S.cardHead}>
-                  <div>
-                    <p style={S.eyebrow}>Replay</p>
-                    <p style={S.sectionTitle}>Last session · moments</p>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={S.sectionIcon}><Video className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                    <div><p style={S.eyebrow}>Replay</p><p style={S.sectionTitle}>Last session · moments</p></div>
                   </div>
-                  {latestSession ? (
-                    <button type="button" style={S.cardLink} onClick={() => router.push(`/sessions/${latestSession.id}`)}>Full review →</button>
-                  ) : null}
+                  {latestSession && <button type="button" style={S.cardLink} onClick={() => router.push(`/sessions/${latestSession.id}`)}>Full review →</button>}
                 </div>
                 <div style={S.cardBody}>
                   {latestSession ? (
                     <>
-                      <div
-                        role="presentation"
-                        onClick={() => router.push(`/sessions/${latestSession.id}`)}
-                        style={{ display: 'flex', gap: '10px', alignItems: 'center', padding: '10px 12px', background: C.mutedSurface, border: `0.5px solid ${C.borderTertiary}`, borderRadius: '10px', marginBottom: '10px', cursor: 'pointer' }}
-                      >
-                        <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: C.cardSurface, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          <Play style={{ width: 14, height: 14, color: C.textMuted }} />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '10px', marginBottom: '12px', cursor: 'pointer' }} onClick={() => router.push(`/sessions/${latestSession.id}`)}>
+                        <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: 'rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <Play className="h-3.5 w-3.5 text-muted-foreground" />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ fontSize: '13px', fontWeight: 500, color: C.textPrimary, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{latestSession.name}</p>
-                          <p style={{ fontSize: '11px', fontWeight: 500, color: C.textSecondary, margin: '1px 0 0' }}>
-                            {latestSession.company} · {new Date(latestSession.date).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                            {latestSession.score != null ? ` · ${latestSession.score}%` : ''}
-                          </p>
+                          <p style={{ fontSize: '13px', fontWeight: 600, color: '#e2e8f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{latestSession.name}</p>
+                          <p style={{ fontSize: '11px', color: '#475569', marginTop: '1px' }}>{latestSession.company} · {new Date(latestSession.date).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}{latestSession.score != null ? ` · ${latestSession.score}%` : ''}</p>
                         </div>
-                        {latestSession.score != null ? (
-                          <span style={{ fontSize: '17px', fontWeight: 500, color: scoreColor(latestSession.score), flexShrink: 0 }}>{latestSession.score}%</span>
-                        ) : null}
+                        {latestSession.score != null && <span style={{ fontSize: '18px', fontWeight: 700, color: scoreColor(latestSession.score), flexShrink: 0 }}>{latestSession.score}%</span>}
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         {replayMoments.map((m) => (
-                          <div key={m.t + m.label} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '7px 10px', background: C.mutedSurface, border: `0.5px solid ${C.borderTertiary}`, borderRadius: '8px' }}>
-                            <span style={{ width: '44px', flexShrink: 0, fontSize: '10px', fontWeight: 500, fontFamily: 'monospace', color: C.textMuted, paddingTop: '1px' }}>{m.t}</span>
-                            <span style={{ flex: 1, fontSize: '12px', fontWeight: 500, color: C.textSecondary, lineHeight: 1.45 }}>{m.label}</span>
-                            <span
-                              style={{
-                                fontSize: '9px',
-                                fontWeight: 500,
-                                padding: '1px 6px',
-                                borderRadius: '5px',
-                                flexShrink: 0,
-                                background: m.kind === 'ok' ? '#EAF3DE' : m.kind === 'warn' ? '#FAEEDA' : '#EEEDFE',
-                                color: m.kind === 'ok' ? '#3B6D11' : m.kind === 'warn' ? '#633806' : '#534AB7',
-                              }}
-                            >
+                          <div key={m.t + m.label} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '8px 10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+                            <span style={{ fontSize: '10px', fontWeight: 600, color: '#334155', fontVariantNumeric: 'tabular-nums', width: '44px', flexShrink: 0, paddingTop: '1px', fontFamily: 'monospace' }}>{m.t}</span>
+                            <span style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.45, flex: 1 }}>{m.label}</span>
+                            {/* neutral tag → violet */}
+                            <span style={{
+                              fontSize: '9px', fontWeight: 700, padding: '1px 6px', borderRadius: '5px', flexShrink: 0,
+                              background: m.kind === 'ok' ? 'rgba(34,197,94,0.15)' : m.kind === 'warn' ? 'rgba(245,158,11,0.15)' : V.bg,
+                              color: m.kind === 'ok' ? '#22c55e' : m.kind === 'warn' ? '#fbbf24' : V.color,
+                            }}>
                               {m.kind === 'ok' ? 'Good' : m.kind === 'warn' ? 'Review' : 'Neutral'}
                             </span>
                           </div>
@@ -1303,19 +1038,96 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: LayoutVari
                       </div>
                     </>
                   ) : (
-                    <p style={{ fontSize: '13px', fontWeight: 500, color: C.textSecondary, textAlign: 'center', padding: '12px 0', margin: 0 }}>No sessions yet.</p>
+                    <p style={{ fontSize: '13px', color: '#475569', padding: '20px 0', textAlign: 'center' }}>No sessions yet. Start a scored rep from training.</p>
                   )}
                 </div>
               </PCard>
             </motion.div>
+
+            {/* ── Continuity fallback ── */}
+            {!continueModule && (
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.14 }}>
+                <PCard>
+                  <div style={S.cardHead}>
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                      <div style={S.sectionIconViolet}><BookOpen className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                      <div><p style={S.eyebrow}>Continuity</p><p style={S.sectionTitle}>Learning path</p></div>
+                    </div>
+                  </div>
+                  <div style={S.cardBody}>
+                    {learnProgressLoading ? (
+                      <Skeleton className="h-20 w-full rounded-xl" />
+                    ) : (
+                      <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.55 }}>
+                        When your org assigns a program, modules will appear in Continue where you left off.
+                      </p>
+                    )}
+                  </div>
+                </PCard>
+              </motion.div>
+            )}
+
+            {/* ── Assignments — upcoming uses violet ── */}
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.16 }}>
+              <PCard>
+                <div style={{ ...S.cardHead, borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '14px', marginBottom: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                    <div style={S.sectionIcon}><ListChecks className="h-3.5 w-3.5" strokeWidth={2.2} /></div>
+                    <div>
+                      <p style={S.eyebrow}>Assignments</p>
+                      <p style={S.sectionTitle}>On your list</p>
+                      <p style={{ fontSize: '12px', color: '#475569', marginTop: '4px' }}>Required work first — stay aligned with your program.</p>
+                    </div>
+                  </div>
+                </div>
+                {learnProgressLoading ? (
+                  <div style={{ padding: '16px 20px' }}><Skeleton className="h-24 w-full" /></div>
+                ) : assignmentRows.length > 0 ? (
+                  <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                    {assignmentRows.map((a) => (
+                      <li key={a.id}>
+                        <button
+                          type="button"
+                          onClick={() => router.push(a.href)}
+                          style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 20px', background: 'none', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.05)', cursor: 'pointer', textAlign: 'left', transition: 'background .15s' }}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.02)')}
+                          onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+                        >
+                          {/* upcoming → violet bar */}
+                          <div style={{ width: '4px', height: '36px', borderRadius: '999px', flexShrink: 0, background: a.urgency === 'high' ? '#ef4444' : a.urgency === 'med' ? '#f59e0b' : V.strong }} />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <p style={{ fontSize: '13px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#e2e8f0' }}>{a.title}</p>
+                            <p style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>{a.isRequired ? 'Required' : 'Recommended'}{a.inProg ? ' · in progress' : ' · not started'}</p>
+                          </div>
+                          {/* upcoming → violet tag */}
+                          <span style={{
+                            fontSize: '10px', fontWeight: 700, padding: '3px 8px', borderRadius: '6px', flexShrink: 0,
+                            background: a.urgency === 'high' ? 'rgba(239,68,68,0.15)' : a.urgency === 'med' ? 'rgba(245,158,11,0.15)' : V.bg,
+                            color: a.urgency === 'high' ? '#ef4444' : a.urgency === 'med' ? '#f59e0b' : V.color,
+                          }}>
+                            {a.urgency === 'high' ? 'Priority' : a.urgency === 'med' ? 'Due soon' : 'Upcoming'}
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div style={{ padding: '16px 20px' }}>
+                    <p style={{ fontSize: '13px', color: '#475569', textAlign: 'center', padding: '8px 0' }}>No open assignments. Your manager can publish a track any time.</p>
+                  </div>
+                )}
+              </PCard>
+            </motion.div>
+
           </div>
         )}
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.2 }}>
-          <p style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 500, color: C.textMuted, marginTop: '32px', marginBottom: 0 }}>
-            <Clock style={{ width: 12, height: 12, flexShrink: 0, opacity: 0.85 }} />
-            Data refreshes as you complete sessions; assignments follow your org&apos;s program.
-          </p>
-        </motion.div>
+
+        {/* ── Footer ── */}
+        <p style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'rgba(148,163,184,0.35)', marginTop: '32px' }}>
+          <Clock className="h-3 w-3 opacity-80" />
+          Data refreshes as you complete sessions; assignments follow your org&apos;s program.
+        </p>
       </div>
     </div>
   );

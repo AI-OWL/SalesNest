@@ -5,14 +5,15 @@
 export const HATCH_LEARN_DASHBOARD_INNER =
   'relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-6 pb-10 pt-6 lg:px-8 lg:pt-8';
 
+/** Matches dashboard card chrome: elevated surface, light border, no heavy drop shadow */
 export const LB_CARD_OUTER =
-  'relative overflow-hidden rounded-2xl border border-border shadow-xl dark:border-white/10';
+  'relative overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-none backdrop-blur-sm dark:border-white/10';
 
 export const LB_METRIC_CELL =
-  'rounded-xl border border-border bg-white/70 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white/90 dark:border-white/10 dark:bg-black/25 dark:hover:border-white/15';
+  'rounded-xl border border-border/60 bg-muted/30 px-4 py-3 transition-colors hover:bg-muted/45 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]';
 
 export const LB_TABLE_SHELL =
-  'overflow-hidden rounded-2xl border border-border bg-card shadow-xl dark:border-white/10';
+  'overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-none backdrop-blur-sm dark:border-white/10';
 
 /** PipelineView STATUS + distinct “tabs” for recent-activity rows (learn overview). */
 export const HATCH_RECENT_ROW: Record<

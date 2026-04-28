@@ -51,14 +51,6 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     initialize();
   }, [user, initialized, initialize]);
 
-  /** Sales rep theme blue (#3B82F6) — globals `.sn-salesrep-theme`; portaled UI inherits from <html>. */
-  useEffect(() => {
-    const root = document.documentElement;
-    if (role === 'salesrep') root.classList.add('sn-salesrep-theme');
-    else root.classList.remove('sn-salesrep-theme');
-    return () => root.classList.remove('sn-salesrep-theme');
-  }, [role]);
-
   // Warm main nav surfaces so route changes reuse cache (no refetch while stale).
   useEffect(() => {
     const uid = user?.id;

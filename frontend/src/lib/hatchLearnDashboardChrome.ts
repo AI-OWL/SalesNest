@@ -15,6 +15,16 @@ export const LB_METRIC_CELL =
 export const LB_TABLE_SHELL =
   'overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-none backdrop-blur-sm dark:border-white/10';
 
+/** Primary CTA shadow — aligned with Sales Rep dashboard primary buttons */
+export const LB_PRIMARY_CTA_SHADOW = 'shadow-[0_2px_10px_hsl(var(--primary)/0.25)]';
+
+/** Page section title (matches sales rep section weight) */
+export const LEARN_PAGE_TITLE = 'text-2xl font-semibold tracking-tight text-foreground';
+
+/** Inset panel inside cards (tips, “why” blocks) */
+export const LB_INSET_PANEL =
+  'rounded-xl border border-border/60 bg-muted/25 px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.04]';
+
 /** PipelineView STATUS + distinct “tabs” for recent-activity rows (learn overview). */
 export const HATCH_RECENT_ROW: Record<
   'completed' | 'in_progress' | 'not_started',

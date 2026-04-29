@@ -52,7 +52,7 @@ export type HatchLearnNavItem = {
 
 export const HATCH_LEARN_NAV_BASE: readonly HatchLearnNavItem[] = [
   { key: 'learnOverview', label: 'Learning home', href: '/hatch/learn', end: true },
-  { key: 'myTraining', label: 'My assignments', href: '/hatch/learn/training', end: false },
+  { key: 'sessions', label: 'Sessions', href: '/hatch/learn/sessions', end: false },
   { key: 'history', label: 'History & scores', href: '/hatch/learn/history', end: false },
 ] as const;
 
@@ -66,3 +66,4 @@ export const HATCH_LEARN_NAV_REP_LEADERBOARD: HatchLearnNavItem = {
 export function isHatchLearnNavActive(pathname: string, item: HatchLearnNavItem): boolean {
   return item.end ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
+

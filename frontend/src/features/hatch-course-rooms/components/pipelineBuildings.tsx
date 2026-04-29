@@ -1,434 +1,633 @@
 'use client';
 
-import { getPipelineBuildingTokens } from './pipelineGraphicTokens';
+/**
+ * pipelineBuildings.tsx
+ * 10 unique 3D building SVG components — one per sales module.
+ * Each accepts variant: 'completed' | 'active' | 'locked'
+ *
+ * locked  → visible slate/grey tones (NOT near-black — must be legible on dark bg)
+ * active  → purple/violet accent, glowing badge
+ * completed → gold windows, green/teal accents, filled checkmark badge
+ */
 
-/* ─────────────────────────────────────────────
-   BUILDING SHAPES — 4 architecturally distinct
-   All use the same CSS variable tokens for color.
-   Exported IsometricBuilding is reused when PIPELINE_MODULE_VISUAL === "building".
-   ───────────────────────────────────────────── */
+export type BuildingVariant = 'completed' | 'active' | 'locked';
 
-/* ── BUILDING A: Slim glass curtain-wall tower with stepped cap ── */
-function BuildingA({ variant, size }: { variant: 'completed'|'active'|'locked'; size: number }) {
-  const { front, side, roof, win, winLit, glow, door, platform, shadow } = getPipelineBuildingTokens(variant);
-  const live = variant !== 'locked';
-  const lit  = variant === 'completed';
-  const id   = `A-${variant}`;
+function tokens(v: BuildingVariant) {
+  return {
+    done: v === 'completed',
+    act:  v === 'active',
+    lock: v === 'locked',
+    // window fill
+    wc: v === 'completed' ? '#f5d060' : v === 'active' ? '#c4b5fd' : '#6b7280',
+    // window opacity
+    wo: v === 'completed' ? 0.95 : v === 'active' ? 0.80 : 0.55,
+  };
+}
+
+function DoneBadge({ cx, cy }: { cx: number; cy: number }) {
   return (
-    <svg width={size} height={size * 1.2} viewBox="0 0 100 120" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={`${id}-fg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="white" stopOpacity="0.07"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.13"/>
-        </linearGradient>
-        <linearGradient id={`${id}-sg`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="black" stopOpacity="0.22"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.04"/>
-        </linearGradient>
-      </defs>
+    <>
+      <circle cx={cx} cy={cy} r={11} fill="#6d28d9" />
+      <path
+        d={`M${cx - 5} ${cy} L${cx - 1.5} ${cy + 4} L${cx + 5.5} ${cy - 4.5}`}
+        stroke="white" strokeWidth="2" fill="none"
+        strokeLinecap="round" strokeLinejoin="round"
+      />
+    </>
+  );
+}
 
-      {/* Ground glow + platform */}
-      {live && <ellipse cx="48" cy="110" rx="44" ry="12" fill={glow}/>}
-      <ellipse cx="48" cy="113" rx="32" ry="4" fill={shadow}/>
-      <ellipse cx="48" cy="110" rx="36" ry="7" fill={platform}/>
+function ActiveBadge({ cx, cy }: { cx: number; cy: number }) {
+  return (
+    <>
+      <circle cx={cx} cy={cy} r={13} fill="#7c3aed" opacity=".18" />
+      <circle cx={cx} cy={cy} r={9}  fill="#6d28d9" />
+      <circle cx={cx} cy={cy} r={4}  fill="#a78bfa" />
+    </>
+  );
+}
 
-      {/* 3D side face */}
-      <path d="M64 18 L82 8 L82 100 L64 108 Z" fill={side}/>
-      <path d="M64 18 L82 8 L82 100 L64 108 Z" fill={`url(#${id}-sg)`}/>
-      {/* Side floor lines */}
-      {[28,40,52,64,76,88].map(y=>(
-        <line key={y} x1="64" y1={y} x2="82" y2={y-7} stroke="black" strokeOpacity="0.07" strokeWidth="0.5"/>
+/* ─── Shared: ground shadow ellipse ─── */
+function Shadow({ cx, cy, rx = 36 }: { cx: number; cy: number; rx?: number }) {
+  return <ellipse cx={cx} cy={cy} rx={rx} ry={5} fill="#000" opacity=".35" />;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   01 — Company Info   Glass curtain-wall HQ tower
+══════════════════════════════════════════════════════════════════ */
+export function BuildingCompanyInfo({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const front = done ? '#1e3a6e' : act ? '#1a2d5a' : '#3b4663';
+  const side  = done ? '#122850' : act ? '#0f1e40' : '#2c3452';
+  const top   = done ? '#2a4a80' : act ? '#1e3068' : '#4a5578';
+
+  const windowRows = [26, 40, 54, 68, 82];
+  const windowCols = [24, 42, 60];
+
+  return (
+    <svg width="110" height="128" viewBox="0 0 110 128" fill="none" aria-hidden>
+      <Shadow cx={56} cy={122} rx={38} />
+      {/* body */}
+      <polygon points="20,116 20,22 74,22 74,116" fill={front} />
+      <polygon points="74,22 74,116 92,107 92,31"  fill={side} />
+      <polygon points="20,22 36,13 92,13 74,22"    fill={top} />
+      {/* curtain-wall grid */}
+      {[36, 50, 64, 78, 92].map(y => (
+        <line key={y} x1="20" y1={y} x2="74" y2={y} stroke={top} strokeWidth=".8" opacity=".6" />
       ))}
-      {/* Side windows */}
-      {[32,50,68,86].map(y=>(
-        <rect key={y} x="67" y={y} width="8" height="6" rx="1" fill={lit ? winLit : win} opacity={lit?0.8:0.4}/>
+      {[38, 56].map(x => (
+        <line key={x} x1={x} y1="22" x2={x} y2="116" stroke={top} strokeWidth=".8" opacity=".5" />
       ))}
-
-      {/* Main slim tower — front face */}
-      <rect x="14" y="18" width="50" height="90" rx="1.5" fill={front}/>
-      <rect x="14" y="18" width="50" height="90" rx="1.5" fill={`url(#${id}-fg)`}/>
-
-      {/* Vertical curtain-wall mullions */}
-      {[14,28,42,56,64].map(x=>(
-        <line key={x} x1={x} y1="18" x2={x} y2="108" stroke="black" strokeOpacity="0.09" strokeWidth="0.7"/>
+      {/* front windows */}
+      {windowRows.map(y =>
+        windowCols.map(x => (
+          <rect key={`${x}${y}`} x={x} y={y} width="14" height="9" rx=".5"
+            fill={wc} opacity={wo} />
+        ))
+      )}
+      {/* side windows */}
+      {[36, 50, 64, 78].map(y => (
+        <rect key={y} x="77" y={y} width="9" height="7" rx=".3"
+          fill={wc} opacity={wo * 0.5} />
       ))}
-      {/* Horizontal spandrel panels */}
-      {[30,42,54,66,78,90].map(y=>(
-        <rect key={y} x="14" y={y} width="50" height="2" fill="black" fillOpacity="0.1"/>
-      ))}
+      {/* door */}
+      <rect x="35" y="100" width="20" height="16" rx="1" fill={side} />
+      {/* roof plant box */}
+      <rect x="38" y="13" width="14" height="10" rx="1" fill={front} stroke={top} strokeWidth=".5" />
+      {/* antenna */}
+      <line x1="45" y1="13" x2="45" y2="4" stroke="#7a9aba" strokeWidth="1.5" />
+      <circle cx="45" cy="3" r="3"
+        fill={done ? '#7c3aed' : act ? '#a78bfa' : '#9ca3af'} />
+      {done && <DoneBadge cx={90} cy={20} />}
+      {act  && <ActiveBadge cx={90} cy={20} />}
+    </svg>
+  );
+}
 
-      {/* Window grid — tall narrow panels */}
-      {[20,32,44,56,68,80].map(y=>(
-        <g key={y}>
-          <rect x="16" y={y+1} width="11" height="9" rx="1" fill={lit?winLit:win}/>
-          <rect x="30" y={y+1} width="11" height="9" rx="1" fill={lit?winLit:win}/>
-          <rect x="44" y={y+1} width="11" height="9" rx="1" fill={live&&!lit?winLit:win}/>
+/* ══════════════════════════════════════════════════════════════════
+   02 — Your Role & Impact   Twin towers + sky-bridge + flag
+══════════════════════════════════════════════════════════════════ */
+export function BuildingRoleImpact({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const lf = done ? '#163050' : act ? '#0e1c44' : '#374060';
+  const ls = done ? '#0e2040' : act ? '#091228' : '#2a3050';
+  const lt = done ? '#1e4068' : act ? '#142050' : '#4a5578';
+  const rf = done ? '#1e3a6e' : act ? '#1a2d5a' : '#3b4663';
+  const rs = done ? '#122850' : act ? '#0f1e40' : '#2c3452';
+  const rt = done ? '#2a4a80' : act ? '#1e3068' : '#4a5578';
+  const bridgeFill = done ? '#1a3560' : act ? '#101c3c' : '#333d58';
+
+  return (
+    <svg width="110" height="132" viewBox="0 0 110 132" fill="none" aria-hidden>
+      <Shadow cx={54} cy={127} rx={42} />
+      {/* left tower */}
+      <polygon points="8,122 8,30 38,30 38,122" fill={lf} />
+      <polygon points="38,30 38,122 48,115 48,38"  fill={ls} />
+      <polygon points="8,30 18,22 48,22 38,30"     fill={lt} />
+      {[36, 48, 60, 72, 84, 96].map(y =>
+        [11, 23].map(x => (
+          <rect key={`l${x}${y}`} x={x} y={y} width="9" height="7" rx=".5"
+            fill={wc} opacity={wo} />
+        ))
+      )}
+      {/* sky bridge */}
+      <rect x="38" y="55" width="12" height="18" fill={bridgeFill}
+        stroke={rt} strokeWidth=".5" />
+      <line x1="38" y1="64" x2="50" y2="64" stroke={rt} strokeWidth=".6" opacity=".5" />
+      {/* right tower (taller) */}
+      <polygon points="48,122 48,12 80,12 80,122" fill={rf} />
+      <polygon points="80,12 80,122 94,112 94,20"  fill={rs} />
+      <polygon points="48,12 60,4 94,4 80,12"      fill={rt} />
+      {[18, 30, 42, 54, 66, 78, 90, 102].map(y =>
+        [52, 65].map(x => (
+          <rect key={`r${x}${y}`} x={x} y={y} width="10" height="7" rx=".5"
+            fill={wc} opacity={wo} />
+        ))
+      )}
+      {[24, 36, 48, 60, 72].map(y => (
+        <rect key={y} x="83" y={y} width="7" height="5" rx=".3"
+          fill={wc} opacity={wo * 0.45} />
+      ))}
+      {/* doors */}
+      <rect x="14" y="107" width="12" height="15" rx="1" fill={ls} />
+      <rect x="57" y="110" width="14" height="12" rx="1" fill={rs} />
+      {/* flag */}
+      <line x1="74" y1="4" x2="74" y2="-4" stroke="#7a9aba" strokeWidth="1.2" />
+      <polygon points="74,-4 86,0 74,4"
+        fill={done ? '#7c3aed' : act ? '#a78bfa' : '#9ca3af'} opacity=".9" />
+      {done && <DoneBadge cx={94} cy={14} />}
+      {act  && <ActiveBadge cx={94} cy={14} />}
+    </svg>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   03 — Company ICP   Intelligence centre — radar dish + target rings
+══════════════════════════════════════════════════════════════════ */
+export function BuildingCompanyICP({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const rc    = done ? '#1D9E75' : act ? '#a78bfa' : '#6b7280';
+  const front = done ? '#16203a' : act ? '#1a2d5a' : '#3b4663';
+  const side  = done ? '#0e1828' : act ? '#0f1e40' : '#2c3452';
+  const top   = done ? '#1e2e50' : act ? '#1e3068' : '#4a5578';
+
+  return (
+    <svg width="115" height="126" viewBox="0 0 115 126" fill="none" aria-hidden>
+      {act && (
+        <ellipse cx="56" cy="75" rx="54" ry="40" fill="#7c3aed" opacity=".07" />
+      )}
+      <Shadow cx={58} cy={122} rx={40} />
+      <polygon points="18,118 18,28 78,28 78,118" fill={front} />
+      <polygon points="78,28 78,118 96,108 96,38"  fill={side} />
+      <polygon points="18,28 34,18 96,18 78,28"    fill={top} />
+      {/* horizontal bands */}
+      {[28, 46, 64, 82, 100].map(y => (
+        <line key={y} x1="18" y1={y} x2="78" y2={y}
+          stroke={top} strokeWidth="3" opacity=".55" />
+      ))}
+      {/* target circle on facade */}
+      <circle cx="48" cy="68" r="22" fill={done ? '#0d1830' : act ? '#0d1830' : '#2a3252'}
+        stroke={rc} strokeWidth="1.2" opacity=".9" />
+      <circle cx="48" cy="68" r="14" fill="none" stroke={rc} strokeWidth="1" opacity=".8" />
+      <circle cx="48" cy="68" r="7"  fill="none" stroke={rc} strokeWidth="1" opacity=".85" />
+      <circle cx="48" cy="68" r="3"  fill={rc} opacity=".9" />
+      <line x1="26" y1="68" x2="70" y2="68" stroke={rc} strokeWidth=".7" opacity=".45" />
+      <line x1="48" y1="46" x2="48" y2="90" stroke={rc} strokeWidth=".7" opacity=".45" />
+      <circle cx="36" cy="53" r="2.5" fill={rc} opacity=".85" />
+      <circle cx="36" cy="53" r="5.5" fill="none" stroke={rc} strokeWidth=".7" opacity=".4" />
+      {/* corner windows */}
+      {[[22, 32], [62, 32], [22, 96], [62, 96]].map(([x, y]) => (
+        <rect key={`${x}${y}`} x={x} y={y} width="9" height="6" rx=".5"
+          fill={wc} opacity={wo} />
+      ))}
+      {[36, 52, 68, 84].map(y => (
+        <rect key={y} x="81" y={y} width="9" height="6" rx=".3"
+          fill={wc} opacity={wo * 0.45} />
+      ))}
+      {/* radar dish */}
+      <line x1="48" y1="18" x2="48" y2="8" stroke="#7a9aba" strokeWidth="1.5" />
+      <ellipse cx="48" cy="8" rx="14" ry="4"
+        fill={done ? '#1a2848' : act ? '#1a2848' : '#3a4560'}
+        stroke={rc} strokeWidth="1.2" />
+      <ellipse cx="48" cy="7" rx="9" ry="2.5"
+        fill={done ? '#0f1c38' : act ? '#0f1c38' : '#2a3450'} />
+      {/* door */}
+      <rect x="35" y="107" width="20" height="11" rx="1" fill={side} />
+      {done && <DoneBadge cx={96} cy={26} />}
+      {act  && <ActiveBadge cx={96} cy={26} />}
+    </svg>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   04 — Your Pitch   Theatre / concert hall — marquee + spotlights
+══════════════════════════════════════════════════════════════════ */
+export function BuildingYourPitch({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const front  = done ? '#1e1050' : act ? '#1e1538' : '#3a3558';
+  const side   = done ? '#160c3c' : act ? '#16102e' : '#2c2848';
+  const top    = done ? '#281660' : act ? '#281848' : '#4a4568';
+  const signFg = done ? '#c4b5fd' : act ? '#a78bfa' : '#9ca3af';
+  const beamC  = done ? '#281660' : act ? '#281848' : '#38345a';
+
+  return (
+    <svg width="112" height="112" viewBox="0 0 112 112" fill="none" aria-hidden>
+      <Shadow cx={52} cy={107} rx={38} />
+      <polygon points="6,100 6,38 88,38 88,100"   fill={front} />
+      <polygon points="88,38 88,100 102,92 102,46" fill={side} />
+      <polygon points="6,38 20,28 102,28 88,38"    fill={top} />
+      {/* spotlight beams */}
+      <polygon points="22,28 6,6 38,28"  fill={beamC} opacity=".6" />
+      <polygon points="50,28 36,6 64,28" fill={beamC} opacity=".55" />
+      <polygon points="78,28 64,6 90,28" fill={beamC} opacity=".5" />
+      {/* spotlight bulbs */}
+      {[22, 50, 78].map((cx, i) => (
+        <circle key={i} cx={cx} cy={i === 1 ? 4 : 5} r="3.5"
+          fill={done ? '#c4b5fd' : act ? '#a78bfa' : '#6b7280'} opacity=".85" />
+      ))}
+      {/* marquee sign */}
+      <rect x="10" y="44" width="74" height="16" rx="1"
+        fill={done ? '#0e0828' : act ? '#100c20' : '#242040'}
+        stroke={done ? '#6d28d960' : act ? '#3a2a60' : '#4a4565'} strokeWidth="1" />
+      <text x="47" y="56" textAnchor="middle" fontSize="10"
+        fill={signFg} fontFamily="sans-serif" fontWeight="800" letterSpacing=".1em">
+        PITCH
+      </text>
+      {/* arched entrance */}
+      <ellipse cx="47" cy="100" rx="18" ry="9" fill={side} />
+      <rect x="29" y="82" width="36" height="18" fill={side} />
+      {/* flanking windows */}
+      {[[10, 64], [28, 64], [66, 64], [80, 64], [10, 80], [80, 80]].map(([x, y]) => (
+        <rect key={`${x}${y}`} x={x} y={y} width="11" height="8" rx=".5"
+          fill={wc} opacity={wo} />
+      ))}
+      {[48, 62, 76].map(y => (
+        <rect key={y} x="90" y={y} width="8" height="6" rx=".3"
+          fill={wc} opacity={wo * 0.45} />
+      ))}
+      {done && <DoneBadge cx={96} cy={34} />}
+      {act  && <ActiveBadge cx={96} cy={34} />}
+    </svg>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   05 — Discovery Questions   Classical library — columns + "?" pediment
+══════════════════════════════════════════════════════════════════ */
+export function BuildingDiscovery({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const front  = done ? '#2a1e08' : act ? '#1a1510' : '#3c3828';
+  const side   = done ? '#1c1404' : act ? '#120f08' : '#2e2c1e';
+  const ped    = done ? '#3a2c10' : act ? '#241c10' : '#4a4632';
+  const colFg  = done ? '#3a2c10' : act ? '#241c0e' : '#4a4632';
+  const qColor = done ? '#c4b5fd' : act ? '#a78bfa' : '#9ca3af';
+
+  return (
+    <svg width="108" height="106" viewBox="0 0 108 106" fill="none" aria-hidden>
+      <Shadow cx={50} cy={101} rx={36} />
+      <polygon points="8,96 8,32 86,32 86,96"    fill={front} />
+      <polygon points="86,32 86,96 100,88 100,40" fill={side} />
+      <polygon points="8,32 22,24 100,24 86,32"   fill={ped} />
+      {/* pediment triangle */}
+      <polygon points="8,32 47,14 86,32" fill={ped} />
+      <polygon points="10,31 47,16 84,31" fill={front} />
+      {/* "?" in pediment */}
+      <text x="47" y="30" textAnchor="middle" fontSize="13"
+        fill={qColor} fontFamily="sans-serif" fontWeight="900"
+        opacity={done || act ? 1 : 0.8}>?</text>
+      {/* columns */}
+      {[14, 26, 60, 72].map(x => (
+        <rect key={x} x={x} y="32" width="6" height="62"
+          fill={colFg} stroke={ped} strokeWidth=".5" />
+      ))}
+      {/* interior */}
+      <rect x="20" y="32" width="40" height="64" fill={done ? '#201608' : act ? '#161008' : '#302e1e'} />
+      <rect x="62" y="32" width="10" height="64" fill={done ? '#201608' : act ? '#161008' : '#302e1e'} />
+      {/* arched windows */}
+      {[24, 44].map(x => (
+        <g key={x}>
+          <ellipse cx={x + 7} cy="52" rx="7" ry="10"
+            fill={done ? '#140e04' : act ? '#0e0a04' : '#28261a'}
+            stroke={ped} strokeWidth=".7" />
+          <rect x={x} y="52" width="14" height="10"
+            fill={done ? '#140e04' : act ? '#0e0a04' : '#28261a'} />
         </g>
       ))}
-      {/* Scattered lit windows for active */}
-      {variant==='active' && <>
-        <rect x="16" y="33" width="11" height="9" rx="1" fill={winLit}/>
-        <rect x="44" y="57" width="11" height="9" rx="1" fill={winLit}/>
-        <rect x="30" y="69" width="11" height="9" rx="1" fill={winLit}/>
-        <rect x="16" y="81" width="11" height="9" rx="1" fill={winLit}/>
-      </>}
-
-      {/* Stepped cap — 3 setbacks */}
-      <rect x="14" y="18" width="50" height="2" fill={roof} opacity="0.6"/>
-      <path d="M14 18 L34 6 L80 6 L64 18 Z" fill={roof}/>
-      <rect x="26" y="3" width="32" height="5" rx="1" fill={roof} opacity="0.85"/>
-      <rect x="34" y="0" width="18" height="4" rx="1" fill={roof} opacity="0.7"/>
-
-      {/* Spire + beacon */}
-      <rect x="42" y="-6" width="2" height="7" rx="1" fill={roof} opacity="0.8"/>
-      {live && <circle cx="43" cy="-6.5" r="2" fill={winLit} opacity="0.7"/>}
-
-      {/* Lobby entrance */}
-      <rect x="14" y="96" width="50" height="12" fill="black" fillOpacity="0.12"/>
-      <rect x="29" y="94" width="20" height="14" rx="1.5" fill={side}/>
-      <rect x="29" y="94" width="20" height="14" rx="1.5" fill={door}/>
-      <rect x="30.5" y="95.5" width="7.5" height="11" rx="1" fill={win} opacity="0.3"/>
-      <rect x="40" y="95.5" width="7.5" height="11" rx="1" fill={win} opacity="0.3"/>
-      <rect x="16" y="97" width="9" height="7" rx="1" fill={win} opacity="0.25"/>
-      <rect x="53" y="97" width="9" height="7" rx="1" fill={win} opacity="0.25"/>
-
-      {/* Completed glow line on top */}
-      {lit && (
-        <rect x="14" y="18" width="50" height="1.5" fill={winLit} opacity="0.7"/>
-      )}
+      {/* door arch */}
+      <ellipse cx="47" cy="96" rx="11" ry="7" fill={side} />
+      <rect x="36" y="78" width="22" height="18" fill={side} />
+      {/* side windows */}
+      {[42, 56].map(y => (
+        <rect key={y} x="88" y={y} width="8" height="5" rx=".3"
+          fill={wc} opacity={wo * 0.5} />
+      ))}
+      {done && <DoneBadge cx={100} cy={28} />}
+      {act  && <ActiveBadge cx={100} cy={28} />}
     </svg>
   );
 }
 
-/* ── BUILDING B: Wide Art-Deco Corporate HQ with columns + flag ── */
-function BuildingB({ variant, size }: { variant: 'completed'|'active'|'locked'; size: number }) {
-  const { front, side, roof, win, winLit, glow, door, platform, shadow } = getPipelineBuildingTokens(variant);
-  const live = variant !== 'locked';
-  const lit  = variant === 'completed';
-  const id   = `B-${variant}`;
+/* ══════════════════════════════════════════════════════════════════
+   06 — Pain Killers   Medical building — bold green cross on facade
+══════════════════════════════════════════════════════════════════ */
+export function BuildingPainKillers({ variant }: { variant: BuildingVariant }) {
+  const { done, act } = tokens(variant);
+
+  const gc    = done ? '#22c55e' : act ? '#22c55e' : '#4b7a5e';
+  const gd    = done ? '#16a34a' : act ? '#16a34a' : '#335544';
+  const front = done ? '#0a1a0c' : act ? '#0a1a0c' : '#1e2e24';
+  const side  = done ? '#061008' : act ? '#061008' : '#162018';
+  const top   = done ? '#102012' : act ? '#102012' : '#253828';
+  const winOp = done ? 0.5 : act ? 0.5 : 0.45;
+
   return (
-    <svg width={size * 1.1} height={size * 1.2} viewBox="0 0 110 120" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={`${id}-fg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="white" stopOpacity="0.06"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.14"/>
-        </linearGradient>
-        <linearGradient id={`${id}-sg`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="black" stopOpacity="0.25"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.06"/>
-        </linearGradient>
-      </defs>
-
-      {live && <ellipse cx="52" cy="110" rx="48" ry="13" fill={glow}/>}
-      <ellipse cx="52" cy="113" rx="38" ry="5" fill={shadow}/>
-      <ellipse cx="52" cy="110" rx="42" ry="8" fill={platform}/>
-
-      {/* 3D side face */}
-      <polygon points="82,26 98,36 98,108 82,108" fill={side}/>
-      <polygon points="82,26 98,36 98,108 82,108" fill={`url(#${id}-sg)`}/>
-
-      {/* Main wide body */}
-      <rect x="8" y="26" width="74" height="82" rx="1" fill={front}/>
-      <rect x="8" y="26" width="74" height="82" rx="1" fill={`url(#${id}-fg)`}/>
-
-      {/* Classical column details */}
-      {[0,1,2,3,4].map(i => (
-        <rect key={i} x={11 + i * 14.5} y="26" width="3" height="82"
-          fill={roof} fillOpacity="0.06" rx="0.5" />
+    <svg width="105" height="105" viewBox="0 0 105 105" fill="none" aria-hidden>
+      <Shadow cx={48} cy={100} rx={34} />
+      <polygon points="8,95 8,22 74,22 74,95"  fill={front} />
+      <polygon points="74,22 74,95 90,86 90,30" fill={side} />
+      <polygon points="8,22 22,14 90,14 74,22"  fill={top} />
+      {/* cross — vertical */}
+      <rect x="34" y="28" width="16" height="56" rx="2" fill={gd} />
+      {/* cross — horizontal */}
+      <rect x="14" y="46" width="52" height="16" rx="2" fill={gd} />
+      {/* cross highlights */}
+      <rect x="36" y="30" width="12" height="52" rx="1" fill={gc} opacity=".85" />
+      <rect x="16" y="48" width="48" height="12" rx="1" fill={gc} opacity=".85" />
+      <rect x="38" y="32" width="8"  height="48" rx="1" fill={gc} opacity=".4" />
+      <rect x="18" y="50" width="44" height="8"  rx="1" fill={gc} opacity=".4" />
+      {/* flanking windows */}
+      {[[10, 28], [10, 68], [64, 28], [64, 68]].map(([x, y]) => (
+        <rect key={`${x}${y}`} x={x} y={y} width="8" height="6" rx=".5"
+          fill={gc} opacity={winOp} />
       ))}
+      {[30, 46, 62].map(y => (
+        <rect key={y} x="78" y={y} width="8" height="5" rx=".3"
+          fill={gc} opacity={winOp * 0.65} />
+      ))}
+      {/* door */}
+      <rect x="34" y="82" width="16" height="13" rx="1" fill={side} />
+      {done && <DoneBadge cx={90} cy={20} />}
+      {act  && <ActiveBadge cx={90} cy={20} />}
+    </svg>
+  );
+}
 
-      {/* Window grid — 8 rows x 4 cols */}
-      {Array.from({length: 7}, (_,row) =>
-        [0,1,2,3].map(col => (
-          <rect key={`${row}-${col}`}
-            x={12 + col * 17} y={33 + row * 9.5}
-            width={12} height={6.5} rx={1}
-            fill={lit ? winLit : win}
-            opacity={lit ? (col % 2 === 0 ? 0.85 : 0.6) : 0.5}
-          />
+/* ══════════════════════════════════════════════════════════════════
+   07 — Close   Law / signing office — columns + CLOSE nameplate
+══════════════════════════════════════════════════════════════════ */
+export function BuildingClose({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const front   = done ? '#2a2408' : act ? '#1e1a08' : '#3c3820';
+  const side    = done ? '#1c1804' : act ? '#141206' : '#2e2c18';
+  const top     = done ? '#382e0e' : act ? '#282010' : '#4a4628';
+  const plateC  = done ? '#f5d060' : act ? '#fbbf24' : '#9ca3af';
+  const plateBg = done ? '#2a2408' : act ? '#201808' : '#38341e';
+
+  return (
+    <svg width="110" height="112" viewBox="0 0 110 112" fill="none" aria-hidden>
+      <Shadow cx={54} cy={107} rx={38} />
+      <polygon points="12,102 12,26 80,26 80,102" fill={front} />
+      <polygon points="80,26 80,102 96,94 96,34"  fill={side} />
+      <polygon points="12,26 26,18 96,18 80,26"   fill={top} />
+      {/* classical columns */}
+      <rect x="18" y="26" width="5" height="76" fill={top} opacity=".9" />
+      <rect x="72" y="26" width="5" height="76" fill={top} opacity=".9" />
+      {/* horizontal ledge */}
+      <rect x="12" y="42" width="68" height="5" fill={top} />
+      {/* windows */}
+      {[[22, 50], [46, 50], [62, 50], [22, 68], [62, 68]].map(([x, y]) => (
+        <rect key={`${x}${y}`} x={x} y={y} width="12" height="10" rx=".5"
+          fill={wc} opacity={wo} />
+      ))}
+      {[36, 50, 64, 78].map(y => (
+        <rect key={y} x="83" y={y} width="8" height="6" rx=".3"
+          fill={wc} opacity={wo * 0.45} />
+      ))}
+      {/* double doors */}
+      <rect x="32" y="82" width="14" height="20" rx="1" fill={side} />
+      <rect x="48" y="82" width="14" height="20" rx="1" fill={side} />
+      <line x1="46" y1="82" x2="46" y2="102" stroke={top} strokeWidth=".8" />
+      {/* CLOSE nameplate */}
+      <rect x="30" y="75" width="32" height="8" rx=".5" fill={plateBg}
+        stroke={done ? '#f5d06050' : act ? '#fbbf2440' : '#4a4628'} strokeWidth=".6" />
+      <text x="46" y="81.5" textAnchor="middle" fontSize="5.5"
+        fill={plateC} fontFamily="monospace" letterSpacing=".06em">CLOSE</text>
+      {done && <DoneBadge cx={96} cy={24} />}
+      {act  && <ActiveBadge cx={96} cy={24} />}
+    </svg>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   08 — Building Rapport   Warm café / lounge — awning + LOUNGE sign
+══════════════════════════════════════════════════════════════════ */
+export function BuildingRapport({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const front  = done ? '#2c1c08' : act ? '#201408' : '#3e3020';
+  const side   = done ? '#1e1204' : act ? '#160e04' : '#302818';
+  const top    = done ? '#3a2408' : act ? '#2a1a0a' : '#4a3e28';
+  const gc     = done ? '#fb923c' : act ? '#fb923c' : '#7a6040';
+  const awning = done ? '#8c3010' : act ? '#7c2d0a' : '#5a4828';
+
+  return (
+    <svg width="112" height="108" viewBox="0 0 112 108" fill="none" aria-hidden>
+      {act && (
+        <ellipse cx="55" cy="70" rx="52" ry="32" fill="#fb923c" opacity=".05" />
+      )}
+      <Shadow cx={55} cy={103} rx={40} />
+      <polygon points="10,98 10,30 86,30 86,98"   fill={front} />
+      <polygon points="86,30 86,98 102,90 102,38" fill={side} />
+      <polygon points="10,30 24,22 102,22 86,30"  fill={top} />
+      {/* awning */}
+      <polygon points="10,48 86,48 88,42 8,42" fill={awning} />
+      {/* large café windows */}
+      {[14, 38, 60].map(x => (
+        <rect key={x} x={x} y="52" width="18" height="20" rx="1"
+          fill={done ? '#1c1004' : act ? '#1a0e04' : '#302818'}
+          stroke={gc} strokeWidth=".8" opacity={done || act ? 0.7 : 0.5} />
+      ))}
+      {/* warm glow */}
+      {(done || act) && [14, 38, 60].map(x => (
+        <rect key={`g${x}`} x={x} y="52" width="18" height="20" rx="1"
+          fill="#fb923c" opacity=".07" />
+      ))}
+      {/* upper windows */}
+      {[14, 36, 58, 76].map(x => (
+        <rect key={`u${x}`} x={x} y="34" width="12" height="8" rx=".5"
+          fill={wc} opacity={wo} />
+      ))}
+      {[38, 56, 74].map(y => (
+        <rect key={y} x="89" y={y} width="9" height="7" rx=".3"
+          fill={wc} opacity={wo * 0.45} />
+      ))}
+      {/* door */}
+      <rect x="44" y="76" width="12" height="22" rx="1" fill={side} />
+      {/* LOUNGE sign */}
+      <rect x="22" y="30" width="52" height="12" rx="1" fill={top}
+        stroke={done ? '#fb923c30' : act ? '#fb923c25' : '#5a4828'} strokeWidth=".5" />
+      <text x="48" y="39" textAnchor="middle" fontSize="6.5"
+        fill={done ? '#fb923c' : act ? '#c2600a' : '#7a6040'}
+        fontFamily="sans-serif" fontWeight="700" letterSpacing=".08em">LOUNGE</text>
+      {done && <DoneBadge cx={100} cy={26} />}
+      {act  && <ActiveBadge cx={100} cy={26} />}
+    </svg>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   09 — Follow-up   Post office — envelope facade + calendar + antenna
+══════════════════════════════════════════════════════════════════ */
+export function BuildingFollowup({ variant }: { variant: BuildingVariant }) {
+  const { done, act, wc, wo } = tokens(variant);
+
+  const front = done ? '#0a1c34' : act ? '#0a1828' : '#2a3448';
+  const side  = done ? '#061420' : act ? '#061020' : '#1e2838';
+  const top   = done ? '#102436' : act ? '#101e30' : '#384458';
+  const mc    = done ? '#38bdf8' : act ? '#38bdf8' : '#6b8ca8';
+
+  return (
+    <svg width="108" height="110" viewBox="0 0 108 110" fill="none" aria-hidden>
+      <Shadow cx={52} cy={105} rx={38} />
+      <polygon points="10,100 10,28 80,28 80,100" fill={front} />
+      <polygon points="80,28 80,100 96,92 96,36"  fill={side} />
+      <polygon points="10,28 22,20 96,20 80,28"   fill={top} />
+      {/* envelope on facade */}
+      <rect x="22" y="44" width="48" height="32" rx="2"
+        fill={done ? '#0e2440' : act ? '#0e2038' : '#263448'}
+        stroke={done ? '#38bdf860' : act ? '#38bdf840' : '#4a6080'} strokeWidth="1.2" />
+      <polyline points="22,44 46,64 70,44" fill="none"
+        stroke={mc} strokeWidth="1.4" opacity={done || act ? 0.75 : 0.55} />
+      {/* corner windows */}
+      {[[14, 32], [62, 32], [14, 82], [62, 82]].map(([x, y]) => (
+        <rect key={`${x}${y}`} x={x} y={y} width="10" height="7" rx=".5"
+          fill={wc} opacity={wo} />
+      ))}
+      {[36, 52, 68].map(y => (
+        <rect key={y} x="83" y={y} width="8" height="5" rx=".3"
+          fill={wc} opacity={wo * 0.45} />
+      ))}
+      {/* calendar */}
+      <rect x="24" y="80" width="20" height="16" rx="1" fill={front}
+        stroke={done ? '#38bdf850' : act ? '#38bdf830' : '#4a6080'} strokeWidth=".7" />
+      <rect x="24" y="80" width="20" height="5" rx="1"
+        fill={done ? '#1e4868' : act ? '#1a4060' : '#2e4a66'} />
+      <line x1="30" y1="89" x2="38" y2="89" stroke={mc} strokeWidth=".6" opacity=".5" />
+      <line x1="30" y1="93" x2="38" y2="93" stroke={mc} strokeWidth=".6" opacity=".5" />
+      {/* letterbox slot */}
+      <rect x="58" y="80" width="14" height="3" rx="1" fill={mc} opacity=".65" />
+      {/* door */}
+      <rect x="38" y="92" width="14" height="8" rx="1" fill={side} />
+      {/* notification badge */}
+      <circle cx="78" cy="18" r="5"
+        fill={done ? '#38bdf8' : act ? '#38bdf8' : '#4a6a80'} opacity=".75" />
+      <text x="78" y="21.5" textAnchor="middle" fontSize="6.5"
+        fill={done ? '#0a1828' : act ? '#0a1828' : '#1a2838'} fontWeight="700">3</text>
+      {/* antenna */}
+      <rect x="48" y="20" width="6" height="10" rx="1" fill={top} />
+      <line x1="51" y1="20" x2="51" y2="14" stroke="#4a6a8a" strokeWidth="1.2" />
+      <rect x="46" y="12" width="10" height="5" rx=".5" fill={top} stroke="#4a6a8a" strokeWidth=".5" />
+      {done && <DoneBadge cx={96} cy={26} />}
+      {act  && <ActiveBadge cx={96} cy={26} />}
+    </svg>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   10 — Conversation Arena   Stadium — tiered oval + field + lights
+══════════════════════════════════════════════════════════════════ */
+export function BuildingArena({ variant }: { variant: BuildingVariant }) {
+  const { done, act } = tokens(variant);
+
+  const sc      = done ? '#f59e0b' : act ? '#f59e0b' : '#6b6040';
+  const so      = done ? 0.85 : act ? 0.75 : 0.55;
+  const gcStroke = done ? '#1D9E75' : act ? '#1D9E75' : '#2e5040';
+  const gcField  = done ? '#182a10' : act ? '#182a10' : '#1e2a20';
+  const lightC   = done ? '#f59e0b' : act ? '#f59e0b' : '#5a5838';
+  const tier1    = done ? '#1c1408' : act ? '#1a1206' : '#2e2c22';
+  const tier2    = done ? '#161008' : act ? '#141008' : '#262420';
+  const tier3    = done ? '#100c06' : act ? '#0e0c06' : '#1e1c18';
+
+  return (
+    <svg width="130" height="110" viewBox="0 0 130 110" fill="none" aria-hidden>
+      {act && (
+        <ellipse cx="65" cy="65" rx="60" ry="35" fill="#f59e0b" opacity=".04" />
+      )}
+      <Shadow cx={65} cy={106} rx={55} />
+      {/* stadium tiers — outermost first */}
+      <ellipse cx="65" cy="75" rx="56" ry="22"
+        fill={tier1} stroke={done ? '#2a1e0a' : act ? '#2a1e0a' : '#3e3c2e'} strokeWidth="1" />
+      <ellipse cx="65" cy="65" rx="52" ry="20"
+        fill={tier2} stroke={done ? '#241a08' : act ? '#241a08' : '#383626'} strokeWidth="1" />
+      <ellipse cx="65" cy="55" rx="44" ry="17"
+        fill={tier3} stroke={done ? '#1e1608' : act ? '#1e1608' : '#302e20'} strokeWidth="1" />
+      {/* inner field */}
+      <ellipse cx="65" cy="46" rx="32" ry="12"
+        fill={done ? '#14200c' : act ? '#14200c' : '#1e2a1e'}
+        stroke={gcStroke} strokeWidth="1.2" />
+      <ellipse cx="65" cy="44" rx="26" ry="9" fill={gcField} />
+      {/* field lines */}
+      <ellipse cx="65" cy="44" rx="18" ry="6" fill="none"
+        stroke={gcStroke} strokeWidth=".7" opacity=".75" />
+      <line x1="65" y1="38" x2="65" y2="50"
+        stroke={gcStroke} strokeWidth=".7" opacity=".55" />
+      <line x1="47" y1="44" x2="83" y2="44"
+        stroke={gcStroke} strokeWidth=".7" opacity=".55" />
+      {/* stadium lights */}
+      {[16, 114].map(x => (
+        <g key={x}>
+          <line x1={x} y1="52" x2={x} y2="22" stroke="#3a3020" strokeWidth="2" />
+          <circle cx={x} cy={20} r="4.5" fill={lightC} opacity={done || act ? 0.9 : 0.55} />
+          {(done || act) && (
+            <circle cx={x} cy={20} r="9" fill="#f59e0b" opacity=".14" />
+          )}
+        </g>
+      ))}
+      {/* seating dots — 3 tiers */}
+      {[75, 65, 55].map((ry, ti) =>
+        [-40, -24, -8, 8, 24, 40].map(dx => (
+          <circle key={`${ry}${dx}`} cx={65 + dx} cy={ry} r="2.5"
+            fill={sc} opacity={so * (0.9 - ti * 0.15)} />
         ))
       )}
-      {/* Active scattered lit windows */}
-      {variant==='active' && <>
-        <rect x="12" y="33" width="12" height="6.5" rx="1" fill={winLit}/>
-        <rect x="46" y="42.5" width="12" height="6.5" rx="1" fill={winLit}/>
-        <rect x="29" y="61.5" width="12" height="6.5" rx="1" fill={winLit}/>
-        <rect x="63" y="52" width="12" height="6.5" rx="1" fill={winLit}/>
-      </>}
-
-      {/* Cornice / roofline */}
-      <rect x="8" y="23" width="74" height="4.5" fill={roof} rx="0.5" opacity="0.7"/>
-      <rect x="5" y="20" width="80" height="4.5" fill={roof} rx="1" opacity="0.55"/>
-
-      {/* Top smaller tower section */}
-      <rect x="24" y="6" width="38" height="18" fill={roof} rx="1" opacity="0.8"/>
-      <rect x="24" y="6" width="38" height="18" fill={`url(#${id}-fg)`} rx="1"/>
-      {[0,1,2].map(i => (
-        <rect key={i} x={28 + i * 11} y={9} width={7} height={11} rx={0.5}
-          fill={lit ? winLit : win} opacity={lit ? 0.7 : 0.3} />
+      {/* entrance arches */}
+      {[30, 50, 70, 90].map(x => (
+        <ellipse key={x} cx={x} cy="86" rx="7" ry="5"
+          fill={done ? '#0a0800' : act ? '#0a0800' : '#141210'} opacity=".85" />
       ))}
-
-      {/* Flag / antenna */}
-      <rect x="42" y="-3" width="1.8" height="10" fill={roof} fillOpacity="0.5" rx="1" />
-      <polygon points="43.8,-2 51,0.5 43.8,3" fill={roof} fillOpacity={live ? 0.8 : 0.25} />
-
-      {/* Grand entrance with arch */}
-      <rect x="20" y="102" width="40" height="6" fill={side} rx="0.5" />
-      <rect x="24" y="98" width="32" height="5" fill={front} rx="0.5" />
-      <rect x="30" y="86" width="22" height="16" rx="1" fill={side}/>
-      <rect x="30" y="86" width="22" height="16" rx="1" fill={door}/>
-      {/* Arch over door */}
-      <path d="M30,90 Q41,82 52,90" stroke={winLit} strokeWidth="1.2" fill="none" strokeOpacity={live ? 0.4 : 0.15}/>
-      <rect x="31.5" y="88" width="8" height="14" rx="1" fill={win} opacity="0.25"/>
-      <rect x="42.5" y="88" width="8" height="14" rx="1" fill={win} opacity="0.25"/>
-
-      {/* Completed glow on cornice */}
-      {lit && (
-        <rect x="5" y="20" width="80" height="1.5" fill={winLit} opacity="0.6"/>
-      )}
+      {done && <DoneBadge cx={116} cy={36} />}
+      {act  && <ActiveBadge cx={116} cy={36} />}
     </svg>
   );
 }
 
-/* ── BUILDING C: Brutalist Fortress with battlements + side tower ── */
-function BuildingC({ variant, size }: { variant: 'completed'|'active'|'locked'; size: number }) {
-  const { front, side, roof, win, winLit, glow, door, platform, shadow } = getPipelineBuildingTokens(variant);
-  const live = variant !== 'locked';
-  const lit  = variant === 'completed';
-  const id   = `C-${variant}`;
+/* ══════════════════════════════════════════════════════════════════
+   EXPORT MAP
+══════════════════════════════════════════════════════════════════ */
+export const SALES_BUILDINGS: React.FC<{ variant: BuildingVariant }>[] = [
+  BuildingCompanyInfo,   // 0
+  BuildingRoleImpact,    // 1
+  BuildingCompanyICP,    // 2
+  BuildingYourPitch,     // 3
+  BuildingDiscovery,     // 4
+  BuildingPainKillers,   // 5
+  BuildingClose,         // 6
+  BuildingRapport,       // 7
+  BuildingFollowup,      // 8
+  BuildingArena,         // 9
+];
+
+export function getSalesBuilding(
+  index: number
+): React.FC<{ variant: BuildingVariant }> {
   return (
-    <svg width={size} height={size * 1.2} viewBox="0 0 100 120" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={`${id}-fg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="white" stopOpacity="0.05"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.15"/>
-        </linearGradient>
-        <linearGradient id={`${id}-sg`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="black" stopOpacity="0.28"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.06"/>
-        </linearGradient>
-      </defs>
-
-      {live && <ellipse cx="48" cy="110" rx="44" ry="12" fill={glow}/>}
-      <ellipse cx="48" cy="113" rx="34" ry="5" fill={shadow}/>
-      <ellipse cx="48" cy="111" rx="38" ry="7" fill={platform}/>
-
-      {/* 3D side face */}
-      <polygon points="72,18 88,28 88,108 72,108" fill={side}/>
-      <polygon points="72,18 88,28 88,108 72,108" fill={`url(#${id}-sg)`}/>
-
-      {/* Main fortress body */}
-      <rect x="12" y="18" width="60" height="90" rx="1" fill={front}/>
-      <rect x="12" y="18" width="60" height="90" rx="1" fill={`url(#${id}-fg)`}/>
-
-      {/* Battlements on top */}
-      {[0,1,2,3,4,5].map(i => (
-        <rect key={i} x={12 + i * 10} y={9} width={6.5} height={11} fill={roof} rx="0.5" opacity="0.8" />
-      ))}
-      <rect x="12" y="15" width="60" height="5" fill={roof} opacity="0.6"/>
-
-      {/* Horizontal concrete bands */}
-      {[38, 58, 78].map(y => (
-        <rect key={y} x="12" y={y} width="60" height="3" fill="black" fillOpacity="0.15" />
-      ))}
-
-      {/* Arched fortress windows — 3 rows x 3 cols */}
-      {Array.from({length: 3}, (_,row) =>
-        [0,1,2].map(col => (
-          <g key={`${row}-${col}`}>
-            {/* Window surround */}
-            <rect x={16 + col * 19} y={23 + row * 20} width={13.5} height={12} rx={0.5}
-              fill={side} />
-            {/* Arch top */}
-            <path d={`M${16+col*19},${23+row*20+6} Q${22.75+col*19},${18.5+row*20} ${29.5+col*19},${23+row*20+6}`}
-              fill={roof} fillOpacity={lit ? 0.5 : 0.35} />
-            {/* Window glow */}
-            <rect x={17 + col * 19} y={26 + row * 20} width={11.5} height={7.5} rx={0.5}
-              fill={lit ? winLit : win} opacity={lit ? 0.7 : 0.35} />
-          </g>
-        ))
-      )}
-      {/* Active scattered lit windows */}
-      {variant==='active' && <>
-        <rect x="17" y="26" width="11.5" height="7.5" rx="0.5" fill={winLit}/>
-        <rect x="55" y="46" width="11.5" height="7.5" rx="0.5" fill={winLit}/>
-        <rect x="36" y="66" width="11.5" height="7.5" rx="0.5" fill={winLit}/>
-      </>}
-
-      {/* Side tower (left) */}
-      <rect x="5" y="30" width="16" height="78" fill={roof} rx="1" opacity="0.85" />
-      <rect x="3" y="24" width="20" height="8" fill={roof} rx="0.5" opacity="0.7" />
-      {/* Tower battlements */}
-      {[0,1,2].map(i => (
-        <rect key={i} x={4 + i * 6.5} y={18} width={4.5} height={8} fill={side} rx="0.5" />
-      ))}
-      <rect x="5" y="23" width="16" height="3" fill={side} />
-      {/* Tower window */}
-      <rect x="8" y="46" width="8" height="10" rx={0.5} fill={lit ? winLit : win} opacity={lit ? 0.7 : 0.3} />
-      <rect x="8" y="65" width="8" height="10" rx={0.5} fill={lit ? winLit : win} opacity={lit ? 0.6 : 0.25} />
-
-      {/* Gate entrance with portcullis */}
-      <rect x="33" y="90" width="23" height="18" rx={1} fill={side} />
-      <rect x="33" y="90" width="23" height="18" rx={1} fill={door} />
-      <path d="M33,96 Q44.5,87 56,96" stroke={winLit} strokeWidth="1.2" fill="none" strokeOpacity={live ? 0.45 : 0.15}/>
-      {/* Portcullis lines */}
-      {[0,1,2].map(i => (
-        <line key={i} x1={37 + i * 6.5} y1={90} x2={37 + i * 6.5} y2={108}
-          stroke={winLit} strokeWidth="0.7" strokeOpacity={live ? 0.25 : 0.1}/>
-      ))}
-
-      {/* Completed glow on top */}
-      {lit && (
-        <rect x="12" y="18" width="60" height="1.5" fill={winLit} opacity="0.65"/>
-      )}
-    </svg>
+    SALES_BUILDINGS[Math.min(index, SALES_BUILDINGS.length - 1)] ??
+    BuildingCompanyInfo
   );
-}
-
-/* ── BUILDING D: Imposing Skyscraper with setbacks, spire + podium ── */
-function BuildingD({ variant, size }: { variant: 'completed'|'active'|'locked'; size: number }) {
-  const { front, side, roof, win, winLit, glow, door, platform, shadow } = getPipelineBuildingTokens(variant);
-  const live = variant !== 'locked';
-  const lit  = variant === 'completed';
-  const id   = `D-${variant}`;
-  return (
-    <svg width={size} height={size * 1.2} viewBox="0 0 100 120" fill="none" aria-hidden>
-      <defs>
-        <linearGradient id={`${id}-fg`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="white" stopOpacity="0.08"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.12"/>
-        </linearGradient>
-        <linearGradient id={`${id}-sg`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="black" stopOpacity="0.2"/>
-          <stop offset="100%" stopColor="black" stopOpacity="0.03"/>
-        </linearGradient>
-      </defs>
-
-      {live && <ellipse cx="48" cy="110" rx="42" ry="12" fill={glow}/>}
-      <ellipse cx="48" cy="113" rx="32" ry="4" fill={shadow}/>
-      <ellipse cx="48" cy="111" rx="36" ry="7" fill={platform}/>
-
-      {/* === BASE PODIUM === */}
-      <rect x="8" y="92" width="64" height="16" rx="1" fill={front}/>
-      <rect x="8" y="92" width="64" height="16" rx="1" fill={`url(#${id}-fg)`}/>
-      <polygon points="72,92 86,86 86,108 72,108" fill={side}/>
-      <polygon points="72,92 86,86 86,108 72,108" fill={`url(#${id}-sg)`}/>
-      {/* Podium windows */}
-      {[0,1,2,3].map(i => (
-        <rect key={i} x={12 + i * 14.5} y={95} width={10} height={6} rx={1}
-          fill={lit ? winLit : win} opacity={lit ? 0.7 : 0.4} />
-      ))}
-      {/* Podium cornice */}
-      <rect x="6" y="90" width="68" height="3" fill={roof} rx="0.5" opacity="0.6"/>
-
-      {/* === MAIN TOWER === */}
-      <rect x="16" y="32" width="50" height="60" rx="1" fill={front}/>
-      <rect x="16" y="32" width="50" height="60" rx="1" fill={`url(#${id}-fg)`}/>
-      {/* 3D side face */}
-      <polygon points="66,32 80,25 80,92 66,92" fill={side}/>
-      <polygon points="66,32 80,25 80,92 66,92" fill={`url(#${id}-sg)`}/>
-
-      {/* Vertical mullions */}
-      {[0,1,2].map(i => (
-        <rect key={i} x={26 + i * 12.5} y="32" width="1.2" height="60"
-          fill="black" fillOpacity="0.08" />
-      ))}
-
-      {/* Floor lines */}
-      {Array.from({length: 7}, (_, i) => (
-        <line key={i} x1="16" y1={39 + i * 7.5} x2="66" y2={39 + i * 7.5}
-          stroke="black" strokeWidth="0.5" strokeOpacity="0.1" />
-      ))}
-
-      {/* Window grid — main tower */}
-      {Array.from({length: 7}, (_, row) =>
-        [0,1,2].map(col => (
-          <rect key={`${row}-${col}`}
-            x={20 + col * 14} y={34 + row * 7.5}
-            width={9} height={4.8} rx={0.5}
-            fill={lit ? winLit : win}
-            opacity={lit ? 0.8 : 0.45}
-          />
-        ))
-      )}
-      {/* Active scattered lit windows */}
-      {variant==='active' && <>
-        <rect x="20" y="34" width="9" height="4.8" rx="0.5" fill={winLit}/>
-        <rect x="48" y="41.5" width="9" height="4.8" rx="0.5" fill={winLit}/>
-        <rect x="34" y="56.5" width="9" height="4.8" rx="0.5" fill={winLit}/>
-        <rect x="20" y="64" width="9" height="4.8" rx="0.5" fill={winLit}/>
-        <rect x="48" y="71.5" width="9" height="4.8" rx="0.5" fill={winLit}/>
-      </>}
-
-      {/* === SETBACK UPPER SECTION === */}
-      <rect x="22" y="14" width="38" height="20" fill={front} rx="1"/>
-      <rect x="22" y="14" width="38" height="20" fill={`url(#${id}-fg)`} rx="1"/>
-      <polygon points="60,14 72,8 72,35 60,34" fill={side}/>
-      <polygon points="60,14 72,8 72,35 60,34" fill={`url(#${id}-sg)`}/>
-      {/* Setback windows */}
-      {[0,1,2].map(i => (
-        <rect key={i} x={26 + i * 11} y={17} width={7} height={11} rx={0.5}
-          fill={lit ? winLit : win} opacity={lit ? 0.7 : 0.3} />
-      ))}
-      {/* Ledge */}
-      <rect x="20" y="30" width="42" height="3" fill={roof} rx="0.5" opacity="0.6"/>
-
-      {/* === CROWN / SPIRE === */}
-      <polygon points="30,14 52,14 49,6 33,6" fill={roof} opacity="0.8"/>
-      <polygon points="33,6 49,6 47,1 35,1" fill={roof} opacity="0.65"/>
-      {/* Spire */}
-      <rect x="39" y="-6" width="3.5" height="9" fill={roof} rx="1" opacity="0.75"/>
-      {/* Beacon light */}
-      <circle cx="40.7" cy="-6.5" r="2.5" fill={winLit}
-        opacity={live ? 0.85 : 0.25} />
-      {/* Beacon pulse for active */}
-      {variant === 'active' && (
-        <circle cx="40.7" cy="-6.5" r="5" fill="none" stroke={winLit} strokeWidth="0.7" strokeOpacity="0.3">
-          <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite" />
-          <animate attributeName="strokeOpacity" values="0.4;0;0.4" dur="2s" repeatCount="indefinite" />
-        </circle>
-      )}
-
-      {/* Crown accent windows */}
-      <rect x="36" y="2" width="4" height="4.5" rx="0.5" fill={lit ? winLit : win} opacity={live ? 0.5 : 0.2}/>
-      <rect x="42" y="2" width="4" height="4.5" rx="0.5" fill={lit ? winLit : win} opacity={live ? 0.4 : 0.15}/>
-
-      {/* === ENTRANCE === */}
-      <rect x="30" y="96" width="18" height="12" rx="1.5" fill={side}/>
-      <rect x="30" y="96" width="18" height="12" rx="1.5" fill={door}/>
-      <rect x="31.5" y="97.5" width="6" height="9" rx="1" fill={win} opacity="0.3"/>
-      <rect x="40.5" y="97.5" width="6" height="9" rx="1" fill={win} opacity="0.3"/>
-      <rect x="10" y="98" width="8" height="6" rx="1" fill={win} opacity="0.2"/>
-      <rect x="60" y="98" width="8" height="6" rx="1" fill={win} opacity="0.2"/>
-
-      {/* Completed glow lines */}
-      {lit && <>
-        <rect x="16" y="32" width="50" height="1.5" fill={winLit} opacity="0.6"/>
-        <rect x="16" y="32" width="1.5" height="60" fill={winLit} opacity="0.15"/>
-      </>}
-      {/* Active glow lines */}
-      {variant === 'active' && <>
-        <rect x="16" y="32" width="50" height="1.5" fill={winLit} opacity="0.5"/>
-        <rect x="16" y="32" width="1.5" height="60" fill={winLit} opacity="0.12"/>
-        <rect x="64.5" y="32" width="1.5" height="60" fill={winLit} opacity="0.08"/>
-      </>}
-    </svg>
-  );
-}
-
-/* Dispatcher — picks building shape by index, applies variant colors */
-export function IsometricBuilding({
-  variant,
-  size = 100,
-  index = 0,
-}: {
-  variant: 'completed' | 'active' | 'locked';
-  size?: number;
-  index?: number;
-}) {
-  const shape = index % 4;
-  if (shape === 0) return <BuildingA variant={variant} size={size}/>;
-  if (shape === 1) return <BuildingB variant={variant} size={size}/>;
-  if (shape === 2) return <BuildingC variant={variant} size={size}/>;
-  return               <BuildingD variant={variant} size={size}/>;
 }

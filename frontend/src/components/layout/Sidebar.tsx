@@ -108,7 +108,7 @@ const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'
 
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   learnOverview: GraduationCap,
-  myTraining: BookOpen,
+  sessions: Clock,
   history: History,
 };
 
@@ -341,7 +341,10 @@ export function Sidebar() {
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
     ] as const;
     if (role === 'salesrep') {
-      return items.filter((i) => i.label !== 'Leaderboard' && i.label !== 'Integrations');
+      /* Learner Sessions live under Learn (`/hatch/learn/sessions`); hide global `/sessions` from Menu. */
+      return items.filter(
+        (i) => !['Leaderboard', 'Integrations', 'Sessions'].includes(i.label),
+      );
     }
     return items;
   }, [workspaceHref, workspaceLabel, role]);

@@ -2,24 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Flame,
-  History,
-  LayoutDashboard,
-  Lightbulb,
-  Sparkles,
-  Trophy,
-  Zap,
-  Play,
-  ChevronRight,
-  Brain,
-} from 'lucide-react';
+import { BookOpen, Flame, LayoutDashboard, Trophy, Zap } from 'lucide-react';
 import { getProgress, type ModuleSummary, type ProgressOverview } from '@/features/hatch-learning/api';
+import {
+  SALES_BUILDINGS,
+  getSalesBuilding,
+  type BuildingVariant,
+} from '@/features/hatch-course-rooms/components/pipelineBuildings';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { cn } from '@/lib/utils';
 import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
@@ -27,219 +17,165 @@ import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import {
-  HATCH_RECENT_ROW,
   LB_CARD_OUTER,
-  LB_METRIC_CELL,
-  LB_TABLE_SHELL,
+  LB_PRIMARY_CTA_SHADOW,
 } from '@/lib/hatchLearnDashboardChrome';
 
-interface FlashLearningResponse {
-  headline: string;
-  coaching_points: { module: string; point: string }[];
-  next_module: string;
-}
+/* ─── Module subtitle copy ───────────────────────────────────────────────── */
+const MODULE_SUBTITLES: Record<number, string> = {
+  0: 'Know your battlefield',
+  1: 'Own your position',
+  2: 'Find your ideal buyer',
+  3: 'Tell the story',
+  4: 'Uncover the need',
+  5: 'Solve what hurts',
+  6: 'Seal the deal',
+  7: 'Build real connection',
+  8: 'Stay on their radar',
+  9: 'The final test',
+};
 
-interface CoachingNudge {
-  message: string;
-  action_label: string;
-  action_href: string;
-}
-
-function relativeTime(iso: string | null | undefined): string {
-  if (!iso) return 'Recently';
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return 'Recently';
-  const sec = Math.max(0, Math.floor((Date.now() - t) / 1000));
-  if (sec < 60) return 'Just now';
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min} min ago`;
-  const h = Math.floor(min / 60);
-  if (h < 48) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 14) return `${d}d ago`;
-  const w = Math.floor(d / 7);
-  return `${w}w ago`;
-}
-
-function greetingPrefix(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
-function findModuleByLabel(modules: ModuleSummary[], label: string): ModuleSummary | undefined {
-  const t = label.trim().toLowerCase();
-  if (!t) return undefined;
-  return modules.find(
-    (m) =>
-      m.title.toLowerCase() === t ||
-      t.includes(m.title.toLowerCase()) ||
-      m.title.toLowerCase().includes(t),
+/* ─── Dashed vertical connector between building nodes ───────────────────── */
+function PathConnector({ done }: { done: boolean }) {
+  return (
+    <div
+      aria-hidden
+      className="mx-auto w-px"
+      style={{
+        height: 56,
+        background: `repeating-linear-gradient(to bottom,${
+          done ? 'hsl(var(--primary))' : 'hsl(var(--border))'
+        } 0,${
+          done ? 'hsl(var(--primary))' : 'hsl(var(--border))'
+        } 5px,transparent 5px,transparent 11px)`,
+        opacity: done ? 0.7 : 0.45,
+      }}
+    />
   );
 }
 
-const CP_ACCENTS = ['#22c55e', '#3b82f6', '#f59e0b', '#e53935'] as const;
+/* ─── Single module node ─────────────────────────────────────────────────── */
+function ModuleNode({
+  mod,
+  index,
+  isRight,
+  isDone,
+  isActive,
+  isLocked,
+  variant,
+  blocksDone,
+  blocksTotal,
+}: {
+  mod: ModuleSummary;
+  index: number;
+  isRight: boolean;
+  isDone: boolean;
+  isActive: boolean;
+  isLocked: boolean;
+  variant: BuildingVariant;
+  blocksDone: number;
+  blocksTotal: number;
+}) {
+  const Building = getSalesBuilding(index);
+  const subtitle = MODULE_SUBTITLES[index] ?? '';
+  const href     = isLocked ? undefined : `/hatch/learn/modules/${mod.id}`;
+  const modPct   = blocksTotal > 0 ? Math.round((blocksDone / blocksTotal) * 100) : 0;
 
-function recentActivityBlockPct(m: ModuleSummary): number {
-  const completed = Number((m as ModuleSummary & { blocks_completed?: unknown }).blocks_completed ?? 0);
-  const extended = m as ModuleSummary & { total_blocks?: number };
-  const totalRaw = extended.blocks_total ?? extended.total_blocks;
-  const total = Number(totalRaw ?? 0);
-  if (!Number.isFinite(completed) || !Number.isFinite(total) || total <= 0) return 0;
-  return Math.min(100, Math.max(0, (100 * completed) / total));
-}
+  const textBlock = (
+    <div
+      className={cn(
+        'flex min-w-0 flex-1 flex-col gap-1',
+        isRight ? 'items-end text-right' : 'items-start text-left',
+      )}
+    >
+      <span
+        className="text-[10px] font-bold uppercase tracking-widest"
+        style={{ color: isDone ? 'hsl(var(--primary))' : isActive ? 'hsl(var(--primary)/0.8)' : 'hsl(var(--border))' }}
+      >
+        Level {index + 1}{isDone ? ' · Done' : isActive ? ' · In progress' : ''}
+      </span>
 
-function normalizeStatus(raw: string | undefined): 'completed' | 'in_progress' | 'not_started' {
-  const s = (raw || '').toLowerCase().replace(/-/g, '_');
-  if (s === 'completed') return 'completed';
-  if (s === 'in_progress') return 'in_progress';
-  return 'not_started';
-}
+      <span
+        className="text-base font-bold leading-snug"
+        style={{ color: isDone || isActive ? 'hsl(var(--foreground))' : 'hsl(var(--border))' }}
+      >
+        {mod.title}
+      </span>
 
-// ─── Flash Learning ───────────────────────────────────────────────────────────
-function FlashLearningCard({ courseModules }: { courseModules: ModuleSummary[] }) {
-  const role = useAuthStore((s) => s.role);
-  const sorted = useMemo(() => [...courseModules].sort((a, b) => a.order_index - b.order_index), [courseModules]);
-  const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<FlashLearningResponse | null>(null);
+      <span
+        className="text-xs"
+        style={{ color: isDone ? 'hsl(var(--primary))' : isActive ? 'hsl(var(--primary)/0.7)' : 'hsl(var(--border)/0.5)' }}
+      >
+        {subtitle}
+      </span>
 
-  const chips = ['Price objections', 'Cold call opener', 'Closing a deal'] as const;
+      {/* progress bar for active module */}
+      {isActive && blocksTotal > 0 && (
+        <div className="mt-1 w-full max-w-[140px]">
+          <ProgressBar value={modPct} height={3} color="hsl(var(--primary))" squareTrack />
+        </div>
+      )}
 
-  const onPrep = async () => {
-    const q = query.trim();
-    if (!q) { setError('Describe your situation first.'); return; }
-    setLoading(true); setError(null); setResult(null);
-    const res = await api.post<FlashLearningResponse>('/api/hatch/flash-learning', { query: q });
-    setLoading(false);
-    if (res.error || !res.data) { setError(res.error || 'Something went wrong.'); return; }
-    setResult(res.data);
-  };
+      {/* CTA buttons */}
+      {isActive && (
+        <Button
+          asChild
+          size="sm"
+          className={cn('mt-2 h-8 rounded-full px-4 text-xs font-semibold', LB_PRIMARY_CTA_SHADOW)}
+        >
+          <Link href={href!}>Enter →</Link>
+        </Button>
+      )}
+      {isDone && (
+        <Link
+          href={href!}
+          className="mt-1.5 text-xs font-semibold text-primary hover:underline"
+        >
+          Review ↗
+        </Link>
+      )}
+    </div>
+  );
 
-  const nextModuleHref = useMemo(() => {
-    if (!result?.next_module?.trim()) return '/hatch/learn/training';
-    const m = findModuleByLabel(sorted, result.next_module);
-    return m ? `/hatch/learn/modules/${m.id}` : '/hatch/learn/training';
-  }, [result?.next_module, sorted]);
-
-  if (role !== 'salesrep') return null;
+  const buildingEl = (
+    <div
+      className={cn(
+        'shrink-0 transition-transform duration-200',
+        isLocked ? 'opacity-20' : isActive ? 'cursor-pointer hover:scale-[1.03]' : 'cursor-pointer hover:scale-[1.02]',
+      )}
+      onClick={() => href && (window.location.href = href)}
+      role={href ? 'button' : undefined}
+      tabIndex={href ? 0 : -1}
+      onKeyDown={(e) => { if (e.key === 'Enter' && href) window.location.href = href; }}
+      aria-label={isLocked ? undefined : mod.title}
+    >
+      <Building variant={variant} />
+    </div>
+  );
 
   return (
-    <div className={cn(LB_TABLE_SHELL, 'relative')}>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/15 to-transparent" aria-hidden />
-      <div className="border-b border-border/80 px-5 py-4 sm:px-6 sm:py-4">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10">
-            <Zap className="h-5 w-5 text-primary" aria-hidden />
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Flash learning</p>
-            <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-foreground">Prep for your next call</h2>
-            <p className="text-sm text-muted-foreground">Quick coaching from your course content</p>
-          </div>
-        </div>
-      </div>
-      <div className="space-y-4 p-5 sm:p-6">
-        <Textarea
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. I have a call with a CFO in 10 min who's skeptical about ROI..."
-          className="min-h-[90px] rounded-xl border-border bg-background text-foreground placeholder:text-muted-foreground"
-          disabled={loading}
-        />
-
-        <div className="flex flex-wrap items-center gap-2">
-          {chips.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setQuery(c)}
-              className="rounded-full border border-border bg-muted/70 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              {c}
-            </button>
-          ))}
-          <Button
-            type="button"
-            onClick={onPrep}
-            disabled={loading}
-            className="ml-auto rounded-xl px-5 shadow-btn-3d"
-          >
-            {loading ? (
-              <span className="sn-sk-circle mr-1.5 inline-block h-4 w-4 shrink-0" aria-hidden />
-            ) : (
-              <>
-                <Play className="mr-1.5 h-3.5 w-3.5 fill-current" aria-hidden />
-                Prep me
-              </>
-            )}
-          </Button>
-        </div>
-
-        {error && <p className="text-sm text-destructive">{error}</p>}
-
-        {result && (
-          <div className="space-y-4 border-t border-border pt-4">
-            <p className="font-semibold text-foreground">{result.headline}</p>
-            <div className="space-y-2">
-              {result.coaching_points.map((cp, i) => {
-                const mod = findModuleByLabel(sorted, cp.module);
-                const accent = CP_ACCENTS[Math.min(i, CP_ACCENTS.length - 1)];
-                return (
-                  <div
-                    key={i}
-                    className={cn(
-                      'flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between',
-                      LB_METRIC_CELL,
-                    )}
-                    style={{ borderLeftWidth: 3, borderLeftColor: accent }}
-                  >
-                    <p className="flex-1 text-sm text-muted-foreground">
-                      <span className="font-semibold text-foreground">From {cp.module}: </span>
-                      {cp.point}
-                    </p>
-                    {mod && (
-                      <Button asChild variant="outline" size="sm" className="shrink-0 rounded-lg border-border">
-                        <Link href={`/hatch/learn/modules/${mod.id}`}>Open module →</Link>
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/35 p-4 dark:border-white/10 dark:bg-black/25 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Strengthen this skill</p>
-                <p className="mt-0.5 font-semibold text-foreground">{result.next_module}</p>
-              </div>
-              <Button asChild className="rounded-full shadow-md">
-                <Link href={nextModuleHref} className="inline-flex items-center gap-2">
-                  Start
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                </Link>
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+    <div
+      className="flex w-full max-w-[520px] items-center gap-5"
+      style={{ flexDirection: isRight ? 'row-reverse' : 'row' }}
+    >
+      {textBlock}
+      {buildingEl}
     </div>
   );
 }
 
-// ─── Main page ────────────────────────────────────────────────────────────────
+/* ─── Main page ──────────────────────────────────────────────────────────── */
 export default function HatchLearnOverviewPage() {
   const role = useAuthStore((s) => s.role);
   const user = useAuthStore((s) => s.user);
-  const [progress, setProgress] = useState<ProgressOverview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [nudge, setNudge] = useState<CoachingNudge | null>(null);
-  const [nudgeLoading, setNudgeLoading] = useState(false);
-  const [lbPreview, setLbPreview] = useState<{ rank: number; total: number } | null>(null);
-  const [lbMe, setLbMe] = useState<{ xp: number; streak: number } | null>(null);
 
+  const [progress, setProgress]   = useState<ProgressOverview | null>(null);
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState<string | null>(null);
+  const [lbPreview, setLbPreview] = useState<{ rank: number; total: number } | null>(null);
+  const [lbMe, setLbMe]           = useState<{ xp: number; streak: number } | null>(null);
+
+  /* ── data fetching ── */
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -259,480 +195,234 @@ export default function HatchLearnOverviewPage() {
   }, []);
 
   useEffect(() => {
-    if (role !== 'salesrep' || !progress?.total_modules) return;
-    let cancelled = false;
-    (async () => {
-      setNudgeLoading(true);
-      const res = await api.get<CoachingNudge>('/api/hatch/coaching-nudge');
-      if (cancelled) return;
-      if (res.data && !res.error) setNudge(res.data);
-      setNudgeLoading(false);
-    })();
-    return () => { cancelled = true; };
-  }, [role, progress?.total_modules]);
-
-  useEffect(() => {
     if (!progress?.total_modules || role !== 'salesrep') { setLbPreview(null); setLbMe(null); return; }
     let cancelled = false;
     (async () => {
       const res = await api.get<{ user_id: string; rank: number; hatch_xp: number; streak: number }[]>('/api/hatch/leaderboard');
       if (cancelled || !res.data || res.error) { setLbPreview(null); setLbMe(null); return; }
-      const uid = user?.id;
-      const me = uid ? res.data.find((r) => r.user_id === uid) : undefined;
+      const me = user?.id ? res.data.find((r) => r.user_id === user.id) : undefined;
       if (me) { setLbPreview({ rank: me.rank, total: res.data.length }); setLbMe({ xp: me.hatch_xp, streak: me.streak }); }
-      else { setLbPreview(null); setLbMe(null); }
+      else    { setLbPreview(null); setLbMe(null); }
     })();
     return () => { cancelled = true; };
   }, [progress?.total_modules, role, user?.id]);
 
-  const firstName = useMemo(() => {
-    const raw = (user?.user_metadata?.full_name as string | undefined) || (user?.user_metadata?.name as string | undefined) || user?.email?.split('@')[0] || 'there';
-    return raw.trim().split(/\s+/)[0] || 'there';
-  }, [user]);
+  /* ── derived values ── */
+  const sortedModules = useMemo(
+    () => [...(progress?.modules ?? [])].sort((a, b) => a.order_index - b.order_index),
+    [progress?.modules],
+  );
+  const nextModule  = useMemo(() => sortedModules.find((m) => m.progress_status !== 'completed'), [sortedModules]);
+  const allComplete = useMemo(
+    () => Boolean(progress?.total_modules && progress.completed_modules >= progress.total_modules),
+    [progress],
+  );
 
-  const sortedModules = useMemo(() => [...(progress?.modules ?? [])].sort((a, b) => a.order_index - b.order_index), [progress?.modules]);
-  const nextModule = useMemo(() => sortedModules.find((m) => m.progress_status !== 'completed'), [sortedModules]);
-  const allComplete = useMemo(() => Boolean(progress?.total_modules && progress.completed_modules >= progress.total_modules), [progress]);
-
-  const recentModules = useMemo(() => {
-    const mods = [...(progress?.modules ?? [])];
-    return mods
-      .map((m) => ({ m, ts: m.last_touched_at ? new Date(m.last_touched_at).getTime() : 0 }))
-      .sort((a, b) => b.ts - a.ts)
-      .slice(0, 3)
-      .map((x) => x.m);
-  }, [progress?.modules]);
-
-  const pct = progress ? Math.round(progress.progress_percent) : 0;
-  const hasCourse = Boolean(progress && progress.total_modules > 0);
-  const estXp = progress ? progress.completed_modules * 100 : 0;
-  const displayXp = lbMe?.xp ?? estXp;
+  const pct           = progress ? Math.round(progress.progress_percent) : 0;
+  const hasCourse     = Boolean(progress && progress.total_modules > 0);
+  const displayXp     = lbMe?.xp     ?? (progress ? progress.completed_modules * 100 : 0);
   const displayStreak = lbMe?.streak ?? 0;
 
-  const coachingNudgeTips = useMemo(() => {
-    const lines: string[] = [];
-    if (lbPreview) {
-      lines.push(
-        `You're #${lbPreview.rank} of ${lbPreview.total} on the Hatch leaderboard — modules and quizzes move your spot.`,
-      );
-    } else {
-      lines.push('Finish modules to join the leaderboard and see how you stack up with peers.');
-    }
-    if (displayStreak >= 2) {
-      lines.push(`${displayStreak}-day streak — short sessions today keep it alive.`);
-    } else if (displayStreak === 0) {
-      lines.push('Open any module today to start or rebuild your practice streak.');
-    } else {
-      lines.push('Pick one lesson block and complete it — small wins compound.');
-    }
-    lines.push('Voice capstone and the full map live under My training when your admin assigns the course.');
-    return lines.slice(0, 4);
-  }, [lbPreview, displayStreak]);
+  /* ── next module block-level progress ── */
+  const nextExt = nextModule as (ModuleSummary & { blocks_completed?: number; blocks_total?: number }) | undefined;
+  const nextBlocksDone  = nextExt?.blocks_completed ?? 0;
+  const nextBlocksTotal = nextExt?.blocks_total     ?? 0;
+  const nextModPct      = nextBlocksTotal > 0 ? Math.round((nextBlocksDone / nextBlocksTotal) * 100) : 0;
 
-  /** Rank 1 = full bar; last place = empty (linear in list position). */
-  const lbRankMeter = useMemo(() => {
-    if (!lbPreview) return null;
-    const n = lbPreview.total;
-    const r = lbPreview.rank;
-    if (n <= 1) return { pct: 100, blurb: 'Solo rep on this board — keep building XP for when peers join.' };
-    const pct = Math.round(((n - r) / (n - 1)) * 100);
-    const blurb =
-      r === 1
-        ? "You're at the top of this Hatch cohort. Defend it with quizzes and module completions."
-        : r === n
-          ? 'Every rep starts somewhere — finishing the next module is the fastest way to move up.'
-          : `You're ahead of ${pct}% of this cohort on the leaderboard — keep stacking wins.`;
-    return { pct, blurb };
-  }, [lbPreview]);
+  /* ── early returns ── */
+  if (loading) return (
+    <HatchLearnDashboardShell innerClassName="py-6">
+      <HatchLearnHomeSkeleton />
+    </HatchLearnDashboardShell>
+  );
 
-  if (loading) {
-    return (
-      <HatchLearnDashboardShell innerClassName="py-6">
-        <HatchLearnHomeSkeleton />
-      </HatchLearnDashboardShell>
-    );
-  }
+  if (error) return (
+    <HatchLearnDashboardShell innerClassName="py-6">
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>
+    </HatchLearnDashboardShell>
+  );
 
-  if (error) {
-    return (
-      <HatchLearnDashboardShell innerClassName="py-6">
-        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>
-      </HatchLearnDashboardShell>
-    );
-  }
-
-  if (!hasCourse) {
-    return (
-      <HatchLearnDashboardShell innerClassName="space-y-6">
-        <div className={cn(LB_CARD_OUTER, 'border-dashed p-10 text-center')}>
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10">
-            <BookOpen className="h-7 w-7 text-primary" aria-hidden />
-          </div>
-          <p className="text-lg font-semibold text-foreground">No modules assigned yet</p>
-          <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
-            Training is assigned by your admin. When a course is published and you&apos;re enrolled, modules show under{' '}
-            <strong className="text-foreground">My training</strong>.
-          </p>
+  if (!hasCourse) return (
+    <HatchLearnDashboardShell innerClassName="flex items-center justify-center py-20">
+      <div className="max-w-sm text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10">
+          <BookOpen className="h-7 w-7 text-primary" />
         </div>
-        <Button asChild className="rounded-xl">
+        <p className="text-lg font-semibold text-foreground">No modules assigned yet</p>
+        <p className="mx-auto mt-2 text-sm leading-relaxed text-muted-foreground">
+          Training is assigned by your admin. Once enrolled, modules appear here.
+        </p>
+        <Button asChild className="mt-6 rounded-xl">
           <Link href="/hatch/learn/training">
-            <LayoutDashboard className="mr-2 h-4 w-4" aria-hidden />
-            My training
+            <LayoutDashboard className="mr-2 h-4 w-4" />My training
           </Link>
         </Button>
-      </HatchLearnDashboardShell>
-    );
-  }
+      </div>
+    </HatchLearnDashboardShell>
+  );
 
-  const welcomeHeading = `${greetingPrefix()}, ${firstName}`;
+  const assignmentMeta = [
+    progress!.assigned_by && `Assigned by ${progress!.assigned_by}`,
+    progress!.due_date && `Due ${new Date(progress!.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`,
+  ].filter(Boolean).join(' · ') || null;
 
   return (
     <HatchLearnDashboardShell>
-      <div className="mt-2 flex flex-col gap-5 lg:mt-4">
-        {/* Leaderboard-style live snapshot — one card: hero + progress + metrics */}
-        <div className={LB_CARD_OUTER}>
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/25 to-transparent" aria-hidden />
-          <div className="relative px-5 py-6 sm:px-8 sm:py-7">
-            <div className="mb-6 flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex min-w-0 flex-1 items-start gap-4">
-                <div
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary"
-                  aria-hidden
-                >
-                  <BookOpen className="h-6 w-6" strokeWidth={2} />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">{welcomeHeading}</h1>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary">
-                      <Sparkles className="h-3 w-3" aria-hidden />
-                      Learning home
-                    </span>
-                  </div>
-                  <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">{progress!.course_title}</p>
-                </div>
-              </div>
+      {/*
+        Two-column layout:
+        - Left  : sticky info card (matches Brilliant reference)
+        - Right : scrollable vertical building path
+        Full width of the shell, no extra outer centering wrapper.
+      */}
+      <div className="flex min-h-screen w-full gap-8 pt-6 pb-20 lg:gap-12">
+
+        {/* ══ LEFT INFO CARD ══════════════════════════════════════════════ */}
+        <div className="w-[300px] shrink-0">
+          <div className={cn(LB_CARD_OUTER, 'sticky top-6 flex flex-col gap-5 p-6')}>
+            {/* shimmer line */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" aria-hidden />
+
+            {/* eyebrow + title */}
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.16em] text-primary">Sales Track</p>
+              {assignmentMeta && (
+                <p className="mt-0.5 text-[10px] text-muted-foreground">{assignmentMeta}</p>
+              )}
+              <h1 className="mt-2 text-xl font-extrabold leading-tight text-foreground">
+                {progress!.course_title}
+              </h1>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                From company context to closing — master every stage of the modern B2B sales conversation.
+              </p>
             </div>
 
-            <div className="mb-6">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Course progress · {progress!.completed_modules} of {progress!.total_modules} modules
-                </span>
-                <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">{pct}%</span>
+            {/* divider */}
+            <div className="h-px bg-border" />
+
+            {/* meta row */}
+            <div className="grid grid-cols-3 divide-x divide-border">
+              {[
+                { val: progress!.total_modules,     lbl: 'Modules'  },
+                { val: displayXp.toLocaleString(),   lbl: 'XP earned'},
+                { val: lbPreview ? `#${lbPreview.rank}` : '—', lbl: 'Rank' },
+              ].map(({ val, lbl }) => (
+                <div key={lbl} className="flex flex-col items-center gap-0.5 px-2 py-1">
+                  <span className="text-lg font-extrabold text-foreground">{val}</span>
+                  <span className="text-[10px] text-muted-foreground">{lbl}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* divider */}
+            <div className="h-px bg-border" />
+
+            {/* overall progress */}
+            <div>
+              <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
+                <span>{progress!.completed_modules} of {progress!.total_modules} complete</span>
+                <span className="font-bold text-primary">{pct}%</span>
               </div>
               <ProgressBar value={Math.min(100, Math.max(0, pct))} height={5} color="hsl(var(--primary))" squareTrack />
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-3">
-              {[
-                {
-                  label: 'Modules',
-                  value: `${progress!.completed_modules}/${progress!.total_modules}`,
-                  sub: 'Completed',
-                  accent: 'text-foreground',
-                  icon: BookOpen,
-                },
-                {
-                  label: 'Streak',
-                  value: `${displayStreak}d`,
-                  sub: 'Practice streak',
-                  accent: 'text-amber-600 dark:text-amber-400',
-                  icon: Flame,
-                },
-                {
-                  label: 'Hatch XP',
-                  value: displayXp.toLocaleString(),
-                  sub: 'Course XP',
-                  accent: 'text-amber-600 dark:text-amber-400',
-                  icon: Zap,
-                },
-                {
-                  label: 'Rank',
-                  value: lbPreview ? `#${lbPreview.rank}` : '—',
-                  sub: 'Your cohort',
-                  accent: 'text-primary',
-                  icon: Trophy,
-                },
-              ].map((cell) => (
-                <div key={cell.label} className={LB_METRIC_CELL}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{cell.label}</span>
-                    <cell.icon className="h-3.5 w-3.5 text-muted-foreground opacity-80" aria-hidden />
-                  </div>
-                  <p className={cn('mt-1 text-xl font-semibold tabular-nums tracking-tight', cell.accent)}>{cell.value}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{cell.sub}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+            {/* streak */}
+            {displayStreak > 0 && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Flame className="h-3.5 w-3.5 text-amber-500" />
+                {displayStreak}-day streak
+              </div>
+            )}
 
-      {/* ── NEXT MODULE CTA ── */}
-      {allComplete ? (
-        <div className={cn(LB_CARD_OUTER, 'border-l-[3px] border-l-emerald-500/90')}>
-          <div className="relative p-5 sm:p-6">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">Course complete</p>
-            <p className="mt-1 text-lg font-semibold tracking-tight text-foreground">You&apos;ve finished every module</p>
-            <p className="mt-1 text-sm text-muted-foreground">Open My training for voice practice and the Arena.</p>
-            <Button asChild className="mt-4 rounded-xl bg-emerald-600 text-white hover:bg-emerald-600/90">
-              <Link href="/hatch/learn/training">
-                Open My training
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
+            {/* currently on */}
+            {nextModule && !allComplete && (
+              <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-4">
+                <p className="mb-2 text-[9px] font-bold uppercase tracking-[.16em] text-primary">Currently on</p>
+                <p className="text-sm font-bold text-foreground">{nextModule.title}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Module {(nextModule.order_index ?? 0) + 1}
+                  {nextBlocksTotal > 0 ? ` · ${nextModPct}% through` : ' · Just started'}
+                </p>
+                {nextBlocksTotal > 0 && (
+                  <div className="mt-2">
+                    <ProgressBar value={nextModPct} height={3} color="hsl(var(--primary))" squareTrack />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* all complete */}
+            {allComplete && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
+                <p className="text-xl">🎉</p>
+                <p className="mt-1 text-sm font-bold text-emerald-400">Floor complete!</p>
+              </div>
+            )}
+
+            {/* CTA */}
+            <Button
+              asChild
+              className={cn('w-full rounded-xl', LB_PRIMARY_CTA_SHADOW)}
+            >
+              <Link href={nextModule ? `/hatch/learn/modules/${nextModule.id}` : '/hatch/learn/training'}>
+                {allComplete ? 'View training →' : 'Continue →'}
               </Link>
             </Button>
           </div>
         </div>
-      ) : nextModule ? (
-        <div className={cn(LB_CARD_OUTER, 'border-l-[3px] border-l-primary')}>
-          <div className="relative p-5 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Continue learning</p>
-                <p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-primary">Module {nextModule.order_index + 1}</p>
-                <p className="mt-1 text-xl font-semibold tracking-tight text-foreground">{nextModule.title}</p>
-              </div>
-              <Button asChild className="w-full shrink-0 rounded-xl sm:w-auto">
-                <Link href={`/hatch/learn/modules/${nextModule.id}`}>
-                  <Play className="mr-2 h-4 w-4 fill-current" aria-hidden />
-                  Continue
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
-      {/* ── RECENT ACTIVITY + COACHING NUDGE (side-by-side from lg when nudge is shown) ── */}
-      <div
-        className={cn(
-          'gap-5',
-          role === 'salesrep' && (nudgeLoading || nudge) && 'grid grid-cols-1 items-stretch lg:grid-cols-2',
-        )}
-      >
-        <div className="flex h-full min-h-0 min-w-0 flex-col">
-          <div className={cn(LB_TABLE_SHELL, 'relative flex min-h-0 flex-1 flex-col')}>
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-px bg-gradient-to-r from-transparent via-primary/15 to-transparent" aria-hidden />
-            <div className="shrink-0 border-b border-border/80 px-5 py-4 sm:px-6 sm:py-5">
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">Recent activity</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Jump back into modules you&apos;ve started — progress saves automatically.
+        {/* ══ RIGHT PATH COLUMN ════════════════════════════════════════════ */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="mb-8 text-sm font-semibold text-muted-foreground">Your path</p>
+
+          {/* Building path */}
+          <div className="flex flex-col items-center gap-0">
+            {sortedModules.map((mod, i) => {
+              const isDone   = mod.progress_status === 'completed';
+              const isActive = nextModule?.id === mod.id;
+              const isLocked = !isDone && !isActive;
+              const variant: BuildingVariant = isDone ? 'completed' : isActive ? 'active' : 'locked';
+              const isRight  = i % 2 === 1;
+
+              const ext = mod as ModuleSummary & { blocks_completed?: number; blocks_total?: number };
+              const blocksDone  = ext.blocks_completed ?? 0;
+              const blocksTotal = ext.blocks_total     ?? 0;
+
+              return (
+                <div key={mod.id} className="flex w-full flex-col items-center">
+                  <ModuleNode
+                    mod={mod}
+                    index={i}
+                    isRight={isRight}
+                    isDone={isDone}
+                    isActive={isActive}
+                    isLocked={isLocked}
+                    variant={variant}
+                    blocksDone={blocksDone}
+                    blocksTotal={blocksTotal}
+                  />
+                  {i < sortedModules.length - 1 && (
+                    <PathConnector done={isDone} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* all complete banner */}
+          {allComplete && (
+            <div className="mt-10 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.08] px-8 py-8 text-center">
+              <p className="text-3xl">🎉</p>
+              <p className="mt-3 text-lg font-bold text-foreground">Floor complete!</p>
+              <p className="mt-2 text-sm text-emerald-400">
+                You've walked the entire floor. Your voice certification is now unlocked.
               </p>
-            </div>
-            <div className="flex flex-1 flex-col gap-2 p-4">
-              {recentModules.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground dark:border-white/15 dark:bg-muted/20">
-                  No activity yet — start your first module
-                </div>
-              ) : (
-                recentModules.map((m) => {
-                  const blockPct = recentActivityBlockPct(m);
-                  const ps = normalizeStatus(m.progress_status);
-                  const rowUi = HATCH_RECENT_ROW[ps];
-                  const badgeClass =
-                    ps === 'completed'
-                      ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200'
-                      : ps === 'in_progress'
-                        ? 'border border-amber-500/35 bg-amber-400/18 text-amber-950 dark:border-yellow-400/35 dark:bg-yellow-500/20 dark:text-yellow-50'
-                        : 'border border-red-500/35 bg-red-500/12 text-red-950 dark:border-red-400/40 dark:bg-red-500/15 dark:text-red-100';
-                  return (
-                    <Link
-                      key={m.id}
-                      href={`/hatch/learn/modules/${m.id}`}
-                      className={cn(
-                        'group flex flex-col gap-2.5 rounded-2xl border border-border p-4 text-left transition-colors dark:border-white/[0.08]',
-                        rowUi.row,
-                      )}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-start gap-2.5">
-                          <span
-                            className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full ring-2 ring-background', rowUi.dot)}
-                            aria-hidden
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-foreground dark:text-zinc-100">{m.title}</p>
-                            <p className="text-xs text-muted-foreground">{relativeTime(m.last_touched_at)}</p>
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span
-                            className={cn(
-                              'rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide',
-                              badgeClass,
-                            )}
-                          >
-                            {ps === 'completed' ? 'Completed' : ps === 'in_progress' ? 'In progress' : 'Not started'}
-                          </span>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground/50" aria-hidden />
-                        </div>
-                      </div>
-                      <div className="h-1 overflow-hidden rounded-full bg-muted/80 dark:bg-white/10">
-                        <div
-                          className={cn('h-full rounded-full bg-gradient-to-r transition-all', rowUi.bar)}
-                          style={{ width: `${blockPct}%`, minWidth: blockPct > 0 ? 3 : 0 }}
-                        />
-                      </div>
-                    </Link>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-
-        {role === 'salesrep' && (nudgeLoading || nudge) && (
-          <div className="flex h-full min-h-0 min-w-0 flex-col">
-            {nudgeLoading ? (
-              <div className="min-h-[12rem] flex-1 animate-pulse rounded-2xl border border-border bg-muted/40 dark:border-white/10 lg:min-h-0" />
-            ) : nudge ? (
-              <div className={cn(LB_TABLE_SHELL, 'relative flex min-h-0 flex-1 flex-col')}>
-                <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-px bg-gradient-to-r from-transparent via-primary/15 to-transparent" aria-hidden />
-                <div className="shrink-0 border-b border-border/80 px-5 py-4 sm:px-6 sm:py-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Brain className="h-4 w-4 text-primary" aria-hidden />
-                    <h2 className="text-lg font-semibold tracking-tight text-foreground">Coaching nudge</h2>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-200">
-                      <Sparkles className="h-3 w-3" aria-hidden />
-                      Next step
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                    From your enrollment, progress, and cohort leaderboard — refreshes when you open this page.
-                  </p>
-                </div>
-                <div className="flex min-h-0 flex-1 flex-col gap-4 p-5 sm:px-6 sm:py-5">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Coach note</p>
-                    <p className="mt-1.5 text-sm font-medium leading-relaxed text-foreground dark:text-zinc-200">{nudge.message}</p>
-                  </div>
-
-                  <div className="rounded-xl border border-border/80 bg-muted/25 px-3 py-3 dark:border-white/10 dark:bg-black/25">
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-                      <Lightbulb className="h-3.5 w-3.5 shrink-0 text-amber-500 dark:text-yellow-400" aria-hidden />
-                      Why this nudge
-                    </div>
-                    <ul className="mt-2 space-y-2">
-                      {coachingNudgeTips.map((line, idx) => (
-                        <li
-                          key={idx}
-                          className="flex gap-2 text-xs leading-snug text-muted-foreground dark:text-zinc-400"
-                        >
-                          <CheckCircle2
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                            aria-hidden
-                          />
-                          <span>{line}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="mt-auto space-y-3 border-t border-border/70 pt-4 dark:border-white/10">
-                    <Link
-                      href="/hatch/learn/leaderboard"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                    >
-                      Open leaderboard (AI insights)
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                    </Link>
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="h-10 w-full shrink-0 rounded-full border-primary/40 bg-transparent px-5 text-primary hover:bg-primary/10 hover:text-primary"
-                    >
-                      <Link href={nudge.action_href}>{nudge.action_label}</Link>
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        )}
-      </div>
-
-      {/* ── FLASH LEARNING ── */}
-      <FlashLearningCard courseModules={sortedModules} />
-
-      {/* ── LEADERBOARD SNAPSHOT (matches hero / recent-activity chrome) ── */}
-      {role === 'salesrep' && lbPreview && lbRankMeter && (
-        <div className={cn(LB_CARD_OUTER, 'border-l-[3px] border-l-primary')}>
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/25 to-transparent" aria-hidden />
-          <div className="relative p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex min-w-0 items-start gap-3">
-                <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary"
-                  aria-hidden
-                >
-                  <Trophy className="h-5 w-5" strokeWidth={2} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Hatch leaderboard</p>
-                  <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">Your cohort rank</h2>
-                  <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                    Modules, quizzes, and streaks update your spot among reps on the same assignment.
-                  </p>
-                </div>
-              </div>
-              <Button asChild size="sm" variant="default" className="shrink-0 rounded-full px-4">
-                <Link href="/hatch/learn/leaderboard">
-                  Full board
-                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" aria-hidden />
-                </Link>
+              <Button asChild className={cn('mt-5 rounded-xl', LB_PRIMARY_CTA_SHADOW)}>
+                <Link href="/hatch/learn/training">View certification →</Link>
               </Button>
             </div>
-
-            <div className="mt-6 flex flex-wrap items-end gap-4 border-t border-border/80 pt-6">
-              <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Current rank</p>
-                <p className="mt-1 flex flex-wrap items-baseline gap-2">
-                  <span className="text-3xl font-semibold tabular-nums tracking-tight text-foreground sm:text-4xl">#{lbPreview.rank}</span>
-                  <span className="text-sm font-medium text-muted-foreground">of {lbPreview.total} reps</span>
-                </p>
-              </div>
-              <div className="flex items-center gap-2 rounded-full border border-amber-500/25 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-900 dark:text-amber-100">
-                <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {displayXp.toLocaleString()} XP
-              </div>
-            </div>
-
-            <div className="mt-5 max-w-xl">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-                <span>List momentum</span>
-                <span className="tabular-nums">{lbRankMeter.pct}% toward top</span>
-              </div>
-              <ProgressBar value={Math.min(100, Math.max(0, lbRankMeter.pct))} height={6} color="hsl(var(--primary))" squareTrack />
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{lbRankMeter.blurb}</p>
-            </div>
-          </div>
+          )}
         </div>
-      )}
 
-      {/* ── BOTTOM CTAs ── */}
-      <div className="flex flex-wrap gap-3 border-t border-border/60 pt-6">
-        <Button asChild className="rounded-xl">
-          <Link href="/hatch/learn/training">
-            <BookOpen className="mr-2 h-4 w-4" aria-hidden />
-            My training
-            <ArrowRight className="ml-2 h-4 w-4" aria-hidden />
-          </Link>
-        </Button>
-        <Button asChild variant="outline" className="rounded-xl border-border/80">
-          <Link href="/hatch/learn/history">
-            <History className="mr-2 h-4 w-4" aria-hidden />
-            History
-          </Link>
-        </Button>
-        {role === 'salesrep' && (
-          <Button asChild variant="outline" className="rounded-xl border-border/80">
-            <Link href="/hatch/learn/leaderboard">
-              <Trophy className="mr-2 h-4 w-4" aria-hidden />
-              Leaderboard
-            </Link>
-          </Button>
-        )}
-      </div>
       </div>
     </HatchLearnDashboardShell>
   );

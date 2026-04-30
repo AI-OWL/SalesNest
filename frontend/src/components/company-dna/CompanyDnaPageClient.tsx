@@ -235,61 +235,55 @@ export function CompanyDnaPageClient() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
-      <header className="mx-auto mb-8 w-full max-w-[1400px] px-6 pt-2 sm:px-8">
+      <header className="mx-auto mb-6 w-full max-w-[1400px] px-6 pt-2 sm:mb-8 sm:px-8">
         <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_2px_24px_rgba(0,0,0,0.18)]">
-          <div className="grid min-h-0 lg:min-h-[22rem] lg:grid-cols-2 lg:items-stretch">
-            <div className="flex flex-col gap-5 border-b border-[color:var(--line)] p-6 sm:gap-6 sm:p-8 lg:border-b-0 lg:border-r lg:border-[color:var(--line)]">
-              <div className="mb-0 flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label="Back to workspace"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)] transition-colors hover:border-[color:var(--line)]"
-                  onClick={() => router.push(workspaceBackHref)}
-                >
-                  <ChevronLeft className="size-[15px]" strokeWidth={2} aria-hidden />
-                </button>
-                <span className="text-[11px] font-medium text-[color:var(--t3)]">Workspace</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Company DNA</p>
-                  <span
-                    className={cn(
-                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
-                      badgeToneClass,
-                    )}
-                  >
-                    {healthStripBadge.t}
-                  </span>
-                </div>
-                <h1 className="mb-2 text-2xl font-bold leading-[1.15] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[1.65rem]">
-                  {dna.company_name}
-                </h1>
-                <p className="max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t3)] sm:text-[14px] sm:leading-[1.55]">
-                  {heroSummary}
-                </p>
-              </div>
-              <div className="mt-auto grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/60 px-3 py-2.5 sm:px-3.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Strength</p>
-                  <p className="mt-0.5 text-lg font-bold tabular-nums text-[color:var(--t1)]">{overallHealth}%</p>
-                </div>
-                <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/60 px-3 py-2.5 sm:px-3.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Updated</p>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-[color:var(--t2)]">
-                    {formatUpdatedDays(dna.last_updated_at)}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/60 px-3 py-2.5 sm:px-3.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Modules</p>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] font-medium leading-snug text-[color:var(--t2)]">{readinessLine}</p>
-                </div>
-              </div>
+          <div className="flex flex-col gap-5 p-6 sm:gap-6 sm:p-8">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Back to workspace"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)] transition-colors hover:border-[color:var(--line)]"
+                onClick={() => router.push(workspaceBackHref)}
+              >
+                <ChevronLeft className="size-[15px]" strokeWidth={2} aria-hidden />
+              </button>
+              <span className="text-[11px] font-medium text-[color:var(--t2)]">Workspace</span>
             </div>
-            <div className="flex min-h-0 min-w-0 flex-col border-t border-[color:var(--line)] bg-[color:var(--s3)]/35 lg:border-t-0">
+            <div className="min-w-0">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Company DNA</p>
+                <span
+                  className={cn(
+                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
+                    badgeToneClass,
+                  )}
+                >
+                  {healthStripBadge.t}
+                </span>
+              </div>
+              <h1 className="mb-2 text-2xl font-bold leading-[1.15] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[1.65rem]">
+                {dna.company_name}
+              </h1>
+              <p className="max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px] sm:leading-[1.55]">
+                {heroSummary}
+              </p>
+              <p className="mt-3 text-[11px] text-[color:var(--t3)] sm:text-xs">
+                <span className="font-semibold tabular-nums text-[color:var(--t1)]">{overallHealth}%</span>
+                <span className="mx-1.5 text-[color:var(--line2)]" aria-hidden>
+                  ·
+                </span>
+                <span>{formatUpdatedDays(dna.last_updated_at)}</span>
+                <span className="mx-1.5 text-[color:var(--line2)]" aria-hidden>
+                  ·
+                </span>
+                <span>{readinessLine}</span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/45 p-4 sm:p-5">
               <CompanyDnaGuideCard
                 embedded
-                className="h-full min-h-0 w-full max-w-none flex-1"
+                compactEmbedded
+                className="w-full max-w-none"
                 badgeText={healthStripBadge.t}
                 badgeTone={heroTone}
                 companyName={dna.company_name}
@@ -315,7 +309,7 @@ export function CompanyDnaPageClient() {
 
         <section
           aria-label="DNA health scores"
-          className="mb-8 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-sm"
+          className="mb-8 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-sm"
         >
           <div className="flex w-full min-w-0 divide-x divide-[color:var(--line)] overflow-x-auto overscroll-x-contain sm:overflow-visible">
             {HEALTH_STRIP.map(({ key, label }) => {
@@ -325,24 +319,22 @@ export function CompanyDnaPageClient() {
               return (
                 <div
                   key={key}
-                  className="flex min-w-[100px] flex-1 basis-0 flex-col justify-center gap-1.5 px-3 py-3 sm:min-w-0 sm:px-3.5 sm:py-3.5"
+                  className="flex min-w-[108px] flex-1 basis-0 flex-col justify-center gap-2 px-3 py-4 sm:min-w-0 sm:px-4 sm:py-4"
                 >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">{label}</p>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span
-                      className="text-[15px] font-bold tabular-nums leading-none tracking-[-0.03em]"
-                      style={{ color: numColor }}
-                    >
-                      {n}%
-                    </span>
-                    <span
-                      className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-semibold leading-none"
-                      style={{ color: b.c, background: b.bg }}
-                    >
-                      {b.t}
-                    </span>
-                  </div>
-                  <div className="h-0.5 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+                  <span
+                    className="text-lg font-bold tabular-nums leading-none tracking-[-0.03em] sm:text-xl"
+                    style={{ color: numColor }}
+                  >
+                    {n}%
+                  </span>
+                  <span
+                    className="w-fit rounded-md px-2 py-0.5 text-[10px] font-semibold leading-tight"
+                    style={{ color: b.c, background: b.bg }}
+                  >
+                    {b.t}
+                  </span>
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
                     {n > 0 ? (
                       <div className="h-full rounded-full" style={{ width: `${n}%`, background: healthScoreColor(n) }} />
                     ) : null}
@@ -410,75 +402,73 @@ export function CompanyDnaPageClient() {
               emptyTone="incomplete"
               incompleteHint="Not set — deal size helps AI calibrate negotiation examples."
             />
+            {recs.length ? (
+              <div className="mt-1 border-t border-[color:var(--line)] pt-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Suggested next steps</p>
+                <ul className="mt-2.5 space-y-2.5">
+                  {recs.map((r, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span
+                        className="mt-[5px] size-[5px] shrink-0 rounded-full"
+                        style={{
+                          background: r.pri === 'high' ? 'var(--r)' : r.pri === 'medium' ? 'var(--a)' : 'var(--blue)',
+                        }}
+                        aria-hidden
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[12px] font-medium leading-tight text-[color:var(--t1)]">{r.title}</p>
+                        <p className="mt-0.5 text-[11px] leading-[1.4] text-[color:var(--t2)]">{r.sub}</p>
+                        <button
+                          type="button"
+                          className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-left text-xs font-semibold text-[color:var(--blue)] hover:underline"
+                          onClick={() => {
+                            if (r.section) openEdit(r.section)
+                            else setAddOpen(true)
+                          }}
+                        >
+                          {r.action}
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
 
-          <div className="flex flex-col gap-5">
-            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4 sm:px-5 sm:py-5">
-              <div className="mb-3 flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">From your call data</p>
-                  <p className="mt-1 text-sm font-semibold text-[color:var(--t1)] sm:text-[15px]">Top objections your reps face</p>
-                </div>
-                <button type="button" className="text-xs font-semibold text-[color:var(--blue)] hover:underline" onClick={() => openEdit('objections')}>
-                  Add more →
-                </button>
+          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4 sm:px-5 sm:py-5">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">From your call data</p>
+                <p className="mt-1 text-sm font-semibold text-[color:var(--t1)] sm:text-[15px]">Top objections your reps face</p>
               </div>
-              {objections.length ? (
-                <ul className="max-h-[180px] divide-y divide-[color:var(--line)] overflow-y-auto">
-                  {objections.map((o, i) => {
-                    const f = freqStyle(o.frequency)
-                    return (
-                      <li key={i} className="flex items-start gap-[9px] py-2 first:pt-0 last:pb-0">
-                        <span className="min-w-[14px] shrink-0 text-[10px] font-semibold text-[color:var(--t3)]">{i + 1}</span>
-                        <span className="min-w-0 flex-1 text-[12px] leading-[1.35] text-[color:var(--t1)]">{o.text}</span>
-                        <span
-                          className="shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-none"
-                          style={{ background: f.bg, color: f.c }}
-                        >
-                          {f.l}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : (
-                <p className="px-1 py-2.5 text-center text-[12px] leading-[1.4] text-[color:var(--t3)]">
-                  No objections captured yet — add call recordings or paste examples to populate this.
-                </p>
-              )}
+              <button type="button" className="text-xs font-semibold text-[color:var(--blue)] hover:underline" onClick={() => openEdit('objections')}>
+                Add more →
+              </button>
             </div>
-
-            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4 sm:px-5 sm:py-5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">AI recommendations</p>
-              <p className="mt-1 text-sm font-semibold text-[color:var(--t1)] sm:text-[15px]">Improve your DNA</p>
-              <ul className="mt-2.5 space-y-2.5">
-                {recs.map((r, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span
-                      className="mt-[5px] size-[5px] shrink-0 rounded-full"
-                      style={{
-                        background: r.pri === 'high' ? 'var(--r)' : r.pri === 'medium' ? 'var(--a)' : 'var(--blue)',
-                      }}
-                      aria-hidden
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[12px] font-medium leading-tight text-[color:var(--t1)]">{r.title}</p>
-                      <p className="mt-0.5 text-[11px] leading-[1.4] text-[color:var(--t3)]">{r.sub}</p>
-                      <button
-                        type="button"
-                        className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-left text-xs font-semibold text-[color:var(--blue)] hover:underline"
-                        onClick={() => {
-                          if (r.section) openEdit(r.section)
-                          else setAddOpen(true)
-                        }}
+            {objections.length ? (
+              <ul className="max-h-[220px] divide-y divide-[color:var(--line)] overflow-y-auto sm:max-h-[280px]">
+                {objections.map((o, i) => {
+                  const f = freqStyle(o.frequency)
+                  return (
+                    <li key={i} className="flex items-start gap-[9px] py-2 first:pt-0 last:pb-0">
+                      <span className="min-w-[14px] shrink-0 text-[10px] font-semibold text-[color:var(--t3)]">{i + 1}</span>
+                      <span className="min-w-0 flex-1 text-[12px] leading-[1.35] text-[color:var(--t1)]">{o.text}</span>
+                      <span
+                        className="shrink-0 rounded px-1 py-0.5 text-[9px] font-semibold leading-none"
+                        style={{ background: f.bg, color: f.c }}
                       >
-                        {r.action}
-                      </button>
-                    </div>
-                  </li>
-                ))}
+                        {f.l}
+                      </span>
+                    </li>
+                  )
+                })}
               </ul>
-            </div>
+            ) : (
+              <p className="px-1 py-2.5 text-[12px] leading-[1.45] text-[color:var(--t2)]">
+                No objections captured yet — add call recordings or paste examples to populate this.
+              </p>
+            )}
           </div>
         </div>
 

@@ -200,7 +200,6 @@ function SidebarNavLink({
   onNavigate,
   badge,
   badgeVariant,
-  dnaLowHealth,
   showDnaHealthDot,
 }: {
   href: string;
@@ -211,8 +210,7 @@ function SidebarNavLink({
   onNavigate?: () => void;
   badge?: number;
   badgeVariant?: 'sessions' | 'alert';
-  /** Company DNA nav: soft blue highlight when overall health is below 70 (theme-aligned) */
-  dnaLowHealth?: boolean;
+  /** Company DNA: small dot when health &lt; 70 — only when this row is not the current page (avoid “double selected” look) */
   showDnaHealthDot?: boolean;
 }) {
   const showBadge = badge !== undefined && badge > 0;
@@ -224,7 +222,7 @@ function SidebarNavLink({
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
-      className={cn('sn-ni', active && 'on', dnaLowHealth && 'sn-ni--dna-low')}
+      className={cn('sn-ni', active && 'on')}
     >
       <span className="sn-ni__icon">
         <NavIconRenderer kind={icon} />
@@ -592,8 +590,11 @@ export function Sidebar() {
               collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
               badge={'badge' in item ? item.badge : undefined}
-              dnaLowHealth={workspaceDnaAttention && item.href === '/company-dna'}
-              showDnaHealthDot={workspaceDnaAttention && item.href === '/company-dna'}
+              showDnaHealthDot={
+                workspaceDnaAttention &&
+                item.href === '/company-dna' &&
+                !isActiveHref('/company-dna')
+              }
             />
           ))}
 

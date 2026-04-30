@@ -210,31 +210,7 @@
   color: var(--t2);
 }
 
-/* Company DNA “complete your profile” — same blue family as active nav, not amber */
-.sn-ni--dna-low:not(.on) {
-  background: var(--bt);
-  color: var(--t1);
-}
-
-.sn-ni--dna-low:not(.on) .sn-ni__icon {
-  color: var(--blue);
-}
-
-.sn-ni--dna-low:not(.on):hover {
-  background: var(--bb);
-}
-
-.sn-ni.on.sn-ni--dna-low,
-.sn-ni--dna-low.on {
-  background: var(--bt);
-  color: var(--t1);
-  font-weight: 500;
-}
-
-.sn-ni.on.sn-ni--dna-low .sn-ni__icon,
-.sn-ni--dna-low.on .sn-ni__icon {
-  color: var(--blue);
-}
+/* Company DNA attention: only the dot (see Sidebar) — row uses normal .sn-ni / .on */
 
 .sn-ni__dna-dot {
   width: 6px;

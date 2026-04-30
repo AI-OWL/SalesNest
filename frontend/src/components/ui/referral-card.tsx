@@ -204,6 +204,8 @@ export interface CompanyDnaGuideCardProps {
   className?: string
   /** When true, omits hero image / duplicate title & stats — use inside a split page hero. */
   embedded?: boolean
+  /** With `embedded`, hides the long “How it works” list — share link + actions only. */
+  compactEmbedded?: boolean
 }
 
 const dnaCardVariants = cardVariants
@@ -228,6 +230,7 @@ export function CompanyDnaGuideCard({
   onRegenerate,
   className,
   embedded = false,
+  compactEmbedded = false,
 }: CompanyDnaGuideCardProps) {
   const [copied, setCopied] = React.useState(false)
   const reduceMotion = useReducedMotion()
@@ -299,7 +302,10 @@ export function CompanyDnaGuideCard({
   const surface = cn(
     'relative w-full overflow-hidden text-[color:var(--t1)]',
     embedded
-      ? 'flex h-full min-h-0 flex-col rounded-none border-0 bg-transparent p-6 shadow-none sm:p-8'
+      ? cn(
+          'flex h-full min-h-0 flex-col rounded-none border-0 bg-transparent shadow-none',
+          compactEmbedded ? 'p-0 sm:p-0' : 'p-6 sm:p-8',
+        )
       : 'max-w-md rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-6 shadow-[0_2px_18px_rgba(0,0,0,0.22)] sm:p-8',
     className,
   )
@@ -370,28 +376,34 @@ export function CompanyDnaGuideCard({
           </motion.div>
         ) : null}
 
-        <div className={cn('mb-4 sm:mb-5', embedded && 'min-h-0 flex-1')}>
-          <motion.h3 variants={dnaItemVariants} className="mb-2 text-[12px] font-semibold text-[color:var(--t1)] sm:text-[13px]">
-            {embedded ? 'How it works' : 'How Company DNA works'}
-          </motion.h3>
-          <motion.ul className="space-y-2 sm:space-y-2.5" variants={dnaListVariants} initial="hidden" animate="visible">
-            {steps.map((step, index) => (
-              <motion.li key={index} variants={dnaItemVariants} className="flex items-start gap-2.5 sm:gap-3">
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s4)]/50 text-[color:var(--blue)] [&_svg]:size-3.5">
-                  {step.icon}
-                </span>
-                <span className="text-[12px] leading-snug text-[color:var(--t3)] sm:text-[13px]">{step.text}</span>
-              </motion.li>
-            ))}
-          </motion.ul>
-        </div>
+        {!(embedded && compactEmbedded) ? (
+          <div className={cn('mb-4 sm:mb-5', embedded && 'min-h-0 flex-1')}>
+            <motion.h3 variants={dnaItemVariants} className="mb-2 text-[12px] font-semibold text-[color:var(--t1)] sm:text-[13px]">
+              {embedded ? 'How it works' : 'How Company DNA works'}
+            </motion.h3>
+            <motion.ul className="space-y-2 sm:space-y-2.5" variants={dnaListVariants} initial="hidden" animate="visible">
+              {steps.map((step, index) => (
+                <motion.li key={index} variants={dnaItemVariants} className="flex items-start gap-2.5 sm:gap-3">
+                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s4)]/50 text-[color:var(--blue)] [&_svg]:size-3.5">
+                    {step.icon}
+                  </span>
+                  <span className="text-[12px] leading-snug text-[color:var(--t3)] sm:text-[13px]">{step.text}</span>
+                </motion.li>
+              ))}
+            </motion.ul>
+          </div>
+        ) : null}
 
-        <div className={embedded ? 'mt-auto' : ''}>
+        <div className={embedded && !compactEmbedded ? 'mt-auto' : ''}>
           <motion.h3 variants={dnaItemVariants} className="mb-1.5 text-[12px] font-semibold text-[color:var(--t1)] sm:text-[13px]">
-            Share with your team
+            {embedded && compactEmbedded ? 'Team link' : 'Share with your team'}
           </motion.h3>
-          <motion.p variants={dnaItemVariants} className="mb-2 text-[11px] leading-snug text-[color:var(--t3)]">
-            {embedded ? 'Same sign-in rules as the rest of SalesNest.' : 'Anyone with this link can open Company DNA in this workspace (same sign-in rules apply).'}
+          <motion.p variants={dnaItemVariants} className="mb-2 text-[11px] leading-snug text-[color:var(--t2)] sm:text-xs">
+            {embedded && compactEmbedded
+              ? 'Same workspace sign-in as the rest of SalesNest.'
+              : embedded
+                ? 'Same sign-in rules as the rest of SalesNest.'
+                : 'Anyone with this link can open Company DNA in this workspace (same sign-in rules apply).'}
           </motion.p>
           <motion.div variants={dnaItemVariants} className="flex flex-col gap-2 sm:flex-row sm:items-stretch sm:gap-2">
             <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2">
@@ -433,7 +445,13 @@ export function CompanyDnaGuideCard({
           </motion.div>
         </div>
 
-        <motion.div variants={dnaItemVariants} className="mt-4 flex flex-col gap-2 sm:mt-5 sm:flex-row sm:gap-2">
+        <motion.div
+          variants={dnaItemVariants}
+          className={cn(
+            'mt-4 flex flex-col gap-2 sm:mt-5 sm:flex-row sm:gap-2',
+            embedded && compactEmbedded && 'mt-3 sm:mt-4',
+          )}
+        >
           <Button
             type="button"
             className="w-full border-0 !bg-[color:var(--blue)] !text-white hover:!bg-[color:var(--blue)] hover:opacity-95 sm:flex-1"

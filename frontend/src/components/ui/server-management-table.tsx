@@ -62,6 +62,11 @@ export type ModulePerformanceTableProps = {
   modules?: ModulePerformanceRow[];
   onStatusChange?: (moduleId: string, newStatus: ModuleHealthStatus) => void;
   className?: string;
+  /**
+   * Omits the outer card shell and title strip — use when the parent section renders
+   * the heading (e.g. workspace “Practice pulse” style blocks).
+   */
+  bare?: boolean;
 };
 
 const DEFAULT_MODULES: ModulePerformanceRow[] = [
@@ -612,13 +617,15 @@ export function ModulePerformanceTable({
   modules: initialModules = DEFAULT_MODULES,
   onStatusChange,
   className,
+  bare = false,
 }: ModulePerformanceTableProps) {
-  const [modules, setModules] = useState<ModulePerformanceRow[]>(initialModules);
+  const resolvedInitial = initialModules ?? DEFAULT_MODULES;
+  const [modules, setModules] = useState<ModulePerformanceRow[]>(resolvedInitial);
   const [selected, setSelected] = useState<ModulePerformanceRow | null>(null);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    setModules(initialModules);
+    setModules(initialModules ?? DEFAULT_MODULES);
   }, [initialModules]);
 
   const handleStatusChange = (moduleId: string, newStatus: ModuleHealthStatus) => {
@@ -648,123 +655,154 @@ export function ModulePerformanceTable({
         },
       };
 
-  return (
-    <div className={cn('flex h-full min-h-0 min-w-0 flex-col', className)}>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
-        <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-3 sm:px-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="size-1.5 shrink-0 rounded-full bg-emerald-500/90" aria-hidden />
-                <h2 className="text-base font-semibold tracking-tight text-[color:var(--t1)] sm:text-lg">{title}</h2>
-              </div>
-              <p className="mt-1 max-w-[52ch] text-[11px] leading-snug text-[color:var(--t3)]">{subtitle}</p>
-            </div>
-            <p className="text-right text-[11px] tabular-nums text-[color:var(--t3)]">
-              <span className="text-[color:var(--t1)]">{onTrack}</span> on track ·{' '}
-              <span className="text-[color:var(--t1)]">{atRisk}</span> at risk ·{' '}
-              <span className="text-[color:var(--t1)]">{behind}</span> behind
-            </p>
-          </div>
+  const listScroll = (
+    <div
+      className={cn(
+        'overflow-x-hidden',
+        /* Bare workspace: height follows rows only — no max-height scrollport (avoids empty band above DNA/team). */
+        bare ? 'px-0 py-0' : 'min-h-0 flex-1 overflow-y-auto px-2 py-2 sm:px-3',
+      )}
+    >
+      <div className="min-w-0 space-y-1.5">
+        <div className="hidden grid-cols-12 gap-x-2 gap-y-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)] sm:grid">
+          <div className="col-span-1">#</div>
+          <div className="col-span-4">Module</div>
+          <div className="col-span-3">Cohort</div>
+          <div className="col-span-2">Target</div>
+          <div className="col-span-1">Score</div>
+          <div className="col-span-1 text-right">Health</div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-2 sm:px-3">
-          <div className="min-w-0 space-y-1.5">
-            <div className="hidden grid-cols-12 gap-x-2 gap-y-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)] sm:grid">
-              <div className="col-span-1">#</div>
-              <div className="col-span-4">Module</div>
-              <div className="col-span-3">Cohort</div>
-              <div className="col-span-2">Target</div>
-              <div className="col-span-1">Score</div>
-              <div className="col-span-1 text-right">Health</div>
-            </div>
-
+        <motion.div
+          className="space-y-2"
+          variants={{ visible: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } } }}
+          initial="hidden"
+          animate="visible"
+        >
+          {modules.map((m) => (
             <motion.div
-              className="space-y-2"
-              variants={{ visible: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } } }}
-              initial="hidden"
-              animate="visible"
+              key={m.id}
+              variants={rowVariants}
+              role="button"
+              tabIndex={0}
+              aria-label={`${m.moduleTitle}. Click for module summary.`}
+              className={cn(
+                'group relative cursor-pointer rounded-lg border border-[color:var(--line)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
+                bare
+                  ? 'bg-[color:var(--s2)] hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s2)_45%)] focus-visible:ring-offset-[color:var(--bg)]'
+                  : 'bg-[color:var(--s3)] hover:bg-[color:var(--s2)]/35 focus-visible:ring-offset-[color:var(--s3)]',
+              )}
+              onClick={() => setSelected(m)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelected(m);
+                }
+              }}
             >
-              {modules.map((m) => (
-                <motion.div
-                  key={m.id}
-                  variants={rowVariants}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${m.moduleTitle}. Click for module summary.`}
-                  className="group relative cursor-pointer rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]/35 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]"
-                  onClick={() => setSelected(m)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelected(m);
-                    }
-                  }}
-                >
-                  <div className="relative overflow-hidden rounded-[inherit] p-3 sm:px-3 sm:py-2.5">
-                    <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-1">
-                      <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
-                        <span className="text-xl font-bold tabular-nums text-[color:var(--t3)] sm:text-2xl">{m.number}</span>
-                        <span className="text-[10px] uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
-                      </div>
-                      <div className="flex min-w-0 items-center gap-2 sm:col-span-4">
-                        {formatIcon(m.format)}
-                        <span className="truncate text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
-                          {m.moduleTitle}
-                        </span>
-                      </div>
-                      <div className="flex min-w-0 items-start gap-2 sm:col-span-3">
-                        <div
-                          className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]"
-                          aria-hidden
-                        >
-                          <Layers className="size-3.5" strokeWidth={2} />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-[11px] font-medium text-[color:var(--t2)]">{m.track}</p>
-                          <p className="truncate text-[11px] text-[color:var(--t3)]">{m.cohortLabel}</p>
-                        </div>
-                      </div>
-                      <div className="text-xs text-[color:var(--t2)] sm:col-span-2">{m.targetDate}</div>
-                      <div className="sm:col-span-1">{completionMarkerLine(m.completionPct, m.status)}</div>
-                      <div className="flex justify-end sm:col-span-1">{statusBadge(m.status)}</div>
-                    </div>
+              <div className="relative overflow-hidden rounded-[inherit] p-3 sm:px-3 sm:py-2.5">
+                <div className="relative grid grid-cols-1 gap-2.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-1">
+                  <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
+                    <span className="text-xl font-bold tabular-nums text-[color:var(--t3)] sm:text-2xl">{m.number}</span>
+                    <span className="text-[10px] uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
+                  </div>
+                  <div className="flex min-w-0 items-center gap-2 sm:col-span-4">
+                    {formatIcon(m.format)}
+                    <span className="truncate text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
+                      {m.moduleTitle}
+                    </span>
+                  </div>
+                  <div className="flex min-w-0 items-start gap-2 sm:col-span-3">
                     <div
-                      className={cn(
-                        'pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-2 pt-8 opacity-0 transition-opacity duration-200 ease-out',
-                        'bg-gradient-to-t from-[color:var(--s3)] via-[color:var(--s3)]/85 to-transparent',
-                        'group-hover:opacity-100 group-focus-visible:opacity-100',
-                      )}
+                      className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]"
                       aria-hidden
                     >
-                      <span className="text-[10px] font-medium tracking-wide text-[color:var(--t2)]">
-                        Click for module summary · local preview
-                      </span>
+                      <Layers className="size-3.5" strokeWidth={2} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-medium text-[color:var(--t2)]">{m.track}</p>
+                      <p className="truncate text-[11px] text-[color:var(--t3)]">{m.cohortLabel}</p>
                     </div>
                   </div>
-                </motion.div>
-              ))}
+                  <div className="text-xs text-[color:var(--t2)] sm:col-span-2">{m.targetDate}</div>
+                  <div className="sm:col-span-1">{completionMarkerLine(m.completionPct, m.status)}</div>
+                  <div className="flex justify-end sm:col-span-1">{statusBadge(m.status)}</div>
+                </div>
+                <div
+                  className={cn(
+                    'pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-2 pt-8 opacity-0 transition-opacity duration-200 ease-out',
+                    bare
+                      ? 'bg-gradient-to-t from-[color:var(--s2)] via-[color:var(--s2)]/85 to-transparent'
+                      : 'bg-gradient-to-t from-[color:var(--s3)] via-[color:var(--s3)]/85 to-transparent',
+                    'group-hover:opacity-100 group-focus-visible:opacity-100',
+                  )}
+                  aria-hidden
+                >
+                  <span className="text-[10px] font-medium tracking-wide text-[color:var(--t2)]">
+                    Click for module summary · local preview
+                  </span>
+                </div>
+              </div>
             </motion.div>
-          </div>
-        </div>
-
-        <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
-          {selected ? (
-            <DialogContent
-              showCloseButton
-              overlayClassName="bg-black/50 backdrop-blur-md supports-backdrop-filter:backdrop-blur-lg"
-              className={cn(
-                'flex min-h-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.25rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[color:var(--line2)] bg-[color:var(--s3)] p-0 text-[color:var(--t1)] shadow-2xl ring-1 ring-black/25',
-                '!max-w-[min(80rem,calc(100vw-1.25rem))] sm:!max-w-[min(80rem,calc(100vw-2rem))]',
-                'top-4 !translate-y-0 sm:top-6',
-                '[&_[data-slot=dialog-close]]:top-3.5 [&_[data-slot=dialog-close]]:right-3.5 sm:[&_[data-slot=dialog-close]]:top-5 sm:[&_[data-slot=dialog-close]]:right-6',
-              )}
-            >
-              <ModuleDetailBody module={selected} onStatusChange={handleStatusChange} />
-            </DialogContent>
-          ) : null}
-        </Dialog>
+          ))}
+        </motion.div>
       </div>
+    </div>
+  );
+
+  const headerCard = !bare ? (
+    <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="size-1.5 shrink-0 rounded-full bg-emerald-500/90" aria-hidden />
+            <h2 className="text-base font-semibold tracking-tight text-[color:var(--t1)] sm:text-lg">{title}</h2>
+          </div>
+          <p className="mt-1 max-w-[52ch] text-[12px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
+        </div>
+        <p className="text-right text-[12px] tabular-nums text-[color:var(--t2)]">
+          <span className="text-[color:var(--t1)]">{onTrack}</span> on track ·{' '}
+          <span className="text-[color:var(--t1)]">{atRisk}</span> at risk ·{' '}
+          <span className="text-[color:var(--t1)]">{behind}</span> behind
+        </p>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <div
+      className={cn(
+        'flex min-w-0 flex-col',
+        bare ? 'h-auto min-h-0 w-full shrink-0' : 'h-full min-h-0',
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          'relative flex flex-col',
+          bare ? 'min-h-0 overflow-visible' : 'min-h-0 flex-1 overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
+        )}
+      >
+        {headerCard}
+        {listScroll}
+      </div>
+
+      <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
+        {selected ? (
+          <DialogContent
+            showCloseButton
+            overlayClassName="bg-black/50 backdrop-blur-md supports-backdrop-filter:backdrop-blur-lg"
+            className={cn(
+              'flex min-h-0 max-h-[calc(100dvh-2rem)] w-[calc(100vw-1.25rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[color:var(--line2)] bg-[color:var(--s3)] p-0 text-[color:var(--t1)] shadow-2xl ring-1 ring-black/25',
+              '!max-w-[min(80rem,calc(100vw-1.25rem))] sm:!max-w-[min(80rem,calc(100vw-2rem))]',
+              'top-4 !translate-y-0 sm:top-6',
+              '[&_[data-slot=dialog-close]]:top-3.5 [&_[data-slot=dialog-close]]:right-3.5 sm:[&_[data-slot=dialog-close]]:top-5 sm:[&_[data-slot=dialog-close]]:right-6',
+            )}
+          >
+            <ModuleDetailBody module={selected} onStatusChange={handleStatusChange} />
+          </DialogContent>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import type { ModuleCategory, ModuleStatus, TrainingModule, LearningTrack } from '@/types/module'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { LibraryTabs, type LibraryMainTab } from '@/components/library/LibraryTabs'
@@ -32,6 +32,7 @@ const MODULE_PAGE_SIZE = 6
 
 export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
   const [tracks, setTracks] = useState<LearningTrack[]>(initialTracks)
   const [activeTab, setActiveTab] = useState<LibraryMainTab>('all')
@@ -98,6 +99,11 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
   }, [filteredModules, modulePageSafe])
 
   useEffect(() => {
+    const status = searchParams.get('status')
+    if (status === 'drafts') setActiveTab('drafts')
+  }, [searchParams])
+
+  useEffect(() => {
     setModulePage(1)
   }, [activeTab, activeFilter, searchQuery, sortOrder])
 
@@ -147,6 +153,7 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
       <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
         <PageHeader
           className="border-b border-[color:var(--line)] bg-transparent"
+          relaxedTitleSpacing
           overline="Module library"
           title="Build, manage & assign training content"
           description="Create modules from your company DNA, assign them to reps, and track completion across your team — all in one place."
@@ -168,51 +175,53 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
           }
         />
 
-        <LibraryStatsStrip counts={counts} trackCount={tracks.length} />
+        <div className="flex flex-col gap-6 sm:gap-7">
+          <LibraryStatsStrip counts={counts} trackCount={tracks.length} />
 
-        <LibraryTabs counts={counts} activeTab={activeTab} onTabChange={setActiveTab} />
+          <LibraryTabs counts={counts} activeTab={activeTab} onTabChange={setActiveTab} />
 
-        {activeTab !== 'tracks' ? (
-          <>
-            <FilterRow
-              search={searchQuery}
-              onSearchChange={setSearchQuery}
-              activeFilter={activeFilter}
-              onFilterChange={setActiveFilter}
-              sortOrder={sortOrder}
-              onSortChange={setSortOrder}
-            />
-            <div className="px-7 pb-12 pt-6">
-              <div ref={moduleBrowseRef} className="scroll-mt-4">
-                <ModuleGrid
-                  modules={paginatedModules}
-                  onAssign={setAssignModalModule}
-                  onEdit={(id) => router.push(libraryModuleDetailHref(id))}
-                  onDelete={setDeleteConfirmId}
-                  onCreateNew={() => setNewModuleModalOpen(true)}
-                  onModuleUpdate={onModuleUpdate}
-                  onModuleAdd={onModuleAdd}
-                  trailingSlot={
-                    filteredModules.length > 0 ? (
-                      <CreateNewModuleCard onClick={() => setNewModuleModalOpen(true)} />
-                    ) : undefined
-                  }
-                />
-                <LibraryModulePagination
-                  page={modulePageSafe}
-                  totalPages={moduleTotalPages}
-                  totalItems={filteredModules.length}
-                  pageSize={MODULE_PAGE_SIZE}
-                  onPageChange={setModulePage}
-                />
+          {activeTab !== 'tracks' ? (
+            <div className="flex flex-col gap-6">
+              <FilterRow
+                search={searchQuery}
+                onSearchChange={setSearchQuery}
+                activeFilter={activeFilter}
+                onFilterChange={setActiveFilter}
+                sortOrder={sortOrder}
+                onSortChange={setSortOrder}
+              />
+              <div className="px-7 pb-12 pt-0">
+                <div ref={moduleBrowseRef} className="scroll-mt-4">
+                  <ModuleGrid
+                    modules={paginatedModules}
+                    onAssign={setAssignModalModule}
+                    onEdit={(id) => router.push(libraryModuleDetailHref(id))}
+                    onDelete={setDeleteConfirmId}
+                    onCreateNew={() => setNewModuleModalOpen(true)}
+                    onModuleUpdate={onModuleUpdate}
+                    onModuleAdd={onModuleAdd}
+                    trailingSlot={
+                      filteredModules.length > 0 ? (
+                        <CreateNewModuleCard onClick={() => setNewModuleModalOpen(true)} />
+                      ) : undefined
+                    }
+                  />
+                  <LibraryModulePagination
+                    page={modulePageSafe}
+                    totalPages={moduleTotalPages}
+                    totalItems={filteredModules.length}
+                    pageSize={MODULE_PAGE_SIZE}
+                    onPageChange={setModulePage}
+                  />
+                </div>
               </div>
             </div>
-          </>
-        ) : null}
+          ) : null}
 
-        {activeTab === 'all' || activeTab === 'tracks' ? (
-          <TracksSection tracks={tracks} onEditTrack={(id) => router.push(`/library/tracks/${id}`)} />
-        ) : null}
+          {activeTab === 'all' || activeTab === 'tracks' ? (
+            <TracksSection tracks={tracks} onEditTrack={(id) => router.push(`/library/tracks/${id}`)} />
+          ) : null}
+        </div>
       </div>
 
       {assignModalModule ? (

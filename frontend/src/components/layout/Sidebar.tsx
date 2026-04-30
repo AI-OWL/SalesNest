@@ -505,7 +505,7 @@ export function Sidebar() {
         style={asideStyle}
         className={cn(
           shellClass,
-          'fixed left-0 z-[58] border-r border-[color:var(--line)]',
+          'fixed left-0 z-[58] border-r border-[color:var(--line2)]',
           'md:inset-y-0 md:translate-x-0',
           'bottom-0 top-[calc(52px+env(safe-area-inset-top,0px))] md:top-0',
           isMobile && !mobileOpen && '-translate-x-full',
@@ -685,24 +685,21 @@ export function Sidebar() {
               {initials}
             </div>
           )}
-          <div className="min-w-0 flex-1 hide-on-collapse">
-            <p className="sn-sidebar__user-name">{displayName}</p>
+          <div className="sn-sidebar__user-text hide-on-collapse">
+            <div className="sn-sidebar__user-name-row">
+              <p className="sn-sidebar__user-name">{displayName}</p>
+              <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
+            </div>
             <p className="sn-sidebar__user-role">{formatRoleLabel(profile?.role ?? role)}</p>
           </div>
-          <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
-        </div>
-
-        <div className="border-t border-[color:var(--line)] pb-2 pt-1">
           <button
             type="button"
             onClick={() => void signOut('/auth/login')}
-            className="sn-ni sn-ni--logout text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
+            className="sn-sidebar__logout-btn sn-focus-ring"
             title="Log out"
+            aria-label="Log out"
           >
-            <span className="sn-ni__icon text-[color:var(--t3)]">
-              <LogOut className="h-[17px] w-[17px]" strokeWidth={2} aria-hidden />
-            </span>
-            <span className="sn-ni__label hide-on-collapse">Log out</span>
+            <LogOut className="sn-sidebar__logout-icon" strokeWidth={2.5} aria-hidden />
           </button>
         </div>
       </aside>

@@ -13,6 +13,8 @@ export interface PageHeaderProps {
   actions?: ReactNode
   /** Optional root class (e.g. border color overrides). */
   className?: string
+  /** Looser gaps between overline, title, and description (e.g. Library hero). */
+  relaxedTitleSpacing?: boolean
 }
 
 export function PageHeader({
@@ -23,6 +25,7 @@ export function PageHeader({
   backLabel = 'Back',
   actions,
   className,
+  relaxedTitleSpacing = false,
 }: PageHeaderProps) {
   const router = useRouter()
 
@@ -71,10 +74,22 @@ export function PageHeader({
       ) : null}
 
       <div className="min-w-0 flex-1">
-        <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--blue)]">
+        <span
+          className={cn(
+            'block text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--blue)]',
+            relaxedTitleSpacing ? 'mb-3' : 'mb-1.5',
+          )}
+        >
           {overline}
         </span>
-        <h1 className="mb-2.5 text-[28px] font-bold leading-tight tracking-[-0.04em] text-[color:var(--t1)]">{title}</h1>
+        <h1
+          className={cn(
+            'text-[28px] font-bold leading-tight tracking-[-0.04em] text-[color:var(--t1)]',
+            relaxedTitleSpacing ? 'mb-4' : 'mb-2.5',
+          )}
+        >
+          {title}
+        </h1>
         <p className="max-w-[min(560px,100%)] text-[15px] font-normal leading-relaxed tracking-normal text-[color:var(--t1)]/[0.72]">
           {description}
         </p>

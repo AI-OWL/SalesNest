@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Award, GraduationCap, Sparkles, Users } from 'lucide-react';
+import { ArrowRight, Award, GraduationCap, PenLine, Users } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
@@ -15,16 +16,9 @@ function repAvg(rep: RepDetail): number {
   );
 }
 
-export type ProgramCohortId = 'new_hire' | 'experienced' | 'existing';
+export type ProgramCohortId = 'new_hire' | 'experienced' | 'existing' | 'drafts';
 
-/** Top-right sparkle — one calm accent (SalesNest blue) so the row isn’t a rainbow on dark UI. */
-const COHORT_HEADER_ACCENTS: Record<ProgramCohortId, string> = {
-  new_hire: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line2))]',
-  experienced: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line2))]',
-  existing: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line2))]',
-}
-
-type CohortCardModel = {
+export type CohortCardModel = {
   id: ProgramCohortId;
   title: string;
   subtitle: string;
@@ -33,13 +27,42 @@ type CohortCardModel = {
   tertiaryLabel: string;
   tertiaryValue: string;
   footnote: string;
-  icon: typeof GraduationCap;
+  icon: LucideIcon;
   accent: string;
 };
 
-/** Deep-link into library module create → Company DNA flow with audience prefilled. */
+/** Cohort cards deep-link: rep segments → create flow; drafts → Library filter. */
 export function cohortModuleCreateHref(id: ProgramCohortId): string {
-  return `/library/create?cohort=${encodeURIComponent(id)}`;
+  if (id === 'drafts') return '/library?status=drafts'
+  return `/library/create?cohort=${encodeURIComponent(id)}`
+}
+
+export type DraftModuleStats = {
+  count: number
+  avgCompletionPct: number
+  /** Subset in `in_review` — useful admin signal beside draft-only count. */
+  inReviewCount: number
+}
+
+function draftCardModel(draft: DraftModuleStats): CohortCardModel {
+  const { count, avgCompletionPct, inReviewCount } = draft
+  const subtitle =
+    count > 0
+      ? `${count === 1 ? '1 module' : `${count} modules`} · not published`
+      : 'Saves here until publish'
+
+  return {
+    id: 'drafts',
+    title: 'Drafts',
+    subtitle,
+    repCount: count,
+    completionPct: avgCompletionPct,
+    tertiaryLabel: 'In review',
+    tertiaryValue: String(inReviewCount),
+    footnote: 'Open Library to edit, assign, or publish.',
+    icon: PenLine,
+    accent: 'text-[color:var(--blue)]',
+  }
 }
 
 function splitReps(reps: RepDetail[]): { newHire: RepDetail[]; experienced: RepDetail[]; existing: RepDetail[] } {
@@ -65,11 +88,17 @@ function avgSessions(subset: RepDetail[]): number {
   return Math.round(subset.reduce((s, r) => s + r.sessionsCount, 0) / subset.length);
 }
 
-function buildModels(dashboard: EnhancedDashboardData, cc: CommandCenterResponse): CohortCardModel[] {
+/** Shared builder for cohort row UIs (grid cards or course-style cards). */
+export function getProgramCohortCardModels(
+  dashboard: EnhancedDashboardData,
+  cc: CommandCenterResponse,
+  draftStats: DraftModuleStats,
+): CohortCardModel[] {
   const ts = dashboard.team_stats;
   const courseTitle = dashboard.course_summary?.title?.trim();
   const pathHint = courseTitle ? `On ${courseTitle}` : 'On your program path';
   const { newHire, experienced, existing } = splitReps(cc.rep_details);
+  const draftCard = draftCardModel(draftStats);
 
   if (cc.rep_details.length > 0) {
     const learning = cc.pipeline.learning.length;
@@ -113,6 +142,7 @@ function buildModels(dashboard: EnhancedDashboardData, cc: CommandCenterResponse
         icon: Award,
         accent: 'text-[color:var(--blue)]',
       },
+      draftCard,
     ];
   }
 
@@ -158,6 +188,7 @@ function buildModels(dashboard: EnhancedDashboardData, cc: CommandCenterResponse
       icon: Award,
       accent: 'text-[color:var(--blue)]',
     },
+    draftCard,
   ];
 }
 
@@ -165,25 +196,29 @@ function StatBlock({
   label,
   value,
   compact,
+  centered,
 }: {
   label: string;
   value: ReactNode;
   compact?: boolean;
+  centered?: boolean;
 }) {
   return (
-    <div className="min-w-0">
+    <div className={cn('min-w-0', centered && 'text-center')}>
       <p
         className={cn(
           'font-medium uppercase tracking-[0.1em] text-[color:var(--t2)]',
           compact ? 'text-[9px]' : 'text-[10px] tracking-[0.12em]',
+          centered && 'px-0.5',
         )}
       >
         {label}
       </p>
       <p
         className={cn(
-          'mt-0.5 truncate font-semibold tabular-nums tracking-tight text-[color:var(--t1)]',
-          compact ? 'text-sm sm:text-base' : 'mt-1 text-base sm:text-lg',
+          'mt-1 font-semibold tabular-nums tracking-tight text-[color:var(--t1)]',
+          compact ? 'text-sm sm:text-base' : 'text-[15px] sm:text-base',
+          centered ? 'truncate px-0.5' : 'truncate',
         )}
       >
         {value}
@@ -195,19 +230,27 @@ function StatBlock({
 export type ProgramCohortCardsProps = {
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
+  /** Draft + in-review modules from Library (workspace row). */
+  draftStats?: DraftModuleStats;
   className?: string;
   /**
    * `panel` — right column beside skill chart: bordered shell, stacked cohorts, compact copy.
-   * `standalone` — full-width band with three-column grid (legacy layout).
+   * `standalone` — full-width band with four-column grid on large screens.
    */
   variant?: 'standalone' | 'panel';
 };
 
 /**
- * Three cohort tiles — new hire, experienced, existing reps — with a clear path to create a module for each group.
+ * Cohort tiles (new hire, experienced, existing) plus a Drafts tile — rep segments link to module create; drafts link to Library.
  */
-export function ProgramCohortCards({ dashboard, cc, className, variant = 'standalone' }: ProgramCohortCardsProps) {
-  const cards = useMemo(() => buildModels(dashboard, cc), [dashboard, cc]);
+export function ProgramCohortCards({
+  dashboard,
+  cc,
+  draftStats = { count: 0, avgCompletionPct: 0, inReviewCount: 0 },
+  className,
+  variant = 'standalone',
+}: ProgramCohortCardsProps) {
+  const cards = useMemo(() => getProgramCohortCardModels(dashboard, cc, draftStats), [dashboard, cc, draftStats]);
   const panel = variant === 'panel';
 
   return (
@@ -237,7 +280,7 @@ export function ProgramCohortCards({ dashboard, cc, className, variant = 'standa
             </p>
           ) : (
             <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-              Roughly by sessions · reps and average score per group
+              By practice depth · rep averages per group, plus Library drafts
             </p>
           )}
         </div>
@@ -248,7 +291,7 @@ export function ProgramCohortCards({ dashboard, cc, className, variant = 'standa
           'min-w-0',
           panel
             ? 'grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto overscroll-contain p-3'
-            : 'grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4',
+            : 'grid grid-cols-1 gap-3 [grid-auto-rows:1fr] sm:grid-cols-2 sm:gap-4 lg:grid-cols-4',
         )}
       >
         {cards.map((c) => {
@@ -257,70 +300,78 @@ export function ProgramCohortCards({ dashboard, cc, className, variant = 'standa
             <div
               key={c.id}
               className={cn(
-                'flex flex-col rounded-[14px] border border-[color:var(--line2)] shadow-sm',
+                'flex min-h-0 min-w-0 flex-col rounded-[14px] border border-[color:var(--line2)] shadow-sm',
                 'transition-[border-color,box-shadow] duration-150 hover:border-[color:color-mix(in_oklab\,var(--blue)_18%\,var(--line2))] hover:shadow-md',
-                panel ? 'bg-[color:var(--s2)] p-3' : 'bg-[color:var(--s3)] p-4 sm:p-5',
+                panel ? 'min-h-[220px] bg-[color:var(--s2)] p-3' : 'min-h-[268px] bg-[color:var(--s3)] p-4 sm:min-h-[276px] sm:p-5',
               )}
             >
-              <div className={cn('flex items-start justify-between gap-2', panel ? 'mb-2' : 'mb-3')}>
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <span
-                    className={cn(
-                      'flex shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s4)]',
-                      c.accent,
-                      'size-8',
-                    )}
-                  >
-                    <Icon className="size-4" strokeWidth={2} aria-hidden />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)] sm:text-[14px]">
-                      {c.title}
-                    </p>
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[color:var(--t2)] sm:text-[12px]">
+              <div className={cn('flex shrink-0 items-start gap-2.5', panel ? 'mb-2' : 'mb-3')}>
+                <span
+                  className={cn(
+                    'flex shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s4)]',
+                    c.accent,
+                    'size-8',
+                  )}
+                >
+                  <Icon className="size-4" strokeWidth={2} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)] sm:text-[14px]">
+                    {c.title}
+                  </p>
+                  <div className={cn('mt-1', panel ? 'min-h-[2.25rem]' : 'min-h-[2.625rem] sm:min-h-[2.75rem]')}>
+                    <p className="line-clamp-2 text-[11px] leading-snug text-[color:var(--t2)] sm:text-[12px] sm:leading-snug">
                       {c.subtitle}
                     </p>
                   </div>
                 </div>
-                <span
-                  className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-                    COHORT_HEADER_ACCENTS[c.id],
-                  )}
-                  aria-hidden
-                >
-                  <Sparkles className="size-[15px]" strokeWidth={2} />
-                </span>
               </div>
               <div
                 className={cn(
-                  'border-t border-[color:var(--line2)] pt-3',
-                  panel ? 'grid grid-cols-3 gap-2 sm:gap-3' : 'grid grid-cols-2 gap-3 sm:gap-4',
+                  'shrink-0 border-t border-[color:var(--line2)] pt-4',
+                  panel ? 'grid grid-cols-3 gap-2 sm:gap-3' : 'grid grid-cols-3 gap-2 sm:gap-3',
                 )}
               >
-                <StatBlock label="Reps" value={c.repCount} compact={!panel} />
-                <StatBlock label="Avg score" value={`${c.completionPct}%`} compact={!panel} />
-                {panel ? <StatBlock label={c.tertiaryLabel} value={c.tertiaryValue} /> : null}
+                <StatBlock
+                  label={c.id === 'drafts' ? 'Drafts' : 'Reps'}
+                  value={c.repCount}
+                  compact={!panel}
+                  centered
+                />
+                <StatBlock
+                  label={c.id === 'drafts' ? 'Avg progress' : 'Avg score'}
+                  value={`${c.completionPct}%`}
+                  compact={!panel}
+                  centered
+                />
+                <StatBlock label={c.tertiaryLabel} value={c.tertiaryValue} compact={!panel} centered />
               </div>
               {panel ? (
-                <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-[color:var(--t2)]">{c.footnote}</p>
-              ) : null}
+                <p className="mt-2 min-h-0 flex-1 line-clamp-3 text-[11px] leading-relaxed text-[color:var(--t2)]">
+                  {c.footnote}
+                </p>
+              ) : (
+                <div className="min-h-2 flex-1 shrink-0" aria-hidden />
+              )}
               <Link
                 href={cohortModuleCreateHref(c.id)}
                 className={cn(
-                  'group mt-3 flex w-full items-center justify-center gap-2 rounded-[10px] px-3 py-2.5',
+                  'group mt-auto flex w-full shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 py-2.5',
                   'bg-[color:var(--s4)] text-[12px] font-semibold text-[color:var(--t1)]',
                   'border border-[color:var(--line2)] transition-[background-color,box-shadow,transform,border-color] duration-200',
                   'hover:border-[color:color-mix(in_oklab\,var(--blue)_25%\,var(--line2))] hover:bg-[color:color-mix(in_oklab\,var(--blue)_08%\,var(--s4))]',
                   'active:scale-[0.99] motion-reduce:active:scale-100',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]',
                 )}
-                aria-label={`Start a training module tailored for ${c.title}`}
+                aria-label={
+                  c.id === 'drafts'
+                    ? 'Open Library filtered to draft and in-review modules'
+                    : `Start a training module tailored for ${c.title}`
+                }
               >
-                <Sparkles className="size-3.5 shrink-0 text-[color:var(--blue)] opacity-90" strokeWidth={2} aria-hidden />
-                <span>Start module</span>
+                <span>{c.id === 'drafts' ? 'Open drafts' : 'Start module'}</span>
                 <ArrowRight
-                  className="size-3.5 shrink-0 text-[color:var(--t3)] transition-[transform,opacity] duration-200 group-hover:translate-x-0.5 group-hover:text-[color:var(--t2)] group-hover:opacity-100 opacity-70"
+                  className="size-3.5 shrink-0 text-[color:var(--t2)] transition-[transform,opacity] duration-200 group-hover:translate-x-0.5 group-hover:text-[color:var(--t1)]"
                   strokeWidth={2}
                   aria-hidden
                 />

@@ -70,12 +70,12 @@ export function WorkspaceTeamPanel({ members, className }: WorkspaceTeamPanelPro
       <CardHeader className="shrink-0 flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         <CardHeading className="min-w-0 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
-            <CardTitle className="text-[color:var(--t1)]">Active now</CardTitle>
+            <CardTitle className="text-[color:var(--t1)]">Team members</CardTitle>
             <Badge appearance="light" variant="secondary" size="sm" className="tabular-nums">
               {activeCount}
             </Badge>
           </div>
-          <CardDescription className="mt-1 max-w-[42ch] text-[11px] leading-snug text-[color:var(--t3)]">
+          <CardDescription className="mt-1 max-w-[42ch] text-[11px] leading-snug text-[color:var(--t2)]">
             Search by name or role. Online teammates appear first.
           </CardDescription>
         </CardHeading>
@@ -123,9 +123,13 @@ export function WorkspaceTeamPanel({ members, className }: WorkspaceTeamPanelPro
             <ul className="divide-y divide-dashed divide-[color:var(--line)]">
               {filtered.map((m) => (
                 <li key={m.id}>
-                  <div className="flex items-center justify-between gap-3 py-2.5 sm:py-3">
+                  <div
+                    className={
+                      'group/row flex items-center justify-between gap-3 rounded-[10px] px-1.5 py-2.5 transition-[background-color] duration-[120ms] ease-out sm:px-2 sm:py-3 hover:bg-[color:var(--s3)] focus-within:bg-[color:var(--s3)]'
+                    }
+                  >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <Avatar className="size-9 shrink-0">
+                      <Avatar className="size-9 shrink-0 after:hidden">
                         <AvatarImage src={m.avatar} alt="" className="object-cover" />
                         <AvatarFallback className="text-[10px]">{initials(m.name)}</AvatarFallback>
                       </Avatar>
@@ -133,29 +137,27 @@ export function WorkspaceTeamPanel({ members, className }: WorkspaceTeamPanelPro
                         <Link
                           href="#"
                           className={
-                            'truncate text-sm font-medium text-[color:var(--t1)] transition-colors hover:text-[color:var(--blue)]'
+                            'truncate text-sm font-medium text-[color:var(--t1)] transition-colors duration-[120ms] ease-out hover:text-[color:var(--blue)] group-hover/row:text-[color:var(--blue)]'
                           }
                           onClick={(e) => e.preventDefault()}
                         >
                           {m.name}
                         </Link>
-                        <p className="truncate text-xs text-[color:var(--t3)]">
+                        <p className="truncate text-xs text-[color:var(--t2)]">
                           {m.role} · {m.status}
                         </p>
                       </div>
                     </div>
-                    <Badge
-                      appearance="light"
-                      variant="secondary"
-                      size="sm"
+                    <span
                       className={cn(
-                        'shrink-0',
-                        m.online &&
-                          'border border-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line))] bg-[color:color-mix(in_oklab\,var(--blue)_10%\,var(--s4))] text-[color:var(--t1)]',
+                        'inline-flex shrink-0 items-center justify-center rounded-full border px-2.5 py-1 text-[11px] font-medium tabular-nums leading-none',
+                        m.online
+                          ? 'border-[color:var(--gb)] bg-[color:var(--gt)] text-[color:var(--g)]'
+                          : 'border-[color:color-mix(in_oklab\,var(--r)_30%\,transparent)] bg-[color:var(--rt)] text-[color:var(--r)]',
                       )}
                     >
                       {m.online ? 'Online' : 'Away'}
-                    </Badge>
+                    </span>
                   </div>
                 </li>
               ))}

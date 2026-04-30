@@ -26,8 +26,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--s1);
-  border-right: 1px solid var(--line);
+  /* #232326 — slightly lifted from main shell (--s1) for a clear nav rail */
+  background: var(--s3);
+  border-right: 1px solid var(--line2);
   transition: width 200ms ease;
 }
 
@@ -63,16 +64,12 @@
   gap: 6px;
 }
 
-.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__online-dot {
-  margin-left: 0;
-}
-
 .sn-sidebar__logo-row {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 20px 18px 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line2);
   flex-shrink: 0;
 }
 
@@ -99,7 +96,7 @@
   cursor: pointer;
   border: none;
   background: transparent;
-  color: var(--t3);
+  color: color-mix(in oklab, var(--t2) 55%, var(--t1) 45%);
   padding: 0;
   transition: background 150ms ease;
 }
@@ -116,7 +113,7 @@
 .sn-sidebar__search {
   margin: 12px 10px 8px;
   background: var(--s2);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line2);
   border-radius: 9px;
   padding: 8px 12px;
   display: flex;
@@ -129,7 +126,7 @@
   width: 14px;
   height: 14px;
   flex-shrink: 0;
-  color: var(--t3);
+  color: color-mix(in oklab, var(--t2) 50%, var(--t1) 50%);
 }
 
 .sn-sidebar__search input {
@@ -143,7 +140,7 @@
 }
 
 .sn-sidebar__search input::placeholder {
-  color: var(--t3);
+  color: color-mix(in oklab, var(--t2) 72%, var(--t3) 28%);
 }
 
 .sn-sidebar__section-label {
@@ -151,7 +148,7 @@
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--t3);
+  color: color-mix(in oklab, var(--t2) 68%, var(--t3) 32%);
   padding: 0 17px;
   margin: 14px 0 4px;
   white-space: nowrap;
@@ -222,6 +219,31 @@
   margin-left: auto;
 }
 
+/* Sidebar rail: --s3 background needs higher contrast than global .sn-ni defaults (--t3 icons). */
+.sn-sidebar .sn-ni:not(.on) {
+  color: color-mix(in oklab, var(--t2) 62%, var(--t1) 38%);
+}
+
+.sn-sidebar .sn-ni:not(.on) .sn-ni__icon {
+  color: color-mix(in oklab, var(--t2) 58%, var(--t1) 42%);
+}
+
+.sn-sidebar .sn-ni:hover:not(.on) {
+  color: var(--t1);
+}
+
+.sn-sidebar .sn-ni:hover:not(.on) .sn-ni__icon {
+  color: color-mix(in oklab, var(--t2) 35%, var(--t1) 65%);
+}
+
+/* Attention ≠ active route: warm dot so it does not read like a second selection chip. */
+.sn-sidebar .sn-ni__dna-dot {
+  width: 5px;
+  height: 5px;
+  background: color-mix(in oklab, var(--a) 88%, var(--t1) 12%);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--a) 22%, transparent);
+}
+
 .sn-ni--logout {
   width: 100%;
   border: none;
@@ -276,20 +298,81 @@
 
 .sn-sidebar__divider {
   height: 1px;
-  background: var(--line);
+  background: var(--line2);
   margin: 8px 10px;
   flex-shrink: 0;
 }
 
 .sn-sidebar__user-footer {
   margin-top: auto;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line2);
   padding: 14px 18px;
   display: flex;
   align-items: center;
   gap: 10px;
   overflow: hidden;
   flex-shrink: 0;
+}
+
+.sn-sidebar__user-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sn-sidebar__user-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sn-sidebar__user-name-row .sn-sidebar__user-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sn-sidebar__logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  /* Desaturated red — readable on --s3 without loud saturation */
+  color: color-mix(in oklab, #a86868 82%, var(--t2) 18%);
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.sn-sidebar__logout-btn:hover {
+  background: color-mix(in oklab, #a86868 16%, transparent);
+  color: color-mix(in oklab, #c09090 88%, var(--t1) 12%);
+}
+
+.sn-sidebar__logout-btn:focus-visible {
+  outline: none;
+}
+
+.sn-sidebar__logout-icon {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__logout-btn {
+  margin-left: 0;
 }
 
 .sn-sidebar__avatar {
@@ -311,7 +394,6 @@
   height: 6px;
   border-radius: 50%;
   background: var(--g);
-  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -333,6 +415,7 @@
 }
 
 .sn-sidebar__user-name {
+  margin: 0;
   font-size: 14px;
   font-weight: 500;
   color: var(--t1);
@@ -342,9 +425,10 @@
 }
 
 .sn-sidebar__user-role {
+  margin: 0;
   font-size: 12px;
   font-weight: 500;
-  color: var(--t3);
+  color: color-mix(in oklab, var(--t2) 78%, var(--t1) 22%);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

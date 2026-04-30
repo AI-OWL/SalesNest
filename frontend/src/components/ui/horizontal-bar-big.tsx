@@ -32,8 +32,9 @@ export type HorizontalBarBigStat = {
 };
 
 const LINE_STROKE = '#4C86FF';
-const GRID_STROKE = 'rgba(120, 125, 145, 0.22)';
-const AXIS_TICK = 'var(--t3)';
+/** SVG ticks cannot rely on CSS `var()` in all environments — mid read on dark surfaces (~WCAG-friendly vs `--t2`). */
+const GRID_STROKE = 'rgba(255, 255, 255, 0.1)';
+const AXIS_TICK_FILL = '#b4b4be';
 
 function TrendChip({ trend, pct }: { trend: 'up' | 'down'; pct: number }) {
   const up = trend === 'up';
@@ -155,7 +156,7 @@ export function HorizontalBarBig({
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-[color:var(--line)] px-3 pb-3 pt-3 sm:px-4">
         <div className="min-w-0">
           <h3 className="text-left text-sm font-semibold tracking-tight text-[color:var(--t1)] sm:text-base">{title}</h3>
-          <p className="mt-0.5 max-w-[40ch] text-[10px] leading-snug text-[color:var(--t3)] sm:text-[11px]">{subtitle}</p>
+          <p className="mt-1 max-w-[48ch] text-[12px] leading-relaxed text-[color:var(--t2)] sm:text-[13px]">{subtitle}</p>
         </div>
         <label className="sr-only" htmlFor="horizontal-bar-range">
           Time range
@@ -180,17 +181,17 @@ export function HorizontalBarBig({
             <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 9, fill: AXIS_TICK }}
+              tick={{ fontSize: 11, fill: AXIS_TICK_FILL, fontWeight: 500 }}
               axisLine={false}
               tickLine={false}
               interval={0}
-              height={44}
+              height={48}
             />
             <YAxis
               domain={[0, 100]}
               tickCount={5}
-              width={28}
-              tick={{ fontSize: 9, fill: AXIS_TICK }}
+              width={32}
+              tick={{ fontSize: 11, fill: AXIS_TICK_FILL, fontWeight: 500 }}
               axisLine={false}
               tickLine={false}
             />
@@ -214,22 +215,22 @@ export function HorizontalBarBig({
         </ResponsiveContainer>
       </div>
 
-      <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-[color:var(--line)] px-3 py-3 sm:gap-4 sm:px-4">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">{statLeft.label}</span>
+      <div className="grid shrink-0 grid-cols-2 gap-4 border-t border-[color:var(--line)] px-3 py-4 sm:gap-5 sm:px-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">{statLeft.label}</span>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xl font-semibold tabular-nums text-[color:var(--t1)] sm:text-2xl">{statLeft.count}</span>
             <TrendChip trend={statLeft.trend} pct={Math.abs(statLeft.deltaPct)} />
           </div>
-          <span className="text-[10px] leading-snug text-[color:var(--t3)]">{statLeft.comparisonText}</span>
+          <span className="text-[12px] leading-snug text-[color:var(--t2)]">{statLeft.comparisonText}</span>
         </div>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">{statRight.label}</span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">{statRight.label}</span>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xl font-semibold tabular-nums text-[color:var(--t1)] sm:text-2xl">{statRight.count}</span>
             <TrendChip trend={statRight.trend} pct={Math.abs(statRight.deltaPct)} />
           </div>
-          <span className="text-[10px] leading-snug text-[color:var(--t3)]">{statRight.comparisonText}</span>
+          <span className="text-[12px] leading-snug text-[color:var(--t2)]">{statRight.comparisonText}</span>
         </div>
       </div>
 
@@ -240,9 +241,9 @@ export function HorizontalBarBig({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: metric.delay ?? 0 }}
-            className="flex w-full items-center gap-2 py-2.5"
+            className="flex w-full items-center gap-2 py-3.5"
           >
-            <div className="flex w-1/2 min-w-0 items-center gap-2 text-[11px] text-[color:var(--t3)] sm:text-[12px]">
+            <div className="flex w-1/2 min-w-0 items-center gap-2 text-[12px] font-medium text-[color:var(--t2)] sm:text-[13px]">
               <span className="truncate" title={metric.label}>
                 {metric.label}
               </span>

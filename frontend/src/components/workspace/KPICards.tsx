@@ -39,8 +39,6 @@ type CardDef = {
   deltaKey: keyof KPIData['deltas'];
   unit: string | null;
   deltaAsPercent: boolean;
-  /** Shown after “Vs …” in the statistic-card footer (e.g. “last month”). */
-  context: string;
   headerIcon: LucideIcon;
   /** Ring color only; outer shell already applies `ring-1 ring-inset`. */
   headerIconShellClassName: string;
@@ -53,7 +51,6 @@ const CARDS: CardDef[] = [
     deltaKey: 'enrolled',
     unit: null,
     deltaAsPercent: false,
-    context: 'vs last month',
     headerIcon: Users,
     headerIconShellClassName: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
   },
@@ -63,7 +60,6 @@ const CARDS: CardDef[] = [
     deltaKey: 'completion',
     unit: '%',
     deltaAsPercent: true,
-    context: 'vs last month',
     headerIcon: PieChart,
     headerIconShellClassName: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
   },
@@ -73,7 +69,6 @@ const CARDS: CardDef[] = [
     deltaKey: 'sessions',
     unit: null,
     deltaAsPercent: false,
-    context: 'vs last week',
     headerIcon: Activity,
     headerIconShellClassName: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
   },
@@ -83,7 +78,6 @@ const CARDS: CardDef[] = [
     deltaKey: 'graduated',
     unit: null,
     deltaAsPercent: false,
-    context: 'vs last month',
     headerIcon: GraduationCap,
     headerIconShellClassName: 'bg-yellow-500/10 text-yellow-200 ring-yellow-400/35',
   },
@@ -147,6 +141,17 @@ function comparisonLeadFromContext(context: string): string {
   return t || 'prior period';
 }
 
+function deltaContextForRange(range: KpiRange, card: CardDef): string {
+  if (card.deltaKey === 'sessions') {
+    if (range === '7d') return 'vs prior week';
+    if (range === '90d') return 'vs prior 90 days';
+    return 'vs last week';
+  }
+  if (range === '7d') return 'vs prior week';
+  if (range === '90d') return 'vs prior quarter';
+  return 'vs last month';
+}
+
 function formatKpiValueDisplay(value: number, unit: string | null): string {
   if (unit === '%') return `${value}${unit}`;
   return value.toLocaleString();
@@ -207,7 +212,7 @@ export function KPICards({ range }: KPICardsProps) {
             valueDisplay={formatKpiValueDisplay(value, card.unit)}
             deltaDisplay={text}
             tone={tone}
-            comparisonLead={comparisonLeadFromContext(card.context)}
+            comparisonLead={comparisonLeadFromContext(deltaContextForRange(range, card))}
             priorDisplay={formatKpiPriorDisplay(value, raw, card.unit, card.deltaAsPercent, card.valueKey)}
             motionDelayMs={index * 55}
             headerIcon={card.headerIcon}

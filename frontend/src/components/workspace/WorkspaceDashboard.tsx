@@ -11,7 +11,9 @@ import {
   type SkillRadarDimension,
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { useAuthStore } from '@/store/authStore';
-import { ProgramCohortCards } from '@/components/ui/program-cohort-cards';
+import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
+import type { DraftModuleStats } from '@/components/ui/program-cohort-cards';
+import type { TrainingModule } from '@/types/module';
 import { mapRepDetailsToWorkspaceTeammates } from '@/components/ui/stacked-list';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
@@ -109,11 +111,12 @@ export function WorkspaceDashboard({
         if (!r.ok) return null;
         return (await r.json()) as T;
       };
-      const [leaderboard, skillRadar] = await Promise.all([
+      const [leaderboard, skillRadar, modules] = await Promise.all([
         get<{ reps: LeaderboardRep[] }>(`/api/workspace/leaderboard?range=${rangeKey}`),
-        get<{ team_avg: SkillRadarSix; top_performer: SkillRadarSix }>(`/api/workspace/skill-radar`),
+        get<{ team_avg: SkillRadarSix; top_performer: SkillRadarSix }>(`/api/workspace/skill-radar?range=${rangeKey}`),
+        get<TrainingModule[]>(`/api/modules`),
       ]);
-      return { leaderboard, skillRadar };
+      return { leaderboard, skillRadar, modules };
     },
   });
 
@@ -148,6 +151,24 @@ export function WorkspaceDashboard({
     ).dimensions;
     return { team: mapEightToSix(team8), top: mapEightToSix(top8) };
   }, [bundle?.skillRadar, cc.skill_radar_reps]);
+
+  const draftStats = useMemo((): DraftModuleStats => {
+    const list = bundle?.modules;
+    if (!list?.length) return { count: 0, avgCompletionPct: 0, inReviewCount: 0 };
+    const inReviewCount = list.filter((m) => m.status === 'in_review').length;
+    const drafts = list.filter((m) => m.status === 'draft' || m.status === 'in_review');
+    const count = drafts.length;
+    if (!count) return { count: 0, avgCompletionPct: 0, inReviewCount };
+    let sum = 0;
+    let n = 0;
+    for (const m of drafts) {
+      const reps = m.assigned_reps;
+      if (!reps.length) continue;
+      sum += reps.reduce((a, r) => a + r.completion_pct, 0) / reps.length;
+      n += 1;
+    }
+    return { count, avgCompletionPct: n ? Math.round(sum / n) : 0, inReviewCount };
+  }, [bundle?.modules]);
 
   const leaderboardRows = useMemo((): LeaderboardRep[] => {
     const api = bundle?.leaderboard?.reps;
@@ -186,7 +207,7 @@ export function WorkspaceDashboard({
         </div>
 
         <div className="min-w-0 shrink-0">
-          <ProgramCohortCards dashboard={dashboard} cc={cc} variant="standalone" />
+          <WorkspaceCourseDesignCards dashboard={dashboard} cc={cc} draftStats={draftStats} />
         </div>
 
         <WorkspaceKpiChartsRow

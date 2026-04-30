@@ -188,6 +188,8 @@ function MemberRow({
       className={cn(
         'group flex items-center border-b py-3.5 first:pt-0 last:border-b-0 sm:py-4',
         embedded ? 'border-[color:var(--line)]' : 'border-border/40',
+        embedded &&
+          '-mx-1 rounded-[10px] px-1 transition-[background-color] duration-[120ms] ease-out hover:bg-[color:var(--s3)] focus-within:bg-[color:var(--s3)]',
       )}
     >
       <div className="relative mr-3 shrink-0 sm:mr-4">
@@ -197,8 +199,8 @@ function MemberRow({
           width={48}
           height={48}
           className={cn(
-            'rounded-full object-cover ring-2 transition-all duration-300',
-            embedded ? 'ring-[color:var(--line2)] group-hover:ring-[color:var(--bb)]' : 'ring-background shadow-sm',
+            'rounded-full object-cover transition-all duration-300',
+            embedded ? 'ring-0' : 'ring-2 ring-background shadow-sm',
           )}
           sizes="48px"
         />
@@ -230,7 +232,7 @@ function MemberRow({
               member.online
                 ? 'text-emerald-500 dark:text-emerald-400'
                 : embedded
-                  ? 'text-[color:var(--t3)]'
+                  ? 'text-[color:var(--t2)]'
                   : 'text-muted-foreground',
             )}
           >
@@ -302,7 +304,7 @@ export function StackedList({ variant = 'standalone', fillHeight, className, mem
                   embedded ? 'text-[color:var(--t1)]' : 'text-foreground',
                 )}
               >
-                Active now
+                Team members
                 <span
                   className={cn(
                     'rounded-full px-2 py-0.5 text-xs font-medium leading-none',
@@ -312,7 +314,7 @@ export function StackedList({ variant = 'standalone', fillHeight, className, mem
                   {activeMembers.length}
                 </span>
               </h2>
-              <p className={cn('mt-1 text-[11px] leading-snug', embedded ? 'text-[color:var(--t3)]' : 'text-muted-foreground')}>
+              <p className={cn('mt-1 text-[11px] leading-snug', embedded ? 'text-[color:var(--t2)]' : 'text-muted-foreground')}>
                 Who is on deck in your program — open the directory for the full roster.
               </p>
             </div>

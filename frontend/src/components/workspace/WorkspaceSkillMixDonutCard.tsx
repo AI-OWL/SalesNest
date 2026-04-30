@@ -51,11 +51,11 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
       )}
     >
       <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-3 sm:px-5">
-        <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Distribution</p>
-        <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
+        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Distribution</p>
+        <h2 className="mt-1 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
           Where reps lean (by dimension)
         </h2>
-        <p className="mt-1 max-w-[56ch] text-[10px] leading-snug text-[color:var(--t3)]">
+        <p className="mt-1.5 max-w-[56ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
           Hover a slice or a row — center updates with the same motion as the chart.
         </p>
       </div>
@@ -88,7 +88,7 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
                 transition={{ duration: 0.2, ease: 'circOut' }}
                 className="flex flex-col items-center justify-center text-center"
               >
-                <p className="max-w-[140px] truncate text-[11px] font-medium text-[color:var(--t3)]">{displayLabel}</p>
+                <p className="max-w-[140px] truncate text-[12px] font-medium text-[color:var(--t2)]">{displayLabel}</p>
                 <p className="text-3xl font-bold tabular-nums tracking-tight text-[color:var(--t1)]">
                   {Math.round(displayValue)}
                 </p>
@@ -100,7 +100,7 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
           }
         />
 
-        <div className="w-full space-y-1 border-t border-[color:var(--line)] pt-3">
+        <div className="w-full space-y-0.5 border-t border-[color:var(--line)] pt-4">
           {segments.map((seg, index) => (
             <motion.div
               key={seg.label}
@@ -108,16 +108,18 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.45 + index * 0.05, duration: 0.35 }}
               className={cn(
-                'flex cursor-default items-center justify-between rounded-md px-2 py-1.5 transition-colors duration-200',
+                'flex cursor-default items-center justify-between rounded-md px-2 py-2.5 transition-colors duration-200',
                 hovered?.label === seg.label && 'bg-[color:var(--s2)]',
               )}
               onPointerEnter={() => setHovered(seg)}
             >
               <div className="flex min-w-0 items-center gap-2">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
-                <span className="truncate text-[12px] font-medium text-[color:var(--t1)]">{seg.label}</span>
+                <span className="truncate text-[13px] font-medium text-[color:var(--t1)]">{seg.label}</span>
               </div>
-              <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[color:var(--t2)]">{seg.value}</span>
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:color-mix(in_oklab,var(--t2)_35%,var(--t1)_65%)]">
+                {seg.value}
+              </span>
             </motion.div>
           ))}
         </div>

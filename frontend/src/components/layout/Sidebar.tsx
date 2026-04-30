@@ -36,6 +36,7 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
   HATCH_LEARN_NAV_BASE,
+  HATCH_LEARN_NAV_REP_LEADERBOARD,
   HATCH_PROGRAM_ADMIN_NAV,
   isHatchLearnNavActive,
   isHatchProgramAdminNavActive,
@@ -110,6 +111,7 @@ const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   learnOverview: GraduationCap,
   sessions: Clock,
   history: History,
+  learnLb: ChartColumn,
 };
 
 const MANAGER_ITEMS = [{ label: 'Team insights', href: '/analytics/team', icon: Users }] as const;
@@ -272,7 +274,12 @@ export function Sidebar() {
     role === 'admin' ||
     (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
 
-  const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
+  const learnNavItems = useMemo(() => {
+    if (role === 'salesrep') {
+      return [...HATCH_LEARN_NAV_BASE, HATCH_LEARN_NAV_REP_LEADERBOARD];
+    }
+    return [...HATCH_LEARN_NAV_BASE];
+  }, [role]);
 
   const programAdminNavItems = useMemo(() => {
     const inWorkspace = new Set([

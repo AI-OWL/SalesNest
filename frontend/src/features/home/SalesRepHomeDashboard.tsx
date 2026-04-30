@@ -24,13 +24,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
+import { api } from '@/lib/api/authFetch';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
-import { getProgress } from '@/features/hatch-learning/api';
+import { getProgress, type ModuleSummary } from '@/features/hatch-learning/api';
+import { getUserActivity } from '@/features/gamification/api';
 import { mapRawTrainingSessionToDashboardItem } from '@/features/training/DashboardRecentSessions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
-import { SALES_REP_MOCK_DATA, USE_MOCK_DATA } from '@/features/home/salesRepMockData';
 
 /* ─── Helpers ────────────────────────────────────────────────────────────── */
 const BRAND_BLUE = 'var(--sn-dash-brand)';
@@ -39,6 +40,13 @@ const BRAND_TEXT = 'var(--sn-dash-text-brand)';
 const BRAND_BORDER = 'var(--sn-dash-brand-border)';
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+type CohortLeaderboardEntry = {
+  user_id: string;
+  rank: number;
+  name: string;
+  quiz_avg_score: number;
+};
 
 function initialsFromName(name: string): string {
   return name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '?';
@@ -75,15 +83,30 @@ export function SalesRepHomeDashboard() {
     enabled: Boolean(user?.id && authInitialized),
   });
 
-  const { data: learnProgress } = useQuery({
+  const { data: learnProgressResult } = useQuery({
     queryKey: ['hatch-learn-progress'],
     queryFn: getProgress,
     enabled: authInitialized,
   });
+  const learnProgress = learnProgressResult?.data ?? null;
+
+  const { data: leaderboardEntries = [] } = useQuery({
+    queryKey: ['sales-rep-home-cohort-leaderboard', user?.id],
+    queryFn: async () => {
+      const res = await api.get<CohortLeaderboardEntry[]>('/api/hatch/leaderboard');
+      return res.data ?? [];
+    },
+    enabled: Boolean(user?.id && authInitialized),
+  });
+
+  const { data: activityData } = useQuery({
+    queryKey: ['sales-rep-home-activity', user?.id],
+    queryFn: () => getUserActivity(14),
+    enabled: Boolean(user?.id && authInitialized),
+  });
 
   /* ── Derived Data ── */
-  // FIXED: Now properly routes to the live gamification store when mock is false
-  const summary = USE_MOCK_DATA ? SALES_REP_MOCK_DATA.summary : storeSummary;
+  const summary = storeSummary;
   const firstName = (displayNameFromAuth(user, profile)).split(' ')[0] || 'Nandini';
   
   const recentSessions = useMemo(() => {
@@ -99,10 +122,29 @@ export function SalesRepHomeDashboard() {
   
   const latestScore = trendScores[trendScores.length - 1] || 0;
 
-  // FIXED: Fallbacks are now 0 instead of hardcoded mock numbers
-  const proficiencyPercent = summary && summary.xp_to_next > 0 
-    ? Math.min(100, (summary.xp_in_level / summary.xp_to_next) * 100) 
-    : 0;
+  const proficiencyPercent =
+    typeof learnProgress?.progress_percent === 'number'
+      ? Math.max(0, Math.min(100, learnProgress.progress_percent))
+      : summary && summary.xp_to_next > 0
+        ? Math.min(100, (summary.xp_in_level / summary.xp_to_next) * 100)
+        : 0;
+
+  const requiredModules = useMemo(() => {
+    const modules = learnProgress?.modules ?? [];
+    return modules
+      .filter((m: ModuleSummary) => m.progress_status !== 'completed')
+      .sort((a: ModuleSummary, b: ModuleSummary) => a.order_index - b.order_index)
+      .slice(0, 3);
+  }, [learnProgress?.modules]);
+
+  const recommendedModule = requiredModules[0] ?? null;
+
+  const consistencyByDay = useMemo(() => {
+    if (summary?.streak_week_days && summary.streak_week_days.length === 7) return summary.streak_week_days;
+    const recent = (activityData?.activities ?? []).slice(-7);
+    if (recent.length === 0) return Array.from({ length: 7 }, () => false);
+    return recent.map((day) => Boolean(day.login || day.training_sessions > 0));
+  }, [summary?.streak_week_days, activityData?.activities]);
 
   if (!authInitialized) return <Skeleton className="h-[600px] w-full rounded-xl" />;
 
@@ -159,7 +201,9 @@ export function SalesRepHomeDashboard() {
             <div className="flex-1">
               <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Active Module</p>
               <div className="mt-1 flex items-center justify-between sm:justify-start sm:gap-6">
-                <h3 className="text-xl font-semibold text-foreground">Discovery Frameworks</h3>
+                <h3 className="text-xl font-semibold text-foreground">
+                  {recommendedModule?.title || 'Continue learning'}
+                </h3>
                 <span className="text-sm font-medium text-muted-foreground">{Math.round(proficiencyPercent)}% Complete</span>
               </div>
               <div className="mt-3 flex items-center gap-3 pr-6">
@@ -241,22 +285,29 @@ export function SalesRepHomeDashboard() {
                 </div>
               </div>
               <div className="flex-1 p-2">
-                {[
-                  { title: 'Opening & Rapport', status: 'In progress', color: BRAND_BLUE },
-                  { title: 'Handling Price Objections', status: 'Pending', color: '#f59e0b' },
-                  { title: 'Product Demo Flow', status: 'Pending', color: '#64748b' },
-                ].map((task) => (
+                {requiredModules.map((task) => (
                   <div key={task.title} className="group flex cursor-pointer items-center justify-between rounded-lg p-3 transition-colors hover:bg-muted/40">
                     <div className="flex items-center gap-3">
-                      <div className="h-2 w-2 rounded-full" style={{ backgroundColor: task.color }} />
+                      <div
+                        className="h-2 w-2 rounded-full"
+                        style={{
+                          backgroundColor:
+                            task.progress_status === 'in_progress' ? BRAND_BLUE : '#64748b',
+                        }}
+                      />
                       <div>
                         <p className="text-sm font-medium text-foreground">{task.title}</p>
-                        <p className="text-xs text-muted-foreground">{task.status}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {task.progress_status === 'in_progress' ? 'In progress' : 'Pending'}
+                        </p>
                       </div>
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground/50 transition-colors group-hover:text-foreground" />
                   </div>
                 ))}
+                {requiredModules.length === 0 ? (
+                  <div className="rounded-lg p-3 text-sm text-muted-foreground">No pending modules.</div>
+                ) : null}
               </div>
             </PCard>
 
@@ -269,9 +320,23 @@ export function SalesRepHomeDashboard() {
                 </div>
               </div>
               <div className="p-5">
-                <h3 className="font-medium text-foreground">Cold Outbound Scenario</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Jump straight into a cold scenario to test your baseline adaptability.</p>
-                <button className="mt-4 flex w-full items-center justify-center rounded-lg py-2 text-sm font-medium text-white transition-colors hover:opacity-90" style={{ backgroundColor: BRAND_BLUE }}>
+                <h3 className="font-medium text-foreground">
+                  {recommendedModule?.title || 'Practice scenario'}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {recommendedModule
+                    ? 'Pick up your next required learning module.'
+                    : 'Launch a practice scenario to keep your momentum.'}
+                </p>
+                <button
+                  onClick={() =>
+                    router.push(
+                      recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn',
+                    )
+                  }
+                  className="mt-4 flex w-full items-center justify-center rounded-lg py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
+                  style={{ backgroundColor: BRAND_BLUE }}
+                >
                   Launch Scenario
                 </button>
               </div>
@@ -371,11 +436,11 @@ export function SalesRepHomeDashboard() {
                       <div
                         className={cn(
                           'flex h-8 w-8 items-center justify-center rounded-md border',
-                          i < 5 && i !== 2 ? 'border-transparent' : 'border-border bg-muted/30'
+                          consistencyByDay[i] ? 'border-transparent' : 'border-border bg-muted/30'
                         )}
-                        style={ i < 5 && i !== 2 ? { backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT } : undefined }
+                        style={consistencyByDay[i] ? { backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT } : undefined}
                       >
-                        {i < 5 && i !== 2 ? <CheckCircle2 className="h-5 w-5" /> : <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />}
+                        {consistencyByDay[i] ? <CheckCircle2 className="h-5 w-5" /> : <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />}
                       </div>
                     </div>
                   ))}
@@ -392,46 +457,48 @@ export function SalesRepHomeDashboard() {
                 </div>
               </div>
               <div className="flex-1 p-2">
-                {[
-                  { name: 'Jordan', metric: '92 Avg Score', isMe: false },
-                  { name: 'Sam', metric: '89 Avg Score', isMe: false },
-                  { name: 'Alex', metric: '85 Avg Score', isMe: false },
-                  { name: 'You', metric: `${Math.round(summary?.average_score || 0)} Avg Score`, isMe: true }, // FIXED: Live score mapping
-                ].map((entry, idx) => (
+                {leaderboardEntries.slice(0, 4).map((entry, idx) => (
                   <div
-                    key={entry.name}
+                    key={entry.user_id}
                     className={cn(
                       'flex items-center gap-3 rounded-lg p-3',
-                      entry.isMe ? 'border' : 'hover:bg-muted/30 border border-transparent'
+                      entry.user_id === summary?.user_id ? 'border' : 'hover:bg-muted/30 border border-transparent'
                     )}
-                    style={entry.isMe ? { backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER } : undefined}
+                    style={
+                      entry.user_id === summary?.user_id
+                        ? { backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER }
+                        : undefined
+                    }
                   >
                     <span 
                       className="w-4 text-xs font-bold text-muted-foreground"
-                      style={entry.isMe ? { color: BRAND_TEXT } : undefined}
+                      style={entry.user_id === summary?.user_id ? { color: BRAND_TEXT } : undefined}
                     >
-                      {idx + 1}
+                      {entry.rank || idx + 1}
                     </span>
                     <div 
                       className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-[10px] font-bold text-foreground border border-border"
-                      style={entry.isMe ? { backgroundColor: 'transparent', borderColor: BRAND_TEXT, color: BRAND_TEXT } : undefined}
+                      style={entry.user_id === summary?.user_id ? { backgroundColor: 'transparent', borderColor: BRAND_TEXT, color: BRAND_TEXT } : undefined}
                     >
-                      {initialsFromName(entry.name)}
+                      {initialsFromName(entry.name || 'Unknown')}
                     </div>
                     <span 
                       className="flex-1 text-sm font-medium text-foreground"
-                      style={entry.isMe ? { color: BRAND_TEXT } : undefined}
+                      style={entry.user_id === summary?.user_id ? { color: BRAND_TEXT } : undefined}
                     >
-                      {entry.name}
+                      {entry.name || 'Unknown'}
                     </span>
                     <span 
                       className="text-xs text-muted-foreground"
-                      style={entry.isMe ? { color: BRAND_TEXT, opacity: 0.8 } : undefined}
+                      style={entry.user_id === summary?.user_id ? { color: BRAND_TEXT, opacity: 0.8 } : undefined}
                     >
-                      {entry.metric}
+                      {Math.round(entry.quiz_avg_score || 0)} Avg Quiz
                     </span>
                   </div>
                 ))}
+                {leaderboardEntries.length === 0 ? (
+                  <div className="rounded-lg p-3 text-sm text-muted-foreground">Leaderboard data not available yet.</div>
+                ) : null}
               </div>
             </PCard>
           </div>

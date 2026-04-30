@@ -2,238 +2,284 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  BarChart3,
-  Building2,
-  CheckCircle2,
-  Clock,
-  History as HistoryIcon,
-  Mic,
-  Search,
-  Sparkles,
-  Target,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, FileQuestion, Mic, Phone, XCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { getProgress, type ModuleSummary, type ProgressOverview } from '@/features/hatch-learning/api';
+import {
+  getProgress,
+  getModule,
+  type ModuleSummary,
+  type ModuleDetail,
+  type ProgressOverview,
+} from '@/features/hatch-learning/api';
 import { Button } from '@/components/ui/button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { cn } from '@/lib/utils';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import {
-  LB_CARD_OUTER,
-  LB_PRIMARY_CTA_SHADOW,
-  LB_TABLE_SHELL,
-  LEARN_PAGE_TITLE,
-} from '@/lib/hatchLearnDashboardChrome';
+import { LB_PRIMARY_CTA_SHADOW } from '@/lib/hatchLearnDashboardChrome';
 
-const BRAND_WELL =
-  'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--sn-dash-brand-border)] bg-[color:var(--sn-dash-brand-subtle)] text-[color:var(--sn-dash-text-brand)]';
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
-type Accent = 'brand' | 'success' | 'warning';
+function fmtTime(sec: number) {
+  const m = Math.floor(sec / 60);
+  if (m < 60) return `${m}m`;
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
 
-const ACCENT_WELL: Record<Accent, string> = {
-  brand: BRAND_WELL,
-  success:
-    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  warning:
-    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-};
+function fmtDate(iso: string | null | undefined) {
+  if (!iso) return null;
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric',
+  });
+}
 
-function MetricTile({
+function scoreLabel(score: number): string {
+  if (score >= 80) return 'Great';
+  if (score >= 60) return 'OK';
+  return 'Needs work';
+}
+
+function scoreClasses(score: number | null | undefined): { text: string; bg: string; dot: string } {
+  if (score == null) return {
+    text: 'text-muted-foreground',
+    bg: 'bg-muted/40',
+    dot: 'bg-muted-foreground/30',
+  };
+  if (score >= 80) return {
+    text: 'text-emerald-700 dark:text-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/40',
+    dot: 'bg-emerald-500',
+  };
+  if (score >= 60) return {
+    text: 'text-amber-700 dark:text-amber-400',
+    bg: 'bg-amber-50 dark:bg-amber-950/40',
+    dot: 'bg-amber-500',
+  };
+  return {
+    text: 'text-red-600 dark:text-red-400',
+    bg: 'bg-red-50 dark:bg-red-950/40',
+    dot: 'bg-red-500',
+  };
+}
+
+// ─── Score chip ───────────────────────────────────────────────────────────────
+
+function ScoreChip({
+  score,
+  passed,
+  attempts,
   label,
-  value,
-  icon: Icon,
-  accent,
+  loading,
+  notApplicable,
 }: {
+  score: number | null | undefined;
+  passed: boolean | null | undefined;
+  attempts?: number;
   label: string;
-  value: string;
-  icon: LucideIcon;
-  accent: Accent;
+  loading?: boolean;
+  notApplicable?: boolean;
 }) {
+  if (notApplicable) return null;
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2">
+        <div className="h-4 w-16 animate-pulse rounded bg-muted/50" />
+      </div>
+    );
+  }
+
+  const cls = scoreClasses(score);
+  const hasScore = score != null;
+
   return (
-    <div className="flex min-w-[140px] flex-1 items-center gap-3 border-b border-border/60 px-5 py-4 sm:border-b-0 sm:border-r sm:last:border-r-0">
-      <div className={ACCENT_WELL[accent]}>
-        <Icon className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-        <p className="text-lg font-semibold tabular-nums leading-tight text-foreground">{value}</p>
-      </div>
+    <div className={cn('flex items-center gap-2 rounded-lg px-3 py-1.5', cls.bg)}>
+      <span className={cn('text-xs font-medium', cls.text)}>{label}</span>
+      <div className="h-3 w-px bg-border/60" />
+      {hasScore ? (
+        <>
+          <span className={cn('text-sm font-bold tabular-nums', cls.text)}>
+            {Math.round(score)}
+          </span>
+          <span className={cn('text-xs', cls.text, 'opacity-60')}>/100</span>
+          {passed != null && (
+            passed
+              ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+              : <XCircle className="h-3.5 w-3.5 text-red-500" />
+          )}
+          {attempts != null && attempts > 1 && (
+            <span className="text-[10px] text-muted-foreground">{attempts}×</span>
+          )}
+        </>
+      ) : (
+        <span className={cn('text-xs', cls.text)}>—</span>
+      )}
     </div>
   );
 }
 
-function MilestoneCard({ module, index }: { module: ModuleSummary; index: number }) {
-  const isDone = module.progress_status === 'completed';
-  const isStarted = module.blocks_completed > 0;
+// ─── Room row ─────────────────────────────────────────────────────────────────
+
+function RoomRow({
+  summary,
+  detail,
+  index,
+  loading,
+}: {
+  summary: ModuleSummary;
+  detail: ModuleDetail | null;
+  index: number;
+  loading: boolean;
+}) {
+  const isDone = summary.progress_status === 'completed';
+  const isStarted = summary.blocks_completed > 0;
   const pct =
-    module.blocks_total > 0 ? Math.round((module.blocks_completed / module.blocks_total) * 100) : 0;
+    summary.blocks_total > 0
+      ? Math.round((summary.blocks_completed / summary.blocks_total) * 100)
+      : 0;
+
+  const quizScore = detail?.assessment_quiz_score ?? summary.assessment_quiz_score;
+  const voiceScore = detail?.milestone_call_score;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
-      className={cn(LB_TABLE_SHELL, 'group relative p-5 transition-colors hover:border-primary/25 sm:p-6')}
+      transition={{ delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
+      className="group rounded-xl border border-border/50 bg-card transition-colors hover:border-border"
     >
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[color:var(--sn-dash-brand)]/25 to-transparent"
-        aria-hidden
-      />
-
-      <div className="mb-4 flex flex-col justify-between gap-4 md:flex-row md:items-start">
-        <div className="min-w-0 flex-1">
-          <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Room {index + 1}
-            </p>
-            {isDone && (
-              <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                Complete
-              </span>
-            )}
-          </div>
-          <h3 className="text-lg font-semibold tracking-tight text-foreground transition-colors group-hover:text-[color:var(--sn-dash-text-brand)]">
-            {module.title}
-          </h3>
-
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full',
-                  isDone ? 'bg-emerald-500' : isStarted ? 'bg-[color:var(--sn-dash-brand)]' : 'bg-muted-foreground/40',
-                )}
-              />
-              {module.progress_status.replace(/_/g, ' ')}
-            </div>
-            {module.has_milestone_call && (
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[color:var(--sn-dash-text-brand)]">
-                <Mic className="h-3 w-3" aria-hidden />
-                Voice milestone
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-col items-stretch gap-3 sm:items-end">
-          <div className="text-right sm:min-w-[120px]">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Activity</p>
-            <p className="text-sm font-semibold tabular-nums text-foreground">
-              {module.blocks_completed}/{module.blocks_total}{' '}
-              <span className="text-[11px] font-normal text-muted-foreground">tasks</span>
-            </p>
-          </div>
-          <div className="w-full sm:w-44">
-            <ProgressBar
-              value={pct}
-              height={5}
-              color="var(--sn-dash-brand)"
-              squareTrack
-              animated={false}
-            />
-          </div>
-          <Button
-            asChild
-            size="sm"
-            variant="outline"
-            className={cn(
-              'rounded-xl border-border/80 bg-muted/30 font-semibold hover:border-[color:var(--sn-dash-brand-border)] hover:bg-[color:var(--sn-dash-brand-subtle)] dark:bg-white/[0.04]',
-            )}
-          >
-            <Link href={`/hatch/learn/modules/${module.id}`}>Open room</Link>
-          </Button>
-        </div>
-      </div>
-
-      <div className="my-5 h-px bg-border/80" />
-
-      <div className="grid grid-cols-1 gap-6 text-xs sm:grid-cols-2">
-        <div>
-          <p className="mb-2 font-semibold uppercase tracking-tighter text-muted-foreground">Status</p>
-          <p className="leading-relaxed text-muted-foreground">
-            {isDone
-              ? "All activities in this room are done. You can revisit anytime for practice."
+      <div className="flex items-start gap-3 px-4 py-3.5">
+        {/* Index circle */}
+        <div
+          className={cn(
+            'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+            isDone
+              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
               : isStarted
-                ? `You've finished ${module.blocks_completed} activities. Complete the remaining ${module.blocks_total - module.blocks_completed} to finish this room.`
-                : 'Not started yet — open the room to begin.'}
-          </p>
+                ? 'bg-[color:var(--sn-dash-brand-subtle)] text-[color:var(--sn-dash-text-brand)]'
+                : 'bg-muted text-muted-foreground',
+          )}
+        >
+          {isDone ? <CheckCircle2 className="h-3.5 w-3.5" /> : index + 1}
         </div>
 
-        <div className="flex flex-col justify-end">
-          <p className="mb-2 font-semibold uppercase tracking-tighter text-muted-foreground">Next step</p>
-          <div
-            className={cn(
-              'flex items-center justify-between gap-2 rounded-xl border px-3 py-3 transition-colors',
-              isDone
-                ? 'border-emerald-500/20 bg-emerald-500/[0.06]'
-                : 'border-[color:var(--sn-dash-brand-border)] bg-[color:var(--sn-dash-brand-subtle)]',
-            )}
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              {isDone ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-              ) : (
-                <Sparkles className="h-4 w-4 shrink-0 text-[color:var(--sn-dash-text-brand)]" aria-hidden />
+        <div className="min-w-0 flex-1">
+          {/* Title + meta */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <h3 className="text-sm font-semibold text-foreground">{summary.title}</h3>
+            <div className="flex items-center gap-2">
+              {summary.last_touched_at && (
+                <span className="text-xs text-muted-foreground">{fmtDate(summary.last_touched_at)}</span>
               )}
-              <span
-                className={cn(
-                  'truncate font-semibold',
-                  isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-[color:var(--sn-dash-text-brand)]',
-                )}
-              >
-                {isDone ? 'Review or replay' : 'Continue activities'}
-              </span>
+              {detail && detail.time_spent_seconds > 0 && (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Clock className="h-3 w-3" />
+                  {fmtTime(detail.time_spent_seconds)}
+                </span>
+              )}
             </div>
-            <ArrowRight
-              className={cn(
-                'h-4 w-4 shrink-0',
-                isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-[color:var(--sn-dash-text-brand)]',
-              )}
-              aria-hidden
+          </div>
+
+          {/* Progress bar */}
+          <div className="mt-2 flex items-center gap-2">
+            <div className="flex-1">
+              <ProgressBar
+                value={pct}
+                height={3}
+                color={isDone ? '#10b981' : 'var(--sn-dash-brand)'}
+                squareTrack
+                animated={false}
+              />
+            </div>
+            <span className="w-7 text-right text-[11px] tabular-nums text-muted-foreground">{pct}%</span>
+          </div>
+
+          {/* Scores — always shown */}
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {/* Quiz score */}
+            <ScoreChip
+              label="Quiz"
+              score={quizScore}
+              passed={detail?.assessment_quiz_passed}
+              attempts={detail?.assessment_quiz_attempts}
+              loading={loading}
+              notApplicable={!summary.has_assessment_quiz}
             />
+            {/* Voice score */}
+            <ScoreChip
+              label="Voice"
+              score={voiceScore}
+              passed={detail?.milestone_call_passed}
+              attempts={detail?.milestone_call_attempts}
+              loading={loading}
+              notApplicable={!summary.has_milestone_call}
+            />
+            {/* If neither, show not started */}
+            {!summary.has_assessment_quiz && !summary.has_milestone_call && !isStarted && (
+              <span className="text-xs text-muted-foreground">Not started yet</span>
+            )}
           </div>
         </div>
+
+        {/* Open link */}
+        <Link
+          href={`/hatch/learn/modules/${summary.id}`}
+          className="mt-0.5 shrink-0 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+        >
+          Open
+        </Link>
       </div>
     </motion.div>
   );
 }
 
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
 export default function HatchLearnHistoryPage() {
-  const [data, setData] = useState<ProgressOverview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [overview, setOverview] = useState<ProgressOverview | null>(null);
+  const [details, setDetails] = useState<Record<string, ModuleDetail>>({});
+  const [loadingDetails, setLoadingDetails] = useState<Record<string, boolean>>({});
+  const [pageLoading, setPageLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      setLoading(true);
+      setPageLoading(true);
       const res = await getProgress();
       if (cancelled) return;
-      if (res.data) setData(res.data);
-      else if (res.error) setError(res.error);
-      setLoading(false);
+
+      if (res.data) {
+        setOverview(res.data);
+        const modules = res.data.modules ?? [];
+        const loadingMap: Record<string, boolean> = {};
+        modules.forEach((m) => { loadingMap[m.id] = true; });
+        setLoadingDetails(loadingMap);
+
+        await Promise.all(
+          modules.map(async (m) => {
+            const detailRes = await getModule(m.id);
+            if (cancelled) return;
+            if (detailRes.data) {
+              setDetails((prev) => ({ ...prev, [m.id]: detailRes.data! }));
+            }
+            setLoadingDetails((prev) => ({ ...prev, [m.id]: false }));
+          }),
+        );
+      } else if (res.error) {
+        setError(res.error);
+      }
+      setPageLoading(false);
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const sortedModules = useMemo(() => {
-    if (!data?.modules?.length) return [];
-    return [...data.modules].sort((a, b) => a.order_index - b.order_index);
-  }, [data]);
+    if (!overview?.modules?.length) return [];
+    return [...overview.modules].sort((a, b) => a.order_index - b.order_index);
+  }, [overview]);
 
-  const fmtTime = (sec: number) => {
-    const m = Math.floor(sec / 60);
-    if (m < 60) return `${m}m`;
-    return `${Math.floor(m / 60)}h ${m % 60}m`;
-  };
-
-  if (loading) {
+  if (pageLoading) {
     return (
       <HatchLearnDashboardShell innerClassName="py-6">
         <HatchLearnHistorySkeleton />
@@ -251,90 +297,133 @@ export default function HatchLearnHistoryPage() {
     );
   }
 
-  if (!data || data.total_modules === 0) {
+  if (!overview || overview.total_modules === 0) {
     return (
       <HatchLearnDashboardShell innerClassName="py-6">
-        <div className={cn(LB_CARD_OUTER, 'border-dashed p-10 text-center')}>
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[color:var(--sn-dash-brand-border)] bg-[color:var(--sn-dash-brand-subtle)]">
-            <Search className="h-7 w-7 text-[color:var(--sn-dash-text-brand)]" aria-hidden />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground">No history yet</h2>
-          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-            Start a module from the floor to see progress and scores here.
-          </p>
-          <Button asChild className={cn('mt-6 rounded-xl', LB_PRIMARY_CTA_SHADOW)}>
-            <Link href="/hatch/learn">Go to Learning home</Link>
+        <div className="flex flex-col items-center gap-3 py-20 text-center">
+          <p className="text-lg font-semibold text-foreground">No history yet</p>
+          <p className="text-sm text-muted-foreground">Complete a room to see your scores here.</p>
+          <Button asChild className={cn('mt-2 rounded-xl', LB_PRIMARY_CTA_SHADOW)}>
+            <Link href="/hatch/learn">Start learning</Link>
           </Button>
         </div>
       </HatchLearnDashboardShell>
     );
   }
 
-  const coursePct = Math.round(data.progress_percent);
+  const coursePct = Math.round(overview.progress_percent);
+
+  // Aggregate scores
+  const quizScores = sortedModules
+    .map((m) => details[m.id]?.assessment_quiz_score ?? m.assessment_quiz_score)
+    .filter((s): s is number => s != null);
+  const avgQuiz = quizScores.length
+    ? Math.round(quizScores.reduce((a, b) => a + b, 0) / quizScores.length)
+    : null;
+
+  const voiceScores = sortedModules
+    .map((m) => details[m.id]?.milestone_call_score)
+    .filter((s): s is number => s != null);
+  const avgVoice = voiceScores.length
+    ? Math.round(voiceScores.reduce((a, b) => a + b, 0) / voiceScores.length)
+    : null;
+
+  const quizCls = scoreClasses(avgQuiz);
+  const voiceCls = scoreClasses(avgVoice);
 
   return (
     <HatchLearnDashboardShell>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pb-16">
-        <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h1 className={cn(LEARN_PAGE_TITLE, 'flex items-center gap-2')}>
-              History & scores
-              <HistoryIcon className="h-6 w-6 text-[color:var(--sn-dash-text-brand)] opacity-90" aria-hidden />
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Course progress, practice time, and each room on your floor.
-            </p>
-          </div>
-          <Button asChild variant="outline" size="sm" className="h-10 shrink-0 rounded-xl border-border/80 font-semibold">
-            <Link href="/hatch/learn">
-              <Target className="mr-2 h-4 w-4 text-[color:var(--sn-dash-text-brand)]" aria-hidden />
-              Learning home
-            </Link>
-          </Button>
-        </header>
+      <div className="mx-auto w-full max-w-2xl pb-20">
 
-        <div className={cn(LB_CARD_OUTER, 'overflow-hidden p-0')}>
-          <div className="flex flex-col divide-y divide-border/60 border-border/60 sm:flex-row sm:divide-x sm:divide-y-0">
-            <MetricTile label="Course progress" value={`${coursePct}%`} icon={CheckCircle2} accent="success" />
-            <MetricTile label="Practice time" value={fmtTime(data.total_time_spent_seconds)} icon={Clock} accent="warning" />
-            <MetricTile label="Rooms" value={String(data.total_modules)} icon={BarChart3} accent="brand" />
+        {/* Back link */}
+        <Link
+          href="/hatch/learn"
+          className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Learning home
+        </Link>
+
+        {/* Page title */}
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">History & scores</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{overview.course_title}</p>
+        </div>
+
+        {/* ── Summary strip ── */}
+        <div className="mb-8 grid grid-cols-3 gap-3">
+          {/* Overall progress */}
+          <div className="flex flex-col gap-1 rounded-2xl border border-border/50 bg-card p-4">
+            <span className="text-xs text-muted-foreground">Progress</span>
+            <span className="text-2xl font-bold tabular-nums text-foreground">{coursePct}%</span>
+            <span className="text-xs text-muted-foreground">
+              {overview.completed_modules}/{overview.total_modules} rooms
+            </span>
           </div>
 
-          <div className="border-t border-border/60 bg-muted/20 px-5 py-4 dark:bg-white/[0.03]">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className={BRAND_WELL}>
-                <Building2 className="h-4 w-4" aria-hidden />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Active course
-                </p>
-                <p className="truncate font-semibold text-foreground">{data.course_title}</p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <div className="mb-1 flex justify-end text-xs font-medium tabular-nums text-muted-foreground">
-                <span>
-                  {data.completed_modules} / {data.total_modules} rooms
-                </span>
-              </div>
-              <ProgressBar value={Math.min(100, Math.max(0, coursePct))} height={6} color="var(--sn-dash-brand)" squareTrack />
-            </div>
+          {/* Avg quiz */}
+          <div className={cn('flex flex-col gap-1 rounded-2xl border border-transparent p-4', avgQuiz != null ? quizCls.bg : 'bg-muted/30')}>
+            <span className={cn('flex items-center gap-1 text-xs', avgQuiz != null ? quizCls.text : 'text-muted-foreground')}>
+              <FileQuestion className="h-3 w-3" /> Quiz avg
+            </span>
+            <span className={cn('text-2xl font-bold tabular-nums', avgQuiz != null ? quizCls.text : 'text-muted-foreground')}>
+              {avgQuiz != null ? avgQuiz : '—'}
+            </span>
+            {avgQuiz != null && (
+              <span className={cn('text-xs', quizCls.text, 'opacity-70')}>{scoreLabel(avgQuiz)}</span>
+            )}
+          </div>
+
+          {/* Avg voice */}
+          <div className={cn('flex flex-col gap-1 rounded-2xl border border-transparent p-4', avgVoice != null ? voiceCls.bg : 'bg-muted/30')}>
+            <span className={cn('flex items-center gap-1 text-xs', avgVoice != null ? voiceCls.text : 'text-muted-foreground')}>
+              <Phone className="h-3 w-3" /> Voice avg
+            </span>
+            <span className={cn('text-2xl font-bold tabular-nums', avgVoice != null ? voiceCls.text : 'text-muted-foreground')}>
+              {avgVoice != null ? avgVoice : '—'}
+            </span>
+            {avgVoice != null && (
+              <span className={cn('text-xs', voiceCls.text, 'opacity-70')}>{scoreLabel(avgVoice)}</span>
+            )}
           </div>
         </div>
 
-        <section className="space-y-5">
-          <div className="flex items-center gap-4 px-1">
-            <h2 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">Rooms</h2>
-            <div className="h-px flex-1 bg-border/80" />
+        {/* Overall progress bar */}
+        <div className="mb-8">
+          <ProgressBar
+            value={Math.min(100, Math.max(0, coursePct))}
+            height={6}
+            color="var(--sn-dash-brand)"
+            squareTrack
+          />
+          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span>{overview.completed_modules} rooms complete</span>
+            <span className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {fmtTime(overview.total_time_spent_seconds)} total
+            </span>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 gap-5">
-            {sortedModules.map((m, i) => (
-              <MilestoneCard key={m.id} module={m} index={i} />
-            ))}
-          </div>
-        </section>
+        {/* ── Rooms list ── */}
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Rooms
+          </span>
+          <span className="text-xs text-muted-foreground">{sortedModules.length} total</span>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          {sortedModules.map((m, i) => (
+            <RoomRow
+              key={m.id}
+              summary={m}
+              detail={details[m.id] ?? null}
+              index={i}
+              loading={loadingDetails[m.id] ?? false}
+            />
+          ))}
+        </div>
       </div>
     </HatchLearnDashboardShell>
   );

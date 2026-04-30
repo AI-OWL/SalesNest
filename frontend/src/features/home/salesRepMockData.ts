@@ -9,7 +9,7 @@ import type { DashboardSessionItem } from '@/features/training/DashboardRecentSe
 import type { ProgressOverview } from '@/features/hatch-learning/api';
 
 /** Toggle to preview the sales rep dashboard with realistic fake data (no API writes). */
-export const USE_MOCK_DATA = true;
+export const USE_MOCK_DATA = false;
 
 type CoachingNudge = { message: string; action_label: string; action_href: string };
 

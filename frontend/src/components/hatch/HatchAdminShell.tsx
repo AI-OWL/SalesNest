@@ -12,7 +12,7 @@ import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
  * Program owner/admin layout: content beside the global SalesNest sidebar (navigation lives in Sidebar).
  */
 /** Routes rendered inside this shell with command-center chrome (no canvas padding). */
-const INNER_APP_CANVAS_PATH = /^\/dashboard(\/|$)/;
+const INNER_APP_CANVAS_PATH = /^\/(dashboard|workspace)(\/|$)/;
 
 function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';

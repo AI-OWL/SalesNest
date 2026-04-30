@@ -82,7 +82,7 @@ function MetricCard({
 }) {
   return (
     <div
-      className="flex min-h-0 flex-col border border-[color:var(--line)] bg-[var(--s2)]"
+      className="flex min-h-0 flex-col border border-[color:var(--line2)] bg-[var(--s2)]"
       style={{ borderRadius: 'var(--r-lg)', padding: '14px 16px' }}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
@@ -106,8 +106,8 @@ function MetricCard({
               fontWeight: 600,
               padding: '2px 6px',
               borderRadius: '4px',
-              background: 'var(--gt)',
-              color: 'var(--g)',
+              background: 'var(--bt)',
+              color: 'var(--blue)',
             }}
           >
             {topBadge}

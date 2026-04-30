@@ -1,41 +1,88 @@
-'use client';
+'use client'
 
-import { type ReactNode } from 'react';
-import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
+import { type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { cn } from '@/lib/utils'
 
-interface PageHeaderProps {
+export interface PageHeaderProps {
+  overline: string
   title: string
-  subtitle?: string
-  icon?: ReactNode
-  actions?: ReactNode
-  /** Circular primary back control (e.g. `/home`); dashboard routes should omit this. */
+  description: string
   backHref?: string
   backLabel?: string
+  actions?: ReactNode
+  /** Optional root class (e.g. border color overrides). */
+  className?: string
 }
 
-export function PageHeader({ title, subtitle, icon, actions, backHref, backLabel }: PageHeaderProps) {
+export function PageHeader({
+  overline,
+  title,
+  description,
+  backHref,
+  backLabel = 'Back',
+  actions,
+  className,
+}: PageHeaderProps) {
+  const router = useRouter()
+
+  const handleBack = () => {
+    if (backHref) router.push(backHref)
+  }
+
+  const showBack = Boolean(backHref && backHref.trim() !== '')
+
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 items-center gap-3">
-        {backHref ? (
-          <TrainingFlowBackButton href={backHref} ariaLabel={backLabel ?? 'Back'} />
-        ) : null}
-        {icon && (
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: 'var(--sn-red-soft)' }}>
-            {icon}
-          </div>
-        )}
-        <div className="min-w-0">
-          <h1 className="sn-page-title text-foreground">{title}</h1>
-          {subtitle && <p className="page-sub">{subtitle}</p>}
-        </div>
-      </div>
-      {actions && (
-        <div className="flex w-full flex-shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-          {actions}
-        </div>
+    <div
+      className={cn(
+        'flex items-start gap-4 border-b border-[color:var(--line)] px-7 pb-6 pt-7',
+        className,
       )}
+    >
+      {showBack ? (
+        <button
+          type="button"
+          aria-label={backLabel}
+          title={backLabel}
+          tabIndex={0}
+          className={cn(
+            'mt-0.5 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border-2 border-[color:var(--line2)] bg-[color:var(--s2)] transition-colors duration-150',
+            'hover:border-[color:var(--blue)] hover:bg-[color:var(--s3)] active:scale-[0.98]',
+            'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--blue)]',
+          )}
+          onClick={handleBack}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              handleBack()
+            }
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 14 14" fill="none" className="text-[color:var(--t1)]" aria-hidden>
+            <path
+              d="M9 3L4 7.5 9 12"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      ) : null}
+
+      <div className="min-w-0 flex-1">
+        <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          {overline}
+        </span>
+        <h1 className="mb-2.5 text-[28px] font-bold leading-tight tracking-[-0.04em] text-[color:var(--t1)]">{title}</h1>
+        <p className="max-w-[min(560px,100%)] text-[15px] font-normal leading-relaxed tracking-normal text-[color:var(--t1)]/[0.72]">
+          {description}
+        </p>
+      </div>
+
+      {actions ? (
+        <div className="flex shrink-0 items-start gap-2 pt-1">{actions}</div>
+      ) : null}
     </div>
   )
 }

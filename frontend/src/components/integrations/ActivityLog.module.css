@@ -39,13 +39,14 @@
   background: none;
   font-size: 12px;
   font-weight: 500;
-  color: hsl(var(--primary));
+  color: var(--blue);
   cursor: pointer;
   white-space: nowrap;
   padding: 4px 0;
 }
 
 .link:hover {
+  color: var(--blue-h);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -82,7 +83,7 @@
 }
 
 .dotGrn {
-  background: rgb(5 150 105);
+  background: var(--blue);
 }
 
 .dotAmb {
@@ -123,13 +124,13 @@
 }
 
 .pillGrn {
-  background: rgb(16 185 129 / 0.1);
-  color: rgb(5 122 85);
-  border: 1px solid rgb(16 185 129 / 0.22);
+  background: var(--bt);
+  color: var(--blue-p);
+  border: 1px solid var(--bb);
 }
 
 .dark .pillGrn {
-  color: rgb(52 211 153);
+  color: var(--blue);
 }
 
 .pillAmb {

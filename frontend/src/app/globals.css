@@ -1,6 +1,10 @@
 @import '../styles/tokens.css';
 @import '../styles/typography.css';
 @import '../styles/components.css';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Library (design spec): semantic greens/oranges use --g / --gt / --gb and --a / --at / --ab from tokens.css */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -260,8 +264,6 @@ tr.row-interactive {
 .course-complete-modal .course-complete-skilltree-btn:hover {
   background: hsl(var(--muted)) !important;
 }
-
-
 
 /* Force light theme tokens inside Course Rooms light mode subtree */
 .hatch-learn-light-mode {
@@ -826,7 +828,6 @@ tr.row-interactive {
   line-height: 1.55;
 }
 
-
 .bg-hatch-learn-light {
   background: linear-gradient(
     165deg,
@@ -981,32 +982,32 @@ tr.row-interactive {
     --font-app: var(--font-sans, "Inter"), ui-sans-serif, system-ui, -apple-system, sans-serif;
 
     /* ===== Core Canvas ===== */
-    --background: 210 20% 98%;              /* #F9FAFB */
-    --foreground: 224 71% 4%;               /* #111827 near-black */
+    --background: oklch(1 0 0);              /* #F9FAFB */
+    --foreground: oklch(0.145 0 0);               /* #111827 near-black */
 
     /* Surface layers */
     --surface: 0 0% 100%;
     --surface-alt: 220 14% 96%;
 
     /* Card & Popover */
-    --card: 0 0% 100%;
-    --card-foreground: 224 71% 4%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 224 71% 4%;
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
 
     /* ===== Primary (Brand indigo — dashboards, CTAs, eyebrows) ===== */
-    --primary: 239 76% 59%;
+    --primary: oklch(0.205 0 0);
     --primary-hover: 239 72% 52%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: oklch(0.985 0 0);
 
     /* ===== Secondary (Near Black) ===== */
-    --secondary: 224 71% 4%;                /* #111827 */
+    --secondary: oklch(0.97 0 0);                /* #111827 */
     --secondary-hover: 220 40% 13%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary-foreground: oklch(0.205 0 0);
 
     /* ===== Accent (align with primary) ===== */
-    --accent: 239 76% 59%;
-    --accent-foreground: 0 0% 100%;
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
 
     /* ===== CRM Accent ===== */
     --crm-accent: 220 14% 46%;
@@ -1019,17 +1020,17 @@ tr.row-interactive {
     --warning: 38 92% 50%;                  /* True amber #D97706 */
     --warning-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 51%;
+    --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: 0 0% 100%;
 
     /* ===== Muted ===== */
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
 
     /* ===== Borders & Inputs ===== */
-    --border: 220 14% 82%;
+    --border: oklch(0.922 0 0);
     --border-strong: 220 14% 68%;
-    --input: 220 14% 82%;
+    --input: oklch(0.922 0 0);
 
     /* Screen flow (hatch course) shared */
     --sf-card-shadow:
@@ -1037,7 +1038,7 @@ tr.row-interactive {
       0 4px 18px hsl(222 47% 11% / 0.07),
       0 0 0 1px hsl(var(--border));
     /* Focus / keyboard — brand ring */
-    --ring: 239 76% 59%;
+    --ring: oklch(0.708 0 0);
 
     /* Enterprise shell — page canvas + semantic hex aliases (inline styles / charts) */
     --bg-page: #f5f6f8;
@@ -1155,11 +1156,11 @@ tr.row-interactive {
     --level-diamond: 220 14% 88%;
 
     /* ===== Charts ===== */
-    --chart-1: 168 56% 50%;                 /* Brand teal */
-    --chart-2: 224 71% 4%;                  /* Black */
-    --chart-3: 187 92% 53%;                 /* Teal */
-    --chart-4: 220 9% 46%;                  /* Slate */
-    --chart-5: 152 60% 40%;                 /* Green */
+    --chart-1: oklch(0.87 0 0);                 /* Brand teal */
+    --chart-2: oklch(0.556 0 0);                  /* Black */
+    --chart-3: oklch(0.439 0 0);                 /* Teal */
+    --chart-4: oklch(0.371 0 0);                  /* Slate */
+    --chart-5: oklch(0.269 0 0);                 /* Green */
 
     /* ===== Depth / Shadows ===== */
     --shadow-card: 0 1px 2px rgba(15,23,42,0.06), 0 4px 14px rgba(15,23,42,0.08);
@@ -1170,7 +1171,7 @@ tr.row-interactive {
     --shadow-card-3d-active: 0 1px 0 0 hsl(0 0% 78%);
 
     /* ===== Radius ===== */
-    --radius: 16px;
+    --radius: 0.625rem;
 
         /* ===== Pipeline (journey road + buildings) ===== */
         --pipeline-road-completed: 160 84% 39%;
@@ -1199,6 +1200,14 @@ tr.row-interactive {
         --pipeline-building-win-lit-opacity: 0.3;
         --pipeline-building-door-overlay: 0 0% 0%;
         --pipeline-building-door-overlay-opacity: 0.12;
+        --sidebar: oklch(0.985 0 0);
+        --sidebar-foreground: oklch(0.145 0 0);
+        --sidebar-primary: oklch(0.205 0 0);
+        --sidebar-primary-foreground: oklch(0.985 0 0);
+        --sidebar-accent: oklch(0.97 0 0);
+        --sidebar-accent-foreground: oklch(0.205 0 0);
+        --sidebar-border: oklch(0.922 0 0);
+        --sidebar-ring: oklch(0.708 0 0);
       }
 
   /* ===== DARK MODE ===== */
@@ -1212,32 +1221,32 @@ tr.row-interactive {
     --pri-bdr: rgba(79, 142, 247, 0.18);
 
     /* Command ink canvas — same family as `--bg-page` (#0c1229) */
-    --background: 240 3% 8%;
-    --foreground: 240 25% 96%;
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
 
     --surface: 240 3% 12%;
     --surface-alt: 240 3% 14%;
 
     /* Solid elevated slabs — Tailwind slate-800 #1e293b (cards, onboarding, modals); nav rail stays `--bg-surface` */
-    --card: 240 3% 14%;
-    --card-foreground: 240 25% 96%;
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
     /* Primary sidebar rail: canvas-adjacent, not the same as elevated card slabs */
     --hatch-admin-sidebar: 240 3% 12%;
     --hatch-admin-sidebar-hover: 240 3% 16%;
-    --popover: 240 3% 12%;
-    --popover-foreground: 240 25% 96%;
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
 
     /* Teal / cyan CTAs — command center parity (dark) */
-    --primary: 217 91% 64%;
+    --primary: oklch(0.922 0 0);
     --primary-hover: 217 72% 56%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: oklch(0.205 0 0);
 
-    --secondary: 220 14% 70%;
+    --secondary: oklch(0.269 0 0);
     --secondary-hover: 220 14% 78%;
-    --secondary-foreground: 224 71% 3%;
+    --secondary-foreground: oklch(0.985 0 0);
 
-    --accent: 217 91% 64%;
-    --accent-foreground: 0 0% 100%;
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
 
     --crm-accent: 220 14% 55%;
     --crm-accent-foreground: 0 0% 100%;
@@ -1246,16 +1255,16 @@ tr.row-interactive {
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
-    --destructive: 0 72% 54%;
+    --destructive: oklch(0.704 0.191 22.216);
     --destructive-foreground: 0 0% 100%;
 
-    --muted: 240 3% 14%;
-    --muted-foreground: 240 5% 58%;
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
 
-    --border: 240 4% 24%;
+    --border: oklch(1 0 0 / 10%);
     --border-strong: 240 4% 34%;
-    --input: 240 4% 24%;
-    --ring: 217 91% 64%;
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
     /* Screen flow (hatch course) shared — match light :root */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
@@ -1300,11 +1309,11 @@ tr.row-interactive {
     --level-diamond: 220 14% 90%;
 
     /* ===== Charts ===== */
-    --chart-1: 168 56% 50%;
-    --chart-2: 220 14% 70%;
-    --chart-3: 187 92% 59%;
-    --chart-4: 220 9% 46%;
-    --chart-5: 152 60% 48%;
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
 
     /* ===== Pipeline (dark) — active lane highlight + success green ===== */
     --pipeline-road-completed: 160 84% 45%;
@@ -1365,12 +1374,21 @@ tr.row-interactive {
     --border-1: rgba(255, 255, 255, 0.07);
     --text-2: #8e8e9a;
     --text-3: #505058;
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
   }
 
   body {
     background: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: var(--font-app);
+    @apply bg-background text-foreground;
   }
 
   /**
@@ -1380,6 +1398,7 @@ tr.row-interactive {
   * {
     scrollbar-width: none;
     -ms-overflow-style: none;
+    @apply border-border outline-ring/50;
   }
   *::-webkit-scrollbar {
     display: none;
@@ -1406,6 +1425,14 @@ tr.row-interactive {
   }
   .sn-scrollbar-visible::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.55);
+  }
+  .theme {
+    --font-heading: var(--font-sans);
+    /* Match sn-tokens-v3: next/font sets --font-inter on <html> */
+    --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  }
+  html {
+    @apply font-sans;
   }
 }
 
@@ -2588,4 +2615,33 @@ html {
 
   --color-border:          rgba(255,255,255,0.07);
   --color-border-strong:   rgba(255,255,255,0.11);
+}
+
+@keyframes sn-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: sn-page-in 180ms ease forwards;
+}
+
+@keyframes sn-workspace-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.sn-ws-skel {
+  animation: sn-workspace-skeleton-pulse 1.4s ease-in-out infinite;
 }

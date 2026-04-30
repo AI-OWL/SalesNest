@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   Bell,
   Briefcase,
-  ChartColumn,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -44,6 +44,7 @@ import {
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { fetchCompanyDna } from '@/lib/api/companyDna';
 import type { UserRole } from '@/store/authStore';
 
 const LS_COLLAPSED = 'sb-collapsed';
@@ -51,11 +52,59 @@ const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
 function LogoMarkSvg() {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
       <rect x="1" y="1" width="5" height="5" fill="white" />
       <rect x="8" y="1" width="5" height="5" fill="white" fillOpacity="0.45" />
       <rect x="1" y="8" width="5" height="5" fill="white" fillOpacity="0.45" />
       <rect x="8" y="8" width="5" height="5" fill="white" fillOpacity="0.2" />
+    </svg>
+  );
+}
+
+function IconDnaHelix({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="17"
+      height="17"
+      viewBox="0 0 15 15"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+    >
+      <path
+        d="M2.5 11.5c1.2-2.2 2.8-3.2 5-3.2s3.8 1 5 3.2"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M2.5 3.5c1.2 2.2 2.8 3.2 5 3.2s3.8-1 5-3.2"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <circle cx="4" cy="4" r="0.9" fill="currentColor" />
+      <circle cx="11" cy="7.5" r="0.9" fill="currentColor" />
+      <circle cx="4" cy="11" r="0.9" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IconLeaderboardBars({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width="17"
+      height="17"
+      viewBox="0 0 15 15"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden
+    >
+      <rect x="2" y="10" width="2.75" height="3" rx="0.5" fill="currentColor" />
+      <rect x="6.125" y="7" width="2.75" height="6" rx="0.5" fill="currentColor" />
+      <rect x="10.25" y="4" width="2.75" height="9" rx="0.5" fill="currentColor" />
     </svg>
   );
 }
@@ -131,13 +180,15 @@ function formatRoleLabel(raw: string | undefined | null): string {
     .join(' ');
 }
 
-type NavIcon = LucideIcon | 'workspaceGrid' | 'modulesLines';
+type NavIcon = LucideIcon | 'workspaceGrid' | 'modulesLines' | 'dnaHelix' | 'leaderboardBars';
 
 function NavIconRenderer({ kind, className }: { kind: NavIcon; className?: string }) {
   if (kind === 'workspaceGrid') return <IconWorkspaceGrid className={className} />;
   if (kind === 'modulesLines') return <IconModulesStaggered className={className} />;
+  if (kind === 'dnaHelix') return <IconDnaHelix className={className} />;
+  if (kind === 'leaderboardBars') return <IconLeaderboardBars className={className} />;
   const I = kind as LucideIcon;
-  return <I className={cn('h-[17px] w-[17px] shrink-0', className)} aria-hidden />;
+  return <I className={cn('h-[17px] w-[17px] shrink-0', className)} aria-hidden strokeWidth={2} />;
 }
 
 function SidebarNavLink({
@@ -149,6 +200,8 @@ function SidebarNavLink({
   onNavigate,
   badge,
   badgeVariant,
+  dnaLowHealth,
+  showDnaHealthDot,
 }: {
   href: string;
   label: string;
@@ -158,6 +211,9 @@ function SidebarNavLink({
   onNavigate?: () => void;
   badge?: number;
   badgeVariant?: 'sessions' | 'alert';
+  /** Company DNA nav: soft blue highlight when overall health is below 70 (theme-aligned) */
+  dnaLowHealth?: boolean;
+  showDnaHealthDot?: boolean;
 }) {
   const showBadge = badge !== undefined && badge > 0;
   return (
@@ -168,7 +224,7 @@ function SidebarNavLink({
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
-      className={cn('sn-ni', active && 'on')}
+      className={cn('sn-ni', active && 'on', dnaLowHealth && 'sn-ni--dna-low')}
     >
       <span className="sn-ni__icon">
         <NavIconRenderer kind={icon} />
@@ -183,6 +239,9 @@ function SidebarNavLink({
         >
           {badge! > 99 ? '99+' : badge}
         </span>
+      ) : null}
+      {showDnaHealthDot ? (
+        <span className="sn-ni__dna-dot" title="Company DNA — profile below recommended completeness" aria-hidden />
       ) : null}
     </Link>
   );
@@ -267,6 +326,7 @@ export function Sidebar() {
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
+  const libraryModuleCount = useHatchAdminStore((s) => s.enhancedDashboard?.course_summary?.module_count ?? 0);
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
@@ -304,7 +364,10 @@ export function Sidebar() {
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
-    if (href === '/dashboard') return pathname === '/dashboard';
+    if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
+    if (href === '/workspace') return pathname === '/workspace';
+    if (href === '/integrations') return pathname === '/integrations' || pathname.startsWith('/settings/integrations');
+    if (href === '/company-dna') return pathname.startsWith('/company-dna');
     if (href === '/library') {
       return (
         pathname.startsWith('/library') ||
@@ -330,16 +393,38 @@ export function Sidebar() {
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
+  const { data: dnaSidebar } = useQuery({
+    queryKey: ['company-dna', 'sidebar'],
+    queryFn: async () => {
+      const r = await fetchCompanyDna();
+      return r.data ?? null;
+    },
+    enabled: Boolean(user && (role === 'owner' || role === 'admin' || role === 'manager')),
+    staleTime: 120_000,
+  });
+  const workspaceDnaAttention =
+    dnaSidebar != null && typeof dnaSidebar.health_scores?.overall === 'number'
+      ? dnaSidebar.health_scores.overall < 70
+      : false;
+
   const primaryMenu = useMemo(
     () =>
       [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+        ...(role === 'owner' || role === 'admin' || role === 'manager'
+          ? [{ label: 'Company DNA', href: '/company-dna', icon: 'dnaHelix' as const }]
+          : []),
         { label: 'Sessions', href: '/sessions', icon: Clock },
-        { label: 'Library', href: '/library', icon: 'modulesLines' as const },
-        { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
-        { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
-      ] as const,
-    [workspaceHref, workspaceLabel],
+        {
+          label: 'Library',
+          href: '/library',
+          icon: 'modulesLines' as const,
+          badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
+        },
+        { label: 'Leaderboard', href: '/leaderboard', icon: 'leaderboardBars' as const },
+        { label: 'Integrations', href: '/integrations', icon: Briefcase },
+      ],
+    [workspaceHref, workspaceLabel, role, libraryModuleCount],
   );
 
   const accountMenu = useMemo(
@@ -347,8 +432,8 @@ export function Sidebar() {
       [
         { label: 'Profile', href: '/profile', icon: User },
         { label: 'Notifications', href: '/notifications', icon: Bell },
-        { label: 'Help & support', href: '/help', icon: HelpCircle },
         { label: 'Settings', href: '/settings', icon: Settings },
+        { label: 'Help', href: '/help', icon: HelpCircle },
       ] as const,
     [],
   );
@@ -367,7 +452,7 @@ export function Sidebar() {
   const filteredLearnNavItems = filterByQuery(learnNavItems);
   const filteredProgramAdminNavItems = filterByQuery(programAdminNavItems);
 
-  const desktopWidth = effectiveCollapsed ? 52 : 240;
+  const desktopWidth = effectiveCollapsed ? 52 : 228;
 
   const asideStyle: CSSProperties = isMobile
     ? {
@@ -426,7 +511,7 @@ export function Sidebar() {
           'md:inset-y-0 md:translate-x-0',
           'bottom-0 top-[calc(52px+env(safe-area-inset-top,0px))] md:top-0',
           isMobile && !mobileOpen && '-translate-x-full',
-          isMobile && mobileOpen && 'translate-x-0 shadow-xl',
+          isMobile && mobileOpen && 'translate-x-0',
         )}
       >
         {isMobile && mobileOpen ? (
@@ -468,8 +553,9 @@ export function Sidebar() {
             </span>
             <button
               type="button"
-              className="sn-sidebar__collapse-btn md:flex hidden"
+              className="sn-sidebar__collapse-btn hidden md:inline-flex"
               aria-label={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={effectiveCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               onClick={() => setCollapsed((c) => !c)}
             >
               {effectiveCollapsed ? (
@@ -496,7 +582,6 @@ export function Sidebar() {
         </div>
 
         <nav className="sn-sidebar__nav-wrap" aria-label="Main">
-          <p className="sn-sidebar__section-label hide-on-collapse">Menu</p>
           {filteredPrimary.map((item) => (
             <SidebarNavLink
               key={item.href}
@@ -506,6 +591,9 @@ export function Sidebar() {
               active={isActiveHref(item.href)}
               collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
+              badge={'badge' in item ? item.badge : undefined}
+              dnaLowHealth={workspaceDnaAttention && item.href === '/company-dna'}
+              showDnaHealthDot={workspaceDnaAttention && item.href === '/company-dna'}
             />
           ))}
 
@@ -548,7 +636,6 @@ export function Sidebar() {
 
           {showProgramAdminNav ? (
             <>
-              <p className="sn-sidebar__section-label hide-on-collapse">Program</p>
               {filteredProgramAdminNavItems.map((item) => {
                 const Icon = HATCH_PROGRAM_ICONS[item.key];
                 return (
@@ -568,7 +655,6 @@ export function Sidebar() {
 
           <div className="sn-sidebar__divider" aria-hidden />
 
-          <p className="sn-sidebar__section-label hide-on-collapse">Account</p>
           {filteredAccount.map((item) => (
             <SidebarNavLink
               key={item.href}
@@ -588,9 +674,9 @@ export function Sidebar() {
             <img
               src={avatarUrl}
               alt=""
-              className="h-7 w-7 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
-              width={28}
-              height={28}
+              className="size-6 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
+              width={24}
+              height={24}
               onError={() => setAvatarError(true)}
             />
           ) : (
@@ -605,17 +691,14 @@ export function Sidebar() {
           <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
         </div>
 
-        <div className="border-t border-[color:var(--line)] px-2 pb-3 pt-2">
+        <div className="border-t border-[color:var(--line)] pb-2 pt-1">
           <button
             type="button"
             onClick={() => void signOut('/auth/login')}
-            className={cn(
-              'sn-ni w-full border-0 bg-transparent text-left',
-              'text-[color:var(--r)] hover:bg-[var(--rt)]',
-            )}
+            className="sn-ni sn-ni--logout text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
             title="Log out"
           >
-            <span className="sn-ni__icon text-[color:var(--r)]">
+            <span className="sn-ni__icon text-[color:var(--t3)]">
               <LogOut className="h-[17px] w-[17px]" strokeWidth={2} aria-hidden />
             </span>
             <span className="sn-ni__label hide-on-collapse">Log out</span>

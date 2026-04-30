@@ -20,7 +20,7 @@
 
 /* ── Primary sidebar (PROMPT 1) ─────────────────────────────────────────── */
 .sn-sidebar {
-  width: 240px;
+  width: 228px;
   flex-shrink: 0;
   height: 100vh;
   display: flex;
@@ -39,11 +39,39 @@
   display: none !important;
 }
 
+/* Collapsed rail: logo + expand control must fit in a narrow column (52px). */
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__logo-row {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px 6px 14px;
+}
+
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__collapse-btn {
+  margin-left: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--t2);
+}
+
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__user-footer {
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px 12px;
+  gap: 6px;
+}
+
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__online-dot {
+  margin-left: 0;
+}
+
 .sn-sidebar__logo-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 18px 14px 16px;
+  gap: 10px;
+  padding: 20px 18px 16px;
   border-bottom: 1px solid var(--line);
   flex-shrink: 0;
 }
@@ -51,7 +79,7 @@
 .sn-sidebar__logo-mark {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: 8px;
   background: var(--blue);
   flex-shrink: 0;
   display: flex;
@@ -86,20 +114,20 @@
 }
 
 .sn-sidebar__search {
-  margin: 10px 8px 6px;
+  margin: 12px 10px 8px;
   background: var(--s2);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 10px;
+  border-radius: 9px;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .sn-sidebar__search svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
   color: var(--t3);
 }
@@ -119,23 +147,23 @@
 }
 
 .sn-sidebar__section-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   color: var(--t3);
-  padding: 0 14px;
-  margin: 14px 0 3px;
+  padding: 0 17px;
+  margin: 14px 0 4px;
   white-space: nowrap;
   overflow: hidden;
 }
 
 .sn-sidebar__section-label:first-of-type {
-  margin-top: 0;
+  margin-top: 10px;
 }
 
 .sn-sidebar__nav-wrap {
-  padding: 0 6px;
+  padding: 10px 7px 0;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -145,18 +173,19 @@
 .sn-ni {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 9px;
-  border-radius: 8px;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
   cursor: pointer;
-  margin-bottom: 1px;
+  margin: 0 0 1px;
   overflow: hidden;
   white-space: nowrap;
-  transition: background 150ms ease;
+  transition: background 120ms ease;
   text-decoration: none;
   color: var(--t2);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 .sn-ni:hover {
@@ -179,6 +208,50 @@
 
 .sn-ni:hover:not(.on) .sn-ni__icon {
   color: var(--t2);
+}
+
+/* Company DNA “complete your profile” — same blue family as active nav, not amber */
+.sn-ni--dna-low:not(.on) {
+  background: var(--bt);
+  color: var(--t1);
+}
+
+.sn-ni--dna-low:not(.on) .sn-ni__icon {
+  color: var(--blue);
+}
+
+.sn-ni--dna-low:not(.on):hover {
+  background: var(--bb);
+}
+
+.sn-ni.on.sn-ni--dna-low,
+.sn-ni--dna-low.on {
+  background: var(--bt);
+  color: var(--t1);
+  font-weight: 500;
+}
+
+.sn-ni.on.sn-ni--dna-low .sn-ni__icon,
+.sn-ni--dna-low.on .sn-ni__icon {
+  color: var(--blue);
+}
+
+.sn-ni__dna-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--blue) 35%, transparent);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.sn-ni--logout {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font: inherit;
 }
 
 .sn-sidebar.sn-sidebar--collapsed .sn-ni {
@@ -210,8 +283,8 @@
   margin-left: auto;
   font-size: 11px;
   font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 2px 6px;
+  border-radius: 5px;
   flex-shrink: 0;
 }
 
@@ -228,17 +301,17 @@
 .sn-sidebar__divider {
   height: 1px;
   background: var(--line);
-  margin: 8px 4px;
+  margin: 8px 10px;
   flex-shrink: 0;
 }
 
 .sn-sidebar__user-footer {
   margin-top: auto;
   border-top: 1px solid var(--line);
-  padding: 12px 10px;
+  padding: 14px 18px;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -249,7 +322,7 @@
   border-radius: 50%;
   background: var(--blue);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   flex-shrink: 0;
   display: flex;
@@ -258,8 +331,8 @@
 }
 
 .sn-sidebar__online-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--g);
   margin-left: auto;
@@ -267,9 +340,9 @@
 }
 
 .sn-sidebar__brand-wordmark {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   overflow: hidden;
   min-width: 0;
@@ -294,9 +367,49 @@
 
 .sn-sidebar__user-role {
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--t3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Workspace KPI metric title (optional utility; cards use tokens inline) */
+.kpi-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--t2);
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* KPI sparkline: opacity-only animation (compositor) to avoid layout thrash */
+@keyframes kpi-sparkline-fade {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 0.92;
+  }
+}
+
+.kpi-sparkline-path {
+  animation: kpi-sparkline-fade 0.78s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-sparkline-path {
+    animation: none;
+    opacity: 0.92;
+  }
+}
+
+/* Reaviz workspace activity card (scoped; avoids styled-jsx) */
+.reaviz-activity-scope {
+  --reaviz-tick-fill: var(--t3);
+  --reaviz-gridline-stroke: color-mix(in oklab, var(--line) 72%, transparent);
 }

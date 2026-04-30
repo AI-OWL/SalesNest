@@ -15,7 +15,7 @@ const ExpandedSession = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-[120px] items-center justify-center border-b border-border/50 bg-muted/10 px-6 py-8 dark:bg-black/15">
+      <div className="flex min-h-[120px] items-center justify-center bg-[color:var(--s2)]/80 px-6 py-8">
         <p className="text-xs text-muted-foreground">Loading session details…</p>
       </div>
     ),
@@ -28,22 +28,25 @@ function statusMeta(status: SessionStatus): { label: string; className: string }
       return {
         label: 'Completed',
         className:
-          'border border-emerald-600/20 bg-emerald-500/10 text-emerald-800 dark:text-emerald-400',
+          'border border-[color:var(--line2)] bg-[color:var(--bt)] text-[color:var(--blue)]',
       }
     case 'in_progress':
       return {
         label: 'In progress',
         className:
-          'border border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-400',
+          'border border-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line2))] bg-[color:color-mix(in_oklab\,var(--blue)_08%\,var(--s3))] text-[color:var(--t1)]',
       }
     case 'needs_review':
       return {
         label: 'Needs review',
         className:
-          'border border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-400',
+          'border border-[color:var(--line2)] bg-[color:var(--at)] text-[color:var(--t1)]',
       }
     default:
-      return { label: status, className: 'border border-border bg-muted text-muted-foreground' }
+      return {
+        label: status,
+        className: 'border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
+      }
   }
 }
 
@@ -76,15 +79,15 @@ export function SessionRow({
           }
         }}
         className={cn(
-          'cursor-pointer border-b border-border/50 transition-colors',
-          'min-h-[56px] hover:bg-muted/50',
-          isExpanded && 'bg-muted/20',
+          'cursor-pointer transition-colors',
+          'min-h-[56px] hover:bg-[color:var(--s3)]/60',
+          isExpanded && 'bg-[color:var(--s3)]/40',
         )}
       >
         <td className="px-5 py-3.5 align-middle sm:px-6" style={{ width: '40%' }}>
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-1 ring-border/60"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-1 ring-[color:var(--line2)]"
               style={{ backgroundColor: repBg, color: session.rep.avatarColor }}
             >
               {session.rep.initials}
@@ -116,7 +119,7 @@ export function SessionRow({
                 <span
                   className={cn(
                     'text-[10px] font-semibold tabular-nums',
-                    delta > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400',
+                    delta > 0 ? 'text-[color:var(--blue)]' : 'text-[color:var(--a)]',
                   )}
                 >
                   {delta > 0 ? `+${delta}` : delta} pts
@@ -154,7 +157,7 @@ export function SessionRow({
         </td>
       </tr>
       {isExpanded ? (
-        <tr className="bg-muted/10 dark:bg-black/15">
+        <tr className="bg-[color:var(--s2)]/90">
           <td colSpan={6} className="p-0">
             <ExpandedSession session={session} animateBars />
           </td>

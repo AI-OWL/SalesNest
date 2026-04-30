@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ChevronDown, ChevronRight, GripVertical, MoreHorizontal, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, GripVertical, MoreHorizontal, Plus } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { fetchLabPageData } from '@/lib/api/labFetch';
 import type { LabModule } from '@/lib/types/lab';
 import type { ContentBlock, Course, Module } from '@/store/hatchCourseStore';
 import { accentKeyForModule, moduleStatusBadge, moduleTypeLabel } from '@/features/module-library/model';
 import type { ModuleStatus } from '@/lib/types/lab';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref';
 
 function blockKindLabel(t: string): string {
   if (t.includes('call') || t === 'arena_call' || t === 'interactive_call') return 'Voice drill';
@@ -90,26 +92,33 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
   const badge = moduleStatusBadge(labMod.status as ModuleStatus);
 
   return (
-    <div className="sn-module-library ml-shell flex min-h-0 flex-1 flex-col">
-      <header
-        className="flex h-[52px] shrink-0 items-center gap-3 border-b px-6"
-        style={{ background: 'var(--ml-s1)', borderColor: 'var(--ml-line)' }}
-      >
-        <button
-          type="button"
-          onClick={() => router.push('/library')}
-          className="flex items-center gap-1.5 text-[12px] font-medium"
-          style={{ color: 'var(--ml-t2)' }}
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Library
-        </button>
-        <span className="text-[var(--ml-line)]">/</span>
-        <h1 className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.02em]" style={{ color: 'var(--ml-t1)' }}>
-          {labMod.title}
-        </h1>
-      </header>
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+    <div className="sn-module-library ml-shell flex min-h-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" style={{ background: 'var(--ml-bg)' }}>
+        <PageHeader
+          className="border-[color:var(--ml-line)]"
+          overline="Module"
+          title={labMod.title}
+          description={`${blocks.length} lessons · ~${labMod.estimatedMins} min · ${labMod.sessionCount} practice sessions`}
+          backHref="/library"
+          backLabel="Back to library"
+          actions={
+            <>
+              <span
+                className="rounded px-2 py-0.5 text-[10px] font-semibold"
+                style={{ background: badge.bg, color: badge.fg }}
+              >
+                {badge.label}
+              </span>
+              <button type="button" className="btn-ghost text-[11px] font-medium">
+                Preview
+              </button>
+              <button type="button" className="btn-primary text-[11px] font-semibold">
+                Publish
+              </button>
+            </>
+          }
+        />
+        <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="ml-body min-h-0 flex-1 overflow-y-auto border-r" style={{ borderColor: 'var(--ml-line)' }}>
           <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.03em]" style={{ color: 'var(--ml-t3)' }}>
             Lessons
@@ -146,18 +155,13 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
             type="button"
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-[10px] border border-dashed py-3 text-[12px] font-medium transition-colors"
             style={{ borderColor: 'var(--ml-bb)', color: 'var(--ml-blue)', background: 'transparent' }}
-            onClick={() => router.push(`/library/${moduleId}/edit`)}
+            onClick={() => router.push(libraryModuleEditorHref(moduleId))}
           >
             <Plus className="h-4 w-4" />
             Add lesson
           </button>
         </div>
         <aside className="w-[280px] shrink-0 overflow-y-auto p-5" style={{ background: 'var(--ml-bg)' }}>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <span className="rounded px-2 py-0.5 text-[10px] font-semibold" style={{ background: badge.bg, color: badge.fg }}>
-              {badge.label}
-            </span>
-          </div>
           <div className="mb-3 flex flex-col gap-2">
             <Link
               href={`/hatch/admin/course/modules/${moduleId}`}
@@ -225,6 +229,7 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
             </div>
           ) : null}
         </aside>
+        </div>
       </div>
     </div>
   );

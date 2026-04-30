@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { ArrowSquareOut, DotsThreeVertical } from '@phosphor-icons/react';
 import type { RepDetail } from '@/features/hatch-admin/types/commandCenterTypes';
+import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import { SKILL_RADAR_DIMENSIONS } from '@/features/hatch-admin/types/commandCenterTypes';
 import { cn } from '@/lib/utils';
 
@@ -70,7 +71,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
       <section
         className={cn(
           'rounded-[var(--r-xl)] p-10 text-center',
-          flush ? 'border-0 bg-transparent' : 'border',
+          flush ? cn(WORKSPACE_CARD_CLASS, 'rounded-[var(--r-xl)]') : 'border',
         )}
         style={flush ? undefined : { background: 'var(--bg-1)', borderColor: 'var(--border-1)' }}
         aria-label="Team analysis"
@@ -96,7 +97,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
     <section
       className={cn(
         'overflow-hidden rounded-[var(--r-xl)]',
-        flush ? 'border border-border bg-card shadow-sm' : 'border',
+        flush ? cn(WORKSPACE_CARD_CLASS, 'rounded-[var(--r-xl)] shadow-sm') : 'border',
       )}
       style={flush ? undefined : { background: 'var(--bg-1)', borderColor: 'var(--border-1)', boxShadow: 'var(--shadow-card)' }}
       aria-label="Team analysis"
@@ -104,12 +105,12 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
       <header
         className={cn(
           'flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between',
-          flush ? 'border-b border-border' : 'border-b',
+          flush ? 'border-b border-[color:var(--line)]' : 'border-b',
         )}
         style={flush ? undefined : { borderColor: 'var(--border-0)' }}
       >
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Team analysis</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--blue)]">Team analysis</p>
           <h2 className="mt-1 text-[18px] font-semibold" style={{ fontFamily: 'var(--font-display)', color: 'var(--text-0)' }}>
             Rep performance
           </h2>
@@ -162,7 +163,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ rep, score, top, weak }) => {
+            {rows.map(({ rep, score, top, weak }, rowIdx) => {
               const progress = Math.min(100, Math.max(0, score));
               const status =
                 rep.sessionsCount >= 10 ? 'Active' : rep.sessionsCount > 0 ? 'Idle' : 'Not started';
@@ -172,11 +173,15 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
                   : status === 'Idle'
                     ? 'bg-[var(--pivot-10)] text-[var(--pivot)] border border-[var(--pivot-border)]'
                     : 'bg-[var(--bg-2)] text-[var(--text-3)] border border-[var(--border-1)]';
+              const lastRow = rowIdx === rows.length - 1;
               return (
                 <tr
                   key={rep.name}
-                  className="border-b transition-colors hover:bg-[var(--bg-2)]/50"
-                  style={{ borderColor: 'var(--border-0)' }}
+                  className={cn(
+                    'transition-colors hover:bg-[var(--bg-2)]/50',
+                    !lastRow && 'border-b',
+                  )}
+                  style={!lastRow ? { borderColor: 'var(--border-0)' } : undefined}
                 >
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">

@@ -41,8 +41,9 @@ function DealDebriefInner() {
       <AppShell>
       <div className="page-enter p-6 max-w-2xl mx-auto space-y-6">
         <PageHeader
+          overline="Sessions"
           title="Deal Debrief"
-          subtitle="Post-call analysis and coaching."
+          description="Post-call analysis and coaching."
           backHref="/sessions"
           backLabel="Back to sessions"
         />

@@ -14,11 +14,9 @@ import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourse
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
-import { IntelligenceFeed } from '@/components/dashboard/IntelligenceFeed';
-import { MetricStrip } from '@/components/dashboard/MetricStrip';
-import { PathCards } from '@/components/dashboard/PathCards';
+import { InteractiveLogsTable } from '@/components/ui/interactive-logs-table-shadcnui';
+import { WorkspaceDashboard } from '@/components/workspace/WorkspaceDashboard';
 import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
-import { TeamAnalysis } from '@/components/dashboard/TeamAnalysis';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import type { UserRole } from '@/store/authStore';
@@ -79,6 +77,10 @@ function WeeklyInsightText({ text }: { text: string }) {
 
 const RANGE_OPTIONS = [7, 30, 90] as const;
 
+/** Enterprise “below fold” surface — single border shell for the live log (replaces stacked skill-matrix slab). */
+const ENTERPRISE_LOG_SHELL =
+  'overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-none ring-0 [background-image:none]';
+
 export function HatchManagerCommandCenter({
   dashboard,
   displayFirstName,
@@ -104,52 +106,95 @@ export function HatchManagerCommandCenter({
   const simHigh = cc.metrics.sim_mastery_pct > 80;
   const activeDelta = cc.metrics.active_reps_delta;
   const isEnterprise = layoutVariant === 'enterprise';
-  const ts = dashboard.team_stats;
-  const softCommandPanel = cn(
-    HATCH_COMMAND_LIGHT_PANEL_CLASS,
-    isEnterprise && 'border-border bg-card shadow-sm ring-0 dark:border-border',
+  const softCommandPanel = HATCH_COMMAND_LIGHT_PANEL_CLASS;
+
+  const enterpriseBelowLeaderboard = useMemo(
+    () => (
+      <>
+        <section className={ENTERPRISE_LOG_SHELL}>
+          <InteractiveLogsTable variant="embedded" className="h-[min(560px,56vh)] min-h-[420px]" />
+        </section>
+        <DashboardAppFooter />
+      </>
+    ),
+    [],
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)]">
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar bg-[var(--bg-page)]">
-        <div className="mx-auto w-full max-w-[1400px] space-y-5 bg-transparent px-8 py-6">
-          <header className="bg-[var(--bg-page)] pb-6 pt-1">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{programRoleEyebrow(role)}</p>
-                <h1 className="mt-1 truncate text-xl font-semibold tracking-tight text-foreground">
-                  {greeting}, {displayFirstName}
-                </h1>
-                <p className="mt-1 truncate text-xs text-muted-foreground">
-                  {dashboard.organization_name}
-                  {industryLine ? (
-                    <>
-                      <span className="text-muted-foreground/80"> · </span>
-                      <span>{industryLine}</span>
-                    </>
-                  ) : null}
-                </p>
-                <p
-                  className={cn(
-                    'mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground',
-                    isEnterprise && 'line-clamp-2',
-                  )}
-                >
-                  Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
-                  the path you designed.
-                </p>
-                <div className="mt-4 flex items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:hidden">
+    <div
+      className={cn(
+        'flex min-h-0 flex-1 flex-col',
+        isEnterprise ? 'overflow-hidden bg-[var(--bg)]' : 'bg-[var(--bg-page)]',
+      )}
+    >
+      {isEnterprise ? (
+        <WorkspaceDashboard
+          dashboard={dashboard}
+          displayFirstName={displayFirstName}
+          industryLine={industryLine}
+          rangeDays={rangeDays}
+          onRangeDaysChange={onRangeDaysChange}
+          cc={cc}
+          teamAnalytics={teamAnalytics}
+          setupBanner={setupBanner}
+          compactToLog
+          belowLeaderboard={enterpriseBelowLeaderboard}
+        />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar bg-[var(--bg-page)]">
+          <div className="mx-auto w-full max-w-[1400px] space-y-8 bg-transparent px-6 py-8 sm:px-8">
+          {!isEnterprise ? (
+            <header className="bg-[var(--bg-page)] pb-2 pt-1">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
+                    {programRoleEyebrow(role)}
+                  </p>
+                  <h1 className="mt-1.5 truncate text-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.65rem] sm:leading-snug">
+                    {greeting}, {displayFirstName}
+                  </h1>
+                  <p className="mt-2 truncate text-sm text-[color:var(--t2)] sm:text-[15px]">
+                    {dashboard.organization_name}
+                    {industryLine ? (
+                      <>
+                        <span className="text-[color:var(--t3)]"> · </span>
+                        <span>{industryLine}</span>
+                      </>
+                    ) : null}
+                  </p>
+                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[color:var(--t3)] sm:text-[15px] sm:leading-[1.55] sm:text-[color:var(--t2)]">
+                    Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
+                    the path you designed.
+                  </p>
+                  <div className="mt-4 flex items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5 sm:hidden">
+                    {RANGE_OPTIONS.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => onRangeDaysChange(d)}
+                        className={cn(
+                          'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
+                          rangeDays === d
+                            ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                            : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                        )}
+                      >
+                        {d}d
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="hidden shrink-0 items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5 sm:flex">
                   {RANGE_OPTIONS.map((d) => (
                     <button
                       key={d}
                       type="button"
                       onClick={() => onRangeDaysChange(d)}
                       className={cn(
-                        'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
+                        'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
                         rangeDays === d
-                          ? 'bg-primary text-primary-foreground shadow-sm'
-                          : 'text-muted-foreground hover:bg-background hover:text-foreground',
+                          ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                          : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
                       )}
                     >
                       {d}d
@@ -157,41 +202,10 @@ export function HatchManagerCommandCenter({
                   ))}
                 </div>
               </div>
-              <div className="hidden shrink-0 items-center gap-1 rounded-[var(--r-md)] border border-border bg-muted p-0.5 sm:flex">
-                {RANGE_OPTIONS.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => onRangeDaysChange(d)}
-                    className={cn(
-                      'rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-all duration-200',
-                      rangeDays === d
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:bg-background hover:text-foreground',
-                    )}
-                  >
-                    {d}d
-                  </button>
-                ))}
-              </div>
-            </div>
-          </header>
-
-          {isEnterprise ? (
-            <div className="pb-1">
-              <MetricStrip
-                enrolled={ts.total_enrolled}
-                enrolledDelta={cc.metrics.active_reps_delta}
-                avgProgressPct={ts.avg_progress_percent}
-                sessionsThisWeek={cc.sessions_this_week}
-                graduated={ts.graduated}
-                loading={false}
-                variant="flush"
-              />
-            </div>
+            </header>
           ) : null}
 
-          {setupBanner ? <div className="pb-2">{setupBanner}</div> : null}
+          {setupBanner && !isEnterprise ? <div>{setupBanner}</div> : null}
 
           {!isEnterprise ? (
             <AdminCoachingBrief
@@ -203,11 +217,9 @@ export function HatchManagerCommandCenter({
             />
           ) : null}
 
-          {isEnterprise ? (
-            <PathCards />
-          ) : (
+          {!isEnterprise ? (
             <QuickCourseCreate company_dna_ready={cc.company_dna_ready} panelClassName={softCommandPanel} />
-          )}
+          ) : null}
 
           {!isEnterprise ? (
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -266,15 +278,7 @@ export function HatchManagerCommandCenter({
           </section>
           ) : null}
 
-          {isEnterprise ? (
-            <div className="space-y-4">
-              <IntelligenceFeed
-                hasCompanyDna={cc.company_dna_ready}
-                enrolledCount={ts.total_enrolled}
-                setupComplete={dashboard.setup_completed}
-              />
-            </div>
-          ) : (
+          {!isEnterprise ? (
             <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
               <div
                 className={cn(
@@ -403,21 +407,18 @@ export function HatchManagerCommandCenter({
                 </div>
               </div>
             </section>
-          )}
+          ) : null}
 
+          {!isEnterprise ? (
           <TeamSkillRadar
             skill_radar_reps={cc.skill_radar_reps}
             team_focus_area={cc.team_focus_area}
-            inviteEmptyState={isEnterprise}
-            flushSurface={isEnterprise}
+            inviteEmptyState={false}
+            flushSurface={false}
           />
-
-          {isEnterprise && cc.rep_details.length > 0 ? (
-            <div className="pt-1">
-              <TeamAnalysis reps={cc.rep_details} variant="flush" />
-            </div>
           ) : null}
 
+          {!isEnterprise ? (
           <section className={cn(softCommandPanel, 'p-8')}>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -517,10 +518,10 @@ export function HatchManagerCommandCenter({
               </div>
             )}
           </section>
-
-          {isEnterprise ? <DashboardAppFooter /> : null}
+          ) : null}
         </div>
       </div>
+      )}
 
       <RepDetailDrawer rep={selectedRep} onClose={() => setSelectedRep(null)} />
     </div>

@@ -292,7 +292,8 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    className="h-10 w-full border border-white/[0.11] bg-[#222226] text-sm font-semibold text-[#F2F2F7] hover:border-white/[0.18] hover:bg-[#2A2A2F]"
+                    variant="outline"
+                    className="h-10 w-full border border-white/[0.11] bg-[#222226] text-sm font-semibold text-[#F2F2F7] shadow-none hover:border-white/[0.18] hover:bg-[#2A2A2F] hover:text-[#F2F2F7] hover:shadow-none"
                     onClick={handleGoogle}
                     disabled={googleLoading || loading}
                   >

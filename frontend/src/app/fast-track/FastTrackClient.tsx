@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Loader2, Zap } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -41,11 +41,11 @@ export default function FastTrackClient() {
       <AppShell>
         <div className="page-enter p-6 max-w-4xl mx-auto space-y-8">
           <PageHeader
+            overline="Fast track"
             title="Fast Track"
-            subtitle="Accelerated training paths for your sales team."
-            backHref="/home"
-            backLabel="Back to dashboard"
-            icon={<Zap className="w-5 h-5" style={{ color: 'var(--sn-red)' }} />}
+            description="Accelerated training paths for your sales team."
+            backHref="/workspace"
+            backLabel="Back to workspace"
           />
 
           {loading ? (

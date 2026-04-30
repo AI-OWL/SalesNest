@@ -11,7 +11,7 @@ export function useHatchSetupPaths() {
 
   return {
     isSetup,
-    dashboard: '/dashboard',
+    dashboard: '/workspace',
     dna: isSetup ? '/hatch/setup/dna' : '/hatch/admin/company-dna',
     /** Product & messaging — B2B setup wizard vs admin */
     messaging: isSetup ? '/hatch/setup/messaging' : '/hatch/admin/product-context',

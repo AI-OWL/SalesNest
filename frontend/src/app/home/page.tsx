@@ -263,8 +263,8 @@ export default function Home() {
   const isSalesRep = role === 'salesrep'
 
   useEffect(() => {
-    if (role === 'owner') {
-      router.replace('/dashboard')
+    if (role === 'owner' || role === 'admin') {
+      router.replace('/workspace')
     }
   }, [role, router])
   const {

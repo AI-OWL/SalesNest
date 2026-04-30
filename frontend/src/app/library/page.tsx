@@ -1,5 +1,9 @@
-import { ModuleLibraryPage } from '@/features/module-library/ModuleLibraryPage';
+import { getLibraryPageData } from '@/lib/library/getLibraryPageData'
+import { LibraryBody } from '@/components/library/LibraryBody'
 
-export default function LibraryPage() {
-  return <ModuleLibraryPage />;
+export const dynamic = 'force-dynamic'
+
+export default async function LibraryPage() {
+  const { modules, tracks } = await getLibraryPageData()
+  return <LibraryBody initialModules={modules} initialTracks={tracks} />
 }

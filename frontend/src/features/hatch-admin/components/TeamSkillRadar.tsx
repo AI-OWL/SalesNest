@@ -184,55 +184,98 @@ export function TeamSkillRadar({
   const columnShell = 'flex min-h-0 min-w-0 flex-col xl:h-full';
   const radarEmpty = skill_radar_reps.length === 0;
   const wellShell = cn(
-    'mt-4 flex min-h-[300px] flex-1 flex-col sm:min-h-[320px]',
+    'mt-3 flex min-h-[260px] flex-1 flex-col sm:min-h-[280px]',
     inviteEmptyState && radarEmpty
-      ? 'items-center justify-center rounded-xl border border-dashed border-white/10 bg-muted/30 px-4 py-8'
-      : cn(HATCH_COMMAND_CHART_WELL_CLASS),
+      ? flushSurface
+        ? 'items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] px-5 py-8'
+        : 'items-center justify-center rounded-xl border border-dashed border-white/10 bg-muted/30 px-4 py-8'
+      : flushSurface
+        ? 'rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] p-3 sm:p-4'
+        : cn(HATCH_COMMAND_CHART_WELL_CLASS),
   );
 
-  const radarBlurb = showMemberSpokes
-    ? chartReps.length < skill_radar_reps.length
-      ? `Each spoke is a teammate (showing first ${chartReps.length}). Colored rings are the eight voice dimensions — compare how skills vary across your roster.`
-      : 'Each spoke is a teammate. Colored rings are the eight voice dimensions — see how skills vary across your roster.'
+  const radarBlurb = flushSurface
+    ? 'Updates as reps complete scored simulations. Use the legend to compare teammates.'
+    : showMemberSpokes
+      ? chartReps.length < skill_radar_reps.length
+        ? `Each spoke is a teammate (showing first ${chartReps.length}). Colored rings are the eight voice dimensions — compare how skills vary across your roster.`
+        : 'Each spoke is a teammate. Colored rings are the eight voice dimensions — see how skills vary across your roster.'
       : 'Each colored outline is one person; spokes are the eight voice dimensions. Hover a name in the legend to see that teammate\'s coaching focus.';
+
+  const surfaceClass = flushSurface
+    ? cn(
+        'rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] p-5 shadow-none ring-0 [background-image:none]',
+      )
+    : cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'p-6');
 
   return (
     <section
-      className={cn(
-        HATCH_COMMAND_LIGHT_PANEL_CLASS,
-        'p-6',
-        flushSurface && 'border-border shadow-sm ring-0',
-      )}
+      className={surfaceClass}
       onMouseLeave={() => {
         setHoverRepName(null);
       }}
     >
-      <div className="grid min-h-0 grid-cols-1 gap-6 xl:min-h-[400px] xl:grid-cols-2 xl:grid-rows-1 xl:items-stretch">
+      <div
+        className={cn(
+          'grid min-h-0 grid-cols-1 xl:grid-cols-2 xl:grid-rows-1 xl:items-stretch',
+          flushSurface ? 'gap-4 xl:min-h-[340px]' : 'gap-6 xl:min-h-[400px]',
+        )}
+      >
         <div className={columnShell}>
-          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Command center</p>
-          <h2 className="mt-1 shrink-0 text-lg font-semibold tracking-tight text-foreground">Team skill radar</h2>
-          <p className="mt-1 shrink-0 text-xs leading-relaxed text-muted-foreground">{radarBlurb}</p>
+          <p
+            className={cn(
+              'shrink-0 text-[10px] font-medium uppercase tracking-[0.06em]',
+              flushSurface ? 'text-[color:var(--t3)]' : 'font-bold tracking-[0.18em] text-[#4F8EF7]',
+            )}
+          >
+            Command center
+          </p>
+          <h2
+            className={cn(
+              'mt-1 shrink-0 font-semibold tracking-tight text-foreground',
+              flushSurface ? 'text-[13px]' : 'text-lg',
+            )}
+          >
+            Team skill radar
+          </h2>
+          <p
+            className={cn(
+              'mt-1 shrink-0 leading-relaxed text-muted-foreground',
+              flushSurface ? 'line-clamp-2 text-[11px] text-[color:var(--t3)]' : 'text-xs',
+            )}
+          >
+            {radarBlurb}
+          </p>
           <div className={wellShell}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
               {radarEmpty ? (
                 inviteEmptyState ? (
-                  <div className="flex flex-col items-center justify-center gap-4 text-center">
-                    <div className="max-w-md">
-                      <p className="text-[15px] font-semibold tracking-tight text-foreground">No reps in the analysis yet</p>
-                      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-                        Invite your team to enroll so session counts, scores, and coaching columns populate here.
+                  <div className="flex max-w-md flex-col items-center justify-center gap-4 text-center">
+                    <div>
+                      <p
+                        className={cn(
+                          'font-semibold tracking-tight text-[color:var(--t1)]',
+                          flushSurface ? 'text-[13px]' : 'text-[15px] text-foreground',
+                        )}
+                      >
+                        No reps in the analysis yet
+                      </p>
+                      <p
+                        className={cn(
+                          'mt-2 leading-snug',
+                          flushSurface ? 'text-[11px] text-[color:var(--t3)]' : 'text-[13px] leading-relaxed text-muted-foreground',
+                        )}
+                      >
+                        Invite your team to enroll. Scores and this radar fill in after simulations run.
                       </p>
                     </div>
                     <Link
                       href="/hatch/admin/invite"
-                      className="inline-flex items-center gap-2 rounded-full border-0 bg-[#4F8EF7] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#3D7DE0]"
+                      className="inline-flex items-center gap-2 rounded-lg border-0 bg-[#4F8EF7] px-4 py-2 text-[12px] font-medium text-white transition-colors hover:bg-[#3D7DE0]"
                     >
                       Invite reps
                       <ArrowSquareOut className="h-4 w-4" aria-hidden />
                     </Link>
-                    <p className="text-xs text-zinc-500">
-                      After a few scored simulations, the team radar will appear here automatically.
-                    </p>
                   </div>
                 ) : (
                   <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-sm text-muted-foreground">
@@ -343,34 +386,62 @@ export function TeamSkillRadar({
         </div>
 
         <div className={columnShell}>
-          <p className="shrink-0 text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Coaching focus</p>
-          <h3 className="mt-1 shrink-0 text-lg font-semibold tracking-tight text-foreground">{focusTitle}</h3>
-          <p className="mt-1 shrink-0 text-sm text-muted-foreground">
-            {focusSubtitle}: <span className="font-semibold text-foreground">{focusAvg}%</span>
+          <p
+            className={cn(
+              'shrink-0 text-[10px] font-medium uppercase tracking-[0.06em]',
+              flushSurface ? 'text-[color:var(--t3)]' : 'font-bold tracking-[0.18em] text-[#4F8EF7]',
+            )}
+          >
+            Coaching focus
+          </p>
+          <h3
+            className={cn(
+              'mt-1 shrink-0 font-semibold tracking-tight text-foreground',
+              flushSurface ? 'text-[13px]' : 'text-lg',
+            )}
+          >
+            {focusTitle}
+          </h3>
+          <p
+            className={cn(
+              'mt-1 shrink-0 text-muted-foreground',
+              flushSurface ? 'text-[11px] text-[color:var(--t3)]' : 'text-sm',
+            )}
+          >
+            {focusSubtitle}: <span className="font-medium text-[color:var(--t1)]">{focusAvg}%</span>
           </p>
           <div className={wellShell}>
-            <p className="shrink-0 text-sm leading-relaxed text-muted-foreground">{focusArea.description}</p>
-            <ul className="mt-4 min-h-0 flex-1 space-y-4">
+            <p
+              className={cn(
+                'shrink-0 leading-relaxed text-muted-foreground',
+                flushSurface ? 'line-clamp-3 text-[11px] text-[color:var(--t3)]' : 'text-sm',
+              )}
+            >
+              {focusArea.description}
+            </p>
+            <ul className="mt-3 min-h-0 flex-1 space-y-3">
               {focusArea.weakest.map((w) => (
                 <li key={w.name}>
-                  <div className="mb-1 flex items-center justify-between text-xs font-semibold text-foreground">
-                    <span>{w.name}</span>
-                    <span className="tabular-nums text-muted-foreground">{w.pct}%</span>
+                  <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-[color:var(--t1)]">
+                    <span className="truncate">{w.name}</span>
+                    <span className="shrink-0 tabular-nums text-[color:var(--t3)]">{w.pct}%</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--s4)]">
                     <div
-                      className="h-full rounded-full bg-primary shadow-sm"
+                      className={cn('h-full rounded-full bg-primary', !flushSurface && 'shadow-sm')}
                       style={{ width: `${Math.min(100, w.pct)}%` }}
                     />
                   </div>
                 </li>
               ))}
             </ul>
-            <div className="mt-auto flex shrink-0 justify-end border-t border-border pt-4">
-              <span className="rounded-full border border-[rgba(79,142,247,0.18)] bg-[rgba(79,142,247,0.10)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4F8EF7]">
-                Training modules
-              </span>
-            </div>
+            {!flushSurface ? (
+              <div className="mt-auto flex shrink-0 justify-end border-t border-border pt-4">
+                <span className="rounded-full border border-[rgba(79,142,247,0.18)] bg-[rgba(79,142,247,0.10)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#4F8EF7]">
+                  Training modules
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

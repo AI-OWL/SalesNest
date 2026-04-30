@@ -6,6 +6,7 @@ import './globals.css'
 import '@/styles/obsidian-cosmos.css'
 import { Providers } from '@/providers/Providers'
 import { ConditionalAppLegalDisclaimer } from '@/components/layout/ConditionalAppLegalDisclaimer'
+import { cn } from '@/lib/utils'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -68,7 +69,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${plusJakarta.variable} ${syne.variable} ${dmSans.variable} ${cosmosMono.variable}`}
+      className={cn(
+        inter.variable,
+        plusJakarta.variable,
+        syne.variable,
+        dmSans.variable,
+        cosmosMono.variable,
+        'font-sans',
+      )}
       suppressHydrationWarning
     >
       <head>

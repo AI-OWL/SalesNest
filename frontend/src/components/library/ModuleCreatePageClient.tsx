@@ -97,12 +97,21 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
 
   useLayoutEffect(() => {
     if (dnaAudienceFromCohort != null) return
-    const mapped = mapCohortQueryToDnaAudience(searchParams.get('cohort'))
-    if (!mapped) return
-    setDnaAudienceFromCohort(mapped)
-    setFlow('dna')
-    setDirty(false)
-    router.replace('/library/create', { scroll: false })
+    const cohort = searchParams.get('cohort')
+    const mapped = mapCohortQueryToDnaAudience(cohort)
+    if (mapped) {
+      setDnaAudienceFromCohort(mapped)
+      setFlow('dna')
+      setDirty(false)
+      router.replace('/library/create', { scroll: false })
+      return
+    }
+    const method = searchParams.get('method')
+    if (method === 'dna' || method === 'wizard' || method === 'upload') {
+      setFlow(method)
+      setDirty(false)
+      router.replace('/library/create', { scroll: false })
+    }
   }, [dnaAudienceFromCohort, router, searchParams])
 
   const exitToLibrary = useCallback(() => {
@@ -162,7 +171,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   const isPicker = flow === 'picker'
 
   const methodCardClass = cn(
-    'group flex w-full items-start gap-4 rounded-[10px] border border-[rgba(255,255,255,0.08)] bg-[#222226] p-4 text-left shadow-sm transition-all duration-200 md:gap-5 md:p-5',
+    'group flex h-full min-h-[220px] w-full min-w-0 flex-col items-start gap-3 rounded-[10px] border border-[rgba(255,255,255,0.08)] bg-[#222226] p-5 text-left shadow-sm transition-all duration-200 md:min-h-[240px] md:gap-4 md:p-6',
     'hover:border-[rgba(79,142,247,0.22)] hover:bg-[rgba(79,142,247,0.06)] hover:shadow-[0_12px_40px_-16px_rgba(0,0,0,0.45)]',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F8EF7]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1C1F] active:scale-[0.99]',
   )
@@ -183,8 +192,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         </p>
       </header>
 
-      <ul className="m-0 flex list-none flex-col gap-3 p-0 md:gap-4" aria-label="Module creation methods">
-        <li>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5 lg:gap-6" aria-label="Module creation methods">
         <button
           type="button"
           className={methodCardClass}
@@ -196,20 +204,22 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2A2F] text-[#4F8EF7] ring-1 ring-[rgba(255,255,255,0.06)] transition-colors group-hover:bg-[rgba(79,142,247,0.12)] group-hover:ring-[rgba(79,142,247,0.15)] md:h-12 md:w-12">
             <Sparkles className="size-[22px] opacity-90" aria-hidden strokeWidth={1.75} />
           </span>
-          <span className="min-w-0 flex-1 pt-0.5">
-            <span className="block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">From company DNA</span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <span className="min-w-0 flex-1">
+            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">
+              From company DNA
+            </span>
+            <span className="mt-2 block text-[13px] leading-relaxed text-[color:var(--t2)]">
               Uses your company profile — pick audience and skills so lessons match how your team actually sells.
             </span>
           </span>
-          <ChevronRight
-            className="mt-1 size-5 shrink-0 text-[color:var(--t3)] opacity-0 transition-opacity duration-200 group-hover:opacity-50 md:mt-1.5"
-            aria-hidden
-            strokeWidth={1.75}
-          />
+          <span className="mt-auto flex w-full items-center justify-end pt-3">
+            <ChevronRight
+              className="size-5 text-[color:var(--t3)] opacity-40 transition-opacity duration-200 group-hover:opacity-80"
+              aria-hidden
+              strokeWidth={1.75}
+            />
+          </span>
         </button>
-        </li>
-        <li>
         <button
           type="button"
           className={methodCardClass}
@@ -221,20 +231,20 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2A2F] text-[#4F8EF7] ring-1 ring-[rgba(255,255,255,0.06)] transition-colors group-hover:bg-[rgba(79,142,247,0.12)] group-hover:ring-[rgba(79,142,247,0.15)] md:h-12 md:w-12">
             <Wand2 className="size-[22px] opacity-90" aria-hidden strokeWidth={1.75} />
           </span>
-          <span className="min-w-0 flex-1 pt-0.5">
-            <span className="block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">AI wizard</span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <span className="min-w-0 flex-1">
+            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">AI wizard</span>
+            <span className="mt-2 block text-[13px] leading-relaxed text-[color:var(--t2)]">
               Answer a few guided questions — best when you want a tailored module without uploading files first.
             </span>
           </span>
-          <ChevronRight
-            className="mt-1 size-5 shrink-0 text-[color:var(--t3)] opacity-0 transition-opacity duration-200 group-hover:opacity-50 md:mt-1.5"
-            aria-hidden
-            strokeWidth={1.75}
-          />
+          <span className="mt-auto flex w-full items-center justify-end pt-3">
+            <ChevronRight
+              className="size-5 text-[color:var(--t3)] opacity-40 transition-opacity duration-200 group-hover:opacity-80"
+              aria-hidden
+              strokeWidth={1.75}
+            />
+          </span>
         </button>
-        </li>
-        <li>
         <button
           type="button"
           className={methodCardClass}
@@ -246,20 +256,23 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2A2F] text-[#4F8EF7] ring-1 ring-[rgba(255,255,255,0.06)] transition-colors group-hover:bg-[rgba(79,142,247,0.12)] group-hover:ring-[rgba(79,142,247,0.15)] md:h-12 md:w-12">
             <UploadCloud className="size-[22px] opacity-90" aria-hidden strokeWidth={1.75} />
           </span>
-          <span className="min-w-0 flex-1 pt-0.5">
-            <span className="block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">Upload or build manually</span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <span className="min-w-0 flex-1">
+            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">
+              Upload or build manually
+            </span>
+            <span className="mt-2 block text-[13px] leading-relaxed text-[color:var(--t2)]">
               Bring a file or paste content — or start blank and shape lessons yourself with AI suggestions along the way.
             </span>
           </span>
-          <ChevronRight
-            className="mt-1 size-5 shrink-0 text-[color:var(--t3)] opacity-0 transition-opacity duration-200 group-hover:opacity-50 md:mt-1.5"
-            aria-hidden
-            strokeWidth={1.75}
-          />
+          <span className="mt-auto flex w-full items-center justify-end pt-3">
+            <ChevronRight
+              className="size-5 text-[color:var(--t3)] opacity-40 transition-opacity duration-200 group-hover:opacity-80"
+              aria-hidden
+              strokeWidth={1.75}
+            />
+          </span>
         </button>
-        </li>
-      </ul>
+      </div>
     </div>
   )
 
@@ -342,8 +355,8 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
       <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto px-5 py-10 sm:px-8 sm:py-12 md:py-14">
         <div
           className={cn(
-            'mx-auto w-full max-w-[640px] rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#1C1C1F] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.55)]',
-            isPicker ? 'px-7 py-8 sm:px-9 sm:py-10 md:px-10 md:py-11' : 'px-6 py-6 sm:px-8 sm:py-8',
+            'mx-auto w-full rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#1C1C1F] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.55)]',
+            isPicker ? 'max-w-[min(70rem,100%)] px-7 py-8 sm:px-9 sm:py-10 md:px-10 md:py-11' : 'max-w-[640px] px-6 py-6 sm:px-8 sm:py-8',
           )}
         >
           {body}

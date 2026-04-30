@@ -12,6 +12,7 @@ import { TracksSection } from '@/components/library/TracksSection'
 import { AssignModal } from '@/components/library/AssignModal'
 import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
 import { ImportModal } from '@/components/library/ImportModal'
+import { NewModuleMethodModal, type NewModuleMethod } from '@/components/library/NewModuleMethodModal'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
 import { libraryModuleDetailHref } from '@/lib/library/moduleEditorHref'
 
@@ -39,6 +40,7 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
   const [sortOrder, setSortOrder] = useState<LibrarySort>('recent')
   const [assignModalModule, setAssignModalModule] = useState<TrainingModule | null>(null)
   const [importModalOpen, setImportModalOpen] = useState(false)
+  const [newModuleModalOpen, setNewModuleModalOpen] = useState(false)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [modulePage, setModulePage] = useState(1)
   const moduleBrowseRef = useRef<HTMLDivElement>(null)
@@ -155,7 +157,11 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
               <button type="button" className="btn-ghost text-[12px] font-medium" onClick={() => setImportModalOpen(true)}>
                 Import
               </button>
-              <button type="button" className="btn-primary text-[12px] font-semibold" onClick={() => router.push('/library/create')}>
+              <button
+                type="button"
+                className="btn-primary text-[12px] font-semibold"
+                onClick={() => setNewModuleModalOpen(true)}
+              >
                 + New module
               </button>
             </>
@@ -183,12 +189,12 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
                   onAssign={setAssignModalModule}
                   onEdit={(id) => router.push(libraryModuleDetailHref(id))}
                   onDelete={setDeleteConfirmId}
-                  onCreateNew={() => router.push('/library/create')}
+                  onCreateNew={() => setNewModuleModalOpen(true)}
                   onModuleUpdate={onModuleUpdate}
                   onModuleAdd={onModuleAdd}
                   trailingSlot={
                     filteredModules.length > 0 ? (
-                      <CreateNewModuleCard onClick={() => router.push('/library/create')} />
+                      <CreateNewModuleCard onClick={() => setNewModuleModalOpen(true)} />
                     ) : undefined
                   }
                 />
@@ -230,6 +236,15 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
           }}
         />
       ) : null}
+
+      <NewModuleMethodModal
+        open={newModuleModalOpen}
+        onOpenChange={setNewModuleModalOpen}
+        onSelectMethod={(method: NewModuleMethod) => {
+          setNewModuleModalOpen(false)
+          router.push(`/library/create?method=${method}`)
+        }}
+      />
       {deleteConfirmId ? (
         <DeleteConfirmModal
           moduleId={deleteConfirmId}

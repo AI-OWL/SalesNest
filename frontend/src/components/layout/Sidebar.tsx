@@ -7,7 +7,6 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
   Bell,
-  Briefcase,
   ChevronLeft,
   ChevronRight,
   HelpCircle,
@@ -375,7 +374,6 @@ export function Sidebar() {
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team')
       return pathname.startsWith('/team') || pathname.startsWith('/sessions');
-    if (href === '/integrations') return pathname === '/integrations' || pathname.startsWith('/settings/integrations');
     if (href === '/company-dna') return pathname.startsWith('/company-dna');
     if (href === '/library') {
       return (
@@ -425,7 +423,6 @@ export function Sidebar() {
         { label: 'Analytics', href: '/analytics', icon: BarChart3 },
         { label: 'Team', href: '/team', icon: Users },
         { label: 'Leaderboard', href: '/leaderboard', icon: 'leaderboardBars' as const },
-        { label: 'Integrations', href: '/integrations', icon: Briefcase },
         ...(role === 'owner' || role === 'admin' || role === 'manager'
           ? [{ label: 'Company DNA', href: '/company-dna', icon: 'dnaHelix' as const }]
           : []),

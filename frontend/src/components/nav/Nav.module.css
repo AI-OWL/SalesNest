@@ -9,45 +9,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
   border-bottom: 1px solid transparent;
   transition:
     background 0.45s ease,
     border-color 0.45s ease,
     backdrop-filter 0.45s ease;
-}
-
-.marketingLinks {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  align-items: center;
-  gap: 4px;
-}
-
-@media (min-width: 768px) {
-  .marketingLinks {
-    display: flex;
-  }
-}
-
-.marketingLink {
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(230, 225, 215, 0.62);
-  text-decoration: none;
-  padding: 8px 10px;
-  border-radius: 6px;
-  transition:
-    color 0.2s,
-    background 0.2s;
-}
-
-.marketingLink:hover {
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
 }
 
 /* scroll-aware bg now applied via inline styles in Nav.tsx for precise control */
@@ -64,28 +31,37 @@
   color: var(--teal);
 }
 
+.links {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.navLink {
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: rgba(242, 242, 247, 0.58);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.navLink:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: #f2f2f7;
+}
+
 .actions {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.demoBtn {
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-  text-decoration: none;
-  padding: 8px 14px;
-  border-radius: 8px;
-  background: var(--teal);
-  transition:
-    background 0.2s,
-    transform 0.2s;
-}
-
-.demoBtn:hover {
-  background: #3d7de0;
+  gap: 12px;
 }
 
 .loginBtn {
@@ -101,9 +77,32 @@
   color: var(--teal);
 }
 
-@media (max-width: 767px) {
+.demoBtn {
+  border-radius: 8px;
+  background: var(--teal);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 650;
+  padding: 10px 14px;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.demoBtn:hover {
+  background: #3d7de0;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 768px) {
   .nav {
     padding: 0 24px;
+  }
+
+  .links {
+    display: none;
   }
 
   .demoBtn {

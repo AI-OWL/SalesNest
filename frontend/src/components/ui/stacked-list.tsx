@@ -11,6 +11,7 @@ import {
   Search,
   UserRound,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -118,7 +119,7 @@ const sweepSpring = {
 function RoleBadge({ type, label, embedded }: { type: TeammateRoleType; label: string; embedded: boolean }) {
   const styles: Record<
     TeammateRoleType,
-    { wrap: string; icon: typeof Icon }
+    { wrap: string; icon: LucideIcon }
   > = embedded
     ? {
         pm: {

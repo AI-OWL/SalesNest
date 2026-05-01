@@ -1,24 +1,26 @@
-'use client';
+'use client'
 
-import { HeroSection } from '@/components/ui/hero-4';
-import { StatsTicker } from '@/components/sections/StatsTicker';
-import CometHero from '@/components/ui/comet-hero';
+import { HeroSection } from '@/components/ui/hero-4'
+import { StatsTicker } from '@/components/sections/StatsTicker'
 
 export function HeroSection3D() {
   return (
     <div className="bg-[#141416]">
-      <div className="cosmos-landing-snap-section flex min-h-dvh flex-col snap-start" data-landing-snap>
-        <div className="pointer-events-none absolute inset-x-0 top-16 z-0 mx-auto w-full max-w-[980px] opacity-35 blur-[0.3px]">
-          <CometHero />
-        </div>
-
+      <div
+        className="cosmos-landing-snap-section relative flex min-h-dvh flex-col snap-start overflow-hidden bg-[radial-gradient(950px_420px_at_50%_68%,rgba(79,142,247,0.22),transparent_68%),radial-gradient(1200px_520px_at_50%_100%,rgba(36,57,103,0.34),transparent_70%),linear-gradient(180deg,#101012_0%,#141416_52%,#1C1C1F_100%)]"
+        data-landing-snap
+      >
         <HeroSection
-          className="relative z-10 flex min-h-0 flex-1 pt-16 pb-8 md:pt-20 md:pb-10 lg:pt-24 lg:pb-12"
-          title={<>Train reps before they touch real leads.</>}
-          subtitle="SalesNest gives your team one clear operating view for pre-training, go-live, and post-training so every cohort starts strong."
-          ctaButtonText="Request pricing"
-          ctaHref="/lp/pricing"
-          socialProofVariant="logos"
+          className="relative flex-1 min-h-0 pt-16 pb-8 md:pt-20 md:pb-10 lg:pt-24 lg:pb-12"
+          title={
+            <>
+              Train reps before they touch real leads.
+            </>
+          }
+          subtitle="SalesNest turns your company knowledge into AI practice modules, voice role-plays, and manager-ready proof so every new hire can rehearse before real pipeline is on the line."
+          infoBadgeText={null}
+          ctaButtonText="Book a demo"
+          proofPoints={['Reps practice first', 'Managers coach what matters', 'Leaders see readiness']}
         />
 
         <div className="w-full border-t border-white/[0.07] bg-[#1C1C1F]">
@@ -26,5 +28,5 @@ export function HeroSection3D() {
         </div>
       </div>
     </div>
-  );
+  )
 }

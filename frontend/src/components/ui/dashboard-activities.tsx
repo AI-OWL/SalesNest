@@ -1,13 +1,13 @@
 'use client';
 
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, FileText, Settings, Upload, UserPlus } from 'lucide-react';
+import { Bell, FileText, Settings, Upload, UserPlus, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-export type ActivityIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+export type ActivityIcon = LucideIcon;
 
 export interface ActivityItem {
   id: string;

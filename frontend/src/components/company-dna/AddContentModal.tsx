@@ -3,27 +3,37 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { analyzeDnaFile, addDnaText } from '@/lib/api/companyDna'
+import { analyzeDnaFile, addDnaUrl } from '@/lib/api/companyDna'
 import type { CompanyDnaWire } from '@/types/companyDna'
-import { Upload } from 'lucide-react'
+import { FileText, Link2, Plug, Upload } from 'lucide-react'
+
+type AddContentTab = 'url' | 'file' | 'crm'
 
 type Props = {
   open: boolean
   onClose: () => void
   onUpdated: (dna: CompanyDnaWire) => void
+  initialTab?: AddContentTab
 }
 
-export function AddContentModal({ open, onClose, onUpdated }: Props) {
+export function AddContentModal({ open, onClose, onUpdated, initialTab = 'url' }: Props) {
   const rid = useId()
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
-  const [tab, setTab] = useState<'file' | 'paste' | 'crm'>('file')
+  const [tab, setTab] = useState<AddContentTab>(initialTab)
   const [busy, setBusy] = useState(false)
-  const [paste, setPaste] = useState('')
-  const [label, setLabel] = useState('')
+  const [url, setUrl] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [steps, setSteps] = useState<string[]>([])
 
   useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    if (open) {
+      setTab(initialTab)
+      setError(null)
+      setSteps([])
+    }
+  }, [initialTab, open])
 
   const onFile = useCallback(
     async (f: File) => {
@@ -41,17 +51,25 @@ export function AddContentModal({ open, onClose, onUpdated }: Props) {
     [onClose, onUpdated],
   )
 
-  const onPasteSubmit = useCallback(async () => {
-    if (paste.trim().length < 8) return
+  const onUrlSubmit = useCallback(async () => {
+    const trimmed = url.trim()
+    if (!/^https?:\/\/.+\..+/.test(trimmed)) {
+      setError('Enter a full website URL, starting with https://')
+      return
+    }
     setBusy(true)
+    setError(null)
+    setSteps(['Reading website…', 'Extracting positioning and buyer context…', 'Updating your DNA profile…'])
     try {
-      const r = await addDnaText(paste.trim(), label.trim() || undefined)
+      const r = await addDnaUrl(trimmed)
       if (r.data) onUpdated(r.data)
-      onClose()
+      if (r.error) setError(r.error)
+      else onClose()
     } finally {
       setBusy(false)
+      setSteps([])
     }
-  }, [label, onClose, onUpdated, paste])
+  }, [onClose, onUpdated, url])
 
   if (!mounted || !open) return null
 
@@ -65,35 +83,78 @@ export function AddContentModal({ open, onClose, onUpdated }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${rid}-t`}
-        className="flex max-h-[90vh] w-full max-w-[520px] flex-col overflow-hidden rounded-xl border border-[rgba(255,255,255,0.11)] bg-[#1C1C1F] shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-[rgba(255,255,255,0.06)] px-5 py-4">
+        <div className="border-b border-[color:var(--line)] px-5 py-4">
           <h2 id={`${rid}-t`} className="text-[16px] font-semibold text-[color:var(--t1)]">
-            Add content to your company DNA
+            Add a knowledge source
           </h2>
           <p className="mt-1 text-[12px] text-[color:var(--t2)]">
-            Upload files or paste content — AI extracts and merges it into your profile automatically.
+            Company DNA learns from your website, documents, and CRM so modules stay specific to this team.
           </p>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">
-          <div className="flex gap-2">
-            {(['file', 'paste', 'crm'] as const).map((k) => (
+          <div className="grid grid-cols-3 gap-2">
+            {(['url', 'file', 'crm'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setTab(k)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium ${
-                  tab === k ? 'bg-[rgba(79,142,247,0.12)] text-[#4F8EF7]' : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]'
+                className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-semibold transition-colors ${
+                  tab === k
+                    ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                    : 'border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t3)] hover:text-[color:var(--t1)]'
                 }`}
               >
-                {k === 'file' ? 'Upload' : k === 'paste' ? 'Paste' : 'CRM'}
+                {k === 'url' ? <Link2 className="size-3.5" aria-hidden /> : null}
+                {k === 'file' ? <FileText className="size-3.5" aria-hidden /> : null}
+                {k === 'crm' ? <Plug className="size-3.5" aria-hidden /> : null}
+                {k === 'url' ? 'Website' : k === 'file' ? 'Documents' : 'CRM'}
               </button>
             ))}
           </div>
 
+          {tab === 'url' ? (
+            <div className="mt-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
+              <label htmlFor={`${rid}-url`} className="text-[12px] font-semibold text-[color:var(--t1)]">
+                Company website or product page
+              </label>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <input
+                  id={`${rid}-url`}
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  inputMode="url"
+                  className="min-w-0 flex-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[13px] text-[color:var(--t1)] outline-none focus:border-[color:var(--bb)]"
+                  placeholder="https://company.com"
+                  disabled={busy}
+                />
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-50"
+                  onClick={() => void onUrlSubmit()}
+                >
+                  {busy ? 'Reading…' : 'Read website'}
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-[color:var(--t3)]">
+                Best for product narrative, positioning, ICP language, and public proof points.
+              </p>
+              {error ? <p className="mt-3 text-[11px] font-medium text-[color:var(--r)]">{error}</p> : null}
+              {steps.length ? (
+                <ul className="mt-3 space-y-1 text-[11px] text-[color:var(--blue)]">
+                  {steps.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
           {tab === 'file' ? (
-            <label className="mt-4 flex cursor-pointer flex-col items-center rounded-[10px] border border-dashed border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-5 py-10 text-center">
+            <label className="mt-4 flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-10 text-center transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]">
               <input
                 type="file"
                 accept=".pdf,.doc,.docx"
@@ -104,13 +165,13 @@ export function AddContentModal({ open, onClose, onUpdated }: Props) {
                   if (f) void onFile(f)
                 }}
               />
-              <span className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[#303036]">
-                <Upload className="size-4 text-[color:var(--t2)]" />
+              <span className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[color:var(--s3)]">
+                <Upload className="size-4 text-[color:var(--blue)]" />
               </span>
-              <span className="text-[13px] font-medium text-[color:var(--t1)]">Drop PDF or Word or click</span>
-              <span className="mt-1 text-[11px] text-[#505058]">.pdf · .docx (server extract)</span>
+              <span className="text-[13px] font-semibold text-[color:var(--t1)]">Drop PDF or Word files here</span>
+              <span className="mt-1 text-[11px] text-[color:var(--t3)]">Pitch decks, playbooks, objection docs, call notes</span>
               {steps.length ? (
-                <ul className="mt-4 w-full space-y-1 text-left text-[11px] text-[#4F8EF7]">
+                <ul className="mt-4 w-full space-y-1 text-left text-[11px] text-[color:var(--blue)]">
                   {steps.map((s) => (
                     <li key={s}>{s}</li>
                   ))}
@@ -119,53 +180,31 @@ export function AddContentModal({ open, onClose, onUpdated }: Props) {
             </label>
           ) : null}
 
-          {tab === 'paste' ? (
-            <div className="mt-4 space-y-2">
-              <textarea
-                value={paste}
-                onChange={(e) => setPaste(e.target.value)}
-                rows={6}
-                className="w-full resize-y rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[13px] text-[color:var(--t1)] outline-none focus:border-[rgba(79,142,247,0.35)]"
-                placeholder="Paste call transcript, playbook, or notes…"
-              />
-              <input
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
-                placeholder="Label (optional), e.g. Win call — enterprise"
-              />
+          {tab === 'crm' ? (
+            <div className="mt-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
+              <p className="text-[13px] font-semibold text-[color:var(--t1)]">Connect your CRM</p>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                Bring in real pipeline context, deal stages, contacts, and call data so the report card can produce better hire modules.
+              </p>
             </div>
           ) : null}
-
-          {tab === 'crm' ? (
-            <p className="mt-4 text-[12px] text-[color:var(--t2)]">
-              Connect HubSpot or Salesforce from Integrations to sync call recordings into DNA.
-            </p>
-          ) : null}
         </div>
-        <div className="flex items-center justify-between border-t border-[rgba(255,255,255,0.06)] px-5 py-3">
-          <button type="button" className="text-[12px] text-[#505058] hover:text-[color:var(--t2)]" onClick={onClose}>
+        <div className="flex items-center justify-between border-t border-[color:var(--line)] px-5 py-3">
+          <button type="button" className="text-[12px] text-[color:var(--t3)] hover:text-[color:var(--t2)]" onClick={onClose}>
             Cancel
           </button>
-          {tab === 'paste' ? (
+          {tab === 'crm' ? (
             <button
               type="button"
-              disabled={busy || paste.trim().length < 8}
-              className="rounded-md bg-[#4F8EF7] px-3 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
-              onClick={() => void onPasteSubmit()}
-            >
-              Process content →
-            </button>
-          ) : tab === 'crm' ? (
-            <button
-              type="button"
-              className="rounded-md bg-[#4F8EF7] px-3 py-2 text-[12px] font-semibold text-white"
+              className="rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white"
               onClick={() => router.push('/settings/integrations')}
             >
-              Open integrations
+              Connect CRM
             </button>
           ) : (
-            <span className="text-[11px] text-[#505058]">{busy ? 'Processing…' : 'Choose a file above'}</span>
+            <span className="text-[11px] text-[color:var(--t3)]">
+              {busy ? 'Processing…' : tab === 'file' ? 'Choose a file above' : 'Website data updates your DNA automatically'}
+            </span>
           )}
         </div>
       </div>

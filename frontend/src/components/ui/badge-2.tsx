@@ -207,7 +207,6 @@ function BadgeButton({
       type={Comp === 'button' ? 'button' : undefined}
       data-slot="badge-button"
       className={cn(badgeButtonVariants({ variant }), className)}
-      role={Comp === 'span' ? 'button' : undefined}
       {...props}
     />
   );

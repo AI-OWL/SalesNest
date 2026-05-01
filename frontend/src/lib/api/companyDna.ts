@@ -35,6 +35,18 @@ export async function addDnaText(text: string, label?: string) {
   })
 }
 
+export async function addDnaUrl(url: string) {
+  const trimmed = url.trim()
+  const direct = await authFetch<CompanyDnaWire>(`${BASE}/add-url`, {
+    method: 'POST',
+    body: JSON.stringify({ url: trimmed }),
+  })
+
+  if (direct.data || direct.status !== 404) return direct
+
+  return addDnaText(`Website URL: ${trimmed}`, 'Company website')
+}
+
 export async function fetchModuleSuggestions() {
   return authFetch<ModuleSuggestion[]>(`${BASE}/module-suggestions`)
 }

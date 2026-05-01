@@ -4,7 +4,7 @@
  * SalesNest Notifications Inbox — Apple-like density, shadcn tabs, starred (local), sidebar unread sync.
  */
 
-import { useState, useEffect, useCallback, useRef, useMemo, type ElementType } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -36,6 +36,7 @@ import {
   CheckCheck,
   Sparkles,
   Settings,
+  type LucideIcon,
 } from 'lucide-react';
 import { loadStarredNotificationIds, toggleStarredNotificationId } from '@/lib/notifications/starredStorage';
 import {
@@ -57,7 +58,7 @@ interface Notification {
 
 type InboxTab = 'all' | 'unread' | 'read' | 'starred';
 
-const TYPE_CONFIG = {
+const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   achievement: { icon: Trophy, iconColor: 'text-level-gold' },
   badge: { icon: Trophy, iconColor: 'text-level-gold' },
   streak: { icon: Flame, iconColor: 'text-primary' },
@@ -76,7 +77,7 @@ const TYPE_CONFIG = {
   system: { icon: Info, iconColor: 'text-muted-foreground' },
   update: { icon: Info, iconColor: 'text-muted-foreground' },
   security: { icon: Shield, iconColor: 'text-destructive' },
-} satisfies Record<string, { icon: ElementType; iconColor: string }>;
+};
 
 const DEFAULT_TYPE_CONFIG = { icon: Bell, iconColor: 'text-muted-foreground' };
 

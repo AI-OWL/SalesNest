@@ -10,19 +10,42 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        primary: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
           "bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        success: "bg-success/10 text-success ring-success/20",
+        warning: "bg-warning/10 text-warning ring-warning/20",
+        warn: "bg-warning/10 text-warning ring-warning/20",
+        accent: "bg-accent/10 text-accent-foreground ring-accent/20",
+        info: "bg-primary/10 text-primary ring-primary/20",
+        ai: "bg-primary/10 text-primary ring-primary/20",
+        fire: "bg-destructive/10 text-destructive ring-destructive/20",
+        completed: "bg-success/10 text-success ring-success/20",
+        embedded: "bg-muted text-muted-foreground",
+        avoid: "bg-destructive/10 text-destructive ring-destructive/20",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
       },
+      appearance: {
+        default: "",
+        light: "bg-opacity-10",
+        outline: "border",
+      },
+      size: {
+        default: "h-5 px-2 py-0.5 text-xs",
+        sm: "h-5 px-2 py-0.5 text-xs",
+        lg: "h-6 px-2.5 py-1 text-sm",
+      },
     },
     defaultVariants: {
       variant: "default",
+      appearance: "default",
+      size: "default",
     },
   }
 )
@@ -30,6 +53,8 @@ const badgeVariants = cva(
 function Badge({
   className,
   variant = "default",
+  appearance = "default",
+  size = "default",
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &
@@ -40,7 +65,9 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant }), className)}
+      data-appearance={appearance}
+      data-size={size}
+      className={cn(badgeVariants({ variant, appearance, size }), className)}
       {...props}
     />
   )

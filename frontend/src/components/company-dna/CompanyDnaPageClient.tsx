@@ -1,19 +1,20 @@
 'use client'
 
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { usePathname, useRouter } from 'next/navigation'
-import { ChevronLeft, Upload } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft, FileText, Link2, Plug, Upload } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { fetchCompanyDna, fetchModuleSuggestions, postRegenerateDna, fetchDnaJob } from '@/lib/api/companyDna'
 import type { HealthScores, ModuleSuggestion, ObjectionItem, SourceFileType } from '@/types/companyDna'
 import { AddContentModal } from '@/components/company-dna/AddContentModal'
 import { EditSectionModal, type DnaSectionKey } from '@/components/company-dna/EditSectionModal'
-import { CompanyDnaGuideCard } from '@/components/ui/referral-card'
 import { cn } from '@/lib/utils'
+
+type DnaSourceTab = 'url' | 'file' | 'crm'
 
 /** Muted bar + number colour — avoids loud traffic-light UI while staying readable. */
 function healthScoreColor(n: number): string {
@@ -53,6 +54,13 @@ function formatUpdatedDays(iso: string): string {
   return `Updated ${days} days ago`
 }
 
+function formatSourceDate(iso: string | null | undefined): string {
+  if (!iso) return 'Recently added'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return 'Recently added'
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
 function fileTypeMeta(t: string | undefined): { label: string; badgeStyle: CSSProperties } {
   const u = (t || 'text').toLowerCase()
   if (u === 'pdf' || u === 'doc')
@@ -73,11 +81,11 @@ function fileTypeMeta(t: string | undefined): { label: string; badgeStyle: CSSPr
 
 export function CompanyDnaPageClient() {
   const router = useRouter()
-  const pathname = usePathname()
   const role = useAuthStore((s) => s.role)
   const workspaceBackHref = defaultAppHomeForRole(role)
   const qc = useQueryClient()
   const [addOpen, setAddOpen] = useState(false)
+  const [addTab, setAddTab] = useState<DnaSourceTab>('url')
   const [editOpen, setEditOpen] = useState(false)
   const [editSection, setEditSection] = useState<DnaSectionKey>('icp')
   const [regenOpen, setRegenOpen] = useState(false)
@@ -105,16 +113,6 @@ export function CompanyDnaPageClient() {
     enabled: Boolean(dna),
   })
 
-  const shareUrl = useMemo(() => {
-    const origin =
-      typeof window !== 'undefined'
-        ? window.location.origin
-        : (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '')
-    const path = pathname || '/company-dna'
-    if (!origin) return path
-    return `${origin}${path.startsWith('/') ? path : `/${path}`}`
-  }, [pathname])
-
   const refresh = useCallback(() => {
     void qc.invalidateQueries({ queryKey: ['company-dna'] })
   }, [qc])
@@ -122,6 +120,11 @@ export function CompanyDnaPageClient() {
   const openEdit = (s: DnaSectionKey) => {
     setEditSection(s)
     setEditOpen(true)
+  }
+
+  const openSourceModal = (tab: DnaSourceTab = 'url') => {
+    setAddTab(tab)
+    setAddOpen(true)
   }
 
   const recs = useMemo(() => {
@@ -210,7 +213,6 @@ export function CompanyDnaPageClient() {
   const hs = dna.health_scores
   const objections = (dna.objections || []).slice(0, 5)
   const files = dna.source_files || []
-  const emptySlots = Math.max(0, 4 - files.length)
 
   const overallHealth = Math.min(100, Math.max(0, Math.round(Number(hs.overall) || 0)))
   const healthStripBadge = healthBadge(Number(hs.overall) || 0)
@@ -234,73 +236,84 @@ export function CompanyDnaPageClient() {
         : 'border-[color:color-mix(in_oklab\,var(--r)_35%\,var(--line2))] bg-[color:color-mix(in_oklab\,var(--r)_12%\,var(--s4))] text-[color:var(--t1)]'
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
-      <header className="mx-auto mb-6 w-full max-w-[1400px] px-6 pt-2 sm:mb-8 sm:px-8">
-        <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_2px_24px_rgba(0,0,0,0.18)]">
-          <div className="flex flex-col gap-5 p-6 sm:gap-6 sm:p-8">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Back to workspace"
-                className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)] transition-colors hover:border-[color:var(--line)]"
-                onClick={() => router.push(workspaceBackHref)}
-              >
-                <ChevronLeft className="size-[15px]" strokeWidth={2} aria-hidden />
-              </button>
-              <span className="text-[11px] font-medium text-[color:var(--t2)]">Workspace</span>
-            </div>
-            <div className="min-w-0">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Company DNA</p>
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
-                    badgeToneClass,
-                  )}
-                >
-                  {healthStripBadge.t}
-                </span>
+    <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
+      <div className="mx-auto w-full max-w-[1400px] px-6 pb-8 pt-3 sm:px-8">
+        <header className="mb-6">
+          <div className="mb-4 flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Back to workspace"
+              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]"
+              onClick={() => router.push(workspaceBackHref)}
+            >
+              <ChevronLeft className="size-[15px]" strokeWidth={2} aria-hidden />
+            </button>
+            <span className="text-[12px] font-medium text-[color:var(--t2)]">Workspace</span>
+          </div>
+
+          <div className="border-b border-[color:var(--line)] pb-7">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-end">
+              <div className="min-w-0">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">Company DNA</span>
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold',
+                      badgeToneClass,
+                    )}
+                  >
+                    {healthStripBadge.t}
+                  </span>
+                </div>
+
+                <h1 className="text-[32px] font-semibold leading-none tracking-[-0.045em] text-[color:var(--t1)] sm:text-[38px]">
+                  {dna.company_name}
+                </h1>
+
+                <p className="mt-4 max-w-[62ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+                  {heroSummary}
+                </p>
+
+                <div className="mt-6 max-w-[640px]">
+                  <div className="flex items-end justify-between gap-4">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Readiness</p>
+                      <p className="mt-1 text-[28px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                        {overallHealth}%
+                      </p>
+                    </div>
+                    <p className="pb-1 text-right text-[12px] text-[color:var(--t3)]">{formatUpdatedDays(dna.last_updated_at)}</p>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
+                    <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overallHealth}%` }} />
+                  </div>
+                  <p className="mt-2 text-[12px] text-[color:var(--t3)]">{readinessLine}</p>
+                </div>
               </div>
-              <h1 className="mb-2 text-2xl font-bold leading-[1.15] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[1.65rem]">
-                {dna.company_name}
-              </h1>
-              <p className="max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px] sm:leading-[1.55]">
-                {heroSummary}
-              </p>
-              <p className="mt-3 text-[11px] text-[color:var(--t3)] sm:text-xs">
-                <span className="font-semibold tabular-nums text-[color:var(--t1)]">{overallHealth}%</span>
-                <span className="mx-1.5 text-[color:var(--line2)]" aria-hidden>
-                  ·
-                </span>
-                <span>{formatUpdatedDays(dna.last_updated_at)}</span>
-                <span className="mx-1.5 text-[color:var(--line2)]" aria-hidden>
-                  ·
-                </span>
-                <span>{readinessLine}</span>
-              </p>
-            </div>
-            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/45 p-4 sm:p-5">
-              <CompanyDnaGuideCard
-                embedded
-                compactEmbedded
-                className="w-full max-w-none"
-                badgeText={healthStripBadge.t}
-                badgeTone={heroTone}
-                companyName={dna.company_name}
-                description={heroSummary}
-                overallPercent={overallHealth}
-                lastUpdatedLabel={formatUpdatedDays(dna.last_updated_at)}
-                readinessLine={readinessLine}
-                shareUrl={shareUrl}
-                onAddContent={() => setAddOpen(true)}
-                onRegenerate={() => setRegenOpen(true)}
-              />
+
+              <aside className="min-w-0">
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">Next action</p>
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-center rounded-xl bg-[color:var(--blue)] px-4 py-3 text-[13px] font-semibold text-white transition-opacity hover:opacity-95"
+                    onClick={() => openSourceModal('url')}
+                  >
+                    Add source
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-center rounded-xl border border-[color:var(--line2)] bg-transparent px-4 py-3 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                    onClick={() => setRegenOpen(true)}
+                  >
+                    Regenerate from sources
+                  </button>
+                </div>
+              </aside>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <div className="sn-scrollbar-none mx-auto w-full max-w-[1400px] flex-1 overflow-y-auto px-6 pb-8 sm:px-8">
         {regenMsg ? (
           <div className="mb-3 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-[14px] py-3 text-[12px] leading-[1.4] text-[color:var(--t2)]">
             {regenMsg}
@@ -309,9 +322,9 @@ export function CompanyDnaPageClient() {
 
         <section
           aria-label="DNA health scores"
-          className="mb-8 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-sm"
+          className="mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]"
         >
-          <div className="flex w-full min-w-0 divide-x divide-[color:var(--line)] overflow-x-auto overscroll-x-contain sm:overflow-visible">
+          <div className="grid min-w-0 grid-cols-2 divide-y divide-[color:var(--line)] sm:grid-cols-5 sm:divide-x sm:divide-y-0">
             {HEALTH_STRIP.map(({ key, label }) => {
               const n = (hs[key] as number) ?? 0
               const b = healthBadge(n)
@@ -319,22 +332,22 @@ export function CompanyDnaPageClient() {
               return (
                 <div
                   key={key}
-                  className="flex min-w-[108px] flex-1 basis-0 flex-col justify-center gap-2 px-3 py-4 sm:min-w-0 sm:px-4 sm:py-4"
+                  className="min-w-0 px-4 py-4 sm:px-5"
                 >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">{label}</p>
                   <span
-                    className="text-lg font-bold tabular-nums leading-none tracking-[-0.03em] sm:text-xl"
+                    className="mt-2 block text-[22px] font-semibold tabular-nums leading-none tracking-[-0.04em]"
                     style={{ color: numColor }}
                   >
                     {n}%
                   </span>
                   <span
-                    className="w-fit rounded-md px-2 py-0.5 text-[10px] font-semibold leading-tight"
+                    className="mt-2 inline-flex w-fit rounded-md px-2 py-0.5 text-[10px] font-semibold leading-tight"
                     style={{ color: b.c, background: b.bg }}
                   >
                     {b.t}
                   </span>
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
+                  <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
                     {n > 0 ? (
                       <div className="h-full rounded-full" style={{ width: `${n}%`, background: healthScoreColor(n) }} />
                     ) : null}
@@ -345,15 +358,22 @@ export function CompanyDnaPageClient() {
           </div>
         </section>
 
-        <div className="mb-8 grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4 sm:px-5 sm:py-5">
-            <div className="mb-4 flex items-start justify-between gap-3">
+        <SourceFilesSection
+          files={files}
+          onAddUrl={() => openSourceModal('url')}
+          onAddFile={() => openSourceModal('file')}
+          onConnectCrm={() => router.push('/settings/integrations')}
+        />
+
+        <div className="mb-7 grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+          <section className="min-w-0 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6">
+            <div className="mb-5 flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">What AI knows</p>
-                <p className="mt-1 text-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[15px]">Your company profile</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">What AI knows</p>
+                <p className="mt-1.5 text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Your company profile</p>
               </div>
-              <button type="button" className="text-xs font-semibold text-[color:var(--blue)] hover:underline" onClick={() => openEdit('icp')}>
-                Edit all →
+              <button type="button" className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]" onClick={() => openEdit('icp')}>
+                Edit all
               </button>
             </div>
             <ProfileRow
@@ -403,8 +423,8 @@ export function CompanyDnaPageClient() {
               incompleteHint="Not set — deal size helps AI calibrate negotiation examples."
             />
             {recs.length ? (
-              <div className="mt-1 border-t border-[color:var(--line)] pt-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Suggested next steps</p>
+              <div className="mt-2 border-t border-[color:var(--line)] pt-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Suggested next steps</p>
                 <ul className="mt-2.5 space-y-2.5">
                   {recs.map((r, i) => (
                     <li key={i} className="flex gap-2">
@@ -423,7 +443,7 @@ export function CompanyDnaPageClient() {
                           className="mt-1 cursor-pointer border-0 bg-transparent p-0 text-left text-xs font-semibold text-[color:var(--blue)] hover:underline"
                           onClick={() => {
                             if (r.section) openEdit(r.section)
-                            else setAddOpen(true)
+                            else openSourceModal('file')
                           }}
                         >
                           {r.action}
@@ -434,16 +454,16 @@ export function CompanyDnaPageClient() {
                 </ul>
               </div>
             ) : null}
-          </div>
+          </section>
 
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4 sm:px-5 sm:py-5">
-            <div className="mb-3 flex items-start justify-between gap-3">
+          <section className="min-w-0 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6">
+            <div className="mb-5 flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">From your call data</p>
-                <p className="mt-1 text-sm font-semibold text-[color:var(--t1)] sm:text-[15px]">Top objections your reps face</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">From your call data</p>
+                <p className="mt-1.5 text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Top objections your reps face</p>
               </div>
-              <button type="button" className="text-xs font-semibold text-[color:var(--blue)] hover:underline" onClick={() => openEdit('objections')}>
-                Add more →
+              <button type="button" className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]" onClick={() => openEdit('objections')}>
+                Add more
               </button>
             </div>
             {objections.length ? (
@@ -465,24 +485,26 @@ export function CompanyDnaPageClient() {
                 })}
               </ul>
             ) : (
-              <p className="px-1 py-2.5 text-[12px] leading-[1.45] text-[color:var(--t2)]">
+              <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-8 text-center">
+                <p className="mx-auto max-w-[46ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
                 No objections captured yet — add call recordings or paste examples to populate this.
-              </p>
+                </p>
+              </div>
             )}
-          </div>
+          </section>
         </div>
 
-        <section className="mb-8 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4 sm:px-5 sm:py-5">
+        <section className="mb-7 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Based on your DNA</p>
-              <p className="mt-1 text-sm font-semibold text-[color:var(--t1)] sm:text-[15px]">Modules AI can build right now</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Based on your DNA</p>
+              <p className="mt-1.5 text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Modules AI can build right now</p>
             </div>
             <Link
               href="/library/create"
-              className="inline-flex items-center justify-center rounded-[6px] bg-[#4f8ef7] px-2.5 py-1 text-[10px] font-semibold text-white hover:opacity-95"
+              className="inline-flex items-center justify-center rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-95"
             >
-              Build all →
+              Build all
             </Link>
           </div>
           {suggestions.length === 0 ? (
@@ -517,7 +539,7 @@ export function CompanyDnaPageClient() {
                       className="shrink-0 rounded px-2 py-[3px] text-left text-[10px] font-semibold leading-none text-[color:var(--a)]"
                       style={{ background: 'var(--at)' }}
                       title={s.blocker || ''}
-                      onClick={() => setAddOpen(true)}
+                      onClick={() => openSourceModal('url')}
                     >
                       {s.blocker?.trim() ? `Add ${s.blocker.trim()} first` : 'Add content first'}
                     </button>
@@ -528,58 +550,9 @@ export function CompanyDnaPageClient() {
           )}
         </section>
 
-        <section className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4 sm:px-5 sm:py-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">What trained your DNA</p>
-              <p className="mt-1 text-sm font-semibold text-[color:var(--t1)] sm:text-[15px]">Source files & recordings</p>
-            </div>
-            <button
-              type="button"
-              className="inline-flex items-center justify-center rounded-lg bg-[#4f8ef7] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95"
-              onClick={() => setAddOpen(true)}
-            >
-              Add files
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-[7px] sm:grid-cols-4">
-            {files.map((f, i) => {
-              const fi = f as { name?: string; type?: SourceFileType | string; page_count?: number; added_at?: string }
-              const meta = fileTypeMeta(fi.type)
-              return (
-                <div
-                  key={i}
-                  className="flex min-h-[64px] flex-col rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-2.5 py-2"
-                >
-                  <span
-                    className="mb-[5px] inline-block w-fit rounded px-1 py-0.5 text-[9px] font-semibold leading-none"
-                    style={meta.badgeStyle}
-                  >
-                    {meta.label}
-                  </span>
-                  <p className="truncate text-[11px] font-medium leading-tight text-[color:var(--t1)]">{fi.name || 'Untitled'}</p>
-                  <p className="mt-0.5 text-[10px] text-[color:var(--t3)]">
-                    {fi.page_count ?? 0} pages · {fi.added_at ? new Date(fi.added_at).toLocaleDateString() : '—'}
-                  </p>
-                </div>
-              )
-            })}
-            {Array.from({ length: emptySlots }).map((_, i) => (
-              <button
-                key={`slot-${i}`}
-                type="button"
-                onClick={() => setAddOpen(true)}
-                className="flex min-h-[64px] cursor-pointer flex-col items-center justify-center gap-1 rounded-[7px] border border-dashed border-[rgba(255,255,255,0.11)] bg-transparent text-[color:var(--t3)] transition-colors hover:border-[color:var(--blue)] hover:bg-[rgba(79,142,247,0.09)] hover:text-[color:var(--blue)]"
-              >
-                <Upload className="size-[14px] shrink-0" strokeWidth={2} aria-hidden />
-                <span className="text-[10px]">Add file</span>
-              </button>
-            ))}
-          </div>
-        </section>
       </div>
 
-      <AddContentModal open={addOpen} onClose={() => setAddOpen(false)} onUpdated={() => void refresh()} />
+      <AddContentModal open={addOpen} initialTab={addTab} onClose={() => setAddOpen(false)} onUpdated={() => void refresh()} />
 
       <EditSectionModal open={editOpen} section={editSection} dna={dna} onClose={() => setEditOpen(false)} onSaved={() => void refresh()} />
 
@@ -606,6 +579,185 @@ export function CompanyDnaPageClient() {
 }
 
 type ProfileTone = 'critical' | 'incomplete' | 'neutral'
+
+function SourceFilesSection({
+  files,
+  onAddUrl,
+  onAddFile,
+  onConnectCrm,
+}: {
+  files: Record<string, unknown>[]
+  onAddUrl: () => void
+  onAddFile: () => void
+  onConnectCrm: () => void
+}) {
+  const visibleFiles = files.slice(0, 6)
+  const hiddenCount = Math.max(0, files.length - visibleFiles.length)
+  const documentCount = files.filter((f) => {
+    const type = String((f as { type?: string }).type || '').toLowerCase()
+    return type === 'pdf' || type === 'doc' || type === 'docx'
+  }).length
+  const urlCount = files.filter((f) => {
+    const item = f as { type?: string; source?: string; url?: string; source_url?: string }
+    const type = String(item.type || '').toLowerCase()
+    const source = String(item.source || '').toLowerCase()
+    return type === 'url' || source === 'web' || Boolean(item.url || item.source_url)
+  }).length
+  const crmCount = files.filter((f) => {
+    const item = f as { type?: string; source?: string }
+    const source = String(item.source || '').toLowerCase()
+    const type = String(item.type || '').toLowerCase()
+    return source === 'hubspot' || source === 'salesforce' || type === 'call'
+  }).length
+
+  return (
+    <section className="mb-7 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">Knowledge sources</p>
+          <h2 className="mt-1.5 text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Teach Company DNA from three places</h2>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            {files.length > 0
+              ? `${files.length} source${files.length === 1 ? '' : 's'} are grounding the report card and future hire modules.`
+              : 'Add a website, upload documents, or connect CRM so modules are built from real company context.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-4 py-2 text-xs font-semibold text-white hover:opacity-95"
+          onClick={onAddUrl}
+        >
+          Add source
+        </button>
+      </div>
+
+      <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <SourcePathCard
+          icon={<Link2 className="size-4" aria-hidden />}
+          title="Website URL"
+          description="Scrape positioning, product language, ICP, and public proof."
+          count={urlCount}
+          countLabel="URLs"
+          actionLabel="Add URL"
+          onClick={onAddUrl}
+        />
+        <SourcePathCard
+          icon={<FileText className="size-4" aria-hidden />}
+          title="Documents"
+          description="Upload decks, playbooks, talk tracks, pricing, and objection docs."
+          count={documentCount}
+          countLabel="Files"
+          actionLabel="Upload"
+          onClick={onAddFile}
+        />
+        <SourcePathCard
+          icon={<Plug className="size-4" aria-hidden />}
+          title="CRM integrations"
+          description="Connect HubSpot or Salesforce for pipeline and call context."
+          count={crmCount}
+          countLabel="Synced"
+          actionLabel="Connect CRM"
+          onClick={onConnectCrm}
+        />
+      </div>
+
+      {files.length > 0 ? (
+        <div className="border-t border-[color:var(--line)] pt-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-[12px] font-semibold text-[color:var(--t1)]">Recently added</p>
+            <p className="text-[11px] text-[color:var(--t3)]">{files.length} total</p>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {visibleFiles.map((f, i) => {
+              const fi = f as { name?: string; type?: SourceFileType | string; page_count?: number; added_at?: string | null; source?: string }
+              const meta = fileTypeMeta(fi.type)
+              const type = String(fi.type || '').toLowerCase()
+              const defaultDetail = type === 'call' ? 'CRM recording' : type === 'text' ? 'Text note' : 'Document'
+              return (
+                <div
+                  key={`${fi.name || 'source'}-${i}`}
+                  className="flex min-w-0 items-start gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3.5 py-3 transition-colors hover:border-[color:var(--line2)]"
+                >
+                  <span
+                    className="mt-0.5 inline-flex w-11 shrink-0 items-center justify-center rounded-md px-2 py-1 text-[10px] font-semibold leading-none"
+                    style={meta.badgeStyle}
+                  >
+                    {meta.label}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{fi.name || 'Untitled source'}</p>
+                    <p className="mt-1 text-[11px] text-[color:var(--t3)]">
+                      {fi.page_count ? `${fi.page_count} page${fi.page_count === 1 ? '' : 's'}` : defaultDetail}
+                      {' · '}
+                      {formatSourceDate(fi.added_at)}
+                    </p>
+                  </div>
+                </div>
+              )
+            })}
+            {hiddenCount > 0 ? (
+              <div className="flex min-h-[70px] items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] text-[12px] font-medium text-[color:var(--t2)]">
+                +{hiddenCount} more source{hiddenCount === 1 ? '' : 's'}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onAddUrl}
+          className="flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-5 text-center transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
+        >
+          <Upload className="size-5 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
+          <span className="text-[13px] font-semibold text-[color:var(--t1)]">Start with your website</span>
+          <span className="max-w-[44ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
+            Add your company URL first, then layer in documents and CRM data as the team grows.
+          </span>
+        </button>
+      )}
+    </section>
+  )
+}
+
+function SourcePathCard({
+  icon,
+  title,
+  description,
+  count,
+  countLabel,
+  actionLabel,
+  onClick,
+}: {
+  icon: ReactNode
+  title: string
+  description: string
+  count: number
+  countLabel: string
+  actionLabel: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group min-w-0 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-4 text-left transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
+    >
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--blue)]">
+          {icon}
+        </span>
+        <span className="rounded-md bg-[color:var(--s2)] px-2 py-1 text-[10px] font-semibold text-[color:var(--t2)]">
+          <span className="tabular-nums text-[color:var(--t1)]">{count}</span> {countLabel}
+        </span>
+      </div>
+      <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
+      <p className="mt-1.5 min-h-[36px] text-[11px] leading-relaxed text-[color:var(--t2)]">{description}</p>
+      <span className="mt-3 inline-flex text-[11px] font-semibold text-[color:var(--blue)] group-hover:underline">
+        {actionLabel}
+      </span>
+    </button>
+  )
+}
 
 function ProfileRow({
   icon,

@@ -1,26 +1,26 @@
-'use client';
+'use client'
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import styles from './Nav.module.css';
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { motion } from 'framer-motion'
+import styles from './Nav.module.css'
 
-const MARKETING_LINKS = [
+const NAV_LINKS = [
   { href: '/lp/product', label: 'Product' },
   { href: '/lp/company', label: 'Company' },
   { href: '/lp/pricing', label: 'Pricing' },
   { href: '/lp/resources', label: 'Resources' },
-] as const;
+] as const
 
 export function Nav() {
-  const [scrolled, setScrolled] = useState(false);
+  const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 48);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    const onScroll = () => setScrolled(window.scrollY > 48)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    onScroll()
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   return (
     <motion.nav
@@ -36,13 +36,13 @@ export function Nav() {
       }}
     >
       <Link href="/" className={styles.logo}>
-        Sales<span>Nest</span>
+        SalesNest
       </Link>
 
-      <div className={styles.marketingLinks}>
-        {MARKETING_LINKS.map(({ href, label }) => (
-          <Link key={href} href={href} className={styles.marketingLink}>
-            {label}
+      <div className={styles.links}>
+        {NAV_LINKS.map((item) => (
+          <Link key={item.href} href={item.href} className={styles.navLink}>
+            {item.label}
           </Link>
         ))}
       </div>
@@ -56,5 +56,5 @@ export function Nav() {
         </Link>
       </div>
     </motion.nav>
-  );
+  )
 }

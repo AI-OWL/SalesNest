@@ -46,10 +46,10 @@ export function tickJob(id: string): JobStatusResponse | null {
     const step = Math.min(5, 1 + j.ticks)
     return { status: 'running', progress_pct: pct, current_step: step }
   }
-  const module = libraryCreateGenerated({
+  const generatedModule = libraryCreateGenerated({
     source: j.source,
     payload: j.body,
   })
   jobs.delete(id)
-  return { status: 'complete', progress_pct: 100, current_step: 5, module }
+  return { status: 'complete', progress_pct: 100, current_step: 5, module: generatedModule }
 }

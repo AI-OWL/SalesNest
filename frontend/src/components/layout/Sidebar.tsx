@@ -328,10 +328,6 @@ export function Sidebar() {
   const hidePrimaryRailForImmersiveHatchLearn =
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
-  if (hidePrimaryRailForImmersiveHatchLearn) {
-    return null;
-  }
-
   const navQueryNorm = navQuery.trim().toLowerCase();
   const filterByQuery = <T extends { label: string }>(items: readonly T[]) =>
     navQueryNorm ? items.filter((item) => item.label.toLowerCase().includes(navQueryNorm)) : items;
@@ -388,6 +384,10 @@ export function Sidebar() {
       };
 
   const shellClass = cn('sn-sidebar', effectiveCollapsed && 'sn-sidebar--collapsed');
+
+  if (hidePrimaryRailForImmersiveHatchLearn) {
+    return null;
+  }
 
   return (
     <>

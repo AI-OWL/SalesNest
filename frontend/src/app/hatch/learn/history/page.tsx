@@ -34,13 +34,35 @@ function scoreClasses(score: number | null | undefined) {
   return { text: 'text-red-400', bg: 'bg-red-500/10' };
 }
 
+function readActivityScore(detail: ModuleDetail | null): number | null {
+  const raw = detail?.module_practice_progress;
+  if (!raw || typeof raw !== 'object') return null;
+  const value = (raw as Record<string, unknown>).activity_score;
+  return typeof value === 'number' ? value : null;
+}
+
 // ─── Refactored Row ───────────────────────────────────────────────────────────
-function RoomRow({ summary, detail, index, loading }: { summary: ModuleSummary; detail: ModuleDetail | null; index: number; loading: boolean; }) {
+function RoomRow({
+  summary,
+  detail,
+  index,
+  loading,
+}: {
+  summary: ModuleSummary;
+  detail: ModuleDetail | null;
+  index: number;
+  loading: boolean;
+}) {
   const isDone = summary.progress_status === 'completed';
-  const pct = summary.blocks_total > 0 ? Math.round((summary.blocks_completed / summary.blocks_total) * 100) : 0;
+  const detailCompleted = Array.isArray(detail?.blocks_completed) ? detail.blocks_completed.length : 0;
+  const detailTotal = Array.isArray(detail?.content_blocks) ? detail.content_blocks.length : 0;
+  const completedBlocks = summary.blocks_completed > 0 ? summary.blocks_completed : detailCompleted;
+  const totalBlocks = summary.blocks_total > 0 ? summary.blocks_total : detailTotal;
+  const pct = isDone ? 100 : totalBlocks > 0 ? Math.round((completedBlocks / totalBlocks) * 100) : 0;
   
   const quizScore = detail?.assessment_quiz_score ?? summary.assessment_quiz_score;
-  const voiceScore = detail?.milestone_call_score;
+  const voiceScore = detail?.milestone_call_score ?? null;
+  const activityScore = readActivityScore(detail);
 
   return (
     <motion.div
@@ -84,6 +106,12 @@ function RoomRow({ summary, detail, index, loading }: { summary: ModuleSummary; 
               <span className={cn("text-xs font-bold tabular-nums", scoreClasses(voiceScore).text)}>{voiceScore ?? '--'}</span>
             </div>
           )}
+          {activityScore != null && (
+            <div className={cn("flex flex-col items-end px-3 py-1 rounded-md border border-border/50", scoreClasses(activityScore).bg)}>
+              <span className="text-[9px] font-bold uppercase text-muted-foreground/70">Activity</span>
+              <span className={cn("text-xs font-bold tabular-nums", scoreClasses(activityScore).text)}>{activityScore}</span>
+            </div>
+          )}
         </div>
         <Link href={`/hatch/learn/modules/${summary.id}`}>
           <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
@@ -99,18 +127,37 @@ export default function HatchLearnHistoryPage() {
   const [details, setDetails] = useState<Record<string, ModuleDetail>>({});
   const [loadingDetails, setLoadingDetails] = useState<Record<string, boolean>>({});
   const [pageLoading, setPageLoading] = useState(true);
+  const [pageError, setPageError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       setPageLoading(true);
+      setPageError(null);
       const res = await getProgress();
+      if (res.error) {
+        setPageError(res.error);
+      }
       if (res.data) {
-        setOverview(res.data);
         const modules = res.data.modules ?? [];
-        await Promise.all(modules.map(async (m) => {
-          const d = await getModule(m.id);
-          if (d.data) setDetails(prev => ({ ...prev, [m.id]: d.data! }));
-        }));
+        setOverview(res.data);
+        setLoadingDetails(
+          modules.reduce<Record<string, boolean>>((acc, m) => {
+            acc[m.id] = true;
+            return acc;
+          }, {}),
+        );
+
+        // Fetch details in the background so base history appears immediately.
+        void Promise.allSettled(
+          modules.map(async (m) => {
+            const d = await getModule(m.id);
+            if (d.data) {
+              setDetails((prev) => ({ ...prev, [m.id]: d.data! }));
+            }
+            setLoadingDetails((prev) => ({ ...prev, [m.id]: false }));
+          }),
+        );
+
       }
       setPageLoading(false);
     })();
@@ -121,10 +168,21 @@ export default function HatchLearnHistoryPage() {
   const sortedModules = [...(overview?.modules ?? [])].sort((a, b) => a.order_index - b.order_index);
   const quizScores = sortedModules.map(m => details[m.id]?.assessment_quiz_score ?? m.assessment_quiz_score).filter((s): s is number => s != null);
   const avgQuiz = quizScores.length ? Math.round(quizScores.reduce((a, b) => a + b, 0) / quizScores.length) : null;
+  const activityScores = sortedModules
+    .map((m) => readActivityScore(details[m.id] ?? null))
+    .filter((s): s is number => s != null);
+  const avgActivity = activityScores.length
+    ? Math.round(activityScores.reduce((a, b) => a + b, 0) / activityScores.length)
+    : null;
 
   return (
     <HatchLearnDashboardShell>
       <div className="mx-auto w-full max-w-4xl px-4 py-8 pb-24">
+        {pageError && (
+          <div className="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            {pageError}
+          </div>
+        )}
         
         {/* Navigation */}
         <Link href="/hatch/learn" className="group mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -168,12 +226,14 @@ export default function HatchLearnHistoryPage() {
 
           <div className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between mb-4">
-              <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase"><Phone className="h-4 w-4" /> Total Time</span>
-              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400">Activity</span>
+              <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase"><Phone className="h-4 w-4" /> Average Activity</span>
+              <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", scoreClasses(avgActivity).bg, scoreClasses(avgActivity).text)}>
+                {avgActivity ? (avgActivity >= 80 ? 'Strong' : 'Building') : 'No Data'}
+              </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold text-foreground">{fmtTime(overview?.total_time_spent_seconds || 0)}</span>
-              <span className="text-sm text-muted-foreground">Invested</span>
+              <span className="text-4xl font-bold text-foreground">{avgActivity ?? '--'}</span>
+              <span className="text-sm text-muted-foreground">/100</span>
             </div>
           </div>
         </div>

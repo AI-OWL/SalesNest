@@ -38,13 +38,17 @@ export default function ModuleLearningPage() {
   }, [fetchCourse]);
 
   useEffect(() => {
-    if (moduleId) {
+    const isCurrentModuleReady =
+      currentModule?.id === moduleId &&
+      Array.isArray(currentModule.blocks) &&
+      currentModule.blocks.length > 0;
+    if (moduleId && !isCurrentModuleReady) {
       fetchModule(moduleId);
     }
-  }, [moduleId, fetchModule]);
+  }, [moduleId, fetchModule, currentModule]);
 
   const handleBack = useCallback(() => {
-    router.push('/hatch/learn/training');
+    router.push('/hatch/learn');
   }, [router]);
 
   const handleCompleteModule = useCallback(async () => {
@@ -58,13 +62,13 @@ export default function ModuleLearningPage() {
     if (nextModuleId) {
       router.push(`/hatch/learn/modules/${nextModuleId}`);
     } else {
-      router.push('/hatch/learn/training');
+      router.push('/hatch/learn');
     }
   }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router]);
 
   const handleViewSkillTree = useCallback(() => {
     setJustCompletedModuleId(moduleId);
-    router.push('/hatch/learn/training');
+    router.push('/hatch/learn');
   }, [moduleId, setJustCompletedModuleId, router]);
 
   if (moduleLoading) {

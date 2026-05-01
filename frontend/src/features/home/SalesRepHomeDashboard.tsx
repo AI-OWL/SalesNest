@@ -77,16 +77,22 @@ export function SalesRepHomeDashboard() {
   }, [authInitialized, user, session, gamInitialized, initGam]);
 
   /* ── Queries ── */
-  const { data: trainingDash, isPending: trainingDashPending } = useQuery({
+  const { data: trainingDash } = useQuery({
     queryKey: trainingDashboardQueryKey(user?.id),
     queryFn: ({ signal }) => getTrainingDashboard(signal),
     enabled: Boolean(user?.id && authInitialized),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: learnProgressResult } = useQuery({
-    queryKey: ['hatch-learn-progress'],
+    queryKey: ['hatch-learn-progress', user?.id],
     queryFn: getProgress,
-    enabled: authInitialized,
+    enabled: Boolean(user?.id && authInitialized),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
   });
   const learnProgress = learnProgressResult?.data ?? null;
 
@@ -97,16 +103,22 @@ export function SalesRepHomeDashboard() {
       return res.data ?? [];
     },
     enabled: Boolean(user?.id && authInitialized),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { data: activityData } = useQuery({
     queryKey: ['sales-rep-home-activity', user?.id],
     queryFn: () => getUserActivity(14),
     enabled: Boolean(user?.id && authInitialized),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   /* ── Derived Data ── */
-  const summary = storeSummary;
+  const summary = trainingDash?.gamification ?? storeSummary;
   const firstName = (displayNameFromAuth(user, profile)).split(' ')[0] || 'Nandini';
   
   const recentSessions = useMemo(() => {
@@ -114,13 +126,22 @@ export function SalesRepHomeDashboard() {
     return (raw as any[]).map(s => mapRawTrainingSessionToDashboardItem(s, new Map()));
   }, [trainingDash]);
 
-  // Dynamic scores for the sparkline chart
-  const trendScores = useMemo(() => {
-    if (recentSessions.length === 0) return [0, 0, 0, 0, 0, 0, 0, 0];
-    return recentSessions.map(s => s.score || 0).reverse().slice(-8);
+  const trendPoints = useMemo(() => {
+    if (recentSessions.length === 0) return [] as Array<{ score: number; label: string }>;
+    return recentSessions
+      .map((s) => ({
+        score: s.score || 0,
+        label: new Date(s.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      }))
+      .reverse()
+      .slice(-8);
   }, [recentSessions]);
-  
-  const latestScore = trendScores[trendScores.length - 1] || 0;
+  const hasTrendData = trendPoints.length > 0;
+  const trendScores = hasTrendData ? trendPoints.map((p) => p.score) : Array.from({ length: 8 }, () => 0);
+  const latestScore = hasTrendData ? trendPoints[trendPoints.length - 1]?.score || 0 : 0;
+  const avgTrendScore = hasTrendData
+    ? Math.round(trendScores.reduce((acc, score) => acc + score, 0) / trendScores.length)
+    : 0;
 
   const proficiencyPercent =
     typeof learnProgress?.progress_percent === 'number'
@@ -145,6 +166,13 @@ export function SalesRepHomeDashboard() {
     if (recent.length === 0) return Array.from({ length: 7 }, () => false);
     return recent.map((day) => Boolean(day.login || day.training_sessions > 0));
   }, [summary?.streak_week_days, activityData?.activities]);
+
+  const myCohortRank = useMemo(() => {
+    const myUserId = summary?.user_id ?? user?.id;
+    if (!myUserId) return null;
+    const mine = leaderboardEntries.find((entry) => entry.user_id === myUserId);
+    return mine?.rank ?? null;
+  }, [leaderboardEntries, summary?.user_id, user?.id]);
 
   if (!authInitialized) return <Skeleton className="h-[600px] w-full rounded-xl" />;
 
@@ -232,7 +260,7 @@ export function SalesRepHomeDashboard() {
           {[
             { 
               label: 'Proficiency Index', 
-              value: (summary?.xp_total || 0).toLocaleString(), // FIXED: Fallback to 0
+              value: `${Math.round(proficiencyPercent)}%`,
               Icon: Target, 
               color: 'text-blue-400', 
               bg: 'bg-blue-500/10' 
@@ -253,7 +281,7 @@ export function SalesRepHomeDashboard() {
             },
             { 
               label: 'Peer Rank', 
-              value: `#${summary?.rank || '-'}`, // FIXED: Using true rank from gamification store
+              value: myCohortRank ? `#${myCohortRank}` : '#-',
               Icon: Users, 
               color: 'text-amber-400', 
               bg: 'bg-amber-500/10' 
@@ -355,21 +383,17 @@ export function SalesRepHomeDashboard() {
               </div>
               <div className="flex flex-1 flex-col p-6 pt-8">
                 <div className="flex items-end gap-2 text-2xl font-semibold text-foreground">
-                  {latestScore}%
+                  {hasTrendData ? `${latestScore}%` : '--'}
                 </div>
                 
-                {/* Premium SVG Sparkline Chart */}
+                {/* Vertical bar trend chart */}
                 <div className="relative mt-8 flex w-full flex-1 items-center justify-center pb-4">
-                  <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="h-[120px] w-full overflow-visible">
+                  <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="h-[130px] w-full overflow-visible">
                     <defs>
-                      <linearGradient id="lineGradient" x1="0" y1="0" x2="100%" y2="0">
-                        <stop offset="0%" stopColor={BRAND_BLUE} stopOpacity="0.4" />
-                        <stop offset="100%" stopColor={BRAND_BLUE} stopOpacity="1" />
+                      <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={BRAND_BLUE} stopOpacity="0.95" />
+                        <stop offset="100%" stopColor={BRAND_BLUE} stopOpacity="0.35" />
                       </linearGradient>
-                      <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                        <feGaussianBlur stdDeviation="2" result="blur" />
-                        <feComposite in="SourceGraphic" in2="blur" operator="over" />
-                      </filter>
                     </defs>
                     
                     {/* Minimalist Horizontal Grid Lines */}
@@ -377,42 +401,71 @@ export function SalesRepHomeDashboard() {
                     <line x1="0" y1="30" x2="100" y2="30" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="1 3" />
                     <line x1="0" y1="50" x2="100" y2="50" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="1 3" />
 
-                    {/* Smooth Polyline (Mapped dynamically to trendScores) */}
-                    <polyline
-                      points={trendScores.map((score, i) => {
-                        const x = (i / (trendScores.length - 1 || 1)) * 100;
-                        const y = 60 - (score * 0.6); // Scale 0-100 score to 0-60 height inverted
-                        return `${x},${y}`;
-                      }).join(' ')}
-                      fill="none"
-                      stroke="url(#lineGradient)"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      filter="url(#glow)"
-                    />
-                    
-                    {/* Data Nodes */}
-                    {trendScores.map((score, i) => {
-                      const x = (i / (trendScores.length - 1 || 1)) * 100;
-                      const y = 60 - (score * 0.6);
-                      return (
-                        <circle key={i} cx={x} cy={y} r="2" fill="hsl(var(--background))" stroke={BRAND_BLUE} strokeWidth="1.5" opacity="0.6" />
-                      );
-                    })}
-                    
-                    {/* Latest Highlighted Node */}
-                    {trendScores.length > 0 && (
+                    {hasTrendData ? (
                       <>
-                        <circle cx="100" cy={60 - (latestScore * 0.6)} r="3.5" fill="hsl(var(--card))" stroke={BRAND_BLUE} strokeWidth="2.5" />
-                        <circle cx="100" cy={60 - (latestScore * 0.6)} r="1.5" fill={BRAND_BLUE} />
+                        {trendScores.map((score, i) => {
+                          const x = 4 + i * 12;
+                          const barHeight = Math.max(2, (score / 100) * 46);
+                          const y = 56 - barHeight;
+                          return (
+                            <rect
+                              key={i}
+                              x={x}
+                              y={y}
+                              width="7"
+                              height={barHeight}
+                              rx="2"
+                              fill="url(#barGradient)"
+                              opacity={i === trendScores.length - 1 ? 1 : 0.78}
+                            >
+                              <title>{`${trendPoints[i]?.label || 'Session'}: ${score}%`}</title>
+                            </rect>
+                          );
+                        })}
+                        <line
+                          x1="0"
+                          y1={56 - (avgTrendScore / 100) * 46}
+                          x2="100"
+                          y2={56 - (avgTrendScore / 100) * 46}
+                          stroke={BRAND_BLUE}
+                          strokeOpacity="0.45"
+                          strokeWidth="1"
+                          strokeDasharray="2 2"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        {trendScores.map((score, i) => {
+                          const x = 4 + i * 12;
+                          const barHeight = 4;
+                          const y = 56 - barHeight;
+                          return (
+                            <rect
+                              key={`empty-${i}`}
+                              x={x}
+                              y={y}
+                              width="7"
+                              height={barHeight}
+                              rx="2"
+                              fill="hsl(var(--muted))"
+                              opacity="0.8"
+                            >
+                              <title>No scored sessions yet. Finish one session to populate your readiness trend.</title>
+                            </rect>
+                          );
+                        })}
                       </>
                     )}
                   </svg>
                 </div>
+                {!hasTrendData ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    No readiness scores yet. Complete one practice session to see your trend here.
+                  </p>
+                ) : null}
 
                 <div className="mt-auto flex w-full items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-                  <span>Past {trendScores.length} Sessions</span>
+                  <span>{hasTrendData ? `Past ${trendScores.length} Sessions` : 'No scored sessions yet'}</span>
                 </div>
               </div>
             </PCard>

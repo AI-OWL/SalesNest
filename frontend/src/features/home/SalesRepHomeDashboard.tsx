@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -53,9 +53,23 @@ function initialsFromName(name: string): string {
 }
 
 /* ─── Card Component ─────────────────────────────────────────────────────── */
-function PCard({ children, className }: { children: React.ReactNode; className?: string }) {
+function PCard({
+  children,
+  className,
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
-    <div className={cn('rounded-xl border border-border bg-card shadow-sm', className)}>
+    <div
+      className={cn(
+        'rounded-2xl border border-border/70 bg-card/95 shadow-[0_12px_40px_-24px_rgba(15,23,42,0.55)] backdrop-blur-sm',
+        className,
+      )}
+      style={style}
+    >
       {children}
     </div>
   );
@@ -65,6 +79,7 @@ function PCard({ children, className }: { children: React.ReactNode; className?:
 export function SalesRepHomeDashboard() {
   const router = useRouter();
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
+  const [timeGreeting, setTimeGreeting] = useState<string>('Hi');
   
   // RESTORED: Real data store
   const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
@@ -173,19 +188,47 @@ export function SalesRepHomeDashboard() {
     const mine = leaderboardEntries.find((entry) => entry.user_id === myUserId);
     return mine?.rank ?? null;
   }, [leaderboardEntries, summary?.user_id, user?.id]);
+  const myCohortEntry = useMemo(() => {
+    const myUserId = summary?.user_id ?? user?.id;
+    if (!myUserId) return null;
+    return leaderboardEntries.find((entry) => entry.user_id === myUserId) ?? null;
+  }, [leaderboardEntries, summary?.user_id, user?.id]);
+  const topThreeCohort = useMemo(() => leaderboardEntries.slice(0, 3), [leaderboardEntries]);
+  const isMeInTopThree = useMemo(
+    () => Boolean(myCohortEntry && topThreeCohort.some((entry) => entry.user_id === myCohortEntry.user_id)),
+    [myCohortEntry, topThreeCohort],
+  );
+
+  useEffect(() => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) {
+      setTimeGreeting('Good morning');
+    } else if (hour >= 12 && hour < 17) {
+      setTimeGreeting('Good afternoon');
+    } else if (hour >= 17 && hour < 21) {
+      setTimeGreeting('Good evening');
+    } else {
+      setTimeGreeting('Good night');
+    }
+  }, []);
 
   if (!authInitialized) return <Skeleton className="h-[600px] w-full rounded-xl" />;
 
   return (
     <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full flex-1 flex-col overflow-x-hidden bg-background font-sans not-italic">
-      
       <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-12 pt-8 sm:px-6 lg:px-8">
         
         {/* ── Header ── */}
         <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
+            <p
+              className="mb-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em]"
+              style={{ borderColor: BRAND_BORDER, color: BRAND_TEXT, backgroundColor: BRAND_BLUE_SUBTLE }}
+            >
+              Sales Readiness
+            </p>
             <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-              Dashboard
+              {timeGreeting}, {firstName}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Welcome back, {firstName}. Here is your sales readiness overview.
@@ -194,7 +237,7 @@ export function SalesRepHomeDashboard() {
 
           {/* Top Right Header Actions (Streak, XP, Notifications) */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm">
+            <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm">
               <Flame className="h-4 w-4 text-orange-500" />
               {/* FIXED: Fallback to 0 */}
               <span>{summary?.streak_current || 0}</span>
@@ -213,48 +256,6 @@ export function SalesRepHomeDashboard() {
           </div>
         </header>
 
-        {/* ── Primary Action: Current Focus ── */}
-        <div 
-          role="button"
-          onClick={() => router.push('/hatch/learn')}
-          className="group mb-8 flex w-full flex-col justify-between overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all hover:border-[color:var(--sn-dash-brand-border)] sm:flex-row sm:items-center"
-        >
-          <div className="flex flex-1 items-center gap-5 p-6">
-            <div 
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border"
-              style={{ backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER, color: BRAND_TEXT }}
-            >
-              <BookOpen className="h-6 w-6" />
-            </div>
-            <div className="flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Active Module</p>
-              <div className="mt-1 flex items-center justify-between sm:justify-start sm:gap-6">
-                <h3 className="text-xl font-semibold text-foreground">
-                  {recommendedModule?.title || 'Continue learning'}
-                </h3>
-                <span className="text-sm font-medium text-muted-foreground">{Math.round(proficiencyPercent)}% Complete</span>
-              </div>
-              <div className="mt-3 flex items-center gap-3 pr-6">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${proficiencyPercent}%` }}
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: BRAND_BLUE }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div 
-            className="flex items-center justify-center border-t border-border p-4 transition-colors group-hover:bg-muted/30 sm:w-40 sm:border-l sm:border-t-0 sm:p-0"
-            style={{ color: BRAND_TEXT }}
-          >
-            <span className="text-sm font-semibold">Resume</span>
-            <ArrowRight className="ml-2 h-5 w-5" />
-          </div>
-        </div>
-
         {/* ── Core Metrics Grid (With Added Colors) ── */}
         <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
@@ -262,29 +263,29 @@ export function SalesRepHomeDashboard() {
               label: 'Proficiency Index', 
               value: `${Math.round(proficiencyPercent)}%`,
               Icon: Target, 
-              color: 'text-blue-400', 
-              bg: 'bg-blue-500/10' 
+              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
             { 
               label: 'Avg Readiness', 
               value: `${Math.round(summary?.average_score || 0)}%`, // FIXED: Fallback to 0
               Icon: Crosshair, 
-              color: 'text-emerald-400', 
-              bg: 'bg-emerald-500/10' 
+              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
             { 
               label: 'Completed Scenarios', 
               value: String(summary?.total_sessions || 0), // FIXED: Fallback to 0
               Icon: BarChart3, 
-              color: 'text-violet-400', 
-              bg: 'bg-violet-500/10' 
+              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
             { 
               label: 'Peer Rank', 
               value: myCohortRank ? `#${myCohortRank}` : '#-',
               Icon: Users, 
-              color: 'text-amber-400', 
-              bg: 'bg-amber-500/10' 
+              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
           ].map((stat) => (
             <PCard key={stat.label} className="p-5">
@@ -299,22 +300,118 @@ export function SalesRepHomeDashboard() {
           ))}
         </div>
 
-        {/* ── Dense 3-Column Layout ── */}
+        {/* ── Lower area: reference layout structure ── */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          
-          {/* Left Column: Tasks & Drills */}
-          <div className="flex flex-col gap-6 lg:col-span-4">
-            {/* Priority Assignments */}
-            <PCard className="flex flex-col">
+          <div className="lg:col-span-8">
+            <PCard
+              className="flex h-full flex-col justify-between overflow-hidden p-6"
+              style={{
+                background: `linear-gradient(135deg, hsl(var(--card)) 0%, ${BRAND_BLUE_SUBTLE} 100%)`,
+                border: '1px solid hsl(var(--border))',
+                boxShadow: '0 12px 30px -24px rgba(15,23,42,0.55)',
+              }}
+            >
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Current Mission</p>
+                <h3 className="mt-3 text-3xl font-semibold text-foreground">
+                  {recommendedModule?.title || 'Continue learning'}
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Continue your path to mastery. This module is weighted heavily for your next assessment.
+                </p>
+              </div>
+              <div className="mt-6 flex items-center justify-between gap-3">
+                <div className="h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-muted">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${proficiencyPercent}%` }}
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: BRAND_BLUE }}
+                  />
+                </div>
+                <button
+                  onClick={() =>
+                    router.push(
+                      recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn',
+                    )
+                  }
+                  className="inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white"
+                  style={{ backgroundColor: BRAND_BLUE }}
+                >
+                  Resume Learning
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </PCard>
+          </div>
+
+          <div className="flex h-full flex-col gap-6 lg:col-span-4">
+            <PCard className="flex flex-1 flex-col">
               <div className="border-b border-border px-5 py-4">
                 <div className="flex items-center gap-2">
-                  <ListChecks className="h-4 w-4 text-muted-foreground" />
+                  <CalendarDays className="h-4 w-4" style={{ color: BRAND_TEXT }} />
+                  <h2 className="text-sm font-semibold text-foreground">Training Activity</h2>
+                </div>
+              </div>
+              <div className="p-5">
+                <div className="flex justify-between">
+                  {DAY_LABELS.map((day, i) => (
+                    <div key={i} className="flex flex-col items-center gap-2">
+                      <span className="text-xs font-medium text-muted-foreground">{day}</span>
+                      <div
+                        className={cn(
+                          'flex h-8 w-8 items-center justify-center rounded-full border',
+                          consistencyByDay[i] ? 'border-transparent' : 'border-border bg-muted/30'
+                        )}
+                        style={consistencyByDay[i] ? { backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT } : undefined}
+                      >
+                        {consistencyByDay[i] ? <CheckCircle2 className="h-5 w-5" /> : <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </PCard>
+
+            <PCard className="flex flex-1 flex-col">
+              <div className="border-b border-border px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <Activity className="h-4 w-4" style={{ color: BRAND_TEXT }} />
+                  <h2 className="text-sm font-semibold text-foreground">Smart Recommendation</h2>
+                </div>
+              </div>
+              <div className="p-5">
+                <p className="text-xs text-muted-foreground">Based on your recent learning activity</p>
+                <h3 className="mt-1 font-medium text-foreground">
+                  {recommendedModule?.title || 'Practice scenario'}
+                </h3>
+                <button
+                  onClick={() =>
+                    router.push(
+                      recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn',
+                    )
+                  }
+                  className="mt-4 flex w-full items-center justify-center rounded-xl py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90"
+                  style={{ backgroundColor: BRAND_BLUE }}
+                >
+                  Start Drill
+                </button>
+              </div>
+            </PCard>
+          </div>
+
+          {/* Priority assignments */}
+          <div className="lg:col-span-6">
+            <PCard className="flex h-full flex-col">
+              <div className="border-b border-border px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <ListChecks className="h-4 w-4" style={{ color: BRAND_TEXT }} />
                   <h2 className="text-sm font-semibold text-foreground">Required Work</h2>
                 </div>
               </div>
               <div className="flex-1 p-2">
                 {requiredModules.map((task) => (
-                  <div key={task.title} className="group flex cursor-pointer items-center justify-between rounded-lg p-3 transition-colors hover:bg-muted/40">
+                  <div key={task.title} className="group flex cursor-pointer items-center justify-between rounded-xl p-3 transition-colors hover:bg-muted/40">
                     <div className="flex items-center gap-3">
                       <div
                         className="h-2 w-2 rounded-full"
@@ -338,179 +435,19 @@ export function SalesRepHomeDashboard() {
                 ) : null}
               </div>
             </PCard>
-
-            {/* Recommended Drill */}
-            <PCard className="flex flex-col">
-              <div className="border-b border-border px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-muted-foreground" />
-                  <h2 className="text-sm font-semibold text-foreground">Recommended Drill</h2>
-                </div>
-              </div>
-              <div className="p-5">
-                <h3 className="font-medium text-foreground">
-                  {recommendedModule?.title || 'Practice scenario'}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {recommendedModule
-                    ? 'Pick up your next required learning module.'
-                    : 'Launch a practice scenario to keep your momentum.'}
-                </p>
-                <button
-                  onClick={() =>
-                    router.push(
-                      recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn',
-                    )
-                  }
-                  className="mt-4 flex w-full items-center justify-center rounded-lg py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
-                  style={{ backgroundColor: BRAND_BLUE }}
-                >
-                  Launch Scenario
-                </button>
-              </div>
-            </PCard>
           </div>
 
-          {/* Middle Column: Performance */}
-          <div className="flex flex-col gap-6 lg:col-span-4">
-            {/* Performance Trend (Sleek Sparkline) */}
-            <PCard className="flex h-full flex-col">
-              <div className="border-b border-border px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <LineChart className="h-4 w-4 text-muted-foreground" />
-                  <h2 className="text-sm font-semibold text-foreground">Readiness Trend</h2>
-                </div>
-              </div>
-              <div className="flex flex-1 flex-col p-6 pt-8">
-                <div className="flex items-end gap-2 text-2xl font-semibold text-foreground">
-                  {hasTrendData ? `${latestScore}%` : '--'}
-                </div>
-                
-                {/* Vertical bar trend chart */}
-                <div className="relative mt-8 flex w-full flex-1 items-center justify-center pb-4">
-                  <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="h-[130px] w-full overflow-visible">
-                    <defs>
-                      <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={BRAND_BLUE} stopOpacity="0.95" />
-                        <stop offset="100%" stopColor={BRAND_BLUE} stopOpacity="0.35" />
-                      </linearGradient>
-                    </defs>
-                    
-                    {/* Minimalist Horizontal Grid Lines */}
-                    <line x1="0" y1="10" x2="100" y2="10" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="1 3" />
-                    <line x1="0" y1="30" x2="100" y2="30" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="1 3" />
-                    <line x1="0" y1="50" x2="100" y2="50" stroke="var(--border)" strokeWidth="0.5" strokeDasharray="1 3" />
-
-                    {hasTrendData ? (
-                      <>
-                        {trendScores.map((score, i) => {
-                          const x = 4 + i * 12;
-                          const barHeight = Math.max(2, (score / 100) * 46);
-                          const y = 56 - barHeight;
-                          return (
-                            <rect
-                              key={i}
-                              x={x}
-                              y={y}
-                              width="7"
-                              height={barHeight}
-                              rx="2"
-                              fill="url(#barGradient)"
-                              opacity={i === trendScores.length - 1 ? 1 : 0.78}
-                            >
-                              <title>{`${trendPoints[i]?.label || 'Session'}: ${score}%`}</title>
-                            </rect>
-                          );
-                        })}
-                        <line
-                          x1="0"
-                          y1={56 - (avgTrendScore / 100) * 46}
-                          x2="100"
-                          y2={56 - (avgTrendScore / 100) * 46}
-                          stroke={BRAND_BLUE}
-                          strokeOpacity="0.45"
-                          strokeWidth="1"
-                          strokeDasharray="2 2"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        {trendScores.map((score, i) => {
-                          const x = 4 + i * 12;
-                          const barHeight = 4;
-                          const y = 56 - barHeight;
-                          return (
-                            <rect
-                              key={`empty-${i}`}
-                              x={x}
-                              y={y}
-                              width="7"
-                              height={barHeight}
-                              rx="2"
-                              fill="hsl(var(--muted))"
-                              opacity="0.8"
-                            >
-                              <title>No scored sessions yet. Finish one session to populate your readiness trend.</title>
-                            </rect>
-                          );
-                        })}
-                      </>
-                    )}
-                  </svg>
-                </div>
-                {!hasTrendData ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    No readiness scores yet. Complete one practice session to see your trend here.
-                  </p>
-                ) : null}
-
-                <div className="mt-auto flex w-full items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
-                  <span>{hasTrendData ? `Past ${trendScores.length} Sessions` : 'No scored sessions yet'}</span>
-                </div>
-              </div>
-            </PCard>
-          </div>
-
-          {/* Right Column: Consistency & Benchmarking */}
-          <div className="flex flex-col gap-6 lg:col-span-4">
-            {/* Consistency */}
-            <PCard className="flex flex-col">
-              <div className="border-b border-border px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                  <h2 className="text-sm font-semibold text-foreground">Training Consistency</h2>
-                </div>
-              </div>
-              <div className="p-5">
-                <div className="flex justify-between">
-                  {DAY_LABELS.map((day, i) => (
-                    <div key={i} className="flex flex-col items-center gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">{day}</span>
-                      <div
-                        className={cn(
-                          'flex h-8 w-8 items-center justify-center rounded-md border',
-                          consistencyByDay[i] ? 'border-transparent' : 'border-border bg-muted/30'
-                        )}
-                        style={consistencyByDay[i] ? { backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT } : undefined}
-                      >
-                        {consistencyByDay[i] ? <CheckCircle2 className="h-5 w-5" /> : <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </PCard>
-
-            {/* Peer Benchmarking */}
-            <PCard className="flex flex-col flex-1">
+          {/* Cohort top 3 + you */}
+          <div className="lg:col-span-6">
+            <PCard className="flex h-full min-h-[360px] flex-col">
               <div className="border-b border-border px-5 py-4 flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                  <h2 className="text-sm font-semibold text-foreground">Peer Benchmarking</h2>
+                  <Users className="h-4 w-4" style={{ color: BRAND_TEXT }} />
+                  <h2 className="text-sm font-semibold text-foreground">Cohort Top 3</h2>
                 </div>
               </div>
               <div className="flex-1 p-2">
-                {leaderboardEntries.slice(0, 4).map((entry, idx) => (
+                {topThreeCohort.map((entry, idx) => (
                   <div
                     key={entry.user_id}
                     className={cn(
@@ -549,13 +486,37 @@ export function SalesRepHomeDashboard() {
                     </span>
                   </div>
                 ))}
+                {!isMeInTopThree && myCohortEntry ? (
+                  <>
+                    <div className="my-2 border-t border-border/70" />
+                    <div
+                      className="flex items-center gap-3 rounded-lg border p-3"
+                      style={{ backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER }}
+                    >
+                      <span className="w-4 text-xs font-bold" style={{ color: BRAND_TEXT }}>
+                        {myCohortEntry.rank ?? myCohortRank ?? '-'}
+                      </span>
+                      <div
+                        className="flex h-7 w-7 items-center justify-center rounded-md border text-[10px] font-bold"
+                        style={{ borderColor: BRAND_TEXT, color: BRAND_TEXT }}
+                      >
+                        {initialsFromName(myCohortEntry.name || firstName)}
+                      </div>
+                      <span className="flex-1 text-sm font-semibold" style={{ color: BRAND_TEXT }}>
+                        {myCohortEntry.name || 'You'}
+                      </span>
+                      <span className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ borderColor: BRAND_TEXT, color: BRAND_TEXT }}>
+                        You
+                      </span>
+                    </div>
+                  </>
+                ) : null}
                 {leaderboardEntries.length === 0 ? (
                   <div className="rounded-lg p-3 text-sm text-muted-foreground">Leaderboard data not available yet.</div>
                 ) : null}
               </div>
             </PCard>
           </div>
-
         </div>
       </div>
     </div>

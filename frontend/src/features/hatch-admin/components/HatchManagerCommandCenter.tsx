@@ -14,7 +14,6 @@ import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourse
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
-import { InteractiveLogsTable } from '@/components/ui/interactive-logs-table-shadcnui';
 import { WorkspaceDashboard } from '@/components/workspace/WorkspaceDashboard';
 import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
@@ -77,10 +76,6 @@ function WeeklyInsightText({ text }: { text: string }) {
 
 const RANGE_OPTIONS = [7, 30, 90] as const;
 
-/** Enterprise “below fold” surface — single border shell for the live log (replaces stacked skill-matrix slab). */
-const ENTERPRISE_LOG_SHELL =
-  'overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-none ring-0 [background-image:none]';
-
 export function HatchManagerCommandCenter({
   dashboard,
   displayFirstName,
@@ -109,14 +104,7 @@ export function HatchManagerCommandCenter({
   const softCommandPanel = HATCH_COMMAND_LIGHT_PANEL_CLASS;
 
   const enterpriseBelowLeaderboard = useMemo(
-    () => (
-      <>
-        <section className={ENTERPRISE_LOG_SHELL}>
-          <InteractiveLogsTable variant="embedded" className="h-[min(560px,56vh)] min-h-[420px]" />
-        </section>
-        <DashboardAppFooter />
-      </>
-    ),
+    () => <DashboardAppFooter />,
     [],
   );
 

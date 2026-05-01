@@ -221,14 +221,28 @@ export function WorkspaceDashboard({
 
         <WorkspaceModuleThroughputSection dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
 
-        <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <CompanyDNACard variant="column" />
+        <section aria-label="Company DNA and team activity" className="min-w-0 pt-5 sm:pt-8">
+          <div className="mb-3 flex flex-col gap-2">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Workspace readiness</p>
+              <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+                Company context and active team
+              </h2>
+            </div>
+            <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
+              Keep the company profile complete and see who is currently active in the workspace.
+            </p>
           </div>
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <WorkspaceTeamPanel members={workspaceTeammates} />
+
+          <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <CompanyDNACard variant="column" />
+            </div>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <WorkspaceTeamPanel members={workspaceTeammates} />
+            </div>
           </div>
-        </div>
+        </section>
 
         {!compactToLog ? (
           <>

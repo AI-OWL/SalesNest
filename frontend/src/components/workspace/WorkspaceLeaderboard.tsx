@@ -72,7 +72,7 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
               <button
                 key={r.id}
                 type="button"
-                onClick={() => router.push(`/sessions?rep=${encodeURIComponent(r.id)}`)}
+                onClick={() => router.push(`/team?rep=${encodeURIComponent(r.id)}`)}
                 className={`flex w-full cursor-pointer items-center border-[color:var(--line)] px-[18px] py-2.5 text-left transition-colors duration-150 hover:bg-[color:var(--s3)] ${
                   last ? '' : 'border-b'
                 }`}

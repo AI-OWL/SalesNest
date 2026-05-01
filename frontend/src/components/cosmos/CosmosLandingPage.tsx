@@ -8,13 +8,12 @@ import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
 import { ForTeams } from '@/components/sections/ForTeams'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
-import { PricingSection } from '@/components/sections/PricingSection'
 import { CtaBlock } from '@/components/sections/CtaBlock'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
-const FLOW_TOTAL = 7
+const FLOW_TOTAL = 6
 
 export function CosmosLandingPage() {
   useReveal('.obsidian-cosmos .reveal')
@@ -68,11 +67,7 @@ export function CosmosLandingPage() {
 
           <hr className="section-divider" />
 
-          <PricingSection />
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary index={7} total={FLOW_TOTAL} label="Ship" chromeWeight="full" snap={false}>
+          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Ship" chromeWeight="full" snap={false}>
             <CtaBlock />
           </CosmosFlowBoundary>
         </main>

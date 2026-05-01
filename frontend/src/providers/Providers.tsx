@@ -1,14 +1,27 @@
 'use client'
 
-import { ReactNode, useLayoutEffect, useState } from 'react'
+import dynamic from 'next/dynamic'
+import { ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
-import { CommandPalette } from '@/components/command/CommandPalette'
-import { NotificationPopupHost } from '@/components/notifications/NotificationPopupHost'
 import { AppearanceRootSync } from '@/components/providers/AppearanceRootSync'
 import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
+
+/** Lazy-load so the root layout client chunk stays small (avoids dev ChunkLoadError timeouts on huge bundles). */
+const CommandPalette = dynamic(
+  () => import('@/components/command/CommandPalette').then((m) => ({ default: m.CommandPalette })),
+  { ssr: false },
+)
+
+const NotificationPopupHost = dynamic(
+  () =>
+    import('@/components/notifications/NotificationPopupHost').then((m) => ({
+      default: m.NotificationPopupHost,
+    })),
+  { ssr: false },
+)
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -22,6 +35,15 @@ export function Providers({ children }: { children: ReactNode }) {
     registerTrainingDashboardQueryClient(queryClient)
     return () => registerTrainingDashboardQueryClient(null)
   }, [queryClient])
+
+  useEffect(() => {
+    if (typeof requestIdleCallback === 'undefined') return
+    const id = requestIdleCallback(() => {
+      void import('@/components/command/CommandPalette')
+      void import('@/components/notifications/NotificationPopupHost')
+    })
+    return () => cancelIdleCallback(id)
+  }, [])
 
   return (
     <QueryClientProvider client={queryClient}>

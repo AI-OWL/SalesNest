@@ -103,7 +103,7 @@ export function WorkspaceCoachingFocus({ coaching }: { coaching: CoachingRow[] }
               <button
                 key={row.id}
                 type="button"
-                onClick={() => router.push(`/sessions?rep=${encodeURIComponent(row.id)}`)}
+                onClick={() => router.push(`/team?rep=${encodeURIComponent(row.id)}`)}
                 className={`flex w-full items-center gap-[10px] border-[color:var(--line)] py-[9px] text-left transition-colors duration-150 hover:bg-[color:var(--s3)] ${
                   last ? '' : 'border-b'
                 }`}

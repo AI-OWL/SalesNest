@@ -72,10 +72,10 @@
   margin-top: 14px;
   line-height: 1.06;
 }
-.em {
+.accentPhrase {
   font-style: italic;
-  color: #4f8ef7;
-  text-shadow: 0 0 72px rgba(79, 142, 247, 0.35);
+  color: var(--text);
+  opacity: 0.92;
 }
 .sub {
   margin-top: 16px;
@@ -139,10 +139,11 @@
   font-size: 13px;
 }
 .mail a {
-  color: #4f8ef7;
+  color: var(--text-60);
   text-decoration: none;
   font-weight: 600;
 }
 .mail a:hover {
+  color: var(--text);
   text-decoration: underline;
 }

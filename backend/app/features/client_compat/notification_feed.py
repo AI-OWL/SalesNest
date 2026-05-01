@@ -92,6 +92,8 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
         return True
     if t == "unread":
         return True
+    if t == "read":
+        return True
     if t == "achievements":
         return ntype in (
             "achievement",
@@ -563,6 +565,8 @@ def sort_and_filter(
         if not tab_matches_filter(tab_l, str(nt)):
             continue
         if tab_l == "unread" and n.get("is_read"):
+            continue
+        if tab_l == "read" and not n.get("is_read"):
             continue
         out.append(n)
     out.sort(key=lambda x: x.get("created_at") or "", reverse=True)

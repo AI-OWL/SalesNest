@@ -20,7 +20,7 @@ const FIRST_ACTIONS = [
     icon: <ClipboardList className="h-5 w-5" />,
     title: 'Review past sessions',
     description: 'See call history and replays.',
-    route: '/sessions',
+    route: '/team',
   },
   {
     id: 'persona',

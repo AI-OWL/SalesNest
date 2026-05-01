@@ -40,7 +40,7 @@ export function RepCompletion({ reps }: { reps: RepCompletionRow[] }) {
               <button
                 key={r.id}
                 type="button"
-                onClick={() => router.push(`/sessions?rep=${encodeURIComponent(r.id)}`)}
+                onClick={() => router.push(`/team?rep=${encodeURIComponent(r.id)}`)}
                 className={`flex w-full cursor-pointer items-center gap-[9px] border-[color:var(--line)] py-[7px] text-left transition-colors duration-150 hover:bg-[color:var(--s3)] ${
                   isLast ? '' : 'border-b'
                 }`}
@@ -68,7 +68,7 @@ export function RepCompletion({ reps }: { reps: RepCompletionRow[] }) {
         )}
         <button
           type="button"
-          onClick={() => router.push('/sessions')}
+          onClick={() => router.push('/team')}
           className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-left text-[11px] font-medium text-[color:var(--blue)]"
         >
           View all →

@@ -174,7 +174,7 @@ export default function PracticeHubPage() {
               <h3 className="section-label">Recent Sessions</h3>
               <button
                 type="button"
-                onClick={() => router.push('/sessions')}
+                onClick={() => router.push('/team')}
                 className="link text-[11px]"
               >
                 View all →

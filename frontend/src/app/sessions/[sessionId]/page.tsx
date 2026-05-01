@@ -191,10 +191,10 @@ export default function SessionDetailPage() {
               <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Session</h2>
               <p className="text-muted-foreground mb-6">{error || 'Session not found'}</p>
               <button
-                onClick={() => router.push('/sessions')}
+                onClick={() => router.push('/team')}
                 className="px-6 py-2.5 bg-primary hover:bg-primary-hover text-white rounded-xl font-bold text-sm transition-colors"
               >
-                Back to Sessions
+                Back to team
               </button>
             </div>
           </div>
@@ -228,8 +228,8 @@ export default function SessionDetailPage() {
             overline="Session detail"
             title={customerName}
             description={`${moduleTitle} · ${formatDate(session.created_at)}${durationMin != null ? ` · ${durationMin} min` : ''}`}
-            backHref="/sessions"
-            backLabel="Back to sessions"
+            backHref="/team"
+            backLabel="Back to team"
             actions={
               <>
                 <button

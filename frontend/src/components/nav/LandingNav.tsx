@@ -1,38 +1,37 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
+/** Top-level marketing routes — each is its own page (no in-page anchors). */
 const NAV_LINKS = [
-  { href: '#features', label: 'Product' },
-  { href: '#journey', label: 'Pipeline' },
-  { href: '#voice', label: 'Voice' },
-  { href: '#teams', label: 'Teams' },
-  { href: '#pricing', label: 'Pricing' },
-  { href: '#cta', label: 'Contact' },
-] as const
+  { href: '/lp/product', label: 'Product' },
+  { href: '/lp/company', label: 'Company' },
+  { href: '/lp/pricing', label: 'Pricing' },
+  { href: '/lp/resources', label: 'Resources' },
+] as const;
 
 export function LandingNav() {
-  const [scrolled, setScrolled] = useState(false)
-  const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    onScroll()
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
-    if (open) document.body.style.overflow = 'hidden'
-    else document.body.style.overflow = ''
+    if (open) document.body.style.overflow = 'hidden';
+    else document.body.style.overflow = '';
     return () => {
-      document.body.style.overflow = ''
-    }
-  }, [open])
+      document.body.style.overflow = '';
+    };
+  }, [open]);
 
   return (
     <motion.header
@@ -57,13 +56,13 @@ export function LandingNav() {
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1 md:flex lg:gap-2">
           {NAV_LINKS.map(({ href, label }) => (
-            <a
+            <Link
               key={href}
               href={href}
               className="rounded-md px-3 py-2 text-sm font-medium text-[#8E8E9A] transition-colors hover:text-[#F2F2F7]"
             >
               {label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -103,14 +102,14 @@ export function LandingNav() {
           >
             <div className="flex max-h-[min(70vh,28rem)] flex-col gap-1 overflow-y-auto px-4 py-4">
               {NAV_LINKS.map(({ href, label }) => (
-                <a
+                <Link
                   key={href}
                   href={href}
                   className="rounded-lg px-3 py-3 text-base font-medium text-[#8E8E9A] hover:bg-white/5 hover:text-[#F2F2F7]"
                   onClick={() => setOpen(false)}
                 >
                   {label}
-                </a>
+                </Link>
               ))}
               <hr className="my-2 border-white/[0.07]" />
               <Link
@@ -132,5 +131,5 @@ export function LandingNav() {
         ) : null}
       </AnimatePresence>
     </motion.header>
-  )
+  );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -9,7 +10,6 @@ import {
   Briefcase,
   ChevronLeft,
   ChevronRight,
-  Clock,
   HelpCircle,
   LogOut,
   Menu,
@@ -164,7 +164,10 @@ const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   learnLb: Medal,
 };
 
-const MANAGER_ITEMS = [{ label: 'Team insights', href: '/analytics/team', icon: Users }] as const;
+type ManagerNavItem = { readonly label: string; readonly href: string; readonly icon: LucideIcon };
+
+/** Manager/admin extras under “Team” (primary rail already includes Team → `/team`). */
+const MANAGER_ITEMS: readonly ManagerNavItem[] = [];
 
 function formatRoleLabel(raw: string | undefined | null): string {
   if (raw == null || String(raw).trim() === '') return 'Sales rep';
@@ -201,6 +204,7 @@ function SidebarNavLink({
   badge,
   badgeVariant,
   showDnaHealthDot,
+  collapsedTitleDetail,
 }: {
   href: string;
   label: string;
@@ -212,14 +216,18 @@ function SidebarNavLink({
   badgeVariant?: 'sessions' | 'alert';
   /** Company DNA: small dot when health &lt; 70 — only when this row is not the current page (avoid “double selected” look) */
   showDnaHealthDot?: boolean;
+  /** Appended when sidebar is collapsed so icon-only rows stay informative (e.g. unread count). */
+  collapsedTitleDetail?: string;
 }) {
   const showBadge = badge !== undefined && badge > 0;
+  const collapsedTitle =
+    collapsed && collapsedTitleDetail ? `${label} — ${collapsedTitleDetail}` : collapsed ? label : undefined;
   return (
     <Link
       href={href}
       prefetch
       onClick={() => onNavigate?.()}
-      title={collapsed ? label : undefined}
+      title={collapsedTitle}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn('sn-ni', active && 'on')}
@@ -364,6 +372,9 @@ export function Sidebar() {
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
+    if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
+    if (href === '/team')
+      return pathname.startsWith('/team') || pathname.startsWith('/sessions');
     if (href === '/integrations') return pathname === '/integrations' || pathname.startsWith('/settings/integrations');
     if (href === '/company-dna') return pathname.startsWith('/company-dna');
     if (href === '/library') {
@@ -391,6 +402,8 @@ export function Sidebar() {
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
+  const { data: unreadNotifications = 0 } = useNotificationsUnreadCountQuery(Boolean(user));
+
   const { data: dnaSidebar } = useQuery({
     queryKey: ['company-dna', 'sidebar'],
     queryFn: async () => {
@@ -409,18 +422,19 @@ export function Sidebar() {
     () =>
       [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+        { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+        { label: 'Team', href: '/team', icon: Users },
+        { label: 'Leaderboard', href: '/leaderboard', icon: 'leaderboardBars' as const },
+        { label: 'Integrations', href: '/integrations', icon: Briefcase },
         ...(role === 'owner' || role === 'admin' || role === 'manager'
           ? [{ label: 'Company DNA', href: '/company-dna', icon: 'dnaHelix' as const }]
           : []),
-        { label: 'Sessions', href: '/sessions', icon: Clock },
         {
           label: 'Library',
           href: '/library',
           icon: 'modulesLines' as const,
           badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
         },
-        { label: 'Leaderboard', href: '/leaderboard', icon: 'leaderboardBars' as const },
-        { label: 'Integrations', href: '/integrations', icon: Briefcase },
       ],
     [workspaceHref, workspaceLabel, role, libraryModuleCount],
   );
@@ -598,7 +612,7 @@ export function Sidebar() {
             />
           ))}
 
-          {showTeam ? (
+          {showTeam && filteredManagerItems.length > 0 ? (
             <>
               <p className="sn-sidebar__section-label hide-on-collapse">Team</p>
               {filteredManagerItems.map((item) => (
@@ -665,6 +679,13 @@ export function Sidebar() {
               active={isActiveHref(item.href)}
               collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
+              badge={item.href === '/notifications' && unreadNotifications > 0 ? unreadNotifications : undefined}
+              badgeVariant={item.href === '/notifications' ? 'alert' : undefined}
+              collapsedTitleDetail={
+                item.href === '/notifications' && unreadNotifications > 0
+                  ? `${unreadNotifications} unread`
+                  : undefined
+              }
             />
           ))}
         </nav>

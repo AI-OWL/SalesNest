@@ -28,21 +28,22 @@ export function CtaBlock() {
           viewport={viewportOnce}
         >
           <motion.div variants={fadeUp} className={styles.eyebrow}>
-            Get started today
+            Talk with us
           </motion.div>
           <motion.h2 variants={fadeUp} className={styles.h2}>
-            Your team&apos;s next top performer is <em className={styles.em}>one session away.</em>
+            Your team&apos;s next top performer is{' '}
+            <span className={styles.accentPhrase}>one session away.</span>
           </motion.h2>
           <motion.p variants={fadeUp} className={styles.sub}>
-            No setup fee. No credit card. Works in 48 hours.
+            See your workflow in a guided walkthrough — no obligation.
           </motion.p>
           <motion.div variants={fadeUp} className={styles.actions}>
             <motion.div
               whileHover={{ scale: 1.04, boxShadow: '0 0 48px rgba(79,142,247,0.45)' }}
               whileTap={{ scale: 0.96 }}
             >
-              <Link href="/auth/login?tab=create" className={styles.btnPrimary}>
-                Get SalesNest free
+              <Link href="/lp/pricing" className={styles.btnPrimary}>
+                Request pricing
                 <ArrowRight size={16} style={{ marginLeft: 8 }} aria-hidden />
               </Link>
             </motion.div>

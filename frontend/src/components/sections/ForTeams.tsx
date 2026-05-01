@@ -91,13 +91,13 @@ export function ForTeams() {
           <motion.div variants={fadeUp} className="section-eyebrow text-[#505058]">For teams</motion.div>
           <motion.h2
             variants={fadeUp}
-            className="mt-3 text-balance font-[family-name:var(--font-display)] text-[clamp(2rem,4.2vw,3.35rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-[#F2F2F7]"
+            className="mt-3 text-balance font-[family-name:var(--font-display)] text-[clamp(2rem,4.8vw,3.5rem)] font-extrabold leading-[1.05] tracking-[-0.035em] text-[#F2F2F7]"
           >
-            Built for managers who live in the forecast
+            Everything your team needs to train better and close consistently.
           </motion.h2>
           <motion.p
             variants={fadeUp}
-            className="mx-auto mt-3 max-w-2xl text-[clamp(0.94rem,1.2vw,1.05rem)] leading-relaxed text-[#8E8E9A]"
+            className="mx-auto mt-4 max-w-2xl text-[clamp(0.94rem,1.2vw,1.05rem)] leading-relaxed text-[#8E8E9A]"
           >
             Readiness signals, not vanity charts — so you know who is sharp before they hit the dialer.
           </motion.p>

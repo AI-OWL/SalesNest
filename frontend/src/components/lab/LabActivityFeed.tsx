@@ -22,7 +22,7 @@ export function LabActivityFeed({ activity }: { activity: LabActivity[] }) {
           <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">Recent lab activity</h2>
           <p className="text-[13px] text-muted-foreground">Changes, AI generations, and publish events</p>
         </div>
-        <Link href="/sessions" className="text-[13px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Link href="/team" className="text-[13px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           View all →
         </Link>
       </div>

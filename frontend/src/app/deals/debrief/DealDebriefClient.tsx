@@ -44,7 +44,7 @@ function DealDebriefInner() {
           overline="Sessions"
           title="Deal Debrief"
           description="Post-call analysis and coaching."
-          backHref="/sessions"
+          backHref="/team"
           backLabel="Back to sessions"
         />
         {!sessionId || invalidSession ? (
@@ -57,7 +57,7 @@ function DealDebriefInner() {
                 ? 'Add a session ID to open your debrief.'
                 : 'Debrief not found. This session may not exist or you may not have access.'}
             </p>
-            <Button variant="outline" onClick={() => router.push('/sessions')}>
+            <Button variant="outline" onClick={() => router.push('/team')}>
               Back to Sessions
             </Button>
           </div>

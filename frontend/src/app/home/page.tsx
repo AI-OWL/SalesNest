@@ -1003,7 +1003,7 @@ export default function Home() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => router.push('/sessions')}
+                            onClick={() => router.push('/team')}
                             className="text-xs font-semibold px-4 py-2 rounded-lg border border-border text-foreground hover:bg-muted"
                           >
                             View sessions
@@ -1460,7 +1460,7 @@ export default function Home() {
                 <h3 className="section-label mb-0 text-muted-foreground">Recent Sessions</h3>
                 <button
                   type="button"
-                  onClick={() => router.push('/sessions')}
+                  onClick={() => router.push('/team')}
                   className="dashboard-link"
                 >
                   View all →
@@ -1471,7 +1471,7 @@ export default function Home() {
                   <div className="flex h-full flex-col items-center justify-center py-8 text-center">
                     <p className="text-sm" style={{ color: 'var(--sn-text-2)' }}>No sessions yet</p>
                     <button
-                      onClick={() => router.push(isSalesRep ? '/training' : '/sessions')}
+                      onClick={() => router.push(isSalesRep ? '/training' : '/team')}
                       className="link mt-2 block text-center"
                     >
                       {isSalesRep ? 'Start your first session →' : 'View sessions →'}

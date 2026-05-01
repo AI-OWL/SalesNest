@@ -39,7 +39,14 @@ const SessionTable = dynamic(
   },
 );
 
-export default function SessionsPageClient({ data }: { data: SessionsPageData }) {
+export default function SessionsPageClient({
+  data,
+  listContext = 'sessions',
+}: {
+  data: SessionsPageData
+  /** `/team` uses the same table with team-focused chrome. */
+  listContext?: 'sessions' | 'team'
+}) {
   const router = useRouter();
   const [filterTab, setFilterTab] = useState<SessionTabId>('all');
   const exportRef = useRef(() => {});
@@ -54,9 +61,17 @@ export default function SessionsPageClient({ data }: { data: SessionsPageData })
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg)]">
           <div className="sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--bg)]">
             <PageHeader
-              overline="Sessions"
-              title="Practice history & analysis"
-              description="Which reps practiced, how they did, and what needs your attention — scan metrics, then open any row for AI coaching detail."
+              overline={listContext === 'team' ? 'Team' : 'Sessions'}
+              title={
+                listContext === 'team'
+                  ? 'Team practice & coaching'
+                  : 'Practice history & analysis'
+              }
+              description={
+                listContext === 'team'
+                  ? 'Who practiced, how they did, and what needs attention — scan team metrics, then open any row for AI coaching detail.'
+                  : 'Which reps practiced, how they did, and what needs your attention — scan metrics, then open any row for AI coaching detail.'
+              }
               backHref="/workspace"
               backLabel="Back to workspace"
               actions={

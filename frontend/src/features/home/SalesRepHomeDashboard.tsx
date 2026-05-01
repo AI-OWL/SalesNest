@@ -21,6 +21,17 @@ import {
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
+import {
+  Bar,
+  BarChart as RechartsBarChart,
+  CartesianGrid,
+  Line,
+  LineChart as RechartsLineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
@@ -40,6 +51,14 @@ const BRAND_TEXT = 'var(--sn-dash-text-brand)';
 const BRAND_BORDER = 'var(--sn-dash-brand-border)';
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+function toLocalDateKey(value: Date | string): string {
+  const d = value instanceof Date ? value : new Date(value);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 type CohortLeaderboardEntry = {
   user_id: string;
@@ -157,6 +176,36 @@ export function SalesRepHomeDashboard() {
   const avgTrendScore = hasTrendData
     ? Math.round(trendScores.reduce((acc, score) => acc + score, 0) / trendScores.length)
     : 0;
+  const trendChartData = useMemo(
+    () =>
+      hasTrendData
+        ? trendPoints.map((p) => ({ label: p.label, score: Math.round(p.score) }))
+        : Array.from({ length: 8 }, (_, i) => ({ label: `S${i + 1}`, score: 0 })),
+    [trendPoints, hasTrendData],
+  );
+  const scoreDistributionData = useMemo(() => {
+    if (!hasTrendData) {
+      return [
+        { range: '0-39', count: 0 },
+        { range: '40-59', count: 0 },
+        { range: '60-79', count: 0 },
+        { range: '80-100', count: 0 },
+      ];
+    }
+    const buckets = [
+      { range: '0-39', count: 0 },
+      { range: '40-59', count: 0 },
+      { range: '60-79', count: 0 },
+      { range: '80-100', count: 0 },
+    ];
+    trendScores.forEach((score) => {
+      if (score < 40) buckets[0].count += 1;
+      else if (score < 60) buckets[1].count += 1;
+      else if (score < 80) buckets[2].count += 1;
+      else buckets[3].count += 1;
+    });
+    return buckets;
+  }, [trendScores, hasTrendData]);
 
   const proficiencyPercent =
     typeof learnProgress?.progress_percent === 'number'
@@ -176,11 +225,41 @@ export function SalesRepHomeDashboard() {
   const recommendedModule = requiredModules[0] ?? null;
 
   const consistencyByDay = useMemo(() => {
-    if (summary?.streak_week_days && summary.streak_week_days.length === 7) return summary.streak_week_days;
     const recent = (activityData?.activities ?? []).slice(-7);
-    if (recent.length === 0) return Array.from({ length: 7 }, () => false);
-    return recent.map((day) => Boolean(day.login || day.training_sessions > 0));
-  }, [summary?.streak_week_days, activityData?.activities]);
+    const today = new Date();
+    const todayKey = toLocalDateKey(today);
+
+    // Build current local week (Mon -> Sun), so labels always align with the right day.
+    const monday = new Date(today);
+    const dayOfWeek = monday.getDay(); // 0=Sun..6=Sat
+    const daysFromMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    monday.setDate(monday.getDate() - daysFromMonday);
+    const weekDates = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return toLocalDateKey(d);
+    });
+
+    // Training-day signal from gamification activity endpoint (completed call/training sessions only).
+    const trainingByDate = new Map(
+      recent.map((day) => [day.date, Boolean(day.training_sessions > 0)] as const),
+    );
+
+    // Course-day signal from Hatch learning touches (module progress updates).
+    const moduleTouchedDates = new Set(
+      (learnProgress?.modules ?? [])
+        .map((m) => m.last_touched_at)
+        .filter((v): v is string => Boolean(v))
+        .map((v) => toLocalDateKey(v)),
+    );
+
+    // Prefer explicit daily activity; also mark day active if learner touched any module that day.
+    // Never show activity for future local days in the current week.
+    return weekDates.map((date) => {
+      if (date > todayKey) return false;
+      return Boolean(trainingByDate.get(date) || moduleTouchedDates.has(date));
+    });
+  }, [activityData?.activities, learnProgress?.modules]);
 
   const myCohortRank = useMemo(() => {
     const myUserId = summary?.user_id ?? user?.id;
@@ -239,7 +318,6 @@ export function SalesRepHomeDashboard() {
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm">
               <Flame className="h-4 w-4 text-orange-500" />
-              {/* FIXED: Fallback to 0 */}
               <span>{summary?.streak_current || 0}</span>
             </div>
             <div 
@@ -263,28 +341,28 @@ export function SalesRepHomeDashboard() {
               label: 'Proficiency Index', 
               value: `${Math.round(proficiencyPercent)}%`,
               Icon: Target, 
-              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              color: 'text-blue-400', 
               bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
             { 
               label: 'Avg Readiness', 
               value: `${Math.round(summary?.average_score || 0)}%`, // FIXED: Fallback to 0
               Icon: Crosshair, 
-              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              color: 'text-emerald-400', 
               bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
             { 
               label: 'Completed Scenarios', 
               value: String(summary?.total_sessions || 0), // FIXED: Fallback to 0
               Icon: BarChart3, 
-              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              color: 'text-violet-400', 
               bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
             { 
               label: 'Peer Rank', 
               value: myCohortRank ? `#${myCohortRank}` : '#-',
               Icon: Users, 
-              color: 'text-[color:var(--sn-dash-text-brand)]', 
+              color: 'text-amber-400', 
               bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
             },
           ].map((stat) => (
@@ -298,6 +376,78 @@ export function SalesRepHomeDashboard() {
               <p className="text-3xl font-medium text-foreground">{stat.value}</p>
             </PCard>
           ))}
+        </div>
+
+        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <PCard className="h-full p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <LineChart className="h-4 w-4" style={{ color: BRAND_TEXT }} />
+                  <h2 className="text-sm font-semibold text-foreground">Performance Trend</h2>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {hasTrendData ? `Avg ${avgTrendScore}%` : 'No scored sessions yet'}
+                </span>
+              </div>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RechartsLineChart data={trendChartData} margin={{ left: -16, right: 8, top: 8, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
+                    <XAxis dataKey="label" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} width={30} />
+                    <Tooltip
+                      formatter={(value) => [`${Number(value) || 0}%`, 'Score']}
+                      contentStyle={{ borderRadius: 10, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
+                      labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="score"
+                      stroke={hasTrendData ? BRAND_BLUE : 'hsl(var(--border))'}
+                      strokeWidth={2.5}
+                      dot={{ r: 3 }}
+                      activeDot={{ r: 4 }}
+                    />
+                  </RechartsLineChart>
+                </ResponsiveContainer>
+              </div>
+              {!hasTrendData ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  No scored sessions yet. Hover points to inspect default values.
+                </p>
+              ) : null}
+            </PCard>
+          </div>
+
+          <div className="lg:col-span-4">
+            <PCard className="h-full p-5">
+              <div className="mb-4 flex items-center gap-2">
+                <BarChart3 className="h-4 w-4" style={{ color: BRAND_TEXT }} />
+                <h2 className="text-sm font-semibold text-foreground">Score Distribution</h2>
+              </div>
+              <div className="h-44">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RechartsBarChart data={scoreDistributionData} margin={{ left: -16, right: 4, top: 8, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
+                    <XAxis dataKey="range" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
+                    <YAxis allowDecimals={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} width={24} />
+                    <Tooltip
+                      formatter={(value) => [`${Number(value) || 0}`, 'Sessions']}
+                      contentStyle={{ borderRadius: 10, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
+                      labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
+                    />
+                    <Bar dataKey="count" fill={hasTrendData ? BRAND_BLUE : 'hsl(var(--border))'} radius={[6, 6, 0, 0]} />
+                  </RechartsBarChart>
+                </ResponsiveContainer>
+              </div>
+              {!hasTrendData ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Hover each bucket to see default 0 values.
+                </p>
+              ) : null}
+            </PCard>
+          </div>
         </div>
 
         {/* ── Lower area: reference layout structure ── */}
@@ -363,9 +513,13 @@ export function SalesRepHomeDashboard() {
                           'flex h-8 w-8 items-center justify-center rounded-full border',
                           consistencyByDay[i] ? 'border-transparent' : 'border-border bg-muted/30'
                         )}
-                        style={consistencyByDay[i] ? { backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT } : undefined}
+                        style={consistencyByDay[i] ? { backgroundColor: 'rgba(249, 115, 22, 0.16)', color: '#f97316' } : undefined}
                       >
-                        {consistencyByDay[i] ? <CheckCircle2 className="h-5 w-5" /> : <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />}
+                        {consistencyByDay[i] ? (
+                          <Flame className="h-4 w-4" fill="currentColor" />
+                        ) : (
+                          <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />
+                        )}
                       </div>
                     </div>
                   ))}

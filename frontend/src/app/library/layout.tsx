@@ -6,11 +6,11 @@ import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
 import '@/features/module-library/module-library.css';
 
-/** Module library + training content admin surface (owner / admin / manager). */
+/** Library surface (role-aware: sales rep + admin roles). */
 export default function LibraryLayout({ children }: { children: ReactNode }) {
   return (
     <ProtectedRoute>
-      <RoleProtectedRoute requiredRoles={['owner', 'admin', 'manager']} fallbackPath="/home">
+      <RoleProtectedRoute requiredRoles={['owner', 'admin', 'manager', 'salesrep']} fallbackPath="/home">
         <AppShell enterpriseFrame>{children}</AppShell>
       </RoleProtectedRoute>
     </ProtectedRoute>

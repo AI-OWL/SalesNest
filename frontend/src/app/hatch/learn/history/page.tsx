@@ -17,8 +17,9 @@ import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkele
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const BRAND_BLUE = 'var(--sn-dash-brand)';
 const BRAND_SUBTLE = 'var(--sn-dash-brand-subtle)';
+const BRAND_BORDER = 'var(--sn-dash-brand-border)';
+const BRAND_TEXT = 'var(--sn-dash-text-brand)';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function fmtTime(sec: number) {
@@ -69,7 +70,7 @@ function RoomRow({
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.03 }}
-      className="group relative flex items-center justify-between border-b border-border/50 bg-card/30 px-6 py-4 transition-all hover:bg-muted/20"
+      className="group relative flex items-center justify-between bg-card/30 px-6 py-4 transition-all hover:bg-muted/20"
     >
       <div className="flex items-center gap-4 min-w-0 flex-1">
         <div className={cn(
@@ -174,10 +175,11 @@ export default function HatchLearnHistoryPage() {
   const avgActivity = activityScores.length
     ? Math.round(activityScores.reduce((a, b) => a + b, 0) / activityScores.length)
     : null;
+  const completedModules = sortedModules.filter((m) => m.progress_status === 'completed').length;
 
   return (
     <HatchLearnDashboardShell>
-      <div className="mx-auto w-full max-w-4xl px-4 py-8 pb-24">
+      <div className="mx-auto w-full max-w-5xl px-4 py-8 pb-24">
         {pageError && (
           <div className="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {pageError}
@@ -191,13 +193,17 @@ export default function HatchLearnHistoryPage() {
         </Link>
 
         {/* Header Section */}
-        <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="mb-8 rounded-2xl border border-border bg-card/80 p-6 shadow-sm">
+          <div className="mb-4 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ borderColor: BRAND_BORDER, color: BRAND_TEXT, backgroundColor: BRAND_SUBTLE }}>
+            History & Scores
+          </div>
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-foreground">Performance History</h1>
             <p className="mt-2 text-muted-foreground">{overview?.course_title || 'Sales Readiness Track'}</p>
           </div>
           
-          <div className="flex items-center gap-4 rounded-xl border border-border bg-card/50 p-4">
+          <div className="flex items-center gap-4 rounded-xl border border-border bg-background/70 p-4">
              <div className="text-right">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Overall Readiness</p>
                 <p className="text-2xl font-bold text-foreground">{overview?.progress_percent}%</p>
@@ -207,11 +213,12 @@ export default function HatchLearnHistoryPage() {
                 <LayoutGrid className="h-5 w-5" />
              </div>
           </div>
+          </div>
         </div>
 
         {/* Aggregate Tiles */}
-        <div className="mb-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-border bg-card p-5">
+        <div className="mb-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase"><FileQuestion className="h-4 w-4" /> Average Quiz</span>
               <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", scoreClasses(avgQuiz).bg, scoreClasses(avgQuiz).text)}>
@@ -224,7 +231,7 @@ export default function HatchLearnHistoryPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-5">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase"><Phone className="h-4 w-4" /> Average Activity</span>
               <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", scoreClasses(avgActivity).bg, scoreClasses(avgActivity).text)}>
@@ -236,15 +243,33 @@ export default function HatchLearnHistoryPage() {
               <span className="text-sm text-muted-foreground">/100</span>
             </div>
           </div>
+
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:col-span-2 lg:col-span-1">
+            <div className="mb-4 flex items-center justify-between">
+              <span className="flex items-center gap-2 text-xs font-semibold uppercase text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4" /> Completion
+              </span>
+              <span className="rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: BRAND_BORDER, color: BRAND_TEXT, backgroundColor: BRAND_SUBTLE }}>
+                Modules
+              </span>
+            </div>
+            <div className="flex items-baseline gap-1">
+              <span className="text-4xl font-bold text-foreground">{completedModules}</span>
+              <span className="text-sm text-muted-foreground">/ {sortedModules.length}</span>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Completed modules in this course.
+            </p>
+          </div>
         </div>
 
         {/* Modules List */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between px-6 py-3">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <div className="flex items-center justify-between border-b border-border/60 px-6 py-3">
              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Room Breakdown</span>
-             <span className="text-[10px] font-medium text-muted-foreground">{sortedModules.length} Modules Total</span>
+             <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{sortedModules.length} Modules</span>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-border bg-card">
+          <div className="divide-y divide-border/40">
             {sortedModules.map((m, i) => (
               <RoomRow
                 key={m.id}

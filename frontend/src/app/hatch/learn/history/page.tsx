@@ -2,180 +2,158 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Clock, FileQuestion, Phone, ChevronRight, LayoutGrid } from 'lucide-react';
+import { ArrowLeft, Clock, MessageSquareQuote, Play, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
-import {
-  getProgress,
-  getModule,
-  type ModuleSummary,
-  type ModuleDetail,
-  type ProgressOverview,
-} from '@/features/hatch-learning/api';
-import { ProgressBar } from '@/components/ui/ProgressBar';
+import { authFetch } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
 const BRAND_SUBTLE = 'var(--sn-dash-brand-subtle)';
 const BRAND_BORDER = 'var(--sn-dash-brand-border)';
 const BRAND_TEXT = 'var(--sn-dash-text-brand)';
+const BRAND_BLUE = 'var(--sn-dash-brand)';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function fmtTime(sec: number) {
-  const m = Math.floor(sec / 60);
-  if (m < 60) return `${m}m`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
+type SessionRecord = {
+  id: string;
+  title: string;
+  dateLabel: string;
+  dateMs: number | null;
+  durationLabel: string;
+  score: number | null;
+  transcriptHref: string;
+  feedbackHref: string;
+  feedbackReady: boolean;
+  feedbackSnippet: string;
+};
+
+function scoreTone(score: number | null): string {
+  if (score == null) return 'text-muted-foreground';
+  if (score >= 80) return 'text-emerald-400';
+  if (score >= 60) return 'text-blue-400';
+  return 'text-red-400';
 }
 
-function scoreClasses(score: number | null | undefined) {
-  if (score == null) return { text: 'text-muted-foreground', bg: 'bg-muted/30' };
-  if (score >= 80) return { text: 'text-emerald-400', bg: 'bg-emerald-500/10' };
-  if (score >= 60) return { text: 'text-blue-400', bg: 'bg-blue-500/10' };
-  return { text: 'text-red-400', bg: 'bg-red-500/10' };
+function scoreBadge(score: number | null): string {
+  if (score == null) return 'Pending';
+  if (score >= 80) return 'Strong';
+  if (score >= 60) return 'On Track';
+  return 'Needs Work';
 }
 
-function readActivityScore(detail: ModuleDetail | null): number | null {
-  const raw = detail?.module_practice_progress;
-  if (!raw || typeof raw !== 'object') return null;
-  const value = (raw as Record<string, unknown>).activity_score;
-  return typeof value === 'number' ? value : null;
+function formatDuration(seconds?: number): string {
+  if (!seconds || seconds <= 0) return '--';
+  const min = Math.floor(seconds / 60);
+  const sec = seconds % 60;
+  return `${min}m ${sec}s`;
 }
 
-// ─── Refactored Row ───────────────────────────────────────────────────────────
-function RoomRow({
-  summary,
-  detail,
-  index,
-  loading,
-}: {
-  summary: ModuleSummary;
-  detail: ModuleDetail | null;
-  index: number;
-  loading: boolean;
-}) {
-  const isDone = summary.progress_status === 'completed';
-  const detailCompleted = Array.isArray(detail?.blocks_completed) ? detail.blocks_completed.length : 0;
-  const detailTotal = Array.isArray(detail?.content_blocks) ? detail.content_blocks.length : 0;
-  const completedBlocks = summary.blocks_completed > 0 ? summary.blocks_completed : detailCompleted;
-  const totalBlocks = summary.blocks_total > 0 ? summary.blocks_total : detailTotal;
-  const pct = isDone ? 100 : totalBlocks > 0 ? Math.round((completedBlocks / totalBlocks) * 100) : 0;
-  
-  const quizScore = detail?.assessment_quiz_score ?? summary.assessment_quiz_score;
-  const voiceScore = detail?.milestone_call_score ?? null;
-  const activityScore = readActivityScore(detail);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: index * 0.03 }}
-      className="group relative flex items-center justify-between bg-card/30 px-6 py-4 transition-all hover:bg-muted/20"
-    >
-      <div className="flex items-center gap-4 min-w-0 flex-1">
-        <div className={cn(
-          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-bold",
-          isDone ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400" : "border-border bg-background text-muted-foreground"
-        )}>
-          {isDone ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3">
-            <h3 className="text-sm font-medium text-foreground truncate">{summary.title}</h3>
-            {isDone && <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-500">Passed</span>}
-          </div>
-          <div className="mt-1 flex items-center gap-3 text-[11px] text-muted-foreground">
-            <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {detail ? fmtTime(detail.time_spent_seconds) : '--'}</span>
-            <span>•</span>
-            <span>{pct}% progress</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-6">
-        <div className="flex gap-2">
-          {summary.has_assessment_quiz && (
-            <div className={cn("flex flex-col items-end px-3 py-1 rounded-md border border-border/50", scoreClasses(quizScore).bg)}>
-              <span className="text-[9px] font-bold uppercase text-muted-foreground/70">Quiz</span>
-              <span className={cn("text-xs font-bold tabular-nums", scoreClasses(quizScore).text)}>{quizScore ?? '--'}</span>
-            </div>
-          )}
-          {summary.has_milestone_call && (
-            <div className={cn("flex flex-col items-end px-3 py-1 rounded-md border border-border/50", scoreClasses(voiceScore).bg)}>
-              <span className="text-[9px] font-bold uppercase text-muted-foreground/70">Voice</span>
-              <span className={cn("text-xs font-bold tabular-nums", scoreClasses(voiceScore).text)}>{voiceScore ?? '--'}</span>
-            </div>
-          )}
-          {activityScore != null && (
-            <div className={cn("flex flex-col items-end px-3 py-1 rounded-md border border-border/50", scoreClasses(activityScore).bg)}>
-              <span className="text-[9px] font-bold uppercase text-muted-foreground/70">Activity</span>
-              <span className={cn("text-xs font-bold tabular-nums", scoreClasses(activityScore).text)}>{activityScore}</span>
-            </div>
-          )}
-        </div>
-        <Link href={`/hatch/learn/modules/${summary.id}`}>
-          <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
-        </Link>
-      </div>
-    </motion.div>
-  );
+function toSessionRecord(row: Record<string, unknown>, index: number): SessionRecord | null {
+  const id = String(row.id ?? '');
+  if (!id) return null;
+  const dateRaw = String(row.completed_at ?? row.started_at ?? row.created_at ?? '');
+  const dt = dateRaw ? new Date(dateRaw) : null;
+  const title =
+    (typeof row.module_name === 'string' && row.module_name) ||
+    (typeof row.lead_name === 'string' && row.lead_name) ||
+    (typeof row.persona_name === 'string' && row.persona_name) ||
+    `Voice Session ${index + 1}`;
+  const scoreRaw = row.overall_score ?? row.score;
+  const score = typeof scoreRaw === 'number' ? Math.round(scoreRaw) : null;
+  const analysisStatus = String(row.analysis_status ?? '').toLowerCase();
+  return {
+    id,
+    title,
+    dateLabel: dt && !Number.isNaN(dt.getTime()) ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '--',
+    dateMs: dt && !Number.isNaN(dt.getTime()) ? dt.getTime() : null,
+    durationLabel: formatDuration(typeof row.duration_seconds === 'number' ? row.duration_seconds : undefined),
+    score,
+    transcriptHref: `/training/${id}/transcript`,
+    feedbackHref: `/history/${id}`,
+    feedbackReady: analysisStatus === 'completed' || score != null,
+    feedbackSnippet:
+      (typeof row.ai_headline === 'string' && row.ai_headline) ||
+      (typeof row.summary === 'string' && row.summary) ||
+      '',
+  };
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
 export default function HatchLearnHistoryPage() {
-  const [overview, setOverview] = useState<ProgressOverview | null>(null);
-  const [details, setDetails] = useState<Record<string, ModuleDetail>>({});
-  const [loadingDetails, setLoadingDetails] = useState<Record<string, boolean>>({});
-  const [pageLoading, setPageLoading] = useState(true);
+  const [sessions, setSessions] = useState<SessionRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [scoreBand, setScoreBand] = useState<'all' | 'strong' | 'mid' | 'low' | 'unscored'>('all');
+  const [dateRange, setDateRange] = useState<'all' | '7d' | '30d'>('all');
+  const [feedbackOnly, setFeedbackOnly] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(10);
 
   useEffect(() => {
     (async () => {
-      setPageLoading(true);
+      setLoading(true);
       setPageError(null);
-      const res = await getProgress();
-      if (res.error) {
-        setPageError(res.error);
+      const res = await authFetch<unknown>('/api/training/sessions?limit=50');
+      if (res.error || !res.data) {
+        setPageError(res.error || 'Failed to load sessions');
+        setSessions([]);
+        setLoading(false);
+        return;
       }
-      if (res.data) {
-        const modules = res.data.modules ?? [];
-        setOverview(res.data);
-        setLoadingDetails(
-          modules.reduce<Record<string, boolean>>((acc, m) => {
-            acc[m.id] = true;
-            return acc;
-          }, {}),
-        );
 
-        // Fetch details in the background so base history appears immediately.
-        void Promise.allSettled(
-          modules.map(async (m) => {
-            const d = await getModule(m.id);
-            if (d.data) {
-              setDetails((prev) => ({ ...prev, [m.id]: d.data! }));
-            }
-            setLoadingDetails((prev) => ({ ...prev, [m.id]: false }));
-          }),
-        );
+      const list = Array.isArray(res.data)
+        ? (res.data as Record<string, unknown>[])
+        : Array.isArray((res.data as Record<string, unknown>).sessions)
+          ? ((res.data as Record<string, unknown>).sessions as Record<string, unknown>[])
+          : [];
 
-      }
-      setPageLoading(false);
+      const mapped = list
+        .map((row, idx) => toSessionRecord(row, idx))
+        .filter((row): row is SessionRecord => Boolean(row));
+
+      setSessions(mapped);
+      setLoading(false);
     })();
   }, []);
 
-  if (pageLoading) return <HatchLearnDashboardShell><HatchLearnHistorySkeleton /></HatchLearnDashboardShell>;
+  const scored = sessions.filter((s) => s.score != null);
+  const avgScore = scored.length ? Math.round(scored.reduce((sum, s) => sum + (s.score || 0), 0) / scored.length) : null;
+  const bestScore = scored.length ? Math.max(...scored.map((s) => s.score || 0)) : null;
 
-  const sortedModules = [...(overview?.modules ?? [])].sort((a, b) => a.order_index - b.order_index);
-  const quizScores = sortedModules.map(m => details[m.id]?.assessment_quiz_score ?? m.assessment_quiz_score).filter((s): s is number => s != null);
-  const avgQuiz = quizScores.length ? Math.round(quizScores.reduce((a, b) => a + b, 0) / quizScores.length) : null;
-  const activityScores = sortedModules
-    .map((m) => readActivityScore(details[m.id] ?? null))
-    .filter((s): s is number => s != null);
-  const avgActivity = activityScores.length
-    ? Math.round(activityScores.reduce((a, b) => a + b, 0) / activityScores.length)
-    : null;
-  const completedModules = sortedModules.filter((m) => m.progress_status === 'completed').length;
+  const filteredSessions = useMemo(() => {
+    const now = Date.now();
+    const q = query.trim().toLowerCase();
+    return sessions.filter((session) => {
+      if (q && !session.title.toLowerCase().includes(q) && !session.feedbackSnippet.toLowerCase().includes(q)) {
+        return false;
+      }
+      if (feedbackOnly && !session.feedbackReady) {
+        return false;
+      }
+      if (scoreBand === 'strong' && (session.score == null || session.score < 80)) {
+        return false;
+      }
+      if (scoreBand === 'mid' && (session.score == null || session.score < 60 || session.score > 79)) {
+        return false;
+      }
+      if (scoreBand === 'low' && (session.score == null || session.score >= 60)) {
+        return false;
+      }
+      if (scoreBand === 'unscored' && session.score != null) {
+        return false;
+      }
+      if (dateRange !== 'all') {
+        if (!session.dateMs) return false;
+        const rangeMs = dateRange === '7d' ? 7 * 24 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000;
+        if (now - session.dateMs > rangeMs) return false;
+      }
+      return true;
+    });
+  }, [dateRange, feedbackOnly, query, scoreBand, sessions]);
+
+  const visibleSessions = filteredSessions.slice(0, visibleCount);
+  const canLoadMore = visibleCount < filteredSessions.length;
+
+  if (loading) return <HatchLearnDashboardShell><HatchLearnHistorySkeleton /></HatchLearnDashboardShell>;
 
   return (
     <HatchLearnDashboardShell>
@@ -185,101 +163,176 @@ export default function HatchLearnHistoryPage() {
             {pageError}
           </div>
         )}
-        
-        {/* Navigation */}
+
         <Link href="/hatch/learn" className="group mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
           <div className="flex h-6 w-6 items-center justify-center rounded-full bg-muted group-hover:bg-accent"><ArrowLeft className="h-3.5 w-3.5" /></div>
           Back to Hub
         </Link>
 
-        {/* Header Section */}
         <div className="mb-8 rounded-2xl border border-border bg-card/80 p-6 shadow-sm">
           <div className="mb-4 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ borderColor: BRAND_BORDER, color: BRAND_TEXT, backgroundColor: BRAND_SUBTLE }}>
             History & Scores
           </div>
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground">Performance History</h1>
-            <p className="mt-2 text-muted-foreground">{overview?.course_title || 'Sales Readiness Track'}</p>
-          </div>
-          
-          <div className="flex items-center gap-4 rounded-xl border border-border bg-background/70 p-4">
-             <div className="text-right">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Overall Readiness</p>
-                <p className="text-2xl font-bold text-foreground">{overview?.progress_percent}%</p>
-             </div>
-             <div className="h-10 w-px bg-border" />
-             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
-                <LayoutGrid className="h-5 w-5" />
-             </div>
-          </div>
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground">Call Review Hub</h1>
+              <p className="mt-2 text-muted-foreground">
+                Review every voice session with score, transcript, and coaching feedback.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-border bg-background/70">
+              {[
+                { label: 'Sessions', value: String(sessions.length) },
+                { label: 'Avg Score', value: avgScore == null ? '--' : `${avgScore}` },
+                { label: 'Best', value: bestScore == null ? '--' : `${bestScore}` },
+              ].map((stat) => (
+                <div key={stat.label} className="border-r border-border px-4 py-3 text-center last:border-r-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</p>
+                  <p className="mt-1 text-lg font-bold text-foreground">{stat.value}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Aggregate Tiles */}
-        <div className="mb-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase"><FileQuestion className="h-4 w-4" /> Average Quiz</span>
-              <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", scoreClasses(avgQuiz).bg, scoreClasses(avgQuiz).text)}>
-                {avgQuiz ? (avgQuiz >= 80 ? 'Elite' : 'Target') : 'No Data'}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold text-foreground">{avgQuiz ?? '--'}</span>
-              <span className="text-sm text-muted-foreground">/100</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <span className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase"><Phone className="h-4 w-4" /> Average Activity</span>
-              <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full", scoreClasses(avgActivity).bg, scoreClasses(avgActivity).text)}>
-                {avgActivity ? (avgActivity >= 80 ? 'Strong' : 'Building') : 'No Data'}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold text-foreground">{avgActivity ?? '--'}</span>
-              <span className="text-sm text-muted-foreground">/100</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:col-span-2 lg:col-span-1">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="flex items-center gap-2 text-xs font-semibold uppercase text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4" /> Completion
-              </span>
-              <span className="rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: BRAND_BORDER, color: BRAND_TEXT, backgroundColor: BRAND_SUBTLE }}>
-                Modules
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className="text-4xl font-bold text-foreground">{completedModules}</span>
-              <span className="text-sm text-muted-foreground">/ {sortedModules.length}</span>
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Completed modules in this course.
-            </p>
-          </div>
-        </div>
-
-        {/* Modules List */}
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="flex items-center justify-between border-b border-border/60 px-6 py-3">
-             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Room Breakdown</span>
-             <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{sortedModules.length} Modules</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Call Reviews</span>
+            <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{filteredSessions.length} Filtered</span>
+          </div>
+          <div className="border-b border-border/40 px-4 py-3">
+            <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setVisibleCount(10);
+                  }}
+                  placeholder="Search by module, persona, or feedback text"
+                  className="h-9 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-xs text-foreground outline-none ring-0 placeholder:text-muted-foreground/80 focus:border-primary/50"
+                />
+              </div>
+              <select
+                value={dateRange}
+                onChange={(e) => {
+                  setDateRange(e.target.value as 'all' | '7d' | '30d');
+                  setVisibleCount(10);
+                }}
+                className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary/50"
+              >
+                <option value="all">All dates</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+              </select>
+              <select
+                value={scoreBand}
+                onChange={(e) => {
+                  setScoreBand(e.target.value as 'all' | 'strong' | 'mid' | 'low' | 'unscored');
+                  setVisibleCount(10);
+                }}
+                className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary/50"
+              >
+                <option value="all">All scores</option>
+                <option value="strong">80+ Strong</option>
+                <option value="mid">60-79 On Track</option>
+                <option value="low">&lt;60 Needs Work</option>
+                <option value="unscored">Unscored</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedbackOnly((v) => !v);
+                  setVisibleCount(10);
+                }}
+                className={cn(
+                  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
+                  feedbackOnly
+                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                Feedback ready
+              </button>
+            </div>
           </div>
           <div className="divide-y divide-border/40">
-            {sortedModules.map((m, i) => (
-              <RoomRow
-                key={m.id}
-                summary={m}
-                detail={details[m.id] ?? null}
-                index={i}
-                loading={loadingDetails[m.id] ?? false}
-              />
-            ))}
+            {filteredSessions.length === 0 ? (
+              <div className="px-6 py-14 text-center text-sm text-muted-foreground">
+                No sessions match these filters. Try widening date range or score band.
+              </div>
+            ) : (
+              visibleSessions.map((session, idx) => (
+                <motion.div
+                  key={session.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: idx * 0.02 }}
+                  className="px-6 py-4"
+                >
+                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center gap-3">
+                        <h3 className="truncate text-base font-semibold text-foreground">{session.title}</h3>
+                        <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider', session.feedbackReady ? 'bg-emerald-500/10 text-emerald-400' : 'bg-muted text-muted-foreground')}>
+                          {session.feedbackReady ? 'Feedback ready' : 'Processing'}
+                        </span>
+                      </div>
+                      <div className="mb-2 flex items-center gap-4 text-xs text-muted-foreground">
+                        <span>{session.dateLabel}</span>
+                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{session.durationLabel}</span>
+                      </div>
+                      <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+                        <MessageSquareQuote className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <p className="line-clamp-1">
+                          {session.feedbackSnippet || 'Open session details to review transcript and coaching notes.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="min-w-[68px] rounded-lg border border-border/70 bg-card px-3 py-2 text-center">
+                        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Score</p>
+                        <p className={cn('text-lg font-bold', scoreTone(session.score))}>
+                          {session.score == null ? '--' : session.score}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">{scoreBadge(session.score)}</p>
+                      </div>
+                      <Link
+                        href={session.transcriptHref}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted/30"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        Replay
+                      </Link>
+                      <Link
+                        href={session.feedbackHref}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-white"
+                        style={{ backgroundColor: BRAND_BLUE }}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Feedback
+                      </Link>
+                    </div>
+                  </div>
+                </motion.div>
+              ))
+            )}
           </div>
+          {canLoadMore && (
+            <div className="border-t border-border/40 px-6 py-3">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + 10)}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted/30"
+              >
+                Load more sessions
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </HatchLearnDashboardShell>

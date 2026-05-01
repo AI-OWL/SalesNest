@@ -15,7 +15,6 @@ import {
   Users,
   Info,
 } from 'lucide-react';
-import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { useAuthStore } from '@/store/authStore';
 import { SkeletonLeaderboard } from '@/components/ui/skeletons';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
@@ -282,7 +281,6 @@ export default function HatchLeaderboardPage() {
         {/* Header */}
         <header className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-center gap-5">
-            <TrainingFlowBackButton href="/hatch/learn" />
             <div>
               <h1 className="text-3xl font-semibold tracking-tight text-foreground">Cohort Leaderboard</h1>
               <p className="mt-1 text-sm text-muted-foreground">Compare readiness metrics against organization standards.</p>

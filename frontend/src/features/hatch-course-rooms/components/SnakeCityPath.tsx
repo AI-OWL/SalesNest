@@ -921,19 +921,6 @@ function Building({
               r="3.5" fill={persona.accent} opacity="0.9"/>
           )}
 
-          {/* NEXT neon sign on facade */}
-          {isActive && (
-            <g className="neon-sign" transform={`translate(${-W + 6}, ${-H + 24})`}>
-              <rect x="0" y="0" width="22" height="9" rx="1.5"
-                fill="var(--sn-dash-brand)" opacity="0.95"
-                filter="url(#energyGlow)"/>
-              <text x="11" y="6.5" textAnchor="middle"
-                fill="white" fontSize="6" fontWeight="800" letterSpacing="0.1em">
-                NEXT
-              </text>
-            </g>
-          )}
-
           {!isLocked && (
             <line
               x1={-W + 4} y1={-H + 6 + (-W + 4 + W) * (D / W) / 2}

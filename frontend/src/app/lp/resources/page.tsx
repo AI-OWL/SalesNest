@@ -8,7 +8,7 @@ const cards = [
     icon: Layers,
     title: 'Product tour',
     body: 'See AI roleplay, scoring, and team practice in the overview above — or start a free account to try it live.',
-    href: '/#features',
+    href: '/lp/product',
     cta: 'Explore features',
   },
   {
@@ -22,7 +22,7 @@ const cards = [
     icon: BookOpen,
     title: 'For revenue teams',
     body: 'Rollout playbooks, admin reporting, and security for B2B orgs.',
-    href: '/#teams',
+    href: '/lp/company',
     cta: 'Teams & enterprise',
   },
   {

@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { ArrowUpRight, GraduationCap, Plus, Target } from 'lucide-react';
+import { WORKSPACE_ICON_WELL_CLASS } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 
 /**
- * Training paths — restrained enterprise treatment: neutral chrome, typographic
- * hierarchy, single quiet action row (no decorative color anchors).
+ * Training paths — SalesNest inner tokens (--s*, --line, --blue) for parity with Library / command center.
  */
 const paths = [
   {
@@ -39,45 +39,55 @@ const paths = [
 ] as const;
 
 const CARD_BASE = cn(
-  'group relative flex min-h-[200px] flex-col rounded-lg border border-border bg-card p-6',
-  'shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow,background-color] duration-200',
-  'hover:border-[color:rgba(79,142,247,0.18)] hover:shadow-[0_2px_8px_rgba(15,23,42,0.06)]',
-  'dark:shadow-[0_1px_2px_rgba(0,0,0,0.2)] dark:hover:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
+  'group relative flex min-h-[200px] flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-6 text-left',
+  'transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out',
+  'hover:-translate-y-px hover:border-[color:var(--bb)] hover:bg-[color:var(--s4)] hover:shadow-[0_12px_40px_-18px_rgba(0,0,0,0.5)]',
+  'active:translate-y-0 active:scale-[0.99]',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
 );
 
 export function PathCards({ className }: { className?: string }) {
   return (
-    <section className={cn('grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3', className)} aria-label="Training paths">
+    <section className={cn('grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8', className)} aria-label="Training paths">
       {paths.map((p) => {
         const Icon = p.icon;
         return (
-          <Link
-            key={p.href}
-            href={p.href}
-            className={cn(CARD_BASE)}
-          >
+          <Link key={p.href} href={p.href} className={CARD_BASE}>
             {p.highlight ? (
-              <span className="absolute right-4 top-4 rounded border border-[color:rgba(79,142,247,0.18)] bg-[color:rgba(79,142,247,0.10)] px-2 py-0.5 text-[10px] font-medium text-[var(--sn-accent)] backdrop-blur-sm">
+              <span className="absolute right-4 top-4 rounded-md border border-[color:var(--bb)] bg-[color:var(--bt)] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
                 AI suggested
               </span>
             ) : null}
 
-            <p className={cn('text-[11px] font-medium leading-none tracking-wide', p.highlight ? 'text-[var(--sn-accent)]' : 'text-[var(--sn-text-3)]')}>{p.tag}</p>
+            <p
+              className={cn(
+                'text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--blue)]',
+                !p.highlight && 'opacity-[0.92]',
+              )}
+            >
+              {p.tag}
+            </p>
 
-            <div className="mt-5 flex flex-1 flex-col gap-4 sm:flex-row sm:items-start">
-              <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-[var(--sn-border)] bg-[var(--sn-bg-raised)] transition-colors', p.highlight ? 'text-[var(--sn-accent)]' : 'text-[var(--sn-text-2)]')}>
-                <Icon className="h-4 w-4 stroke-[1.5]" aria-hidden />
+            <div className="mt-4 flex flex-1 flex-col gap-4 sm:flex-row sm:items-start">
+              <div
+                className={cn(
+                  WORKSPACE_ICON_WELL_CLASS,
+                  'h-10 w-10 transition-colors duration-200',
+                  p.highlight ? 'text-[color:var(--blue)] group-hover:border-[color:var(--bb)]' : 'text-[color:var(--t2)] group-hover:border-[color:var(--line2)] group-hover:text-[color:var(--t1)]',
+                )}
+              >
+                <Icon className="size-[18px] stroke-[1.5]" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-[15px] font-medium leading-snug tracking-tight text-foreground">{p.title}</h3>
-                <p className="mt-2 text-[13px] leading-[1.55] text-[var(--sn-text-2)]">{p.desc}</p>
+                <h3 className="text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] sm:text-lg">{p.title}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{p.desc}</p>
               </div>
             </div>
 
-            <div className="mt-auto border-t border-border/70 pt-4">
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--sn-accent)] underline-offset-4 transition-colors group-hover:text-[var(--sn-accent-dim)] group-hover:underline group-hover:decoration-[color:rgba(79,142,247,0.4)]">
+            <div className="mt-auto border-t border-[color:var(--line)] pt-4">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--blue)] underline-offset-4 transition-[color,transform] duration-200 group-hover:text-[color:var(--blue-h)] group-hover:translate-x-0.5 group-hover:underline">
                 {p.cta}
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden />
+                <ArrowUpRight className="size-4 shrink-0 opacity-80 transition-opacity group-hover:opacity-100" aria-hidden />
               </span>
             </div>
           </Link>

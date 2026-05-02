@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowRight, Dna, Sparkles, Users } from 'lucide-react';
+import { WORKSPACE_CARD_CLASS, WORKSPACE_ICON_WELL_CLASS } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 
 type AlertTone = 'signal' | 'pivot' | 'info' | 'achieve';
@@ -35,52 +36,52 @@ type AlertItem = {
 function alertCardShell(id: string, tone: AlertTone): string {
   switch (id) {
     case 'pulse':
-      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(48,209,88,0.18)] border-l-[#30D158] bg-[rgba(48,209,88,0.10)] p-3.5 pl-3';
+      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(48,209,88,0.18)] border-l-[#30D158] bg-[rgba(48,209,88,0.10)] p-4 pl-3.5';
     case 'invite':
-      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(255,159,10,0.18)] border-l-[#FF9F0A] bg-[rgba(255,159,10,0.10)] p-3.5 pl-3';
+      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(255,159,10,0.18)] border-l-[#FF9F0A] bg-[rgba(255,159,10,0.10)] p-4 pl-3.5';
     case 'coach':
-      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(79,142,247,0.18)] border-l-[#4F8EF7] bg-[rgba(79,142,247,0.09)] p-3.5 pl-3';
+      return 'rounded-r-[10px] border border-l-[3px] border-[rgba(79,142,247,0.18)] border-l-[#4F8EF7] bg-[rgba(79,142,247,0.09)] p-4 pl-3.5';
     default:
-      return cn('rounded-r-[10px] border border-l-[3px] p-3.5 pl-3', toneWrap[tone]);
+      return cn('rounded-r-[10px] border border-l-[3px] p-4 pl-3.5', toneWrap[tone]);
   }
 }
 
 function alertTitleClass(id: string, tone: AlertTone): string {
   switch (id) {
     case 'pulse':
-      return 'text-sm font-semibold text-[#30D158]';
+      return 'text-[15px] font-semibold leading-snug text-[#30D158]';
     case 'invite':
-      return 'text-sm font-semibold text-[#FF9F0A]';
+      return 'text-[15px] font-semibold leading-snug text-[#FF9F0A]';
     case 'coach':
-      return 'text-sm font-semibold text-[#4F8EF7]';
+      return 'text-[15px] font-semibold leading-snug text-[#4F8EF7]';
     default:
-      return 'text-sm font-semibold text-foreground';
+      return 'text-[15px] font-semibold leading-snug text-foreground';
   }
 }
 
 function alertBodyClass(id: string): string {
   switch (id) {
     case 'pulse':
-      return 'mt-1 text-xs leading-snug text-[rgba(48,209,88,0.65)]';
+      return 'mt-1.5 text-sm leading-relaxed text-[rgba(48,209,88,0.72)]';
     case 'invite':
-      return 'mt-1 text-xs leading-snug text-[rgba(255,159,10,0.65)]';
+      return 'mt-1.5 text-sm leading-relaxed text-[rgba(255,159,10,0.72)]';
     case 'coach':
-      return 'mt-1 text-xs leading-snug text-[rgba(79,142,247,0.65)]';
+      return 'mt-1.5 text-sm leading-relaxed text-[rgba(79,142,247,0.72)]';
     default:
-      return 'mt-1 text-xs leading-snug text-muted-foreground';
+      return 'mt-1.5 text-sm leading-relaxed text-muted-foreground';
   }
 }
 
 function alertLinkClass(id: string, tone: AlertTone): string {
   switch (id) {
     case 'pulse':
-      return 'mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#30D158] hover:underline';
+      return 'mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-[#30D158] hover:underline';
     case 'invite':
-      return 'mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#FF9F0A] hover:underline';
+      return 'mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-[#FF9F0A] hover:underline';
     case 'coach':
-      return 'mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#4F8EF7] hover:underline';
+      return 'mt-2.5 inline-flex items-center gap-1 text-sm font-semibold text-[#4F8EF7] hover:underline';
     default:
-      return cn('mt-2 inline-flex items-center gap-1 text-xs font-semibold', toneLink[tone]);
+      return cn('mt-2.5 inline-flex items-center gap-1 text-sm font-semibold', toneLink[tone]);
   }
 }
 
@@ -193,25 +194,25 @@ export function IntelligenceFeed({
   ];
 
   return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section className={cn(WORKSPACE_CARD_CLASS, 'rounded-2xl p-6')}>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Pulse intelligence</p>
-          <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">What changed this week</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[color:var(--blue)]">Pulse intelligence</p>
+          <h2 className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">What changed this week</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--t2)]">
             Auto-detected signals and program health — open items for a quick next step.
           </p>
         </div>
         <Link
           href="/hatch/company-research"
-          className="text-xs font-semibold text-[#4F8EF7] hover:underline"
+          className="text-sm font-semibold text-[color:var(--blue)] hover:underline"
         >
           View all in Intelligence Hub
-          <ArrowRight className="ml-0.5 inline h-3 w-3" />
+          <ArrowRight className="ml-0.5 inline size-3.5" />
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {merged.map((a) => (
           <div key={a.id} className={alertCardShell(a.id, a.tone)}>
             <p className={alertTitleClass(a.id, a.tone)}>{a.title}</p>
@@ -232,12 +233,14 @@ export function IntelligenceFeed({
               <Link
                 key={s.href}
                 href={s.href}
-                className="flex min-h-[44px] items-start gap-2 rounded-xl border border-border bg-muted/30 p-3 text-left transition-colors hover:border-primary/25 hover:bg-muted/50"
+                className="flex min-h-[44px] items-start gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-3 text-left transition-colors hover:border-[color:var(--bb)]"
               >
-                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span className={cn(WORKSPACE_ICON_WELL_CLASS, 'mt-0.5 size-9')}>
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                </span>
                 <div>
-                  <p className="text-xs font-semibold text-foreground">{s.title}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{s.desc}</p>
+                  <p className="text-sm font-semibold text-[color:var(--t1)]">{s.title}</p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-[color:var(--t2)]">{s.desc}</p>
                 </div>
               </Link>
             );

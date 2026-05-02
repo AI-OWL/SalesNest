@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/lib/utils'
 import { HATCH_COMMAND_FLAT_PANEL_CLASS, HATCH_COMMAND_SOLID_TILE_CLASS } from '@/components/hatch/hatchUiTokens'
 import { useAuthStore } from '@/store/authStore'
@@ -761,27 +761,19 @@ export default function LeaderboardPage() {
       <AppShell enterpriseFrame>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)] font-sans">
           <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="mx-auto w-full max-w-6xl space-y-8 px-4 py-8 pb-20 sm:px-8">
-
-          {/* ── Header ── */}
-          <header className="flex flex-col gap-4 border-b border-border/50 pb-8 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-              <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" tone="subtle" className="mt-0.5 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-emerald-600/90 dark:text-emerald-400/95">
-                  Leaderboard
-                </p>
-                <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem] sm:leading-[1.2]">
-                  {isOwnerLeaderboard ? 'Team practice rankings' : 'Your rank & field'}
-                </h1>
-                <p className="mt-3 max-w-2xl text-[13px] leading-[1.65] text-muted-foreground sm:text-[14px]">
-                  {isOwnerLeaderboard
+            <div className="mx-auto w-full max-w-6xl">
+              <PageHeader
+                overline="Leaderboard"
+                title={isOwnerLeaderboard ? 'Team practice rankings' : 'Your rank & field'}
+                description={
+                  isOwnerLeaderboard
                     ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
-                    : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'}
-                </p>
-              </div>
-            </div>
-          </header>
+                    : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'
+                }
+                backHref="/workspace"
+                backLabel="Back to workspace"
+              />
+              <div className="space-y-8 px-7 pb-20 sm:px-8">
 
           {/* ── Owner team overview ── */}
           {currentUserId && isOwnerLeaderboard && (
@@ -1220,6 +1212,7 @@ export default function LeaderboardPage() {
             </div>
           </div>
 
+          </div>
           </div>
 
           <Dialog

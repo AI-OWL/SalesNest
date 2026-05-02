@@ -116,7 +116,7 @@
   --z-toast: 700;
 
   /* Top loading bar — offset for expanded desktop sidebar (~15rem) */
-  --sn-sidebar-expanded: 15rem;
+  --sn-sidebar-expanded: 228px;
   --sn-border-subtle: rgba(30, 41, 59, 0.55);
 
   /** Route / shell loading — emerald (aligns with success / practice brand), not indigo `--signal` */

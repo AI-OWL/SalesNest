@@ -44,7 +44,7 @@ def _strip_null_bytes(obj):
     OpenAI models occasionally emit null bytes in long generated strings.
     """
     if isinstance(obj, str):
-        return obj.replace('\u0000', '').replace('\x00', '')
+        return obj.replace("\u0000", "").replace("\x00", "")
     if isinstance(obj, dict):
         return {k: _strip_null_bytes(v) for k, v in obj.items()}
     if isinstance(obj, list):
@@ -502,10 +502,30 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                 {
                     "scenario": f"Placeholder scenario for: {topic}",
                     "tracks": [
-                        {"id": "driver", "name": "Direct Drive", "vibe": "Outcome-first, fast.", "personalityType": "driver"},
-                        {"id": "expressive", "name": "Spotlight FM", "vibe": "Story and energy.", "personalityType": "expressive"},
-                        {"id": "analytical", "name": "Precision Mode", "vibe": "Proof and detail.", "personalityType": "analytical"},
-                        {"id": "amiable", "name": "Steady Groove", "vibe": "Warm and patient.", "personalityType": "amiable"},
+                        {
+                            "id": "driver",
+                            "name": "Direct Drive",
+                            "vibe": "Outcome-first, fast.",
+                            "personalityType": "driver",
+                        },
+                        {
+                            "id": "expressive",
+                            "name": "Spotlight FM",
+                            "vibe": "Story and energy.",
+                            "personalityType": "expressive",
+                        },
+                        {
+                            "id": "analytical",
+                            "name": "Precision Mode",
+                            "vibe": "Proof and detail.",
+                            "personalityType": "analytical",
+                        },
+                        {
+                            "id": "amiable",
+                            "name": "Steady Groove",
+                            "vibe": "Warm and patient.",
+                            "personalityType": "amiable",
+                        },
                     ],
                     "correctTrackId": "analytical",
                     "feedback": "Content generation failed — replace with module-specific copy.",
@@ -518,7 +538,11 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                 {
                     "probes": [
                         {"letter": "A", "text": "Pitch features now.", "correct": False},
-                        {"letter": "B", "text": "What would need to be true to move?", "correct": True},
+                        {
+                            "letter": "B",
+                            "text": "What would need to be true to move?",
+                            "correct": True,
+                        },
                         {"letter": "C", "text": "How many employees?", "correct": False},
                     ],
                     "revealedLayerText": "Placeholder insight layer.",
@@ -535,7 +559,11 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                 },
                 {
                     "probes": [
-                        {"letter": "A", "text": "What happens if this misses again?", "correct": True},
+                        {
+                            "letter": "A",
+                            "text": "What happens if this misses again?",
+                            "correct": True,
+                        },
                         {"letter": "B", "text": "We integrate with everything.", "correct": False},
                         {"letter": "C", "text": "What's your ARR?", "correct": False},
                     ],
@@ -567,9 +595,19 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "totalDuration": 20,
             "lines": [
                 {"speaker": "rep", "text": "Thanks for joining.", "t": 0},
-                {"speaker": "prospect", "text": "We need to fix this before Q3.", "t": 5, "showSignalPulse": True},
+                {
+                    "speaker": "prospect",
+                    "text": "We need to fix this before Q3.",
+                    "t": 5,
+                    "showSignalPulse": True,
+                },
                 {"speaker": "rep", "text": "Tell me more.", "t": 8},
-                {"speaker": "prospect", "text": "What's the ballpark price?", "t": 12, "showSignalPulse": True},
+                {
+                    "speaker": "prospect",
+                    "text": "What's the ballpark price?",
+                    "t": 12,
+                    "showSignalPulse": True,
+                },
             ],
             "signals": [
                 {"id": "s1", "t": 5, "label": "Urgency / timeline"},
@@ -582,14 +620,22 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
                     "personality": "analytical",
                     "prospectName": "Alex Kim",
                     "role": "VP Ops · Placeholder Co",
-                    "cues": ["Asked for written proof before any call.", "Wants definitions for metrics.", "Prefers async review."],
+                    "cues": [
+                        "Asked for written proof before any call.",
+                        "Wants definitions for metrics.",
+                        "Prefers async review.",
+                    ],
                     "correctItemIds": ["lead_data", "time", "ask_pitch"],
                 },
                 {
                     "personality": "driver",
                     "prospectName": "Jordan Cole",
                     "role": "CEO · Placeholder Co",
-                    "cues": ["Wants the point in 60 seconds.", "No small talk.", "Asks what's next."],
+                    "cues": [
+                        "Wants the point in 60 seconds.",
+                        "No small talk.",
+                        "Asks what's next.",
+                    ],
                     "correctItemIds": ["lead_data", "give_control", "match_pace"],
                 },
             ],
@@ -639,6 +685,7 @@ class ContentGenerator:
         Expected total: ~35-40s for a 10-module course.
         """
         from collections import defaultdict
+
         from app.features.hatch_courses.service import HatchCourseService
 
         company_context = self._get_company_context()
@@ -711,7 +758,18 @@ class ContentGenerator:
                         f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
                         for i in range(max(0, idx - 3), idx)
                     )
-                    screen_tasks.append((module, block_flow, briefs, idx, block_type, brief, preceding, source_document))
+                    screen_tasks.append(
+                        (
+                            module,
+                            block_flow,
+                            briefs,
+                            idx,
+                            block_type,
+                            brief,
+                            preceding,
+                            source_document,
+                        )
+                    )
 
             logger.info(
                 f"[Phase 2] Generating {len(screen_tasks)} screens across "
@@ -768,13 +826,18 @@ class ContentGenerator:
                 screens = sorted(results_by_module.get(module.id, []), key=lambda x: x[0])
 
                 if not screens:
-                    logger.warning(f"[Phase 3] No screens for module '{module.title}' — skipping DB write")
+                    logger.warning(
+                        f"[Phase 3] No screens for module '{module.title}' — skipping DB write"
+                    )
                     continue
 
                 blocks_data = [
                     {
                         "type": bt,
-                        "title": clamp_hatch_block_title(_strip_null_bytes(str(brief.get("topic") or bt))) or bt,
+                        "title": clamp_hatch_block_title(
+                            _strip_null_bytes(str(brief.get("topic") or bt))
+                        )
+                        or bt,
                         "content": _strip_null_bytes(payload),
                     }
                     for _, bt, brief, payload in screens
@@ -791,12 +854,22 @@ class ContentGenerator:
                     extra_results = await asyncio.gather(*extra_tasks, return_exceptions=True)
                     ci = 0
                     if getattr(module, "has_milestone_call", False):
-                        milestone_config = extra_results[ci] if not isinstance(extra_results[ci], Exception) else None
+                        milestone_config = (
+                            extra_results[ci]
+                            if not isinstance(extra_results[ci], Exception)
+                            else None
+                        )
                         ci += 1
                     if getattr(module, "has_assessment_quiz", False):
-                        assessment_config = extra_results[ci] if not isinstance(extra_results[ci], Exception) else None
+                        assessment_config = (
+                            extra_results[ci]
+                            if not isinstance(extra_results[ci], Exception)
+                            else None
+                        )
 
-                self._write_module_to_db(db, module, blocks_data, milestone_config, assessment_config)
+                self._write_module_to_db(
+                    db, module, blocks_data, milestone_config, assessment_config
+                )
                 module.status = "ready"
 
             db.flush()
@@ -869,7 +942,10 @@ class ContentGenerator:
         blocks_data = [
             {
                 "type": block_type,
-                "title": clamp_hatch_block_title(_strip_null_bytes(str(brief.get("topic") or block_type))) or block_type,
+                "title": clamp_hatch_block_title(
+                    _strip_null_bytes(str(brief.get("topic") or block_type))
+                )
+                or block_type,
                 "content": _strip_null_bytes(payload),
             }
             for block_type, brief, payload in zip(block_flow, briefs, payloads)
@@ -890,12 +966,16 @@ class ContentGenerator:
                 milestone_config = results[idx] if not isinstance(results[idx], Exception) else None
                 idx += 1
             if getattr(module, "has_assessment_quiz", False):
-                assessment_config = results[idx] if not isinstance(results[idx], Exception) else None
+                assessment_config = (
+                    results[idx] if not isinstance(results[idx], Exception) else None
+                )
 
         logger.info(f"[{module.title}] Generation complete.")
         return blocks_data, milestone_config, assessment_config
 
-    def _write_module_to_db(self, db, module: HatchModule, blocks_data: list, milestone_config, assessment_config) -> None:
+    def _write_module_to_db(
+        self, db, module: HatchModule, blocks_data: list, milestone_config, assessment_config
+    ) -> None:
         """Write generated content to DB — called sequentially after all generation completes."""
         db.query(HatchModuleContentBlock).filter(
             HatchModuleContentBlock.module_id == module.id
@@ -1023,8 +1103,8 @@ class ContentGenerator:
     # Keep old method name for any internal callers
     async def _generate_module_content(self, db, module: HatchModule, company_context: str) -> None:
         """Legacy wrapper — generates and writes in one shot (used by regenerate_single_block path)."""
-        blocks_data, milestone_config, assessment_config = await self._generate_module_content_parallel(
-            module, company_context
+        blocks_data, milestone_config, assessment_config = (
+            await self._generate_module_content_parallel(module, company_context)
         )
         self._write_module_to_db(db, module, blocks_data, milestone_config, assessment_config)
 
@@ -1066,7 +1146,10 @@ Return JSON:
             return await _call_llm(
                 api_key=self.api_key,
                 messages=[
-                    {"role": "system", "content": "Generate a realistic sales training call scenario. Return ONLY valid JSON."},
+                    {
+                        "role": "system",
+                        "content": "Generate a realistic sales training call scenario. Return ONLY valid JSON.",
+                    },
                     {"role": "user", "content": prompt},
                 ],
             )
@@ -1110,7 +1193,10 @@ Generate 5-8 questions testing real understanding, not trivia."""
             return await _call_llm(
                 api_key=self.api_key,
                 messages=[
-                    {"role": "system", "content": "Generate assessment quiz questions. Return ONLY valid JSON."},
+                    {
+                        "role": "system",
+                        "content": "Generate assessment quiz questions. Return ONLY valid JSON.",
+                    },
                     {"role": "user", "content": prompt},
                 ],
             )

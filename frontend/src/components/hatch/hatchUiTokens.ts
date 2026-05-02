@@ -40,9 +40,10 @@ export const HATCH_COMMAND_SOLID_TILE_CLASS = cn(
 /**
  * Flat shell for large panels (e.g. sessions table) — `bg-card`, no gradient wash (uses `--card` in dark).
  */
+/** Flat panels — token borders only (avoid `border-white/8` hairlines on dark canvas). */
 export const HATCH_COMMAND_FLAT_PANEL_CLASS = cn(
-  'rounded-2xl border border-border/85 bg-card text-foreground shadow-sm',
-  'dark:border-white/[0.08] dark:shadow-none',
+  'rounded-2xl border border-[color:var(--line2)] bg-card text-foreground shadow-sm',
+  'dark:border-[color:var(--line2)] dark:bg-[color:var(--s2)] dark:shadow-none',
 );
 
 /**
@@ -94,17 +95,27 @@ export const HATCH_NESTED_INSET_TILE_CLASS = cn(
   'dark:[background-image:none]',
 );
 
+/** Owner workspace / library: default card slab `--s3` (#2a2a2f). */
+export const WORKSPACE_CARD_CLASS = cn(
+  'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm',
+);
+
+/** Icon tile — matches PathCards / command center shortcuts. */
+export const WORKSPACE_ICON_WELL_CLASS = cn(
+  'inline-flex shrink-0 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--blue)]',
+);
+
 /**
  * Hatch owner command center — KPI tiles.
- * Light: soft paper gradient; **dark: flat `bg-card`** (command center — no glass / inset glow).
+ * Light: soft paper gradient; **dark: `--s3`** slab (same as workspace metric cards).
  * Optional left accent: `border-l-2 border-l-emerald-400/50` from the caller.
  */
 export const HATCH_COMMAND_KPI_TILE_CLASS = cn(
   'relative overflow-hidden rounded-2xl border p-5 transition-[box-shadow,border-color] duration-200',
   'border-border/90 bg-gradient-to-br from-card via-[hsl(220_18%_97%)] to-[hsl(220_14%_93%)] shadow-sm ring-1 ring-black/[0.045]',
   'hover:border-border hover:shadow-md',
-  'dark:border-white/[0.08] dark:bg-card dark:bg-none dark:shadow-sm dark:ring-0',
-  'dark:hover:border-white/[0.12] dark:hover:shadow-md',
+  'dark:border-[color:var(--line2)] dark:bg-[color:var(--s3)] dark:bg-none dark:shadow-sm dark:ring-0',
+  'dark:hover:border-[color:var(--bb)] dark:hover:shadow-md',
 );
 
 /**
@@ -113,7 +124,7 @@ export const HATCH_COMMAND_KPI_TILE_CLASS = cn(
 export const HATCH_COMMAND_DEEP_TILE_CLASS = cn(
   'relative overflow-hidden rounded-xl border p-5 shadow-sm',
   'border-border/90 bg-gradient-to-b from-[hsl(220_16%_95%)] to-[hsl(220_12%_91%)] ring-1 ring-black/[0.04]',
-  'dark:border-white/[0.08] dark:bg-muted/50 dark:bg-none dark:shadow-none dark:ring-0 dark:[background-image:none]',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s2)] dark:bg-none dark:shadow-none dark:ring-0 dark:[background-image:none]',
 );
 
 /** Large panels: charts, live pulse — flat `bg-card` (command center, light + dark). */
@@ -129,16 +140,16 @@ export const HATCH_COMMAND_PANEL_CLASS = cn(
  */
 export const HATCH_COMMAND_LIGHT_PANEL_CLASS = cn(
   'rounded-2xl border p-6',
-  /* Light: subtle depth vs canvas; dark stays flat `bg-card` */
+  /* Light: subtle depth vs canvas; dark: `--s2` shelf — token border only (no white hairline rings). */
   'border-border/90 bg-gradient-to-b from-card to-[hsl(220_14%_95%)] shadow-md ring-1 ring-black/[0.04]',
-  'dark:border-white/[0.08] dark:bg-card dark:shadow-sm dark:ring-0 dark:[background-image:none]',
+  'dark:border-[color:var(--line2)] dark:bg-[color:var(--s2)] dark:shadow-none dark:ring-0 dark:[background-image:none]',
 );
 
 /** Nested chart wells — **slightly** inset vs `bg-card` (radar, analytics, cohort charts). */
 export const HATCH_COMMAND_CHART_WELL_CLASS = cn(
   'rounded-xl border p-4 sm:p-5',
   'border-border/85 bg-gradient-to-b from-[hsl(220_16%_94%)] to-[hsl(220_12%_90%)] shadow-sm ring-1 ring-inset ring-black/[0.04]',
-  'dark:border-white/[0.08] dark:bg-muted/40 dark:shadow-none dark:ring-0 dark:[background-image:none]',
+  'dark:border-[color:var(--line2)] dark:bg-[color:var(--s3)] dark:shadow-none dark:ring-0 dark:[background-image:none]',
 );
 
 /** AI coach / assistant strips — violet wash + subtle ring (reads as “smart layer”, not a form box). */
@@ -155,19 +166,15 @@ export const HATCH_AI_COACH_SURFACE_CLASS = cn(
 export const TRAINING_HUB_SCENARIO_CTA_CLASSNAME =
   'inline-flex items-center justify-center gap-2 rounded-full border-0 bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-violet-900/40 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
-/** Hatch dashboard metric tiles — solid card, standard border. */
-export const HATCH_STAT_CARD_CLASSNAME = cn(
-  'rounded-xl border border-border bg-card p-5 text-foreground shadow-sm',
-);
+/** Hatch dashboard metric tiles — same `--s3` slab as workspace. */
+export const HATCH_STAT_CARD_CLASSNAME = cn(WORKSPACE_CARD_CLASS, 'p-5');
 
 /**
- * Command Center / Integrations / Sessions — **flush** KPI metric tiles (`#1e293b` family via `--card`).
- * Icon well + label + value + footer; hairline ring, no heavy border.
+ * Command Center / Integrations / Sessions — KPI metric tiles (`--s3`).
  */
 export const HATCH_METRIC_KPI_TILE_CLASS = cn(
-  'rounded-[var(--r-lg)] border-0 bg-card p-5 text-foreground shadow-none ring-1 ring-black/[0.04]',
-  'transition-colors duration-200',
-  'dark:bg-white/[0.03] dark:ring-white/[0.06]',
+  WORKSPACE_CARD_CLASS,
+  'rounded-[var(--r-lg)] p-5 shadow-sm transition-colors duration-200 hover:border-[color:var(--bb)]',
 );
 
 /**

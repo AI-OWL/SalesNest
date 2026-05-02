@@ -89,6 +89,8 @@ export type SkillMatrixRow = {
 };
 
 export type RepDetail = {
+  /** Stable id when merged from heatmap / enrollment (for deep links). */
+  user_id?: string | null;
   name: string;
   initials: string;
   role: string;

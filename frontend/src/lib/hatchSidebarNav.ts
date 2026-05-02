@@ -9,7 +9,7 @@ export type HatchProgramAdminNavItem = {
 
 /** Order: Command Center → Intelligence Hub → Company DNA → The Lab → team → people → onboarding → config */
 export const HATCH_PROGRAM_ADMIN_NAV: readonly HatchProgramAdminNavItem[] = [
-  { key: 'overview', label: 'Command Center', href: '/dashboard', match: 'exact' },
+  { key: 'overview', label: 'Command Center', href: '/workspace', match: 'exact' },
   { key: 'companyResearch', label: 'Intelligence Hub', href: '/hatch/company-research', match: 'prefix' },
   { key: 'companyDna', label: 'Company DNA', href: '/hatch/admin/company-dna', match: 'prefix' },
   { key: 'course', label: 'Library', href: '/library', match: 'lab' },
@@ -37,7 +37,7 @@ export function isHatchProgramAdminNavActive(
   if (item.href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
   if (item.href === '/hatch/company-research') return pathname.startsWith('/hatch/company-research');
   if (item.href === '/hatch/admin/company-dna') return pathname.startsWith('/hatch/admin/company-dna');
-  if (item.href === '/dashboard') return pathname === '/dashboard';
+  if (item.href === '/workspace') return pathname === '/workspace' || pathname === '/dashboard';
   if (item.match === 'exact') return pathname === item.href;
   return pathname.startsWith(item.href);
 }

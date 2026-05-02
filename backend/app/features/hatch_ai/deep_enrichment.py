@@ -53,6 +53,7 @@ _DEFAULT_DEEP_CRM_TIMELINE_DAYS = 90
 # Status helpers
 # ---------------------------------------------------------------------------
 
+
 def get_dna_enrichment_status(organization_id: UUID) -> Dict[str, Any]:
     with get_db_session() as db:
         org = db.query(Organization).filter(Organization.id == organization_id).first()
@@ -111,6 +112,7 @@ def report_dna_enrichment_failure(organization_id: UUID, message: str) -> None:
 # Data structures
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class OnboardingContext:
     company_name: str
@@ -133,6 +135,7 @@ class AgentResult:
 # ---------------------------------------------------------------------------
 # Shared utilities
 # ---------------------------------------------------------------------------
+
 
 def _normalize_base_url(website: Optional[str]) -> Optional[str]:
     if not website or not str(website).strip():
@@ -240,20 +243,25 @@ def _timer() -> callable:
 # AGENT 1: WebAgent
 # ---------------------------------------------------------------------------
 
+
 async def web_agent(website_url: Optional[str], company_name: str) -> AgentResult:
     t = _timer()
     agent_name = "WebAgent"
 
     if not website_url:
         return AgentResult(
-            agent=agent_name, success=False, duration_ms=t(),
+            agent=agent_name,
+            success=False,
+            duration_ms=t(),
             error="No website URL provided",
         )
 
     base = _normalize_base_url(website_url)
     if not base:
         return AgentResult(
-            agent=agent_name, success=False, duration_ms=t(),
+            agent=agent_name,
+            success=False,
+            duration_ms=t(),
             error="Could not normalize website URL",
         )
 
@@ -264,7 +272,9 @@ async def web_agent(website_url: Optional[str], company_name: str) -> AgentResul
 
         if not website_text.strip():
             return AgentResult(
-                agent=agent_name, success=False, duration_ms=t(),
+                agent=agent_name,
+                success=False,
+                duration_ms=t(),
                 error="All website pages returned empty or errors",
             )
 
@@ -299,7 +309,8 @@ Return JSON only (no markdown):
 Use empty strings or [] for missing fields. Never null."""
 
         extracted = await openai_chat_json(
-            system, user_prompt,
+            system,
+            user_prompt,
             model=settings.ENRICHMENT_MODEL,
             temperature=0.2,
             timeout=90.0,
@@ -308,8 +319,11 @@ Use empty strings or [] for missing fields. Never null."""
         conf = extracted.pop("field_confidence", {})
         logger.info("%s complete: %dms, %d chars processed", agent_name, t(), len(website_text))
         return AgentResult(
-            agent=agent_name, success=True, duration_ms=t(),
-            fields=extracted, confidence=conf,
+            agent=agent_name,
+            success=True,
+            duration_ms=t(),
+            fields=extracted,
+            confidence=conf,
             raw_text_length=len(website_text),
         )
 
@@ -321,6 +335,7 @@ Use empty strings or [] for missing fields. Never null."""
 # ---------------------------------------------------------------------------
 # AGENT 2: ReviewAgent
 # ---------------------------------------------------------------------------
+
 
 async def review_agent(company_name: str, website_url: Optional[str]) -> AgentResult:
     t = _timer()
@@ -344,7 +359,9 @@ async def review_agent(company_name: str, website_url: Optional[str]) -> AgentRe
 
         if not review_text.strip() or len(review_text) < 100:
             return AgentResult(
-                agent=agent_name, success=False, duration_ms=t(),
+                agent=agent_name,
+                success=False,
+                duration_ms=t(),
                 error="No review content found",
             )
 
@@ -387,7 +404,8 @@ Return JSON only (no markdown):
 If no reviews found, return empty lists. Never null."""
 
         extracted = await openai_chat_json(
-            system, user_prompt,
+            system,
+            user_prompt,
             model=settings.ENRICHMENT_MODEL,
             temperature=0.2,
             timeout=90.0,
@@ -396,8 +414,11 @@ If no reviews found, return empty lists. Never null."""
         conf = extracted.pop("field_confidence", {})
         logger.info("%s complete: %dms, %d chars processed", agent_name, t(), len(review_text))
         return AgentResult(
-            agent=agent_name, success=True, duration_ms=t(),
-            fields=extracted, confidence=conf,
+            agent=agent_name,
+            success=True,
+            duration_ms=t(),
+            fields=extracted,
+            confidence=conf,
             raw_text_length=len(review_text),
         )
 
@@ -410,6 +431,7 @@ If no reviews found, return empty lists. Never null."""
 # AGENT 3: SocialAgent
 # ---------------------------------------------------------------------------
 
+
 async def social_agent(company_name: str, industry: str) -> AgentResult:
     t = _timer()
     agent_name = "SocialAgent"
@@ -419,7 +441,7 @@ async def social_agent(company_name: str, industry: str) -> AgentResult:
             f'"{company_name}" reddit',
             f'"{company_name}" alternatives reddit',
             f'"{company_name}" vs reddit',
-            f'{industry} sales training problems reddit',
+            f"{industry} sales training problems reddit",
             f'"{company_name}" honest review',
         ]
 
@@ -432,7 +454,9 @@ async def social_agent(company_name: str, industry: str) -> AgentResult:
 
         if not social_text.strip() or len(social_text) < 100:
             return AgentResult(
-                agent=agent_name, success=False, duration_ms=t(),
+                agent=agent_name,
+                success=False,
+                duration_ms=t(),
                 error="No social content found",
             )
 
@@ -469,7 +493,8 @@ Return JSON only (no markdown):
 Return empty lists if nothing relevant found. Never null."""
 
         extracted = await openai_chat_json(
-            system, user_prompt,
+            system,
+            user_prompt,
             model=settings.ENRICHMENT_MODEL,
             temperature=0.2,
             timeout=90.0,
@@ -478,8 +503,11 @@ Return empty lists if nothing relevant found. Never null."""
         conf = extracted.pop("field_confidence", {})
         logger.info("%s complete: %dms, %d chars processed", agent_name, t(), len(social_text))
         return AgentResult(
-            agent=agent_name, success=True, duration_ms=t(),
-            fields=extracted, confidence=conf,
+            agent=agent_name,
+            success=True,
+            duration_ms=t(),
+            fields=extracted,
+            confidence=conf,
             raw_text_length=len(social_text),
         )
 
@@ -491,6 +519,7 @@ Return empty lists if nothing relevant found. Never null."""
 # ---------------------------------------------------------------------------
 # AGENT 4: SearchAgent
 # ---------------------------------------------------------------------------
+
 
 async def search_agent(
     company_name: str,
@@ -505,7 +534,7 @@ async def search_agent(
             f'"{company_name}" site:linkedin.com/company',
             f'"{company_name}" {industry} latest news 2024 OR 2025',
             f'"{company_name}" funding OR partnership OR product launch',
-            f'{company_name} {industry} sales representative job posting',
+            f"{company_name} {industry} sales representative job posting",
         ]
 
         search_text, urls = await _search_and_collect(
@@ -519,9 +548,7 @@ async def search_agent(
         li_url = _first_linkedin_company_url(search_text)
         if li_url:
             try:
-                raw = await asyncio.wait_for(
-                    get_scraper().fetch_page(li_url), timeout=45.0
-                )
+                raw = await asyncio.wait_for(get_scraper().fetch_page(li_url), timeout=45.0)
                 if raw and not _is_error_page(raw):
                     linkedin_text = f"--- LINKEDIN ---\n{raw[:10_000]}"
             except Exception as e:
@@ -531,7 +558,9 @@ async def search_agent(
 
         if not combined or len(combined) < 100:
             return AgentResult(
-                agent=agent_name, success=False, duration_ms=t(),
+                agent=agent_name,
+                success=False,
+                duration_ms=t(),
                 error="No search content found",
             )
 
@@ -567,7 +596,8 @@ Return JSON only (no markdown):
 Return empty strings or [] for missing fields. Never null."""
 
         extracted = await openai_chat_json(
-            system, user_prompt,
+            system,
+            user_prompt,
             model=settings.ENRICHMENT_MODEL,
             temperature=0.2,
             timeout=90.0,
@@ -576,8 +606,11 @@ Return empty strings or [] for missing fields. Never null."""
         conf = extracted.pop("field_confidence", {})
         logger.info("%s complete: %dms, %d chars processed", agent_name, t(), len(combined))
         return AgentResult(
-            agent=agent_name, success=True, duration_ms=t(),
-            fields=extracted, confidence=conf,
+            agent=agent_name,
+            success=True,
+            duration_ms=t(),
+            fields=extracted,
+            confidence=conf,
             raw_text_length=len(combined),
         )
 
@@ -590,6 +623,7 @@ Return empty strings or [] for missing fields. Never null."""
 # AGENT 5: CompetitorAgent
 # ---------------------------------------------------------------------------
 
+
 async def competitor_agent(
     company_name: str,
     industry: str,
@@ -600,9 +634,9 @@ async def competitor_agent(
 
     try:
         queries = [
-            f'{company_name} vs competitors {industry}',
-            f'{company_name} alternatives comparison',
-            f'{industry} top tools comparison',
+            f"{company_name} vs competitors {industry}",
+            f"{company_name} alternatives comparison",
+            f"{industry} top tools comparison",
         ]
 
         # Add specific competitor queries if we have names
@@ -618,7 +652,9 @@ async def competitor_agent(
 
         if not comp_text.strip() or len(comp_text) < 100:
             return AgentResult(
-                agent=agent_name, success=False, duration_ms=t(),
+                agent=agent_name,
+                success=False,
+                duration_ms=t(),
                 error="No competitor content found",
             )
 
@@ -655,7 +691,8 @@ Return JSON only (no markdown):
 Return empty lists or strings if not enough data. Never null."""
 
         extracted = await openai_chat_json(
-            system, user_prompt,
+            system,
+            user_prompt,
             model=settings.ENRICHMENT_MODEL,
             temperature=0.2,
             timeout=90.0,
@@ -664,8 +701,11 @@ Return empty lists or strings if not enough data. Never null."""
         conf = extracted.pop("field_confidence", {})
         logger.info("%s complete: %dms, %d chars processed", agent_name, t(), len(comp_text))
         return AgentResult(
-            agent=agent_name, success=True, duration_ms=t(),
-            fields=extracted, confidence=conf,
+            agent=agent_name,
+            success=True,
+            duration_ms=t(),
+            fields=extracted,
+            confidence=conf,
             raw_text_length=len(comp_text),
         )
 
@@ -866,6 +906,7 @@ Use empty lists if nothing applies. Never null — use []."""
 # MERGE AGENT
 # ---------------------------------------------------------------------------
 
+
 def _coerce_list(val: Any, max_items: int = 12, max_chars: int = 500) -> List[str]:
     if not isinstance(val, list):
         return []
@@ -889,8 +930,7 @@ def _resolve_confidence(
     low   = not found by any agent (ctx fallback used)
     """
     agents_with_field = [
-        r for r in agent_results
-        if r.success and r.fields.get(field) and r.confidence.get(field)
+        r for r in agent_results if r.success and r.fields.get(field) and r.confidence.get(field)
     ]
     if not agents_with_field:
         return "low"
@@ -924,18 +964,26 @@ def merge_agent(
         return ""
 
     # --- Core DNA fields ---
-    company_description = _get(
-        (web, "company_description"),
-        (search, "linkedin_description"),
-    ) or f"{ctx.company_name} offers {ctx.what_selling or ctx.industry + ' solutions'} for B2B teams."
+    company_description = (
+        _get(
+            (web, "company_description"),
+            (search, "linkedin_description"),
+        )
+        or f"{ctx.company_name} offers {ctx.what_selling or ctx.industry + ' solutions'} for B2B teams."
+    )
 
-    company_one_pager = _get(
-        (web, "company_one_pager"),
-    ) or ""
+    company_one_pager = (
+        _get(
+            (web, "company_one_pager"),
+        )
+        or ""
+    )
 
     icp_description = _get(
         (web, "icp_description"),
-    ) or (f"B2B companies in {ctx.industry} looking for {ctx.what_selling}." if ctx.industry else "")
+    ) or (
+        f"B2B companies in {ctx.industry} looking for {ctx.what_selling}." if ctx.industry else ""
+    )
 
     prospect_roles_raw = []
     if web and web.fields.get("prospect_roles"):
@@ -946,18 +994,28 @@ def merge_agent(
     if not prospect_roles:
         prospect_roles = [f"{ctx.industry} Decision Maker" if ctx.industry else "Economic Buyer"]
 
-    sales_methodology = _get(
-        (search, "sales_methodology"),
-        (web, "company_one_pager"),
-    ) or ""
+    sales_methodology = (
+        _get(
+            (search, "sales_methodology"),
+            (web, "company_one_pager"),
+        )
+        or ""
+    )
 
-    product_description = _get(
-        (web, "product_description"),
-    ) or ctx.what_selling or ""
+    product_description = (
+        _get(
+            (web, "product_description"),
+        )
+        or ctx.what_selling
+        or ""
+    )
 
-    core_value_proposition = _get(
-        (web, "core_value_proposition"),
-    ) or ""
+    core_value_proposition = (
+        _get(
+            (web, "core_value_proposition"),
+        )
+        or ""
+    )
 
     # --- Objections: CRM first (highest signal), then Review, then Social ---
     all_objections: List[str] = []
@@ -1005,9 +1063,9 @@ def merge_agent(
         "sales_methodology": _resolve_confidence("sales_methodology", results),
         "product_description": _resolve_confidence("product_description", results),
         "core_value_proposition": _resolve_confidence("core_value_proposition", results),
-        "common_objections": "high"
-        if ((crm and crm.success) or (review and review.success))
-        else "low",
+        "common_objections": (
+            "high" if ((crm and crm.success) or (review and review.success)) else "low"
+        ),
         "common_buying_scenarios": "medium" if (review and review.success) else "low",
     }
 
@@ -1033,12 +1091,22 @@ def merge_agent(
         ai_insights["pain_points"] = _coerce_list(review.fields.get("pain_points", []))
     if social and social.success:
         ai_insights["community_sentiment"] = _coerce_str(social.fields.get("community_sentiment"))
-        ai_insights["recurring_complaints"] = _coerce_list(social.fields.get("recurring_complaints", []))
-        ai_insights["competitor_comparisons"] = _coerce_list(social.fields.get("competitor_comparisons", []))
+        ai_insights["recurring_complaints"] = _coerce_list(
+            social.fields.get("recurring_complaints", [])
+        )
+        ai_insights["competitor_comparisons"] = _coerce_list(
+            social.fields.get("competitor_comparisons", [])
+        )
     if competitor and competitor.success:
-        ai_insights["battle_card_points"] = _coerce_list(competitor.fields.get("battle_card_points", []))
-        ai_insights["competitor_weaknesses"] = _coerce_list(competitor.fields.get("competitor_weaknesses", []))
-        ai_insights["competitive_positioning"] = _coerce_str(competitor.fields.get("competitive_positioning"))
+        ai_insights["battle_card_points"] = _coerce_list(
+            competitor.fields.get("battle_card_points", [])
+        )
+        ai_insights["competitor_weaknesses"] = _coerce_list(
+            competitor.fields.get("competitor_weaknesses", [])
+        )
+        ai_insights["competitive_positioning"] = _coerce_str(
+            competitor.fields.get("competitive_positioning")
+        )
     if search and search.success:
         ai_insights["recent_news"] = _coerce_list(search.fields.get("recent_news", []))
         ai_insights["hiring_signals"] = _coerce_list(search.fields.get("hiring_signals", []))
@@ -1112,11 +1180,7 @@ def apply_crm_enrichment_to_org(
     }
 
     with get_db_session() as db:
-        dna = (
-            db.query(CompanyDna)
-            .filter(CompanyDna.organization_id == organization_id)
-            .first()
-        )
+        dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
         if not dna:
             cname = "Company"
             dna = CompanyDna(organization_id=organization_id, company_name=cname)
@@ -1129,16 +1193,16 @@ def apply_crm_enrichment_to_org(
             prev["crm_buyer_language"] = _coerce_list(
                 snapshot.get("crm_buyer_language", []), max_items=30
             )
-        fc = dict(prev.get("field_confidence") or {}) if isinstance(prev.get("field_confidence"), dict) else {}
+        fc = (
+            dict(prev.get("field_confidence") or {})
+            if isinstance(prev.get("field_confidence"), dict)
+            else {}
+        )
         fc["common_objections"] = "high"
         prev["field_confidence"] = fc
         dna.ai_insights = prev
 
-        cfg = (
-            db.query(HatchConfig)
-            .filter(HatchConfig.organization_id == organization_id)
-            .first()
-        )
+        cfg = db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
         if not cfg:
             cfg = HatchConfig(organization_id=organization_id)
             db.add(cfg)
@@ -1245,6 +1309,7 @@ async def run_admin_crm_enrichment_job(organization_id: UUID, timeline_days: int
 # ORCHESTRATOR
 # ---------------------------------------------------------------------------
 
+
 async def deep_enrich_company(
     organization_id: UUID,
     website_url: Optional[str],
@@ -1288,13 +1353,27 @@ async def _run_pipeline(
         return_exceptions=True,
     )
 
-    web_result = phase1_results[0] if not isinstance(phase1_results[0], Exception) else AgentResult(agent="WebAgent", success=False, duration_ms=0, error=str(phase1_results[0]))
-    review_result = phase1_results[1] if not isinstance(phase1_results[1], Exception) else AgentResult(agent="ReviewAgent", success=False, duration_ms=0, error=str(phase1_results[1]))
+    web_result = (
+        phase1_results[0]
+        if not isinstance(phase1_results[0], Exception)
+        else AgentResult(
+            agent="WebAgent", success=False, duration_ms=0, error=str(phase1_results[0])
+        )
+    )
+    review_result = (
+        phase1_results[1]
+        if not isinstance(phase1_results[1], Exception)
+        else AgentResult(
+            agent="ReviewAgent", success=False, duration_ms=0, error=str(phase1_results[1])
+        )
+    )
 
     logger.info(
         "Phase 1 done: WebAgent=%s (%dms), ReviewAgent=%s (%dms)",
-        "OK" if web_result.success else "FAIL", web_result.duration_ms,
-        "OK" if review_result.success else "FAIL", review_result.duration_ms,
+        "OK" if web_result.success else "FAIL",
+        web_result.duration_ms,
+        "OK" if review_result.success else "FAIL",
+        review_result.duration_ms,
     )
 
     # --- Phase 2: Run remaining agents in parallel ---
@@ -1315,26 +1394,58 @@ async def _run_pipeline(
     crm_result = (
         phase2_results[0]
         if not isinstance(phase2_results[0], Exception)
-        else AgentResult(agent="CRMAgent", success=False, duration_ms=0, error=str(phase2_results[0]))
+        else AgentResult(
+            agent="CRMAgent", success=False, duration_ms=0, error=str(phase2_results[0])
+        )
     )
-    social_result = phase2_results[1] if not isinstance(phase2_results[1], Exception) else AgentResult(agent="SocialAgent", success=False, duration_ms=0, error=str(phase2_results[1]))
-    search_result = phase2_results[2] if not isinstance(phase2_results[2], Exception) else AgentResult(agent="SearchAgent", success=False, duration_ms=0, error=str(phase2_results[2]))
-    competitor_result = phase2_results[3] if not isinstance(phase2_results[3], Exception) else AgentResult(agent="CompetitorAgent", success=False, duration_ms=0, error=str(phase2_results[3]))
+    social_result = (
+        phase2_results[1]
+        if not isinstance(phase2_results[1], Exception)
+        else AgentResult(
+            agent="SocialAgent", success=False, duration_ms=0, error=str(phase2_results[1])
+        )
+    )
+    search_result = (
+        phase2_results[2]
+        if not isinstance(phase2_results[2], Exception)
+        else AgentResult(
+            agent="SearchAgent", success=False, duration_ms=0, error=str(phase2_results[2])
+        )
+    )
+    competitor_result = (
+        phase2_results[3]
+        if not isinstance(phase2_results[3], Exception)
+        else AgentResult(
+            agent="CompetitorAgent", success=False, duration_ms=0, error=str(phase2_results[3])
+        )
+    )
 
     logger.info(
         "Phase 2 done: CRMAgent=%s (%dms), SocialAgent=%s (%dms), "
         "SearchAgent=%s (%dms), CompetitorAgent=%s (%dms)",
-        "OK" if crm_result.success else "FAIL", crm_result.duration_ms,
-        "OK" if social_result.success else "FAIL", social_result.duration_ms,
-        "OK" if search_result.success else "FAIL", search_result.duration_ms,
-        "OK" if competitor_result.success else "FAIL", competitor_result.duration_ms,
+        "OK" if crm_result.success else "FAIL",
+        crm_result.duration_ms,
+        "OK" if social_result.success else "FAIL",
+        social_result.duration_ms,
+        "OK" if search_result.success else "FAIL",
+        search_result.duration_ms,
+        "OK" if competitor_result.success else "FAIL",
+        competitor_result.duration_ms,
     )
 
-    all_results = [web_result, review_result, social_result, search_result, competitor_result, crm_result]
+    all_results = [
+        web_result,
+        review_result,
+        social_result,
+        search_result,
+        competitor_result,
+        crm_result,
+    ]
     successful = [r for r in all_results if r.success]
     logger.info(
         "Pipeline complete: %d/%d agents succeeded in %.1fs total",
-        len(successful), len(all_results),
+        len(successful),
+        len(all_results),
         time.monotonic() - pipeline_start,
     )
 
@@ -1357,11 +1468,7 @@ async def _run_pipeline(
             cw = ((org.settings or {}).get("company_website") or "") or None
 
         # company_dna
-        dna = (
-            db.query(CompanyDna)
-            .filter(CompanyDna.organization_id == organization_id)
-            .first()
-        )
+        dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
         if not dna:
             dna = CompanyDna(organization_id=organization_id, company_name=cname)
             db.add(dna)
@@ -1389,9 +1496,7 @@ async def _run_pipeline(
 
         # hatch_config
         config = (
-            db.query(HatchConfig)
-            .filter(HatchConfig.organization_id == organization_id)
-            .first()
+            db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
         )
         if not config:
             config = HatchConfig(organization_id=organization_id)
@@ -1412,6 +1517,7 @@ async def _run_pipeline(
 
     try:
         from app.features.hatch_admin.service import HatchAdminService
+
         HatchAdminService().compute_checklist_progress(organization_id)
     except Exception as e:
         logger.warning("checklist recompute after deep enrich: %s", e)

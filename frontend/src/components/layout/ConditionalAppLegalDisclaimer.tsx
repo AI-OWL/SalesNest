@@ -13,7 +13,15 @@ export function ConditionalAppLegalDisclaimer() {
     pathname.startsWith('/library') ||
     pathname.startsWith('/lab') ||
     pathname === '/dashboard' ||
-    pathname.startsWith('/dashboard/')
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/workspace' ||
+    pathname.startsWith('/workspace/') ||
+    pathname === '/analytics' ||
+    pathname.startsWith('/analytics/') ||
+    pathname === '/sessions' ||
+    pathname.startsWith('/sessions/') ||
+    pathname === '/team' ||
+    pathname.startsWith('/team/')
   )
     return null;
 

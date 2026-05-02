@@ -5,6 +5,13 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import styles from './Nav.module.css'
 
+const NAV_LINKS = [
+  { href: '/lp/product', label: 'Product' },
+  { href: '/lp/company', label: 'Company' },
+  { href: '/lp/pricing', label: 'Pricing' },
+  { href: '/lp/resources', label: 'Resources' },
+] as const
+
 export function Nav() {
   const [scrolled, setScrolled] = useState(false)
 
@@ -29,12 +36,23 @@ export function Nav() {
       }}
     >
       <Link href="/" className={styles.logo}>
-        Sales<span>Nest</span>
+        SalesNest
       </Link>
+
+      <div className={styles.links}>
+        {NAV_LINKS.map((item) => (
+          <Link key={item.href} href={item.href} className={styles.navLink}>
+            {item.label}
+          </Link>
+        ))}
+      </div>
 
       <div className={styles.actions}>
         <Link href="/auth/login" className={styles.loginBtn}>
           Log in
+        </Link>
+        <Link href="/lp/request-demo" className={styles.demoBtn}>
+          Book a demo
         </Link>
       </div>
     </motion.nav>

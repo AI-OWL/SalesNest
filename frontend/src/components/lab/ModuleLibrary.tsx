@@ -187,7 +187,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
               aria-label="Search modules"
             />
             <Button type="button" size="icon" variant="outline" className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" asChild>
-              <a href="/sessions" aria-label="Open sessions in new tab" target="_blank" rel="noreferrer">
+              <a href="/team" aria-label="Open team practice list in new tab" target="_blank" rel="noreferrer">
                 <ArrowSquareOut className="h-5 w-5" aria-hidden />
               </a>
             </Button>
@@ -337,7 +337,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                         ) : null}
                         {m.status === 'live' ? (
                           <Button size="icon" variant="ghost" className="h-11 w-11 sm:h-9 sm:w-9" asChild>
-                            <Link href="/sessions" aria-label="View sessions">
+                            <Link href="/team" aria-label="View team practice">
                               <ArrowSquareOut className="h-5 w-5" />
                             </Link>
                           </Button>
@@ -368,11 +368,11 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
                             <DropdownMenuItem onClick={() => {}}>Duplicate</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => {}}>Assign to track</DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <Link href="/sessions">View sessions</Link>
+                              <Link href="/team">View sessions</Link>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem onClick={() => {}}>Archive</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => {}}>
+                            <DropdownMenuItem variant="destructive" onClick={() => {}}>
                               Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>

@@ -14,36 +14,40 @@
   --color-warning: #ff9f0a;
   --color-warning-ghost: rgba(255, 159, 10, 0.1);
   --color-warning-border: rgba(255, 159, 10, 0.18);
-  /* Backgrounds — 5 levels, zero hue */
-  --bg: #141416;
-  --s1: #1c1c1f;
-  --s2: #222226;
-  --s3: #2a2a2f;
-  --s4: #303036;
+  /* Backgrounds — Section 1 (workspace) */
+  --bg: #0f0f11;
+  --s1: #161618;
+  --s2: #1c1c1f;
+  --s3: #232326;
+  --s4: #2a2a2e;
 
   /* Borders — opacity only */
-  --line: rgba(255, 255, 255, 0.06);
-  --line2: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.05);
+  --line2: rgba(255, 255, 255, 0.09);
 
   /* Primary accent */
   --blue: #4f8ef7;
   --blue-h: #3d7de0;
   --blue-p: #3269c8;
   --bt: rgba(79, 142, 247, 0.09);
-  --bb: rgba(79, 142, 247, 0.18);
+  --bb: rgba(79, 142, 247, 0.16);
 
   /* Text */
-  --t1: #f2f2f7;
-  --t2: #8e8e9a;
-  --t3: #505058;
+  --t1: #f5f5f7;
+  --t2: #86868b;
+  --t3: #48484e;
 
   /* Semantic */
   --g: #30d158;
-  --gt: rgba(48, 209, 88, 0.1);
+  --gt: rgba(48, 209, 88, 0.09);
+  --gb: rgba(48, 209, 88, 0.18);
   --a: #ff9f0a;
-  --at: rgba(255, 159, 10, 0.1);
+  --at: rgba(255, 159, 10, 0.09);
+  --ab: rgba(255, 159, 10, 0.18);
   --r: #ff453a;
   --rt: rgba(255, 69, 58, 0.1);
+  --pu: #a78bfa;
+  --put: rgba(167, 139, 250, 0.09);
 
   /* Radius */
   --r-sm: 6px;

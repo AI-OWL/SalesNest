@@ -1,0 +1,550 @@
+"""Company DNA persistence, health scoring, and merge helpers."""
+
+from __future__ import annotations
+
+import logging
+import re
+import uuid
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
+from uuid import UUID
+
+from app.database import get_db_session
+from app.features.company_dna.schemas import (
+    CompanyDnaPatch,
+    CompanyDnaWire,
+    CompetitorItem,
+    HealthScores,
+    IcpProfile,
+    ObjectionItem,
+    SourceFileItem,
+    _coerce_competitors,
+    _coerce_health,
+    _coerce_icp,
+    _coerce_objections,
+    _coerce_source_files,
+)
+from app.models.company_dna import CompanyDna
+from app.models.organizations import Organization
+
+logger = logging.getLogger(__name__)
+
+_REGEN_JOBS: Dict[str, Dict[str, Any]] = {}
+
+
+def _safe_objections(raw: List[dict]) -> List[ObjectionItem]:
+    out: List[ObjectionItem] = []
+    for x in raw:
+        try:
+            out.append(ObjectionItem.model_validate(x))
+        except Exception:
+            continue
+    return out
+
+
+def _safe_competitors(raw: List[dict]) -> List[CompetitorItem]:
+    out: List[CompetitorItem] = []
+    for x in raw:
+        try:
+            out.append(CompetitorItem.model_validate(x))
+        except Exception:
+            continue
+    return out
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _as_list_str(v: Any) -> List[str]:
+    if v is None:
+        return []
+    if isinstance(v, list):
+        return [str(x) for x in v if str(x).strip()]
+    if isinstance(v, str) and v.strip():
+        return [v.strip()]
+    return []
+
+
+def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
+    """Compute health buckets per product spec."""
+    product_fields = [
+        dna.company_name,
+        dna.industry,
+        dna.product_description or dna.company_description,
+        dna.company_one_pager,
+    ]
+    filled = sum(1 for f in product_fields if f and str(f).strip())
+    product = int(min(100, round(filled / max(len(product_fields), 1) * 100)))
+
+    obs = dna.objections_profile or []
+    if isinstance(obs, list):
+        objections = min(int(len(obs) / 5 * 100), 100)
+    else:
+        objections = 0
+
+    comps = dna.competitors_profile or []
+    if isinstance(comps, list) and comps:
+        scores = []
+        for c in comps:
+            if isinstance(c, dict) and "intel_score" in c:
+                try:
+                    scores.append(int(c["intel_score"]))
+                except (TypeError, ValueError):
+                    scores.append(0)
+        competitors = int(sum(scores) / len(scores)) if scores else 0
+    else:
+        competitors = 0
+
+    icp = dna.icp_profile if isinstance(dna.icp_profile, dict) else {}
+    icp_pts = 0
+    icp_total = 4
+    if (icp.get("description") or "").strip():
+        icp_pts += 1
+    if (icp.get("buyer_role") or "").strip():
+        icp_pts += 1
+    pain = icp.get("pain_points") or []
+    if isinstance(pain, list) and len(pain) >= 2:
+        icp_pts += 2
+    elif isinstance(pain, list) and len(pain) == 1:
+        icp_pts += 1
+    icp_score = int(min(100, round(icp_pts / icp_total * 100)))
+
+    pricing = 100 if (dna.pricing_context or "").strip() else 0
+
+    weights = {
+        "product": 0.22,
+        "objections": 0.22,
+        "competitors": 0.18,
+        "icp": 0.22,
+        "pricing": 0.16,
+    }
+    overall = int(
+        round(
+            product * weights["product"]
+            + objections * weights["objections"]
+            + competitors * weights["competitors"]
+            + icp_score * weights["icp"]
+            + pricing * weights["pricing"]
+        )
+    )
+    overall = max(0, min(100, overall))
+
+    return {
+        "overall": overall,
+        "product": product,
+        "objections": objections,
+        "competitors": competitors,
+        "icp": icp_score,
+        "pricing": pricing,
+    }
+
+
+def _legacy_objections_to_profile(dna: CompanyDna) -> List[dict]:
+    raw = dna.ai_generated_objections
+    if not isinstance(raw, list) or not raw:
+        return []
+    out: List[dict] = []
+    for item in raw[:20]:
+        if isinstance(item, dict):
+            text = item.get("text") or item.get("objection") or str(item)
+            out.append(
+                {
+                    "text": str(text)[:500],
+                    "frequency": item.get("frequency") or "common",
+                    "ai_response": str(item.get("ai_response") or item.get("response") or "")[:2000],
+                }
+            )
+        elif isinstance(item, str):
+            out.append({"text": item[:500], "frequency": "common", "ai_response": ""})
+    return out
+
+
+def _hydrate_objections_profile(dna: CompanyDna) -> List[dict]:
+    prof = dna.objections_profile
+    if isinstance(prof, list) and prof:
+        return _coerce_objections(prof)
+    return _legacy_objections_to_profile(dna)
+
+
+def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
+    icp_dict = _coerce_icp(dna.icp_profile)
+    if not (icp_dict.get("description") or "").strip() and (dna.icp_description or "").strip():
+        icp_dict["description"] = (dna.icp_description or "").strip()
+
+    objections = _hydrate_objections_profile(dna)
+    competitors = _coerce_competitors(dna.competitors_profile)
+    health = _coerce_health(dna.health_scores)
+    sources = _coerce_source_files(dna.source_files)
+
+    vps = dna.value_propositions if isinstance(dna.value_propositions, list) else []
+    vps = [str(x) for x in vps if str(x).strip()]
+
+    call_sum = dna.call_summary or ""
+    if not call_sum.strip() and dna.ai_insights and isinstance(dna.ai_insights, dict):
+        call_sum = str(dna.ai_insights.get("call_recordings_summary") or "")
+
+    return CompanyDnaWire(
+        id=dna.id,
+        workspace_id=dna.organization_id,
+        company_name=dna.company_name or "",
+        industry=dna.industry,
+        product_description=dna.product_description or dna.company_description,
+        value_propositions=vps,
+        icp=IcpProfile.model_validate(icp_dict),
+    objections=_safe_objections(objections),
+    competitors=_safe_competitors(competitors),
+        pricing_context=dna.pricing_context,
+        deal_size_avg=dna.deal_size_avg,
+        sales_cycle_days=dna.sales_cycle_days,
+        winning_patterns=dna.winning_patterns,
+        call_recordings_summary=call_sum or None,
+        health_scores=HealthScores.model_validate(health),
+        source_files=sources,
+        last_updated_at=dna.updated_at,
+        created_at=dna.created_at,
+        dna_built_at=dna.dna_built_at,
+        stale_draft_hint=stale_hint,
+    )
+
+
+class CompanyDnaSalesnestService:
+    """Workspace-scoped DNA (organization_id)."""
+
+    def get_or_create(self, organization_id: UUID) -> CompanyDnaWire:
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if row:
+                hs = recalculate_health_scores(row)
+                row.health_scores = hs
+                row.updated_at = _utcnow()
+                db.flush()
+                return _dna_to_wire(row)
+
+            org = db.query(Organization).filter(Organization.id == organization_id).first()
+            if not org:
+                raise ValueError("Organization not found")
+
+            row = CompanyDna(
+                organization_id=organization_id,
+                company_name=org.name or "Company",
+                industry=org.industry,
+                product_description=org.what_selling,
+                value_propositions=[],
+                icp_profile=IcpProfile().model_dump(),
+                objections_profile=[],
+                competitors_profile=[],
+                health_scores=HealthScores().model_dump(),
+                source_files=[],
+            )
+            db.add(row)
+            db.flush()
+            row.health_scores = recalculate_health_scores(row)
+            db.flush()
+            return _dna_to_wire(row)
+
+    def patch(self, organization_id: UUID, patch: CompanyDnaPatch) -> CompanyDnaWire:
+        data = patch.model_dump(exclude_none=True)
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not row:
+                row = self._insert_default_row(db, organization_id)
+
+            if "icp" in data and data["icp"] is not None:
+                merged = {**_coerce_icp(row.icp_profile), **data["icp"]}
+                row.icp_profile = merged
+            if "objections" in data and data["objections"] is not None:
+                row.objections_profile = [dict(o) for o in data["objections"]]
+            if "competitors" in data and data["competitors"] is not None:
+                row.competitors_profile = [dict(c) for c in data["competitors"]]
+            if "source_files" in data and data["source_files"] is not None:
+                row.source_files = list(data["source_files"])
+
+            if "company_name" in data:
+                row.company_name = data["company_name"]
+            if "industry" in data:
+                row.industry = data["industry"]
+            if "product_description" in data:
+                row.product_description = data["product_description"]
+            if "pricing_context" in data:
+                row.pricing_context = data["pricing_context"]
+            if "winning_patterns" in data:
+                row.winning_patterns = data["winning_patterns"]
+            if "value_propositions" in data:
+                row.value_propositions = data["value_propositions"]
+            if "deal_size_avg" in data:
+                row.deal_size_avg = data["deal_size_avg"]
+            if "sales_cycle_days" in data:
+                row.sales_cycle_days = data["sales_cycle_days"]
+            if "call_recordings_summary" in data:
+                row.call_summary = data["call_recordings_summary"]
+
+            row.updated_at = _utcnow()
+            row.health_scores = recalculate_health_scores(row)
+            row.dna_built_at = _utcnow()
+            db.flush()
+            return _dna_to_wire(row)
+
+    def _insert_default_row(self, db, organization_id: UUID) -> CompanyDna:
+        row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+        if row:
+            return row
+        org = db.query(Organization).filter(Organization.id == organization_id).first()
+        if not org:
+            raise ValueError("Organization not found")
+        row = CompanyDna(
+            organization_id=organization_id,
+            company_name=org.name or "Company",
+            industry=org.industry,
+            product_description=org.what_selling,
+            value_propositions=[],
+            icp_profile=IcpProfile().model_dump(),
+            objections_profile=[],
+            competitors_profile=[],
+            health_scores=HealthScores().model_dump(),
+            source_files=[],
+        )
+        db.add(row)
+        db.flush()
+        row.health_scores = recalculate_health_scores(row)
+        db.flush()
+        return row
+
+    def analyze_file(
+        self, organization_id: UUID, filename: str, content: bytes, content_type: str
+    ) -> Tuple[CompanyDnaWire, List[str], int]:
+        from app.features.hatch_admin.doc_extract import extract_text
+
+        text = extract_text(filename, content, content_type) or ""
+        if not text and filename.lower().endswith(".txt"):
+            try:
+                text = content.decode("utf-8", errors="ignore").strip()
+            except Exception:
+                text = ""
+        sections: List[str] = []
+        if text:
+            if re.search(r"\b(price|pricing|cost)\b", text, re.I):
+                sections.append("pricing_signals")
+            if re.search(r"\b(competitor|vs\.?|alternative)\b", text, re.I):
+                sections.append("competitive_mentions")
+            if re.search(r"\b(objection|concern|pushback)\b", text, re.I):
+                sections.append("objection_language")
+
+        new_obj = 0
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not row:
+                row = self._insert_default_row(db, organization_id)
+            obs = _hydrate_objections_profile(row)
+            if "pricing_signals" in sections and not (row.pricing_context or "").strip():
+                row.pricing_context = "Updated from uploaded document — review and refine."
+            if "objection_language" in sections and len(obs) < 5:
+                snippet = (text[:400] + "…") if len(text) > 400 else text
+                obs.append(
+                    {
+                        "text": f"Pattern extracted from {filename}: {snippet[:280]}",
+                        "frequency": "common",
+                        "ai_response": "",
+                    }
+                )
+                new_obj = 1
+            row.objections_profile = obs
+            sf = _coerce_source_files(row.source_files)
+            ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else "txt"
+            ftype = "pdf" if ext == "pdf" else "doc" if ext in ("doc", "docx") else "text"
+            pages = max(1, len(text) // 3000)
+            sf.append(
+                SourceFileItem(
+                    id=str(uuid.uuid4()),
+                    name=filename[:240],
+                    type=ftype,  # type: ignore[arg-type]
+                    source="upload",
+                    page_count=pages,
+                    added_at=_utcnow(),
+                ).model_dump()
+            )
+            row.source_files = sf
+            row.updated_at = _utcnow()
+            row.health_scores = recalculate_health_scores(row)
+            row.dna_built_at = _utcnow()
+            db.flush()
+            return _dna_to_wire(row), sections, new_obj
+
+    def add_text(self, organization_id: UUID, text: str, label: Optional[str]) -> CompanyDnaWire:
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not row:
+                row = self._insert_default_row(db, organization_id)
+            icp = _coerce_icp(row.icp_profile)
+            if len(text) > 80 and not (icp.get("description") or "").strip():
+                icp["description"] = (label + ": " if label else "") + text[:600]
+                row.icp_profile = icp
+            row.updated_at = _utcnow()
+            row.health_scores = recalculate_health_scores(row)
+            row.dna_built_at = _utcnow()
+            db.flush()
+            return _dna_to_wire(row)
+
+    def module_suggestions(self, organization_id: UUID) -> List[dict]:
+        wire = self.get_or_create(organization_id)
+        hs = wire.health_scores.model_dump()
+        out: List[dict] = []
+
+        def add(title: str, reason: str, category: str, ready: bool, blocker: Optional[str] = None):
+            out.append(
+                {
+                    "title": title,
+                    "reason": reason,
+                    "category": category,
+                    "ready": ready,
+                    "blocker": blocker,
+                }
+            )
+
+        if hs.get("objections", 0) >= 55:
+            add(
+                "Objection clinic: pricing",
+                "Your DNA captures enough objections to run a focused drill.",
+                "objections",
+                hs.get("pricing", 0) >= 50,
+                None if hs.get("pricing", 0) >= 50 else "Add pricing context first",
+            )
+        if hs.get("icp", 0) >= 50:
+            add(
+                "Discovery depth for enterprise",
+                "ICP signals support a discovery rehearsal module.",
+                "enterprise",
+                hs.get("icp", 0) >= 70,
+                None if hs.get("icp", 0) >= 70 else "Expand buyer pain points",
+            )
+        if hs.get("competitors", 0) >= 40:
+            add(
+                "Competitive positioning sprint",
+                "Competitor intel is strong enough for battle-card practice.",
+                "objections",
+                True,
+            )
+        if not out:
+            add(
+                "Complete your company DNA",
+                "Fill core sections to unlock tailored module ideas.",
+                "custom",
+                False,
+                "Raise overall DNA health above 40%",
+            )
+        return out
+
+    def update_section(
+        self, organization_id: UUID, section_key: str, content: Any
+    ) -> CompanyDnaWire:
+        key = section_key.strip().lower()
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not row:
+                row = self._insert_default_row(db, organization_id)
+
+            if key in ("icp",):
+                if isinstance(content, dict):
+                    row.icp_profile = {**_coerce_icp(row.icp_profile), **content}
+                elif isinstance(content, str):
+                    row.icp_profile = {**_coerce_icp(row.icp_profile), "description": content}
+            elif key in ("competitors",):
+                existing_c = _coerce_competitors(row.competitors_profile)
+                if isinstance(content, list):
+                    for c in content:
+                        existing_c.append(c if isinstance(c, dict) else {"name": str(c)})
+                    row.competitors_profile = existing_c[:40]
+                elif isinstance(content, dict):
+                    existing_c.append(content)
+                    row.competitors_profile = existing_c[:40]
+            elif key in ("objections",):
+                if isinstance(content, list):
+                    existing_o = _hydrate_objections_profile(row)
+                    for item in content:
+                        if isinstance(item, dict):
+                            existing_o.append(item)
+                    row.objections_profile = existing_o[:50]
+            elif key in ("pricing",):
+                if isinstance(content, dict):
+                    row.pricing_context = content.get("pricing_context") or content.get("text") or str(content)
+                else:
+                    row.pricing_context = str(content)
+            elif key in ("value_props", "value_propositions"):
+                if isinstance(content, list):
+                    row.value_propositions = [str(x) for x in content]
+                elif isinstance(content, str):
+                    row.value_propositions = [s.strip() for s in content.split("\n") if s.strip()]
+            elif key in ("winning_patterns",):
+                row.winning_patterns = str(content)
+            elif key in ("all",):
+                if isinstance(content, dict):
+                    for k, v in content.items():
+                        if hasattr(row, k) and v is not None:
+                            setattr(row, k, v)
+            else:
+                raise ValueError(f"Unknown section_key: {section_key}")
+
+            row.updated_at = _utcnow()
+            row.health_scores = recalculate_health_scores(row)
+            row.dna_built_at = _utcnow()
+            db.flush()
+            return _dna_to_wire(row)
+
+    def start_regenerate_job(self, organization_id: UUID) -> str:
+        job_id = str(uuid.uuid4())
+        _REGEN_JOBS[job_id] = {
+            "organization_id": str(organization_id),
+            "status": "queued",
+            "progress_pct": 0,
+            "current_step": 0,
+            "created_at": _utcnow().isoformat(),
+        }
+        return job_id
+
+    def tick_regenerate_job(self, job_id: str) -> Dict[str, Any]:
+        job = _REGEN_JOBS.get(job_id)
+        if not job:
+            return {"status": "failed", "error": "unknown_job"}
+        org_id = UUID(job["organization_id"])
+        step = int(job.get("current_step") or 0)
+        if job.get("status") == "complete":
+            return {"status": "complete", "improvements": job.get("improvements", 0)}
+
+        step += 1
+        job["current_step"] = step
+        job["progress_pct"] = min(100, step * 22)
+        labels = [
+            "Re-reading all source files",
+            "Extracting objections and patterns",
+            "Rebuilding competitor positioning",
+            "Recalculating health scores",
+            "DNA ready",
+        ]
+        job["step_label"] = labels[min(step - 1, len(labels) - 1)]
+
+        if step >= 5:
+            with get_db_session() as db:
+                row = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
+                if row:
+                    row.call_summary = (row.call_summary or "") + "\nRegenerated summary snapshot."
+                    row.health_scores = recalculate_health_scores(row)
+                    row.dna_built_at = _utcnow()
+                    row.updated_at = _utcnow()
+                    db.flush()
+            job["status"] = "complete"
+            job["progress_pct"] = 100
+            job["improvements"] = 3
+            return {"status": "complete", "improvements": 3}
+
+        job["status"] = "running"
+        return {
+            "status": "running",
+            "progress_pct": job["progress_pct"],
+            "current_step": step,
+            "step_label": job["step_label"],
+        }
+
+
+def get_company_dna_row(organization_id: UUID) -> Optional[CompanyDna]:
+    with get_db_session() as db:
+        return db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()

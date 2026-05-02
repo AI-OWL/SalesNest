@@ -75,9 +75,7 @@ class HatchAdminService:
         except IntegrityError:
             db.rollback()
             config = (
-                db.query(HatchConfig)
-                .filter(HatchConfig.organization_id == organization_id)
-                .first()
+                db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
             )
             if not config:
                 raise
@@ -312,7 +310,8 @@ class HatchAdminService:
             config.setup_checklist_progress = progress
             # Wizard completion: training + course (DNA / CRM / invites are out-of-band).
             config.setup_completed = bool(
-                progress.get("training_config", False) and progress.get("generate_curriculum", False)
+                progress.get("training_config", False)
+                and progress.get("generate_curriculum", False)
             )
             db.flush()
 
@@ -553,9 +552,7 @@ class HatchAdminService:
         return bool(config.product_description and config.core_value_proposition)
 
     @staticmethod
-    def _is_company_dna_step_complete(
-        dna: Optional[CompanyDna], config: HatchConfig
-    ) -> bool:
+    def _is_company_dna_step_complete(dna: Optional[CompanyDna], config: HatchConfig) -> bool:
         """
         Company DNA setup now includes product/value props (saved to HatchConfig).
         The checklist "Define Company DNA" is complete when core DNA and product fields are filled.

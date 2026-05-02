@@ -1,121 +1,479 @@
 'use client'
 
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { cn } from '@/lib/utils'
+import Link from 'next/link'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  BarChart3,
+  Bot,
+  BrainCircuit,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Mic2,
+  Sparkles,
+  Target,
+  Users,
+} from 'lucide-react'
 
-type FeatureBlock = {
+type Capability = {
   id: string
-  leftLabel: string
-  rightLabel: string
-  title: ReactNode
+  label: string
+  eyebrow: string
+  title: string
+  description: string
+  features: string[]
+  icon: typeof BrainCircuit
+  stats: { label: string; value: string }[]
+  snapshot: { label: string; value: number }[]
+  moduleNote: string
+  accent: string
 }
 
-const blocks: FeatureBlock[] = [
+const capabilities: Capability[] = [
   {
-    id: 'dna',
-    leftLabel: 'Foundation',
-    rightLabel: 'DNA Engine',
-    title: (
-      <>
-        Capture your team&apos;s
-        <br />
-        operating DNA
-      </>
-    ),
+    id: 'new-hire-onboarding',
+    label: 'New Hire Onboarding',
+    eyebrow: 'Ramp faster',
+    title: 'Ramp faster with onboarding built from your real sales motion',
+    description:
+      'Give every hire a clear path from company context to practice. SalesNest turns your Company DNA into role-specific modules, checkpoints, and manager-ready progress.',
+    features: ['Role-based paths', 'Company DNA modules', 'Ramp milestones', 'Manager checkpoints', 'Readiness proof'],
+    icon: Users,
+    accent: '#4F8EF7',
+    stats: [
+      { label: 'Ramp plan', value: '14 days' },
+      { label: 'Modules', value: '12' },
+      { label: 'Ready', value: '82%' },
+    ],
+    snapshot: [
+      { label: 'Product fluency', value: 86 },
+      { label: 'Buyer context', value: 74 },
+      { label: 'Talk-track recall', value: 68 },
+    ],
+    moduleNote: 'Assign a first-week path with product basics, ICP context, and objection practice.',
   },
   {
-    id: 'voice',
-    leftLabel: 'Practice',
-    rightLabel: 'AI Voice',
-    title: (
-      <>
-        Coach every rep
-        <br />
-        in live simulation
-      </>
-    ),
+    id: 'ai-roleplay',
+    label: 'AI Roleplay',
+    eyebrow: 'Train with clarity',
+    title: 'Practice realistic buyer conversations before real pipeline is at risk',
+    description:
+      'Reps run discovery, objection handling, and follow-up conversations with AI buyers that reflect your market, product, and deal scenarios.',
+    features: ['AI buyer personas', 'Voice practice', 'Objection drills', 'Transcript review', 'Instant scoring'],
+    icon: Mic2,
+    accent: '#6FA3FF',
+    stats: [
+      { label: 'Sessions', value: '248' },
+      { label: 'Avg score', value: '87' },
+      { label: 'Lift', value: '+14%' },
+    ],
+    snapshot: [
+      { label: 'Discovery quality', value: 86 },
+      { label: 'Objection handling', value: 74 },
+      { label: 'Confidence', value: 79 },
+    ],
+    moduleNote: 'Create a focused roleplay from the weak moment and let reps retry until ready.',
   },
   {
-    id: 'intel',
-    leftLabel: 'Execution',
-    rightLabel: 'Call Intel',
-    title: (
-      <>
-        Pre-call to post-call
-        <br />
-        intelligence in one flow
-      </>
-    ),
+    id: 'performance-management',
+    label: 'Performance Management',
+    eyebrow: 'Close more',
+    title: 'See who is ready, who is stuck, and what needs coaching next',
+    description:
+      'Managers get a clean view of readiness, score movement, practice quality, and cohort risk without digging through scattered dashboards.',
+    features: ['Readiness view', 'Cohort trends', 'Skill scorecards', 'Manager summaries', 'Follow-up priorities'],
+    icon: BarChart3,
+    accent: '#5C9CFF',
+    stats: [
+      { label: 'On track', value: '74%' },
+      { label: 'At risk', value: '6' },
+      { label: 'Coached', value: '18' },
+    ],
+    snapshot: [
+      { label: 'Pipeline readiness', value: 82 },
+      { label: 'Practice completion', value: 76 },
+      { label: 'Skill movement', value: 64 },
+    ],
+    moduleNote: 'Turn team signals into one coaching plan for the week.',
   },
   {
-    id: 'reporting',
-    leftLabel: 'Managers',
-    rightLabel: 'Reporting',
-    title: (
-      <>
-        Automatic reports
-        <br />
-        without dashboard work
-      </>
-    ),
+    id: 'tactical-feedback',
+    label: 'Tactical Feedback',
+    eyebrow: 'Train with clarity',
+    title: 'Give reps feedback they can act on immediately',
+    description:
+      'Every practice session becomes specific coaching: what worked, what missed, why it matters, and the next move to improve.',
+    features: ['Call summaries', 'Skill scoring', 'Talk-track gaps', 'Next best action', 'Manager notes'],
+    icon: FileText,
+    accent: '#8E8E9A',
+    stats: [
+      { label: 'Notes', value: 'Live' },
+      { label: 'Gaps', value: '4' },
+      { label: 'Next move', value: 'Set' },
+    ],
+    snapshot: [
+      { label: 'Message clarity', value: 78 },
+      { label: 'Proof used', value: 62 },
+      { label: 'Buyer empathy', value: 84 },
+    ],
+    moduleNote: 'Convert feedback into a short drill with examples, retries, and proof points.',
+  },
+  {
+    id: 'ai-sales-coaching',
+    label: 'AI Sales Coaching',
+    eyebrow: 'Close more',
+    title: 'Coach the exact behaviors that help reps close consistently',
+    description:
+      'SalesNest recommends what to coach next based on Company DNA, roleplay performance, and the gaps that show up across the team.',
+    features: ['AI coaching plan', 'Personalized drills', 'Manager prompts', 'Skill trends', 'Rep follow-through'],
+    icon: Bot,
+    accent: '#7AA7F8',
+    stats: [
+      { label: 'Focus', value: 'Pricing' },
+      { label: 'Assigned', value: '9' },
+      { label: 'Improved', value: '+21%' },
+    ],
+    snapshot: [
+      { label: 'Pricing confidence', value: 71 },
+      { label: 'Next-step control', value: 83 },
+      { label: 'Close plan quality', value: 67 },
+    ],
+    moduleNote: 'Generate coaching moments from the patterns that are slowing deals down.',
   },
 ]
 
-/**
- * Capabilities walkthrough — normal document scroll (no pinned / sticky stage).
- * Replaces the previous full-screen scroll FX so the section scrolls with the landing page.
- */
 export function Features() {
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [direction, setDirection] = useState(1)
+  const [isPaused, setIsPaused] = useState(false)
+  const active = capabilities[activeIndex]
+  const Icon = active.icon
+  const progressItems = useMemo(() => active.stats, [active])
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduceMotion || isPaused) return
+
+    const intervalId = window.setInterval(() => {
+      setDirection(1)
+      setActiveIndex((current) => (current + 1) % capabilities.length)
+    }, 4200)
+
+    return () => window.clearInterval(intervalId)
+  }, [isPaused])
+
+  const go = (direction: -1 | 1) => {
+    setDirection(direction)
+    setActiveIndex((current) => (current + direction + capabilities.length) % capabilities.length)
+  }
+
+  const selectCapability = (index: number) => {
+    if (index === activeIndex) return
+    setDirection(index > activeIndex ? 1 : -1)
+    setActiveIndex(index)
+  }
+
   return (
-    <section id="features" className="relative border-y border-[color:var(--line)] bg-[var(--bg)] text-[color:var(--t1)]">
-      <div className="mx-auto max-w-6xl px-6 pb-10 pt-16 text-center md:pb-14 md:pt-20">
-        <div className="section-eyebrow">What we build for you</div>
-        <h2 className="mt-2 text-balance font-semibold leading-[0.98] tracking-tight text-[color:var(--t1)] [font-size:clamp(1.35rem,4.2vw,3.25rem)]">
-          <span className="block">From chaos to a team that</span>
-          <span className="block text-[color:var(--blue)]">trains itself</span>
-        </h2>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-6 pb-16 md:pb-24">
-        {blocks.map((s, i) => (
-          <article
-            key={s.id}
-            className={cn(
-              'relative overflow-hidden border-t border-[color:var(--line)] py-14 md:min-h-[min(72vh,720px)] md:py-20',
-            )}
+    <section id="features" className="bg-[#141416] px-5 py-8 sm:px-8 md:py-10 lg:px-12">
+      <div className="mx-auto max-w-[1180px]">
+        <div className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+          <div>
+            <div className="section-eyebrow">Key capabilities</div>
+            <h2 className="max-w-3xl font-[family-name:var(--font-display)] text-[clamp(1.9rem,3.6vw,3rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-[#F2F2F7]">
+              Everything your team needs to train better and close consistently.
+            </h2>
+            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#8E8E9A]">
+              Choose a workflow to see how SalesNest turns company knowledge into onboarding, roleplay, feedback,
+              coaching, and manager-ready proof.
+            </p>
+          </div>
+          <Link
+            href="/lp/request-demo"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-white/14 px-5 text-sm font-semibold text-[#F2F2F7] transition-colors hover:border-[#4F8EF7]/70 hover:bg-[#4F8EF7]/10"
           >
-            <div
-              className={cn('pointer-events-none absolute inset-0 -z-10', i % 2 === 0 ? 'bg-[var(--bg)]' : 'bg-[var(--s1)]')}
-              aria-hidden
-            />
+            Try interactive demo
+          </Link>
+        </div>
 
-            <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)_minmax(0,0.9fr)] md:gap-x-10 md:gap-y-6">
-              <p
-                className="text-left text-[11px] font-medium uppercase tracking-[0.2em] md:text-[12px]"
-                style={{ color: 'var(--t3)' }}
-              >
-                {s.leftLabel}
-              </p>
-              <h3
-                className="text-balance text-left font-semibold leading-tight tracking-tight md:text-center [font-size:clamp(1.5rem,2.8vw,2.75rem)]"
-                style={{ color: 'var(--t1)' }}
-              >
-                {s.title}
-              </h3>
-              <p
-                className="text-left text-[11px] font-medium uppercase tracking-[0.2em] md:text-right md:text-[12px]"
-                style={{ color: 'var(--t3)' }}
-              >
-                {s.rightLabel}
-              </p>
+        <div
+          className="rounded-[24px] border border-white/[0.08] bg-[#1C1C1F] p-4 shadow-[0_18px_60px_rgba(0,0,0,0.2)] sm:p-5"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onFocusCapture={() => setIsPaused(true)}
+          onBlurCapture={() => setIsPaused(false)}
+        >
+          <div className="mb-4 flex items-center gap-3">
+            <ArrowButton label="Previous capability" onClick={() => go(-1)}>
+              <ChevronLeft className="size-4" aria-hidden />
+            </ArrowButton>
+
+            <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+              {capabilities.map((capability, index) => {
+                const TabIcon = capability.icon
+                const selected = index === activeIndex
+                return (
+                  <button
+                    key={capability.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => selectCapability(index)}
+                    className={[
+                      'inline-flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-semibold transition-all',
+                      selected
+                        ? 'border-[#4F8EF7] bg-[#4F8EF7]/10 text-[#F2F2F7] shadow-[0_0_0_1px_rgba(79,142,247,0.18)]'
+                        : 'border-white/[0.07] bg-[#222226] text-[#8E8E9A] hover:border-white/[0.16] hover:text-[#F2F2F7]',
+                    ].join(' ')}
+                  >
+                    <span
+                      className="flex size-7 shrink-0 items-center justify-center rounded-lg text-white"
+                      style={{ background: selected ? active.accent : 'rgba(255,255,255,0.07)' }}
+                    >
+                      <TabIcon className="size-3.5" aria-hidden />
+                    </span>
+                    <span className="truncate">{capability.label}</span>
+                  </button>
+                )
+              })}
             </div>
-          </article>
-        ))}
-      </div>
 
-      <div className="border-t border-[color:var(--line)] py-8 text-center" style={{ color: 'var(--t3)', fontSize: '11px' }}>
-        SalesNest
+            <ArrowButton label="Next capability" onClick={() => go(1)}>
+              <ChevronRight className="size-4" aria-hidden />
+            </ArrowButton>
+          </div>
+
+          <div className="mb-3 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+            <p className="text-[11px] font-medium text-[#8E8E9A]">
+              Auto-playing <span className="font-semibold text-[#F2F2F7]">{activeIndex + 1}</span> of {capabilities.length}
+            </p>
+            <div className="flex gap-1.5" aria-hidden>
+              {capabilities.map((item, index) => (
+                <span
+                  key={item.id}
+                  className="h-1.5 rounded-full transition-all duration-300"
+                  style={{
+                    width: index === activeIndex ? 24 : 7,
+                    background: index === activeIndex ? active.accent : 'rgba(255,255,255,0.16)',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-hidden">
+            <AnimatePresence mode="wait" initial={false} custom={direction}>
+              <motion.div
+                key={active.id}
+                custom={direction}
+                initial={{ opacity: 0, x: direction > 0 ? 36 : -36 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: direction > 0 ? -36 : 36 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="grid gap-4 lg:grid-cols-[0.85fr_1fr_1.08fr] lg:items-stretch"
+              >
+                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]">
+                  <div className="relative min-h-[198px] p-4">
+                    <div
+                      className="absolute inset-0 opacity-25"
+                      style={{
+                        background: `radial-gradient(circle at 30% 18%, ${active.accent} 0, transparent 32%), linear-gradient(135deg, rgba(255,255,255,0.08), transparent 48%)`,
+                      }}
+                      aria-hidden
+                    />
+                    <div className="relative flex h-full min-h-[166px] flex-col justify-between">
+                      <div className="flex items-center justify-between">
+                        <span className="rounded-full border border-white/[0.08] bg-white/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8E8E9A]">
+                          {active.eyebrow}
+                        </span>
+                        <span className="flex size-9 items-center justify-center rounded-xl text-white" style={{ background: active.accent }}>
+                          <Icon className="size-4.5" aria-hidden />
+                        </span>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="flex -space-x-2">
+                          {['NH', 'AE', 'CS'].map((initial) => (
+                            <span
+                              key={initial}
+                              className="flex size-9 items-center justify-center rounded-full border border-[#141416] bg-[#2A2A2F] text-xs font-semibold text-[#F2F2F7]"
+                            >
+                              {initial}
+                            </span>
+                          ))}
+                        </div>
+                        <div>
+                          <p className="text-[13px] font-semibold text-[#F2F2F7]">{active.label}</p>
+                          <p className="mt-1 text-[13px] leading-relaxed text-[#8E8E9A]">
+                            {active.eyebrow} with modules built from your product, buyers, and sales motion.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {['Ramp faster', 'Close more', 'Train with clarity'].map((item) => (
+                            <span
+                              key={item}
+                              className="rounded-xl border border-white/[0.07] bg-white/[0.04] px-2.5 py-2 text-[10px] font-semibold leading-tight text-[#C9C9D3]"
+                            >
+                              {item}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <FeatureScoreCard active={active} />
+
+                <div className="rounded-2xl border border-white/[0.08] bg-[#24242A] p-4">
+                  <div className="grid h-full gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl bg-[#F7F7FB] p-4 text-[#21174F]">
+                      <div className="mb-4 flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6297]">Report card</span>
+                        <Sparkles className="size-4 text-[#4F8EF7]" aria-hidden />
+                      </div>
+                      <p className="text-base font-extrabold leading-tight tracking-[-0.03em]">{active.label}</p>
+                      <div className="mt-4 space-y-2.5">
+                        {progressItems.map((item, index) => (
+                          <div key={item.label}>
+                            <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#6A6297]">
+                              <span>{item.label}</span>
+                              <span>{item.value}</span>
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-[#E9E6FF]">
+                              <div
+                                className="h-full rounded-full transition-[width] duration-500"
+                                style={{
+                                  width: `${82 - index * 14}%`,
+                                  background: index === 0 ? active.accent : index === 1 ? '#6FA3FF' : '#8E8E9A',
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#F7F7FB] p-4 text-[#21174F]">
+                      <div className="mb-4 flex items-center gap-2">
+                        <span className="flex size-7 items-center justify-center rounded-full bg-[#4F8EF7] text-white">
+                          <Target className="size-3.5" aria-hidden />
+                        </span>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6297]">AI next move</span>
+                      </div>
+                      <p className="text-[13px] font-semibold leading-relaxed">
+                        {active.moduleNote}
+                      </p>
+                      <Link
+                        href="/lp/request-demo"
+                        className="mt-4 inline-flex rounded-full bg-[#21174F] px-3.5 py-2 text-xs font-bold text-white"
+                      >
+                        See workflow
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <div>
+              <p className="text-[clamp(1.35rem,2.4vw,2rem)] font-extrabold leading-tight tracking-[-0.035em] text-[#F2F2F7]">
+                {active.title}
+              </p>
+              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#8E8E9A]">
+                {active.description}
+              </p>
+              <div className="mt-4">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#505058]">Features</p>
+                <div className="flex flex-wrap gap-2 text-[13px] text-[#C9C9D3]">
+                  {active.features.map((feature) => (
+                    <span key={feature} className="rounded-full border border-white/[0.07] bg-[#222226] px-3 py-1">
+                      {feature}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href="/lp/request-demo"
+              className="inline-flex items-center gap-2 text-sm font-bold text-[#4F8EF7] hover:underline"
+            >
+              Learn more
+              <ChevronRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
+  )
+}
+
+function ArrowButton({
+  label,
+  children,
+  onClick,
+}: {
+  label: string
+  children: ReactNode
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/[0.12] bg-[#222226] text-[#8E8E9A] transition-colors hover:border-[#4F8EF7]/70 hover:text-[#4F8EF7]"
+    >
+      {children}
+    </button>
+  )
+}
+
+function FeatureScoreCard({ active }: { active: Capability }) {
+  return (
+    <div className="rounded-2xl border border-white/[0.08] bg-[#E8EEF9] p-3 text-[#1E2740]">
+      <div className="h-full rounded-2xl bg-white p-4 shadow-[0_14px_36px_rgba(43,31,92,0.12)]">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[13px] font-bold text-[#687089]">Module snapshot</p>
+            <p className="mt-1 text-lg font-extrabold tracking-[-0.03em]">{active.eyebrow}</p>
+          </div>
+          <span className="rounded-full bg-[#EDF3FF] px-2.5 py-1 text-xs font-extrabold text-[#4F8EF7]">Live</span>
+        </div>
+
+        <div className="space-y-3">
+          {active.snapshot.map((item, index) => (
+            <div key={item.label}>
+              <div className="mb-1.5 flex items-center justify-between text-[13px] font-bold text-[#687089]">
+                <span>{item.label}</span>
+                <span>{item.value}/100</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-[#EDF1F8]">
+                <div
+                  className="h-full rounded-full transition-[width] duration-500"
+                  style={{
+                    width: `${item.value}%`,
+                    background: index === 0 ? active.accent : index === 1 ? '#6FA3FF' : '#8E8E9A',
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-[#DFE7F5] bg-[#FAFBFF] p-3">
+          <div className="flex items-center gap-2">
+            <FileText className="size-4 text-[#4F8EF7]" aria-hidden />
+            <p className="text-sm font-extrabold">Suggested module</p>
+          </div>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#687089]">
+            {active.moduleNote}
+          </p>
+        </div>
+      </div>
+    </div>
   )
 }

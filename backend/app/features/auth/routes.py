@@ -72,7 +72,9 @@ def _profile_to_dict_inside_session(p: Profile) -> dict:
         "full_name": str(p.full_name) if p.full_name is not None else "",
         "organization_id": str(p.organization_id) if p.organization_id is not None else None,
         "role": str(p.role) if p.role is not None else "salesrep",
-        "onboarding_completed": bool(p.onboarding_completed) if p.onboarding_completed is not None else False,
+        "onboarding_completed": (
+            bool(p.onboarding_completed) if p.onboarding_completed is not None else False
+        ),
         "account_type": str(p.account_type) if p.account_type is not None else None,
         "onboarding_path": str(p.onboarding_path) if p.onboarding_path is not None else None,
         "onboarding_data": p.onboarding_data if p.onboarding_data is not None else None,
@@ -190,6 +192,7 @@ async def sign_up(request: SignUpRequest):
 
         try:
             from app.features.gamification.engine import GamificationEngine
+
             engine = GamificationEngine()
             engine.register_login(user_id)
             logger.info(f"Gamification initialized for new user {user_id}")
@@ -227,6 +230,7 @@ async def sign_in(request: SignInRequest):
 
         try:
             from app.features.gamification.engine import GamificationEngine
+
             engine = GamificationEngine()
             engine.register_login(user_id)
             logger.info(f"Gamification login registered for user {user_id}")

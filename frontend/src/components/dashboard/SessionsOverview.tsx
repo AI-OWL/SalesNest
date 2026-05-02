@@ -5,7 +5,7 @@ import type { LivePulseEvent } from '@/features/hatch-admin/types/commandCenterT
 import { ProgramDashboardPanel } from '@/components/dashboard/ProgramDashboardPanel';
 import { cn } from '@/lib/utils';
 
-const HREF = '/sessions';
+const HREF = '/team';
 const ROWS = 3;
 
 type Props = {

@@ -56,7 +56,7 @@ export function HatchChecklistSidebar() {
           const isActive =
             pathname === item.route ||
             (pathname === '/hatch/admin' && item.order === 1 && !checklist.all_completed) ||
-            (pathname === '/dashboard' && item.order === 1 && !checklist.all_completed);
+            ((pathname === '/dashboard' || pathname === '/workspace') && item.order === 1 && !checklist.all_completed);
 
           return (
             <ChecklistItem

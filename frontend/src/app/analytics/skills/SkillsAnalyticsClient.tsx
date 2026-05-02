@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   BarChart2, RefreshCw, TrendingUp, TrendingDown, Minus,
@@ -116,11 +117,16 @@ export default function SkillsHubPage() {
       <div className="page-enter p-6 lg:p-8 max-w-6xl mx-auto space-y-10">
 
         {/* ── Header ── */}
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Skills</h1>
             <p className="text-sm text-muted-foreground mt-1">
               Your 8-axis performance profile and skill growth over time.
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              <Link href="/analytics" className="font-medium text-primary underline-offset-4 hover:underline">
+                ← Learning analytics overview
+              </Link>
             </p>
           </div>
           <button

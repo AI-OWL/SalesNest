@@ -68,7 +68,9 @@ def get_organization_id(user) -> UUID:
     if org_id is not None:
         return org_id
 
-    user_id = user.id if hasattr(user, "id") else (user.get("id") if isinstance(user, dict) else None)
+    user_id = (
+        user.id if hasattr(user, "id") else (user.get("id") if isinstance(user, dict) else None)
+    )
     if not user_id:
         raise HTTPException(
             status_code=401,

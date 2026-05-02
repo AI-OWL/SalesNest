@@ -1,0 +1,216 @@
+'use client';
+
+import { useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { MessageSquare, Target, UserCircle, Users } from 'lucide-react';
+import { fetchCompanyDna } from '@/lib/api/companyDna';
+import { CompanyDnaWalletCard } from '@/components/workspace/CompanyDnaWalletCard';
+import { cn } from '@/lib/utils';
+
+function pillarFillColor(score: number): string {
+  if (score <= 0) return 'transparent';
+  if (score >= 80) return 'var(--g)';
+  return 'var(--a)';
+}
+
+function pillarValueColor(score: number): string {
+  if (score <= 0) return 'var(--t3)';
+  if (score >= 80) return 'var(--g)';
+  return 'var(--a)';
+}
+
+type PillarScoreKey = 'product' | 'objections' | 'competitors' | 'icp';
+
+const PILLARS: { key: PillarScoreKey; label: string }[] = [
+  { key: 'product', label: 'Product' },
+  { key: 'objections', label: 'Objections' },
+  { key: 'competitors', label: 'Competitors' },
+  { key: 'icp', label: 'Buyers' },
+];
+
+const PILLAR_ICONS: Record<PillarScoreKey, JSX.Element> = {
+  product: <Target className="h-4 w-4" aria-hidden />,
+  objections: <MessageSquare className="h-4 w-4" aria-hidden />,
+  competitors: <Users className="h-4 w-4" aria-hidden />,
+  icp: <UserCircle className="h-4 w-4" aria-hidden />,
+};
+
+export type CompanyDNACardProps = {
+  /**
+   * `column` — workspace hero column (e.g. beside Pulse intelligence).
+   * `default` — wide horizontal strip for other surfaces.
+   */
+  variant?: 'default' | 'column';
+};
+
+export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
+  const router = useRouter();
+  const column = variant === 'column';
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['company-dna', 'card'],
+    queryFn: async () => {
+      const r = await fetchCompanyDna();
+      if (r.error || !r.data) throw new Error(r.error || 'Failed to load DNA');
+      return r.data;
+    },
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+
+  const goToDna = useCallback(() => {
+    router.push('/company-dna');
+  }, [router]);
+
+  const shellClass = cn(
+    'w-full cursor-pointer overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] text-left transition-[border-color] duration-150',
+    'hover:border-[color:var(--line2)]',
+    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--blue)]',
+    column && 'flex h-full min-h-0 flex-1 flex-col',
+  );
+
+  if (isLoading || isError || !data) {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={goToDna}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            goToDna();
+          }
+        }}
+        className={cn(
+          shellClass,
+          'px-5 py-4 text-[12px] text-[color:var(--t3)] sm:px-5',
+          column && 'items-center justify-center py-8',
+        )}
+      >
+        {isLoading ? 'Loading company DNA…' : 'Open company DNA'}
+      </div>
+    );
+  }
+
+  const hs = data.health_scores;
+  const overall = hs.overall ?? 0;
+  const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
+  const showNotice = zeroCount > 0;
+  const overallGood = overall >= 70;
+
+  if (column) {
+    return (
+      <CompanyDnaWalletCard
+        compact
+        className="h-full min-h-0 w-full flex-1"
+        companyName={data.company_name || 'Your workspace'}
+        healthScores={hs}
+        onViewProfile={goToDna}
+      />
+    );
+  }
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={goToDna}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goToDna();
+        }
+      }}
+      className={shellClass}
+    >
+      <div className="flex flex-col md:flex-row md:items-center">
+        <div className="flex w-full shrink-0 flex-col border-b border-[color:var(--line)] px-5 py-[14px] md:w-[148px] md:border-b-0 md:border-r md:pr-5">
+          <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--blue)]">Company DNA</p>
+          <p className="mb-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            {data.company_name || 'Your workspace'}
+          </p>
+          <p className="text-[11px] text-[color:var(--t3)]">Powers every AI module</p>
+        </div>
+
+        <div className="flex min-h-0 min-w-0 flex-1 flex-row border-b border-[color:var(--line)] md:border-b-0 md:border-r md:px-5">
+          {PILLARS.map(({ key, label }, i) => {
+            const v = (hs[key] as number) ?? 0;
+            const has = v > 0;
+            const isLast = i === PILLARS.length - 1;
+            return (
+              <div
+                key={key}
+                className={cn(
+                  'flex min-w-0 flex-1 flex-col px-3.5 py-[14px] first:pl-0 last:pr-0',
+                  !isLast && 'border-r border-[color:var(--line)]',
+                )}
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                <p className="mb-1.5 text-[10px] text-[color:var(--t3)]">{label}</p>
+                <div className="mb-1.5 h-0.5 w-full overflow-hidden rounded-[1px] bg-[color:var(--s4)]">
+                  {has ? (
+                    <div
+                      className="h-full rounded-[1px] transition-all"
+                      style={{ width: `${Math.min(100, v)}%`, background: pillarFillColor(v) }}
+                    />
+                  ) : null}
+                </div>
+                <p
+                  className={cn('text-[11px] tabular-nums', has ? 'font-medium' : 'font-normal text-[color:var(--t3)]')}
+                  style={has ? { color: pillarValueColor(v) } : undefined}
+                >
+                  {has ? `${v}%` : 'Not set'}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex w-full shrink-0 flex-col px-5 py-[14px] text-left md:w-[90px] md:text-right">
+          <p
+            className="text-[17px] font-medium tabular-nums tracking-[-0.03em]"
+            style={{ color: overallGood ? 'var(--g)' : 'var(--a)' }}
+          >
+            {overall}%
+          </p>
+          <p className="mt-0.5 text-[10px] text-[color:var(--t3)]">Overall</p>
+          <span
+            className={cn(
+              'mt-1 inline-block rounded px-[7px] py-0.5 text-[10px] font-medium',
+              overallGood ? 'bg-[color:var(--gt)] text-[color:var(--g)]' : 'bg-[color:var(--at)] text-[color:var(--a)]',
+            )}
+          >
+            {overallGood ? 'Good' : 'Needs work'}
+          </span>
+        </div>
+      </div>
+
+      {showNotice ? (
+        <div
+          className="flex flex-col gap-2 border-t border-[color:var(--line)] bg-[rgba(255,159,10,0.04)] px-5 py-[9px] sm:flex-row sm:items-center sm:justify-between"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <div className="flex min-w-0 items-center gap-[7px]">
+            <span className="size-[5px] shrink-0 rounded-full bg-[color:var(--a)]" aria-hidden />
+            <p className="text-[11px] leading-snug text-[rgba(255,159,10,0.65)]">
+              {zeroCount} {zeroCount === 1 ? 'section' : 'sections'} missing — fill them to unlock sharper AI modules
+            </p>
+          </div>
+          <button
+            type="button"
+            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[11px] font-medium text-[color:var(--a)] sm:text-right"
+            onClick={(e) => {
+              e.stopPropagation();
+              router.push('/company-dna');
+            }}
+          >
+            View & improve →
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

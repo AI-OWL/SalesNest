@@ -12,7 +12,15 @@ import {
 import type { TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 
 export function useHatchCommandCenterData() {
-  const { enhancedDashboard, loading, initialized, error, fetchEnhancedDashboard } = useHatchAdminStore();
+  const {
+    dashboard,
+    enhancedDashboard,
+    loading,
+    initialized,
+    error,
+    fetchDashboard,
+    fetchEnhancedDashboard,
+  } = useHatchAdminStore();
   const [industryLine, setIndustryLine] = useState<string | null>(null);
   const [rangeDays, setRangeDays] = useState(30);
   const [teamAnalytics, setTeamAnalytics] = useState<TeamAnalyticsLite>(null);
@@ -38,8 +46,16 @@ export function useHatchCommandCenterData() {
   useEffect(() => {
     if (!initialized) {
       void fetchEnhancedDashboard();
+      // Fallback to lightweight dashboard payload if enhanced endpoint is slow.
+      const t = window.setTimeout(() => {
+        const s = useHatchAdminStore.getState();
+        if (!s.enhancedDashboard && !s.dashboard) {
+          void s.fetchDashboard();
+        }
+      }, 2500);
+      return () => window.clearTimeout(t);
     }
-  }, [initialized, fetchEnhancedDashboard]);
+  }, [initialized, fetchDashboard, fetchEnhancedDashboard]);
 
   useEffect(() => {
     if (!initialized || !enhancedDashboard) return;
@@ -59,6 +75,7 @@ export function useHatchCommandCenterData() {
   }, [initialized, enhancedDashboard, rangeDays]);
 
   return {
+    dashboard,
     enhancedDashboard,
     loading,
     initialized,

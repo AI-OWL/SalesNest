@@ -2,9 +2,9 @@ import { cn } from '@/lib/utils';
 
 /** Shared with routes that replace the root disclaimer (e.g. integrations). */
 export const APP_LEGAL_FOOTER_SURFACE_CLASS = cn(
-  'shrink-0 w-full rounded-none',
+  'shrink-0 w-full rounded-none border-t border-[color:var(--line)]',
   'bg-muted/70 text-muted-foreground',
-  'dark:bg-[#161c2c] dark:text-zinc-400',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s1)] dark:text-[color:var(--t3)]',
 )
 
 export type AppLegalDisclaimerProps = {
@@ -36,8 +36,8 @@ export function AppLegalDisclaimer({
           contentWrapperClassName
         )}
       >
-        <p className="text-[11px] leading-relaxed sm:text-xs">
-          <span className="font-semibold text-foreground dark:text-zinc-300">Training notice.</span>{' '}
+        <p className="text-[11px] leading-relaxed text-[color:var(--t3)] sm:text-xs">
+          <span className="font-semibold text-[color:var(--t2)]">Training notice.</span>{' '}
           SalesNest uses artificial intelligence and simulated conversations. Feedback and scores may be
           incomplete, approximate, or inaccurate. Nothing here is legal, financial, tax, medical, or other
           professional advice. The product is for practice and skill development only. You are responsible

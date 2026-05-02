@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import type { SessionsPageData } from '@/lib/types/sessions';
 import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
@@ -17,7 +17,7 @@ const SessionTable = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="overflow-hidden border border-[color:var(--line)] bg-[var(--s2)] p-4"
+        className="overflow-hidden border border-[color:var(--line2)] bg-[var(--s2)] p-4"
         style={{ borderRadius: 'var(--r-lg)' }}
         aria-busy
         aria-label="Loading session table"
@@ -39,7 +39,14 @@ const SessionTable = dynamic(
   },
 );
 
-export default function SessionsPageClient({ data }: { data: SessionsPageData }) {
+export default function SessionsPageClient({
+  data,
+  listContext = 'sessions',
+}: {
+  data: SessionsPageData
+  /** `/team` uses the same table with team-focused chrome. */
+  listContext?: 'sessions' | 'team'
+}) {
   const router = useRouter();
   const [filterTab, setFilterTab] = useState<SessionTabId>('all');
   const exportRef = useRef(() => {});
@@ -52,74 +59,42 @@ export default function SessionsPageClient({ data }: { data: SessionsPageData })
     <ProtectedRoute>
       <AppShell enterpriseFrame>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg)]">
-          <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line)] bg-[var(--s1)] px-6">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" tone="subtle" />
-              <div className="min-w-0">
-                <p
-                  className="font-medium uppercase leading-none"
-                  style={{ fontSize: '10px', letterSpacing: '0.07em', color: 'var(--blue)' }}
-                >
-                  Sessions
-                </p>
-                <h1 className="truncate leading-tight" style={{ fontSize: '16px', fontWeight: 600, letterSpacing: '-0.025em', color: 'var(--t1)' }}>
-                  Practice history &amp; analysis
-                </h1>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                className="hidden cursor-pointer border border-[color:var(--line2)] bg-transparent px-3 py-1.5 transition-colors duration-150 hover:bg-[var(--s2)] sm:inline-flex sm:items-center"
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 500,
-                  letterSpacing: '-0.01em',
-                  color: 'var(--t2)',
-                  borderRadius: 'var(--r-sm)',
-                  padding: '6px 12px',
-                }}
-                onClick={() => exportRef.current()}
-              >
-                Export CSV
-              </button>
-              <button
-                type="button"
-                className="cursor-pointer border-0 px-3.5 py-1.5 transition-colors duration-150"
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  letterSpacing: '-0.01em',
-                  color: 'white',
-                  borderRadius: 'var(--r-sm)',
-                  padding: '6px 14px',
-                  background: 'var(--blue)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'var(--blue-h)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'var(--blue)';
-                }}
-                onClick={() => router.push('/training')}
-              >
-                Start session
-              </button>
-            </div>
-          </header>
-
           <div className="sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--bg)]">
-            <div className="mx-auto w-full max-w-[1400px] space-y-4 px-6 py-5">
-              <p className="m-0 max-w-2xl" style={{ fontSize: '11px', lineHeight: 1.5, color: 'var(--t3)', letterSpacing: '-0.01em' }}>
-                Which reps practiced, how they did, and what needs your attention — scan metrics, then open any row for
-                AI coaching detail.
-              </p>
-
+            <PageHeader
+              overline={listContext === 'team' ? 'Team' : 'Sessions'}
+              title={
+                listContext === 'team'
+                  ? 'Team practice & coaching'
+                  : 'Practice history & analysis'
+              }
+              description={
+                listContext === 'team'
+                  ? 'Who practiced, how they did, and what needs attention — scan team metrics, then open any row for AI coaching detail.'
+                  : 'Which reps practiced, how they did, and what needs your attention — scan metrics, then open any row for AI coaching detail.'
+              }
+              backHref="/workspace"
+              backLabel="Back to workspace"
+              actions={
+                <>
+                  <button
+                    type="button"
+                    className="btn-ghost hidden text-[11px] font-medium sm:inline-flex"
+                    onClick={() => exportRef.current()}
+                  >
+                    Export CSV
+                  </button>
+                  <button type="button" className="btn-primary text-[11px] font-semibold" onClick={() => router.push('/training')}>
+                    Start session
+                  </button>
+                </>
+              }
+            />
+            <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7">
               <SessionsMetrics metrics={data.metrics} onViewNeedsSessions={() => setFilterTab('needs')} />
 
               <button
                 type="button"
-                className="cursor-pointer border border-[color:var(--line2)] bg-transparent py-1.5 transition-colors duration-150 hover:bg-[var(--s2)] sm:hidden"
+                className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
                 style={{
                   fontSize: '11px',
                   fontWeight: 500,

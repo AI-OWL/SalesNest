@@ -195,7 +195,7 @@ function WeeklyReportInner() {
                   </Link>
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link href="/sessions">All sessions</Link>
+                  <Link href="/team">All sessions</Link>
                 </Button>
               </div>
             </div>

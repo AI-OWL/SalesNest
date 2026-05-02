@@ -1,29 +1,48 @@
 'use client';
 
 /**
- * SalesNest Notifications Inbox
- *
- * Replaces the "Coming Soon" stub with a full notification inbox.
- * Uses existing: AppShell, ProtectedRoute, useAuthStore, api (authFetch)
- * Notification types: achievement, streak, streak_risk, points, leaderboard,
- *                     team, research, system, security
+ * SalesNest Notifications Inbox — Apple-like density, shadcn tabs, starred (local), sidebar unread sync.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import {
+  ENTERPRISE_MAIN_SCROLL_CLASS,
+  ENTERPRISE_PAGE_TYPOGRAPHY,
+  ENTERPRISE_SURFACE_STATIC,
+} from '@/components/layout/enterprisePageChrome';
+import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SalesNestInboxNotificationRow } from '@/components/ui/notifications-menu';
 import {
-  Trophy, Flame, AlertTriangle, Star, BarChart2, UserPlus,
-  Search, Info, Shield, Bell, CheckCheck, Trash2,
-  ChevronRight, Loader2, Sparkles,
+  Trophy,
+  Flame,
+  AlertTriangle,
+  Star,
+  BarChart2,
+  UserPlus,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  Shield,
+  Bell,
+  CheckCheck,
+  Sparkles,
+  Settings,
+  type LucideIcon,
 } from 'lucide-react';
-
-// ── Types ────────────────────────────────────────────────────────────────────
+import { loadStarredNotificationIds, toggleStarredNotificationId } from '@/lib/notifications/starredStorage';
+import {
+  setNotificationsUnreadCountCache,
+  notificationsUnreadCountQueryKey,
+} from '@/hooks/useUnreadNotificationCount';
 
 interface Notification {
   id: string;
@@ -37,141 +56,34 @@ interface Notification {
   read_at?: string;
 }
 
-type TabFilter = 'all' | 'unread' | 'achievements' | 'streak' | 'team' | 'system';
+type InboxTab = 'all' | 'unread' | 'read' | 'starred';
 
-// ── Type config ───────────────────────────────────────────────────────────────
-
-const TYPE_CONFIG: Record<string, {
-  icon: React.ElementType;
-  iconColor: string;
-  borderColor: string;
-  bgColor: string;
-  urgent?: boolean;
-}> = {
-  achievement: {
-    icon: Trophy,
-    iconColor: 'text-level-gold',
-    borderColor: 'border-l-level-gold',
-    bgColor: 'bg-level-gold/5',
-  },
-  badge: {
-    icon: Trophy,
-    iconColor: 'text-level-gold',
-    borderColor: 'border-l-level-gold',
-    bgColor: 'bg-level-gold/5',
-  },
-  streak: {
-    icon: Flame,
-    iconColor: 'text-primary',
-    borderColor: 'border-l-primary',
-    bgColor: 'bg-primary/5',
-  },
-  streak_risk: {
-    icon: AlertTriangle,
-    iconColor: 'text-warning',
-    borderColor: 'border-l-warning',
-    bgColor: 'bg-warning/10',
-    urgent: true,
-  },
-  streak_milestone: {
-    icon: Flame,
-    iconColor: 'text-primary',
-    borderColor: 'border-l-primary',
-    bgColor: 'bg-primary/5',
-  },
-  points: {
-    icon: Star,
-    iconColor: 'text-level-gold',
-    borderColor: 'border-l-level-gold',
-    bgColor: 'bg-level-gold/5',
-  },
-  call_completed: {
-    icon: Bell,
-    iconColor: 'text-primary',
-    borderColor: 'border-l-primary',
-    bgColor: 'bg-primary/5',
-  },
-  call_score_ready: {
-    icon: BarChart2,
-    iconColor: 'text-accent',
-    borderColor: 'border-l-accent',
-    bgColor: 'bg-accent/5',
-  },
-  perfect_call: {
-    icon: Trophy,
-    iconColor: 'text-level-gold',
-    borderColor: 'border-l-level-gold',
-    bgColor: 'bg-level-gold/5',
-  },
-  persona_ready: {
-    icon: Sparkles,
-    iconColor: 'text-primary',
-    borderColor: 'border-l-primary',
-    bgColor: 'bg-primary/5',
-  },
-  leaderboard: {
-    icon: BarChart2,
-    iconColor: 'text-accent',
-    borderColor: 'border-l-accent',
-    bgColor: 'bg-accent/5',
-  },
-  team: {
-    icon: UserPlus,
-    iconColor: 'text-success',
-    borderColor: 'border-l-success',
-    bgColor: 'bg-success/5',
-  },
-  invite_accepted: {
-    icon: UserPlus,
-    iconColor: 'text-success',
-    borderColor: 'border-l-success',
-    bgColor: 'bg-success/5',
-  },
-  invite_received: {
-    icon: UserPlus,
-    iconColor: 'text-success',
-    borderColor: 'border-l-success',
-    bgColor: 'bg-success/5',
-  },
-  research: {
-    icon: Search,
-    iconColor: 'text-primary',
-    borderColor: 'border-l-primary',
-    bgColor: 'bg-primary/5',
-  },
-  system: {
-    icon: Info,
-    iconColor: 'text-muted-foreground',
-    borderColor: 'border-l-muted-foreground',
-    bgColor: 'bg-muted',
-  },
-  update: {
-    icon: Info,
-    iconColor: 'text-muted-foreground',
-    borderColor: 'border-l-muted-foreground',
-    bgColor: 'bg-muted',
-  },
-  security: {
-    icon: Shield,
-    iconColor: 'text-destructive',
-    borderColor: 'border-l-destructive',
-    bgColor: 'bg-destructive/5',
-    urgent: true,
-  },
+const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
+  achievement: { icon: Trophy, iconColor: 'text-level-gold' },
+  badge: { icon: Trophy, iconColor: 'text-level-gold' },
+  streak: { icon: Flame, iconColor: 'text-primary' },
+  streak_risk: { icon: AlertTriangle, iconColor: 'text-warning' },
+  streak_milestone: { icon: Flame, iconColor: 'text-primary' },
+  points: { icon: Star, iconColor: 'text-level-gold' },
+  call_completed: { icon: Bell, iconColor: 'text-primary' },
+  call_score_ready: { icon: BarChart2, iconColor: 'text-accent' },
+  perfect_call: { icon: Trophy, iconColor: 'text-level-gold' },
+  persona_ready: { icon: Sparkles, iconColor: 'text-primary' },
+  leaderboard: { icon: BarChart2, iconColor: 'text-accent' },
+  team: { icon: UserPlus, iconColor: 'text-success' },
+  invite_accepted: { icon: UserPlus, iconColor: 'text-success' },
+  invite_received: { icon: UserPlus, iconColor: 'text-success' },
+  research: { icon: Search, iconColor: 'text-primary' },
+  system: { icon: Info, iconColor: 'text-muted-foreground' },
+  update: { icon: Info, iconColor: 'text-muted-foreground' },
+  security: { icon: Shield, iconColor: 'text-destructive' },
 };
 
-const DEFAULT_TYPE_CONFIG = {
-  icon: Bell,
-  iconColor: 'text-muted-foreground',
-  borderColor: 'border-l-border',
-  bgColor: '',
-};
+const DEFAULT_TYPE_CONFIG = { icon: Bell, iconColor: 'text-muted-foreground' };
 
 function getTypeConfig(type: string) {
   return TYPE_CONFIG[type] || DEFAULT_TYPE_CONFIG;
 }
-
-// ── Relative time ─────────────────────────────────────────────────────────────
 
 function relativeTime(isoString: string): string {
   const now = Date.now();
@@ -184,14 +96,22 @@ function relativeTime(isoString: string): string {
   return new Date(isoString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-// ── Mock data (shown when backend table doesn't exist yet) ────────────────────
+function absoluteTime(isoString: string): string {
+  return new Date(isoString).toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
 
 const MOCK_NOTIFICATIONS: Notification[] = [
   {
     id: 'm1',
     type: 'streak',
     title: '🔥 Day 7 Streak — Keep it going!',
-    body: 'You\'ve practiced for 7 days in a row. Your 2x streak multiplier is active.',
+    body: "You've practiced for 7 days in a row. Your 2x streak multiplier is active.",
     action_url: '/training',
     action_label: 'Make a Call',
     is_read: false,
@@ -261,7 +181,7 @@ const MOCK_NOTIFICATIONS: Notification[] = [
     title: 'SalesNest AI v2.0 is here',
     body: 'New voice modulation, OCEAN-based personas, and real-time sentiment tracking are live.',
     action_url: '/home',
-    action_label: 'See What\'s New',
+    action_label: "See What's New",
     is_read: true,
     created_at: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
   },
@@ -269,7 +189,7 @@ const MOCK_NOTIFICATIONS: Notification[] = [
     id: 'm9',
     type: 'security',
     title: 'New sign-in from Austin, TX',
-    body: 'A new device signed into your account. If this wasn\'t you, secure your account.',
+    body: "A new device signed into your account. If this wasn't you, secure your account.",
     action_url: '/settings?tab=security',
     action_label: 'Review Sessions',
     is_read: true,
@@ -277,114 +197,18 @@ const MOCK_NOTIFICATIONS: Notification[] = [
   },
 ];
 
-// ── Notification Item ─────────────────────────────────────────────────────────
-
-function NotificationItem({
-  notification,
-  onRead,
-  onDelete,
-}: {
-  notification: Notification;
-  onRead: (id: string) => void;
-  onDelete: (id: string) => void;
-}) {
-  const router = useRouter();
-  const Icon = getTypeConfig(notification.type).icon;
-
-  const handleClick = () => {
-    if (!notification.is_read) onRead(notification.id);
-    if (notification.action_url) router.push(notification.action_url);
-  };
-
-  return (
-    <div
-      className={cn(
-        'group relative flex gap-4 rounded-xl border border-border p-4 transition-all duration-200',
-        !notification.is_read ? 'bg-card shadow-sm' : 'bg-card/70 hover:bg-card',
-        'cursor-pointer hover:shadow-md'
-      )}
-      onClick={handleClick}
-    >
-      {/* Icon */}
-      <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-        <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start gap-2">
-          <p className={cn(
-            'text-sm leading-snug flex-1',
-            !notification.is_read ? 'font-semibold text-foreground' : 'font-medium text-foreground/80'
-          )}>
-            {notification.title}
-          </p>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-              {relativeTime(notification.created_at)}
-            </span>
-            {!notification.is_read && (
-              <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
-            )}
-          </div>
-        </div>
-
-        {notification.body && (
-          <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">
-            {notification.body}
-          </p>
-        )}
-
-        {notification.action_label && (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary mt-2 hover:underline">
-            {notification.action_label}
-            <ChevronRight className="w-3 h-3" />
-          </span>
-        )}
-      </div>
-
-      {/* Delete button (visible on hover) */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete(notification.id);
-        }}
-        className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all"
-        title="Delete notification"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
-    </div>
-  );
-}
-
-// ── Skeleton item ─────────────────────────────────────────────────────────────
-
 function SkeletonItem() {
   return (
-    <div className="flex gap-4 p-4 rounded-xl border border-border">
-      <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
-      <div className="flex-1 space-y-2">
-        <Skeleton className="h-4 w-3/4 rounded" />
-        <Skeleton className="h-3 w-full rounded" />
-        <Skeleton className="h-3 w-1/2 rounded" />
+    <div className="flex gap-3 px-3 py-3.5 sm:px-4 sm:py-4">
+      <Skeleton className="size-10 shrink-0 rounded-[10px] bg-white/[0.08] sm:size-11" />
+      <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+        <Skeleton className="h-3 w-24 rounded-md bg-white/[0.08]" />
+        <Skeleton className="h-4 w-[78%] rounded-md bg-white/[0.08]" />
+        <Skeleton className="h-3 w-full max-w-md rounded-md bg-white/[0.08]" />
       </div>
     </div>
   );
 }
-
-// ── Tab pills ─────────────────────────────────────────────────────────────────
-
-const TABS: { id: TabFilter; label: string }[] = [
-  { id: 'all',          label: 'All' },
-  { id: 'unread',       label: 'Unread' },
-  { id: 'achievements', label: 'Achievements' },
-  { id: 'streak',       label: 'Streak' },
-  { id: 'team',         label: 'Team' },
-  { id: 'system',       label: 'System' },
-];
-
-// ── Undo toast ────────────────────────────────────────────────────────────────
 
 function UndoToast({
   message,
@@ -401,155 +225,124 @@ function UndoToast({
   }, [onDismiss]);
 
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-xl bg-card border border-border shadow-xl text-sm font-semibold text-foreground">
-      {message}
-      {onUndo && (
+    <div className="fixed bottom-6 left-1/2 z-50 flex max-w-[min(100vw-1.5rem,28rem)] -translate-x-1/2 items-center gap-3 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3 text-sm text-[color:var(--t1)] shadow-[0_8px_28px_rgba(0,0,0,0.35)] backdrop-blur-md">
+      <span className="min-w-0 flex-1 font-medium leading-snug">{message}</span>
+      {onUndo ? (
         <button
+          type="button"
           onClick={onUndo}
-          className="text-primary hover:underline text-sm font-bold"
+          className="shrink-0 rounded-[10px] px-2 py-1 text-sm font-semibold text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.06]"
         >
           Undo
         </button>
-      )}
-      <button onClick={onDismiss} className="text-muted-foreground hover:text-foreground ml-1">✕</button>
+      ) : null}
+      <button
+        type="button"
+        onClick={onDismiss}
+        className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-[color:var(--t2)] transition-colors duration-200 hover:bg-white/[0.06] hover:text-[color:var(--t1)]"
+        aria-label="Dismiss"
+      >
+        ✕
+      </button>
     </div>
   );
 }
 
-// ── Main Page ─────────────────────────────────────────────────────────────────
+function computeApiFilter(inboxTab: InboxTab): string {
+  if (inboxTab === 'unread') return 'unread';
+  if (inboxTab === 'read') return 'read';
+  if (inboxTab === 'starred') return 'all';
+  return 'all';
+}
 
 function NotificationsContent() {
+  const PAGE_SIZE = 20;
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabFilter>('all');
+  const [inboxTab, setInboxTab] = useState<InboxTab>('all');
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false); // kept for backend compatibility
+  const [totalCount, setTotalCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [tabCounts, setTabCounts] = useState<Record<string, number>>({});
-  const [summary, setSummary] = useState<{
-    streak_current: number;
-    streak_longest: number;
-    xp_total: number;
-    pending_team_invites_sent: number;
-    pending_team_invites_received: number;
-  } | null>(null);
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const [useMock, setUseMock] = useState(false);
+  const [starredIds, setStarredIds] = useState<Set<string>>(() => loadStarredNotificationIds());
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  const fetchNotifications = useCallback(async (tab: TabFilter, pg: number, append = false) => {
-    if (pg === 1) setLoading(true);
-    else setLoadingMore(true);
+  const apiFilter = useMemo(() => computeApiFilter(inboxTab), [inboxTab]);
 
-    const { data, error } = await api.get<{
-      notifications: Notification[];
-      total: number;
-      unread_count: number;
-      has_more: boolean;
-      counts?: Record<string, number>;
-      summary?: {
-        streak_current: number;
-        streak_longest: number;
-        xp_total: number;
-        pending_team_invites_sent: number;
-        pending_team_invites_received: number;
-      };
-    }>(`/api/notifications?page=${pg}&limit=20&filter=${tab}`);
+  const displayList = useMemo(() => {
+    let list = notifications;
+    if (useMock) {
+      if (inboxTab === 'unread') list = list.filter((n) => !n.is_read);
+      if (inboxTab === 'read') list = list.filter((n) => n.is_read);
+    }
+    if (inboxTab === 'starred') list = list.filter((n) => starredIds.has(n.id));
+    return list;
+  }, [notifications, inboxTab, starredIds, useMock]);
 
-    if (error || !data) {
-      // Backend unavailable — use mock data for demo
-      setUseMock(true);
-      setNotifications(MOCK_NOTIFICATIONS);
-      const unreadList = MOCK_NOTIFICATIONS.filter((n) => !n.is_read);
-      setUnreadCount(unreadList.length);
-      setTabCounts({
-        all: unreadList.length,
-        unread: unreadList.length,
-        achievements: unreadList.filter((n) =>
-          [
-            'achievement',
-            'badge',
-            'points',
-            'call_completed',
-            'call_score_ready',
-            'perfect_call',
-            'persona_ready',
-          ].includes(n.type),
-        ).length,
-        streak: unreadList.filter((n) => ['streak', 'streak_risk', 'streak_milestone'].includes(n.type)).length,
-        team: unreadList.filter((n) => ['team', 'invite_accepted', 'invite_received'].includes(n.type)).length,
-        system: unreadList.filter((n) => ['system', 'security', 'update', 'research'].includes(n.type)).length,
-      });
-      setSummary(null);
-      setHasMore(false);
-    } else {
-      setUseMock(false);
-      if (append) {
-        setNotifications((prev) => [...prev, ...data.notifications]);
+  const syncUnreadBadge = useCallback(
+    (n: number) => {
+      setNotificationsUnreadCountCache(queryClient, n);
+    },
+    [queryClient],
+  );
+
+  useEffect(() => {
+    syncUnreadBadge(unreadCount);
+  }, [unreadCount, syncUnreadBadge]);
+
+  const fetchNotifications = useCallback(
+    async (filter: string, pg: number) => {
+      setLoading(true);
+
+      const { data, error } = await api.get<{
+        notifications: Notification[];
+        total: number;
+        unread_count: number;
+        has_more: boolean;
+        counts?: Record<string, number>;
+      }>(`/api/notifications?page=${pg}&limit=20&filter=${filter}`);
+
+      if (error || !data) {
+        setUseMock(true);
+        setNotifications(MOCK_NOTIFICATIONS);
+        setTotalCount(MOCK_NOTIFICATIONS.length);
+        const unreadList = MOCK_NOTIFICATIONS.filter((n) => !n.is_read);
+        setUnreadCount(unreadList.length);
+        setTabCounts({
+          all: MOCK_NOTIFICATIONS.length,
+          unread: unreadList.length,
+        });
+        setHasMore(false);
       } else {
+        setUseMock(false);
         setNotifications(data.notifications);
+        setTotalCount(data.total ?? data.notifications.length);
         setUnreadCount(data.unread_count);
         if (data.counts) setTabCounts(data.counts);
-        setSummary(data.summary ?? null);
+        setHasMore(data.has_more);
       }
-      setHasMore(data.has_more);
-    }
 
-    setLoading(false);
-    setLoadingMore(false);
-  }, []);
+      setLoading(false);
+    },
+    [],
+  );
 
   useEffect(() => {
     setPage(1);
-    fetchNotifications(activeTab, 1);
-  }, [activeTab, fetchNotifications]);
-
-  // Infinite scroll
-  useEffect(() => {
-    if (!hasMore || loadingMore) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setPage((p) => {
-            const next = p + 1;
-            fetchNotifications(activeTab, next, true);
-            return next;
-          });
-        }
-      },
-      { threshold: 0.1 }
-    );
-    const el = bottomRef.current;
-    if (el) observer.observe(el);
-    return () => { if (el) observer.unobserve(el); };
-  }, [hasMore, loadingMore, activeTab, fetchNotifications]);
-
-  const markRead = async (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => n.id === id ? { ...n, is_read: true } : n)
-    );
-    setUnreadCount((c) => Math.max(0, c - 1));
-    if (!useMock) {
-      await api.post(`/api/notifications/${id}/read`);
-    }
-  };
-
-  const deleteNotification = async (id: string) => {
-    const n = notifications.find((x) => x.id === id);
-    setNotifications((prev) => prev.filter((x) => x.id !== id));
-    if (n && !n.is_read) setUnreadCount((c) => Math.max(0, c - 1));
-    if (!useMock) {
-      await api.delete(`/api/notifications/${id}`);
-    }
-  };
+    fetchNotifications(apiFilter, 1);
+  }, [apiFilter, fetchNotifications]);
 
   const markAllRead = async () => {
     const previous = notifications;
     const prevCount = unreadCount;
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     setUnreadCount(0);
+    syncUnreadBadge(0);
     if (!useMock) {
       await api.post('/api/notifications/read-all');
     }
@@ -558,208 +351,280 @@ function NotificationsContent() {
       onUndo: () => {
         setNotifications(previous);
         setUnreadCount(prevCount);
+        syncUnreadBadge(prevCount);
         setUndoToast(null);
       },
     });
+    void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
   };
 
-  // Filter displayed notifications by tab (for mock mode)
-  const filteredNotifications = useMock
-    ? notifications.filter((n) => {
-        if (activeTab === 'all') return true;
-        if (activeTab === 'unread') return !n.is_read;
-        if (activeTab === 'achievements') {
-          return [
-            'achievement',
-            'badge',
-            'points',
-            'call_completed',
-            'call_score_ready',
-            'perfect_call',
-            'persona_ready',
-          ].includes(n.type);
-        }
-        if (activeTab === 'streak') return ['streak', 'streak_risk', 'streak_milestone'].includes(n.type);
-        if (activeTab === 'team') return ['team', 'invite_accepted', 'invite_received'].includes(n.type);
-        if (activeTab === 'system') {
-          return ['system', 'security', 'update', 'research'].includes(n.type);
-        }
-        return true;
-      })
-    : notifications;
+  const list = displayList;
 
-  const activeUnread = filteredNotifications.filter((n) => !n.is_read).length;
+  const markRead = async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+    setUnreadCount((c) => Math.max(0, c - 1));
+    if (!useMock) await api.post(`/api/notifications/${id}/read`);
+    void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
+  };
 
-  // Empty state messages
-  const emptyMessages: Record<TabFilter, string> = {
-    all: 'You\'re all caught up! 🎉',
-    unread: 'No unread notifications',
-    achievements: 'Complete calls to earn your first achievement',
-    streak: 'Start practicing daily to build a streak',
-    team: 'Invite teammates to see team updates here',
-    system: 'No system notifications',
+  const deleteNotification = async (id: string) => {
+    const n = notifications.find((x) => x.id === id);
+    setNotifications((prev) => prev.filter((x) => x.id !== id));
+    if (n && !n.is_read) setUnreadCount((c) => Math.max(0, c - 1));
+    if (!useMock) await api.delete(`/api/notifications/${id}`);
+    void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
+  };
+
+  const toggleReadState = (id: string, markAsRead: boolean) => {
+    const target = notifications.find((n) => n.id === id);
+    if (!target) return;
+    if (target.is_read === markAsRead) return;
+
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: markAsRead } : n)));
+    setUnreadCount((count) => {
+      const next = markAsRead ? Math.max(0, count - 1) : count + 1;
+      return next;
+    });
+  };
+
+  const toggleStar = (id: string) => {
+    const next = toggleStarredNotificationId(id);
+    setStarredIds(new Set(next));
+  };
+
+  const inboxBadge = (tab: InboxTab) => {
+    if (useMock) {
+      const base = MOCK_NOTIFICATIONS;
+      if (tab === 'all') return base.length;
+      if (tab === 'unread') return base.filter((n) => !n.is_read).length;
+      if (tab === 'read') return base.filter((n) => n.is_read).length;
+      return base.filter((n) => starredIds.has(n.id)).length;
+    }
+    if (tab === 'unread') return tabCounts.unread ?? unreadCount;
+    if (tab === 'all') return tabCounts.all ?? unreadCount;
+    if (tab === 'read') return notifications.filter((n) => n.is_read).length;
+    return notifications.filter((n) => starredIds.has(n.id)).length;
+  };
+
+  const activeUnreadInView = list.filter((n) => !n.is_read).length;
+  const totalPages = useMemo(() => {
+    if (useMock) return 1;
+    return Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
+  }, [PAGE_SIZE, list.length, totalCount, useMock]);
+
+  const visiblePages = useMemo(() => {
+    const windowSize = 5;
+    const start = Math.max(1, page - Math.floor(windowSize / 2));
+    const end = Math.min(totalPages, start + windowSize - 1);
+    const adjustedStart = Math.max(1, end - windowSize + 1);
+    return Array.from({ length: end - adjustedStart + 1 }, (_, i) => adjustedStart + i);
+  }, [page, totalPages]);
+
+  const goToPage = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    setPage(nextPage);
+    void fetchNotifications(apiFilter, nextPage);
   };
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-6 px-8 py-8">
-      {/* Header — matches leads/pricing title + muted subtitle */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Notifications</h1>
-            {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            )}
+    <>
+      <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
+        <header className="flex flex-col gap-6 border-b border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pb-8 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t2)]">Inbox</p>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                Notifications
+              </h1>
+              {unreadCount > 0 ? (
+                <span className="rounded-[8px] bg-[color:color-mix(in_oklab,var(--s2)_82%,var(--s3)_18%)] px-2.5 py-1 text-xs font-medium tabular-nums text-[color:var(--t2)] ring-1 ring-[color:color-mix(in_oklab,var(--line2)_75%,transparent)]">
+                  {unreadCount > 99 ? '99+' : unreadCount} new
+                </span>
+              ) : null}
+            </div>
+            <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+              Track rep progress, streak momentum, invite activity, and critical system alerts in one clean inbox.
+            </p>
           </div>
-          <p className="text-muted-foreground mt-1">
-            Training results, streaks, team invites, and product updates.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {activeUnread > 0 && (
-            <Button variant="ghost" size="sm" onClick={markAllRead} className="text-sm">
-              <CheckCheck className="w-4 h-4 mr-1.5" />
-              Mark all read
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="h-px bg-border" />
-
-      {/* Tab filter */}
-      <div className="space-y-2">
-        <button
-          type="button"
-          onClick={() => router.push('/notifications/preferences')}
-          className="text-sm font-semibold text-primary hover:underline w-fit text-left"
-        >
-          Update Notifications
-        </button>
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {TABS.map((tab) => {
-          const c = tabCounts[tab.id] ?? (tab.id === 'all' || tab.id === 'unread' ? unreadCount : 0);
-          return (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+            {activeUnreadInView > 0 ? (
+              <button
+                type="button"
+                className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)]"
+                onClick={markAllRead}
+              >
+                <CheckCheck className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+                Mark all read
+              </button>
+            ) : null}
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              type="button"
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)]"
+              title="Notification settings"
+              onClick={() => router.push('/notifications/preferences')}
+            >
+              <Settings className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+              Settings
+            </button>
+          </div>
+        </header>
+
+        <div className="flex flex-col gap-4 sm:gap-5">
+          <section className="rounded-[12px] bg-[color:color-mix(in_oklab,var(--s2)_64%,var(--s3)_36%)] p-4 ring-1 ring-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] sm:p-5">
+            <div className="flex flex-col gap-2">
+            <Tabs value={inboxTab} onValueChange={(v) => setInboxTab(v as InboxTab)} className="w-full min-w-0 sm:flex-1">
+              <TabsList variant="line" className="h-auto w-full min-w-0 justify-start gap-2 bg-transparent p-0 sm:w-auto">
+                {(
+                  [
+                    { id: 'all' as const, label: 'All' },
+                    { id: 'unread' as const, label: 'Unread' },
+                    { id: 'read' as const, label: 'Read' },
+                    { id: 'starred' as const, label: 'Starred' },
+                  ] as const
+                ).map((t) => {
+                  const c = inboxBadge(t.id);
+                  return (
+                    <TabsTrigger
+                      key={t.id}
+                      value={t.id}
+                      className="group rounded-[10px] border-0 bg-transparent px-3 py-2 text-[15px] font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:color-mix(in_oklab,var(--blue)_13%,transparent)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
+                    >
+                      <span>{t.label}</span>
+                      {c > 0 ? (
+                        <span className="ml-1.5 min-w-[1.25rem] tabular-nums text-[13px] font-medium text-[color:var(--t3)] group-data-[state=active]:text-[color:var(--t2)]">
+                          {c > 99 ? '99+' : c}
+                        </span>
+                      ) : null}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </Tabs>
+            </div>
+          </section>
+
+          {useMock ? (
+            <div
               className={cn(
-                'px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-150 flex items-center gap-1.5 shrink-0',
-                activeTab === tab.id
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'bg-muted text-muted-foreground hover:bg-card hover:text-foreground'
+                'flex items-start gap-3 rounded-[12px] border border-dashed border-[color:color-mix(in_oklab,white_14%,var(--line2))]',
+                'bg-[color:var(--s1)] px-4 py-3 text-[13px] leading-snug text-[color:var(--t2)]',
               )}
             >
-              {tab.label}
-              {c > 0 && activeTab !== tab.id && (
-                <span className="min-w-[1rem] h-4 px-1 rounded-full bg-primary/20 text-primary text-[9px] font-bold flex items-center justify-center">
-                  {c > 99 ? '99+' : c}
-                </span>
-              )}
-            </button>
-          );
-        })}
-        </div>
-      </div>
+              <Info className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+              <span>Sample notifications — connect backend notifications to load your team’s real inbox. Stars are saved in this browser.</span>
+            </div>
+          ) : null}
 
-      {!useMock && summary && (
-        <div className="flex flex-wrap gap-3 text-xs text-muted-foreground border border-border rounded-xl px-4 py-3 bg-muted/30">
-          <span>
-            <span className="font-semibold text-foreground">{summary.streak_current}</span> day streak
-            {summary.streak_longest > 0 ? (
-              <span className="ml-1">(best {summary.streak_longest}d)</span>
-            ) : null}
-          </span>
-          <span className="text-border">·</span>
-          <span>
-            <span className="font-semibold text-foreground">{summary.xp_total.toLocaleString()}</span> XP
-          </span>
-          <span className="text-border">·</span>
-          <span>
-            Team invites:{' '}
-            <span className="font-semibold text-foreground">{summary.pending_team_invites_sent}</span> pending
-            (sent)
-            {summary.pending_team_invites_received > 0 ? (
-              <span className="ml-1">
-                · <span className="font-semibold text-foreground">{summary.pending_team_invites_received}</span>{' '}
-                for you
-              </span>
-            ) : null}
-          </span>
-        </div>
-      )}
+          {loading ? (
+            <div className={cn(ENTERPRISE_SURFACE_STATIC, 'divide-y divide-[color:var(--line2)] overflow-hidden border-0 ring-0')}>
+              {[...Array(5)].map((_, i) => (
+                <SkeletonItem key={i} />
+              ))}
+            </div>
+          ) : list.length === 0 ? (
+            <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col items-center justify-center gap-3 py-20 text-center border-0 ring-0')}>
+              <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--s2)]">
+                <Bell className="size-5 text-[color:var(--t3)]" aria-hidden />
+              </div>
+              <p className="text-[15px] font-medium text-[color:var(--t1)]">
+                {inboxTab === 'starred' ? 'No starred notifications yet' : "You're all caught up"}
+              </p>
+              <p className="max-w-sm text-[13px] text-[color:var(--t2)]">
+                New coaching outcomes, milestones, and updates will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden border-0 ring-0')}>
+              <ul className="m-0 list-none divide-y divide-[color:var(--line2)] p-0" role="list">
+                {list.map((n) => {
+                  const cfg = getTypeConfig(n.type);
+                  return (
+                    <li key={n.id} className="list-none">
+                      <SalesNestInboxNotificationRow
+                        notification={n}
+                        typeIcon={cfg.icon}
+                        typeIconClassName={cfg.iconColor}
+                        relativeTimeLabel={relativeTime(n.created_at)}
+                        absoluteTimeLabel={absoluteTime(n.created_at)}
+                        isStarred={starredIds.has(n.id)}
+                        onRead={markRead}
+                        onToggleReadState={toggleReadState}
+                        onDelete={deleteNotification}
+                        onToggleStar={toggleStar}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
 
-      {/* Mock mode banner */}
-      {useMock && (
-        <div className="flex items-center gap-3 p-3 rounded-xl border border-border bg-muted/50 text-sm text-muted-foreground">
-          <Info className="w-4 h-4 shrink-0 text-accent" />
-          <span>Showing example notifications — real-time notifications will appear here once you start practicing.</span>
-        </div>
-      )}
-
-      {/* Notification list */}
-      {loading ? (
-        <div className="space-y-3">
-          {[...Array(5)].map((_, i) => <SkeletonItem key={i} />)}
-        </div>
-      ) : filteredNotifications.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center">
-            <Bell className="w-8 h-8 text-muted-foreground" />
-          </div>
-          <p className="text-base font-semibold text-foreground">{emptyMessages[activeTab]}</p>
-          {activeTab === 'all' && (
-            <p className="text-sm text-muted-foreground">Keep practicing to unlock achievements and streaks!</p>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {filteredNotifications.map((n) => (
-            <NotificationItem
-              key={n.id}
-              notification={n}
-              onRead={markRead}
-              onDelete={deleteNotification}
-            />
-          ))}
-
-          {/* Load more sentinel */}
-          {!useMock && (
-            <div ref={bottomRef}>
-              {loadingMore && (
-                <div className="space-y-3 pt-2">
-                  {[...Array(3)].map((_, i) => <SkeletonItem key={i} />)}
+              {!useMock ? (
+                <div ref={bottomRef} className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3 py-3 sm:px-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-[12px] text-[color:var(--t3)]">
+                      Page {page} of {totalPages}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => goToPage(page - 1)}
+                        disabled={page <= 1}
+                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <ChevronLeft className="size-3.5" />
+                        Prev
+                      </button>
+                      {visiblePages.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => goToPage(p)}
+                          className={cn(
+                            'inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] px-2 text-[12px] font-medium ring-1 transition-colors',
+                            p === page
+                              ? 'bg-[color:color-mix(in_oklab,var(--blue)_18%,transparent)] text-[color:var(--t1)] ring-[color:color-mix(in_oklab,var(--blue)_45%,transparent)]'
+                              : 'text-[color:var(--t2)] ring-[color:var(--line2)] hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] hover:text-[color:var(--t1)]',
+                          )}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => goToPage(page + 1)}
+                        disabled={page >= totalPages || !hasMore}
+                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        Next
+                        <ChevronRight className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  {totalPages === 1 ? (
+                    <p className="pt-2 text-center text-[11px] text-[color:var(--t3)]">All notifications fit on one page</p>
+                  ) : null}
                 </div>
-              )}
-              {!hasMore && !loading && filteredNotifications.length > 0 && (
-                <p className="text-center text-xs text-muted-foreground py-6">
-                  You've seen all notifications
-                </p>
-              )}
+              ) : null}
             </div>
           )}
         </div>
-      )}
 
-      {/* Undo toast */}
-      {undoToast && (
-        <UndoToast
-          message={undoToast.message}
-          onUndo={undoToast.onUndo}
-          onDismiss={() => setUndoToast(null)}
-        />
-      )}
-    </div>
+        <DashboardAppFooter />
+      </div>
+
+      {undoToast ? (
+        <UndoToast message={undoToast.message} onUndo={undoToast.onUndo} onDismiss={() => setUndoToast(null)} />
+      ) : null}
+    </>
   );
 }
 
 export default function NotificationsPage() {
   return (
     <ProtectedRoute>
-      <AppShell>
-        <NotificationsContent />
+      <AppShell enterpriseFrame>
+        <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+          <NotificationsContent />
+        </div>
       </AppShell>
     </ProtectedRoute>
   );

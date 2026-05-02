@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { ScoreHero, FeedbackCards } from '@/components/scoring';
-import { ArrowLeft, Eye, Play, Calendar, Clock, Building2, User, Sparkles } from 'lucide-react';
+import { Eye, Play, Calendar, Clock, Building2, User, Sparkles } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { useInvalidateTrainingDashboardOnScores } from '@/features/training/useInvalidateTrainingDashboardOnScores';
 import type { SessionScores, ObjectionAnalysis } from '@/types';
@@ -172,7 +173,7 @@ export default function SessionDetailPage() {
         <AppShell>
           <div className="flex items-center justify-center h-screen">
             <div className="text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500" />
+              <div className="inline-block h-12 w-12 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
               <p className="mt-4 text-foreground font-medium">Loading session...</p>
             </div>
           </div>
@@ -190,10 +191,10 @@ export default function SessionDetailPage() {
               <h2 className="text-2xl font-bold text-foreground mb-4">Error Loading Session</h2>
               <p className="text-muted-foreground mb-6">{error || 'Session not found'}</p>
               <button
-                onClick={() => router.push('/sessions')}
+                onClick={() => router.push('/team')}
                 className="px-6 py-2.5 bg-primary hover:bg-primary-hover text-white rounded-xl font-bold text-sm transition-colors"
               >
-                Back to Sessions
+                Back to team
               </button>
             </div>
           </div>
@@ -213,52 +214,48 @@ export default function SessionDetailPage() {
   const nextSteps = scoreData?.next_steps ?? [];
   const feedback = session.feedback;
 
+  const moduleTitle = session.metadata?.scenario_title?.trim() || 'Practice session';
+  const durationMin =
+    session.duration_seconds != null && session.duration_seconds > 0
+      ? Math.max(1, Math.round(session.duration_seconds / 60))
+      : null;
+
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-8 max-w-6xl mx-auto space-y-6">
-          {/* Header */}
-          <div className="flex items-start justify-between">
-            <div>
-              <button
-                onClick={() => router.push('/sessions')}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-3"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                Back to Sessions
-              </button>
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">
-                Session Details
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                {sessionType} session{customerName !== 'AI Persona' ? ` with ${customerName}` : ''} — {formatDate(session.created_at)}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => router.push(`/training/${sessionId}/transcript`)}
-                className="flex items-center gap-2 bg-card border border-border text-foreground px-4 py-2.5 rounded-xl font-bold text-sm
-                  shadow-card transition-all duration-100 hover:shadow-card-hover"
-              >
-                <Eye className="w-4 h-4" />
-                View Transcript
-              </button>
-              <button
-                onClick={() => router.push('/training')}
-                className="flex items-center gap-2 bg-primary text-white px-4 py-2.5 rounded-xl font-bold text-sm
-                  shadow-btn-3d transition-all duration-100 hover:brightness-110
-                  active:shadow-btn-3d-active active:translate-y-[3px]"
-              >
-                <Play className="w-4 h-4" />
-                Practice Again
-              </button>
-            </div>
-          </div>
-
+        <div className="sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <PageHeader
+            overline="Session detail"
+            title={customerName}
+            description={`${moduleTitle} · ${formatDate(session.created_at)}${durationMin != null ? ` · ${durationMin} min` : ''}`}
+            backHref="/team"
+            backLabel="Back to team"
+            actions={
+              <>
+                <button
+                  type="button"
+                  className="btn-ghost inline-flex items-center gap-2 text-[11px] font-semibold"
+                  onClick={() => router.push(`/training/${sessionId}/transcript`)}
+                >
+                  <Eye className="h-4 w-4" />
+                  View Transcript
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary inline-flex items-center gap-2 text-[11px] font-semibold"
+                  onClick={() => router.push('/training')}
+                >
+                  <Play className="h-4 w-4" />
+                  Practice Again
+                </button>
+              </>
+            }
+          />
+          <div className="mx-auto max-w-6xl space-y-6 px-7 pb-8 pt-0">
           {/* Generating banner */}
           {isGeneratingScores && (
             <div className="flex items-center gap-3 rounded-xl bg-primary/10 border border-primary/30 px-4 py-3 text-primary">
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-emerald-500/40 border-t-emerald-500" />
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-[color:color-mix(in_oklab\,var(--blue)_35%\,transparent)] border-t-[color:var(--blue)]" />
               <span className="font-medium">Generating your scores…</span>
             </div>
           )}
@@ -342,6 +339,7 @@ export default function SessionDetailPage() {
                 </div>
               </div>
             )}
+          </div>
           </div>
         </div>
       </AppShell>

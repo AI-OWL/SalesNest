@@ -35,7 +35,7 @@ export function TrendSparkline({ values, latestScore }: TrendSparklineProps) {
     )
   }
 
-  const accent = latestScore <= 0 ? 'rgb(100 116 139)' : getScoreColor(latestScore)
+  const accent = latestScore <= 0 ? 'var(--t3)' : getScoreColor(latestScore)
 
   return (
     <div

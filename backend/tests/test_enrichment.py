@@ -1,31 +1,45 @@
 import asyncio
 import os
+
 from dotenv import load_dotenv
+
 load_dotenv("/Users/nandinigadkol/Ai_Owl/SalesNest/backend/.env")
 
 # Monkey-patch SearchService to use Brave only with rate limiting
 from app.features.intelligence.search import providers as _providers
 
 _orig_init = _providers.SearchService.__init__
+
+
 def _brave_only_init(self, primary=None, fallbacks=None):
     brave = _providers.BraveSearchProvider()
     _orig_init(self, primary=brave, fallbacks=[])
     self._rate_limit_delay = 2.0  # 2 seconds between searches
+
+
 _providers.SearchService.__init__ = _brave_only_init
 
 # Patch search to add delay
 _orig_search = _providers.SearchService.search
+
+
 async def _slow_search(self, query, max_results=10):
     await asyncio.sleep(2.0)
     return await _orig_search(self, query, max_results)
+
+
 _providers.SearchService.search = _slow_search
 
 # Reset singleton so our patched version is used
 _providers._search_service = None
 
 from app.features.hatch_ai.deep_enrichment import (
-    web_agent, review_agent, search_agent, OnboardingContext
+    OnboardingContext,
+    review_agent,
+    search_agent,
+    web_agent,
 )
+
 
 async def main():
     company = "Gong"
@@ -45,7 +59,9 @@ async def main():
         print("  prospect_roles:", web_result.fields.get("prospect_roles", []))
         print("  confidence:", web_result.confidence)
 
-    print(f"\nReviewAgent: {'✅' if review_result.success else '❌'} ({review_result.duration_ms}ms)")
+    print(
+        f"\nReviewAgent: {'✅' if review_result.success else '❌'} ({review_result.duration_ms}ms)"
+    )
     if review_result.success:
         print("  common_objections:", review_result.fields.get("common_objections", []))
         print("  competitor_mentions:", review_result.fields.get("competitor_mentions", []))
@@ -56,7 +72,9 @@ async def main():
     print("\n=== Phase 2: SearchAgent ===")
     search_result = await search_agent(company, "B2B SaaS", website)
 
-    print(f"\nSearchAgent: {'✅' if search_result.success else '❌'} ({search_result.duration_ms}ms)")
+    print(
+        f"\nSearchAgent: {'✅' if search_result.success else '❌'} ({search_result.duration_ms}ms)"
+    )
     if search_result.success:
         print("  recent_news:", search_result.fields.get("recent_news", []))
         print("  hiring_signals:", search_result.fields.get("hiring_signals", []))
@@ -65,6 +83,7 @@ async def main():
         print("  Error:", search_result.error)
 
     print("\n=== DONE ===")
+
 
 if __name__ == "__main__":
     asyncio.run(main())

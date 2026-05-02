@@ -2,36 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
-  BarChart3,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  Crosshair,
-  LineChart,
-  ListChecks,
-  Target,
-  Activity,
-  Users,
   Flame,
   Zap,
   Bell,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Bar,
-  BarChart as RechartsBarChart,
-  CartesianGrid,
-  Line,
-  LineChart as RechartsLineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
@@ -44,11 +22,16 @@ import { mapRawTrainingSessionToDashboardItem } from '@/features/training/Dashbo
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-/* ─── Helpers ────────────────────────────────────────────────────────────── */
+/* ─── Helpers ─────────────────────────────────────────────────────────── */
 const BRAND_BLUE = 'var(--sn-dash-brand)';
 const BRAND_BLUE_SUBTLE = 'var(--sn-dash-brand-subtle)';
 const BRAND_TEXT = 'var(--sn-dash-text-brand)';
 const BRAND_BORDER = 'var(--sn-dash-brand-border)';
+const SURFACE_BASE = 'linear-gradient(180deg, #070c16 0%, #060a13 100%)';
+const SURFACE_CARD = 'rgba(12, 20, 34, 0.86)';
+const SURFACE_CARD_ALT = 'rgba(16, 27, 46, 0.74)';
+const BORDER_SOFT = 'rgba(118, 146, 214, 0.24)';
+const TEXT_MUTED = 'rgba(219, 231, 255, 0.62)';
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -71,62 +54,578 @@ function initialsFromName(name: string): string {
   return name.trim().split(/\s+/).filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '?';
 }
 
-/* ─── Card Component ─────────────────────────────────────────────────────── */
-function PCard({
-  children,
-  className,
-  style,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
+/* ─── Persona meta (from SnakeCityPath) ──────────────────────────────── */
+type PersonaSlug =
+  | 'scout' | 'diplomat' | 'marksman' | 'detective' | 'judge'
+  | 'guardian' | 'strategist' | 'negotiator' | 'closer' | 'champion';
+
+type BldgStyle = 'corporate' | 'brick' | 'glass' | 'civic' | 'industrial';
+
+interface PersonaMeta {
+  slug: PersonaSlug;
+  name: string;
+  role: string;
+  accent: string;
+  desc: string;
+  bldgStyle: BldgStyle;
+}
+
+const PERSONAS: PersonaMeta[] = [
+  { slug: 'scout',      name: 'Scout',      role: 'Prospecting Expert',   accent: '#5DCAA5', bldgStyle: 'corporate', desc: "Master the art of prospecting. Learn how to identify high-value targets, navigate company structures, and find the right entry points." },
+  { slug: 'diplomat',   name: 'Diplomat',   role: 'Relationship Manager', accent: '#ED93B1', bldgStyle: 'glass',     desc: "Build undeniable rapport. Discover how to establish trust instantly and map out the internal dynamics of your buyer's organization." },
+  { slug: 'marksman',   name: 'Marksman',   role: 'Targeting Specialist', accent: '#85B7EB', bldgStyle: 'corporate', desc: "Sharpen your Ideal Customer Profile. Learn to qualify leads with precision and focus your energy only on deals that will close." },
+  { slug: 'detective',  name: 'Detective',  role: 'Discovery Lead',       accent: '#FAC775', bldgStyle: 'brick',     desc: "Uncover the real pain points. Master active listening and the specific questioning frameworks needed to execute a flawless discovery call." },
+  { slug: 'judge',      name: 'Judge',      role: 'Qualification Pro',    accent: '#B4B2A9', bldgStyle: 'civic',     desc: "Evaluate the deal's viability. Learn the strict criteria for moving a prospect forward or knowing exactly when to walk away." },
+  { slug: 'guardian',   name: 'Guardian',   role: 'Objection Handler',    accent: '#5DCAA5', bldgStyle: 'industrial', desc: "Defend the value of your solution. Equip yourself with the exact talk-tracks needed to disarm common and difficult sales objections." },
+  { slug: 'strategist', name: 'Strategist', role: 'Deal Architect',       accent: '#AFA9EC', bldgStyle: 'glass',     desc: "Map the path to signature. Learn how to navigate complex procurement processes and build consensus among multiple stakeholders." },
+  { slug: 'negotiator', name: 'Negotiator', role: 'Terms Director',       accent: '#FAC775', bldgStyle: 'corporate', desc: "Protect your margins. Master the psychology of B2B negotiation, giving concessions strategically while securing favorable terms." },
+  { slug: 'closer',     name: 'Closer',     role: 'Contract Executive',   accent: '#F09595', bldgStyle: 'brick',     desc: "Bring the deal across the finish line. Learn the closing sequences that turn verbal agreements into signed contracts." },
+  { slug: 'champion',   name: 'Champion',   role: 'Success Advisor',      accent: '#FFE066', bldgStyle: 'civic',     desc: "Solidify the post-sale relationship. Ensure a flawless handoff to customer success and position the account for future expansion." },
+];
+
+/* ─── Cartoon persona symbols (from SnakeCityPath) ───────────────────── */
+function CartoonPersonaSymbols() {
+  return (
+    <defs>
+      <symbol id="cartoon-scout" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#D4A06E"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#E8B89A"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <ellipse cx="50" cy="42" rx="34" ry="5" fill="#3d2817"/>
+        <path d="M 22 42 Q 22 22 50 22 Q 78 22 78 42 L 78 44 L 22 44 Z" fill="#5a3d00"/>
+        <ellipse cx="50" cy="24" rx="22" ry="3" fill="#3d2817"/>
+        <rect x="22" y="40" width="56" height="3" fill="#1a0e05"/>
+        <path d="M 50 28 L 53 34 L 60 34 L 54.5 38 L 56.5 44 L 50 40 L 43.5 44 L 45.5 38 L 40 34 L 47 34 Z" fill="#FFC857"/>
+        <path d="M 38 56 Q 42 53 46 56" stroke="#3d2817" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M 54 56 Q 58 53 62 56" stroke="#3d2817" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <ellipse cx="42" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <ellipse cx="58" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <circle cx="43" cy="61" r="0.9" fill="white"/>
+        <circle cx="59" cy="61" r="0.9" fill="white"/>
+        <path d="M 44 80 Q 50 84 56 80" stroke="#3d2817" strokeWidth="1.8" fill="none" strokeLinecap="round"/>
+        <ellipse cx="34" cy="74" rx="3" ry="2" fill="#E89090" opacity="0.5"/>
+        <ellipse cx="66" cy="74" rx="3" ry="2" fill="#E89090" opacity="0.5"/>
+      </symbol>
+      <symbol id="cartoon-diplomat" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#C99877"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#D4A06E"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <path d="M 28 44 Q 28 22 50 20 Q 72 22 72 44 Q 72 50 70 50 Q 64 38 54 37 Q 46 37 42 44 Q 36 40 32 47 Q 28 44 28 44" fill="#1a1a1a"/>
+        <path d="M 36 32 Q 46 27 60 30" stroke="#3d2817" strokeWidth="1.4" fill="none" opacity="0.7"/>
+        <path d="M 38 56 Q 42 53 46 56" stroke="#1a1a1a" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M 54 56 Q 58 53 62 56" stroke="#1a1a1a" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <ellipse cx="42" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <ellipse cx="58" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <circle cx="43" cy="61" r="0.9" fill="white"/>
+        <circle cx="59" cy="61" r="0.9" fill="white"/>
+        <path d="M 44 80 Q 50 83 56 80" stroke="#1a1a1a" strokeWidth="1.8" fill="none" strokeLinecap="round"/>
+      </symbol>
+      <symbol id="cartoon-marksman" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#D4A06E"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#E8B89A"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <path d="M 24 54 L 76 54 L 73 44 Q 73 28 50 26 Q 27 28 27 44 Z" fill="#A32D2D"/>
+        <path d="M 76 50 L 90 46 L 88 56 L 90 60 L 76 56 Z" fill="#A32D2D"/>
+        <circle cx="38" cy="40" r="1.4" fill="#791F1F"/>
+        <circle cx="50" cy="38" r="1.4" fill="#791F1F"/>
+        <circle cx="62" cy="40" r="1.4" fill="#791F1F"/>
+        <path d="M 36 56 Q 42 52 47 56" stroke="#3d2817" strokeWidth="3" fill="none" strokeLinecap="round"/>
+        <path d="M 53 56 Q 58 52 64 56" stroke="#3d2817" strokeWidth="3" fill="none" strokeLinecap="round"/>
+        <ellipse cx="42" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <circle cx="43" cy="61" r="0.9" fill="white"/>
+        <rect x="52" y="58" width="16" height="8" rx="2" fill="#1a1a1a"/>
+        <line x1="52" y1="60" x2="40" y2="54" stroke="#1a1a1a" strokeWidth="1.5"/>
+        <line x1="68" y1="60" x2="78" y2="54" stroke="#1a1a1a" strokeWidth="1.5"/>
+        <path d="M 41 80 Q 50 84 60 79" stroke="#3d2817" strokeWidth="2" fill="none" strokeLinecap="round"/>
+      </symbol>
+      <symbol id="cartoon-detective" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#C99877"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#D4A06E"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <ellipse cx="50" cy="40" rx="36" ry="5" fill="#3d2817"/>
+        <path d="M 22 40 Q 22 18 50 18 Q 78 18 78 40 L 78 42 L 22 42 Z" fill="#5a3d00"/>
+        <ellipse cx="50" cy="20" rx="20" ry="3" fill="#3d2817"/>
+        <rect x="22" y="38" width="56" height="3" fill="#1a1a1a"/>
+        <path d="M 28 44 L 28 60" stroke="#1a1a1a" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M 72 44 L 72 60" stroke="#1a1a1a" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M 38 56 Q 42 53 46 56" stroke="#1a1a1a" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M 54 56 Q 58 53 62 56" stroke="#1a1a1a" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <ellipse cx="42" cy="62" rx="2.4" ry="2.5" fill="#1a1a1a"/>
+        <ellipse cx="58" cy="62" rx="2.4" ry="2.5" fill="#1a1a1a"/>
+        <path d="M 40 78 Q 45 81 50 80 Q 55 81 60 78" stroke="#1a1a1a" strokeWidth="3.5" fill="none" strokeLinecap="round"/>
+        <path d="M 45 84 Q 50 86 55 84" stroke="#1a1a1a" strokeWidth="1.4" fill="none" strokeLinecap="round"/>
+      </symbol>
+      <symbol id="cartoon-judge" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#C99877"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#D4A06E"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <ellipse cx="29" cy="46" rx="9" ry="7" fill="white"/>
+        <ellipse cx="71" cy="46" rx="9" ry="7" fill="white"/>
+        <ellipse cx="27" cy="62" rx="10" ry="9" fill="white"/>
+        <ellipse cx="73" cy="62" rx="10" ry="9" fill="white"/>
+        <ellipse cx="29" cy="78" rx="9" ry="8" fill="white"/>
+        <ellipse cx="71" cy="78" rx="9" ry="8" fill="white"/>
+        <path d="M 26 40 Q 26 18 50 18 Q 74 18 74 40 L 74 48 Q 64 40 50 40 Q 36 40 26 48 Z" fill="white"/>
+        <circle cx="42" cy="62" r="6" fill="none" stroke="#1a1a1a" strokeWidth="2"/>
+        <circle cx="58" cy="62" r="6" fill="none" stroke="#1a1a1a" strokeWidth="2"/>
+        <line x1="48" y1="62" x2="52" y2="62" stroke="#1a1a1a" strokeWidth="2"/>
+        <ellipse cx="42" cy="62" rx="2" ry="2.5" fill="#1a1a1a"/>
+        <ellipse cx="58" cy="62" rx="2" ry="2.5" fill="#1a1a1a"/>
+        <path d="M 44 84 L 56 84" stroke="#1a1a1a" strokeWidth="2.5" strokeLinecap="round"/>
+      </symbol>
+      <symbol id="cartoon-guardian" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#D4A06E"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#E8B89A"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <path d="M 24 44 L 24 28 Q 24 14 50 14 Q 76 14 76 28 L 76 44 L 72 52 L 28 52 Z" fill="#5F5E5A"/>
+        <rect x="46" y="14" width="8" height="38" fill="#888780"/>
+        <rect x="28" y="54" width="44" height="3" fill="#1a1a1a"/>
+        <rect x="32" y="58" width="36" height="6" fill="#1a1a1a"/>
+        <ellipse cx="42" cy="62" rx="2" ry="2" fill="white"/>
+        <ellipse cx="58" cy="62" rx="2" ry="2" fill="white"/>
+        <circle cx="42" cy="62" r="1" fill="#1a1a1a"/>
+        <circle cx="58" cy="62" r="1" fill="#1a1a1a"/>
+        <path d="M 44 84 L 56 84" stroke="#3d2817" strokeWidth="2.5" strokeLinecap="round"/>
+      </symbol>
+      <symbol id="cartoon-strategist" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#D4A06E"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#E8B89A"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <path d="M 28 48 Q 28 26 50 24 Q 72 26 72 48 Q 72 40 64 38 Q 50 36 38 38 Q 28 40 28 48" fill="#3d2817"/>
+        <path d="M 30 28 L 30 16 L 38 24 L 44 10 L 50 24 L 56 10 L 62 24 L 70 16 L 70 28 Z" fill="#FFC857" stroke="#854f0b" strokeWidth="2"/>
+        <circle cx="38" cy="24" r="2" fill="#A32D2D"/>
+        <circle cx="50" cy="22" r="2.5" fill="#5DCAA5"/>
+        <circle cx="62" cy="24" r="2" fill="#378ADD"/>
+        <rect x="30" y="27" width="40" height="4" fill="#854f0b"/>
+        <path d="M 38 56 Q 42 53 46 56" stroke="#3d2817" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M 54 56 Q 58 53 62 56" stroke="#3d2817" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <ellipse cx="42" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <ellipse cx="58" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <circle cx="43" cy="61" r="0.9" fill="white"/>
+        <circle cx="59" cy="61" r="0.9" fill="white"/>
+        <path d="M 44 78 Q 50 81 56 78" stroke="#3d2817" strokeWidth="2" fill="none" strokeLinecap="round"/>
+        <path d="M 36 80 Q 36 92 50 94 Q 64 92 64 80 L 62 86 Q 50 92 38 86 Z" fill="#3d2817"/>
+      </symbol>
+      <symbol id="cartoon-negotiator" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#C99877"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#D4A06E"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#B88959"/>
+        <path d="M 28 46 Q 28 24 50 22 Q 72 24 72 46 Q 72 50 70 50 Q 64 38 50 38 Q 36 38 32 50 Q 28 50 28 46" fill="#3d2817"/>
+        <circle cx="42" cy="62" r="6" fill="rgba(255,255,255,0.2)" stroke="#1a1a1a" strokeWidth="1.8"/>
+        <circle cx="58" cy="62" r="6" fill="rgba(255,255,255,0.2)" stroke="#1a1a1a" strokeWidth="1.8"/>
+        <line x1="48" y1="62" x2="52" y2="62" stroke="#1a1a1a" strokeWidth="1.8"/>
+        <ellipse cx="42" cy="62" rx="2" ry="2.5" fill="#1a1a1a"/>
+        <ellipse cx="58" cy="62" rx="2" ry="2.5" fill="#1a1a1a"/>
+        <path d="M 41 82 Q 50 86 59 82" stroke="#1a1a1a" strokeWidth="2" fill="none" strokeLinecap="round"/>
+      </symbol>
+      <symbol id="cartoon-closer" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#E8B89A"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#F4D4B0"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#E8B89A"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#E8B89A"/>
+        <path d="M 24 48 Q 24 24 50 22 Q 76 24 76 48 Q 76 52 74 52 Q 66 34 50 34 Q 34 34 26 52 Q 24 52 24 48" fill="#1a1a1a"/>
+        <path d="M 38 50 Q 42 47 46 50" stroke="#1a1a1a" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M 54 50 Q 58 47 62 50" stroke="#1a1a1a" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M 32 56 Q 32 68 42 68 Q 50 68 50 56 Z" fill="#1a1a1a"/>
+        <path d="M 50 56 Q 50 68 58 68 Q 68 68 68 56 Z" fill="#1a1a1a"/>
+        <line x1="32" y1="58" x2="24" y2="52" stroke="#1a1a1a" strokeWidth="2"/>
+        <line x1="68" y1="58" x2="76" y2="52" stroke="#1a1a1a" strokeWidth="2"/>
+        <path d="M 40 84 Q 48 88 56 86 L 60 84" stroke="#1a1a1a" strokeWidth="2.2" fill="none" strokeLinecap="round"/>
+      </symbol>
+      <symbol id="cartoon-champion" viewBox="0 0 100 100">
+        <rect x="42" y="78" width="16" height="14" fill="#D4A06E"/>
+        <ellipse cx="50" cy="60" rx="22" ry="26" fill="#E8B89A"/>
+        <ellipse cx="28" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <ellipse cx="72" cy="60" rx="3" ry="5" fill="#D4A06E"/>
+        <path d="M 26 46 Q 26 24 50 22 Q 74 24 74 46 L 74 52 Q 64 42 50 42 Q 36 42 26 52 Z" fill="#3d2817"/>
+        <path d="M 28 24 L 28 10 L 38 18 L 44 2 L 50 16 L 56 2 L 62 18 L 72 10 L 72 24 Z" fill="#FFE066" stroke="#854f0b" strokeWidth="2"/>
+        <circle cx="38" cy="18" r="2.5" fill="#A32D2D"/>
+        <circle cx="50" cy="16" r="3" fill="#5DCAA5"/>
+        <circle cx="62" cy="18" r="2.5" fill="#378ADD"/>
+        <rect x="28" y="22" width="44" height="5" fill="#FFC857"/>
+        <path d="M 38 56 Q 42 53 46 56" stroke="#3d2817" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <path d="M 54 56 Q 58 53 62 56" stroke="#3d2817" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+        <ellipse cx="42" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <ellipse cx="58" cy="62" rx="2.4" ry="3" fill="#1a1a1a"/>
+        <circle cx="43" cy="61" r="0.9" fill="white"/>
+        <circle cx="59" cy="61" r="0.9" fill="white"/>
+        <path d="M 40 80 Q 50 88 60 80" stroke="#3d2817" strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+      </symbol>
+    </defs>
+  );
+}
+
+/* ─── Inline Building SVG ─────────────────────────────────────────────── */
+interface InlineBuildingProps {
+  personaIdx: number;
+  isDone: boolean;
+  isActive: boolean;
+  isLocked: boolean;
+  size?: number;
+}
+
+function InlineBuilding({ personaIdx, isDone, isActive, isLocked, size = 80 }: InlineBuildingProps) {
+  const persona = PERSONAS[personaIdx];
+
+  const styleSpec: Record<BldgStyle, {
+    W: number; H: number; D: number;
+    floors: number; winCols: number;
+    topShape: 'flat' | 'spire' | 'dome' | 'pediment' | 'water-tower';
+  }> = {
+    corporate:  { W: 46, H: 130, D: 22, floors: 6, winCols: 3, topShape: 'spire' },
+    glass:      { W: 44, H: 145, D: 21, floors: 7, winCols: 3, topShape: 'flat' },
+    brick:      { W: 50, H: 105, D: 24, floors: 4, winCols: 3, topShape: 'water-tower' },
+    civic:      { W: 56, H: 100, D: 26, floors: 3, winCols: 4, topShape: 'pediment' },
+    industrial: { W: 48, H:  95, D: 23, floors: 3, winCols: 3, topShape: 'water-tower' },
+  };
+  const spec = styleSpec[persona.bldgStyle];
+  const { W, H, D, floors, winCols, topShape } = spec;
+
+  // Scale everything to fit in a compact viewBox
+  const VW = 140;
+  const VH = 120;
+  const cx = VW / 2;
+  const cy = VH - 10;
+
+  const pTop   = `M ${cx},${cy - H - D} L ${cx + W},${cy - H} L ${cx},${cy - H + D} L ${cx - W},${cy - H} Z`;
+  const pLeft  = `M ${cx - W},${cy - H} L ${cx},${cy - H + D} L ${cx},${cy + D} L ${cx - W},${cy} Z`;
+  const pRight = `M ${cx},${cy - H + D} L ${cx + W},${cy - H} L ${cx + W},${cy} L ${cx},${cy + D} Z`;
+
+  const isBrick = persona.bldgStyle === 'brick';
+  const frontFill = isActive ? '#3a4f8a' : isDone ? '#2f3d57' : isBrick ? '#3d3041' : '#2a3447';
+  const sideFill  = isActive ? '#2a3a6e' : isDone ? '#222b40' : isBrick ? '#2c2230' : '#1d2535';
+  const roofFill  = isActive ? '#4F6BFF' : isDone ? '#3d4d68' : '#374459';
+
+  const winOnColor = isActive ? '#4F6BFF' : isDone ? '#7DA3FF' : 'rgba(220,235,255,0.5)';
+  const winOffColor = 'rgba(180,200,255,0.06)';
+
+  const floorTop = cy - H + 12;
+  const floorBottom = cy - 16;
+  const floorHeight = (floorBottom - floorTop) / floors;
+  const winH = Math.min(floorHeight * 0.55, 8);
+  const colSpacing = (W - 16) / winCols;
+  const colW = colSpacing * 0.62;
+
+  const leftWindows: Array<{ id: string; lit: boolean; path: string }> = [];
+  for (let f = 0; f < floors; f++) {
+    const yBase = floorTop + (f + 0.3) * floorHeight;
+    for (let c = 0; c < winCols; c++) {
+      const xLeft = cx - W + 10 + c * colSpacing;
+      const skewLeft = (xLeft - cx + W) * (D / W) / 2;
+      const yLeftTop = yBase + skewLeft;
+      const yLeftBot = yLeftTop + winH;
+      const xRight = xLeft + colW;
+      const skewRight = (xRight - cx + W) * (D / W) / 2;
+      const yRightTop = yBase + skewRight;
+      const yRightBot = yRightTop + winH;
+      const path = `M ${xLeft},${yLeftTop} L ${xRight},${yRightTop} L ${xRight},${yRightBot} L ${xLeft},${yLeftBot} Z`;
+      leftWindows.push({ id: `wl-${f}-${c}`, lit: (f + c) % 3 !== 1, path });
+    }
+  }
+
+  const rightWindows: Array<{ id: string; lit: boolean; path: string }> = [];
+  for (let f = 0; f < floors; f++) {
+    const yBase = floorTop + (f + 0.3) * floorHeight;
+    for (let c = 0; c < winCols; c++) {
+      const xLeft = cx + 6 + c * colSpacing;
+      const skewLeft = (W - (xLeft - cx)) * (D / W) / 2;
+      const yLeftTop = yBase + skewLeft;
+      const yLeftBot = yLeftTop + winH;
+      const xRight = xLeft + colW;
+      const skewRight = (W - (xRight - cx)) * (D / W) / 2;
+      const yRightTop = yBase + skewRight;
+      const yRightBot = yRightTop + winH;
+      const path = `M ${xLeft},${yLeftTop} L ${xRight},${yRightTop} L ${xRight},${yRightBot} L ${xLeft},${yLeftBot} Z`;
+      rightWindows.push({ id: `wr-${f}-${c}`, lit: (f + c) % 4 !== 1, path });
+    }
+  }
+
+  const topY = cy - H - D;
+  const doorH = 14, doorW = 10;
+  const doorX = cx - W / 2 - doorW / 2;
+  const doorBaseY = cy;
+  const doorTopY = cy - doorH;
+  const doorSkewBase = (doorX - cx + W) * (D / W) / 2;
+  const doorSkewRight = (doorX + doorW - cx + W) * (D / W) / 2;
+  const doorPath = `M ${doorX},${doorBaseY + doorSkewBase}
+                    L ${doorX + doorW},${doorBaseY + doorSkewRight}
+                    L ${doorX + doorW},${doorTopY + doorSkewRight}
+                    L ${doorX},${doorTopY + doorSkewBase} Z`;
+
+  return (
+    <svg
+      viewBox={`0 0 ${VW} ${VH}`}
+      width={size}
+      height={size * (VH / VW)}
+      style={{ display: 'block', flexShrink: 0, opacity: isLocked ? 0.35 : 1 }}
+    >
+      <defs>
+        <filter id={`bldg-glow-${personaIdx}`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      {isActive && (
+        <ellipse cx={cx} cy={cy + D + 2} rx={W + 28} ry={D + 14}
+          fill="#4F6BFF" opacity="0.18" style={{ filter: 'blur(14px)' }}/>
+      )}
+
+      <path d={pRight} fill={sideFill} stroke="rgba(255,255,255,0.06)" strokeWidth="0.7"/>
+      <path d={pLeft}  fill={frontFill} stroke="rgba(255,255,255,0.12)" strokeWidth="0.7"/>
+      <path d={pTop}   fill={roofFill}  stroke="rgba(255,255,255,0.18)" strokeWidth="0.8"/>
+
+      {leftWindows.map((w) => (
+        <path key={w.id} d={w.path}
+          fill={w.lit ? winOnColor : winOffColor}
+          opacity={w.lit ? (isActive ? 0.9 : isDone ? 0.7 : 0.45) : 0.2}/>
+      ))}
+      {rightWindows.map((w) => (
+        <path key={w.id} d={w.path}
+          fill={w.lit ? winOnColor : winOffColor}
+          opacity={w.lit ? (isActive ? 0.55 : isDone ? 0.4 : 0.28) : 0.12}/>
+      ))}
+
+      <path d={doorPath} fill={isLocked ? '#1a1a1a' : '#4F6BFF'}
+        stroke="rgba(0,0,0,0.4)" strokeWidth="0.5" opacity={isLocked ? 0.4 : 0.95}/>
+
+      {/* Neon stripe on roof */}
+      {!isLocked && (
+        <line
+          x1={cx - W + 4} y1={cy - H + 6 + 4 * (D / W) / 2}
+          x2={cx - 4}     y2={cy - H + 6 + (W - 4) * (D / W) / 2}
+          stroke="#4F6BFF" strokeWidth="2.5"
+          opacity={isActive ? 1 : 0.7}
+          strokeLinecap="round"/>
+      )}
+
+      {/* Top decoration */}
+      {topShape === 'spire' && (
+        <line x1={cx} y1={topY} x2={cx} y2={topY - (isActive ? 16 : 10)}
+          stroke={isActive ? '#4F6BFF' : isDone ? '#7DA3FF' : 'rgba(255,255,255,0.3)'}
+          strokeWidth={isActive ? 2 : 1.2} strokeLinecap="round"/>
+      )}
+      {topShape === 'pediment' && (
+        <path d={`M ${cx - W * 0.7},${topY + D * 0.5} L ${cx},${topY - 10} L ${cx + W * 0.7},${topY + D * 0.5} Z`}
+          fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.3)" strokeWidth="0.7"/>
+      )}
+      {topShape === 'water-tower' && (
+        <>
+          <ellipse cx={cx} cy={topY - 4} rx="10" ry="3"
+            fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.25)" strokeWidth="0.5"/>
+          <rect x={cx - 10} y={topY - 14} width="20" height="10"
+            fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.2)" strokeWidth="0.5"/>
+        </>
+      )}
+
+      {isDone && !isActive && (
+        <circle cx={cx} cy={topY - (topShape === 'spire' ? 12 : 8)} r="3"
+          fill="#7DA3FF" opacity="0.9"/>
+      )}
+    </svg>
+  );
+}
+
+/* ─── Module row with inline building ────────────────────────────────── */
+interface ModuleRowProps {
+  mod: ModuleSummary;
+  personaIdx: number;
+  isActive: boolean;
+  isDone: boolean;
+  isLocked: boolean;
+  onClick: () => void;
+}
+
+function ModuleRow({ mod, personaIdx, isActive, isDone, isLocked, onClick }: ModuleRowProps) {
+  const persona = PERSONAS[personaIdx];
   return (
     <div
-      className={cn(
-        'rounded-2xl border border-border/70 bg-card/95 shadow-[0_12px_40px_-24px_rgba(15,23,42,0.55)] backdrop-blur-sm',
-        className,
-      )}
-      style={style}
+      onClick={!isLocked ? onClick : undefined}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 14,
+        padding: '10px 14px',
+        borderRadius: 12,
+        border: `0.5px solid ${isActive ? 'rgba(79,107,255,0.5)' : 'rgba(255,255,255,0.06)'}`,
+        background: isActive ? 'rgba(79,107,255,0.08)' : 'rgba(255,255,255,0.02)',
+        cursor: isLocked ? 'default' : 'pointer',
+        opacity: isLocked ? 0.35 : 1,
+        transition: 'border-color 0.15s, background 0.15s',
+        marginBottom: 6,
+      }}
     >
-      {children}
+      <InlineBuilding
+        personaIdx={personaIdx}
+        isDone={isDone}
+        isActive={isActive}
+        isLocked={isLocked}
+        size={72}
+      />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{
+          fontSize: 13, fontWeight: 500,
+          color: isActive ? '#fff' : isDone ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.5)',
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        }}>
+          {mod.title}
+        </div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 2 }}>
+          {persona.name} · {persona.role}
+        </div>
+      </div>
+      <span style={{
+        fontSize: 10,
+        padding: '2px 9px',
+        borderRadius: 20,
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        ...(isActive
+          ? { background: 'rgba(79,107,255,0.2)', color: '#c6d2ff', border: '0.5px solid rgba(79,107,255,0.5)' }
+          : isDone
+          ? { background: 'rgba(79,107,255,0.14)', color: '#9fb7ff', border: '0.5px solid rgba(79,107,255,0.28)' }
+          : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.3)', border: '0.5px solid rgba(255,255,255,0.08)' }),
+      }}>
+        {isActive ? 'In progress' : isDone ? 'Done' : 'Locked'}
+      </span>
     </div>
   );
 }
 
-/* ────────────────────────────────────────────────────────────────────────── */
+/* ─── Module detail modal ─────────────────────────────────────────────── */
+interface ModuleModalProps {
+  mod: ModuleSummary;
+  personaIdx: number;
+  onClose: () => void;
+  onEnter: () => void;
+}
+
+function ModuleModal({ mod, personaIdx, onClose, onEnter }: ModuleModalProps) {
+  const persona = PERSONAS[personaIdx];
+  return (
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 100,
+        background: 'rgba(0,0,0,0.72)',
+        backdropFilter: 'blur(12px)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: 24,
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%', maxWidth: 440,
+          background: 'linear-gradient(160deg, #0d1422 0%, #080d16 100%)',
+          borderRadius: 24,
+          border: '1px solid rgba(255,255,255,0.1)',
+          boxShadow: '0 32px 80px rgba(0,0,0,0.7)',
+          overflow: 'hidden',
+          position: 'relative',
+        }}
+      >
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, background: `linear-gradient(90deg, transparent, var(--sn-dash-brand), transparent)` }}/>
+        <button
+          onClick={onClose}
+          style={{
+            position: 'absolute', top: 14, right: 14, zIndex: 5,
+            background: 'rgba(255,255,255,0.08)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '50%', width: 32, height: 32,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            color: 'rgba(255,255,255,0.7)', cursor: 'pointer',
+          }}
+        >
+          <X size={15} />
+        </button>
+        <div style={{ padding: '40px 32px 32px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+          <div style={{
+            width: 116, height: 116, borderRadius: '50%',
+            background: '#1a2030',
+            border: `3px solid ${BRAND_BORDER}`,
+            boxShadow: `0 0 0 6px rgba(79,107,255,0.18)`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            marginBottom: 24, overflow: 'hidden',
+          }}>
+            <svg width="100" height="100" viewBox="0 0 100 100">
+              <CartoonPersonaSymbols />
+              <use href={`#cartoon-${persona.slug}`}/>
+            </svg>
+          </div>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: 7,
+            background: 'rgba(79,107,255,0.12)',
+            border: '1px solid rgba(79,107,255,0.3)',
+            borderRadius: 100, padding: '5px 14px', marginBottom: 14,
+          }}>
+            <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--sn-dash-brand)', boxShadow: '0 0 6px var(--sn-dash-brand)' }}/>
+            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: 'var(--sn-dash-brand)', textTransform: 'uppercase' }}>
+              {persona.role}
+            </span>
+          </div>
+          <h2 style={{ fontSize: 22, fontWeight: 700, color: 'white', margin: '0 0 6px', lineHeight: 1.25 }}>
+            {mod.title}
+          </h2>
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.4)', fontWeight: 500, marginBottom: 20, display: 'block' }}>
+            {persona.name} · {(personaIdx + 1) * 25} pts
+          </span>
+          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.72)', lineHeight: 1.7, marginBottom: 26, textAlign: 'left' }}>
+            {persona.desc}
+          </p>
+          <div style={{ width: '100%', height: 1, background: 'rgba(255,255,255,0.07)', marginBottom: 22 }}/>
+          <button
+            onClick={onEnter}
+            style={{
+              width: '100%', padding: '14px 24px', borderRadius: 12,
+              background: 'var(--sn-dash-brand)',
+              color: 'white', border: 'none', fontSize: 15, fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Enter building →
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Main Dashboard ──────────────────────────────────────────────────── */
 export function SalesRepHomeDashboard() {
   const router = useRouter();
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   const [timeGreeting, setTimeGreeting] = useState<string>('Hi');
-  
-  // RESTORED: Real data store
+  const [selectedModuleIdx, setSelectedModuleIdx] = useState<number | null>(null);
+
   const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
 
-  // RESTORED: Initialization hook for live data
   useEffect(() => {
     if (authInitialized && user && session && !gamInitialized) {
       void initGam();
     }
   }, [authInitialized, user, session, gamInitialized, initGam]);
 
-  /* ── Queries ── */
   const { data: trainingDash } = useQuery({
     queryKey: trainingDashboardQueryKey(user?.id),
     queryFn: ({ signal }) => getTrainingDashboard(signal),
     enabled: Boolean(user?.id && authInitialized),
-    staleTime: 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
+    staleTime: 60_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false,
   });
 
   const { data: learnProgressResult } = useQuery({
     queryKey: ['hatch-learn-progress', user?.id],
     queryFn: getProgress,
     enabled: Boolean(user?.id && authInitialized),
-    staleTime: 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
+    staleTime: 60_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false,
   });
   const learnProgress = learnProgressResult?.data ?? null;
 
@@ -137,75 +636,24 @@ export function SalesRepHomeDashboard() {
       return res.data ?? [];
     },
     enabled: Boolean(user?.id && authInitialized),
-    staleTime: 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
+    staleTime: 60_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false,
   });
 
   const { data: activityData } = useQuery({
     queryKey: ['sales-rep-home-activity', user?.id],
     queryFn: () => getUserActivity(14),
     enabled: Boolean(user?.id && authInitialized),
-    staleTime: 60_000,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
+    staleTime: 60_000, gcTime: 10 * 60_000, refetchOnWindowFocus: false,
   });
 
-  /* ── Derived Data ── */
+  /* ── Derived ── */
   const summary = trainingDash?.gamification ?? storeSummary;
-  const firstName = (displayNameFromAuth(user, profile)).split(' ')[0] || 'Nandini';
-  
+  const firstName = (displayNameFromAuth(user, profile)).split(' ')[0] || 'there';
+
   const recentSessions = useMemo(() => {
     const raw = trainingDash?.recent_sessions || [];
     return (raw as any[]).map(s => mapRawTrainingSessionToDashboardItem(s, new Map()));
   }, [trainingDash]);
-
-  const trendPoints = useMemo(() => {
-    if (recentSessions.length === 0) return [] as Array<{ score: number; label: string }>;
-    return recentSessions
-      .map((s) => ({
-        score: s.score || 0,
-        label: new Date(s.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      }))
-      .reverse()
-      .slice(-8);
-  }, [recentSessions]);
-  const hasTrendData = trendPoints.length > 0;
-  const trendScores = hasTrendData ? trendPoints.map((p) => p.score) : Array.from({ length: 8 }, () => 0);
-  const latestScore = hasTrendData ? trendPoints[trendPoints.length - 1]?.score || 0 : 0;
-  const avgTrendScore = hasTrendData
-    ? Math.round(trendScores.reduce((acc, score) => acc + score, 0) / trendScores.length)
-    : 0;
-  const trendChartData = useMemo(
-    () =>
-      hasTrendData
-        ? trendPoints.map((p) => ({ label: p.label, score: Math.round(p.score) }))
-        : Array.from({ length: 8 }, (_, i) => ({ label: `S${i + 1}`, score: 0 })),
-    [trendPoints, hasTrendData],
-  );
-  const scoreDistributionData = useMemo(() => {
-    if (!hasTrendData) {
-      return [
-        { range: '0-39', count: 0 },
-        { range: '40-59', count: 0 },
-        { range: '60-79', count: 0 },
-        { range: '80-100', count: 0 },
-      ];
-    }
-    const buckets = [
-      { range: '0-39', count: 0 },
-      { range: '40-59', count: 0 },
-      { range: '60-79', count: 0 },
-      { range: '80-100', count: 0 },
-    ];
-    trendScores.forEach((score) => {
-      if (score < 40) buckets[0].count += 1;
-      else if (score < 60) buckets[1].count += 1;
-      else if (score < 80) buckets[2].count += 1;
-      else buckets[3].count += 1;
-    });
-    return buckets;
-  }, [trendScores, hasTrendData]);
 
   const proficiencyPercent =
     typeof learnProgress?.progress_percent === 'number'
@@ -214,24 +662,23 @@ export function SalesRepHomeDashboard() {
         ? Math.min(100, (summary.xp_in_level / summary.xp_to_next) * 100)
         : 0;
 
-  const requiredModules = useMemo(() => {
-    const modules = learnProgress?.modules ?? [];
-    return modules
-      .filter((m: ModuleSummary) => m.progress_status !== 'completed')
-      .sort((a: ModuleSummary, b: ModuleSummary) => a.order_index - b.order_index)
-      .slice(0, 3);
-  }, [learnProgress?.modules]);
+  const allModules = useMemo(() => learnProgress?.modules ?? [], [learnProgress?.modules]);
 
-  const recommendedModule = requiredModules[0] ?? null;
+  const nextModuleId = useMemo(() => {
+    const m = allModules.find((m: ModuleSummary) => m.progress_status !== 'completed');
+    return m?.id;
+  }, [allModules]);
+
+  const recommendedModule = useMemo(() => {
+    return allModules.find((m: ModuleSummary) => m.id === nextModuleId) ?? allModules[0] ?? null;
+  }, [allModules, nextModuleId]);
 
   const consistencyByDay = useMemo(() => {
     const recent = (activityData?.activities ?? []).slice(-7);
     const today = new Date();
     const todayKey = toLocalDateKey(today);
-
-    // Build current local week (Mon -> Sun), so labels always align with the right day.
     const monday = new Date(today);
-    const dayOfWeek = monday.getDay(); // 0=Sun..6=Sat
+    const dayOfWeek = monday.getDay();
     const daysFromMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
     monday.setDate(monday.getDate() - daysFromMonday);
     const weekDates = Array.from({ length: 7 }, (_, i) => {
@@ -239,22 +686,15 @@ export function SalesRepHomeDashboard() {
       d.setDate(monday.getDate() + i);
       return toLocalDateKey(d);
     });
-
-    // Training-day signal from gamification activity endpoint (completed call/training sessions only).
     const trainingByDate = new Map(
       recent.map((day) => [day.date, Boolean(day.training_sessions > 0)] as const),
     );
-
-    // Course-day signal from Hatch learning touches (module progress updates).
     const moduleTouchedDates = new Set(
       (learnProgress?.modules ?? [])
         .map((m) => m.last_touched_at)
         .filter((v): v is string => Boolean(v))
         .map((v) => toLocalDateKey(v)),
     );
-
-    // Prefer explicit daily activity; also mark day active if learner touched any module that day.
-    // Never show activity for future local days in the current week.
     return weekDates.map((date) => {
       if (date > todayKey) return false;
       return Boolean(trainingByDate.get(date) || moduleTouchedDates.has(date));
@@ -264,415 +704,269 @@ export function SalesRepHomeDashboard() {
   const myCohortRank = useMemo(() => {
     const myUserId = summary?.user_id ?? user?.id;
     if (!myUserId) return null;
-    const mine = leaderboardEntries.find((entry) => entry.user_id === myUserId);
-    return mine?.rank ?? null;
+    return leaderboardEntries.find((e) => e.user_id === myUserId)?.rank ?? null;
   }, [leaderboardEntries, summary?.user_id, user?.id]);
-  const myCohortEntry = useMemo(() => {
-    const myUserId = summary?.user_id ?? user?.id;
-    if (!myUserId) return null;
-    return leaderboardEntries.find((entry) => entry.user_id === myUserId) ?? null;
-  }, [leaderboardEntries, summary?.user_id, user?.id]);
-  const topThreeCohort = useMemo(() => leaderboardEntries.slice(0, 3), [leaderboardEntries]);
-  const isMeInTopThree = useMemo(
-    () => Boolean(myCohortEntry && topThreeCohort.some((entry) => entry.user_id === myCohortEntry.user_id)),
-    [myCohortEntry, topThreeCohort],
-  );
 
   useEffect(() => {
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) {
-      setTimeGreeting('Good morning');
-    } else if (hour >= 12 && hour < 17) {
-      setTimeGreeting('Good afternoon');
-    } else if (hour >= 17 && hour < 21) {
-      setTimeGreeting('Good evening');
-    } else {
-      setTimeGreeting('Good night');
-    }
+    if (hour >= 5 && hour < 12) setTimeGreeting('Good morning');
+    else if (hour >= 12 && hour < 17) setTimeGreeting('Good afternoon');
+    else if (hour >= 17 && hour < 21) setTimeGreeting('Good evening');
+    else setTimeGreeting('Good night');
   }, []);
 
   if (!authInitialized) return <Skeleton className="h-[600px] w-full rounded-xl" />;
 
+  const handleModuleEnter = (modId: string) => {
+    router.push(`/hatch/learn/modules/${modId}`);
+  };
+
+  /* ── Render ── */
   return (
-    <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full flex-1 flex-col overflow-x-hidden bg-background font-sans not-italic">
-      <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-12 pt-8 sm:px-6 lg:px-8">
-        
-        {/* ── Header ── */}
-        <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: '100vh',
+        background: SURFACE_BASE,
+        fontFamily: "'DM Sans', sans-serif",
+        fontSize: 13,
+      }}
+    >
+      <style>{`
+        @keyframes float-badge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        .active-badge-float { animation: float-badge 2.4s ease-in-out infinite; }
+        .module-hover:hover { border-color: rgba(79,107,255,0.3) !important; background: rgba(79,107,255,0.04) !important; }
+      `}</style>
+
+      {/* Header */}
+      <div style={{ padding: '24px 24px 10px', borderBottom: `0.5px solid ${BORDER_SOFT}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
-            <p
-              className="mb-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em]"
-              style={{ borderColor: BRAND_BORDER, color: BRAND_TEXT, backgroundColor: BRAND_BLUE_SUBTLE }}
-            >
+            <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,255,255,0.35)', marginBottom: 4 }}>
               Sales Readiness
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 500, color: '#fff' }}>
               {timeGreeting}, {firstName}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Welcome back, {firstName}. Here is your sales readiness overview.
-            </p>
+            </div>
           </div>
-
-          {/* Top Right Header Actions (Streak, XP, Notifications) */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/90 px-3 py-1.5 text-sm font-medium text-muted-foreground shadow-sm">
-              <Flame className="h-4 w-4 text-orange-500" />
-              <span>{summary?.streak_current || 0}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 5,
+              background: 'rgba(249,115,22,0.14)',
+              border: '0.5px solid rgba(249,115,22,0.36)',
+              borderRadius: 20, padding: '5px 10px',
+              fontSize: 12, color: '#ffd3ac',
+            }}>
+              <Flame style={{ width: 13, height: 13, color: '#f97316' }} />
+              {summary?.streak_current || 0}
             </div>
-            <div 
-              className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium"
-              style={{ backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER, color: BRAND_TEXT }}
-            >
-              <Zap className="h-4 w-4" fill="currentColor" />
-              {/* FIXED: Fallback to 0 */}
-              <span>{(summary?.xp_total || 0).toLocaleString()} XP</span>
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 5,
+              background: BRAND_BLUE_SUBTLE,
+              border: `0.5px solid ${BRAND_BORDER}`,
+              borderRadius: 20, padding: '5px 10px',
+              fontSize: 12, color: BRAND_TEXT,
+            }}>
+              <Zap style={{ width: 13, height: 13 }} fill="currentColor" />
+              {(summary?.xp_total || 0).toLocaleString()} XP
             </div>
-            <button className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-muted hover:text-foreground">
-              <Bell className="h-4 w-4" />
+            <button style={{
+              width: 32, height: 32, borderRadius: '50%',
+              background: SURFACE_CARD_ALT,
+              border: `0.5px solid ${BORDER_SOFT}`,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              color: TEXT_MUTED, cursor: 'pointer',
+            }}>
+              <Bell style={{ width: 13, height: 13 }} />
             </button>
-          </div>
-        </header>
-
-        {/* ── Core Metrics Grid (With Added Colors) ── */}
-        <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[
-            { 
-              label: 'Proficiency Index', 
-              value: `${Math.round(proficiencyPercent)}%`,
-              Icon: Target, 
-              color: 'text-blue-400', 
-              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
-            },
-            { 
-              label: 'Avg Readiness', 
-              value: `${Math.round(summary?.average_score || 0)}%`, // FIXED: Fallback to 0
-              Icon: Crosshair, 
-              color: 'text-emerald-400', 
-              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
-            },
-            { 
-              label: 'Completed Scenarios', 
-              value: String(summary?.total_sessions || 0), // FIXED: Fallback to 0
-              Icon: BarChart3, 
-              color: 'text-violet-400', 
-              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
-            },
-            { 
-              label: 'Peer Rank', 
-              value: myCohortRank ? `#${myCohortRank}` : '#-',
-              Icon: Users, 
-              color: 'text-amber-400', 
-              bg: 'bg-[color:var(--sn-dash-brand-subtle)]' 
-            },
-          ].map((stat) => (
-            <PCard key={stat.label} className="p-5">
-              <div className="mb-4 flex items-center gap-3">
-                <div className={cn("flex h-8 w-8 items-center justify-center rounded-md", stat.bg, stat.color)}>
-                  <stat.Icon className="h-4 w-4" />
-                </div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{stat.label}</p>
-              </div>
-              <p className="text-3xl font-medium text-foreground">{stat.value}</p>
-            </PCard>
-          ))}
-        </div>
-
-        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <PCard className="h-full p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <LineChart className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-                  <h2 className="text-sm font-semibold text-foreground">Performance Trend</h2>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {hasTrendData ? `Avg ${avgTrendScore}%` : 'No scored sessions yet'}
-                </span>
-              </div>
-              <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsLineChart data={trendChartData} margin={{ left: -16, right: 8, top: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
-                    <XAxis dataKey="label" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
-                    <YAxis domain={[0, 100]} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} width={30} />
-                    <Tooltip
-                      formatter={(value) => [`${Number(value) || 0}%`, 'Score']}
-                      contentStyle={{ borderRadius: 10, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
-                      labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="score"
-                      stroke={hasTrendData ? BRAND_BLUE : 'hsl(var(--border))'}
-                      strokeWidth={2.5}
-                      dot={{ r: 3 }}
-                      activeDot={{ r: 4 }}
-                    />
-                  </RechartsLineChart>
-                </ResponsiveContainer>
-              </div>
-              {!hasTrendData ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  No scored sessions yet. Hover points to inspect default values.
-                </p>
-              ) : null}
-            </PCard>
-          </div>
-
-          <div className="lg:col-span-4">
-            <PCard className="h-full p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <BarChart3 className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-                <h2 className="text-sm font-semibold text-foreground">Score Distribution</h2>
-              </div>
-              <div className="h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsBarChart data={scoreDistributionData} margin={{ left: -16, right: 4, top: 8, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
-                    <XAxis dataKey="range" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} width={24} />
-                    <Tooltip
-                      formatter={(value) => [`${Number(value) || 0}`, 'Sessions']}
-                      contentStyle={{ borderRadius: 10, border: '1px solid hsl(var(--border))', background: 'hsl(var(--card))' }}
-                      labelStyle={{ color: 'hsl(var(--muted-foreground))' }}
-                    />
-                    <Bar dataKey="count" fill={hasTrendData ? BRAND_BLUE : 'hsl(var(--border))'} radius={[6, 6, 0, 0]} />
-                  </RechartsBarChart>
-                </ResponsiveContainer>
-              </div>
-              {!hasTrendData ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Hover each bucket to see default 0 values.
-                </p>
-              ) : null}
-            </PCard>
-          </div>
-        </div>
-
-        {/* ── Lower area: reference layout structure ── */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <PCard
-              className="flex h-full flex-col justify-between overflow-hidden p-6"
-              style={{
-                background: `linear-gradient(135deg, hsl(var(--card)) 0%, ${BRAND_BLUE_SUBTLE} 100%)`,
-                border: '1px solid hsl(var(--border))',
-                boxShadow: '0 12px 30px -24px rgba(15,23,42,0.55)',
-              }}
-            >
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Current Mission</p>
-                <h3 className="mt-3 text-3xl font-semibold text-foreground">
-                  {recommendedModule?.title || 'Continue learning'}
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Continue your path to mastery. This module is weighted heavily for your next assessment.
-                </p>
-              </div>
-              <div className="mt-6 flex items-center justify-between gap-3">
-                <div className="h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-muted">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${proficiencyPercent}%` }}
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: BRAND_BLUE }}
-                  />
-                </div>
-                <button
-                  onClick={() =>
-                    router.push(
-                      recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn',
-                    )
-                  }
-                  className="inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white"
-                  style={{ backgroundColor: BRAND_BLUE }}
-                >
-                  Resume Learning
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </PCard>
-          </div>
-
-          <div className="flex h-full flex-col gap-6 lg:col-span-4">
-            <PCard className="flex flex-1 flex-col">
-              <div className="border-b border-border px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-                  <h2 className="text-sm font-semibold text-foreground">Training Activity</h2>
-                </div>
-              </div>
-              <div className="p-5">
-                <div className="flex justify-between">
-                  {DAY_LABELS.map((day, i) => (
-                    <div key={i} className="flex flex-col items-center gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">{day}</span>
-                      <div
-                        className={cn(
-                          'flex h-8 w-8 items-center justify-center rounded-full border',
-                          consistencyByDay[i] ? 'border-transparent' : 'border-border bg-muted/30'
-                        )}
-                        style={consistencyByDay[i] ? { backgroundColor: 'rgba(249, 115, 22, 0.16)', color: '#f97316' } : undefined}
-                      >
-                        {consistencyByDay[i] ? (
-                          <Flame className="h-4 w-4" fill="currentColor" />
-                        ) : (
-                          <div className="h-1.5 w-1.5 rounded-full bg-muted-foreground/30" />
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </PCard>
-
-            <PCard className="flex flex-1 flex-col">
-              <div className="border-b border-border px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-                  <h2 className="text-sm font-semibold text-foreground">Smart Recommendation</h2>
-                </div>
-              </div>
-              <div className="p-5">
-                <p className="text-xs text-muted-foreground">Based on your recent learning activity</p>
-                <h3 className="mt-1 font-medium text-foreground">
-                  {recommendedModule?.title || 'Practice scenario'}
-                </h3>
-                <button
-                  onClick={() =>
-                    router.push(
-                      recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn',
-                    )
-                  }
-                  className="mt-4 flex w-full items-center justify-center rounded-xl py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90"
-                  style={{ backgroundColor: BRAND_BLUE }}
-                >
-                  Start Drill
-                </button>
-              </div>
-            </PCard>
-          </div>
-
-          {/* Priority assignments */}
-          <div className="lg:col-span-6">
-            <PCard className="flex h-full flex-col">
-              <div className="border-b border-border px-5 py-4">
-                <div className="flex items-center gap-2">
-                  <ListChecks className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-                  <h2 className="text-sm font-semibold text-foreground">Required Work</h2>
-                </div>
-              </div>
-              <div className="flex-1 p-2">
-                {requiredModules.map((task) => (
-                  <div key={task.title} className="group flex cursor-pointer items-center justify-between rounded-xl p-3 transition-colors hover:bg-muted/40">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="h-2 w-2 rounded-full"
-                        style={{
-                          backgroundColor:
-                            task.progress_status === 'in_progress' ? BRAND_BLUE : '#64748b',
-                        }}
-                      />
-                      <div>
-                        <p className="text-sm font-medium text-foreground">{task.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {task.progress_status === 'in_progress' ? 'In progress' : 'Pending'}
-                        </p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground/50 transition-colors group-hover:text-foreground" />
-                  </div>
-                ))}
-                {requiredModules.length === 0 ? (
-                  <div className="rounded-lg p-3 text-sm text-muted-foreground">No pending modules.</div>
-                ) : null}
-              </div>
-            </PCard>
-          </div>
-
-          {/* Cohort top 3 + you */}
-          <div className="lg:col-span-6">
-            <PCard className="flex h-full min-h-[360px] flex-col">
-              <div className="border-b border-border px-5 py-4 flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-                  <h2 className="text-sm font-semibold text-foreground">Cohort Top 3</h2>
-                </div>
-              </div>
-              <div className="flex-1 p-2">
-                {topThreeCohort.map((entry, idx) => (
-                  <div
-                    key={entry.user_id}
-                    className={cn(
-                      'flex items-center gap-3 rounded-lg p-3',
-                      entry.user_id === summary?.user_id ? 'border' : 'hover:bg-muted/30 border border-transparent'
-                    )}
-                    style={
-                      entry.user_id === summary?.user_id
-                        ? { backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER }
-                        : undefined
-                    }
-                  >
-                    <span 
-                      className="w-4 text-xs font-bold text-muted-foreground"
-                      style={entry.user_id === summary?.user_id ? { color: BRAND_TEXT } : undefined}
-                    >
-                      {entry.rank || idx + 1}
-                    </span>
-                    <div 
-                      className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-[10px] font-bold text-foreground border border-border"
-                      style={entry.user_id === summary?.user_id ? { backgroundColor: 'transparent', borderColor: BRAND_TEXT, color: BRAND_TEXT } : undefined}
-                    >
-                      {initialsFromName(entry.name || 'Unknown')}
-                    </div>
-                    <span 
-                      className="flex-1 text-sm font-medium text-foreground"
-                      style={entry.user_id === summary?.user_id ? { color: BRAND_TEXT } : undefined}
-                    >
-                      {entry.name || 'Unknown'}
-                    </span>
-                    <span 
-                      className="text-xs text-muted-foreground"
-                      style={entry.user_id === summary?.user_id ? { color: BRAND_TEXT, opacity: 0.8 } : undefined}
-                    >
-                      {Math.round(entry.quiz_avg_score || 0)} Avg Quiz
-                    </span>
-                  </div>
-                ))}
-                {!isMeInTopThree && myCohortEntry ? (
-                  <>
-                    <div className="my-2 border-t border-border/70" />
-                    <div
-                      className="flex items-center gap-3 rounded-lg border p-3"
-                      style={{ backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER }}
-                    >
-                      <span className="w-4 text-xs font-bold" style={{ color: BRAND_TEXT }}>
-                        {myCohortEntry.rank ?? myCohortRank ?? '-'}
-                      </span>
-                      <div
-                        className="flex h-7 w-7 items-center justify-center rounded-md border text-[10px] font-bold"
-                        style={{ borderColor: BRAND_TEXT, color: BRAND_TEXT }}
-                      >
-                        {initialsFromName(myCohortEntry.name || firstName)}
-                      </div>
-                      <span className="flex-1 text-sm font-semibold" style={{ color: BRAND_TEXT }}>
-                        {myCohortEntry.name || 'You'}
-                      </span>
-                      <span className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ borderColor: BRAND_TEXT, color: BRAND_TEXT }}>
-                        You
-                      </span>
-                    </div>
-                  </>
-                ) : null}
-                {leaderboardEntries.length === 0 ? (
-                  <div className="rounded-lg p-3 text-sm text-muted-foreground">Leaderboard data not available yet.</div>
-                ) : null}
-              </div>
-            </PCard>
           </div>
         </div>
       </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 2fr',
+          minHeight: 0,
+          flex: 1,
+        }}
+      >
+      {/* ── LEFT: Streak + Performance (1 part) ── */}
+      <div style={{
+        padding: '18px 24px 28px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 20,
+        overflowY: 'auto',
+      }}>
+
+        {/* Streak card */}
+        <div>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 10 }}>
+            Streak
+          </div>
+          <div style={{ background: SURFACE_CARD, borderRadius: 14, padding: 18, border: `0.5px solid ${BORDER_SOFT}` }}>
+            <div style={{ fontSize: 36, textAlign: 'center', marginBottom: 2 }}>🔥</div>
+            <div style={{ fontSize: 32, fontWeight: 500, color: '#fff', textAlign: 'center' }}>
+              {summary?.streak_current || 0}
+            </div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', textAlign: 'center', marginBottom: 16 }}>
+              day streak
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              {DAY_LABELS.map((day, i) => (
+                <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
+                  <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)' }}>{day}</span>
+                  <div style={{
+                    width: 24, height: 24, borderRadius: '50%',
+                    background: consistencyByDay[i] ? 'rgba(249,115,22,0.86)' : 'rgba(255,255,255,0.06)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    {consistencyByDay[i] && (
+                      <Flame style={{ width: 11, height: 11, color: '#fff' }} fill="white" />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Performance stats */}
+        <div>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 10 }}>
+            Performance
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {[
+              { label: 'Sessions completed', value: String(summary?.total_sessions || 0), delta: null },
+              { label: 'Average score', value: `${Math.round(summary?.average_score || 0)}%`, delta: null },
+              { label: 'Proficiency index', value: `${Math.round(proficiencyPercent)}%`, delta: null },
+              { label: 'Peer rank', value: myCohortRank ? `#${myCohortRank}` : '#—', delta: null },
+            ].map((s) => (
+              <div key={s.label} style={{
+                background: SURFACE_CARD, borderRadius: 10, padding: '12px 14px',
+                border: `0.5px solid ${BORDER_SOFT}`,
+              }}>
+                <div style={{ fontSize: 22, fontWeight: 500, color: '#e0ddf5' }}>{s.value}</div>
+                <div style={{ fontSize: 11, color: TEXT_MUTED, marginTop: 2 }}>{s.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Feedback */}
+        <div>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 10 }}>
+            Latest feedback
+          </div>
+          <div style={{ background: SURFACE_CARD, borderRadius: 10, padding: 14, border: `0.5px solid ${BORDER_SOFT}` }}>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', marginBottom: 6 }}>
+              From <span style={{ color: BRAND_TEXT }}>Detective</span>
+            </div>
+            <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.6 }}>
+              Pitch is clear and value-focused. Add a stronger stat early to hook your prospect faster.
+            </div>
+            <div style={{ fontSize: 11, color: BRAND_TEXT, marginTop: 8, cursor: 'pointer' }}>
+              View full feedback →
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── RIGHT: Module exploration (2 parts) ── */}
+      <div style={{ display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+
+        {/* Continue banner */}
+        <div style={{
+          margin: '24px 24px 0',
+          background: `linear-gradient(135deg, ${BRAND_BLUE} 0%, #2f4acb 100%)`,
+          borderRadius: 16,
+          padding: '20px 24px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          flexShrink: 0,
+        }}>
+          <div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 6 }}>
+              Continue learning
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 500, color: '#fff', lineHeight: 1.4, maxWidth: 340 }}>
+              {recommendedModule?.title || 'Your pitch — deliver a crisp, value-led story'}
+            </div>
+            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', marginTop: 4 }}>
+              Module {allModules.findIndex((m: ModuleSummary) => m.id === nextModuleId) + 1} of {allModules.length}
+            </div>
+            <div style={{ marginTop: 12 }}>
+              <div style={{ height: 3, background: 'rgba(255,255,255,0.2)', borderRadius: 2, width: 240 }}>
+                <div style={{ height: 3, background: '#fff', borderRadius: 2, width: `${proficiencyPercent}%` }}/>
+              </div>
+              <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.4)', marginTop: 4 }}>
+                {Math.round(proficiencyPercent)}% complete
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => router.push(recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn')}
+            style={{
+              background: 'rgba(255,255,255,0.18)',
+              border: '0.5px solid rgba(255,255,255,0.3)',
+              color: '#fff', borderRadius: 10,
+              padding: '10px 18px', fontSize: 13, fontWeight: 500,
+              cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
+            }}
+          >
+            ▶ Resume
+          </button>
+        </div>
+
+        {/* Module list */}
+        <div style={{ padding: '20px 24px 28px', flex: 1 }}>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 14 }}>
+            Exploration modules
+          </div>
+
+          {allModules.slice(0, 10).map((mod: ModuleSummary, i: number) => {
+            const isDone = mod.progress_status === 'completed';
+            const isActive = mod.id === nextModuleId;
+            const isLocked = !isDone && !isActive;
+            return (
+              <ModuleRow
+                key={mod.id}
+                mod={mod}
+                personaIdx={Math.min(i, PERSONAS.length - 1)}
+                isActive={isActive}
+                isDone={isDone}
+                isLocked={isLocked}
+                onClick={() => setSelectedModuleIdx(i)}
+              />
+            );
+          })}
+
+          {allModules.length === 0 && (
+            <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, padding: '20px 0' }}>
+              No modules available yet.
+            </div>
+          )}
+        </div>
+      </div>
+      </div>
+
+      {/* Module modal */}
+      {selectedModuleIdx !== null && allModules[selectedModuleIdx] && (
+        <ModuleModal
+          mod={allModules[selectedModuleIdx]}
+          personaIdx={Math.min(selectedModuleIdx, PERSONAS.length - 1)}
+          onClose={() => setSelectedModuleIdx(null)}
+          onEnter={() => {
+            handleModuleEnter(allModules[selectedModuleIdx].id);
+            setSelectedModuleIdx(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -27,11 +27,11 @@ const BRAND_BLUE = 'var(--sn-dash-brand)';
 const BRAND_BLUE_SUBTLE = 'var(--sn-dash-brand-subtle)';
 const BRAND_TEXT = 'var(--sn-dash-text-brand)';
 const BRAND_BORDER = 'var(--sn-dash-brand-border)';
-const SURFACE_BASE = 'linear-gradient(180deg, #070c16 0%, #060a13 100%)';
-const SURFACE_CARD = 'rgba(12, 20, 34, 0.86)';
-const SURFACE_CARD_ALT = 'rgba(16, 27, 46, 0.74)';
-const BORDER_SOFT = 'rgba(118, 146, 214, 0.24)';
-const TEXT_MUTED = 'rgba(219, 231, 255, 0.62)';
+const SURFACE_BASE = 'var(--bg)';
+const SURFACE_CARD = 'var(--s3)';
+const SURFACE_CARD_ALT = 'var(--s2)';
+const BORDER_SOFT = 'var(--line2)';
+const TEXT_MUTED = 'var(--t2)';
 
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -600,7 +600,7 @@ function ModuleModal({ mod, personaIdx, onClose, onEnter }: ModuleModalProps) {
 }
 
 /* ─── Main Dashboard ──────────────────────────────────────────────────── */
-export function SalesRepHomeDashboard() {
+export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | 'hatch' } = {}) {
   const router = useRouter();
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   const [timeGreeting, setTimeGreeting] = useState<string>('Hi');
@@ -727,10 +727,12 @@ export function SalesRepHomeDashboard() {
       style={{
         display: 'flex',
         flexDirection: 'column',
-        minHeight: '100vh',
+        minHeight: layout === 'home' ? '100vh' : '100%',
         background: SURFACE_BASE,
-        fontFamily: "'DM Sans', sans-serif",
+        color: 'var(--t1)',
+        fontFamily: 'var(--font-inter), system-ui, sans-serif',
         fontSize: 13,
+        letterSpacing: '-0.01em',
       }}
     >
       <style>{`
@@ -740,23 +742,39 @@ export function SalesRepHomeDashboard() {
       `}</style>
 
       {/* Header */}
-      <div style={{ padding: '24px 24px 10px', borderBottom: `0.5px solid ${BORDER_SOFT}` }}>
+      <div style={{ padding: '24px 24px 10px', borderBottom: '0.5px solid var(--line)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
-            <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(255,255,255,0.35)', marginBottom: 4 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                textTransform: 'uppercase',
+                letterSpacing: '0.2em',
+                color: TEXT_MUTED,
+                marginBottom: 6,
+              }}
+            >
               Sales Readiness
             </div>
-            <div style={{ fontSize: 18, fontWeight: 500, color: '#fff' }}>
+            <h1
+              className="sn-home-welcome-title text-balance"
+              style={{
+                color: 'var(--sn-dash-text-primary, var(--foreground))',
+                margin: 0,
+                lineHeight: 1.15,
+              }}
+            >
               {timeGreeting}, {firstName}
-            </div>
+            </h1>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div style={{
               display: 'flex', alignItems: 'center', gap: 5,
-              background: 'rgba(249,115,22,0.14)',
-              border: '0.5px solid rgba(249,115,22,0.36)',
+              background: 'var(--sn-dash-streak-bg)',
+              border: '0.5px solid var(--sn-dash-streak-border)',
               borderRadius: 20, padding: '5px 10px',
-              fontSize: 12, color: '#ffd3ac',
+              fontSize: 12, color: 'var(--sn-dash-streak)',
             }}>
               <Flame style={{ width: 13, height: 13, color: '#f97316' }} />
               {summary?.streak_current || 0}
@@ -803,7 +821,7 @@ export function SalesRepHomeDashboard() {
 
         {/* Streak card */}
         <div>
-          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 10 }}>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: TEXT_MUTED, marginBottom: 10 }}>
             Streak
           </div>
           <div style={{ background: SURFACE_CARD, borderRadius: 14, padding: 18, border: `0.5px solid ${BORDER_SOFT}` }}>
@@ -811,13 +829,13 @@ export function SalesRepHomeDashboard() {
             <div style={{ fontSize: 32, fontWeight: 500, color: '#fff', textAlign: 'center' }}>
               {summary?.streak_current || 0}
             </div>
-            <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', textAlign: 'center', marginBottom: 16 }}>
+            <div style={{ fontSize: 11, color: TEXT_MUTED, textAlign: 'center', marginBottom: 16 }}>
               day streak
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               {DAY_LABELS.map((day, i) => (
                 <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-                  <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.3)' }}>{day}</span>
+                  <span style={{ fontSize: 9, color: TEXT_MUTED }}>{day}</span>
                   <div style={{
                     width: 24, height: 24, borderRadius: '50%',
                     background: consistencyByDay[i] ? 'rgba(249,115,22,0.86)' : 'rgba(255,255,255,0.06)',
@@ -835,7 +853,7 @@ export function SalesRepHomeDashboard() {
 
         {/* Performance stats */}
         <div>
-          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 10 }}>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: TEXT_MUTED, marginBottom: 10 }}>
             Performance
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -849,7 +867,7 @@ export function SalesRepHomeDashboard() {
                 background: SURFACE_CARD, borderRadius: 10, padding: '12px 14px',
                 border: `0.5px solid ${BORDER_SOFT}`,
               }}>
-                <div style={{ fontSize: 22, fontWeight: 500, color: '#e0ddf5' }}>{s.value}</div>
+                <div style={{ fontSize: 22, fontWeight: 500, color: 'var(--t1)' }}>{s.value}</div>
                 <div style={{ fontSize: 11, color: TEXT_MUTED, marginTop: 2 }}>{s.label}</div>
               </div>
             ))}
@@ -858,11 +876,11 @@ export function SalesRepHomeDashboard() {
 
         {/* Feedback */}
         <div>
-          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 10 }}>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: TEXT_MUTED, marginBottom: 10 }}>
             Latest feedback
           </div>
           <div style={{ background: SURFACE_CARD, borderRadius: 10, padding: 14, border: `0.5px solid ${BORDER_SOFT}` }}>
-            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', marginBottom: 6 }}>
+            <div style={{ fontSize: 10, color: TEXT_MUTED, marginBottom: 6 }}>
               From <span style={{ color: BRAND_TEXT }}>Detective</span>
             </div>
             <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', lineHeight: 1.6 }}>
@@ -925,7 +943,7 @@ export function SalesRepHomeDashboard() {
 
         {/* Module list */}
         <div style={{ padding: '20px 24px 28px', flex: 1 }}>
-          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'rgba(255,255,255,0.3)', marginBottom: 14 }}>
+          <div style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.07em', color: TEXT_MUTED, marginBottom: 14 }}>
             Exploration modules
           </div>
 
@@ -947,7 +965,7 @@ export function SalesRepHomeDashboard() {
           })}
 
           {allModules.length === 0 && (
-            <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: 13, padding: '20px 0' }}>
+            <div style={{ color: TEXT_MUTED, fontSize: 13, padding: '20px 0' }}>
               No modules available yet.
             </div>
           )}

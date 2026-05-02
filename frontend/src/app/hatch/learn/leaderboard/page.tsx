@@ -70,7 +70,7 @@ interface PeerInsightResponse {
 /* ── Shared UI Components ───────────────────────────────────────────────────── */
 function PCard({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-xl border border-border bg-card shadow-sm overflow-hidden', className)}>
+    <div className={cn('overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]', className)}>
       {children}
     </div>
   );
@@ -275,8 +275,8 @@ export default function HatchLeaderboardPage() {
   if (loading) return <div className="p-12"><SkeletonLeaderboard rows={10} /></div>;
 
   return (
-    <div className="sn-dashboard relative min-h-full flex-1 bg-background font-sans">
-      <div className="mx-auto max-w-7xl px-4 lg:px-8 py-8 pb-32">
+    <div className="sn-dashboard sn-dashboard-readable relative min-h-full flex-1 bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+      <div className="mx-auto w-full max-w-[min(100%,92rem)] px-4 py-8 pb-32 sm:px-5 md:px-6 lg:px-8">
         
         {/* Header */}
         <header className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

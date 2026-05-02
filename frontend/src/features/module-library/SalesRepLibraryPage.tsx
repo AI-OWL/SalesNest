@@ -86,8 +86,8 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Talk tracks',
     short: 'Talk tracks',
     icon: MessageSquare,
-    bg: 'bg-blue-500/10',
-    text: 'text-blue-500 dark:text-blue-400',
+    bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
+    text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Reusable scripts for openers, value pitches, and follow-ups',
     emptyHint: 'Talk tracks from completed modules will appear here.',
   },
@@ -96,8 +96,8 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Objection responses',
     short: 'Objections',
     icon: ShieldAlert,
-    bg: 'bg-rose-500/10',
-    text: 'text-rose-500 dark:text-rose-400',
+    bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
+    text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Proven responses for pushback on price, timing, fit, and more',
     emptyHint: 'Save objection-handling tracks as you complete the Guardian module.',
   },
@@ -106,8 +106,8 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Battlecards',
     short: 'Battlecards',
     icon: Swords,
-    bg: 'bg-orange-500/10',
-    text: 'text-orange-500 dark:text-orange-400',
+    bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
+    text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Per-ICP and per-competitor cheat sheets you can scan before a call',
     emptyHint: 'Battlecards your manager pins or you create will live here.',
   },
@@ -116,8 +116,8 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Discovery questions',
     short: 'Discovery',
     icon: HelpCircle,
-    bg: 'bg-violet-500/10',
-    text: 'text-violet-500 dark:text-violet-400',
+    bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
+    text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Question banks for first calls, problem identification, and qualifying',
     emptyHint: 'Discovery question sets unlock as you progress through Detective.',
   },
@@ -126,8 +126,8 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Closing scripts',
     short: 'Closing',
     icon: Trophy,
-    bg: 'bg-amber-500/10',
-    text: 'text-amber-500 dark:text-amber-400',
+    bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
+    text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Closing sequences, signature pushes, and contract conversation tracks',
     emptyHint: 'Complete the Closer module to populate this section.',
   },
@@ -136,8 +136,8 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Manager pins',
     short: 'Pinned',
     icon: Pin,
-    bg: 'bg-emerald-500/10',
-    text: 'text-emerald-500 dark:text-emerald-400',
+    bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
+    text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Resources your manager has flagged as required reading',
     emptyHint: 'When your manager pins something, it shows up here.',
   },
@@ -1005,7 +1005,7 @@ export function SalesRepLibraryPage() {
   const activeDef = getCategoryDef(activeCategory);
 
   return (
-    <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-background font-sans">
+    <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
 
       <div
         className="pointer-events-none absolute left-1/2 top-0 -z-0 h-[420px] w-[820px] -translate-x-1/2 opacity-50 blur-[120px]"
@@ -1032,7 +1032,7 @@ export function SalesRepLibraryPage() {
             </div>
 
             <button
-              className="group inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-all hover:shadow-md hover:border-[color:var(--sn-dash-brand-border)]"
+              className="group inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sm font-semibold text-foreground transition-all hover:border-[color:var(--sn-dash-brand-border)]"
               onClick={() => {
                 console.log('TODO: open new note dialog');
               }}
@@ -1049,7 +1049,7 @@ export function SalesRepLibraryPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search talk tracks, objections, battlecards…"
-                className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-12 text-sm text-foreground shadow-sm outline-none transition-all placeholder:text-muted-foreground focus:border-[color:var(--sn-dash-brand-border)] focus:shadow-md"
+                className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] py-3 pl-11 pr-12 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-[color:var(--sn-dash-brand-border)]"
               />
               {query && (
                 <button
@@ -1110,7 +1110,7 @@ export function SalesRepLibraryPage() {
 
           {/* Sidebar */}
           <aside className="lg:sticky lg:top-6 lg:w-64 lg:shrink-0">
-            <div className="rounded-2xl border border-border bg-card p-3 shadow-sm">
+            <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-3">
               <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                 Categories
               </p>
@@ -1225,7 +1225,7 @@ function LibraryCard({ item, onClick }: { item: LibraryItem; onClick: () => void
   return (
     <button
       onClick={onClick}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-[color:var(--sn-dash-brand-border)] hover:shadow-lg"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 text-left transition-all hover:-translate-y-0.5 hover:border-[color:var(--sn-dash-brand-border)]"
     >
       {item.bookmarked && (
         <div className="absolute right-4 top-4">

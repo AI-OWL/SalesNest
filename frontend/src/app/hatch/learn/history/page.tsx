@@ -157,7 +157,7 @@ export default function HatchLearnHistoryPage() {
 
   return (
     <HatchLearnDashboardShell>
-      <div className="mx-auto w-full max-w-5xl px-4 py-8 pb-24">
+      <div className="mx-auto w-full max-w-[min(100%,92rem)] px-4 py-8 pb-24 sm:px-5 md:px-6 lg:px-8">
         {pageError && (
           <div className="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {pageError}
@@ -169,7 +169,7 @@ export default function HatchLearnHistoryPage() {
           Back to Hub
         </Link>
 
-        <div className="mb-8 rounded-2xl border border-border bg-card/80 p-6 shadow-sm">
+        <div className="mb-8 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-6">
           <div className="mb-4 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ borderColor: BRAND_BORDER, color: BRAND_TEXT, backgroundColor: BRAND_SUBTLE }}>
             History & Scores
           </div>
@@ -181,13 +181,13 @@ export default function HatchLearnHistoryPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-border bg-background/70">
+            <div className="grid grid-cols-3 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
               {[
                 { label: 'Sessions', value: String(sessions.length) },
                 { label: 'Avg Score', value: avgScore == null ? '--' : `${avgScore}` },
                 { label: 'Best', value: bestScore == null ? '--' : `${bestScore}` },
               ].map((stat) => (
-                <div key={stat.label} className="border-r border-border px-4 py-3 text-center last:border-r-0">
+                <div key={stat.label} className="border-r border-[color:var(--line)] px-4 py-3 text-center last:border-r-0">
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{stat.label}</p>
                   <p className="mt-1 text-lg font-bold text-foreground">{stat.value}</p>
                 </div>
@@ -196,12 +196,12 @@ export default function HatchLearnHistoryPage() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-          <div className="flex items-center justify-between border-b border-border/60 px-6 py-3">
+        <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
+          <div className="flex items-center justify-between border-b border-[color:var(--line)] px-6 py-3">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Call Reviews</span>
             <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{filteredSessions.length} Filtered</span>
           </div>
-          <div className="border-b border-border/40 px-4 py-3">
+          <div className="border-b border-[color:var(--line)] px-4 py-3">
             <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -212,7 +212,7 @@ export default function HatchLearnHistoryPage() {
                     setVisibleCount(10);
                   }}
                   placeholder="Search by module, persona, or feedback text"
-                  className="h-9 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-xs text-foreground outline-none ring-0 placeholder:text-muted-foreground/80 focus:border-primary/50"
+                  className="h-9 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] pl-8 pr-3 text-xs text-foreground outline-none ring-0 placeholder:text-muted-foreground/80 focus:border-primary/50"
                 />
               </div>
               <select
@@ -221,7 +221,7 @@ export default function HatchLearnHistoryPage() {
                   setDateRange(e.target.value as 'all' | '7d' | '30d');
                   setVisibleCount(10);
                 }}
-                className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary/50"
+                className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-xs text-foreground outline-none focus:border-primary/50"
               >
                 <option value="all">All dates</option>
                 <option value="7d">Last 7 days</option>
@@ -233,7 +233,7 @@ export default function HatchLearnHistoryPage() {
                   setScoreBand(e.target.value as 'all' | 'strong' | 'mid' | 'low' | 'unscored');
                   setVisibleCount(10);
                 }}
-                className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary/50"
+                className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-xs text-foreground outline-none focus:border-primary/50"
               >
                 <option value="all">All scores</option>
                 <option value="strong">80+ Strong</option>
@@ -251,7 +251,7 @@ export default function HatchLearnHistoryPage() {
                   'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
                   feedbackOnly
                     ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
-                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                    : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-muted-foreground hover:text-foreground',
                 )}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -294,7 +294,7 @@ export default function HatchLearnHistoryPage() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="min-w-[68px] rounded-lg border border-border/70 bg-card px-3 py-2 text-center">
+                      <div className="min-w-[68px] rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-center">
                         <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Score</p>
                         <p className={cn('text-lg font-bold', scoreTone(session.score))}>
                           {session.score == null ? '--' : session.score}
@@ -303,7 +303,7 @@ export default function HatchLearnHistoryPage() {
                       </div>
                       <Link
                         href={session.transcriptHref}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted/30"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted/30"
                       >
                         <Play className="h-3.5 w-3.5" />
                         Replay
@@ -323,11 +323,11 @@ export default function HatchLearnHistoryPage() {
             )}
           </div>
           {canLoadMore && (
-            <div className="border-t border-border/40 px-6 py-3">
+            <div className="border-t border-[color:var(--line)] px-6 py-3">
               <button
                 type="button"
                 onClick={() => setVisibleCount((c) => c + 10)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted/30"
+                className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted/30"
               >
                 Load more sessions
               </button>

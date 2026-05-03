@@ -35,8 +35,8 @@ import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
+import { SettingsMenuPanel } from '@/components/settings/SettingsMenuPanel';
 import { AppShell } from '@/components/layout';
-import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
@@ -1526,13 +1526,26 @@ function SettingsContent() {
         </div>
       </div>
 
-      {/* ── CONTENT PANEL (desktop: use profile menu in sidebar for navigation) ── */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1280px] px-8 pt-6 pb-8">
-          <div className="mb-6 flex items-center gap-3">
-            <TrainingFlowBackButton href="/home" ariaLabel="Back to dashboard" />
-            <span className="text-sm font-medium text-muted-foreground">Settings</span>
+      {/* ── DESKTOP: left nav panel + content ── */}
+      <div className="hidden md:flex flex-1 min-h-0 overflow-hidden">
+        <div className="w-[14rem] shrink-0 border-r border-border flex flex-col">
+          <SettingsMenuPanel
+            activeTab={currentTab}
+            onSelectTab={setTab}
+            onClose={() => {}}
+            closeOnTabSelect={false}
+          />
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-[1280px] px-8 pt-6 pb-8">
+            {renderSection()}
           </div>
+        </div>
+      </div>
+
+      {/* ── MOBILE: content only ── */}
+      <div className="md:hidden flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-[1280px] px-4 pt-4 pb-8">
           {renderSection()}
         </div>
       </div>

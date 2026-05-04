@@ -4,17 +4,16 @@ import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from
 import { useQuery } from '@tanstack/react-query';
 import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
 import { usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   Bell,
   ChevronLeft,
   ChevronRight,
-  HelpCircle,
   LogOut,
   Menu,
   Search,
   Settings,
-  User,
   Users,
   Wand2,
   X,
@@ -45,7 +44,6 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
 import type { UserRole } from '@/store/authStore';
-
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -328,6 +326,8 @@ export function Sidebar() {
     .map((part) => part.charAt(0).toUpperCase())
     .join('') || 'SN';
 
+  const router = useRouter();
+
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
@@ -439,10 +439,8 @@ export function Sidebar() {
   const accountMenu = useMemo(
     () =>
       [
-        { label: 'Profile', href: '/profile', icon: User },
         { label: 'Notifications', href: '/notifications', icon: Bell },
         { label: 'Settings', href: '/settings', icon: Settings },
-        { label: 'Help', href: '/help', icon: HelpCircle },
       ] as const,
     [],
   );
@@ -688,21 +686,29 @@ export function Sidebar() {
         </nav>
 
         <div className="sn-sidebar__user-footer">
-          {showAvatar ? (
-            // eslint-disable-next-line @next/next/no-img-element -- auth provider URL
-            <img
-              src={avatarUrl}
-              alt=""
-              className="size-6 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
-              width={24}
-              height={24}
-              onError={() => setAvatarError(true)}
-            />
-          ) : (
-            <div className="sn-sidebar__avatar" aria-hidden>
-              {initials}
-            </div>
-          )}
+          <button
+            type="button"
+            className="shrink-0 rounded-full sn-focus-ring cursor-pointer hover:opacity-75 transition-opacity"
+            aria-label="Go to profile"
+            title={displayName}
+            onClick={() => router.push('/profile')}
+          >
+            {showAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element -- auth provider URL
+              <img
+                src={avatarUrl}
+                alt=""
+                className="size-6 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
+                width={24}
+                height={24}
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              <div className="sn-sidebar__avatar" aria-hidden>
+                {initials}
+              </div>
+            )}
+          </button>
           <div className="sn-sidebar__user-text hide-on-collapse">
             <div className="sn-sidebar__user-name-row">
               <p className="sn-sidebar__user-name">{displayName}</p>

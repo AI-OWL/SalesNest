@@ -7,6 +7,7 @@ import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { cn } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
+import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
@@ -81,11 +82,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [user?.id, queryClient, role]);
 
-  /** Enterprise: full-bleed column — no extra inset (avoids a dark “frame” from `sn-v3-canvas` vs `bg-background`). */
-  const mainInner = enterpriseFrame ? (
-    <div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
-  ) : (
-    children
+  /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
+  const mainInner = (
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
   );
 
   return (
@@ -106,6 +105,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
+        <CompanyDnaResumeStrip sticky={!enterpriseFrame} />
         {mainInner}
       </main>
       {initialized && summary && !suppressLearnerChrome && (

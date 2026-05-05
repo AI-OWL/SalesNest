@@ -190,7 +190,7 @@ function MemberRow({
         'group flex items-center border-b py-3.5 first:pt-0 last:border-b-0 sm:py-4',
         embedded ? 'border-[color:var(--line)]' : 'border-border/40',
         embedded &&
-          '-mx-1 rounded-[10px] px-1 transition-[background-color] duration-[120ms] ease-out hover:bg-[color:var(--s3)] focus-within:bg-[color:var(--s3)]',
+          '-mx-1 rounded-[10px] px-1 transition-[background-color] duration-150 ease-out hover:bg-[color:var(--s3)] focus-within:bg-[color:var(--s3)]',
       )}
     >
       <div className="relative mr-3 shrink-0 sm:mr-4">

@@ -26,6 +26,8 @@ import {
 } from '@/features/hatch-admin/lib/salesMethodology';
 import { Button } from '@/components/ui/button';
 import { HATCH_COMMAND_DEEP_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
+import { CompanyDnaDashboardOverview } from '@/components/company-dna/CompanyDnaDashboardOverview';
+import { computeCompanyDnaSectionScores } from '@/components/company-dna/dnaReadinessScores';
 
 const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
 const PROSPECT_SIZES = ['1-10', '11-50', '51-200', '201-1000', '1001-5000', '5000+'];
@@ -36,8 +38,9 @@ const INDUSTRIES = [
 ] as const;
 
 const dna = {
-  // Page root — centered onboarding style
-  pageRoot: 'w-full max-w-2xl mx-auto px-4 py-8 text-foreground sm:px-0 sm:py-10',
+  // Page root — dashboard width with comfortable reading gutter
+  pageRoot:
+    'w-full max-w-[min(100%,74rem)] mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10 lg:px-8',
   inner: 'w-full',
   loadSpinner: 'text-primary',
   // Header
@@ -317,12 +320,15 @@ function DnaOptionalBoostCards({
   disabled,
   crmCard,
   hasUploadedDocument,
+  hideDocumentColumn,
 }: {
   crmHref: string;
   onDocumentExtracted: (text: string) => void;
   disabled?: boolean;
   crmCard: CrmOptionalCardMode;
   hasUploadedDocument: boolean;
+  /** Overview knowledge panel already exposes upload when no doc is present */
+  hideDocumentColumn?: boolean;
 }) {
   const reuploadInputRef = useRef<HTMLInputElement | null>(null);
   const [docReuploading, setDocReuploading] = useState(false);
@@ -364,7 +370,7 @@ function DnaOptionalBoostCards({
         : null;
 
   return (
-    <div className="mt-6 w-full">
+    <div id="dna-optional-addons" className="mt-6 w-full scroll-mt-24">
       <div className="h-px w-full bg-border/50" aria-hidden />
       <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
         Optional add-ons
@@ -373,7 +379,12 @@ function DnaOptionalBoostCards({
         Enrich your profile with a CRM and/or a document. Skip for now and add these later.
       </p>
 
-      <div className="mt-5 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:items-stretch sm:gap-4">
+      <div
+        className={cn(
+          'mt-5 grid min-w-0 gap-3 sm:items-stretch sm:gap-4',
+          hideDocumentColumn ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2',
+        )}
+      >
         <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-4 text-left shadow-sm sm:p-5">
           <div className="flex min-w-0 items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15">
@@ -485,7 +496,7 @@ function DnaOptionalBoostCards({
           ) : null}
         </div>
 
-        {hasUploadedDocument ? (
+        {!hideDocumentColumn && hasUploadedDocument ? (
           <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-3 shadow-sm sm:p-4">
             <div className="flex min-w-0 items-center gap-2 px-0.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 sm:h-9 sm:w-9">
@@ -529,7 +540,7 @@ function DnaOptionalBoostCards({
               {docReuploading ? 'Uploading…' : 'Upload another →'}
             </Button>
           </div>
-        ) : (
+        ) : !hideDocumentColumn ? (
           <div className="flex h-full min-h-0 w-full min-w-0 flex-col rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 to-card/50 p-3 shadow-sm sm:p-4">
             <div className="flex min-w-0 items-center gap-2 px-0.5">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary ring-1 ring-inset ring-primary/15 sm:h-9 sm:w-9">
@@ -554,7 +565,7 @@ function DnaOptionalBoostCards({
               />
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -655,6 +666,11 @@ export default function CompanyDnaPageClient() {
   const hasUploadedDocument = useMemo(
     () => hasDocumentAddonComplete(companyDna?.company_one_pager, ai),
     [companyDna?.company_one_pager, ai],
+  );
+
+  const sectionScores = useMemo(
+    () => computeCompanyDnaSectionScores(form, hatch, customMethodologyNotes),
+    [form, hatch, customMethodologyNotes],
   );
   const startEdit = () => setEditing(true);
 
@@ -763,12 +779,39 @@ export default function CompanyDnaPageClient() {
           </div>
         ) : null}
 
-        {/* Page header — centered onboarding style */}
-        <p className={dna.eyebrow}>{isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}</p>
-        <h1 className={dna.title}>Review what we learned</h1>
-        <p className={dna.subtitle}>
-          {isSetup ? 'AI-enriched from your website, reviews, and market signals' : 'Review what we learned about your company'}
-        </p>
+        <CompanyDnaDashboardOverview
+          contextEyebrow={isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}
+          contextSubtitle={
+            isSetup
+              ? 'Ground truth from your sources — refine each card below'
+              : 'Refine enrichment and approve before you publish training'
+          }
+          companyName={(form.company_name || '').trim() || 'Your workspace'}
+          companyDescription={(form.company_description || '').slice(0, 280)}
+          workspaceHref={paths.dashboard}
+          crmHref={paths.crmEnrichment}
+          sectionRows={sectionScores}
+          activeCardIndex={active}
+          onJumpToSection={(ix) => {
+            setEditing(false);
+            setActive(ix);
+            if (typeof document !== 'undefined') {
+              requestAnimationFrame(() =>
+                document.getElementById('dna-main-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+              );
+            }
+          }}
+          websiteUrlPresent={Boolean((form.company_website ?? '').trim().length)}
+          hasUploadedDocument={hasUploadedDocument}
+          suggestionsReadyFraction={`${visited.size}/${CARDS.length} sections reviewed`}
+          lastUpdatedHint="Draft updates as you edit"
+          disabledUploads={saving}
+          onDocumentExtracted={() => {
+            void fetchCompanyDna({ silent: true });
+            void fetchHatchConfig();
+          }}
+          enrichComplete={enrichComplete}
+        />
 
         <DnaOptionalBoostCards
           crmHref={paths.crmEnrichment}
@@ -779,6 +822,7 @@ export default function CompanyDnaPageClient() {
           disabled={saving}
           crmCard={optionalCrmCard}
           hasUploadedDocument={hasUploadedDocument}
+          hideDocumentColumn={!hasUploadedDocument}
         />
 
         <p className={dna.stepLabel}>Step {active + 1} of {CARDS.length} · {CARDS[active].title}</p>
@@ -787,7 +831,7 @@ export default function CompanyDnaPageClient() {
         {enrichComplete ? <EnrichmentSourceRow ai={ai} /> : null}
 
         {/* Card */}
-        <div className={dna.card}>
+        <div id="dna-main-card" className={cn(dna.card, 'scroll-mt-28')}>
           <p className={dna.cardEyebrow}>{CARDS[active].eyebrow}</p>
           <div className={dna.cardHeader}>
             <div>
@@ -947,7 +991,7 @@ export default function CompanyDnaPageClient() {
         </div>
 
         {/* Confirm button centered below card */}
-        <div className={dna.confirmRow}>
+        <div id="dna-confirm-row" className={dna.confirmRow}>
           <Button type="button" size="default" className="h-12 w-full rounded-xl px-8 shadow-btn-3d sm:w-auto" disabled={saving||!allCardsVisited} onClick={handleConfirm}>
             {saving?'Saving…':allCardsVisited?'Confirm & save →':'Review all cards to confirm'}
           </Button>

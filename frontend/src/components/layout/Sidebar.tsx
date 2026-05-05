@@ -374,7 +374,7 @@ export function Sidebar() {
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team')
       return pathname.startsWith('/team') || pathname.startsWith('/sessions');
-    if (href === '/company-dna') return pathname.startsWith('/company-dna');
+    if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/library') {
       return (
         pathname.startsWith('/library') ||
@@ -424,7 +424,7 @@ export function Sidebar() {
         { label: 'Team', href: '/team', icon: Users },
         { label: 'Leaderboard', href: '/leaderboard', icon: 'leaderboardBars' as const },
         ...(role === 'owner' || role === 'admin' || role === 'manager'
-          ? [{ label: 'Company DNA', href: '/company-dna', icon: 'dnaHelix' as const }]
+          ? [{ label: 'Company DNA', href: '/companydna', icon: 'dnaHelix' as const }]
           : []),
         {
           label: 'Library',
@@ -601,8 +601,8 @@ export function Sidebar() {
               badge={'badge' in item ? item.badge : undefined}
               showDnaHealthDot={
                 workspaceDnaAttention &&
-                item.href === '/company-dna' &&
-                !isActiveHref('/company-dna')
+                item.href === '/companydna' &&
+                !isActiveHref('/companydna')
               }
             />
           ))}

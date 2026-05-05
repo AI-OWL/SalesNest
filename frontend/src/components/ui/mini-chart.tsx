@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 
 export type MiniChartDatum = { label: string; value: number };
@@ -38,7 +38,10 @@ export function MiniChart({
   const [isHovering, setIsHovering] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const safeData = data.length > 0 ? data : [{ label: '—', value: 0 }];
+  const safeData = useMemo(
+    () => (data.length > 0 ? data : [{ label: '—', value: 0 }]),
+    [data],
+  );
   const maxValue = Math.max(
     1,
     maxOverride ?? Math.max(...safeData.map((d) => d.value)),

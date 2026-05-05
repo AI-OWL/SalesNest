@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useLayoutEffect } from "react";
-import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
+import { useHatchLearnTheme } from "@/app/(workspace)/hatch/learn/HatchLearnThemeContext";
 import {
   CourseRoomsOverview,
   ModuleRoom,

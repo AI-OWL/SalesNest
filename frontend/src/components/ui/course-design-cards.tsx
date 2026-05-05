@@ -174,7 +174,7 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
           className={cn(
             'group inline-flex w-full items-center justify-center gap-2 rounded-[9px] px-3 py-2.5 text-center text-[12px] font-normal text-[color:var(--t2)]',
             /* Neutral base; hover = theme primary blue (same hue as --blue via --blue-h), no gray shift */
-            'border-0 bg-[color:var(--s4)] transition-[background-color,color] duration-[120ms] ease-out',
+            'border-0 bg-[color:var(--s4)] transition-[background-color,color] duration-150 ease-out',
             'hover:bg-[color:var(--color-primary-hover)] hover:text-[color:var(--color-primary-text,var(--t1))]',
             'active:bg-[color:var(--color-primary-active)]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]',
@@ -182,7 +182,7 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
         >
           {data.cta.label}
           <ArrowRight
-            className="size-3.5 shrink-0 text-[color:var(--t3)] transition-[color] duration-[120ms] ease-out group-hover:text-[color:var(--color-primary-text,var(--t1))]"
+            className="size-3.5 shrink-0 text-[color:var(--t3)] transition-[color] duration-150 ease-out group-hover:text-[color:var(--color-primary-text,var(--t1))]"
             strokeWidth={2}
             aria-hidden
           />

@@ -408,12 +408,15 @@ export default function IntegrationsPage() {
 
           {!isInitializing ? (
             <footer
-              className={cn(APP_LEGAL_FOOTER_SURFACE_CLASS, 'mt-auto px-4 py-4 sm:px-6 sm:py-5')}
+              className={cn(
+                APP_LEGAL_FOOTER_SURFACE_CLASS,
+                'sn-app-footer-rail mt-auto flex flex-col px-[18px] pb-[14px] pt-[14px]'
+              )}
               role="contentinfo"
               aria-label="Legal and training notice"
             >
-              <div className="mx-auto max-w-4xl text-center">
-                <p className="text-[11px] leading-relaxed text-[color:var(--t3)] sm:text-xs">
+              <div className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col justify-center text-center">
+                <p className="m-0 line-clamp-2 text-[10px] leading-snug text-[color:var(--t3)]">
                   <span className="font-semibold text-[color:var(--t2)]">Training notice.</span>{' '}
                   CRM sync may be delayed or incomplete; you are responsible for field mapping and your CRM agreement.
                   SalesNest uses artificial intelligence and simulated conversations—feedback and scores may be

@@ -1094,9 +1094,8 @@ export default function LearningAnalyticsClient() {
                 Content library
               </Link>
             </div>
-
-            <DashboardAppFooter />
           </div>
+          <DashboardAppFooter />
         </div>
       </AppShell>
     </ProtectedRoute>

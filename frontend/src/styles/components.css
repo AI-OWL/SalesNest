@@ -303,8 +303,22 @@
   flex-shrink: 0;
 }
 
+/* Shared with DashboardAppFooter, AppLegalDisclaimer, integrations merged footer. */
+.sn-app-footer-rail {
+  box-sizing: border-box;
+  height: var(--sn-app-footer-rail-height);
+  min-height: var(--sn-app-footer-rail-height);
+  max-height: var(--sn-app-footer-rail-height);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
 .sn-sidebar__user-footer {
   margin-top: auto;
+  box-sizing: border-box;
+  height: var(--sn-app-footer-rail-height);
+  min-height: var(--sn-app-footer-rail-height);
+  max-height: var(--sn-app-footer-rail-height);
   border-top: 1px solid var(--line2);
   padding: 14px 18px;
   display: flex;

@@ -256,7 +256,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
                 {(
                   [
                     { id: 'dna' as const, label: 'From Company DNA', hint: 'Recommended', featured: true },
-                    { id: 'wizard' as const, label: 'AI wizard', hint: 'Guided questions', featured: false },
+                    { id: 'wizard' as const, label: 'Hatch', hint: 'Guided questions', featured: false },
                     { id: 'upload' as const, label: 'Upload document', hint: 'PDF / Doc / Text', featured: false },
                     { id: 'manual' as const, label: 'Start from scratch', hint: 'Blank canvas', featured: false },
                   ] as const

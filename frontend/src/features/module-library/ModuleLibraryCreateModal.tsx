@@ -1,158 +1,168 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
-import { Dna, Lightbulb, Upload } from 'lucide-react';
+import { useState } from 'react';
+import { Dna, Egg, Upload, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
-export function ModuleLibraryCreateModal({
-  open,
-  onClose,
-}: {
-  open: boolean;
+export enum CreationPath {
+  DNA = 'DNA',
+  HATCH = 'HATCH',
+  MANUAL = 'MANUAL',
+}
+
+type ModuleLibraryCreateModalProps = {
+  isOpen: boolean;
   onClose: () => void;
-}) {
-  if (!open) return null;
+  onSelectPath: (path: CreationPath) => void | Promise<void>;
+};
+
+export function ModuleLibraryCreateModal({ isOpen, onClose, onSelectPath }: ModuleLibraryCreateModalProps) {
+  const [loadingPath, setLoadingPath] = useState<CreationPath | null>(null);
+
+  const isProcessing = loadingPath !== null;
+
+  const handleContinue = async (path: CreationPath) => {
+    if (isProcessing) return;
+    setLoadingPath(path);
+
+    switch (path) {
+      case CreationPath.DNA:
+        console.log('Starting DNA-based generation...');
+        break;
+      case CreationPath.HATCH:
+        console.log('Opening guided questionnaire...');
+        break;
+      case CreationPath.MANUAL:
+        console.log('Opening manual editor...');
+        break;
+      default:
+        break;
+    }
+
+    try {
+      await onSelectPath(path);
+    } finally {
+      setLoadingPath(null);
+    }
+  };
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center px-4 py-8"
-      style={{ background: 'rgba(0,0,0,0.55)' }}
-      role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="w-full max-w-[520px] overflow-hidden rounded-[12px] border shadow-xl"
-        style={{ background: 'var(--ml-s1)', borderColor: 'var(--ml-line2)' }}
-        role="dialog"
-        aria-modal
-        aria-labelledby="ml-create-title"
+    <Dialog open={isOpen} onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <DialogContent
+        showCloseButton={false}
+        onEscapeKeyDown={onClose}
+        overlayClassName="bg-[rgba(0,0,0,0.8)]"
+        className="w-[min(1120px,calc(100vw-2rem))] max-w-none rounded-2xl border border-[#2D333B] bg-[#121214] p-8 shadow-2xl ring-0 sm:p-12"
       >
-        <div className="border-b px-[18px] py-4" style={{ borderColor: 'var(--ml-line)' }}>
-          <h2 id="ml-create-title" className="text-[14px] font-semibold tracking-[-0.02em]" style={{ color: 'var(--ml-t1)' }}>
-            How would you like to build?
-          </h2>
-          <p className="mt-1 text-[11px] tracking-[-0.01em]" style={{ color: 'var(--ml-t3)' }}>
-            AI does the heavy lifting in all three paths.
-          </p>
+        <button
+          type="button"
+          aria-label="Close"
+          className="absolute right-5 top-5 inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-[#1C1C1F] hover:text-gray-200"
+          onClick={onClose}
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        <div className="mx-auto max-w-[760px] text-center" role="document">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400">NEW MODULE</p>
+          <DialogTitle id="ml-create-title" className="mt-3 text-3xl font-bold tracking-tight text-white">
+            How do you want to create it?
+          </DialogTitle>
+          <DialogDescription className="mt-3 text-sm text-gray-500">
+            Choose a path. You can go back anytime - nothing is saved until you finish a flow.
+          </DialogDescription>
         </div>
-        <div className="grid grid-cols-1 gap-[10px] p-[18px] sm:grid-cols-3">
+
+        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-3">
           <MethodCard
-            tag="Zero setup"
-            tagClass="text-[var(--ml-a)]"
-            badge="Recommended"
-            icon={<Dna className="h-5 w-5" style={{ color: 'var(--ml-blue)' }} />}
-            title="From Company DNA"
-            desc="SalesNest already knows your product. Generate a complete module — no interview needed."
-            chips={['~60 seconds', 'AI-assisted']}
-            href="/hatch/admin/course/create?mode=dna"
-            cta="Generate now →"
-            onNavigate={onClose}
+            isRecommended
+            isLoading={loadingPath === CreationPath.DNA}
+            disabled={isProcessing}
+            onContinue={() => handleContinue(CreationPath.DNA)}
+            continueAriaLabel="Continue with DNA-based module generation"
+            icon={<Dna className="h-6 w-6 text-[#3772FF]" strokeWidth={2} />}
+            title="From company DNA"
+            desc="Uses your company profile - audience and skills so lessons match how your team sells."
+            cta="CONTINUE →"
           />
           <MethodCard
-            tag="Guided"
-            icon={<Lightbulb className="h-5 w-5" style={{ color: 'var(--ml-blue)' }} />}
-            title="AI wizard"
-            desc="Answer 3 focused questions. The AI builds a complete, structured module from your answers."
-            chips={['3 questions', '~3 minutes']}
-            href="/hatch/admin/course/create?mode=wizard"
-            cta="Start wizard →"
-            onNavigate={onClose}
+            isLoading={loadingPath === CreationPath.HATCH}
+            disabled={isProcessing}
+            onContinue={() => handleContinue(CreationPath.HATCH)}
+            continueAriaLabel="Continue with guided hatch questionnaire"
+            icon={<Egg className="h-6 w-6 text-[#3772FF]" strokeWidth={2} />}
+            title="Hatch"
+            desc="Guided questions - tailored module creation without uploading files first."
+            cta="CONTINUE →"
           />
           <MethodCard
-            tag="Full control"
-            icon={<Upload className="h-5 w-5" style={{ color: 'var(--ml-t2)' }} />}
+            isLoading={loadingPath === CreationPath.MANUAL}
+            disabled={isProcessing}
+            onContinue={() => handleContinue(CreationPath.MANUAL)}
+            continueAriaLabel="Continue with manual module editor"
+            icon={<Upload className="h-6 w-6 text-[#3772FF]" strokeWidth={2} />}
             title="Upload or build manually"
-            desc="Upload a PDF playbook, paste a script, or build module sections by hand."
-            chips={['PDF / Doc / Text', 'Manual']}
-            href="/hatch/admin/course"
-            cta="Upload content →"
-            onNavigate={onClose}
+            desc="Bring a file or paste content - or start blank with AI suggestions along the way."
+            cta="CONTINUE →"
           />
         </div>
-        <div className="border-t px-[18px] py-3 text-center" style={{ borderColor: 'var(--ml-line)' }}>
-          <button type="button" className="text-[12px] transition-opacity hover:opacity-80" style={{ color: 'var(--ml-t3)' }} onClick={onClose}>
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function MethodCard({
-  tag,
-  tagClass,
-  badge,
+  isRecommended = false,
+  isLoading,
+  disabled,
+  onContinue,
+  continueAriaLabel,
   icon,
   title,
   desc,
-  chips,
-  href,
   cta,
-  onNavigate,
 }: {
-  tag: string;
-  tagClass?: string;
-  badge?: string;
+  isRecommended?: boolean;
+  isLoading: boolean;
+  disabled: boolean;
+  onContinue: () => void;
+  continueAriaLabel: string;
   icon: ReactNode;
   title: string;
   desc: string;
-  chips: string[];
-  href: string;
   cta: string;
-  onNavigate: () => void;
 }) {
   return (
     <div
       className={cn(
-        'flex flex-col rounded-[10px] border p-4 transition-colors',
+        'relative flex min-h-[320px] flex-col items-center rounded-xl border border-[#32343A] bg-[#232326] p-6 text-center transition-colors',
+        'hover:border-[#5B93FF]/55 hover:bg-[color-mix(in_oklab,#5B93FF_12%,#232326)]',
       )}
-      style={{ background: 'var(--ml-s2)', borderColor: 'var(--ml-line)' }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = 'var(--ml-bb)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = 'var(--ml-line)';
-      }}
     >
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        <span className={cn('text-[10px] font-semibold uppercase tracking-wide', tagClass ?? '')}>{tag}</span>
-        {badge ? (
-          <span
-            className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase"
-            style={{ background: 'var(--ml-gt)', color: 'var(--ml-g)' }}
-          >
-            {badge}
-          </span>
-        ) : null}
-      </div>
-      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg border" style={{ borderColor: 'var(--ml-line2)', background: 'var(--ml-s3)' }}>
+      {isRecommended ? (
+        <span className="absolute right-4 top-4 rounded-md bg-[#3772FF] px-2 py-1 text-[10px] font-bold tracking-wide text-white">
+          RECOMMENDED
+        </span>
+      ) : null}
+      <div className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-lg border border-[#32343A] bg-[#1C1D21] text-[#3772FF]">
         {icon}
       </div>
-      <p className="text-[13px] font-semibold tracking-[-0.01em]" style={{ color: 'var(--ml-t1)' }}>
-        {title}
-      </p>
-      <p className="mt-1 flex-1 text-[11px] leading-snug" style={{ color: 'var(--ml-t3)' }}>
-        {desc}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-1">
-        {chips.map((c) => (
-          <span key={c} className="rounded px-1.5 py-0.5 text-[9px] font-medium" style={{ background: 'var(--ml-s4)', color: 'var(--ml-t2)' }}>
-            {c}
-          </span>
-        ))}
-      </div>
-      <Link
-        href={href}
-        className="mt-3 inline-block text-[11px] font-semibold"
-        style={{ color: 'var(--ml-blue)' }}
-        onClick={onNavigate}
+      <h3 className="text-lg font-bold text-white">{title}</h3>
+      <p className="mt-3 flex-1 text-sm leading-relaxed text-[#C4CBD4]">{desc}</p>
+      <button
+        type="button"
+        aria-label={continueAriaLabel}
+        disabled={disabled}
+        className={cn(
+          'mt-6 inline-flex w-full items-center justify-center rounded-lg bg-[#3772FF] px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-[#2f66e8]',
+          'active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70',
+        )}
+        onClick={onContinue}
       >
-        {cta}
-      </Link>
+        {isLoading ? 'Processing...' : cta}
+      </button>
     </div>
   );
 }

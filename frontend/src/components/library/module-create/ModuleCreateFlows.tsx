@@ -16,6 +16,16 @@ import {
   StepBar,
   TagPill,
 } from '@/components/library/module-create/CreateFlowPrimitives'
+import {
+  DnaAdditionalContextField,
+  DnaAudienceCardGrid,
+  DnaHorizontalStepper,
+  DnaSkillChipGrid,
+  DnaStepOneFooter,
+  DNA_SKILL_PRESETS,
+  type DnaAttachmentItem,
+} from '@/components/library/module-create/dnaCreateModuleSpec'
+import { buildDnaExtraContextBundle, DNA_CONTEXT_MAX_FILES, extractTextFromContextFile } from '@/lib/library/extractDnaContextFile'
 
 type JobJson =
   | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
@@ -56,17 +66,6 @@ function useJobPoll(
     }
   }, [jobId, active])
 }
-
-const DNA_SKILLS = [
-  'Cold calling',
-  'Objection handling',
-  'Discovery questions',
-  'Tone & pacing',
-  'Competitive positioning',
-  'Closing techniques',
-  'Follow-up cadence',
-  'Product knowledge',
-] as const
 
 const WIZARD_Q1_QUICK = [
   'New reps → handle cold call objections',
@@ -135,15 +134,60 @@ export function DnaCreateFlow({
   const [titleEdit, setTitleEdit] = useState('')
   const [trackId, setTrackId] = useState<string>('')
   const [jobFailed, setJobFailed] = useState(false)
+  const [addingCustomSkill, setAddingCustomSkill] = useState(false)
+  const [customSkillDraft, setCustomSkillDraft] = useState('')
+  const [contextAttachments, setContextAttachments] = useState<DnaAttachmentItem[]>([])
+
+  const presetSkillLabels = DNA_SKILL_PRESETS.map((p) => p.label)
 
   useEffect(() => {
     onBuildingPhaseChange(step === 2)
   }, [step, onBuildingPhaseChange])
 
   useEffect(() => {
-    const step1Dirty = audience != null || skills.length > 0 || extra.length > 0
+    const step1Dirty =
+      audience != null || skills.length > 0 || extra.length > 0 || contextAttachments.length > 0
     onDirty(step === 3 || (step === 1 && step1Dirty))
-  }, [step, audience, skills, extra, onDirty])
+  }, [step, audience, skills, extra, contextAttachments.length, onDirty])
+
+  const handleContextFilesSelected = useCallback(async (files: File[]) => {
+    let pairs: { id: string; file: File }[] = []
+    setContextAttachments((prev) => {
+      const slots = DNA_CONTEXT_MAX_FILES - prev.length
+      const slice = Array.from(files).slice(0, Math.max(0, slots))
+      if (!slice.length) return prev
+      pairs = slice.map((file) => ({ id: crypto.randomUUID(), file }))
+      const stubs = pairs.map(({ id, file }) => ({
+        id,
+        name: file.name,
+        size: file.size,
+        status: 'parsing' as const,
+        text: '',
+      }))
+      return [...prev, ...stubs]
+    })
+
+    if (!pairs.length) return
+
+    await Promise.all(
+      pairs.map(async ({ id, file }) => {
+        const r = await extractTextFromContextFile(file)
+        setContextAttachments((prev) =>
+          prev.map((row) => {
+            if (row.id !== id) return row
+            if ('error' in r) return { ...row, status: 'error', text: '', error: r.error }
+            const t = r.text.trim()
+            if (!t) return { ...row, status: 'error', text: '', error: 'No usable text extracted.' }
+            return { ...row, status: 'ready', text: t }
+          }),
+        )
+      }),
+    )
+  }, [])
+
+  const removeContextAttachment = useCallback((id: string) => {
+    setContextAttachments((prev) => prev.filter((a) => a.id !== id))
+  }, [])
 
   useJobPoll(
     jobId,
@@ -170,13 +214,17 @@ export function DnaCreateFlow({
 
   const startGenerate = async () => {
     if (!audience) return
+    const readyFiles = contextAttachments
+      .filter((a) => a.status === 'ready')
+      .map((a) => ({ name: a.name, text: a.text }))
+    const extra_context = buildDnaExtraContextBundle(extra, readyFiles)
     const res = await fetch('/api/modules/generate-from-dna', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         audience,
         skills,
-        extra_context: extra,
+        extra_context,
         workspace_id: 'local',
       }),
     })
@@ -204,94 +252,69 @@ export function DnaCreateFlow({
     await onFinished(m, status)
   }
 
-  const steps = ['Focus', 'Building', 'Review']
-
   if (step === 1) {
     return (
-      <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Company DNA · Step 1 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold leading-snug text-[color:var(--t1)]">What should this module be about?</h2>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t1)]/[0.62]">
-          AI already knows your company — tell us who this is for and what to focus on.
-        </p>
-        <StepBar labels={steps} current={1} />
-        <SectionCard
-          title="Who is this module for?"
-          sub="AI will tailor language, scenarios and difficulty to this rep type."
-        >
-          <div className="flex flex-col gap-2">
-            <RadioOption
-              selected={audience === 'new_hire'}
-              onSelect={() => setAudience('new_hire')}
-              title="New hire (0–3 months)"
-              sub="Foundation — company basics, tone, first calls"
-            />
-            <RadioOption
-              selected={audience === 'experienced'}
-              onSelect={() => setAudience('experienced')}
-              title="Experienced rep (3+ months)"
-              sub="Advanced drills — objections, competitive, closing"
-            />
-            <RadioOption
-              selected={audience === 'manager'}
-              onSelect={() => setAudience('manager')}
-              title="Team manager"
-              sub="Coaching frameworks, pipeline reviews, 1:1s"
-            />
-          </div>
-        </SectionCard>
-        <SectionCard title="What skill should this focus on?" sub="Choose up to 3.">
-          <div className="flex flex-wrap gap-1.5">
-            {DNA_SKILLS.map((s) => (
-              <TagPill
-                key={s}
-                label={s}
-                selected={skills.includes(s)}
-                disabled={!skills.includes(s) && skills.length >= 3}
-                onToggle={() =>
-                  setSkills((prev) =>
-                    prev.includes(s) ? prev.filter((x) => x !== s) : prev.length < 3 ? [...prev, s] : prev,
-                  )
-                }
-              />
-            ))}
-          </div>
-        </SectionCard>
-        <SectionCard title="Anything specific to include? (optional)">
-          <FlowLabel>Optional context</FlowLabel>
-          <FlowTextarea rows={2} maxLen={300} value={extra} onChange={(e) => setExtra(e.target.value)} />
-        </SectionCard>
-        <div className="mt-4 flex items-center justify-end gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t3)] hover:text-[color:var(--t2)]" onClick={onCancel}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={!audience}
-            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
-            onClick={() => void startGenerate()}
-          >
-            Generate module →
-          </button>
+      <div className="text-white">
+        <DnaHorizontalStepper current={1} />
+        <div className="space-y-10 sm:space-y-12">
+          <DnaAudienceCardGrid selected={audience} onSelect={setAudience} />
+          <DnaSkillChipGrid
+            skills={skills}
+            presetLabels={presetSkillLabels}
+            maxSkills={3}
+            onToggle={(label) =>
+              setSkills((prev) =>
+                prev.includes(label) ? prev.filter((x) => x !== label) : prev.length < 3 ? [...prev, label] : prev,
+              )
+            }
+            customDraft={customSkillDraft}
+            addingCustom={addingCustomSkill}
+            onCustomDraftChange={setCustomSkillDraft}
+            onStartAddCustom={() => setAddingCustomSkill(true)}
+            onCancelAddCustom={() => {
+              setAddingCustomSkill(false)
+              setCustomSkillDraft('')
+            }}
+            onCommitCustom={() => {
+              const t = customSkillDraft.trim()
+              if (!t || skills.length >= 3) return
+              if (skills.includes(t)) return
+              setSkills((prev) => [...prev, t])
+              setCustomSkillDraft('')
+              setAddingCustomSkill(false)
+            }}
+          />
+          <DnaAdditionalContextField
+            value={extra}
+            maxLen={300}
+            onChange={setExtra}
+            attachments={contextAttachments}
+            onRemoveAttachment={removeContextAttachment}
+            onFilesSelected={(picked) => void handleContextFilesSelected(picked)}
+          />
+          <DnaStepOneFooter
+            canGenerate={Boolean(audience) && !contextAttachments.some((a) => a.status === 'parsing')}
+            onCancel={onCancel}
+            onGenerate={() => void startGenerate()}
+          />
         </div>
-      </>
+      </div>
     )
   }
 
   if (step === 2) {
     const label = skills[0] && audience ? `${skills[0]} — ${audience.replace(/_/g, ' ')}` : 'your module'
     return (
-      <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Company DNA · Step 2 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Building your module…</h2>
-        <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Usually about a minute. You can close this and come back.</p>
-        <StepBar labels={steps} current={2} />
-        <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
-          <p className="text-[13px] font-medium text-[color:var(--t1)]">AI is building “{label}”…</p>
-          <div className="mt-3 h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
-            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+      <div className="text-white">
+        <DnaHorizontalStepper current={2} />
+        <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Building your module…</h2>
+        <p className="mt-2 text-[14px] text-[#B0B7C0]">Usually about a minute. You can close this and come back.</p>
+        <div className="mt-6 rounded-xl border border-[#32343A] bg-[#2A2B2F] p-6">
+          <p className="text-[14px] font-medium text-white">AI is building “{label}”…</p>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#32343A]">
+            <div className="h-full bg-[#3772FF] transition-all duration-300" style={{ width: `${progress.pct}%` }} />
           </div>
-          <ol className="mt-4 space-y-2 text-[11px] text-[color:var(--t2)]">
+          <ol className="mt-5 space-y-2.5 text-[12px] text-[#B0B7C0]">
             {[
               'Reading company DNA profile',
               'Identifying key objections from call recordings',
@@ -299,67 +322,72 @@ export function DnaCreateFlow({
               'Creating scoring rubric',
               'Final review and formatting',
             ].map((t, i) => (
-              <li key={t} className={cn('flex items-center gap-2', i + 1 < progress.cur && 'text-[color:var(--g)]')}>
-                <span className="size-1.5 rounded-full bg-current opacity-60" />
+              <li key={t} className={cn('flex items-center gap-2', i + 1 < progress.cur && 'text-[#10B981]')}>
+                <span className="size-1.5 rounded-full bg-current opacity-70" />
                 {t}
               </li>
             ))}
           </ol>
         </div>
-        <InfoBanner>You can close this window — the module will appear in your Library as a draft when ready.</InfoBanner>
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="mt-4 rounded-xl border border-[#1F4E7A] bg-[#102030] px-5 py-3.5 text-[12px] leading-snug text-[#7DD3FC]">
+          You can close this window — the module will appear in your Library as a draft when ready.
+        </div>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="text-[13px] font-medium text-[#B0B7C0] transition-colors hover:text-white"
             onClick={onCloseWhileBuilding}
           >
             Close — notify me when done
           </button>
-          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
-            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          <span className="inline-flex items-center gap-2 rounded-lg border border-[#32343A] bg-[#1C1D21] px-3 py-2 text-[12px] text-[#B0B7C0]">
+            <Loader2 className="size-3.5 animate-spin text-[#3772FF]" aria-hidden />
             Waiting…
           </span>
         </div>
-      </>
+      </div>
     )
   }
 
   const mod = generated!
   return (
-    <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Company DNA · Step 3 of 3</p>
-      <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Your module is ready — review it</h2>
-      <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Edit the title, then save or publish.</p>
-      <StepBar labels={steps} current={3} />
-      <div className="overflow-hidden rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
-        <div className="border-b border-[color:var(--line)] px-4 py-3">
-          <FlowLabel>Module title</FlowLabel>
-          <FlowInput value={titleEdit} onChange={(e) => setTitleEdit(e.target.value)} />
-          <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+    <div className="text-white">
+      <DnaHorizontalStepper current={3} />
+      <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Your module is ready — review it</h2>
+      <p className="mt-2 text-[14px] text-[#B0B7C0]">Edit the title, then save or publish.</p>
+      <div className="mt-6 overflow-hidden rounded-xl border border-[#32343A] bg-[#2A2B2F]">
+        <div className="px-6 py-5">
+          <p className="mb-1.5 text-[11px] font-medium text-[#B0B7C0]">Module title</p>
+          <FlowInput
+            value={titleEdit}
+            onChange={(e) => setTitleEdit(e.target.value)}
+            className="border-[#32343A] bg-[#1C1D21] text-white focus:border-[#3772FF] focus:ring-2 focus:ring-[#3772FF]/25"
+          />
+          <p className="mt-2 text-[11px] text-[#B0B7C0]">
             {mod.lesson_count} lessons · ~{mod.estimated_minutes} min · Voice AI scored
           </p>
-          <span className="mt-2 inline-block rounded-md bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">
+          <span className="mt-2 inline-block rounded-md bg-[#123A31] px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
             AI generated
           </span>
         </div>
-        <ul>
+        <ul className="divide-y divide-[#32343A]/90">
           {mod.lessons.map((lesson, i) => (
-            <li key={lesson.id} className="flex items-center gap-3 border-b border-[color:var(--line)] px-4 py-2 last:border-0">
-              <span className="w-5 text-[11px] font-semibold text-[color:var(--t3)]">{i + 1}</span>
-              <span className="flex-1 text-[12px] font-medium text-[color:var(--t1)]">{lesson.title}</span>
-              <span className="rounded bg-[color:var(--bt)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+            <li key={lesson.id} className="flex items-center gap-3 px-6 py-3">
+              <span className="w-5 text-[11px] font-semibold text-[#B0B7C0]">{i + 1}</span>
+              <span className="flex-1 text-[12px] font-medium text-white">{lesson.title}</span>
+              <span className="rounded bg-[#1B2F55] px-1.5 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
                 {lesson.type === 'voice_drill' ? 'Voice drill' : lesson.type === 'ai_scored' ? 'AI scored' : 'Reading'}
               </span>
-              <span className="text-[11px] text-[color:var(--t3)]">{lesson.duration_minutes}m</span>
+              <span className="text-[11px] text-[#B0B7C0]">{lesson.duration_minutes}m</span>
             </li>
           ))}
         </ul>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div>
-          <FlowLabel>Assign to track</FlowLabel>
+          <p className="mb-1.5 text-[11px] font-medium text-[#B0B7C0]">Assign to track</p>
           <select
-            className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[13px] text-[color:var(--t1)]"
+            className="w-full rounded-lg border border-[#32343A] bg-[#1C1D21] px-3.5 py-2.5 text-[13px] text-white outline-none focus:border-[#3772FF] focus:ring-2 focus:ring-[#3772FF]/25"
             value={trackId}
             onChange={(e) => setTrackId(e.target.value)}
           >
@@ -372,10 +400,10 @@ export function DnaCreateFlow({
           </select>
         </div>
       </div>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 pt-2">
         <button
           type="button"
-          className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)]"
+          className="rounded-lg border border-[#32343A] bg-[#2A2B2F] px-3.5 py-2.5 text-[12px] font-medium text-[#B0B7C0] transition-colors hover:bg-[#303136] hover:text-white"
           onClick={() => void onFinished(mod, 'edit')}
         >
           Edit in full editor
@@ -383,21 +411,21 @@ export function DnaCreateFlow({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)]"
+            className="rounded-lg border border-[#32343A] bg-[#2A2B2F] px-3.5 py-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[#303136]"
             onClick={() => void patchStatus('draft')}
           >
             Save as draft
           </button>
           <button
             type="button"
-            className="rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white hover:brightness-110"
+            className="rounded-lg bg-[#3772FF] px-3.5 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#2F63DC]"
             onClick={() => void patchStatus('live')}
           >
             Publish module →
           </button>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -504,7 +532,7 @@ export function WizardCreateFlow({
   if (step === 1) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Question 1 of 3</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Question 1 of 3</p>
         <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Who is this for and what&apos;s the goal?</h2>
         <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Be specific — the more detail, the better the module.</p>
         <StepBar labels={labels} current={1} />
@@ -555,7 +583,7 @@ export function WizardCreateFlow({
   if (step === 2) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Question 2 of 3</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Question 2 of 3</p>
         <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">What&apos;s the biggest challenge they face?</h2>
         <StepBar labels={labels} current={2} />
         <ChatBubble variant="user">
@@ -597,7 +625,7 @@ export function WizardCreateFlow({
   if (step === 3) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Question 3 of 3</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Question 3 of 3</p>
         <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">What makes your approach unique?</h2>
         <StepBar labels={labels} current={3} />
         <SectionCard title="What&apos;s your edge? (optional but powerful)">
@@ -654,7 +682,7 @@ export function WizardCreateFlow({
   if (step === 4) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Step 4 of 5</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Step 4 of 5</p>
         <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Building your module…</h2>
         <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Usually about a minute. You can close this and come back.</p>
         <StepBar labels={labels} current={4} />
@@ -680,7 +708,7 @@ export function WizardCreateFlow({
   const mod = generated!
   return (
     <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Step 5 of 5</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Step 5 of 5</p>
       <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review</h2>
       <StepBar labels={labels} current={5} />
       <FlowLabel>Title</FlowLabel>

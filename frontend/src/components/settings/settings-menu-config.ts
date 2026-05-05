@@ -3,11 +3,9 @@ import {
   User,
   Shield,
   Users,
-  Palette,
   Bot,
   Lock,
   HelpCircle,
-  CircleArrowUp,
 } from 'lucide-react';
 
 export type TabId =
@@ -35,14 +33,12 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'profile', label: 'My profile', icon: User },
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
-      { kind: 'tab', id: 'appearance', label: 'Appearance', icon: Palette },
     ],
   },
   {
     rows: [
       { kind: 'tab', id: 'assistant', label: 'AI assistant', icon: Bot },
       { kind: 'tab', id: 'privacy', label: 'Privacy & data', icon: Lock },
-      { kind: 'tab', id: 'pricing', label: 'Upgrade plan', icon: CircleArrowUp },
     ],
   },
   {

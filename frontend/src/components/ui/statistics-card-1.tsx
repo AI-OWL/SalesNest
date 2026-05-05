@@ -1,68 +1,165 @@
 'use client';
 
+import type { CSSProperties } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export interface StatisticCardProps {
-  title: string;
-  value: string;
-  lastMonthValue?: string;
-  delta?: number | null;
-  /** @deprecated Workspace cards ignore tone (Section 8 — semantic delta only). */
-  tone?: 'teal' | 'amber' | 'blue' | 'emerald';
-  suffix?: string;
-  className?: string;
-}
-
-export function StatisticsCard1({
-  title,
-  value,
-  delta,
-  suffix,
-  className,
-}: StatisticCardProps) {
-  const isPositive = (delta ?? 0) >= 0;
-  const hasDelta = typeof delta === 'number';
+/** Placeholder from the registry snippet (optional playground). */
+export function StatisticsCardCounterExample() {
+  const [count, setCount] = useState(0);
 
   return (
-    <div
-      className={cn('border border-[color:var(--line)] bg-[var(--s2)]', className)}
-      style={{ borderRadius: 'var(--r-lg)', padding: '14px 16px' }}
-    >
-      <p
-        className="mb-2"
-        style={{ fontSize: '11px', fontWeight: 400, letterSpacing: '-0.01em', color: 'var(--t3)' }}
-      >
-        {title}
-      </p>
-      <div className="flex flex-wrap items-baseline gap-x-1" style={{ lineHeight: 1 }}>
-        <span style={{ fontSize: '26px', fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--t1)' }}>
-          {value}
-        </span>
-        {suffix ? (
-          <span style={{ fontSize: '14px', fontWeight: 300, color: 'var(--t3)' }}>{suffix}</span>
-        ) : null}
+    <div className={cn('flex flex-col items-center gap-4 rounded-lg p-4')}>
+      <h1 className="mb-2 text-2xl font-bold">Component Example</h1>
+      <h2 className="text-xl font-semibold">{count}</h2>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setCount((p) => p - 1)}>
+          -
+        </button>
+        <button type="button" onClick={() => setCount((p) => p + 1)}>
+          +
+        </button>
       </div>
-      {hasDelta ? (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span
-            className="inline-block font-semibold"
-            style={{
-              fontSize: '10px',
-              fontWeight: 600,
-              padding: '2px 6px',
-              borderRadius: '4px',
-              background: isPositive ? 'var(--gt)' : 'var(--rt)',
-              color: isPositive ? 'var(--g)' : 'var(--r)',
-            }}
-          >
-            {isPositive ? '+' : '−'}
-            {Math.abs(delta as number).toFixed(1)}%
-          </span>
-          <span style={{ fontSize: '10px', color: 'var(--t3)' }}>vs last month</span>
-        </div>
-      ) : null}
     </div>
   );
 }
 
-export const Component = StatisticsCard1;
+export type WorkspaceKpiStatisticTone = 'up' | 'down' | 'neutral';
+
+export type WorkspaceKpiStatisticCardProps = {
+  title: string;
+  valueDisplay: string;
+  deltaDisplay: string;
+  tone: WorkspaceKpiStatisticTone;
+  comparisonLead: string;
+  priorDisplay: string;
+  className?: string;
+  /** Staggered entrance delay (ms) for row polish. */
+  motionDelayMs?: number;
+  /** Category glyph in the top-right (replaces the old overflow menu). */
+  headerIcon?: LucideIcon;
+  /** Shell around the icon: background, text, and optional ring — use low-opacity fills. */
+  headerIconShellClassName?: string;
+};
+
+function DeltaPill({
+  tone,
+  deltaDisplay,
+}: {
+  tone: WorkspaceKpiStatisticTone;
+  deltaDisplay: string;
+}) {
+  const up = tone === 'up';
+  const neutral = tone === 'neutral';
+
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums sm:text-[11.5px]',
+        neutral && 'bg-white/[0.06] text-[color:var(--t2)] [font-variant-numeric:tabular-nums]',
+        !neutral && up && 'bg-[color:color-mix(in_oklab\,var(--g)_18%\,transparent)] text-[color:var(--g)]',
+        !neutral && !up && 'bg-[color:color-mix(in_oklab\,var(--r)_18%\,transparent)] text-[color:var(--r)]',
+      )}
+      aria-label={neutral ? 'No change' : up ? 'Up versus prior period' : 'Down versus prior period'}
+    >
+      {neutral ? null : up ? <ArrowUp className="size-3.5 shrink-0 opacity-95" strokeWidth={2.5} /> : <ArrowDown className="size-3.5 shrink-0 opacity-95" strokeWidth={2.5} />}
+      {deltaDisplay}
+    </span>
+  );
+}
+
+/**
+ * KPI tile: muted title + optional category icon, dominant metric + pill delta,
+ * quiet comparison line. Uses design tokens for contrast on dark shells.
+ */
+export type StatisticsCard1Props = {
+  title: string;
+  value: string;
+  lastMonthValue: string;
+  delta: number | null;
+  suffix?: string;
+};
+
+export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }: StatisticsCard1Props) {
+  const neutral = delta == null || Number.isNaN(delta) || Math.abs(delta) < 0.05;
+  const tone: WorkspaceKpiStatisticTone = neutral ? 'neutral' : delta > 0 ? 'up' : 'down';
+  const deltaDisplay = neutral ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`;
+
+  return (
+    <WorkspaceKpiStatisticCard
+      title={title}
+      valueDisplay={suffix ? `${value}${suffix}` : value}
+      deltaDisplay={deltaDisplay}
+      tone={tone}
+      comparisonLead="last month"
+      priorDisplay={lastMonthValue}
+    />
+  );
+}
+
+const KPI_TILE_SURFACE =
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
+
+export function WorkspaceKpiStatisticCard({
+  title,
+  valueDisplay,
+  deltaDisplay,
+  tone,
+  comparisonLead,
+  priorDisplay,
+  className,
+  motionDelayMs = 0,
+  headerIcon: HeaderIcon = BarChart2,
+  headerIconShellClassName = 'bg-white/[0.06] text-[color:var(--t2)] ring-[color:var(--line2)]',
+}: WorkspaceKpiStatisticCardProps) {
+  return (
+    <article
+      style={motionDelayMs ? ({ animationDelay: `${motionDelayMs}ms` } satisfies CSSProperties) : undefined}
+      className={cn(
+        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden',
+        KPI_TILE_SURFACE,
+        'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:fill-mode-both motion-safe:duration-300',
+        'motion-safe:transition-[transform,box-shadow,border-color] motion-safe:duration-200 motion-safe:hover:-translate-y-px',
+        'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
+        '[contain:layout]',
+        className,
+      )}
+    >
+      <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+            {title}
+          </h3>
+          <div
+            className={cn(
+              'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+              headerIconShellClassName,
+            )}
+            aria-hidden
+          >
+            <HeaderIcon className="size-[18px]" strokeWidth={2} />
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
+          <span
+            className={cn(
+              'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em]',
+              'text-[color:var(--t1)] [font-variant-numeric:tabular-nums]',
+            )}
+          >
+            {valueDisplay}
+          </span>
+          <DeltaPill tone={tone} deltaDisplay={deltaDisplay} />
+        </div>
+
+        <p className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t3)]">
+          <span>Vs {comparisonLead}:</span>{' '}
+          <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
+        </p>
+      </div>
+    </article>
+  );
+}

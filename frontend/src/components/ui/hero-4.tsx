@@ -1,32 +1,55 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
 export interface HeroSectionProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: React.ReactNode
-  animatedTexts: string[]
+  /** Rotating accent line; omit or pass [] to hide (no blue typewriter line). */
+  animatedTexts?: string[]
   subtitle: string
-  infoBadgeText: string
+  /** Set to hide the stat pill above the CTA. */
+  infoBadgeText?: string | null
   ctaButtonText: string
-  socialProofText: string
-  avatars: {
+  /** Where the primary CTA navigates (defaults to request demo). */
+  ctaHref?: string
+  socialProofText?: string
+  proofPoints?: string[]
+  avatars?: {
     src: string
     alt: string
     fallback: string
   }[]
+  /** `logos` = reserved strip for future client marks (no avatars). */
+  socialProofVariant?: 'avatars' | 'logos'
 }
 
 const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
   (
-    { className, title, animatedTexts, subtitle, infoBadgeText, ctaButtonText, socialProofText, avatars, ...props },
+    {
+      className,
+      title,
+      animatedTexts = [],
+      subtitle,
+      infoBadgeText,
+      ctaButtonText,
+      ctaHref = '/lp/request-demo',
+      socialProofText,
+      proofPoints = [],
+      avatars = [],
+      socialProofVariant = 'avatars',
+      ...props
+    },
     ref,
   ) => {
     const [textIndex, setTextIndex] = React.useState(0)
     const [displayText, setDisplayText] = React.useState('')
     const [isDeleting, setIsDeleting] = React.useState(false)
+
+    const showAnimatedLine = animatedTexts.length > 0
 
     React.useEffect(() => {
       if (!animatedTexts.length) return
@@ -65,44 +88,91 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
         {...props}
       >
         <div className="max-w-[min(100%,126rem)]">
-          <h1 className="text-balance text-[clamp(6.5rem,15vw,14.8rem)] font-bold leading-[0.89] tracking-tight text-[#F2F2F7]">
+          <h1
+            className={cn(
+              'text-balance font-bold tracking-[-0.06em] text-[#F2F2F7]',
+              showAnimatedLine
+                ? 'text-[clamp(6.5rem,15vw,14.8rem)] leading-[0.89]'
+                : 'mx-auto max-w-[17ch] text-[clamp(3.45rem,8.7vw,8.35rem)] leading-[0.95] sm:max-w-[18ch]',
+            )}
+          >
             {title}
-            <span className="relative mx-auto mt-2 block w-fit">
-              <span className="inline-block min-h-[2.05em] leading-[0.92] text-[#4F8EF7]">
-                {displayText}
-                <span className="animate-pulse">|</span>
+            {showAnimatedLine ? (
+              <span className="relative mx-auto mt-2 block w-fit">
+                <span className="inline-block min-h-[2.05em] leading-[0.92] text-[#4F8EF7]">
+                  {displayText}
+                  <span className="animate-pulse">|</span>
+                </span>
               </span>
-            </span>
+            ) : null}
           </h1>
 
-          <p className="mx-auto mt-2 max-w-lg text-[clamp(0.88rem,1.05vw,1rem)] leading-[1.35] text-[#8E8E9A]">
+          <p className="mx-auto mt-6 max-w-2xl text-[clamp(0.98rem,1.25vw,1.18rem)] leading-relaxed text-[#C9C9D3] md:mt-7">
             {subtitle}
           </p>
+
+          {proofPoints.length > 0 ? (
+            <div className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-center gap-3">
+              {proofPoints.map((point) => (
+                <span
+                  key={point}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.06] px-4 py-2 text-sm font-semibold text-[#F2F2F7]"
+                >
+                  <span className="size-2 rounded-full bg-[#4F8EF7]" aria-hidden />
+                  {point}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
 
-        <div className="mt-10 flex flex-col items-center gap-5 md:mt-12">
-          <div className="inline-flex items-center rounded-lg border border-white/[0.11] bg-[#1C1C1F] px-3.5 py-1 text-xs font-medium text-[#8E8E9A] md:text-sm">
-            {infoBadgeText}
-          </div>
+        <div className="mt-8 flex flex-col items-center gap-5 md:mt-10">
+          {infoBadgeText ? (
+            <div className="inline-flex items-center rounded-lg border border-white/[0.11] bg-[#1C1C1F] px-3.5 py-1 text-xs font-medium text-[#8E8E9A] md:text-sm">
+              {infoBadgeText}
+            </div>
+          ) : null}
 
           <Button
             size="lg"
-            className="rounded-xl bg-[#4F8EF7] px-9 py-5 text-base font-semibold text-[#FFFFFF] shadow-[0_10px_28px_rgba(79,142,247,0.28)] transition-transform hover:bg-[#3D7DE0] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
+            asChild
+            className="rounded-xl bg-[#4F8EF7] px-9 py-5 text-base font-semibold text-[#FFFFFF] shadow-[0_10px_28px_rgba(79,142,247,0.22)] transition-transform hover:bg-[#3D7DE0] md:px-11 md:py-6 md:text-lg [animation:hero-cta-float_2.8s_ease-in-out_infinite]"
           >
-            {ctaButtonText}
+            <Link href={ctaHref}>{ctaButtonText}</Link>
           </Button>
 
-          <div className="mt-2 flex items-center justify-center">
-            <div className="flex -space-x-3">
-              {avatars.map((avatar) => (
-                <Avatar key={avatar.alt} className="border-2 border-[#141416]">
-                  <AvatarImage src={avatar.src} alt={avatar.alt} />
-                  <AvatarFallback>{avatar.fallback}</AvatarFallback>
-                </Avatar>
-              ))}
+          {socialProofVariant === 'logos' ? (
+            <div className="mt-4 flex w-full max-w-2xl flex-col items-center gap-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8E8E9A]">Trusted by</p>
+              <div className="flex w-full flex-wrap items-center justify-center gap-4 sm:gap-8">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-9 w-[5.5rem] rounded-lg border border-white/[0.08] bg-white/[0.04] sm:h-10 sm:w-28"
+                    aria-hidden
+                    title="Client logo"
+                  />
+                ))}
+              </div>
+              <p className="max-w-sm text-center text-xs leading-snug text-[#6B6B76]">
+                Partner marks will appear here — same layout, your customers&apos; brands.
+              </p>
             </div>
-            <p className="ml-4 text-xs font-medium text-[#8E8E9A] md:text-sm">{socialProofText}</p>
-          </div>
+          ) : avatars.length > 0 ? (
+            <div className="mt-2 flex items-center justify-center">
+              <div className="flex -space-x-3">
+                {avatars.map((avatar) => (
+                  <Avatar key={avatar.alt} className="border-2 border-[#141416]">
+                    <AvatarImage src={avatar.src} alt={avatar.alt} />
+                    <AvatarFallback>{avatar.fallback}</AvatarFallback>
+                  </Avatar>
+                ))}
+              </div>
+              {socialProofText ? (
+                <p className="ml-4 text-xs font-medium text-[#8E8E9A] md:text-sm">{socialProofText}</p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <style>{`

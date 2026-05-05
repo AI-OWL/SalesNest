@@ -2,7 +2,7 @@
 
 import { useState, forwardRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, LogOut, Settings } from 'lucide-react';
+import { Bell, LogOut, Settings, User } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useAuthStore } from '@/store/authStore';
 import { useSettingsModalStore } from '@/store/settingsModalStore';
@@ -145,6 +145,17 @@ export function AccountSettingsSection(props: AccountSettingsSectionProps) {
 
   const panel = (
     <nav className="flex flex-col gap-0.5 p-1" aria-label="Account menu">
+      <button
+        type="button"
+        className={compactRowClass()}
+        onClick={() => {
+          close();
+          router.push('/profile', { scroll: false });
+        }}
+      >
+        <User className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
+        <span className="flex-1 truncate">View Profile</span>
+      </button>
       <button
         type="button"
         className={compactRowClass()}

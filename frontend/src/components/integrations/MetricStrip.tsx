@@ -17,7 +17,7 @@ export type MetricStripItem = {
   label: string
   /** Icon well — match Command Center (tinted square + ring) */
   iconWrapClass: string
-  /** CTA row text (teal / amber / sky / emerald family) */
+  /** CTA row text — SalesNest blue / semantic amber where needed */
   linkAccentClass: string
   /** Main stat (number or em dash) */
   value: string | number

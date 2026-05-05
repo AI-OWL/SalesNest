@@ -140,15 +140,15 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
       ref={containerRef}
       onClick={handleContainerClick}
     >
-      <div className="pointer-events-none absolute left-[18%] top-[26%] h-52 w-52 rounded-full bg-violet-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-[22%] right-[14%] h-56 w-56 rounded-full bg-cyan-400/10 blur-3xl" />
+      <div className="pointer-events-none absolute left-[18%] top-[26%] h-52 w-52 rounded-full bg-[#4F8EF7]/[0.07] blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[22%] right-[14%] h-56 w-56 rounded-full bg-teal-400/10 blur-3xl" />
       <div className="relative h-full min-h-[420px] w-full">
         <div
           className="absolute inset-0 flex items-center justify-center"
           ref={orbitRef}
           style={{ perspective: '1000px' }}
         >
-          <div className="absolute h-16 w-16 rounded-full bg-gradient-to-br from-violet-500 via-cyan-500 to-teal-400 animate-pulse" />
+          <div className="absolute h-16 w-16 rounded-full bg-gradient-to-br from-white/25 via-[#4F8EF7] to-teal-500/90 animate-pulse" />
           <div className="absolute h-24 w-24 rounded-full border border-white/20 animate-ping opacity-60" />
           <div className="absolute h-[min(76vw,520px)] w-[min(76vw,520px)] rounded-full border border-white/10" />
 
@@ -235,7 +235,7 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
               </div>
               <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/12">
                 <div
-                  className="h-full bg-gradient-to-r from-cyan-500 to-violet-500"
+                  className="h-full bg-gradient-to-r from-[#4F8EF7] to-teal-500"
                   style={{ width: `${activeItem.energy}%` }}
                 />
               </div>

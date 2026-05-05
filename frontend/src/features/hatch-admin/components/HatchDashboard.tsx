@@ -8,12 +8,14 @@ import { HatchManagerCommandCenter } from '@/features/hatch-admin/components/Hat
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
 import { DashboardSetupBanner } from '@/components/dashboard/DashboardSetupBanner';
 import { Button } from '@/components/ui/button';
+import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 
 export type HatchDashboardVariant = 'legacy' | 'enterprise';
 
 export function HatchDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
   const { user, profile } = useAuthStore();
   const {
+    dashboard,
     enhancedDashboard,
     loading,
     error,
@@ -25,7 +27,7 @@ export function HatchDashboardContent({ variant }: { variant: HatchDashboardVari
     enrolledProgressReps,
   } = useHatchCommandCenterData();
 
-  if (loading && !enhancedDashboard) {
+  if (loading && !enhancedDashboard && !dashboard) {
     return <HatchAdminPageSkeleton label="Loading dashboard" />;
   }
 
@@ -42,9 +44,31 @@ export function HatchDashboardContent({ variant }: { variant: HatchDashboardVari
     );
   }
 
-  if (!enhancedDashboard) return null;
+  const effectiveDashboard: EnhancedDashboardData | null = enhancedDashboard
+    ? enhancedDashboard
+    : dashboard
+      ? {
+          ...dashboard,
+          team_stats: {
+            total_enrolled: 0,
+            in_progress: 0,
+            completed: 0,
+            graduated: 0,
+            avg_progress_percent: 0,
+          },
+          course_summary: {
+            id: null,
+            title: null,
+            status: null,
+            module_count: 0,
+            has_content: false,
+          },
+        }
+      : null;
 
-  const { checklist, organization_name, setup_completed } = enhancedDashboard;
+  if (!effectiveDashboard) return null;
+
+  const { checklist, organization_name, setup_completed } = effectiveDashboard;
   const nameFromAuth = user ? displayNameFromAuth(user, profile) : 'there';
   const displayFirstName =
     nameFromAuth !== 'there' ? nameFromAuth : organization_name?.trim().split(/\s+/)[0] || 'there';
@@ -70,7 +94,7 @@ export function HatchDashboardContent({ variant }: { variant: HatchDashboardVari
       flat={variant === 'enterprise'}
     >
       <HatchManagerCommandCenter
-        dashboard={enhancedDashboard}
+        dashboard={effectiveDashboard}
         displayFirstName={displayFirstName}
         industryLine={industryLine}
         rangeDays={rangeDays}

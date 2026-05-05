@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Search, LayoutDashboard, Users, ClipboardList, Trophy,
-  Settings, Bell, Plug, GraduationCap, Zap, Swords,
+  Settings, Bell, GraduationCap, Zap, Swords,
   ShoppingBag, Award, MessageSquare, Mic, BarChart2,
   ChevronRight, Clock, X, ArrowRight
 } from 'lucide-react'
@@ -47,8 +47,9 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
   const navigation: PaletteItem[] = [
     nav('Dashboard', LayoutDashboard, '/home', 'Overview & stats'),
     ...(role === 'salesrep' ? [nav('Training Hub', Users, '/training', 'AI practice & scenarios')] : []),
-    nav('Sessions', ClipboardList, '/sessions', 'Call history & replays'),
+    nav('Team', ClipboardList, '/team', 'Practice history & replays'),
     nav('Leaderboard', Trophy, '/leaderboard', 'Team rankings'),
+    nav('Analytics', BarChart2, '/analytics', 'Skills & performance trends'),
     nav('Skill Radar', BarChart2, '/analytics/skills', 'Your 8-axis skill profile'),
     nav('Voice Mirror', Mic, '/analytics/voice-mirror', 'WPM, fillers, pacing'),
     nav('Daily Challenge', Zap, '/daily-challenge', "Today's scenario"),
@@ -57,7 +58,6 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
     nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
     nav('Training courses', GraduationCap, '/hatch/learn', 'AI-powered learning'),
-    nav('Integrations', Plug, '/settings/integrations', 'CRM & data connections'),
   ]
 
   const actions: PaletteItem[] = [
@@ -65,7 +65,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     ...(role === 'salesrep'
       ? [action('battle', 'Challenge a Teammate', Swords, '/training?mode=battle', 'Live battle mode')]
       : []),
-    action('ai-coach', 'Open AI Coach Chat', MessageSquare, '/sessions', 'Post-call debrief'),
+    action('ai-coach', 'Open AI Coach Chat', MessageSquare, '/team', 'Post-call debrief'),
   ]
 
   const settingsShortcuts: PaletteItem[] = [

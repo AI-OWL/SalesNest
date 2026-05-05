@@ -1,10 +1,6 @@
 'use client'
 
-/**
- * CRM Integrations — light theme, semantic metrics, activity log, OAuth + FUB flows preserved.
- */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { AppShell } from '@/components/layout/AppShell'
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
@@ -16,27 +12,14 @@ import { submitIntegrationRequest } from '@/features/crm/api'
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
 import type { CRMProvider } from '@/types'
-import { buildIntegrationsPageData, formatIntegrationTimeAgo } from '@/lib/api/integrations'
-import type { SyncEvent } from '@/lib/types/integrations'
-import { ValuePropBanner } from '@/components/integrations/ValuePropBanner'
-import { MetricStrip, type MetricStripItem } from '@/components/integrations/MetricStrip'
-import { IntegrationCard, type SyncUiState } from '@/components/integrations/IntegrationCard'
-import { ComingSoonCard } from '@/components/integrations/ComingSoonCard'
-import { ActivityLog } from '@/components/integrations/ActivityLog'
-import { IntegrationsLoadingSkeleton } from '@/components/integrations/IntegrationsLoadingSkeleton'
-import { HATCH_ADMIN_CANVAS_CLASS, HATCH_COMMAND_LIGHT_PANEL_CLASS } from '@/components/hatch/hatchUiTokens'
+import { buildIntegrationsPageData } from '@/lib/api/integrations'
+import type { Integration } from '@/lib/types/integrations'
+import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
+import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens'
 import { APP_LEGAL_FOOTER_SURFACE_CLASS } from '@/components/layout/AppLegalDisclaimer'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import {
-  CheckCircle2,
-  Users,
-  Clock,
-  RefreshCw,
-  Settings2,
-  AlertCircle,
-  Plug,
-} from 'lucide-react'
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Key, Loader2, Plug } from 'lucide-react'
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -49,11 +32,11 @@ function useToast() {
   return { toast, showToast }
 }
 
+type SyncUiState = 'idle' | 'syncing' | 'done'
+
 export default function IntegrationsPage() {
-  const router = useRouter()
   const { getToken } = useAuthStore()
   const { toast, showToast } = useToast()
-  const scrollerRef = useRef<HTMLDivElement>(null)
 
   const {
     providers,
@@ -79,7 +62,6 @@ export default function IntegrationsPage() {
   const [fubApiKey, setFubApiKey] = useState('')
   const [showFubInput, setShowFubInput] = useState(false)
   const [showFubKeyText, setShowFubKeyText] = useState(false)
-  const [extraActivity, setExtraActivity] = useState<SyncEvent[]>([])
   const [syncUiById, setSyncUiById] = useState<Record<string, SyncUiState>>({})
   const prevSyncingRef = useRef<string | null>(null)
 
@@ -94,46 +76,10 @@ export default function IntegrationsPage() {
     [providers, connections, connecting, isConnecting, manualSyncingId],
   )
 
-  const activityEvents = useMemo(() => [...extraActivity, ...pageData.activityLog], [extraActivity, pageData.activityLog])
-
-  const scrollToCrmCards = useCallback(() => {
-    document.getElementById('crm-integration-cards')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [])
-
-  const scrollToActivityLog = useCallback(() => {
-    document.getElementById('integrations-activity-log')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [])
-
-  const handleSyncAll = useCallback(() => {
-    void (async () => {
-      const token = await getToken()
-      if (!token) return
-      const active = connections.filter((c) => c.status === 'connected' || c.status === 'syncing')
-      if (active.length === 0) {
-        showToast('No active CRM to sync yet.', 'error')
-        return
-      }
-      active.forEach((c, i) => {
-        window.setTimeout(() => startSync(c.provider, token), i * 750)
-      })
-      showToast(`Queued sync for ${active.length} connection(s).`, 'success')
-    })()
-  }, [getToken, connections, startSync, showToast])
-
   useEffect(() => {
     const prev = prevSyncingRef.current
     if (prev && !manualSyncingId) {
       setSyncUiById((s) => ({ ...s, [prev]: 'done' }))
-      const ev: SyncEvent = {
-        id: `local-${Date.now()}`,
-        type: 'sync_complete',
-        title: `${prev} sync complete`,
-        description: 'Lead index refreshed from your CRM.',
-        occurredAt: new Date().toISOString(),
-        severity: 'success',
-        pill: 'Success',
-      }
-      setExtraActivity((a) => [ev, ...a])
       setTimeout(() => {
         setSyncUiById((s) => ({ ...s, [prev]: 'idle' }))
       }, 3000)
@@ -204,139 +150,69 @@ export default function IntegrationsPage() {
     void run()
   }, [getToken, completeOAuthFlow, fetchConnections])
 
-  const metricItems: MetricStripItem[] = useMemo(() => {
-    const m = pageData.metrics
-    const leadsVal = m.leadsMapped
-    const leadsValueClass =
-      m.leadsStatus === 'warning'
-        ? 'text-amber-600 dark:text-amber-400'
-        : m.leadsStatus === 'empty'
-          ? 'text-muted-foreground'
-          : undefined
+  const openManage = useCallback((providerId: string) => {
+    setSelectedProvider(providerId)
+    setShowManageModal(true)
+  }, [])
 
-    const connectedEmpty = m.connected === 0
-    const syncedEmpty = m.syncedToday === 0
-
-    const openHubspotMapping = () => {
-      const hub = connections.find((c) => c.provider === 'hubspot' && c.status === 'connected')
-      if (hub) {
-        setSelectedProvider('hubspot')
-        setShowManageModal(true)
-      } else {
-        showToast('Connect a CRM first, then open settings on that card.', 'error')
-      }
-    }
-
-    return [
-      {
-        key: 'connected',
-        label: 'Connected',
-        iconWrapClass: 'bg-teal-500/15 text-teal-400 ring-1 ring-teal-500/25',
-        linkAccentClass: 'text-teal-400 hover:text-teal-300 hover:underline',
-        value: connectedEmpty ? '—' : m.connected,
-        valueIsPlaceholder: connectedEmpty,
-        desc: connectedEmpty ? 'No active CRM yet' : m.connectedName,
-        cta: connectedEmpty ? { label: 'Connect a CRM', onClick: scrollToCrmCards } : undefined,
-        Icon: CheckCircle2,
-      },
-      {
-        key: 'leads',
-        label: 'Leads mapped',
-        iconWrapClass: 'bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/25 dark:text-amber-400',
-        linkAccentClass: 'text-amber-600 hover:text-amber-800 hover:underline dark:text-amber-400',
-        value: m.leadsStatus === 'empty' ? '—' : leadsVal,
-        valueIsPlaceholder: m.leadsStatus === 'empty',
-        valueClass: leadsValueClass,
-        desc:
-          m.leadsStatus === 'warning'
-            ? 'Needs field mapping setup'
-            : m.leadsStatus === 'empty'
-              ? 'No active CRM to pull from'
-              : 'Across your connected CRMs',
-        cta:
-          m.leadsStatus === 'warning'
-            ? { label: 'Configure mapping', onClick: openHubspotMapping }
-            : m.leadsStatus === 'empty'
-              ? { label: 'Connect a CRM', onClick: scrollToCrmCards }
-              : undefined,
-        Icon: Users,
-      },
-      {
-        key: 'pending',
-        label: 'Pending setup',
-        iconWrapClass: 'bg-violet-500/15 text-violet-700 ring-1 ring-violet-500/25 dark:text-violet-300',
-        linkAccentClass: 'text-violet-700 hover:text-violet-900 hover:underline dark:text-violet-300',
-        value: m.pendingSetup,
-        desc: m.pendingNames === '—' ? 'All providers connected' : m.pendingNames,
-        cta: m.pendingSetup > 0 ? { label: 'Complete setup', onClick: scrollToCrmCards } : undefined,
-        Icon: Clock,
-      },
-      {
-        key: 'synced24',
-        label: 'Synced (24h)',
-        iconWrapClass: 'bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/25 dark:text-sky-400',
-        linkAccentClass: 'text-sky-600 hover:text-sky-800 hover:underline dark:text-sky-400',
-        value: syncedEmpty ? '—' : m.syncedToday,
-        valueIsPlaceholder: syncedEmpty,
-        desc: syncedEmpty ? 'No sync runs in the last 24 hours' : 'Recent sync activity',
-        cta: syncedEmpty ? { label: 'Run first sync', onClick: handleSyncAll } : { label: 'View activity log', onClick: scrollToActivityLog },
-        Icon: RefreshCw,
-      },
-    ]
-  }, [pageData.metrics, connections, showToast, scrollToCrmCards, scrollToActivityLog, handleSyncAll])
-
-  const handleConnect = async (providerId: string) => {
-    const token = await getToken()
-    if (!token) return
-    if (API_KEY_PROVIDERS.includes(providerId as (typeof API_KEY_PROVIDERS)[number])) {
-      if (!showFubInput) {
-        setShowFubInput(true)
-        return
-      }
-      if (!fubApiKey.trim()) {
-        showToast('Please enter your API key', 'error')
+  const handleConnect = useCallback(
+    async (providerId: string) => {
+      const token = await getToken()
+      if (!token) return
+      if (API_KEY_PROVIDERS.includes(providerId as (typeof API_KEY_PROVIDERS)[number])) {
+        if (!showFubInput) {
+          setShowFubInput(true)
+          return
+        }
+        if (!fubApiKey.trim()) {
+          showToast('Please enter your API key', 'error')
+          return
+        }
+        setIsConnecting(providerId)
+        try {
+          await connectAPIKey(providerId as CRMProvider, fubApiKey.trim(), token)
+          await fetchConnections(token)
+          setFubApiKey('')
+          setShowFubInput(false)
+          setShowFubKeyText(false)
+          setConnectedProvider(providerId)
+          setShowSuccessModal(true)
+        } catch {
+          showToast('Invalid API key — check Follow Up Boss admin settings', 'error')
+        } finally {
+          setIsConnecting(null)
+        }
         return
       }
       setIsConnecting(providerId)
       try {
-        await connectAPIKey(providerId as CRMProvider, fubApiKey.trim(), token)
-        await fetchConnections(token)
-        setFubApiKey('')
-        setShowFubInput(false)
-        setShowFubKeyText(false)
-        setConnectedProvider(providerId)
-        setShowSuccessModal(true)
+        await startOAuthFlow(providerId as CRMProvider, token)
       } catch {
-        showToast('Invalid API key — check Follow Up Boss admin settings', 'error')
-      } finally {
+        showToast(`Failed to connect ${providerId}`, 'error')
         setIsConnecting(null)
       }
-      return
-    }
-    setIsConnecting(providerId)
-    try {
-      await startOAuthFlow(providerId as CRMProvider, token)
-    } catch {
-      showToast(`Failed to connect ${providerId}`, 'error')
-      setIsConnecting(null)
-    }
-  }
+    },
+    [getToken, showFubInput, fubApiKey, connectAPIKey, fetchConnections, showToast, startOAuthFlow],
+  )
 
-  const handleCancelFub = () => {
+  const handleCancelFub = useCallback(() => {
     setShowFubInput(false)
     setFubApiKey('')
     setShowFubKeyText(false)
-  }
+  }, [])
 
-  const handleSync = (providerId: string) => {
-    void (async () => {
-      const token = await getToken()
-      if (!token) return
-      startSync(providerId as CRMProvider, token)
-    })()
-  }
+  const handleSync = useCallback(
+    (providerId: string) => {
+      void (async () => {
+        const token = await getToken()
+        if (!token) return
+        startSync(providerId as CRMProvider, token)
+      })()
+    },
+    [getToken, startSync],
+  )
 
-  const handleDisconnectCRM = async () => {
+  const handleDisconnectCRM = useCallback(async () => {
     if (!selectedProvider) return
     const token = await getToken()
     if (!token) return
@@ -347,13 +223,139 @@ export default function IntegrationsPage() {
     } catch {
       showToast('Failed to disconnect CRM', 'error')
     }
-  }
+  }, [selectedProvider, getToken, disconnect, fetchConnections, showToast])
 
-  const firstConnected = connections.find((c) => c.status === 'connected' || c.status === 'syncing')
-  const lastSyncSummary =
-    firstConnected?.last_sync_at != null
-      ? `Last sync: ${formatIntegrationTimeAgo(firstConnected.last_sync_at)}`
-      : 'Last sync: —'
+  const sectionItems: IntegrationsSectionItem[] = useMemo(() => {
+    const showFubPanel =
+      showFubInput && pageData.integrations.some((i) => i.id === 'followupboss' && i.status === 'disconnected')
+    const fubExtra = showFubPanel ? (
+      <div className="space-y-2">
+        <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+          Find your key in <strong className="text-[color:var(--t1)]">FUB Admin → Settings → API</strong>
+        </p>
+        <div className="relative">
+          <input
+            type={showFubKeyText ? 'text' : 'password'}
+            className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 pr-10 text-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)]"
+            placeholder="fub-xxxxxxxxxxxxxxxx"
+            value={fubApiKey}
+            onChange={(e) => setFubApiKey(e.target.value)}
+          />
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-[color:var(--t3)] hover:text-[color:var(--t1)]"
+            onClick={() => setShowFubKeyText((v) => !v)}
+            aria-label={showFubKeyText ? 'Hide key' : 'Show key'}
+          >
+            {showFubKeyText ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button type="button" size="sm" variant="outline" className="shadow-none" onClick={handleCancelFub}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    ) : null
+
+    const mapIntegration = (intg: Integration): IntegrationsSectionItem => {
+      const connected = intg.status === 'connected' || intg.status === 'connected_warning'
+      const leadsHighlight = connected && (intg.leadsCount === 0 || intg.leadsCount === null)
+      const isLiveSyncing = manualSyncingId === intg.id || syncUiById[intg.id] === 'syncing'
+      const isDone = syncUiById[intg.id] === 'done'
+      const isConn = isConnecting === intg.id || connecting === intg.id
+      const isFub = intg.isApiKeyProvider
+      const showKeyUi = isFub && showFubInput
+
+      const meta = `Last sync: ${intg.lastSyncAgo} · ${intg.leadsLabel}: ${intg.leadsCount ?? '—'}`
+
+      if (!connected) {
+        return {
+          id: intg.id,
+          title: intg.name,
+          description: intg.description,
+          initials: intg.logoInitials,
+          logo: {
+            color: intg.logoColor,
+            bg: intg.logoBg,
+            border: intg.logoBorder,
+          },
+          status: 'disconnected',
+          meta,
+          extra: intg.id === 'followupboss' ? fubExtra : undefined,
+          primaryAction: {
+            label: showKeyUi ? (isConn ? 'Connecting…' : 'Submit key') : isConn ? 'Connecting…' : '+ Connect CRM',
+            onClick: () => void handleConnect(intg.id),
+            disabled: isConn,
+            loading: isConn,
+            variant: 'default',
+          },
+          learnMoreHref: '/help',
+        }
+      }
+
+      const warn = intg.status === 'connected_warning'
+      return {
+        id: intg.id,
+        title: intg.name,
+        description: intg.description,
+        initials: intg.logoInitials,
+        logo: {
+          color: intg.logoColor,
+          bg: intg.logoBg,
+          border: intg.logoBorder,
+        },
+        status: warn ? 'connected_warning' : 'connected',
+        meta,
+        mappingCta:
+          leadsHighlight && intg.id === 'hubspot'
+            ? { label: 'Configure mapping →', onClick: () => openManage('hubspot') }
+            : undefined,
+        primaryAction: {
+          label: isLiveSyncing ? 'Syncing…' : isDone ? 'Synced ✓' : 'Sync now',
+          onClick: () => handleSync(intg.id),
+          disabled: isLiveSyncing || isDone,
+          loading: isLiveSyncing,
+          variant: warn ? 'outline' : 'default',
+        },
+        onMapFields: () => openManage(intg.id),
+        onManage: () => openManage(intg.id),
+        learnMoreHref: '/help',
+      }
+    }
+
+    const crmItems = pageData.integrations.map(mapIntegration)
+
+    const soonItems: IntegrationsSectionItem[] = pageData.comingSoon.map((c) => ({
+      id: c.id,
+      title: c.name,
+      description: c.desc,
+      initials: c.initials,
+      logo: {
+        color: c.color,
+        bg: c.bg,
+        border: `${c.color}33`,
+      },
+      status: 'coming_soon' as const,
+      learnMoreHref: '/help',
+    }))
+
+    return [...crmItems, ...soonItems]
+  }, [
+    pageData.integrations,
+    pageData.comingSoon,
+    manualSyncingId,
+    syncUiById,
+    isConnecting,
+    connecting,
+    showFubInput,
+    fubApiKey,
+    showFubKeyText,
+    handleCancelFub,
+    handleConnect,
+    handleSync,
+    openManage,
+  ])
 
   const manageModalConnection = selectedProvider
     ? connections.find((c) => c.provider === selectedProvider)
@@ -362,162 +364,60 @@ export default function IntegrationsPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div ref={scrollerRef} className={cn(HATCH_ADMIN_CANVAS_CLASS, 'relative flex min-h-full flex-col')}>
-          <div className="mx-auto w-full max-w-[1200px] flex-1 space-y-8 px-6 py-8 pb-10 sm:px-8 sm:py-10">
+        <div className={cn(HATCH_ADMIN_CANVAS_CLASS, 'relative flex min-h-full flex-col')}>
+          <div className="mx-auto w-full max-w-5xl flex-1 px-4 pb-8 pt-6 sm:px-6 sm:pt-8">
             {toast ? (
               <div className="fixed top-20 left-1/2 z-[200] -translate-x-1/2">
                 <div
                   className={cn(
                     'flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold shadow-lg',
                     toast.type === 'success'
-                      ? 'border-border bg-card text-emerald-800 dark:text-emerald-300'
+                      ? 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]'
                       : 'border-destructive/30 bg-card text-destructive',
                   )}
                 >
-                  {toast.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
+                  {toast.type === 'success' ? (
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+                  ) : (
+                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                  )}
                   {toast.message}
                 </div>
               </div>
             ) : null}
 
-            <section className="relative overflow-hidden rounded-2xl border border-border/60 bg-card/80 p-6 shadow-sm ring-1 ring-black/[0.03] backdrop-blur-sm dark:bg-card/60 dark:ring-white/[0.05] sm:p-8">
-              <div
-                className="pointer-events-none absolute -right-24 -top-28 h-56 w-56 rounded-full bg-primary/[0.08] blur-3xl dark:bg-primary/[0.12]"
-                aria-hidden
-              />
-              <div className="relative flex flex-col gap-6">
-                <div className="flex flex-wrap items-center gap-3">
-                  <TrainingFlowBackButton href="/settings" ariaLabel="Back to settings" tone="subtle" />
-                  <span className="hidden h-4 w-px bg-border sm:block" aria-hidden />
-                  <div className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground dark:bg-white/[0.04]">
-                    <Plug className="h-3 w-3 shrink-0 opacity-70" aria-hidden />
-                    Integrations
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-                  <header className="max-w-2xl space-y-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
-                      Settings · Data layer
-                    </p>
-                    <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-foreground sm:text-[2rem] sm:leading-tight">
-                      CRM integrations
-                    </h1>
-                    <p className="text-[15px] leading-relaxed text-muted-foreground">
-                      Connect your CRM so pipeline, contacts, and lost-deal context flow into coaching — with a clear
-                      record of every sync.
-                    </p>
-                  </header>
-                  <div className="flex w-full max-w-md flex-col gap-2 sm:flex-row sm:items-center">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-9 w-full gap-2 border-border/80 text-xs font-medium shadow-none sm:flex-1"
-                      onClick={() => {
-                        const c = connections.find((x) => x.status === 'connected')
-                        if (c) {
-                          setSelectedProvider(c.provider)
-                          setShowManageModal(true)
-                        } else {
-                          showToast('Connect a CRM to open sync settings.', 'error')
-                        }
-                      }}
-                    >
-                      <Settings2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      Sync settings
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-9 w-full gap-2 text-xs font-semibold shadow-sm sm:flex-1"
-                      onClick={handleSyncAll}
-                    >
-                      <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      Sync all now
-                    </Button>
-                  </div>
-                </div>
+            <div className="mb-8 flex flex-wrap items-center gap-3">
+              <TrainingFlowBackButton href="/settings" ariaLabel="Back to settings" tone="subtle" />
+              <span className="hidden h-4 w-px bg-[color:var(--line)] sm:block" aria-hidden />
+              <div className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+                <Plug className="h-3 w-3 shrink-0 opacity-70" aria-hidden />
+                Integrations
               </div>
-            </section>
+              <span className="text-[11px] font-medium text-[color:var(--t3)]">Settings · Data layer</span>
+            </div>
 
-            <ValuePropBanner hasActiveConnection={pageData.metrics.connected > 0} lastSyncSummary={lastSyncSummary} />
-
-            {isInitializing ? (
-              <IntegrationsLoadingSkeleton embedded />
+            {!isInitializing ? (
+              <IntegrationsSection items={sectionItems} onRequestIntegration={() => setShowRequestModal(true)} />
             ) : (
-              <div className="space-y-10">
-                <MetricStrip items={metricItems} />
-
-                <div id="crm-integration-cards" className="grid scroll-mt-6 grid-cols-1 gap-6 lg:grid-cols-3">
-                  {pageData.integrations.map((intg) => (
-                    <IntegrationCard
-                      key={intg.id}
-                      integration={intg}
-                      isManualSyncing={manualSyncingId === intg.id}
-                      isConnecting={isConnecting === intg.id || connecting === intg.id}
-                      syncUi={syncUiById[intg.id] ?? 'idle'}
-                      onSync={() => handleSync(intg.id)}
-                      onConnect={() => handleConnect(intg.id)}
-                      onManage={() => {
-                        setSelectedProvider(intg.id)
-                        setShowManageModal(true)
-                      }}
-                      onMapFields={() => {
-                        setSelectedProvider(intg.id)
-                        setShowManageModal(true)
-                      }}
-                      onLearnMore={() => router.push('/help')}
-                      showFubInput={showFubInput && intg.id === 'followupboss'}
-                      fubApiKey={fubApiKey}
-                      showFubKeyText={showFubKeyText}
-                      onFubApiKeyChange={setFubApiKey}
-                      onFubKeyVisibilityToggle={() => setShowFubKeyText((v) => !v)}
-                      onFubCancel={handleCancelFub}
-                    />
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                  <button
-                    type="button"
-                    className={cn(
-                      HATCH_COMMAND_LIGHT_PANEL_CLASS,
-                      'flex min-h-[220px] flex-col items-center justify-center !bg-muted/25 px-7 py-10 text-center !shadow-sm transition-colors hover:!bg-muted/40',
-                      'border border-dashed border-border/90 hover:border-border',
-                    )}
-                    onClick={() => setShowRequestModal(true)}
-                  >
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-sm ring-1 ring-border/60">
-                      <Plug className="h-5 w-5 text-foreground/70" aria-hidden />
-                    </div>
-                    <h3 className="mt-5 text-[15px] font-semibold tracking-tight text-foreground">Don&apos;t see your CRM?</h3>
-                    <p className="mt-2 max-w-[240px] text-center text-xs leading-relaxed text-muted-foreground">
-                      Tell us which system you use. We prioritise by demand.
-                    </p>
-                    <span className="mt-5 text-xs font-medium text-primary">Request integration →</span>
-                  </button>
-                  <div className="grid grid-cols-2 gap-3 opacity-[0.72] lg:col-span-2">
-                    {pageData.comingSoon.map((c) => (
-                      <ComingSoonCard key={c.id} item={c} />
-                    ))}
-                  </div>
-                </div>
-
-                <ActivityLog id="integrations-activity-log" events={activityEvents} />
+              <div className="flex min-h-[40vh] items-center justify-center text-sm text-[color:var(--t3)]">
+                <Loader2 className="mr-2 size-5 animate-spin text-[color:var(--blue)]" aria-hidden />
+                Loading integrations…
               </div>
             )}
           </div>
 
           {!isInitializing ? (
             <footer
-              className={cn(APP_LEGAL_FOOTER_SURFACE_CLASS, 'mt-auto px-4 py-4 sm:px-6 sm:py-5')}
+              className={cn(
+                APP_LEGAL_FOOTER_SURFACE_CLASS,
+                'sn-app-footer-rail mt-auto flex flex-col px-[18px] pb-[14px] pt-[14px]'
+              )}
               role="contentinfo"
               aria-label="Legal and training notice"
             >
-              <div className="mx-auto max-w-4xl text-center">
-                <p className="text-[11px] leading-relaxed sm:text-xs">
-                  <span className="font-semibold text-foreground dark:text-zinc-300">Training notice.</span>{' '}
+              <div className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col justify-center text-center">
+                <p className="m-0 line-clamp-2 text-[10px] leading-snug text-[color:var(--t3)]">
+                  <span className="font-semibold text-[color:var(--t2)]">Training notice.</span>{' '}
                   CRM sync may be delayed or incomplete; you are responsible for field mapping and your CRM agreement.
                   SalesNest uses artificial intelligence and simulated conversations—feedback and scores may be
                   incomplete, approximate, or inaccurate. Nothing here is legal, financial, tax, medical, or other
@@ -526,14 +426,14 @@ export default function IntegrationsPage() {
                   policies.{' '}
                   <Link
                     href="mailto:info@salesnest.org?subject=Privacy"
-                    className="font-medium text-foreground/90 underline-offset-2 hover:text-primary hover:underline dark:text-zinc-300"
+                    className="font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--blue)] hover:underline"
                   >
                     Privacy
                   </Link>
                   {' · '}
                   <Link
                     href="mailto:info@salesnest.org?subject=Terms"
-                    className="font-medium text-foreground/90 underline-offset-2 hover:text-primary hover:underline dark:text-zinc-300"
+                    className="font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--blue)] hover:underline"
                   >
                     Terms
                   </Link>

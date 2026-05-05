@@ -308,7 +308,7 @@ export default function PracticeHubPage() {
                   accent="#a78bfa"
                   variant="violet"
                   tag="INSIGHTS"
-                  onClick={() => router.push('/sessions')}
+                  onClick={() => router.push('/team')}
                 />
               </div>
             </div>
@@ -321,7 +321,7 @@ export default function PracticeHubPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => router.push('/sessions')}
+                  onClick={() => router.push('/team')}
                   className="self-start text-sm font-semibold text-[var(--sn-red)] hover:underline sm:self-auto"
                 >
                   View all →

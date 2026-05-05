@@ -7,10 +7,13 @@
 
 import { createLogger, withError } from '@/lib/logging';
 import { create } from 'zustand';
+import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
+import { isLocalMode } from '@/lib/auth/authMode';
 
 const log = createLogger('store.auth');
-import { User, Session } from '@supabase/supabase-js';
+
+export { isLocalMode };
 
 // RBAC Roles - Canonical: owner, admin, manager, salesrep
 export type UserRole = 'owner' | 'admin' | 'manager' | 'salesrep';
@@ -30,17 +33,6 @@ function normalizeRole(role: string | null | undefined): UserRole {
   };
   return map[role.toLowerCase()] ?? 'salesrep';
 }
-
-// Check if we're in local auth mode
-const hasSupabaseEnv =
-  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-
-const explicitAuthMode = process.env.NEXT_PUBLIC_AUTH_MODE; // 'local' | 'supabase' (optional)
-const forceSupabase = explicitAuthMode === 'supabase';
-
-// Dev-friendly behavior: if Supabase env vars are missing, fall back to local auth
-// unless the user explicitly forces Supabase mode.
-export const isLocalMode = explicitAuthMode === 'local' || (!hasSupabaseEnv && !forceSupabase);
 
 // Mock user for local development
 const DEV_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -296,7 +288,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false },
+        profile: {
+          id: DEV_USER_ID,
+          role: 'owner',
+          onboarding_completed: true,
+        },
+        role: 'owner',
         loading: false,
         initialized: true,
       });
@@ -355,6 +352,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
+        profile: {
+          id: DEV_USER_ID,
+          role: 'owner',
+          onboarding_completed: true,
+        },
+        role: 'owner',
         loading: false,
       });
       return { error: null, needsEmailConfirmation: false };
@@ -430,7 +433,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({
         session: mockSession,
         user: mockUser,
-        profile: { onboarding_completed: false },
+        profile: {
+          id: DEV_USER_ID,
+          role: 'owner',
+          onboarding_completed: true,
+        },
+        role: 'owner',
         loading: false,
       });
       // Gamification init is handled by AppShell

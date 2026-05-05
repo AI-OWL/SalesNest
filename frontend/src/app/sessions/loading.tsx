@@ -1,5 +1,5 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading'
 
 export default function SessionsLoading() {
-  return <RouteMorphLoading label="Loading sessions" />
+  return <InAppRouteLoading label="Loading sessions" />
 }

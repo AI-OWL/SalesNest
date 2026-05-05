@@ -3,10 +3,9 @@
 import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   SETTINGS_MENU_SECTIONS,
   type TabId,
@@ -58,7 +57,6 @@ export function SettingsMenuPanel({
       router.push('/home');
     }
   };
-  const [searchQuery, setSearchQuery] = useState('');
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => {
     try {
       const stored = localStorage.getItem(VISITED_KEY);
@@ -87,15 +85,13 @@ export function SettingsMenuPanel({
     if (closeOnTabSelect) onClose();
   };
 
-  const q = searchQuery.trim().toLowerCase();
+  const q = '';
   const rowMatches = (label: string) => !q || label.toLowerCase().includes(q);
 
   const filteredSections = SETTINGS_MENU_SECTIONS.map((section) => ({
     ...section,
     rows: section.rows.filter((row) => rowMatches(row.label)),
   })).filter((s) => s.rows.length > 0);
-
-  const emptySearch = q && filteredSections.length === 0;
 
   return (
     <div className={cn('flex flex-col min-h-0 max-h-full flex-1', className)}>
@@ -115,23 +111,8 @@ export function SettingsMenuPanel({
         </h2>
       </div>
 
-      <div className="relative px-2 pt-2 pb-1.5 shrink-0">
-        <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search settings..."
-          className="pl-9 h-9 text-sm rounded-lg border-border bg-background"
-        />
-      </div>
-
       <nav className="flex-1 min-h-0 overflow-y-auto px-1.5 pb-2">
-        {emptySearch ? (
-          <p className="text-sm text-muted-foreground text-center py-8 px-2">
-            No settings match &quot;{searchQuery}&quot;
-          </p>
-        ) : (
-          filteredSections.map((section, si) => (
+        {filteredSections.map((section, si) => (
             <div key={si}>
               {si > 0 && <div className="my-1.5 h-px bg-border" role="separator" />}
               <div className="space-y-0.5">
@@ -185,7 +166,7 @@ export function SettingsMenuPanel({
               </div>
             </div>
           ))
-        )}
+        }
       </nav>
     </div>
   );

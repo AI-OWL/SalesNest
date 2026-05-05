@@ -64,7 +64,7 @@ export function ModuleRowExpandedPanel({ module }: { module: LabModule }) {
           <Link href={`/hatch/admin/preview/${module.id}`}>Preview</Link>
         </Button>
         <Button asChild size="sm" variant="outline" className="min-h-11 w-full sm:min-h-9">
-          <Link href="/sessions">View all sessions →</Link>
+          <Link href="/team">View all sessions →</Link>
         </Button>
       </div>
     </motion.div>

@@ -243,7 +243,7 @@ export function buildRecommendations(
       title: 'Review live performance',
       body: 'See how reps are scoring on published modules and assign follow-up where scores dip.',
       ctaLabel: 'View sessions',
-      ctaHref: '/sessions',
+      ctaHref: '/team',
       severity: 'info',
       source: 'Training operations',
     });

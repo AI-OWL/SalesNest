@@ -9,6 +9,13 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.03);
 }
 
+/* Dark: sit on canvas like other shelves — avoid light grey tiles on charcoal. */
+.dark .card {
+  background: var(--s3);
+  border-color: var(--line2);
+  box-shadow: none;
+}
+
 .logo {
   width: 32px;
   height: 32px;

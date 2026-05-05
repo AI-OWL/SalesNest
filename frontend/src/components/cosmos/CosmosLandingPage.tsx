@@ -6,15 +6,13 @@ import { HeroSection3D } from '@/components/sections/HeroSection3D'
 import { Features } from '@/components/sections/Features'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
-import { ForTeams } from '@/components/sections/ForTeams'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
-import { PricingSection } from '@/components/sections/PricingSection'
 import { CtaBlock } from '@/components/sections/CtaBlock'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
-const FLOW_TOTAL = 7
+const FLOW_TOTAL = 5
 
 export function CosmosLandingPage() {
   useReveal('.obsidian-cosmos .reveal')
@@ -58,21 +56,11 @@ export function CosmosLandingPage() {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Teams" chromeWeight="soft" snap={false}>
-            <ForTeams />
-          </CosmosFlowBoundary>
-
-          <hr className="section-divider" />
-
           <TestimonialsSection />
 
           <hr className="section-divider" />
 
-          <PricingSection />
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary index={7} total={FLOW_TOTAL} label="Ship" chromeWeight="full" snap={false}>
+          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Ship" chromeWeight="full" snap={false}>
             <CtaBlock />
           </CosmosFlowBoundary>
         </main>

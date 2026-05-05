@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Plus, UploadSimple } from '@phosphor-icons/react';
 import { Menu } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { useAuthStore } from '@/store/authStore';
 import type { LabStats, LabWorkspaceMeta } from '@/lib/types/lab';
 import { useLabUiStore, type LabTopTab } from '@/store/labUiStore';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,8 @@ const TABS: { id: LabTopTab; label: string; badge?: 'drafts' }[] = [
 
 export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
   const router = useRouter();
+  const { role } = useAuthStore();
+  const appHome = defaultAppHomeForRole(role);
   const { topTab, setTopTab } = useLabUiStore();
 
   const tabBar = (
@@ -101,7 +105,7 @@ export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
             <nav className="mt-2 text-[11px]" aria-label="Breadcrumb">
               <ol className="flex flex-wrap items-center gap-1.5">
                 <li>
-                  <Link href="/dashboard" className="font-medium text-muted-foreground hover:text-foreground">
+                  <Link href={appHome} className="font-medium text-muted-foreground hover:text-foreground">
                     SalesNest
                   </Link>
                 </li>

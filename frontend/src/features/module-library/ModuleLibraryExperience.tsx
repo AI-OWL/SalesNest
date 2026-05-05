@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { LabModule, ModuleStatus } from '@/lib/types/lab';
 import { cn } from '@/lib/utils';
+import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref';
 import {
   ACCENT,
   accentKeyForModule,
@@ -208,7 +209,7 @@ function ModuleCard({
             className="flex h-[26px] w-[26px] items-center justify-center rounded-[6px] border transition-colors"
             style={{ borderColor: 'var(--ml-line)', color: 'var(--ml-t2)' }}
             title="Edit in builder"
-            onClick={() => router.push(`/library/${m.id}/edit`)}
+            onClick={() => router.push(libraryModuleEditorHref(m.id))}
           >
             <Pencil className="h-[13px] w-[13px]" />
           </button>
@@ -237,7 +238,7 @@ function ModuleCard({
                 borderColor: 'var(--ml-line2)',
                 color: 'var(--ml-t2)',
               }}
-              onClick={() => router.push(`/library/${m.id}/edit`)}
+              onClick={() => router.push(libraryModuleEditorHref(m.id))}
             >
               Edit
             </button>

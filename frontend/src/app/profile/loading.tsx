@@ -1,5 +1,5 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function ProfileLoading() {
-  return <SalesNestGenericRouteSkeleton page="Profile" detail="loading your profile and stats" maxWidthClassName="max-w-[960px]" />;
+  return <InAppRouteLoading label="Loading profile" />;
 }

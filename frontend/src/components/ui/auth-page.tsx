@@ -18,7 +18,6 @@ import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Cursor } from '@/components/ui/Cursor'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
 import { cn } from '@/lib/utils'
 
@@ -225,7 +224,6 @@ export function AuthPage() {
 
   return (
     <div className="obsidian-cosmos h-[100dvh] max-h-[100dvh] overflow-hidden bg-[#141416] text-foreground">
-      <Cursor />
       <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
         <div className="relative hidden h-full min-h-0 flex-col border-r border-white/[0.07] bg-[#141416] p-8 lg:flex">
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#141416] via-transparent to-[#141416]/40" />
@@ -292,7 +290,8 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    className="h-10 w-full border border-white/[0.11] bg-[#222226] text-sm font-semibold text-[#F2F2F7] hover:border-white/[0.18] hover:bg-[#2A2A2F]"
+                    variant="outline"
+                    className="h-10 w-full border border-white/[0.11] bg-[#222226] text-sm font-semibold text-[#F2F2F7] shadow-none hover:border-white/[0.18] hover:bg-[#2A2A2F] hover:text-[#F2F2F7] hover:shadow-none"
                     onClick={handleGoogle}
                     disabled={googleLoading || loading}
                   >

@@ -30,7 +30,7 @@ const testimonials = [
     role: "Sales Director",
     company: "TechPilot",
     metric: "2.1× win rate improvement",
-    metricColor: "#A78BFA",
+    metricColor: "#94A3B8",
   },
   {
     id: 3,
@@ -70,7 +70,7 @@ const testimonials = [
     role: "Enterprise Sales Manager",
     company: "Orion Cloud",
     metric: "68% fewer competitive losses",
-    metricColor: "#A78BFA",
+    metricColor: "#94A3B8",
   },
 ]
 
@@ -189,7 +189,7 @@ export function SalesNestTestimonial() {
               fontWeight: 500,
               letterSpacing: "0.28em",
               textTransform: "uppercase",
-              color: "#4F8EF7",
+              color: "#8E8E9A",
               marginBottom: 14,
             }}
           >
@@ -328,7 +328,7 @@ export function SalesNestTestimonial() {
                       top: 0,
                       left: 0,
                       width: "100%",
-                      background: "#4F8EF7",
+                      background: "rgba(255,255,255,0.32)",
                       transformOrigin: "top",
                     }}
                     animate={{
@@ -416,8 +416,7 @@ export function SalesNestTestimonial() {
                         letterSpacing: "-0.02em",
                         color: "#F2F2F7",
                         margin: 0,
-                        // textShadow glow on the full quote
-                        textShadow: "0 0 80px rgba(79,142,247,0.07)",
+                        textShadow: "0 0 60px rgba(255,255,255,0.04)",
                         // perspective required so rotateX is visible in 3D
                         perspective: "900px",
                         transformStyle: "preserve-3d",
@@ -436,7 +435,7 @@ export function SalesNestTestimonial() {
                         }}
                         style={{
                           display: "inline-block",
-                          color: "#4F8EF7",
+                          color: "#8E8E9A",
                           fontSize: "1.4em",
                           lineHeight: 0.8,
                           verticalAlign: "top",
@@ -497,7 +496,7 @@ export function SalesNestTestimonial() {
                         }}
                         style={{
                           display: "inline-block",
-                          color: "#4F8EF7",
+                          color: "#8E8E9A",
                         }}
                       >
                         &rdquo;
@@ -536,7 +535,7 @@ export function SalesNestTestimonial() {
                           style={{
                             width: 32,
                             height: 1,
-                            background: "#4F8EF7",
+                            background: "rgba(255,255,255,0.28)",
                             transformOrigin: "left",
                             flexShrink: 0,
                           }}

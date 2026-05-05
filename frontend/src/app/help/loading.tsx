@@ -1,5 +1,5 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function HelpLoading() {
-  return <SalesNestGenericRouteSkeleton page="Help" detail="loading guides and support resources" maxWidthClassName="max-w-[960px]" />;
+  return <InAppRouteLoading label="Loading help" />;
 }

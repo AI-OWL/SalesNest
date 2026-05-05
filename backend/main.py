@@ -38,6 +38,7 @@ from app.features.analytics import routes as analytics_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
 from app.features.client_compat import routes as client_compat_routes
+from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
@@ -226,6 +227,7 @@ app.include_router(
 )
 app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
+app.include_router(company_dna_routes.router, prefix="/api/company-dna", tags=["Company DNA"])
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(
     company_intelligence_router,

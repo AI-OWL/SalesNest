@@ -39,11 +39,12 @@ export function SalesModuleCardsGrid({
     : Math.min(modules.length, MODULE_METAS.length);
   const display = Array.from({ length: count }, (_, i) => i);
   const nextIncompleteIndex = modules.findIndex((m) => m.progress_status !== 'completed');
-  const completedCount = display.filter((i) => resolveStatus(i, modules) === 'completed').length;
-  const activeCheckpointCount =
-    nextIncompleteIndex >= 0 ? Math.min(nextIncompleteIndex + 1, display.length) : completedCount;
   const activePathPct =
-    display.length > 0 ? (activeCheckpointCount / display.length) * 100 : 0;
+    display.length > 0
+      ? nextIncompleteIndex >= 0
+        ? ((Math.min(nextIncompleteIndex, display.length - 1) + 0.5) / display.length) * 100
+        : 100
+      : 0;
 
   // --- DYNAMIC PATH CALCULATION ---
   // Determine exact rows based on 3 columns (lg:grid-cols-3)

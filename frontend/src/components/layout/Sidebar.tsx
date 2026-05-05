@@ -243,7 +243,7 @@ export function Sidebar() {
   const closeMobileMenu = () => setMobileOpen(false);
 
   const avatarUrl = user?.user_metadata?.avatar_url;
-  const showAvatar = avatarUrl && !avatarError;
+  const showAvatar = role !== 'salesrep' && avatarUrl && !avatarError;
   useEffect(() => {
     setAvatarError(false);
   }, [avatarUrl]);

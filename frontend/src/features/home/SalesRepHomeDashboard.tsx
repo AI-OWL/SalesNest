@@ -1066,7 +1066,7 @@ function MasteryRing({ percent }: { percent: number }) {
           </span>
         </div>
         </div>
-      <p className="max-w-[12rem] text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+      <p className="max-w-[12rem] text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-white/80">
         Overall mastery
       </p>
     </div>
@@ -1435,32 +1435,32 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   return (
     <div
       className={cn(
-        'flex flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif]',
-        'bg-[color:var(--bg)] text-[13px] leading-normal text-[color:var(--t1)] tracking-[-0.01em]',
+        'sn-dashboard-readable flex flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif]',
+        'bg-[color:var(--bg)] text-[color:var(--t1)]',
         layout === 'hatch' ? 'min-h-0 flex-1 overflow-y-auto' : 'min-h-screen overflow-y-auto',
       )}
     >
       {/* HEADER */}
       <header className="bg-[color:var(--bg)] pb-6 pt-7">
         <div className="mx-auto flex w-full max-w-[min(100%,92rem)] items-start justify-between gap-4 px-10">
-          <div className="min-w-0 flex-1">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-              Sales Rep
-            </p>
-            <h1 className="mb-2 text-[clamp(1.375rem,4vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+        <div className="min-w-0 flex-1">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            Sales Rep
+          </p>
+          <h1 className="mb-2 text-[clamp(1.375rem,4vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
               {timeGreeting}{firstName ? `, ${firstName}` : ''}
-            </h1>
-            <p className="max-w-[min(100%,52ch)] text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Sharpen skills and close more deals.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-          </button>
+          </h1>
+          <p className="max-w-[min(100%,52ch)] text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+            Sharpen skills and close more deals.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
+          aria-label="Notifications"
+        >
+          <Bell className="h-4 w-4" />
+        </button>
         </div>
       </header>
 
@@ -1568,10 +1568,10 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
           <div className={cn(REP_PANEL_CLASS, 'p-5')}>
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-white/90">
                   Performance
               </p>
-                <p className="mt-0.5 text-[12px] leading-snug text-[color:var(--t2)]">
+                <p className="mt-0.5 text-[12px] leading-snug text-white/80">
                   Course proficiency
               </p>
             </div>
@@ -1588,7 +1588,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
               <MasteryRing percent={proficiencyPercent} />
             </div>
             <div className="mt-4 border-t border-[color:var(--line2)] pt-3">
-              <p className="text-[10px] text-[color:var(--t3)]">
+              <p className="text-[10px] text-white/70">
                 Based on {summary?.total_sessions || 0} practice sessions
               </p>
             </div>
@@ -1597,15 +1597,15 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
           <div className={cn(REP_PANEL_CLASS, 'p-5')}>
             <div className="mb-3 flex items-center gap-2">
               <Zap className="h-4 w-4 text-[color:var(--blue)]" />
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/80">
                 AI coach
               </p>
             </div>
-            <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+            <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-white/75">
               Focus area
             </p>
-            <h3 className="mb-2 text-[15px] font-bold text-[color:var(--t1)]">Discovery questions</h3>
-            <p className="mb-4 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            <h3 className="mb-2 text-[15px] font-bold text-white">Discovery questions</h3>
+            <p className="mb-4 text-[12px] leading-relaxed text-white/80">
               You&apos;re improving — try more follow-up and deep-dive questions.
             </p>
             <div className="border-t border-[color:var(--line2)] pt-3">
@@ -1619,8 +1619,8 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
                   <Play className="h-3.5 w-3.5" />
                 </div>
                   <span className="flex-1 text-left text-[12px] font-semibold">Start session</span>
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[color:var(--t3)]" />
-                </button>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/80" />
+              </button>
                 
               </div>
             </div>

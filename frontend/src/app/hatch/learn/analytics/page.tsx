@@ -231,8 +231,7 @@ export default function HatchLearnAnalyticsPage() {
                 Your learning analytics
               </h1>
               <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-                Personal view of curriculum progress, AI practice rhythm, and score trends — aligned with how program
-                admins read cohort analytics.
+                Personal view of curriculum progress, AI practice rhythm, and score trends.
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Link

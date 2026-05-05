@@ -1,25 +1,10 @@
 'use client';
 
-/**
- * SalesNest Settings Page
- *
- * Codebase audit:
- * - Framework:    Next.js App Router (searchParams for tab routing)
- * - Font:         Inter (next/font in root layout)
- * - Theme:        CSS variables (--background, --card, --primary, --muted, --border, etc.)
- * - Dark mode:    .dark class on <html> (app is dark-only)
- * - Icons:        Lucide React
- * - Components:   shadcn/ui (Button, Card, Input, Label, Badge, Dialog, Tabs)
- * - State:        Zustand (useAuthStore)
- * - API:          api.get/post/patch via authFetch.ts
- * - Auth:         Supabase via useAuthStore
- * - Existing inv: /api/invitations/ (send, create-link, list, validate, accept, check-paywall)
- */
-
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  SETTINGS_MENU_SECTIONS,
   MOBILE_SETTINGS_TABS,
   normalizeSettingsTabQuery,
   type TabId,
@@ -35,7 +20,6 @@ import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
-import { SettingsMenuPanel } from '@/components/settings/SettingsMenuPanel';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { supabase } from '@/lib/supabase/client';
@@ -48,8 +32,6 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -61,14 +43,14 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  User, Shield, Users, Bell, Palette, Bot, Lock,
-  ChevronRight, Check, X, Loader2,
+  User, Shield, Users, Bell, Bot, Lock,
+  Check, X, Loader2,
   Send, Link2, Copy, XCircle, MoreHorizontal, Crown, AlertTriangle,
   Eye, EyeOff, Trash2, UserPlus, Search, RefreshCw,
   BarChart2,
 } from 'lucide-react';
 
-// ── Types ────────────────────────────────────────────────────────────────────
+// ── Types ──────────────────────────────────────────────────────────────────────
 
 interface TeamMember {
   id: string;
@@ -80,7 +62,17 @@ interface TeamMember {
   is_current_user: boolean;
 }
 
-// ── Toast ────────────────────────────────────────────────────────────────────
+// ── Design tokens (mirror dashboard/workspace) ─────────────────────────────────
+
+const FLAT_PANEL = cn(
+  'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm',
+);
+
+const WORKSPACE_CARD = cn(
+  'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm',
+);
+
+// ── Toast ──────────────────────────────────────────────────────────────────────
 
 function useToast() {
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -94,19 +86,25 @@ function useToast() {
 function Toast({ toast }: { toast: { message: string; type: 'success' | 'error' } | null }) {
   if (!toast) return null;
   return (
-    <div className={cn(
-      'fixed bottom-6 right-6 z-[100] flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold shadow-xl transition-all duration-300',
-      toast.type === 'success'
-        ? 'bg-success text-success-foreground'
-        : 'bg-destructive text-destructive-foreground'
-    )}>
-      {toast.type === 'success' ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
+    <div
+      className={cn(
+        'fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold shadow-xl transition-all duration-300',
+        toast.type === 'success'
+          ? 'text-white'
+          : 'text-white',
+      )}
+      style={{
+        background: toast.type === 'success' ? 'var(--g)' : 'var(--r)',
+        border: `1px solid ${toast.type === 'success' ? 'var(--gb)' : 'rgba(255,69,58,0.4)'}`,
+      }}
+    >
+      {toast.type === 'success' ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
       {toast.message}
     </div>
   );
 }
 
-// ── Section Wrapper ──────────────────────────────────────────────────────────
+// ── Section Wrapper ────────────────────────────────────────────────────────────
 
 function SectionLayout({
   title,
@@ -118,20 +116,58 @@ function SectionLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">{title}</h1>
+        <h2 className="text-[20px] font-bold tracking-[-0.025em] text-[color:var(--t1)]">{title}</h2>
         {description && (
-          <p className="text-muted-foreground mt-1">{description}</p>
+          <p className="mt-1 text-[13px] text-[color:var(--t2)]">{description}</p>
         )}
       </div>
-      <div className="h-px bg-border" />
+      <div className="h-px" style={{ background: 'var(--line)' }} />
       {children}
     </div>
   );
 }
 
-// ── Toggle Row ──────────────────────────────────────────────────────────────
+// ── Panel sub-components (replace shadcn Card) ─────────────────────────────────
+
+function Panel({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return <div className={cn(FLAT_PANEL, 'overflow-hidden', className)}>{children}</div>;
+}
+
+function PanelHeader({
+  title,
+  description,
+  right,
+}: {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  right?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 px-5 pb-3 pt-5">
+      <div>
+        <p className="text-[14px] font-semibold tracking-tight text-[color:var(--t1)]">{title}</p>
+        {description && (
+          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{description}</p>
+        )}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function PanelBody({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn('px-5 pb-5', className)}>{children}</div>;
+}
+
+// ── Toggle Row ─────────────────────────────────────────────────────────────────
 
 function Toggle({
   checked,
@@ -150,15 +186,15 @@ function Toggle({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        checked ? 'bg-primary' : 'bg-muted',
-        disabled && 'opacity-50 cursor-not-allowed'
+        'relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus-visible:outline-none',
+        disabled && 'cursor-not-allowed opacity-50',
       )}
+      style={{ background: checked ? 'var(--blue)' : 'var(--s4)' }}
     >
       <span
         className={cn(
           'inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200',
-          checked ? 'translate-x-6' : 'translate-x-1'
+          checked ? 'translate-x-6' : 'translate-x-1',
         )}
       />
     </button>
@@ -187,27 +223,26 @@ function ToggleRow({
   locked?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between py-4 border-b border-border last:border-0">
-      <div className="flex-1 min-w-0 pr-4">
-        <p className="text-sm font-semibold text-foreground">{label}</p>
+    <div
+      className="flex items-center justify-between py-4 last:border-0"
+      style={{ borderBottom: '1px solid var(--line)' }}
+    >
+      <div className="min-w-0 flex-1 pr-4">
+        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{label}</p>
         {description && (
-          <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{description}</p>
         )}
       </div>
-      <div className="flex items-center gap-4 shrink-0">
+      <div className="flex shrink-0 items-center gap-4">
         {!emailOnly && (
           <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
-            <Toggle
-              checked={pushEnabled ?? false}
-              onChange={onPushChange ?? (() => {})}
-              disabled={locked}
-            />
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">PUSH</span>
+            <Toggle checked={pushEnabled ?? false} onChange={onPushChange ?? (() => {})} disabled={locked} />
           </div>
         )}
         {!pushOnly && (
           <div className="flex flex-col items-center gap-1">
-            <span className="text-[10px] font-bold text-muted-foreground tracking-wide">EMAIL</span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">EMAIL</span>
             <Toggle
               checked={emailEnabled ?? false}
               onChange={onEmailChange ?? (() => {})}
@@ -220,11 +255,15 @@ function ToggleRow({
   );
 }
 
-// ── SECTION 1: My Profile ────────────────────────────────────────────────────
+// ── SECTION 1: My Profile ──────────────────────────────────────────────────────
 
 type DefaultDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
-function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
+function ProfileSection({
+  showToast,
+}: {
+  showToast: (msg: string, type?: 'success' | 'error') => void;
+}) {
   const { user, profile, fetchProfile } = useAuthStore();
   const [fullName, setFullName] = useState('');
   const [jobTitle, setJobTitle] = useState('');
@@ -238,126 +277,55 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
 
   useEffect(() => {
     let cancelled = false;
-
     const loadProfile = async () => {
-      if (!user) {
-        setLoaded(false);
-        return;
-      }
-
+      if (!user) { setLoaded(false); return; }
       if (isLocalMode) {
         setFullName(user.user_metadata?.full_name || 'Dev User');
-        setJobTitle('');
-        setPhone('');
-        setTimezone(
-          normalizeUsMainlandTimezone(undefined, Intl.DateTimeFormat().resolvedOptions().timeZone)
-        );
-        setLanguage('en');
-        setDefaultDifficulty('intermediate');
+        setJobTitle(''); setPhone('');
+        setTimezone(normalizeUsMainlandTimezone(undefined, Intl.DateTimeFormat().resolvedOptions().timeZone));
+        setLanguage('en'); setDefaultDifficulty('intermediate');
         if (!cancelled) setLoaded(true);
         return;
       }
-
       await fetchProfile();
       if (cancelled) return;
-
       const p = useAuthStore.getState().profile;
       const od =
         p?.onboarding_data && typeof p.onboarding_data === 'object' && !Array.isArray(p.onboarding_data)
           ? (p.onboarding_data as Record<string, unknown>)
           : {};
-
-      setFullName(
-        (typeof p?.full_name === 'string' && p.full_name) || user.user_metadata?.full_name || ''
-      );
+      setFullName((typeof p?.full_name === 'string' && p.full_name) || user.user_metadata?.full_name || '');
       setJobTitle(typeof od.job_title === 'string' ? od.job_title : '');
       setPhone(typeof od.phone === 'string' ? od.phone : '');
-      setTimezone(
-        normalizeUsMainlandTimezone(
-          typeof od.timezone === 'string' ? od.timezone : undefined,
-          Intl.DateTimeFormat().resolvedOptions().timeZone
-        )
-      );
+      setTimezone(normalizeUsMainlandTimezone(typeof od.timezone === 'string' ? od.timezone : undefined, Intl.DateTimeFormat().resolvedOptions().timeZone));
       setLanguage(typeof od.language === 'string' ? od.language : 'en');
-
       const d = p?.default_difficulty;
-      if (d === 'beginner' || d === 'intermediate' || d === 'advanced') {
-        setDefaultDifficulty(d);
-      } else {
-        setDefaultDifficulty('intermediate');
-      }
-
+      setDefaultDifficulty(d === 'beginner' || d === 'intermediate' || d === 'advanced' ? d : 'intermediate');
       setLoaded(true);
     };
-
     void loadProfile();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [user, fetchProfile]);
 
   const handleSave = async () => {
-    if (isLocalMode) {
-      showToast('Profile is not saved in local dev mode (no Supabase).', 'error');
-      return;
-    }
-    if (!user?.id) {
-      showToast('Not signed in.', 'error');
-      return;
-    }
-    if (!fullName.trim()) {
-      showToast('Full name is required.', 'error');
-      return;
-    }
-
+    if (isLocalMode) { showToast('Profile is not saved in local dev mode.', 'error'); return; }
+    if (!user?.id) { showToast('Not signed in.', 'error'); return; }
+    if (!fullName.trim()) { showToast('Full name is required.', 'error'); return; }
     setSaving(true);
-
     const current = useAuthStore.getState().profile;
     const prevOd =
-      current?.onboarding_data &&
-      typeof current.onboarding_data === 'object' &&
-      !Array.isArray(current.onboarding_data)
+      current?.onboarding_data && typeof current.onboarding_data === 'object' && !Array.isArray(current.onboarding_data)
         ? { ...(current.onboarding_data as Record<string, unknown>) }
         : {};
-
-    const onboarding_data = {
-      ...prevOd,
-      job_title: jobTitle.trim(),
-      phone: phone.trim(),
-      timezone: timezone.trim(),
-      language,
-    };
-
+    const onboarding_data = { ...prevOd, job_title: jobTitle.trim(), phone: phone.trim(), timezone: timezone.trim(), language };
     const { data: updatedRow, error: profileError } = await supabase
       .from('profiles')
-      .update({
-        full_name: fullName.trim(),
-        email: user.email ?? current?.email ?? null,
-        default_difficulty: defaultDifficulty,
-        onboarding_data,
-      })
-      .eq('id', user.id)
-      .select('id')
-      .maybeSingle();
-
-    if (profileError) {
-      setSaving(false);
-      showToast(profileError.message || 'Could not save profile', 'error');
-      return;
-    }
-    if (!updatedRow) {
-      setSaving(false);
-      showToast('No profile row found for your account. Contact support or try signing in again.', 'error');
-      return;
-    }
-
-    const { error: authMetaError } = await supabase.auth.updateUser({
-      data: { full_name: fullName.trim() },
-    });
-    if (authMetaError && process.env.NODE_ENV === 'development') {
-      console.warn('[ProfileSection] auth.updateUser metadata:', authMetaError);
-    }
-
+      .update({ full_name: fullName.trim(), email: user.email ?? current?.email ?? null, default_difficulty: defaultDifficulty, onboarding_data })
+      .eq('id', user.id).select('id').maybeSingle();
+    if (profileError) { setSaving(false); showToast(profileError.message || 'Could not save profile', 'error'); return; }
+    if (!updatedRow) { setSaving(false); showToast('No profile row found. Contact support.', 'error'); return; }
+    const { error: authMetaError } = await supabase.auth.updateUser({ data: { full_name: fullName.trim() } });
+    if (authMetaError && process.env.NODE_ENV === 'development') console.warn('[ProfileSection] auth.updateUser metadata:', authMetaError);
     await fetchProfile();
     setSaving(false);
     showToast('Profile saved!');
@@ -365,22 +333,37 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
   };
 
   const email = user?.email || profile?.email || '';
-  const initials = (fullName || email)
-    .split(' ')
-    .map((n: string) => n[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2) || '?';
-
+  const initials = (fullName || email).split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || '?';
   const avatarUrl = user?.user_metadata?.avatar_url;
+
+  const field = (
+    id: string,
+    label: string,
+    value: string,
+    onChange: (v: string) => void,
+    opts?: { disabled?: boolean; placeholder?: string; type?: string },
+  ) => (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-[12px] font-semibold text-[color:var(--t2)] uppercase tracking-[0.04em]">
+        {label}
+      </label>
+      <Input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={opts?.disabled}
+        placeholder={opts?.placeholder}
+        type={opts?.type}
+        className={cn(opts?.disabled && 'cursor-not-allowed opacity-50')}
+      />
+    </div>
+  );
 
   if (!loaded) {
     return (
       <SectionLayout title="My Profile">
-        <div className="space-y-4">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-xl" />
-          ))}
+        <div className="space-y-3">
+          {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}
         </div>
       </SectionLayout>
     );
@@ -388,99 +371,53 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
 
   return (
     <SectionLayout title="My Profile" description="Manage your personal information and preferences.">
-      <Card>
-        <CardContent className="pt-6 space-y-6">
-          {/* Avatar */}
+      {/* Identity */}
+      <Panel>
+        <PanelHeader title="Identity" description="Your public profile details" />
+        <PanelBody className="space-y-5">
           <div className="flex items-center gap-4">
-            <div className="relative">
+            <div className="relative shrink-0">
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt={fullName}
-                  className="w-20 h-20 rounded-full object-cover border-2 border-border"
-                />
+                <img src={avatarUrl} alt={fullName} className="h-16 w-16 rounded-full object-cover" style={{ border: '2px solid var(--line2)' }} />
               ) : (
-                <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-border flex items-center justify-center text-primary font-bold text-2xl">
+                <div
+                  className="flex h-16 w-16 items-center justify-center rounded-full text-lg font-bold text-white"
+                  style={{ background: 'linear-gradient(135deg, var(--blue) 0%, var(--pu) 100%)' }}
+                >
                   {initials}
                 </div>
               )}
             </div>
             <div>
-              <p className="text-sm font-semibold text-foreground">{fullName || 'Your name'}</p>
-              <p className="text-xs text-muted-foreground">{email}</p>
+              <p className="text-[14px] font-semibold text-[color:var(--t1)]">{fullName || 'Your name'}</p>
+              <p className="text-[12px] text-[color:var(--t2)]">{email}</p>
             </div>
           </div>
 
-          {/* Form Fields */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="fullName">Full name *</Label>
-              <Input
-                id="fullName"
-                value={fullName}
-                onChange={(e) => { setFullName(e.target.value); setHasChanges(true); }}
-                placeholder="Your full name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                value={email}
-                disabled
-                className="opacity-60 cursor-not-allowed"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="jobTitle">Job Title</Label>
-              <Input
-                id="jobTitle"
-                value={jobTitle}
-                onChange={(e) => { setJobTitle(e.target.value); setHasChanges(true); }}
-                placeholder="e.g. Account Executive"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number</Label>
-              <Input
-                id="phone"
-                value={phone}
-                onChange={(e) => { setPhone(e.target.value); setHasChanges(true); }}
-                placeholder="+1 (555) 000-0000"
-                type="tel"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="timezone">Timezone</Label>
-              <Select
-                value={timezone}
-                onValueChange={(v) => {
-                  setTimezone(v as UsProfileTimezone);
-                  setHasChanges(true);
-                }}
-              >
-                <SelectTrigger id="timezone" className="w-full">
-                  <SelectValue placeholder="Select time zone" />
-                </SelectTrigger>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {field('fullName', 'Full name *', fullName, (v) => { setFullName(v); setHasChanges(true); }, { placeholder: 'Your full name' })}
+            {field('email', 'Email', email, () => {}, { disabled: true })}
+            {field('jobTitle', 'Job title', jobTitle, (v) => { setJobTitle(v); setHasChanges(true); }, { placeholder: 'e.g. Account Executive' })}
+            {field('phone', 'Phone number', phone, (v) => { setPhone(v); setHasChanges(true); }, { placeholder: '+1 (555) 000-0000', type: 'tel' })}
+
+            <div className="space-y-1.5">
+              <label htmlFor="timezone" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Timezone</label>
+              <Select value={timezone} onValueChange={(v) => { setTimezone(v as UsProfileTimezone); setHasChanges(true); }}>
+                <SelectTrigger id="timezone" className="w-full"><SelectValue placeholder="Select time zone" /></SelectTrigger>
                 <SelectContent>
                   {US_PROFILE_TIMEZONE_OPTIONS.map((z) => {
                     const label = timezoneSelectTextValue(z);
-                    return (
-                      <SelectItem key={z.iana} value={z.iana} textValue={label}>
-                        {label}
-                      </SelectItem>
-                    );
+                    return <SelectItem key={z.iana} value={z.iana} textValue={label}>{label}</SelectItem>;
                   })}
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="language">Language</Label>
+
+            <div className="space-y-1.5">
+              <label htmlFor="language" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Language</label>
               <Select value={language} onValueChange={(v) => { setLanguage(v); setHasChanges(true); }}>
-                <SelectTrigger id="language" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger id="language" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">English</SelectItem>
                   <SelectItem value="es">Español</SelectItem>
@@ -490,21 +427,14 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="defaultDifficulty">Default training difficulty</Label>
-              <p className="text-xs text-muted-foreground">
-                Used as your default level when starting training.
-              </p>
-              <Select
-                value={defaultDifficulty}
-                onValueChange={(v) => {
-                  setDefaultDifficulty(v as DefaultDifficulty);
-                  setHasChanges(true);
-                }}
-              >
-                <SelectTrigger id="defaultDifficulty" className="max-w-md">
-                  <SelectValue />
-                </SelectTrigger>
+
+            <div className="space-y-1.5 sm:col-span-2">
+              <label htmlFor="defaultDifficulty" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">
+                Default training difficulty
+              </label>
+              <p className="text-[11px] text-[color:var(--t3)]">Used as your default level when starting training.</p>
+              <Select value={defaultDifficulty} onValueChange={(v) => { setDefaultDifficulty(v as DefaultDifficulty); setHasChanges(true); }}>
+                <SelectTrigger id="defaultDifficulty" className="max-w-md"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="beginner">Beginner</SelectItem>
                   <SelectItem value="intermediate">Intermediate</SelectItem>
@@ -514,33 +444,29 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2">
-            {hasChanges && (
-              <span className="text-xs text-warning font-semibold flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> Unsaved changes
+          <div className="flex items-center justify-between border-t pt-4" style={{ borderColor: 'var(--line)' }}>
+            {hasChanges ? (
+              <span className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--a)' }}>
+                <AlertTriangle className="h-3 w-3" /> Unsaved changes
               </span>
-            )}
-            <Button
-              onClick={handleSave}
-              disabled={saving || !hasChanges}
-              className="ml-auto"
-            >
-              {saving ? (
-                <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</>
-              ) : (
-                <><Check className="w-4 h-4 mr-2" />Save Profile</>
-              )}
+            ) : <span />}
+            <Button onClick={handleSave} disabled={saving || !hasChanges}>
+              {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving…</> : <><Check className="mr-2 h-4 w-4" />Save Profile</>}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
     </SectionLayout>
   );
 }
 
-// ── SECTION 2: Account & Security ────────────────────────────────────────────
+// ── SECTION 2: Account & Security ─────────────────────────────────────────────
 
-function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
+function SecuritySection({
+  showToast,
+}: {
+  showToast: (msg: string, type?: 'success' | 'error') => void;
+}) {
   const { user, changePasswordWithCurrent } = useAuthStore();
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -558,10 +484,9 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
     if (/[^A-Za-z0-9]/.test(pw)) score++;
     return score;
   };
-
   const strength = pwStrength(newPw);
   const strengthLabels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-  const strengthColors = ['', 'bg-destructive', 'bg-warning', 'bg-primary', 'bg-success'];
+  const strengthColors = ['', 'var(--r)', 'var(--a)', 'var(--blue)', 'var(--g)'];
 
   const handlePasswordChange = async () => {
     if (newPw !== confirmPw) { showToast('Passwords do not match', 'error'); return; }
@@ -570,10 +495,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
     const { error } = await changePasswordWithCurrent(currentPw, newPw);
     setSavingPw(false);
     if (error) {
-      const msg =
-        error && typeof error === 'object' && 'message' in error
-          ? String((error as { message: unknown }).message)
-          : 'Failed to update password';
+      const msg = error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : 'Failed to update password';
       showToast(msg || 'Failed to update password', 'error');
     } else {
       showToast('Password updated!');
@@ -583,119 +505,86 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
 
   return (
     <SectionLayout title="Account & Security" description="Manage your password and security settings.">
-      {/* Email Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Email Address</CardTitle>
-          <CardDescription>Your sign-in email address</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-3 p-3 bg-muted rounded-xl">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="w-4 h-4 text-primary" />
+      {/* Email */}
+      <Panel>
+        <PanelHeader title="Email Address" description="Your sign-in email address" />
+        <PanelBody>
+          <div className="flex items-center gap-3 rounded-xl p-3" style={{ background: 'var(--s3)', border: '1px solid var(--line2)' }}>
+            <div className="flex h-8 w-8 items-center justify-center rounded-full" style={{ background: 'var(--bt)' }}>
+              <User className="h-4 w-4" style={{ color: 'var(--blue)' }} />
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-foreground truncate">{user?.email}</p>
-            </div>
-            <Badge variant="secondary" className="ml-auto">Verified</Badge>
+            <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[color:var(--t1)]">{user?.email}</p>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+              style={{ background: 'var(--gt)', color: 'var(--g)', border: '1px solid var(--gb)' }}
+            >
+              Verified
+            </span>
           </div>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      {/* Password Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Change Password</CardTitle>
-          <CardDescription>Use a strong password to protect your account</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label>Current Password</Label>
+      {/* Password */}
+      <Panel>
+        <PanelHeader title="Change Password" description="Use a strong password to protect your account" />
+        <PanelBody className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Current Password</label>
             <div className="relative">
-              <Input
-                type={showPw ? 'text' : 'password'}
-                value={currentPw}
-                onChange={(e) => setCurrentPw(e.target.value)}
-                placeholder="••••••••"
-                className="pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw(!showPw)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              <Input type={showPw ? 'text' : 'password'} value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} placeholder="••••••••" className="pr-10" />
+              <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--t2)] hover:text-[color:var(--t1)]">
+                {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>New Password</Label>
-            <Input
-              type={showPw ? 'text' : 'password'}
-              value={newPw}
-              onChange={(e) => setNewPw(e.target.value)}
-              placeholder="••••••••"
-            />
+          <div className="space-y-1.5">
+            <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">New Password</label>
+            <Input type={showPw ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="••••••••" />
             {newPw.length > 0 && (
               <div className="space-y-1.5">
                 <div className="flex gap-1">
                   {[1, 2, 3, 4].map((i) => (
-                    <div
-                      key={i}
-                      className={cn('h-1.5 flex-1 rounded-full transition-colors', i <= strength ? strengthColors[strength] : 'bg-muted')}
-                    />
+                    <div key={i} className="h-1.5 flex-1 rounded-full transition-colors" style={{ background: i <= strength ? strengthColors[strength] : 'var(--s4)' }} />
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {strength > 0 ? strengthLabels[strength] : ''}
-                  {' '}— 8+ chars, uppercase, number, symbol
-                </p>
+                <p className="text-[11px] text-[color:var(--t2)]">{strength > 0 ? strengthLabels[strength] : ''} — 8+ chars, uppercase, number, symbol</p>
               </div>
             )}
           </div>
-          <div className="space-y-2">
-            <Label>Confirm New Password</Label>
-            <Input
-              type={showPw ? 'text' : 'password'}
-              value={confirmPw}
-              onChange={(e) => setConfirmPw(e.target.value)}
-              placeholder="••••••••"
-            />
+          <div className="space-y-1.5">
+            <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Confirm New Password</label>
+            <Input type={showPw ? 'text' : 'password'} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="••••••••" />
             {confirmPw.length > 0 && confirmPw !== newPw && (
-              <p className="text-xs text-destructive">Passwords do not match</p>
+              <p className="text-[11px]" style={{ color: 'var(--r)' }}>Passwords do not match</p>
             )}
           </div>
-          <Button
-            onClick={handlePasswordChange}
-            disabled={savingPw || !currentPw || !newPw || !confirmPw}
-          >
-            {savingPw ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Updating...</> : 'Update Password'}
+          <Button onClick={handlePasswordChange} disabled={savingPw || !currentPw || !newPw || !confirmPw}>
+            {savingPw ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating…</> : 'Update Password'}
           </Button>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
       {/* Danger Zone */}
-      <Card className="border-destructive/30 bg-destructive/5">
-        <CardHeader>
-          <CardTitle className="text-base font-semibold text-destructive tracking-tight flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" /> Danger Zone
-          </CardTitle>
-          <CardDescription>Irreversible actions — proceed with caution</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl border border-border">
+      <div className="overflow-hidden rounded-2xl shadow-sm" style={{ border: '1px solid rgba(255,69,58,0.3)', background: 'rgba(255,69,58,0.04)' }}>
+        <div className="px-5 pb-3 pt-5">
+          <p className="flex items-center gap-2 text-[14px] font-semibold tracking-tight" style={{ color: 'var(--r)' }}>
+            <AlertTriangle className="h-4 w-4" /> Danger Zone
+          </p>
+          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Irreversible actions — proceed with caution</p>
+        </div>
+        <div className="px-5 pb-5">
+          <div className="flex items-center justify-between rounded-xl p-4" style={{ border: '1px solid var(--line2)', background: 'var(--s3)' }}>
             <div>
-              <p className="text-sm font-semibold text-foreground">Delete Account</p>
-              <p className="text-xs text-muted-foreground">Permanently delete your account and all data</p>
+              <p className="text-[13px] font-semibold text-[color:var(--t1)]">Delete Account</p>
+              <p className="text-[11px] text-[color:var(--t2)]">Permanently delete your account and all data</p>
             </div>
             <Button variant="destructive" size="sm" onClick={() => setShowDeleteModal(true)}>
-              <Trash2 className="w-4 h-4 mr-1" /> Delete
+              <Trash2 className="mr-1 h-4 w-4" /> Delete
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      {/* Delete Confirm Modal */}
       <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
         <DialogContent>
           <DialogHeader>
@@ -706,19 +595,11 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
           </DialogHeader>
           <div className="space-y-3 py-2">
             <p className="text-sm text-muted-foreground">Type <strong className="text-foreground">DELETE</strong> to confirm:</p>
-            <Input
-              value={deleteConfirm}
-              onChange={(e) => setDeleteConfirm(e.target.value)}
-              placeholder="DELETE"
-            />
+            <Input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder="DELETE" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
-            <Button
-              variant="destructive"
-              disabled={deleteConfirm !== 'DELETE'}
-              onClick={() => { showToast('Account deletion requested. Check your email.'); setShowDeleteModal(false); }}
-            >
+            <Button variant="destructive" disabled={deleteConfirm !== 'DELETE'} onClick={() => { showToast('Account deletion requested. Check your email.'); setShowDeleteModal(false); }}>
               Delete Forever
             </Button>
           </DialogFooter>
@@ -728,23 +609,21 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
   );
 }
 
-// ── SECTION 3: Team & Invites ────────────────────────────────────────────────
+// ── SECTION 3: Team & Invites ──────────────────────────────────────────────────
 
-function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
+function TeamSection({
+  showToast,
+}: {
+  showToast: (msg: string, type?: 'success' | 'error') => void;
+}) {
   const { profile } = useAuthStore();
-
-  // Members state
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [membersLoading, setMembersLoading] = useState(true);
-
-  // Invite state
   const [emailInput, setEmailInput] = useState('');
   const [emailChips, setEmailChips] = useState<string[]>([]);
   const [inviteRole, setInviteRole] = useState('rep');
   const [hatchRequired, setHatchRequired] = useState(false);
   const [sending, setSending] = useState(false);
-
-  // Invite link state
   const [inviteLink, setInviteLink] = useState('');
   const [linkRole, setLinkRole] = useState('rep');
   const [linkMaxUses, setLinkMaxUses] = useState('');
@@ -752,13 +631,9 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const [linkHatchRequired, setLinkHatchRequired] = useState(false);
   const [generatingLink, setGeneratingLink] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  // Pending invites state
   const [invitations, setInvitations] = useState<any[]>([]);
   const [inviteLinks, setInviteLinks] = useState<any[]>([]);
   const [invitesLoading, setInvitesLoading] = useState(true);
-
-  // Member action state
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
 
@@ -774,24 +649,16 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   const loadInvitations = useCallback(async () => {
     setInvitesLoading(true);
     const { data } = await api.get<{ invitations: any[]; invite_links: any[] }>('/api/invitations/list');
-    if (data) {
-      setInvitations(data.invitations || []);
-      setInviteLinks(data.invite_links || []);
-    }
+    if (data) { setInvitations(data.invitations || []); setInviteLinks(data.invite_links || []); }
     setInvitesLoading(false);
   }, []);
 
-  useEffect(() => {
-    loadMembers();
-    loadInvitations();
-  }, [loadMembers, loadInvitations]);
+  useEffect(() => { loadMembers(); loadInvitations(); }, [loadMembers, loadInvitations]);
 
-  // Email chip logic
   const addEmail = (raw: string) => {
     const trimmed = raw.trim().toLowerCase();
     if (!trimmed) return;
-    const emailRx = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRx.test(trimmed)) { showToast('Invalid email', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) { showToast('Invalid email', 'error'); return; }
     if (emailChips.includes(trimmed)) { showToast('Already added', 'error'); return; }
     if (emailChips.length >= 10) { showToast('Max 10 emails', 'error'); return; }
     setEmailChips((prev) => [...prev, trimmed]);
@@ -806,39 +673,20 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
     if (emailChips.length === 0 && !emailInput.trim()) { showToast('Add at least one email', 'error'); return; }
     const all = emailInput.trim() ? [...emailChips, emailInput.trim()] : emailChips;
     setSending(true);
-    const { data, error } = await api.post<SendInvitationsResponse>(
-      '/api/invitations/send',
-      { emails: all, role: inviteRole, hatch_required: hatchRequired }
-    );
+    const { data, error } = await api.post<SendInvitationsResponse>('/api/invitations/send', { emails: all, role: inviteRole, hatch_required: hatchRequired });
     setSending(false);
     if (error) { showToast(error, 'error'); return; }
     if (data?.requires_payment) { showToast('Upgrade your plan to invite more members.', 'error'); return; }
     const failed = data?.failed ?? [];
     const sent = data?.sent ?? [];
-    if (failed.length) {
-      showToast(formatInvitationSendFailures(failed), 'error');
-    }
-    if (sent.length) {
-      showToast(`${sent.length} invitation(s) sent!`);
-      setEmailChips([]);
-      setEmailInput('');
-    }
-    if (sent.length || failed.length) {
-      loadInvitations();
-    }
+    if (failed.length) showToast(formatInvitationSendFailures(failed), 'error');
+    if (sent.length) { showToast(`${sent.length} invitation(s) sent!`); setEmailChips([]); setEmailInput(''); }
+    if (sent.length || failed.length) loadInvitations();
   };
 
   const generateLink = async () => {
     setGeneratingLink(true);
-    const { data, error } = await api.post<{ url: string }>(
-      '/api/invitations/create-link',
-      {
-        role: linkRole,
-        max_uses: linkMaxUses ? parseInt(linkMaxUses) : null,
-        expires_in_days: linkExpiry ? parseInt(linkExpiry) : null,
-        hatch_required: linkHatchRequired,
-      }
-    );
+    const { data, error } = await api.post<{ url: string }>('/api/invitations/create-link', { role: linkRole, max_uses: linkMaxUses ? parseInt(linkMaxUses) : null, expires_in_days: linkExpiry ? parseInt(linkExpiry) : null, hatch_required: linkHatchRequired });
     setGeneratingLink(false);
     if (error) { showToast(error, 'error'); return; }
     if (data?.url) { setInviteLink(data.url); loadInvitations(); }
@@ -870,11 +718,11 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
     setRemoveTarget(null);
   };
 
-  const roleColor = (role: string) => {
-    if (role === 'owner') return 'text-level-gold border-level-gold/30 bg-level-gold/10';
-    if (role === 'admin') return 'text-primary border-primary/30 bg-primary/10';
-    if (role === 'manager') return 'text-accent border-accent/30 bg-accent/10';
-    return 'text-muted-foreground border-border bg-muted';
+  const roleStyle = (role: string) => {
+    if (role === 'owner') return { color: 'var(--a)', background: 'var(--at)', border: '1px solid var(--ab)' };
+    if (role === 'admin') return { color: 'var(--blue)', background: 'var(--bt)', border: '1px solid var(--bb)' };
+    if (role === 'manager') return { color: 'var(--pu)', background: 'rgba(167,139,250,0.09)', border: '1px solid rgba(167,139,250,0.2)' };
+    return { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' };
   };
 
   const pendingInvites = invitations.filter((i) => i.status === 'pending');
@@ -882,81 +730,58 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
 
   return (
     <SectionLayout title="Team & Invites" description="Manage your team members and send invitations.">
-      {/* Team Members */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base font-semibold text-foreground tracking-tight">Team Members</CardTitle>
-            <CardDescription>{members.length} member{members.length !== 1 ? 's' : ''}</CardDescription>
-          </div>
-          {canManage && (
+      {/* Members */}
+      <Panel>
+        <PanelHeader
+          title="Team Members"
+          description={`${members.length} member${members.length !== 1 ? 's' : ''}`}
+          right={canManage ? (
             <Button size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()}>
-              <UserPlus className="w-4 h-4 mr-1" /> Invite
+              <UserPlus className="mr-1 h-4 w-4" /> Invite
             </Button>
-          )}
-        </CardHeader>
-        <CardContent>
+          ) : undefined}
+        />
+        <PanelBody>
           {membersLoading ? (
-            <div className="space-y-3">
-              {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}
-            </div>
+            <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 rounded-xl" />)}</div>
           ) : members.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-8">
-              No team members yet. Invite your colleagues below.
-            </p>
+            <p className="py-8 text-center text-[13px] text-[color:var(--t2)]">No team members yet. Invite your colleagues below.</p>
           ) : (
             <div className="space-y-2">
               {members.map((member) => (
-                <div key={member.id} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-muted/50 transition-colors">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                <div key={member.id} className="flex items-center gap-3 rounded-xl p-3 transition-colors" style={{ border: '1px solid var(--line)', background: 'var(--s3)' }}>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white" style={{ background: 'linear-gradient(135deg, var(--blue) 0%, var(--pu) 100%)' }}>
                     {member.full_name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
                       {member.full_name}
-                      {member.is_current_user && (
-                        <span className="ml-2 text-xs text-muted-foreground font-normal">(You)</span>
-                      )}
+                      {member.is_current_user && <span className="ml-2 text-[11px] font-normal text-[color:var(--t2)]">(You)</span>}
                     </p>
-                    <p className="text-xs text-muted-foreground truncate">{member.email}</p>
+                    <p className="truncate text-[11px] text-[color:var(--t2)]">{member.email}</p>
                   </div>
-                  <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-full border capitalize', roleColor(member.role))}>
-                    {member.role === 'owner' && <Crown className="w-3 h-3 inline mr-1" />}
-                    {member.role}
+                  <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize" style={roleStyle(member.role)}>
+                    {member.role === 'owner' && <Crown className="mr-1 inline h-3 w-3" />}{member.role}
                   </span>
-                  <div className="w-2 h-2 rounded-full bg-success shrink-0" title="Active" />
-
+                  <div className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--g)' }} title="Active" />
                   {canManage && !member.is_current_user && member.role !== 'owner' && (
                     <div className="relative">
-                      <button
-                        onClick={() => setActiveMenu(activeMenu === member.id ? null : member.id)}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                      >
-                        <MoreHorizontal className="w-4 h-4" />
+                      <button onClick={() => setActiveMenu(activeMenu === member.id ? null : member.id)} className="rounded-lg p-1.5 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]">
+                        <MoreHorizontal className="h-4 w-4" />
                       </button>
                       {activeMenu === member.id && (
-                        <div className="absolute right-0 top-8 z-20 w-44 bg-card border border-border rounded-xl shadow-xl overflow-hidden">
+                        <div className="absolute right-0 top-8 z-20 w-44 overflow-hidden rounded-xl shadow-xl" style={{ background: 'var(--s2)', border: '1px solid var(--line2)' }}>
                           <div className="p-1">
-                            <p className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Change Role</p>
+                            <p className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">Change Role</p>
                             {['rep', 'manager', 'admin'].map((r) => (
-                              <button
-                                key={r}
-                                onClick={() => changeMemberRole(member.id, r)}
-                                className={cn(
-                                  'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors text-left',
-                                  member.role === r && 'text-primary bg-primary/5'
-                                )}
-                              >
-                                {member.role === r && <Check className="w-3 h-3 shrink-0" />}
+                              <button key={r} onClick={() => changeMemberRole(member.id, r)} className={cn('flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors hover:bg-[color:var(--s3)]', member.role === r ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
+                                {member.role === r && <Check className="h-3 w-3 shrink-0" />}
                                 <span className="capitalize">{r}</span>
                               </button>
                             ))}
-                            <div className="h-px bg-border my-1" />
-                            <button
-                              onClick={() => { setRemoveTarget(member); setActiveMenu(null); }}
-                              className="w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-destructive/10 text-destructive transition-colors text-left"
-                            >
-                              <XCircle className="w-3 h-3" /> Remove from team
+                            <div className="my-1 h-px" style={{ background: 'var(--line)' }} />
+                            <button onClick={() => { setRemoveTarget(member); setActiveMenu(null); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors" style={{ color: 'var(--r)' }}>
+                              <XCircle className="h-3 w-3" /> Remove from team
                             </button>
                           </div>
                         </div>
@@ -967,92 +792,60 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      {/* Invite by Email */}
       {canManage && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold text-foreground tracking-tight">Invite by Email</CardTitle>
-            <CardDescription>Send an invitation link to join your team</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <Panel>
+          <PanelHeader title="Invite by Email" description="Send an invitation link to join your team" />
+          <PanelBody className="space-y-4">
             <div className="space-y-2">
-              <Label>Email addresses</Label>
+              <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Email addresses</label>
               <div className="flex gap-2">
-                <Input
-                  id="invite-email-input"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  onKeyDown={handleEmailKeyDown}
-                  placeholder="email@company.com, press Enter to add"
-                  className="flex-1"
-                />
+                <Input id="invite-email-input" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} onKeyDown={handleEmailKeyDown} placeholder="email@company.com, press Enter to add" className="flex-1" />
                 <Button type="button" variant="outline" onClick={() => addEmail(emailInput)}>Add</Button>
               </div>
               {emailChips.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {emailChips.map((email) => (
-                    <span key={email} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20">
-                      {email}
-                      <button onClick={() => setEmailChips((prev) => prev.filter((e) => e !== email))}>
-                        <X className="w-3 h-3" />
-                      </button>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {emailChips.map((e) => (
+                    <span key={e} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium" style={{ background: 'var(--bt)', color: 'var(--blue)', border: '1px solid var(--bb)' }}>
+                      {e}
+                      <button onClick={() => setEmailChips((prev) => prev.filter((x) => x !== e))}><X className="h-3 w-3" /></button>
                     </span>
                   ))}
                 </div>
               )}
             </div>
-
-            <div className="flex gap-4 items-end flex-wrap">
-              <div className="space-y-2 min-w-[140px]">
-                <Label>Role</Label>
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="min-w-[140px] space-y-1.5">
+                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Role</label>
                 <Select value={inviteRole} onValueChange={setInviteRole}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="rep">Sales Rep</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <label className="flex items-center gap-2 pb-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={hatchRequired}
-                  onChange={(e) => setHatchRequired(e.target.checked)}
-                  className="rounded border-border"
-                />
-                <span className="text-sm text-muted-foreground">Require Hatch onboarding</span>
+              <label className="flex cursor-pointer items-center gap-2 pb-2">
+                <input type="checkbox" checked={hatchRequired} onChange={(e) => setHatchRequired(e.target.checked)} className="rounded" />
+                <span className="text-[12px] text-[color:var(--t2)]">Require Hatch onboarding</span>
               </label>
             </div>
-
             <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())}>
-              {sending ? (
-                <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Sending...</>
-              ) : (
-                <><Send className="w-4 h-4 mr-2" />Send {emailChips.length > 0 ? `${emailChips.length} Invite${emailChips.length > 1 ? 's' : ''}` : 'Invite'}</>
-              )}
+              {sending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending…</> : <><Send className="mr-2 h-4 w-4" />Send {emailChips.length > 0 ? `${emailChips.length} Invite${emailChips.length > 1 ? 's' : ''}` : 'Invite'}</>}
             </Button>
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       )}
 
-      {/* Invite Link */}
       {canManage && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-primary shrink-0" /> Shareable Invite Link
-            </CardTitle>
-            <CardDescription>Generate a link anyone can use to join your team</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-4 items-end flex-wrap">
-              <div className="space-y-2 min-w-[140px]">
-                <Label>Role</Label>
+        <Panel>
+          <PanelHeader title={<span className="flex items-center gap-2"><Link2 className="h-4 w-4 shrink-0" style={{ color: 'var(--blue)' }} /> Shareable Invite Link</span>} description="Generate a link anyone can use to join your team" />
+          <PanelBody className="space-y-4">
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="min-w-[140px] space-y-1.5">
+                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Role</label>
                 <Select value={linkRole} onValueChange={setLinkRole}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -1061,107 +854,66 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2 w-28">
-                <Label>Max uses</Label>
-                <Input
-                  type="number"
-                  placeholder="∞"
-                  value={linkMaxUses}
-                  onChange={(e) => setLinkMaxUses(e.target.value)}
-                  min={1}
-                />
+              <div className="w-28 space-y-1.5">
+                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Max uses</label>
+                <Input type="number" placeholder="∞" value={linkMaxUses} onChange={(e) => setLinkMaxUses(e.target.value)} min={1} />
               </div>
-              <div className="space-y-2 w-32">
-                <Label>Expires (days)</Label>
-                <Input
-                  type="number"
-                  placeholder="Never"
-                  value={linkExpiry}
-                  onChange={(e) => setLinkExpiry(e.target.value)}
-                  min={1}
-                />
+              <div className="w-32 space-y-1.5">
+                <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Expires (days)</label>
+                <Input type="number" placeholder="Never" value={linkExpiry} onChange={(e) => setLinkExpiry(e.target.value)} min={1} />
               </div>
-              <label className="flex items-center gap-2 pb-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={linkHatchRequired}
-                  onChange={(e) => setLinkHatchRequired(e.target.checked)}
-                  className="rounded border-border"
-                />
-                <span className="text-sm text-muted-foreground">Require Hatch</span>
+              <label className="flex cursor-pointer items-center gap-2 pb-2">
+                <input type="checkbox" checked={linkHatchRequired} onChange={(e) => setLinkHatchRequired(e.target.checked)} className="rounded" />
+                <span className="text-[12px] text-[color:var(--t2)]">Require Hatch</span>
               </label>
             </div>
-
             <Button variant="outline" onClick={generateLink} disabled={generatingLink}>
-              {generatingLink ? (
-                <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Generating...</>
-              ) : (
-                <><RefreshCw className="w-4 h-4 mr-2" />Generate Link</>
-              )}
+              {generatingLink ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Generating…</> : <><RefreshCw className="mr-2 h-4 w-4" />Generate Link</>}
             </Button>
-
             {inviteLink && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-muted border border-border">
-                <code className="flex-1 text-xs truncate text-foreground">{inviteLink}</code>
-                <button
-                  onClick={copyLink}
-                  className="p-1.5 rounded-lg hover:bg-card transition-colors text-muted-foreground hover:text-foreground"
-                >
-                  {copied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
+              <div className="flex items-center gap-2 rounded-xl p-3" style={{ background: 'var(--s3)', border: '1px solid var(--line2)' }}>
+                <code className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--t1)]">{inviteLink}</code>
+                <button onClick={copyLink} className="rounded-lg p-1.5 transition-colors hover:bg-[color:var(--s4)]" style={{ color: 'var(--t2)' }}>
+                  {copied ? <Check className="h-4 w-4" style={{ color: 'var(--g)' }} /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       )}
 
       {/* Pending Invitations */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground tracking-tight">Pending Invitations</CardTitle>
-          <CardDescription>
-            {invitesLoading ? '...' : `${pendingInvites.length} pending`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <Panel>
+        <PanelHeader title="Pending Invitations" description={invitesLoading ? '…' : `${pendingInvites.length} pending`} />
+        <PanelBody>
           {invitesLoading ? (
             <Skeleton className="h-24 rounded-xl" />
           ) : pendingInvites.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">
-              No pending invitations.
-            </p>
+            <p className="py-6 text-center text-[13px] text-[color:var(--t2)]">No pending invitations.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-[13px]">
                 <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Email</th>
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Role</th>
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
-                    <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Actions</th>
+                  <tr style={{ borderBottom: '1px solid var(--line2)' }}>
+                    {['Email', 'Role', 'Status', 'Actions'].map((h, i) => (
+                      <th key={h} className={cn('py-2 px-3 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', i === 3 ? 'text-right' : 'text-left')}>{h}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {[...pendingInvites, ...expiredInvites].map((inv) => {
                     const isExpired = inv.status === 'expired' || (inv.expires_at && new Date(inv.expires_at) < new Date());
                     return (
-                      <tr key={inv.id} className={cn('border-b border-border/50 last:border-0', isExpired && 'opacity-50')}>
-                        <td className="py-2.5 px-3 font-medium">{inv.email}</td>
-                        <td className="py-2.5 px-3 capitalize text-muted-foreground">{inv.role}</td>
-                        <td className="py-2.5 px-3">
-                          <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-full border',
-                            inv.status === 'pending' ? 'text-warning border-warning/30 bg-warning/10' : 'text-muted-foreground border-border bg-muted'
-                          )}>
+                      <tr key={inv.id} className={cn('last:border-0', isExpired && 'opacity-50')} style={{ borderBottom: '1px solid var(--line)' }}>
+                        <td className="px-3 py-2.5 font-medium text-[color:var(--t1)]">{inv.email}</td>
+                        <td className="px-3 py-2.5 capitalize text-[color:var(--t2)]">{inv.role}</td>
+                        <td className="px-3 py-2.5">
+                          <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={isExpired ? { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' } : { color: 'var(--a)', background: 'var(--at)', border: '1px solid var(--ab)' }}>
                             {isExpired ? 'Expired' : 'Pending'}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-right">
-                          <button
-                            onClick={() => revokeInvitation(inv.id)}
-                            className="text-xs text-destructive hover:underline"
-                          >
-                            Revoke
-                          </button>
+                        <td className="px-3 py-2.5 text-right">
+                          <button onClick={() => revokeInvitation(inv.id)} className="text-[11px] hover:underline" style={{ color: 'var(--r)' }}>Revoke</button>
                         </td>
                       </tr>
                     );
@@ -1170,89 +922,59 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
               </table>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      {/* Active Invite Links */}
       {inviteLinks.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base font-semibold text-foreground tracking-tight">Active Invite Links</CardTitle>
-            <CardDescription>{inviteLinks.filter((l) => l.active).length} active link(s)</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Panel>
+          <PanelHeader title="Active Invite Links" description={`${inviteLinks.filter((l) => l.active).length} active link(s)`} />
+          <PanelBody>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-[13px]">
                 <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Link</th>
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Role</th>
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Uses</th>
-                    <th className="text-left py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Status</th>
-                    <th className="text-right py-2 px-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Actions</th>
+                  <tr style={{ borderBottom: '1px solid var(--line2)' }}>
+                    {['Link', 'Role', 'Uses', 'Status', 'Actions'].map((h, i) => (
+                      <th key={h} className={cn('py-2 px-3 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', i === 4 ? 'text-right' : 'text-left')}>{h}</th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {inviteLinks.map((link) => (
-                    <tr key={link.id} className="border-b border-border/50 last:border-0">
-                      <td className="py-2.5 px-3">
+                    <tr key={link.id} style={{ borderBottom: '1px solid var(--line)' }} className="last:border-0">
+                      <td className="px-3 py-2.5">
                         <div className="flex items-center gap-1.5">
-                          <code className="text-xs truncate max-w-[160px] text-muted-foreground">{link.url}</code>
-                          <button
-                            onClick={async () => {
-                              await navigator.clipboard.writeText(link.url);
-                              showToast('Link copied!');
-                            }}
-                            className="text-muted-foreground hover:text-foreground"
-                          >
-                            <Copy className="w-3 h-3" />
-                          </button>
+                          <code className="max-w-[160px] truncate text-[11px] text-[color:var(--t2)]">{link.url}</code>
+                          <button onClick={async () => { await navigator.clipboard.writeText(link.url); showToast('Link copied!'); }} style={{ color: 'var(--t2)' }}><Copy className="h-3 w-3" /></button>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 capitalize text-muted-foreground">{link.role}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground">
-                        {link.use_count}{link.max_uses ? ` / ${link.max_uses}` : ''}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-full border',
-                          link.active ? 'text-success border-success/30 bg-success/10' : 'text-muted-foreground border-border bg-muted'
-                        )}>
+                      <td className="px-3 py-2.5 capitalize text-[color:var(--t2)]">{link.role}</td>
+                      <td className="px-3 py-2.5 text-[color:var(--t2)]">{link.use_count}{link.max_uses ? ` / ${link.max_uses}` : ''}</td>
+                      <td className="px-3 py-2.5">
+                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={link.active ? { color: 'var(--g)', background: 'var(--gt)', border: '1px solid var(--gb)' } : { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' }}>
                           {link.active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right">
-                        {link.active && (
-                          <button
-                            onClick={() => revokeInvitation(link.id)}
-                            className="text-xs text-destructive hover:underline"
-                          >
-                            Deactivate
-                          </button>
-                        )}
+                      <td className="px-3 py-2.5 text-right">
+                        {link.active && <button onClick={() => revokeInvitation(link.id)} className="text-[11px] hover:underline" style={{ color: 'var(--r)' }}>Deactivate</button>}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       )}
 
-      {/* Remove member confirmation */}
       <Dialog open={!!removeTarget} onOpenChange={(o) => !o && setRemoveTarget(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remove Team Member</DialogTitle>
-            <DialogDescription>
-              Remove <strong>{removeTarget?.full_name}</strong> from your team? They will lose access immediately.
-            </DialogDescription>
+            <DialogDescription>Remove <strong>{removeTarget?.full_name}</strong> from your team? They will lose access immediately.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRemoveTarget(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => removeTarget && removeMember(removeTarget)}>
-              Remove Member
-            </Button>
+            <Button variant="destructive" onClick={() => removeTarget && removeMember(removeTarget)}>Remove Member</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1260,24 +982,22 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
   );
 }
 
-// ── SECTION 4: Notifications ─────────────────────────────────────────────────
+// ── SECTION 4: Notifications ───────────────────────────────────────────────────
 
-function NotificationsSection({ showToast }: { showToast: (msg: string, type?: 'success' | 'error') => void }) {
+function NotificationsSection({
+  showToast,
+}: {
+  showToast: (msg: string, type?: 'success' | 'error') => void;
+}) {
   const [prefs, setPrefs] = useState<Record<string, any>>({});
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const load = async () => {
-      const { data, error } = await api.get<{ preferences: Record<string, any> }>(
-        '/api/notifications/preferences',
-      );
-      if (data?.preferences && typeof data.preferences === 'object') {
-        setPrefs(data.preferences);
-      }
-      if (error && process.env.NODE_ENV === 'development') {
-        console.warn('[NotificationsSection] preferences load:', error);
-      }
+      const { data, error } = await api.get<{ preferences: Record<string, any> }>('/api/notifications/preferences');
+      if (data?.preferences && typeof data.preferences === 'object') setPrefs(data.preferences);
+      if (error && process.env.NODE_ENV === 'development') console.warn('[NotificationsSection] preferences load:', error);
       setLoaded(true);
     };
     void load();
@@ -1286,83 +1006,65 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
   const updatePref = async (key: string, channel: 'push' | 'email' | 'single', value: boolean | string) => {
     const previous = prefs;
     const next = { ...prefs };
-    if (channel === 'single') {
-      next[key] = value;
-    } else {
-      next[key] = { ...(next[key] || {}), [channel]: value };
-    }
+    if (channel === 'single') { next[key] = value; } else { next[key] = { ...(next[key] || {}), [channel]: value }; }
     setPrefs(next);
     setSaving(true);
-    const { error } = await api.patch<{ preferences?: Record<string, any> }>(
-      '/api/notifications/preferences',
-      { preferences: { [key]: next[key] } },
-    );
+    const { error } = await api.patch<{ preferences?: Record<string, any> }>('/api/notifications/preferences', { preferences: { [key]: next[key] } });
     setSaving(false);
-    if (error) {
-      setPrefs(previous);
-      showToast(error || 'Could not save notification settings', 'error');
-    }
+    if (error) { setPrefs(previous); showToast(error || 'Could not save notification settings', 'error'); }
   };
 
-  const channelPref = (key: string, channel: 'push' | 'email') =>
-    prefs[key]?.[channel] ?? true;
+  const channelPref = (key: string, channel: 'push' | 'email') => prefs[key]?.[channel] ?? true;
 
   if (!loaded) {
     return (
       <SectionLayout title="Notifications">
-        <div className="space-y-3">
-          {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}
-        </div>
+        <div className="space-y-3">{[...Array(6)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
       </SectionLayout>
     );
   }
 
   const GROUP_CONFIG = [
     {
-      label: 'Activity Alerts',
-      icon: Bell,
+      label: 'Activity Alerts', icon: Bell,
       items: [
-        { key: 'call_completed',    label: 'Call completed',               desc: 'After every practice call' },
-        { key: 'call_score_ready',  label: 'Call score breakdown ready',   desc: 'When AI finishes scoring' },
-        { key: 'perfect_call',      label: 'Perfect call achievement',     desc: 'When you hit 100% score' },
-        { key: 'badge_earned',      label: 'New badge earned',             desc: 'Achievement unlocked' },
+        { key: 'call_completed', label: 'Call completed', desc: 'After every practice call' },
+        { key: 'call_score_ready', label: 'Call score breakdown ready', desc: 'When AI finishes scoring' },
+        { key: 'perfect_call', label: 'Perfect call achievement', desc: 'When you hit 100% score' },
+        { key: 'badge_earned', label: 'New badge earned', desc: 'Achievement unlocked' },
       ],
     },
     {
-      label: 'Streak & Gamification',
-      icon: BarChart2,
+      label: 'Streak & Gamification', icon: BarChart2,
       items: [
-        { key: 'streak_reminder',       label: 'Daily streak reminder',       desc: 'Remind me to keep my streak' },
-        { key: 'streak_at_risk',        label: 'Streak at risk',              desc: '8pm warning before streak ends' },
-        { key: 'streak_milestone',      label: 'Streak milestone reached',    desc: '7, 30, 100 day streaks' },
-        { key: 'leaderboard_rank_change', label: 'Leaderboard rank change',   desc: 'When your rank moves up or down' },
-        { key: 'weekly_leaderboard',    label: 'Weekly leaderboard summary',  desc: 'Every Monday morning', emailOnly: true },
+        { key: 'streak_reminder', label: 'Daily streak reminder', desc: 'Remind me to keep my streak' },
+        { key: 'streak_at_risk', label: 'Streak at risk', desc: '8pm warning before streak ends' },
+        { key: 'streak_milestone', label: 'Streak milestone reached', desc: '7, 30, 100 day streaks' },
+        { key: 'leaderboard_rank_change', label: 'Leaderboard rank change', desc: 'When your rank moves up or down' },
+        { key: 'weekly_leaderboard', label: 'Weekly leaderboard summary', desc: 'Every Monday morning', emailOnly: true },
       ],
     },
     {
-      label: 'Team & Collaboration',
-      icon: Users,
+      label: 'Team & Collaboration', icon: Users,
       items: [
-        { key: 'team_member_joined', label: 'Team member joined',    desc: 'When someone accepts your invite' },
-        { key: 'invite_accepted',    label: 'Invite accepted',        desc: 'Your invitation was accepted' },
+        { key: 'team_member_joined', label: 'Team member joined', desc: 'When someone accepts your invite' },
+        { key: 'invite_accepted', label: 'Invite accepted', desc: 'Your invitation was accepted' },
         { key: 'teammate_milestone', label: 'Teammate hit a milestone', desc: 'Celebrate team wins' },
       ],
     },
     {
-      label: 'Research & Personas',
-      icon: Search,
+      label: 'Research & Personas', icon: Search,
       items: [
-        { key: 'research_complete',  label: 'Research pipeline complete', desc: 'Lead research finished' },
-        { key: 'bulk_research_done', label: 'Bulk lead research done',    desc: 'All leads processed' },
-        { key: 'persona_created',    label: 'Persona created',            desc: 'OCEAN profile ready' },
+        { key: 'research_complete', label: 'Research pipeline complete', desc: 'Lead research finished' },
+        { key: 'bulk_research_done', label: 'Bulk lead research done', desc: 'All leads processed' },
+        { key: 'persona_created', label: 'Persona created', desc: 'OCEAN profile ready' },
       ],
     },
     {
-      label: 'System',
-      icon: Shield,
+      label: 'System', icon: Shield,
       items: [
-        { key: 'product_updates',      label: 'Product updates',       desc: 'New features and improvements', emailOnly: true },
-        { key: 'security_alerts',      label: 'Security alerts',       desc: 'New sign-ins and security events', locked: true },
+        { key: 'product_updates', label: 'Product updates', desc: 'New features and improvements', emailOnly: true },
+        { key: 'security_alerts', label: 'Security alerts', desc: 'New sign-ins and security events', locked: true },
         { key: 'billing_notifications', label: 'Billing notifications', desc: 'Receipts and plan changes', emailOnly: true },
       ],
     },
@@ -1371,51 +1073,41 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
   return (
     <SectionLayout title="Notifications" description="Control how and when SalesNest notifies you.">
       {/* Master toggle */}
-      <Card>
-        <CardContent className="pt-6">
+      <Panel>
+        <PanelBody className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-foreground">Mute All Notifications</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Temporarily silence all push and email notifications</p>
+              <p className="text-[13px] font-semibold text-[color:var(--t1)]">Mute All Notifications</p>
+              <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Temporarily silence all push and email notifications</p>
             </div>
-            <Toggle
-              checked={prefs.mute_all ?? false}
-              onChange={(v) => updatePref('mute_all', 'single', v)}
-            />
+            <Toggle checked={prefs.mute_all ?? false} onChange={(v) => updatePref('mute_all', 'single', v)} />
           </div>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <p className="text-sm font-semibold text-foreground shrink-0">Notification frequency</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <p className="shrink-0 text-[13px] font-semibold text-[color:var(--t1)]">Notification frequency</p>
             <div className="flex flex-wrap gap-2">
-              {(['realtime', 'daily', 'weekly'] as const).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => updatePref('frequency', 'single', f)}
-                  className={cn(
-                    'px-4 py-2 rounded-full text-xs font-semibold transition-colors',
-                    (prefs.frequency || 'realtime') === f
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground'
-                  )}
-                >
-                  {f === 'realtime' ? 'Real-time' : f === 'daily' ? 'Daily digest' : 'Weekly digest'}
-                </button>
-              ))}
+              {(['realtime', 'daily', 'weekly'] as const).map((f) => {
+                const active = (prefs.frequency || 'realtime') === f;
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => updatePref('frequency', 'single', f)}
+                    className="rounded-full px-4 py-2 text-[12px] font-semibold transition-colors"
+                    style={active ? { background: 'var(--bt)', color: 'var(--blue)', border: '1px solid var(--bb)' } : { background: 'var(--s3)', color: 'var(--t2)', border: '1px solid var(--line2)' }}
+                  >
+                    {f === 'realtime' ? 'Real-time' : f === 'daily' ? 'Daily digest' : 'Weekly digest'}
+                  </button>
+                );
+              })}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </PanelBody>
+      </Panel>
 
-      {/* Preference groups */}
       {GROUP_CONFIG.map(({ label, icon: GroupIcon, items }) => (
-        <Card key={label}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
-              <GroupIcon className="w-4 h-4 text-primary shrink-0" />
-              {label}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Panel key={label}>
+          <PanelHeader title={<span className="flex items-center gap-2"><GroupIcon className="h-4 w-4 shrink-0" style={{ color: 'var(--blue)' }} />{label}</span>} />
+          <PanelBody>
             {items.map((item: any) => (
               <ToggleRow
                 key={item.key}
@@ -1430,20 +1122,76 @@ function NotificationsSection({ showToast }: { showToast: (msg: string, type?: '
                 locked={item.locked}
               />
             ))}
-          </CardContent>
-        </Card>
+          </PanelBody>
+        </Panel>
       ))}
 
       {saving && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border shadow-xl text-sm font-semibold text-muted-foreground">
-          <Loader2 className="w-3 h-3 animate-spin" /> Saving...
+        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-xl px-4 py-2 text-[13px] font-semibold shadow-xl" style={{ background: 'var(--s2)', border: '1px solid var(--line2)', color: 'var(--t2)' }}>
+          <Loader2 className="h-3 w-3 animate-spin" /> Saving…
         </div>
       )}
     </SectionLayout>
   );
 }
 
-// ── MAIN PAGE ─────────────────────────────────────────────────────────────────
+// ── Horizontal Tab Nav ─────────────────────────────────────────────────────────
+
+const ALL_TABS = SETTINGS_MENU_SECTIONS.flatMap((s) =>
+  s.rows.filter((r): r is Extract<typeof r, { kind: 'tab' }> => r.kind === 'tab'),
+);
+
+function TabNav({ currentTab, onSelect }: { currentTab: TabId; onSelect: (t: TabId) => void }) {
+  return (
+    <nav
+      className="flex shrink-0 flex-wrap gap-1 rounded-[12px] p-1"
+      style={{ background: 'var(--s2)', border: '1px solid var(--line2)' }}
+      aria-label="Settings navigation"
+    >
+      {ALL_TABS.map((tab) => {
+        const active = currentTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onSelect(tab.id)}
+            className="flex cursor-pointer items-center gap-2 rounded-[8px] px-3.5 py-2 text-[12px] font-semibold transition-all duration-150"
+            style={
+              active
+                ? { background: 'var(--bt)', color: 'var(--blue)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)' }
+                : { background: 'transparent', color: 'var(--t2)' }
+            }
+            onMouseEnter={(e) => {
+              if (!active) {
+                (e.currentTarget as HTMLElement).style.background = 'var(--s3)';
+                (e.currentTarget as HTMLElement).style.color = 'var(--t1)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!active) {
+                (e.currentTarget as HTMLElement).style.background = 'transparent';
+                (e.currentTarget as HTMLElement).style.color = 'var(--t2)';
+              }
+            }}
+          >
+            <tab.icon className="h-3.5 w-3.5 shrink-0" />
+            <span>{tab.label}</span>
+            {'badge' in tab && tab.badge && (
+              <span
+                className="rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                style={{ background: 'var(--blue)', color: '#fff' }}
+              >
+                {tab.badge}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+// ── MAIN PAGE ──────────────────────────────────────────────────────────────────
 
 function SettingsContent() {
   const router = useRouter();
@@ -1454,9 +1202,10 @@ function SettingsContent() {
   const searchTab = searchParams.get('tab');
   const currentTab = normalizeSettingsTabQuery(searchTab);
 
-  const setTab = useCallback((tab: TabId) => {
-    router.push(`/settings?tab=${tab}`, { scroll: false });
-  }, [router]);
+  const setTab = useCallback(
+    (tab: TabId) => { router.push(`/settings?tab=${tab}`, { scroll: false }); },
+    [router],
+  );
 
   useEffect(() => {
     if (searchTab === 'audit' || searchTab === 'integrations') {
@@ -1471,9 +1220,7 @@ function SettingsContent() {
       if (prev.has(currentTab)) return;
       prev.add(currentTab);
       localStorage.setItem('sn-settings-visited', JSON.stringify([...prev]));
-    } catch {
-      /* ignore */
-    }
+    } catch { /* ignore */ }
   }, [currentTab]);
 
   const sectionProps = { showToast };
@@ -1487,19 +1234,52 @@ function SettingsContent() {
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
       case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
-      case 'help':            return <HelpCenterContent embedded />;
+      case 'help':          return <HelpCenterContent embedded />;
       default:              return <ProfileSection {...sectionProps} />;
     }
   };
 
   return (
-    <div className="flex flex-col h-screen w-full overflow-hidden bg-background">
-      {/* ── MOBILE NAV ── */}
-      <div className="md:hidden w-full shrink-0 border-b border-border bg-card">
-        <div className="px-4 py-3 flex items-center gap-3">
-          <p className="text-sm font-semibold text-foreground shrink-0">Settings</p>
+    <div
+      className="flex min-h-0 flex-1 flex-col overflow-hidden antialiased [font-family:var(--font-inter),system-ui,sans-serif]"
+      style={{ background: 'var(--bg)' }}
+    >
+      <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-7 pb-12 pt-0">
+
+        {/* ── Page header ──────────────────────────────────────────── */}
+        <header className="flex w-full min-w-0 shrink-0 items-end justify-between gap-4 pt-7">
+          <div>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              Account
+            </p>
+            <h1 className="mb-1 text-[26px] font-bold leading-[1.05] tracking-[-0.035em] text-[color:var(--t1)]">
+              Settings
+            </h1>
+            <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+              Manage your account, team, and preferences
+            </p>
+          </div>
+          {/* Mobile: sign-out link */}
+          <button
+            type="button"
+            onClick={() => signOut('/auth/login')}
+            className="mb-1 hidden shrink-0 text-[12px] font-medium sm:block"
+            style={{ color: 'var(--r)' }}
+          >
+            Log out
+          </button>
+        </header>
+
+        {/* ── Tab strip ────────────────────────────────────────────── */}
+        {/* Desktop: full horizontal tab bar */}
+        <div className="hidden shrink-0 md:block">
+          <TabNav currentTab={currentTab} onSelect={setTab} />
+        </div>
+
+        {/* Mobile: compact select */}
+        <div className="shrink-0 md:hidden">
           <Select value={currentTab} onValueChange={(v) => setTab(v as TabId)}>
-            <SelectTrigger className="flex-1 h-9 rounded-lg">
+            <SelectTrigger className="h-10 w-full rounded-xl">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1509,43 +1289,12 @@ function SettingsContent() {
             </SelectContent>
           </Select>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-3 text-sm border-t border-border/60 pt-2">
-          <Link href="/settings?tab=help" className="text-muted-foreground hover:text-foreground font-medium">
-            Get help
-          </Link>
-          <Link href="/pricing" className="text-muted-foreground hover:text-foreground font-medium">
-            Upgrade plan
-          </Link>
-          <button
-            type="button"
-            onClick={() => signOut('/auth/login')}
-            className="text-destructive font-medium hover:underline"
-          >
-            Log out
-          </button>
-        </div>
-      </div>
 
-      {/* ── DESKTOP: left nav panel + content ── */}
-      <div className="hidden md:flex flex-1 min-h-0 overflow-hidden">
-        <div className="w-[14rem] shrink-0 border-r border-border flex flex-col">
-          <SettingsMenuPanel
-            activeTab={currentTab}
-            onSelectTab={setTab}
-            onClose={() => {}}
-            closeOnTabSelect={false}
-          />
-        </div>
-        <div className="flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1280px] px-8 pt-6 pb-8">
-            {renderSection()}
-          </div>
-        </div>
-      </div>
+        {/* ── Divider ──────────────────────────────────────────────── */}
+        <div className="h-px w-full shrink-0" style={{ background: 'var(--line)' }} />
 
-      {/* ── MOBILE: content only ── */}
-      <div className="md:hidden flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-[1280px] px-4 pt-4 pb-8">
+        {/* ── Section content ──────────────────────────────────────── */}
+        <div className="w-full max-w-3xl">
           {renderSection()}
         </div>
       </div>
@@ -1558,12 +1307,14 @@ function SettingsContent() {
 export default function SettingsPage() {
   return (
     <ProtectedRoute>
-      <AppShell>
-        <Suspense fallback={
-          <div className="flex items-center justify-center h-screen">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-          </div>
-        }>
+      <AppShell enterpriseFrame>
+        <Suspense
+          fallback={
+            <div className="flex h-screen items-center justify-center" style={{ background: 'var(--bg)' }}>
+              <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--blue)' }} />
+            </div>
+          }
+        >
           <SettingsContent />
         </Suspense>
       </AppShell>

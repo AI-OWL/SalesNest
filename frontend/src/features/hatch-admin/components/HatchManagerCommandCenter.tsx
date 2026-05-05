@@ -104,7 +104,7 @@ export function HatchManagerCommandCenter({
   const softCommandPanel = HATCH_COMMAND_LIGHT_PANEL_CLASS;
 
   const enterpriseBelowLeaderboard = useMemo(
-    () => <DashboardAppFooter />,
+    () => <DashboardAppFooter className="px-0" />,
     [],
   );
 

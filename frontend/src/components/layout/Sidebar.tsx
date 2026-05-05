@@ -581,10 +581,18 @@ export function Sidebar() {
           </label>
           <input
             id="sn-side-nav-search"
+            name="sn-sidebar-nav-filter"
+            type="search"
             value={navQuery}
             onChange={(e) => setNavQuery(e.target.value)}
             placeholder="Search"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            data-lpignore="true"
+            data-1p-ignore
+            data-form-type="other"
           />
         </div>
 

@@ -1,0 +1,247 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import Link from 'next/link'
+import { useQuery } from '@tanstack/react-query'
+import type { LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Layers, MessageSquareWarning, Target } from 'lucide-react'
+import type { CompanyDnaWire } from '@/types/companyDna'
+import { fetchCompanyDna } from '@/lib/api/companyDna'
+import { cn } from '@/lib/utils'
+
+const DNA_HREF = '/companydna'
+
+function statTile({
+  icon: Icon,
+  label,
+  value,
+  sub,
+  highlight,
+}: {
+  icon: LucideIcon
+  label: string
+  value: ReactNode
+  sub?: string
+  highlight?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-lg border px-3 py-2.5',
+        highlight
+          ? 'border-[#3772FF]/45 bg-[color-mix(in_oklab,#3772FF_10%,#141417)]'
+          : 'border-[#32343A] bg-[#141417]/80',
+      )}
+    >
+      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">
+        <Icon className="size-3.5 shrink-0 text-[#3772FF]" aria-hidden strokeWidth={2} />
+        {label}
+      </div>
+      <p className="mt-2 text-[18px] font-semibold tabular-nums tracking-tight text-white">{value}</p>
+      {sub ? <p className="mt-0.5 text-[11px] leading-snug text-[#8E97A3]">{sub}</p> : null}
+    </div>
+  )
+}
+
+function topObjections(dna: CompanyDnaWire, limit = 2): string[] {
+  const freqRank: Record<string, number> = { very_common: 3, common: 2, occasional: 1 }
+  return [...dna.objections]
+    .sort((a, b) => (freqRank[b.frequency] ?? 0) - (freqRank[a.frequency] ?? 0))
+    .slice(0, limit)
+    .map((o) => o.text)
+}
+
+export function DnaCompanyProfileHint({ className }: { className?: string }) {
+  const { data: dna, isPending, isError } = useQuery({
+    queryKey: ['company-dna', 'page'],
+    queryFn: async () => {
+      const r = await fetchCompanyDna()
+      if (r.error || !r.data) return null
+      return r.data
+    },
+    staleTime: 30_000,
+  })
+
+  const updatedShort =
+    dna?.last_updated_at &&
+    new Date(dna.last_updated_at).toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+
+  const icpBuyer = dna?.icp?.buyer_role?.trim() ?? ''
+  const icpPains = dna?.icp?.pain_points?.filter(Boolean) ?? []
+  const valueProps = dna?.value_propositions?.filter(Boolean) ?? []
+  const competitorNames = dna?.competitors?.map((c) => c.name?.trim()).filter(Boolean) ?? []
+  const objectionsPreview = dna ? topObjections(dna, 2) : []
+  const overall = Math.round(dna?.health_scores?.overall ?? 0)
+
+  const icpSignals = !!icpBuyer || icpPains.length > 0
+  const objectionsCount = dna?.objections?.length ?? 0
+  const icpBuyerShort = icpBuyer.length > 30 ? `${icpBuyer.slice(0, 30)}…` : icpBuyer || undefined
+
+  return (
+    <aside
+      className={cn(
+        /* Match hero vertical rhythm — same eyebrow scale as left “Modules” strip */
+        'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#32343A] bg-[#1C1D21]',
+        className,
+      )}
+      aria-label="Signals we use for module generation"
+    >
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#32343A] px-5 py-3 sm:px-6">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
+          Signals for generation
+        </p>
+        {updatedShort ? (
+          <span className="shrink-0 rounded-full bg-[#2A2B2F] px-2.5 py-1 text-[10px] font-medium text-[#8E97A3]">
+            Updated {updatedShort}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-5 p-5 sm:p-6">
+        {isPending ? (
+          <div className="space-y-4 animate-pulse" aria-hidden>
+            <div className="h-5 w-[70%] rounded bg-[#2A2B2F]" />
+            <div className="grid grid-cols-3 gap-2">
+              <div className="h-20 rounded-lg bg-[#2A2B2F]" />
+              <div className="h-20 rounded-lg bg-[#2A2B2F]" />
+              <div className="h-20 rounded-lg bg-[#2A2B2F]" />
+            </div>
+            <div className="h-12 w-full rounded-lg bg-[#2A2B2F]" />
+            <div className="h-12 w-full rounded-lg bg-[#2A2B2F]" />
+          </div>
+        ) : isError ? (
+          <p className="text-[13px] leading-relaxed text-[#B0B7C0]">Couldn&apos;t load DNA signals.</p>
+        ) : !dna || !dna.company_name?.trim() ? (
+          <p className="text-[13px] leading-relaxed text-[#B0B7C0]">
+            Add Company DNA once—lesson scripts and drills will anchor to objections, buyer context, and your value props.
+          </p>
+        ) : (
+          <>
+            <div>
+              <h2 className="truncate text-[15px] font-semibold leading-tight text-white" title={dna.company_name}>
+                {dna.company_name}
+              </h2>
+              {dna.industry ? (
+                <p className="mt-1 text-[12px] text-[#8E97A3]">{dna.industry}</p>
+              ) : (
+                <p className="mt-1 text-[12px] text-[#8E97A3]">Industry not set · still usable if objections & ICP exist</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {statTile({
+                icon: Layers,
+                label: 'Strength',
+                value: `${overall}%`,
+                sub: overall >= 65 ? 'Good for tailoring' : 'Refine DNA for sharper lessons',
+                highlight: overall >= 65,
+              })}
+              {statTile({
+                icon: MessageSquareWarning,
+                label: 'Objections',
+                value: objectionsCount,
+                sub: objectionsCount ? 'Feeds drills & replies' : 'Add to sharpen practice',
+                highlight: objectionsCount >= 3,
+              })}
+              {statTile({
+                icon: Target,
+                label: 'ICP',
+                value: icpSignals ? 'Ready' : '—',
+                sub: icpBuyerShort ?? 'Define buyer role & pains',
+                highlight: !!icpBuyer && icpPains.length > 0,
+              })}
+            </div>
+
+            {/* Highlight: what materially shapes the module */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">
+                Lesson fuel (priority)
+              </p>
+              {objectionsPreview.length > 0 ? (
+                <ul className="space-y-2">
+                  {objectionsPreview.map((t, i) => (
+                    <li
+                      key={i}
+                      className="rounded-lg border border-[#3772FF]/25 bg-[color-mix(in_oklab,#3772FF_6%,transparent)] px-3 py-2 text-[13px] leading-snug text-[#E6EAF0]"
+                    >
+                      <span className="mr-2 inline-flex shrink-0 rounded bg-[#3772FF]/20 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-[#5B93FF]">
+                        Objection
+                      </span>
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[12px] text-[#8E97A3]">No objections on file · modules will lean on DNA defaults until you add them.</p>
+              )}
+            </div>
+
+            {valueProps.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">
+                  Messaging hooks
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {valueProps.slice(0, 4).map((vp, idx) => (
+                    <span
+                      key={`${vp.slice(0, 24)}-${idx}`}
+                      className="max-w-[100%] truncate rounded-full border border-[#3772FF]/35 bg-[#2A2B2F] px-3 py-1 text-[12px] font-medium text-white"
+                      title={vp}
+                    >
+                      {vp.length > 48 ? `${vp.slice(0, 48)}…` : vp}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {icpBuyer || icpPains.length > 0 ? (
+              <div className="space-y-1.5 rounded-lg border border-[#32343A] bg-[#141417] px-3 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">Buyer snapshot</p>
+                {icpBuyer ? <p className="text-[13px] font-medium text-white">{icpBuyer}</p> : null}
+                {icpPains[0] ? (
+                  <p className="text-[12px] leading-relaxed text-[#B8BFC8]" title={icpPains[0]}>
+                    Pain: <span className="text-[#E6EAF0]">{icpPains[0]}</span>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {competitorNames.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF]">
+                  Competitive names (tone)
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {competitorNames.slice(0, 5).map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-md border border-[#32343A] bg-[#25262C] px-2 py-0.5 text-[11px] font-medium text-[#C4CBD4]"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+
+        <Link
+          href={DNA_HREF}
+          className={cn(
+            'mt-auto inline-flex items-center justify-center gap-2 rounded-lg border border-[#32343A] bg-[#2A2B2F] px-4 py-2.5 text-[13px] font-semibold text-[#3772FF] transition-colors duration-200',
+            'hover:border-[#5B93FF]/50 hover:bg-[color-mix(in_oklab,#5B93FF_10%,#2A2B2F)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3772FF]/35',
+          )}
+        >
+          Tune Company DNA
+          <ArrowUpRight className="size-4 shrink-0 opacity-90" aria-hidden strokeWidth={2} />
+        </Link>
+      </div>
+    </aside>
+  )
+}

@@ -1,6 +1,6 @@
 """
 Hatch Courses Schemas - Request/response models for course and module CRUD,
-AI wizard, content generation, and editing
+Hatch, content generation, and editing
 """
 
 from datetime import datetime

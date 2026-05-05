@@ -207,7 +207,7 @@ export function ModuleLibrary({ modules }: { modules: LabModule[] }) {
               <Link href="/hatch/admin/course/create?mode=dna">Generate from Company DNA →</Link>
             </Button>
             <Button asChild variant="outline" className="min-h-11 font-semibold">
-              <Link href="/hatch/admin/course/create?mode=wizard">Start with AI wizard →</Link>
+              <Link href="/hatch/admin/course/create?mode=wizard">Start with Hatch →</Link>
             </Button>
           </div>
         </div>

@@ -29,6 +29,7 @@ import {
   type SendInvitationsResponse,
 } from '@/features/invitations/api';
 import { cn } from '@/lib/utils';
+import { SETTINGS_INPUT_CLASS, SETTINGS_SELECT_TRIGGER } from '@/components/settings/settingsFormTokens';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -341,7 +342,7 @@ function ProfileSection({
     label: string,
     value: string,
     onChange: (v: string) => void,
-    opts?: { disabled?: boolean; placeholder?: string; type?: string },
+    opts?: { disabled?: boolean; placeholder?: string; type?: string; autoComplete?: string },
   ) => (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-[12px] font-semibold text-[color:var(--t2)] uppercase tracking-[0.04em]">
@@ -354,7 +355,8 @@ function ProfileSection({
         disabled={opts?.disabled}
         placeholder={opts?.placeholder}
         type={opts?.type}
-        className={cn(opts?.disabled && 'cursor-not-allowed opacity-50')}
+        autoComplete={opts?.autoComplete}
+        className={cn(SETTINGS_INPUT_CLASS, opts?.disabled && 'cursor-not-allowed opacity-50')}
       />
     </div>
   );
@@ -397,14 +399,16 @@ function ProfileSection({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {field('fullName', 'Full name *', fullName, (v) => { setFullName(v); setHasChanges(true); }, { placeholder: 'Your full name' })}
-            {field('email', 'Email', email, () => {}, { disabled: true })}
+            {field('email', 'Email', email, () => {}, { disabled: true, autoComplete: 'email' })}
             {field('jobTitle', 'Job title', jobTitle, (v) => { setJobTitle(v); setHasChanges(true); }, { placeholder: 'e.g. Account Executive' })}
             {field('phone', 'Phone number', phone, (v) => { setPhone(v); setHasChanges(true); }, { placeholder: '+1 (555) 000-0000', type: 'tel' })}
 
             <div className="space-y-1.5">
               <label htmlFor="timezone" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Timezone</label>
               <Select value={timezone} onValueChange={(v) => { setTimezone(v as UsProfileTimezone); setHasChanges(true); }}>
-                <SelectTrigger id="timezone" className="w-full"><SelectValue placeholder="Select time zone" /></SelectTrigger>
+                <SelectTrigger id="timezone" className={cn(SETTINGS_SELECT_TRIGGER, 'w-full')}>
+                  <SelectValue placeholder="Select time zone" />
+                </SelectTrigger>
                 <SelectContent>
                   {US_PROFILE_TIMEZONE_OPTIONS.map((z) => {
                     const label = timezoneSelectTextValue(z);
@@ -417,7 +421,9 @@ function ProfileSection({
             <div className="space-y-1.5">
               <label htmlFor="language" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Language</label>
               <Select value={language} onValueChange={(v) => { setLanguage(v); setHasChanges(true); }}>
-                <SelectTrigger id="language" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="language" className={cn(SETTINGS_SELECT_TRIGGER, 'w-full')}>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="en">English</SelectItem>
                   <SelectItem value="es">Español</SelectItem>
@@ -434,7 +440,9 @@ function ProfileSection({
               </label>
               <p className="text-[11px] text-[color:var(--t3)]">Used as your default level when starting training.</p>
               <Select value={defaultDifficulty} onValueChange={(v) => { setDefaultDifficulty(v as DefaultDifficulty); setHasChanges(true); }}>
-                <SelectTrigger id="defaultDifficulty" className="max-w-md"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="defaultDifficulty" className={cn(SETTINGS_SELECT_TRIGGER, 'max-w-md')}>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="beginner">Beginner</SelectItem>
                   <SelectItem value="intermediate">Intermediate</SelectItem>
@@ -528,10 +536,47 @@ function SecuritySection({
       <Panel>
         <PanelHeader title="Change Password" description="Use a strong password to protect your account" />
         <PanelBody className="space-y-4">
+          <form
+            className="relative space-y-4"
+            autoComplete="on"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handlePasswordChange();
+            }}
+          >
+          {/*
+            Browsers/password managers look for a username near password fields. Without one, they
+            may autofill the first text input in the document (sidebar nav search). Decoy + form scope fixes that.
+          */}
+          {user?.email ? (
+            <>
+              <label htmlFor="sn-settings-security-username" className="sr-only">
+                Account email
+              </label>
+              <input
+                id="sn-settings-security-username"
+                type="email"
+                name="sn_settings_account_email"
+                autoComplete="username"
+                value={user.email}
+                readOnly
+                tabIndex={-1}
+                aria-hidden
+                className="pointer-events-none absolute left-0 top-0 h-px w-px overflow-hidden border-0 p-0 opacity-0"
+              />
+            </>
+          ) : null}
           <div className="space-y-1.5">
             <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Current Password</label>
             <div className="relative">
-              <Input type={showPw ? 'text' : 'password'} value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} placeholder="••••••••" className="pr-10" />
+              <Input
+                type={showPw ? 'text' : 'password'}
+                value={currentPw}
+                onChange={(e) => setCurrentPw(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                className={cn(SETTINGS_INPUT_CLASS, 'pr-10')}
+              />
               <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--t2)] hover:text-[color:var(--t1)]">
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -539,7 +584,7 @@ function SecuritySection({
           </div>
           <div className="space-y-1.5">
             <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">New Password</label>
-            <Input type={showPw ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="••••••••" />
+            <Input type={showPw ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="••••••••" autoComplete="new-password" className={SETTINGS_INPUT_CLASS} />
             {newPw.length > 0 && (
               <div className="space-y-1.5">
                 <div className="flex gap-1">
@@ -553,14 +598,15 @@ function SecuritySection({
           </div>
           <div className="space-y-1.5">
             <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Confirm New Password</label>
-            <Input type={showPw ? 'text' : 'password'} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="••••••••" />
+            <Input type={showPw ? 'text' : 'password'} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} placeholder="••••••••" autoComplete="new-password" className={SETTINGS_INPUT_CLASS} />
             {confirmPw.length > 0 && confirmPw !== newPw && (
               <p className="text-[11px]" style={{ color: 'var(--r)' }}>Passwords do not match</p>
             )}
           </div>
-          <Button onClick={handlePasswordChange} disabled={savingPw || !currentPw || !newPw || !confirmPw}>
+          <Button type="submit" disabled={savingPw || !currentPw || !newPw || !confirmPw}>
             {savingPw ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating…</> : 'Update Password'}
           </Button>
+          </form>
         </PanelBody>
       </Panel>
 
@@ -595,7 +641,7 @@ function SecuritySection({
           </DialogHeader>
           <div className="space-y-3 py-2">
             <p className="text-sm text-muted-foreground">Type <strong className="text-foreground">DELETE</strong> to confirm:</p>
-            <Input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder="DELETE" />
+            <Input value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder="DELETE" className={SETTINGS_INPUT_CLASS} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeleteModal(false)}>Cancel</Button>
@@ -802,7 +848,14 @@ function TeamSection({
             <div className="space-y-2">
               <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Email addresses</label>
               <div className="flex gap-2">
-                <Input id="invite-email-input" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} onKeyDown={handleEmailKeyDown} placeholder="email@company.com, press Enter to add" className="flex-1" />
+                <Input
+                  id="invite-email-input"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  onKeyDown={handleEmailKeyDown}
+                  placeholder="email@company.com, press Enter to add"
+                  className={cn(SETTINGS_INPUT_CLASS, 'flex-1')}
+                />
                 <Button type="button" variant="outline" onClick={() => addEmail(emailInput)}>Add</Button>
               </div>
               {emailChips.length > 0 && (
@@ -820,7 +873,9 @@ function TeamSection({
               <div className="min-w-[140px] space-y-1.5">
                 <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Role</label>
                 <Select value={inviteRole} onValueChange={setInviteRole}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className={SETTINGS_SELECT_TRIGGER}>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="rep">Sales Rep</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
@@ -847,7 +902,9 @@ function TeamSection({
               <div className="min-w-[140px] space-y-1.5">
                 <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Role</label>
                 <Select value={linkRole} onValueChange={setLinkRole}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger className={SETTINGS_SELECT_TRIGGER}>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="rep">Sales Rep</SelectItem>
                     <SelectItem value="manager">Manager</SelectItem>
@@ -856,11 +913,11 @@ function TeamSection({
               </div>
               <div className="w-28 space-y-1.5">
                 <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Max uses</label>
-                <Input type="number" placeholder="∞" value={linkMaxUses} onChange={(e) => setLinkMaxUses(e.target.value)} min={1} />
+                <Input type="number" placeholder="∞" value={linkMaxUses} onChange={(e) => setLinkMaxUses(e.target.value)} min={1} className={SETTINGS_INPUT_CLASS} />
               </div>
               <div className="w-32 space-y-1.5">
                 <label className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">Expires (days)</label>
-                <Input type="number" placeholder="Never" value={linkExpiry} onChange={(e) => setLinkExpiry(e.target.value)} min={1} />
+                <Input type="number" placeholder="Never" value={linkExpiry} onChange={(e) => setLinkExpiry(e.target.value)} min={1} className={SETTINGS_INPUT_CLASS} />
               </div>
               <label className="flex cursor-pointer items-center gap-2 pb-2">
                 <input type="checkbox" checked={linkHatchRequired} onChange={(e) => setLinkHatchRequired(e.target.checked)} className="rounded" />
@@ -1244,11 +1301,12 @@ function SettingsContent() {
       className="flex min-h-0 flex-1 flex-col overflow-hidden antialiased [font-family:var(--font-inter),system-ui,sans-serif]"
       style={{ background: 'var(--bg)' }}
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-7 pb-12 pt-0">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-12 pt-0">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-[18px] px-4 pb-2 sm:px-6 md:max-w-6xl md:px-8 lg:max-w-7xl 2xl:max-w-screen-2xl">
 
         {/* ── Page header ──────────────────────────────────────────── */}
         <header className="flex w-full min-w-0 shrink-0 items-end justify-between gap-4 pt-7">
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
               Account
             </p>
@@ -1279,7 +1337,7 @@ function SettingsContent() {
         {/* Mobile: compact select */}
         <div className="shrink-0 md:hidden">
           <Select value={currentTab} onValueChange={(v) => setTab(v as TabId)}>
-            <SelectTrigger className="h-10 w-full rounded-xl">
+            <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'h-10 w-full')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1294,8 +1352,7 @@ function SettingsContent() {
         <div className="h-px w-full shrink-0" style={{ background: 'var(--line)' }} />
 
         {/* ── Section content ──────────────────────────────────────── */}
-        <div className="w-full max-w-3xl">
-          {renderSection()}
+        <div className="w-full">{renderSection()}</div>
         </div>
       </div>
 

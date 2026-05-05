@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, Database, Loader2, Sliders, Volume2 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
+import { SETTINGS_SELECT_TRIGGER } from '@/components/settings/settingsFormTokens';
 import { isLocalMode } from '@/store/authStore';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -316,7 +317,7 @@ export function SettingsAssistantSection({
               <p className="text-xs text-muted-foreground mt-0.5">How long AI responses are</p>
             </div>
             <Select value={responseLength} onValueChange={(v) => setResponseLength(v as typeof responseLength)}>
-              <SelectTrigger className="w-32 rounded-lg">
+              <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'w-32 shrink-0')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

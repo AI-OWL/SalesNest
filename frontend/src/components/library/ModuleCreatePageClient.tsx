@@ -5,12 +5,17 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Sparkles, UploadCloud, Wand2 } from 'lucide-react'
 import type { TrainingModule, LearningTrack } from '@/types/module'
 import { libraryModuleDetailHref, libraryModuleEditHref } from '@/lib/library/moduleEditorHref'
+import { DnaCompanyProfileHint } from '@/components/library/DnaCompanyProfileHint'
+import { DnaHeaderOngoingKpis } from '@/components/library/DnaHeaderOngoingKpis'
 import {
   DnaCreateFlow,
   UploadCreateFlow,
   WizardCreateFlow,
 } from '@/components/library/module-create/ModuleCreateFlows'
+import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 
 type ToastKind = 'success' | 'info' | 'building' | 'error'
 
@@ -171,28 +176,34 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   const isPicker = flow === 'picker'
 
   const methodCardClass = cn(
-    'group flex h-full min-h-[220px] w-full min-w-0 flex-col items-start gap-3 rounded-[10px] border border-[rgba(255,255,255,0.08)] bg-[#222226] p-5 text-left shadow-sm transition-all duration-200 md:min-h-[240px] md:gap-4 md:p-6',
-    'hover:border-[rgba(79,142,247,0.22)] hover:bg-[rgba(79,142,247,0.06)] hover:shadow-[0_12px_40px_-16px_rgba(0,0,0,0.45)]',
-    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F8EF7]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1C1F] active:scale-[0.99]',
+    'group flex h-full min-h-[220px] w-full min-w-0 flex-col items-start gap-3 rounded-xl border border-[#32343A] bg-[#232326] p-5 text-left transition-all duration-200 ease-in-out sm:min-h-[240px] sm:p-6 md:min-h-[248px] md:gap-4',
+    'hover:border-[#5B93FF]/50 hover:bg-[color-mix(in_oklab,#5B93FF_12%,#232326)]',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3772FF]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[#18181B] active:scale-[0.99]',
   )
 
   const picker = (
     <div className="space-y-0">
-      <header className="mb-8 md:mb-10">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">New module</p>
-        <h2
-          id={`${pageId}-title`}
-          className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-[color:var(--t1)] md:text-[22px]"
-        >
-          How do you want to create it?
-        </h2>
-        <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-[color:var(--t1)]/[0.58]">
-          Pick one path below. You can always go back to the library from the header — nothing is saved until you finish a
-          flow.
-        </p>
-      </header>
+      <div className="mb-8 md:mb-10">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">New module</p>
+        <DialogTitle asChild>
+          <h2
+            id={`${pageId}-title`}
+            className="mt-2 text-[20px] font-semibold leading-tight tracking-[-0.02em] text-white md:text-[22px]"
+          >
+            How do you want to create it?
+          </h2>
+        </DialogTitle>
+        <DialogDescription asChild>
+          <p className="mt-3 max-w-[48ch] text-[14px] leading-relaxed text-[#9CA3AF]">
+            Pick one path below. Close this dialog anytime to return—nothing is saved until you finish a flow.
+          </p>
+        </DialogDescription>
+      </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5 lg:gap-6" aria-label="Module creation methods">
+      <div
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6"
+        aria-label="Module creation methods"
+      >
         <button
           type="button"
           className={methodCardClass}
@@ -201,20 +212,20 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
             setDirty(false)
           }}
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2A2F] text-[#4F8EF7] ring-1 ring-[rgba(255,255,255,0.06)] transition-colors group-hover:bg-[rgba(79,142,247,0.12)] group-hover:ring-[rgba(79,142,247,0.15)] md:h-12 md:w-12">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent bg-[#1C1D21] text-[#3772FF] transition-colors duration-200 ease-in-out group-hover:border-[#5B93FF]/35 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)] md:h-12 md:w-12">
             <Sparkles className="size-[22px] opacity-90" aria-hidden strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">
+            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-white md:text-[15px]">
               From company DNA
             </span>
-            <span className="mt-2 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="mt-2 block text-[13px] leading-relaxed text-[#C4CBD4]">
               Uses your company profile — pick audience and skills so lessons match how your team actually sells.
             </span>
           </span>
           <span className="mt-auto flex w-full items-center justify-end pt-3">
             <ChevronRight
-              className="size-5 text-[color:var(--t3)] opacity-40 transition-opacity duration-200 group-hover:opacity-80"
+              className="size-5 text-[#8E97A3] opacity-70 transition-opacity duration-200 group-hover:opacity-100"
               aria-hidden
               strokeWidth={1.75}
             />
@@ -228,18 +239,18 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
             setDirty(false)
           }}
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2A2F] text-[#4F8EF7] ring-1 ring-[rgba(255,255,255,0.06)] transition-colors group-hover:bg-[rgba(79,142,247,0.12)] group-hover:ring-[rgba(79,142,247,0.15)] md:h-12 md:w-12">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent bg-[#1C1D21] text-[#3772FF] transition-colors duration-200 ease-in-out group-hover:border-[#5B93FF]/35 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)] md:h-12 md:w-12">
             <Wand2 className="size-[22px] opacity-90" aria-hidden strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">AI wizard</span>
-            <span className="mt-2 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-white md:text-[15px]">Hatch</span>
+            <span className="mt-2 block text-[13px] leading-relaxed text-[#C4CBD4]">
               Answer a few guided questions — best when you want a tailored module without uploading files first.
             </span>
           </span>
           <span className="mt-auto flex w-full items-center justify-end pt-3">
             <ChevronRight
-              className="size-5 text-[color:var(--t3)] opacity-40 transition-opacity duration-200 group-hover:opacity-80"
+              className="size-5 text-[#8E97A3] opacity-70 transition-opacity duration-200 group-hover:opacity-100"
               aria-hidden
               strokeWidth={1.75}
             />
@@ -253,20 +264,20 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
             setDirty(false)
           }}
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#2A2A2F] text-[#4F8EF7] ring-1 ring-[rgba(255,255,255,0.06)] transition-colors group-hover:bg-[rgba(79,142,247,0.12)] group-hover:ring-[rgba(79,142,247,0.15)] md:h-12 md:w-12">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-transparent bg-[#1C1D21] text-[#3772FF] transition-colors duration-200 ease-in-out group-hover:border-[#5B93FF]/35 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)] md:h-12 md:w-12">
             <UploadCloud className="size-[22px] opacity-90" aria-hidden strokeWidth={1.75} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-[color:var(--t1)] md:text-[15px]">
+            <span className="mt-3 block text-[14px] font-semibold tracking-tight text-white md:text-[15px]">
               Upload or build manually
             </span>
-            <span className="mt-2 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="mt-2 block text-[13px] leading-relaxed text-[#C4CBD4]">
               Bring a file or paste content — or start blank and shape lessons yourself with AI suggestions along the way.
             </span>
           </span>
           <span className="mt-auto flex w-full items-center justify-end pt-3">
             <ChevronRight
-              className="size-5 text-[color:var(--t3)] opacity-40 transition-opacity duration-200 group-hover:opacity-80"
+              className="size-5 text-[#8E97A3] opacity-70 transition-opacity duration-200 group-hover:opacity-100"
               aria-hidden
               strokeWidth={1.75}
             />
@@ -277,9 +288,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   )
 
   const body =
-    flow === 'picker' ? (
-      picker
-    ) : flow === 'dna' ? (
+    flow === 'picker' ? null : flow === 'dna' ? (
       <DnaCreateFlow
         key={flowKey}
         tracks={tracks}
@@ -330,38 +339,120 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
       : flow === 'dna'
         ? 'Company DNA'
         : flow === 'wizard'
-          ? 'AI wizard'
+          ? 'Hatch'
           : 'Upload or manual'
 
-  return (
-    <div className="sn-library-create flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
-      <header className="shrink-0 border-b border-[color:var(--line)] bg-[color:var(--bg)]/80 px-5 py-5 backdrop-blur-sm sm:px-8 sm:py-6">
-        <div className="mx-auto flex max-w-[640px] items-center gap-4">
-          <button
-            type="button"
-            onClick={handleHeaderBack}
-            className="flex h-10 shrink-0 items-center gap-2 rounded-[10px] border border-[rgba(255,255,255,0.10)] bg-[#222226] px-3.5 pl-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:border-[rgba(255,255,255,0.14)] hover:bg-[#2A2A2F] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F8EF7]/30"
-          >
-            <ChevronLeft className="size-4 shrink-0 opacity-80" aria-hidden strokeWidth={2} />
-            Library
-          </button>
-          <div className="min-w-0 flex-1 border-l border-[color:var(--line)] pl-4 sm:pl-5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Create module</p>
-            <p className="mt-1 truncate text-[15px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[16px]">{flowSubtitle}</p>
-          </div>
-        </div>
-      </header>
+  const isDnaFlow = flow === 'dna'
 
-      <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto px-5 py-10 sm:px-8 sm:py-12 md:py-14">
-        <div
+  return (
+    <div
+      className={cn(
+        'sn-library-create sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto font-[family-name:var(--font-inter),system-ui,sans-serif] text-foreground',
+        isPicker ? 'bg-[color:var(--bg)]' : isDnaFlow ? 'bg-[#141417]' : 'bg-[color:var(--bg)]',
+      )}
+    >
+      {!isPicker ? (
+        <header
           className={cn(
-            'mx-auto w-full rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#1C1C1F] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.55)]',
-            isPicker ? 'max-w-[min(70rem,100%)] px-7 py-8 sm:px-9 sm:py-10 md:px-10 md:py-11' : 'max-w-[640px] px-6 py-6 sm:px-8 sm:py-8',
+            'px-5 py-7 sm:px-8 sm:py-9 md:py-10',
+            /* Match `/library/create` DNA body gutters so KPI lines up with step 1 circle */
+            isDnaFlow && 'md:px-10',
+            isDnaFlow
+              ? 'border-b-0 bg-[#141417]'
+              : 'border-b border-[color:var(--line)] bg-[color:var(--bg)]/80 backdrop-blur-sm',
           )}
         >
-          {body}
+          {isDnaFlow ? (
+          <div className="mx-auto grid w-full max-w-[1320px] gap-10 lg:grid-cols-[minmax(0,1fr)_492px] lg:gap-x-10 xl:gap-x-12 lg:items-stretch">
+            <div className="flex min-h-0 min-w-0 flex-col lg:h-full">
+              <div className="flex flex-1 flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+                <button
+                  type="button"
+                  aria-label="Back"
+                  onClick={handleHeaderBack}
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-full border border-[#32343A] bg-transparent text-[#9CA3AF] transition-all duration-200 ease-in-out hover:border-[#3F4450] hover:bg-[#2A2B2F] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3772FF]/35"
+                >
+                  <ChevronLeft className="size-5 shrink-0" aria-hidden strokeWidth={2} />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">Modules</p>
+                  <h1 className="mt-2 text-balance text-[clamp(1.75rem,2.5vw+1rem,2.25rem)] font-semibold leading-tight tracking-[-0.02em] text-white">
+                    Company DNA
+                  </h1>
+                  <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[#B0B7C0]">
+                    Turn your saved profile into a focused module—choose who it is for, pick up to three skills, then
+                    finalize. Your work saves as a draft until you publish.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-8 min-w-0 w-full pl-6 sm:pl-8 lg:mt-auto lg:pt-10">
+                <DnaHeaderOngoingKpis tracks={tracks} className="w-full" />
+              </div>
+            </div>
+            <DnaCompanyProfileHint className="w-full min-w-0 lg:h-full lg:max-h-none" />
+          </div>
+        ) : (
+          <div className={cn('mx-auto flex w-full items-center gap-4', WORKSPACE_CONTENT_MAX)}>
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={handleHeaderBack}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[rgba(255,255,255,0.10)] bg-[#222226] text-[color:var(--t2)] transition-colors duration-200 hover:border-[rgba(255,255,255,0.14)] hover:bg-[#2A2A2F] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F8EF7]/30"
+            >
+              <ChevronLeft className="size-5 shrink-0 opacity-90" aria-hidden strokeWidth={2} />
+            </button>
+            <div className="min-w-0 flex-1 border-l border-[color:var(--line)] pl-4 sm:pl-5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Create module</p>
+              <p className="mt-1 truncate text-[15px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[16px]">{flowSubtitle}</p>
+            </div>
+          </div>
+        )}
+        </header>
+      ) : (
+        <div className="min-h-0 flex-1 bg-[color:var(--bg)]" aria-hidden />
+      )}
+
+      {!isPicker ? (
+        <div
+          className={cn(
+            'px-5 pb-10 sm:px-8 sm:pb-12 md:px-10 md:pb-14',
+            !isDnaFlow && 'pt-10 sm:pt-12',
+            isDnaFlow && 'bg-[#141417] pt-4 pb-8 sm:pt-6 sm:pb-10',
+          )}
+        >
+          <div
+            className={cn(
+              'mx-auto w-full',
+              isDnaFlow
+                ? 'max-w-[1320px] px-6 py-6 sm:px-8 sm:py-8'
+                : cn(
+                    'rounded-[14px] border border-[rgba(255,255,255,0.09)] bg-[#1C1C1F] shadow-[0_24px_80px_-20px_rgba(0,0,0,0.45)]',
+                    WORKSPACE_CONTENT_MAX,
+                    'px-6 py-6 sm:px-8 sm:py-8 md:px-10 md:py-10',
+                  ),
+            )}
+          >
+            {body}
+          </div>
         </div>
-      </div>
+      ) : null}
+
+      {!isPicker ? (
+        <DashboardAppFooter className="shrink-0" tone={isDnaFlow ? 'dnaInk' : 'default'} />
+      ) : null}
+
+      <Dialog open={isPicker} onOpenChange={(open) => !open && exitToLibrary()}>
+        <DialogContent
+          overlayClassName="bg-[rgba(0,0,0,0.82)] backdrop-blur-none supports-backdrop-filter:backdrop-blur-none"
+          className={cn(
+            /* Override shadcn default `sm:max-w-sm` (384px), which was crushing the three-column picker */
+            'max-h-[min(92vh,calc(100%-2rem))] w-full min-w-0 gap-0 overflow-y-auto rounded-2xl border border-[#2D333B] bg-[#18181B] p-6 text-white shadow-2xl ring-0 outline-none focus-visible:ring-0 max-w-[calc(100vw-2rem)] sm:max-w-[min(1280px,calc(100vw-2rem))] lg:max-w-[min(1400px,calc(100vw-3rem))] sm:p-9 lg:p-10',
+            '[&>button]:right-4 [&>button]:top-4 [&>button]:rounded-full [&>button]:border [&>button]:border-[#2D333B] [&>button]:bg-[#18181B] [&>button]:text-[#9CA3AF] [&>button]:hover:bg-[#1C1C1F] [&>button]:hover:text-white',
+          )}
+        >
+          {picker}
+        </DialogContent>
+      </Dialog>
 
       {abandonOpen ? (
         <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/60 p-4">

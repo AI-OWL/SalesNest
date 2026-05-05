@@ -2,8 +2,9 @@
  * Shared Hatch Learn learner UI — matches overview + leaderboard shells.
  */
 
+/** Matches Manager home / Workspace rhythm: same horizontal padding and top offset as `ManagerHomeContent`. */
 export const HATCH_LEARN_DASHBOARD_INNER =
-  'relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-6 pb-10 pt-6 lg:px-8 lg:pt-8';
+  'relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-4 pb-10 pt-8 sm:px-5 sm:pt-10 md:px-6 lg:px-8';
 
 /** Matches dashboard card chrome: elevated surface, light border, no heavy drop shadow */
 export const LB_CARD_OUTER =

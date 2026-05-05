@@ -241,6 +241,69 @@ function stationPos(i: number): StationPos {
   return { cx: BOT_X[i - 5], cy: ROW_BOTTOM_Y, row: 'bottom' };
 }
 
+/** Shared gradients / filters for {@link Building} — used by horizontal and vertical journey SVGs. */
+function SnakeCitySvgDefs() {
+  return (
+    <defs>
+      <linearGradient id="facadeFront" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#2a3447"/>
+        <stop offset="100%" stopColor="#161c2a"/>
+      </linearGradient>
+      <linearGradient id="facadeSide" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#1d2535"/>
+        <stop offset="100%" stopColor="#0e131e"/>
+      </linearGradient>
+      <linearGradient id="facadeRoof" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#374459"/>
+        <stop offset="100%" stopColor="#1a2233"/>
+      </linearGradient>
+      <linearGradient id="facadeFrontActive" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#3a4f8a"/>
+        <stop offset="100%" stopColor="#1a2452"/>
+      </linearGradient>
+      <linearGradient id="facadeSideActive" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#2a3a6e"/>
+        <stop offset="100%" stopColor="#0f1638"/>
+      </linearGradient>
+      <linearGradient id="facadeRoofActive" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#4F6BFF"/>
+        <stop offset="100%" stopColor="#1a2452"/>
+      </linearGradient>
+      <linearGradient id="facadeFrontDone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#2f3d57"/>
+        <stop offset="100%" stopColor="#181f30"/>
+      </linearGradient>
+      <linearGradient id="facadeSideDone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#222b40"/>
+        <stop offset="100%" stopColor="#101622"/>
+      </linearGradient>
+      <linearGradient id="facadeRoofDone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#3d4d68"/>
+        <stop offset="100%" stopColor="#1c2538"/>
+      </linearGradient>
+      <linearGradient id="facadeFrontBrick" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#3d3041"/>
+        <stop offset="100%" stopColor="#1f1822"/>
+      </linearGradient>
+      <linearGradient id="facadeSideBrick" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#2c2230"/>
+        <stop offset="100%" stopColor="#15101a"/>
+      </linearGradient>
+
+      <filter id="energyGlow" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="6" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="softShadow" x="-30%" y="-10%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="20" stdDeviation="14" floodColor="rgba(0,0,0,0.7)"/>
+      </filter>
+      <pattern id="cityGrid" x="0" y="0" width="120" height="120" patternUnits="userSpaceOnUse">
+        <path d="M 120 0 L 0 0 0 120" fill="none" stroke="rgba(148,163,200,0.025)" strokeWidth="1"/>
+      </pattern>
+    </defs>
+  );
+}
+
 interface SnakeCityPathProps {
   modules: ModuleSummary[];
   nextModuleId?: string;
@@ -504,63 +567,7 @@ function JourneyView({
       >
         <CartoonPersonaSymbols />
 
-        <defs>
-          <linearGradient id="facadeFront" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2a3447"/>
-            <stop offset="100%" stopColor="#161c2a"/>
-          </linearGradient>
-          <linearGradient id="facadeSide" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1d2535"/>
-            <stop offset="100%" stopColor="#0e131e"/>
-          </linearGradient>
-          <linearGradient id="facadeRoof" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#374459"/>
-            <stop offset="100%" stopColor="#1a2233"/>
-          </linearGradient>
-          <linearGradient id="facadeFrontActive" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3a4f8a"/>
-            <stop offset="100%" stopColor="#1a2452"/>
-          </linearGradient>
-          <linearGradient id="facadeSideActive" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2a3a6e"/>
-            <stop offset="100%" stopColor="#0f1638"/>
-          </linearGradient>
-          <linearGradient id="facadeRoofActive" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4F6BFF"/>
-            <stop offset="100%" stopColor="#1a2452"/>
-          </linearGradient>
-          <linearGradient id="facadeFrontDone" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2f3d57"/>
-            <stop offset="100%" stopColor="#181f30"/>
-          </linearGradient>
-          <linearGradient id="facadeSideDone" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#222b40"/>
-            <stop offset="100%" stopColor="#101622"/>
-          </linearGradient>
-          <linearGradient id="facadeRoofDone" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3d4d68"/>
-            <stop offset="100%" stopColor="#1c2538"/>
-          </linearGradient>
-          <linearGradient id="facadeFrontBrick" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3d3041"/>
-            <stop offset="100%" stopColor="#1f1822"/>
-          </linearGradient>
-          <linearGradient id="facadeSideBrick" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2c2230"/>
-            <stop offset="100%" stopColor="#15101a"/>
-          </linearGradient>
-
-          <filter id="energyGlow" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="6" result="blur"/>
-            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-          <filter id="softShadow" x="-30%" y="-10%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="20" stdDeviation="14" floodColor="rgba(0,0,0,0.7)"/>
-          </filter>
-          <pattern id="cityGrid" x="0" y="0" width="120" height="120" patternUnits="userSpaceOnUse">
-            <path d="M 120 0 L 0 0 0 120" fill="none" stroke="rgba(148,163,200,0.025)" strokeWidth="1"/>
-          </pattern>
-        </defs>
+        <SnakeCitySvgDefs />
 
         <rect width={CW} height={CANVAS_H} fill="url(#cityGrid)"/>
 
@@ -661,10 +668,12 @@ interface BuildingProps {
   isLocked: boolean;
   moduleTitle: string;
   onClick: () => void;
+  /** Visual scale (1 = full size on /hatch/learn journey). */
+  scale?: number;
 }
 
 function Building({
-  i, pos, persona, isDone, isActive, isLocked, moduleTitle, onClick,
+  i, pos, persona, isDone, isActive, isLocked, moduleTitle, onClick, scale = 1,
 }: BuildingProps) {
   const opacity = isLocked ? 0.42 : 1;
   const clickable = !isLocked;
@@ -783,7 +792,7 @@ function Building({
     <g
       className="campus-node-group"
       data-clickable={clickable ? 'true' : 'false'}
-      transform={`translate(${pos.cx}, ${pos.cy})`}
+      transform={`translate(${pos.cx}, ${pos.cy}) scale(${scale})`}
       onClick={onClick}
       style={{ opacity }}
     >
@@ -981,5 +990,284 @@ function Building({
         </g>
       </g>
     </g>
+  );
+}
+
+/** Narrow walkway connecting vertical station centers (same visual language as horizontal campus path). */
+const VERTICAL_ROAD_W = 11;
+
+/** Compact buildings for sales rep home card (horizontal /hatch/learn stays at scale 1). */
+const VERTICAL_BUILDING_SCALE = 0.5;
+
+const VERTICAL_PATH_LINK = {
+  yOut: Math.round(125 * VERTICAL_BUILDING_SCALE),
+  yIn: Math.round(-150 * VERTICAL_BUILDING_SCALE),
+} as const;
+
+function verticalWalkwayPath(
+  positions: { cx: number; cy: number }[],
+  link: { yOut: number; yIn: number } = { yOut: 130, yIn: -158 },
+): string {
+  if (positions.length < 2) return '';
+  const { yOut, yIn } = link;
+  let d = '';
+  for (let i = 0; i < positions.length - 1; i++) {
+    const a = positions[i]!;
+    const b = positions[i + 1]!;
+    const x1 = a.cx;
+    const y1 = a.cy + yOut;
+    const x2 = b.cx;
+    const y2 = b.cy + yIn;
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    if (i === 0) d += `M ${x1} ${y1} `;
+    d += `Q ${mx} ${my} ${x2} ${y2} `;
+  }
+  return d.trim();
+}
+
+/**
+ * Same facade {@link Building} tiles as `/hatch/learn` journey, stacked vertically with a narrow connecting path.
+ */
+export function SnakeCityVerticalPath({
+  modules,
+  nextModuleId,
+  onBuildingClick,
+  className,
+  scrollMaxHeight = 'min(44vh, 400px)',
+}: {
+  modules: ModuleSummary[];
+  nextModuleId?: string;
+  onBuildingClick: (orderedIndex: number) => void;
+  className?: string;
+  /** Scroll clip for long courses (CSS value). */
+  scrollMaxHeight?: string;
+}) {
+  const sorted = useMemo(
+    () => [...modules].sort((a, b) => a.order_index - b.order_index),
+    [modules],
+  );
+
+  const items = sorted;
+  const s = VERTICAL_BUILDING_SCALE;
+  const CX_MID = 190;
+  const ZIG = Math.round(44 * s);
+  const Y0 = 168;
+  const STEP = Math.round(268 * s);
+
+  const positions = useMemo(
+    () =>
+      items.map((_, i) => ({
+        cx: CX_MID + (i % 2 === 0 ? -ZIG : ZIG),
+        cy: Y0 + i * STEP,
+      })),
+    [items, ZIG, STEP, Y0, CX_MID],
+  );
+
+  const completedCount = useMemo(
+    () => items.filter((m) => m.progress_status === 'completed').length,
+    [items],
+  );
+  const overallPct = items.length ? Math.round((completedCount / items.length) * 100) : 0;
+
+  const walkwayD = useMemo(
+    () => verticalWalkwayPath(positions, VERTICAL_PATH_LINK),
+    [positions],
+  );
+  const completedD = useMemo(() => {
+    const nSeg = Math.min(completedCount, positions.length - 1);
+    if (nSeg <= 0) return '';
+    return verticalWalkwayPath(positions.slice(0, nSeg + 1), VERTICAL_PATH_LINK);
+  }, [completedCount, positions]);
+
+  const vbW = 360;
+  const vbH = Math.max(340, (positions[positions.length - 1]?.cy ?? Y0) + Math.round(260 * s));
+
+  if (!items.length) {
+    return (
+      <p className={className} style={{ fontFamily: "'DM Sans', sans-serif" }}>
+        No modules yet.
+      </p>
+    );
+  }
+
+  return (
+    <div className={className} style={{ fontFamily: "'DM Sans', sans-serif", width: '100%' }}>
+      <style>{`
+        @keyframes path-energy { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+        @keyframes float-badge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+        @keyframes win-flicker { 0%,100% { opacity: 0.85; } 50% { opacity: 0.55; } }
+        .campus-node-group[data-clickable="true"] { cursor: pointer; }
+        .campus-bldg-lift { transition: transform .3s cubic-bezier(.175,.885,.32,1.275), filter .3s; }
+        .campus-node-group[data-clickable="true"]:hover .campus-bldg-lift {
+          transform: translateY(-10px);
+          filter: brightness(1.15);
+        }
+        .active-path-energy { animation: path-energy 0.7s linear infinite; }
+        .active-badge-float { animation: float-badge 2.4s ease-in-out infinite; transform-origin: center bottom; }
+        .win-flicker { animation: win-flicker 2.5s ease-in-out infinite; }
+      `}</style>
+
+      <div
+        style={{
+          maxHeight: scrollMaxHeight,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          scrollbarGutter: 'stable',
+        }}
+      >
+        <svg
+          viewBox={`0 0 ${vbW} ${vbH}`}
+          width="100%"
+          style={{ display: 'block' }}
+          preserveAspectRatio="xMidYMin meet"
+        >
+          <SnakeCitySvgDefs />
+          <rect width={vbW} height={vbH} fill="url(#cityGrid)"/>
+
+          {walkwayD ? (
+            <>
+              <path
+                d={walkwayD}
+                stroke="rgba(0,0,0,0.55)"
+                strokeWidth={VERTICAL_ROAD_W + 10}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                style={{ filter: 'blur(12px)' }}
+              />
+              <path
+                d={walkwayD}
+                stroke="rgba(255,255,255,0.05)"
+                strokeWidth={VERTICAL_ROAD_W}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+              <path
+                d={walkwayD}
+                stroke="rgba(255,255,255,0.12)"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                strokeDasharray="12 8"
+              />
+            </>
+          ) : null}
+
+          {completedD ? (
+            <g>
+              <path
+                d={completedD}
+                stroke="var(--sn-dash-brand)"
+                strokeWidth={VERTICAL_ROAD_W}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                opacity="0.12"
+                style={{ filter: 'blur(14px)' }}
+              />
+              <path
+                d={completedD}
+                stroke="var(--sn-dash-brand)"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                filter="url(#energyGlow)"
+                opacity="0.88"
+              />
+              <path
+                className="active-path-energy"
+                d={completedD}
+                stroke="rgba(255,255,255,0.88)"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                strokeDasharray="5 48"
+              />
+            </g>
+          ) : null}
+
+          {items.map((mod, i) => {
+            const persona = PERSONAS[i % PERSONAS.length]!;
+            const isDone = mod.progress_status === 'completed';
+            const isActive = mod.id === nextModuleId;
+            const isLocked = !isDone && !isActive;
+            const pos = positions[i] ?? { cx: CX_MID, cy: Y0 + i * STEP, row: 'top' as const };
+            return (
+              <Building
+                key={mod.id}
+                i={i}
+                pos={{ cx: pos.cx, cy: pos.cy, row: 'top' }}
+                persona={persona}
+                isDone={isDone}
+                isActive={isActive}
+                isLocked={isLocked}
+                moduleTitle={mod.title}
+                scale={VERTICAL_BUILDING_SCALE}
+                onClick={() => {
+                  if (!isLocked) onBuildingClick(i);
+                }}
+              />
+            );
+          })}
+        </svg>
+      </div>
+
+      <div
+        style={{
+          marginTop: 8,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          padding: '7px 12px',
+          borderRadius: 100,
+          border: '1px solid rgba(255,255,255,0.09)',
+          background: 'rgba(8,12,20,0.55)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+        }}
+      >
+        <span
+          style={{
+            fontSize: 9,
+            fontWeight: 800,
+            letterSpacing: '.12em',
+            color: 'rgba(255,255,255,0.35)',
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Path progress
+        </span>
+        <div style={{ flex: 1, height: 4, background: 'rgba(255,255,255,0.07)', borderRadius: 2, overflow: 'hidden' }}>
+          <div
+            style={{
+              height: '100%',
+              width: `${overallPct}%`,
+              background: 'var(--sn-dash-brand)',
+              borderRadius: 2,
+              transition: 'width 1s cubic-bezier(0.4,0,0.2,1)',
+              boxShadow: '0 0 8px var(--sn-dash-brand)',
+            }}
+          />
+        </div>
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: 700,
+            color: 'rgba(255,255,255,0.9)',
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {completedCount}
+          <span style={{ color: 'rgba(255,255,255,0.3)', fontWeight: 400 }}> / {items.length}</span>
+        </span>
+      </div>
+    </div>
   );
 }

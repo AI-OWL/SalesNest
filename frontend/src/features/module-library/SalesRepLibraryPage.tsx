@@ -1013,26 +1013,26 @@ export function SalesRepLibraryPage() {
         aria-hidden
       />
 
-      <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-16 pt-10 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex w-full max-w-[min(100%,92rem)] flex-1 flex-col px-4 pb-16 pt-8 sm:px-5 sm:pt-10 md:px-6 lg:px-8">
 
         {/* ════ Header ════ */}
         <header className="mb-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/80">
+              <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                 Knowledge base
               </p>
-              <h1 className="mt-1.5 text-[28px] font-bold tracking-tight text-foreground sm:text-[32px]">
+              <h1 className="mt-2 text-balance text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                 Sales library
               </h1>
-              <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+              <p className="mt-2 max-w-xl text-[13px] font-normal leading-snug text-[color:var(--t2)]">
                 Talk tracks, battlecards, and proven scripts you can grab before any call.
                 Everything is searchable and tied back to the module it came from.
               </p>
             </div>
 
             <button
-              className="group inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sm font-semibold text-foreground transition-all hover:border-[color:var(--sn-dash-brand-border)]"
+              className="group inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sm font-semibold text-[color:var(--t1)] transition-all hover:border-[color:var(--sn-dash-brand-border)]"
               onClick={() => {
                 console.log('TODO: open new note dialog');
               }}
@@ -1044,12 +1044,12 @@ export function SalesRepLibraryPage() {
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--t3)]" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search talk tracks, objections, battlecards…"
-                className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] py-3 pl-11 pr-12 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground focus:border-[color:var(--sn-dash-brand-border)]"
+                className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] py-3 pl-11 pr-12 text-sm text-[color:var(--t1)] outline-none transition-all placeholder:text-[color:var(--t3)] focus:border-[color:var(--sn-dash-brand-border)]"
               />
               {query && (
                 <button
@@ -1111,7 +1111,7 @@ export function SalesRepLibraryPage() {
           {/* Sidebar */}
           <aside className="lg:sticky lg:top-6 lg:w-64 lg:shrink-0">
             <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-3">
-              <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+              <p className="section-label px-3 pb-2 pt-1 !text-[10px] !tracking-[0.15em]">
                 Categories
               </p>
               <nav className="flex flex-col gap-0.5">
@@ -1141,13 +1141,13 @@ export function SalesRepLibraryPage() {
                       >
                         <Icon className={cn('h-4 w-4', isActive ? '' : cat.text)} />
                       </div>
-                      <span className={cn('flex-1 text-sm font-medium', isActive ? '' : 'text-foreground')}>
+                      <span className={cn('flex-1 text-sm font-medium', isActive ? '' : 'text-[color:var(--t1)]')}>
                         {cat.short}
                       </span>
                       <span
                         className={cn(
                           'shrink-0 text-xs font-semibold tabular-nums',
-                          isActive ? 'opacity-70' : 'text-muted-foreground',
+                          isActive ? 'opacity-70' : 'text-[color:var(--t2)]',
                         )}
                       >
                         {count}
@@ -1170,12 +1170,12 @@ export function SalesRepLibraryPage() {
           <main className="min-w-0 flex-1">
             <div className="mb-5 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold text-foreground">{activeDef.label}</h2>
+                <h2 className="truncate text-lg font-bold text-[color:var(--t1)]">{activeDef.label}</h2>
                 {activeDef.description && (
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">{activeDef.description}</p>
+                  <p className="mt-0.5 truncate text-xs text-[color:var(--t2)]">{activeDef.description}</p>
                 )}
               </div>
-              <span className="shrink-0 text-xs font-medium text-muted-foreground">
+              <span className="shrink-0 text-xs font-medium text-[color:var(--t2)]">
                 {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
               </span>
             </div>

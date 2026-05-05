@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 
 /* ── Dashboard Brand Constants ──────────────────────────────────────────────── */
 const BRAND_BLUE = 'var(--sn-dash-brand)';
@@ -272,42 +273,56 @@ export default function HatchLeaderboardPage() {
     })();
   }, []);
 
-  if (loading) return <div className="p-12"><SkeletonLeaderboard rows={10} /></div>;
+  if (loading) {
+    return (
+      <HatchLearnDashboardShell>
+        <div className="py-12">
+          <SkeletonLeaderboard rows={10} />
+        </div>
+      </HatchLearnDashboardShell>
+    );
+  }
 
   return (
-    <div className="sn-dashboard sn-dashboard-readable relative min-h-full flex-1 bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-      <div className="mx-auto w-full max-w-[min(100%,92rem)] px-4 py-8 pb-32 sm:px-5 md:px-6 lg:px-8">
-        
+    <HatchLearnDashboardShell innerClassName="pb-24">
+      <div className="sn-dashboard-readable w-full">
         {/* Header */}
         <header className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-center gap-5">
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-foreground">Cohort Leaderboard</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Compare readiness metrics against organization standards.</p>
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+                Cohort
+              </p>
+              <h1 className="text-balance text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                Leaderboard
+              </h1>
+              <p className="mt-2 max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
+                Compare readiness metrics with your training cohort.
+              </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 shadow-sm">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            <span className="text-xs font-medium text-muted-foreground">{leaderboardData.length} Representatives</span>
+          <div className="flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-1.5">
+            <Users className="h-4 w-4 text-[color:var(--t2)]" />
+            <span className="text-xs font-medium text-[color:var(--t2)]">{leaderboardData.length} representatives</span>
           </div>
         </header>
 
         {/* Top Summary Metrics */}
         <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
-            { label: 'Global Rank', value: myEntry ? `#${myEntry.rank}` : '-', Icon: Trophy, color: 'text-amber-400', bg: 'bg-amber-500/10' },
-            { label: 'Proficiency Score', value: myEntry?.hatch_xp.toLocaleString() ?? '0', Icon: Zap, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-            { label: 'Readiness Avg', value: myEntry?.quiz_avg_score ? `${Math.round(myEntry.quiz_avg_score)}%` : '—', Icon: Gauge, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-            { label: 'Scenarios Done', value: myEntry ? `${myEntry.modules_completed}/${myEntry.total_modules}` : '0/0', Icon: BookOpen, color: 'text-violet-400', bg: 'bg-violet-500/10' },
+            { label: 'Global Rank', value: myEntry ? `#${myEntry.rank}` : '-', Icon: Trophy, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
+            { label: 'Proficiency Score', value: myEntry?.hatch_xp.toLocaleString() ?? '0', Icon: Zap, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
+            { label: 'Readiness Avg', value: myEntry?.quiz_avg_score ? `${Math.round(myEntry.quiz_avg_score)}%` : '—', Icon: Gauge, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
+            { label: 'Scenarios Done', value: myEntry ? `${myEntry.modules_completed}/${myEntry.total_modules}` : '0/0', Icon: BookOpen, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
           ].map((stat) => (
             <PCard key={stat.label} className="p-5">
               <div className="mb-4 flex items-center gap-3">
-                <div className={cn("flex h-8 w-8 items-center justify-center rounded-md", stat.bg, stat.color)}>
+                <div className={cn('flex h-8 w-8 items-center justify-center rounded-md', stat.bg, stat.color)}>
                   <stat.Icon className="h-4 w-4" />
                 </div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{stat.label}</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">{stat.label}</p>
               </div>
-              <p className="text-3xl font-medium text-foreground tracking-tight">{stat.value}</p>
+              <p className="text-3xl font-medium tracking-tight text-[color:var(--t1)]">{stat.value}</p>
             </PCard>
           ))}
         </div>
@@ -441,6 +456,6 @@ export default function HatchLeaderboardPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </HatchLearnDashboardShell>
   );
 }

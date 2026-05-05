@@ -21,7 +21,7 @@ export function HatchLearnDashboardShell({
       )}
     >
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-[color:var(--sn-dash-brand)]/[0.07] via-[color:var(--sn-dash-brand)]/[0.04] to-transparent dark:from-[color:var(--sn-dash-brand)]/[0.14] dark:via-[color:var(--sn-dash-brand)]/[0.08]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[min(480px,52vh)] bg-gradient-to-b from-primary/8 via-fuchsia-500/5 to-transparent dark:from-primary/18 dark:via-fuchsia-500/10"
         aria-hidden
       />
       <div className={cn(HATCH_LEARN_DASHBOARD_INNER, innerClassName)}>{children}</div>

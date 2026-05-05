@@ -123,11 +123,11 @@ export default function HatchLearnOverviewPage() {
   // Main Floating Path View
   return (
     <HatchLearnDashboardShell innerClassName="!p-0 !m-0 !max-w-none flex flex-col min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-border/80 bg-card/70 px-5 py-4 backdrop-blur sm:px-8">
+      <div className="border-b border-[color:var(--line2)] bg-[color:var(--s3)]/90 px-5 py-5 backdrop-blur sm:px-8">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Course</p>
-            <h1 className="mt-1 text-xl font-semibold text-foreground sm:text-2xl">
+            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Course</p>
+            <h1 className="mt-2 text-balance text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)] sm:text-[30px]">
               {progress?.course_title || 'Sales Fundamentals'}
             </h1>
           </div>

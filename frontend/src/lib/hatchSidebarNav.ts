@@ -57,7 +57,7 @@ export const HATCH_LEARN_NAV_BASE: readonly HatchLearnNavItem[] = [
 
 export const HATCH_LEARN_NAV_REP_LEADERBOARD: HatchLearnNavItem = {
   key: 'learnLb',
-  label: 'Cohort leaderboard',
+  label: 'Leaderboard',
   href: '/hatch/learn/leaderboard',
   end: false,
 };

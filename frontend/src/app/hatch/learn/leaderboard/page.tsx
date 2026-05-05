@@ -16,7 +16,7 @@ import {
   Info,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
-import { SkeletonLeaderboard } from '@/components/ui/skeletons';
+import { HatchLearnLeaderboardSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { api } from '@/lib/api/authFetch';
 import {
@@ -71,7 +71,13 @@ interface PeerInsightResponse {
 /* ── Shared UI Components ───────────────────────────────────────────────────── */
 function PCard({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]', className)}>
+    <div
+      className={cn(
+        'overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]',
+        'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -147,16 +153,20 @@ function RepRowCard({ p, isMe, onOpen }: any) {
       onClick={onOpen}
       className={cn(
         "group cursor-pointer flex h-[64px] items-center justify-between px-6 transition-colors",
-        isMe ? "bg-[color:var(--sn-dash-brand-subtle)]/40 border-y border-[color:var(--sn-dash-brand-border)]" : "hover:bg-muted/30"
+        isMe
+          ? "border-y border-[color:var(--sn-dash-brand-border)] bg-[color:var(--sn-dash-brand-subtle)]/40"
+          : "hover:bg-[color:var(--s2)]"
       )}
     >
       <div className="flex items-center gap-5">
-        <span className={cn("w-5 text-xs font-bold tabular-nums", isMe ? "text-[color:var(--sn-dash-text-brand)]" : "text-muted-foreground/40")}>
+        <span className={cn("w-5 text-xs font-bold tabular-nums", isMe ? "text-[color:var(--sn-dash-text-brand)]" : "text-[color:var(--t3)]")}>
           {p.rank}
         </span>
         <div className={cn(
           "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-[11px] font-bold",
-          isMe ? "border-[color:var(--sn-dash-brand-border)] text-[color:var(--sn-dash-text-brand)]" : "border-border bg-background text-foreground"
+          isMe
+            ? "border-[color:var(--sn-dash-brand-border)] text-[color:var(--sn-dash-text-brand)]"
+            : "border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]"
         )}>
           {initials(p.name)}
         </div>
@@ -167,20 +177,20 @@ function RepRowCard({ p, isMe, onOpen }: any) {
             </p>
             {isMe && <span className="text-[9px] font-bold uppercase tracking-widest bg-[color:var(--sn-dash-text-brand)]/10 px-1.5 py-0.5 rounded text-[color:var(--sn-dash-text-brand)]">You</span>}
           </div>
-          <p className="text-[11px] text-muted-foreground">{p.modules_completed} of {p.total_modules} Scenarios</p>
+          <p className="text-[11px] text-[color:var(--t2)]">{p.modules_completed} of {p.total_modules} Scenarios</p>
         </div>
       </div>
 
       <div className="flex items-center gap-8">
         <div className="text-right min-w-[60px]">
           <p className="text-sm font-bold text-foreground">{p.hatch_xp.toLocaleString()}</p>
-          <p className="text-[9px] font-bold uppercase tracking-tighter text-muted-foreground/50">Score</p>
+          <p className="text-[9px] font-bold uppercase tracking-tighter text-[color:var(--t3)]">Score</p>
         </div>
         <div className="text-right min-w-[70px]">
           <p className={cn("text-sm font-bold", scoreHueClass(p.quiz_avg_score))}>{Math.round(p.quiz_avg_score)}%</p>
-          <p className="text-[9px] font-bold uppercase tracking-tighter text-muted-foreground/50">Readiness</p>
+          <p className="text-[9px] font-bold uppercase tracking-tighter text-[color:var(--t3)]">Readiness</p>
         </div>
-        <ChevronRight className="h-4 w-4 text-muted-foreground/20 group-hover:text-foreground/50 transition-colors" />
+        <ChevronRight className="h-4 w-4 text-[color:var(--t3)] transition-colors group-hover:text-[color:var(--t2)]" />
       </div>
     </div>
   );
@@ -275,10 +285,8 @@ export default function HatchLeaderboardPage() {
 
   if (loading) {
     return (
-      <HatchLearnDashboardShell>
-        <div className="py-12">
-          <SkeletonLeaderboard rows={10} />
-        </div>
+      <HatchLearnDashboardShell innerClassName="py-6">
+        <HatchLearnLeaderboardSkeleton />
       </HatchLearnDashboardShell>
     );
   }
@@ -287,13 +295,13 @@ export default function HatchLeaderboardPage() {
     <HatchLearnDashboardShell innerClassName="pb-24">
       <div className="sn-dashboard-readable w-full">
         {/* Header */}
-        <header className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-8 flex flex-col gap-6 border-b border-[color:var(--line2)] pb-8 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-center gap-5">
             <div>
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                 Cohort
               </p>
-              <h1 className="text-balance text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+              <h1 className="mt-1.5 text-balance text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                 Leaderboard
               </h1>
               <p className="mt-2 max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
@@ -301,7 +309,7 @@ export default function HatchLeaderboardPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-1.5">
+          <div className="flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-1.5">
             <Users className="h-4 w-4 text-[color:var(--t2)]" />
             <span className="text-xs font-medium text-[color:var(--t2)]">{leaderboardData.length} representatives</span>
           </div>
@@ -331,12 +339,12 @@ export default function HatchLeaderboardPage() {
           {/* Benchmarking Radar & Insights */}
           <div className="lg:col-span-12">
             <PCard>
-              <div className="border-b border-border px-6 py-4 flex justify-between items-center bg-muted/5">
+              <div className="flex items-center justify-between border-b border-[color:var(--line)] bg-[color:var(--s2)]/70 px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <Activity className="h-4 w-4 text-muted-foreground" />
-                  <h2 className="text-sm font-semibold text-foreground">Performance Benchmarking</h2>
+                  <Activity className="h-4 w-4 text-[color:var(--t2)]" />
+                  <h2 className="text-sm font-semibold text-[color:var(--t1)]">Performance Benchmarking</h2>
                 </div>
-                <div className="flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/5 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-400">
+                <div className="flex items-center gap-1.5 rounded-full border border-[color:var(--bb)] bg-[color:var(--blue)]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--blue)]">
                   <Sparkles className="h-3 w-3" /> Insight Engine
                 </div>
               </div>
@@ -344,19 +352,19 @@ export default function HatchLeaderboardPage() {
                 {insightPayload ? (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
                     <div className="lg:col-span-5 flex flex-col items-center">
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-8">Competency Radar</p>
+                      <p className="mb-8 text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">Competency Radar</p>
                       <LeaderboardDualRadar axes={insightPayload.axes} />
                     </div>
                     <div className="lg:col-span-7 space-y-6">
-                      <h3 className="text-lg font-semibold flex items-center gap-2"><Sparkles className="h-4 w-4 text-blue-400" /> AI Insights</h3>
+                      <h3 className="flex items-center gap-2 text-lg font-semibold text-[color:var(--t1)]"><Sparkles className="h-4 w-4 text-[color:var(--blue)]" /> AI Insights</h3>
                       <div className="grid gap-4">
                         {(rankAi?.deep_dive || []).map((d, i) => (
-                          <div key={i} className="p-4 rounded-lg border border-border bg-muted/20 flex gap-4">
-                            <Target className="h-5 w-5 text-blue-400 shrink-0" />
-                            <div><p className="text-sm font-semibold">{d.title}</p><p className="text-xs text-muted-foreground mt-1">{d.body}</p></div>
+                          <div key={i} className="flex gap-4 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                            <Target className="h-5 w-5 shrink-0 text-[color:var(--blue)]" />
+                            <div><p className="text-sm font-semibold text-[color:var(--t1)]">{d.title}</p><p className="mt-1 text-xs text-[color:var(--t2)]">{d.body}</p></div>
                           </div>
                         ))}
-                        {rankAiLoading && <p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="h-3 w-3 animate-spin" /> Synthesizing data...</p>}
+                        {rankAiLoading && <p className="flex items-center gap-2 text-xs text-[color:var(--t2)]"><Loader2 className="h-3 w-3 animate-spin" /> Synthesizing data...</p>}
                       </div>
                     </div>
                   </div>
@@ -378,21 +386,21 @@ export default function HatchLeaderboardPage() {
           {/* Organizational Roster */}
           <div className="lg:col-span-12">
             <PCard className="flex flex-col">
-              <div className="border-b border-border px-6 py-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-muted/5">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Organizational Roster</h2>
+              <div className="flex flex-col gap-4 border-b border-[color:var(--line)] bg-[color:var(--s2)]/70 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">Organizational Roster</h2>
                 <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/50" />
+                  <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
                   <input
                     type="text"
                     placeholder="Search representative..."
-                    className="h-8 w-full rounded-md border border-border bg-background pl-9 pr-4 text-xs text-foreground outline-none transition-all"
+                    className="h-8 w-full rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-4 text-xs text-[color:var(--t1)] outline-none transition-all placeholder:text-[color:var(--t3)] focus:border-[color:var(--bb)]"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
                 </div>
               </div>
 
-              <div className="flex-1 min-h-[512px] max-h-[512px] overflow-y-auto divide-y divide-border">
+              <div className="flex-1 min-h-[512px] max-h-[512px] divide-y divide-[color:var(--line)] overflow-y-auto">
                 {filteredRows.length > 0 ? (
                   filteredRows.slice((leaderboardPage - 1) * LEADERBOARD_PER_PAGE, leaderboardPage * LEADERBOARD_PER_PAGE).map((row) => (
                     <RepRowCard key={row.user_id} p={row} isMe={row.user_id === user?.id} onOpen={() => openPeerProfile(row)} />
@@ -410,7 +418,7 @@ export default function HatchLeaderboardPage() {
                 )}
               </div>
 
-              <div className="p-4 border-t border-border bg-muted/10">
+              <div className="border-t border-[color:var(--line)] bg-[color:var(--s2)]/60 p-4">
                 <DataTablePagination
                   currentPage={leaderboardPage}
                   totalPages={Math.ceil(filteredRows.length / LEADERBOARD_PER_PAGE)}
@@ -426,25 +434,25 @@ export default function HatchLeaderboardPage() {
 
       {/* Peer Profile Dialog */}
       <Dialog open={peerOpen} onOpenChange={setPeerOpen}>
-        <DialogContent className="max-w-2xl bg-card border-border">
-          <DialogHeader className="border-b border-border pb-4">
-            <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-blue-400" /> {peerInsight?.target_name || 'Profile'}</DialogTitle>
+        <DialogContent className="max-w-2xl border-[color:var(--line2)] bg-[color:var(--s1)]">
+          <DialogHeader className="border-b border-[color:var(--line)] pb-4">
+            <DialogTitle className="flex items-center gap-2 text-[color:var(--t1)]"><Sparkles className="h-5 w-5 text-[color:var(--blue)]" /> {peerInsight?.target_name || 'Profile'}</DialogTitle>
           </DialogHeader>
           <div className="py-6 space-y-4">
             {peerLoading ? (
               <div className="py-12 flex flex-col items-center gap-2">
-                <Loader2 className="h-8 w-8 animate-spin text-blue-400" />
-                <p className="text-sm">Analyzing fingerprint...</p>
+                <Loader2 className="h-8 w-8 animate-spin text-[color:var(--blue)]" />
+                <p className="text-sm text-[color:var(--t2)]">Analyzing fingerprint...</p>
               </div>
             ) : peerInsight ? (
               <div className="grid gap-4">
-                <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5">
-                  <h4 className="text-[10px] font-bold uppercase text-blue-400 mb-2">Their Edge</h4>
-                  <ul className="text-sm space-y-1.5">{peerInsight.their_edge.map((x, i) => <li key={i}>• {x}</li>)}</ul>
+                <div className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 p-4">
+                  <h4 className="mb-2 text-[10px] font-bold uppercase text-[color:var(--blue)]">Their Edge</h4>
+                  <ul className="space-y-1.5 text-sm text-[color:var(--t1)]">{peerInsight.their_edge.map((x, i) => <li key={i}>• {x}</li>)}</ul>
                 </div>
-                <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
-                  <h4 className="text-[10px] font-bold uppercase text-emerald-400 mb-2">Bridge the Gap</h4>
-                  <ol className="text-sm space-y-1.5 list-decimal list-inside">{peerInsight.bridge_the_gap.map((x, i) => <li key={i}>{x}</li>)}</ol>
+                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/8 p-4">
+                  <h4 className="mb-2 text-[10px] font-bold uppercase text-emerald-400">Bridge the Gap</h4>
+                  <ol className="list-inside list-decimal space-y-1.5 text-sm text-[color:var(--t1)]">{peerInsight.bridge_the_gap.map((x, i) => <li key={i}>{x}</li>)}</ol>
                 </div>
               </div>
             ) : (

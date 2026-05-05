@@ -27,7 +27,7 @@ export default function HatchLearnOverviewPage() {
   const [progress, setProgress] = useState<ProgressOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [moduleFilter, setModuleFilter] = useState<'all' | 'new' | 'completed' | 'left'>('left');
+  const [moduleFilter, setModuleFilter] = useState<'all' | 'new' | 'completed' | 'left'>('all');
 
   useEffect(() => {
     let cancelled = false;
@@ -119,7 +119,7 @@ export default function HatchLearnOverviewPage() {
 
   return (
     <HatchLearnDashboardShell innerClassName="pb-10">
-      <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-4 px-4 pt-2 sm:px-6 lg:px-8">
+      <div className="w-full space-y-4 pt-0">
         <div className="px-1">
           <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Course</p>
           <h1 className="mt-1.5 text-balance text-[26px] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[30px]">
@@ -129,7 +129,7 @@ export default function HatchLearnOverviewPage() {
 
         <div className="flex flex-wrap items-center gap-2 px-1">
           {[
-            { id: 'all' as const, label: 'All' },
+            { id: 'all' as const, label: 'Course map' },
             { id: 'new' as const, label: 'Newly added' },
             { id: 'completed' as const, label: 'Completed' },
             { id: 'left' as const, label: 'Left' },
@@ -151,11 +151,13 @@ export default function HatchLearnOverviewPage() {
         </div>
 
         {filteredModules.length ? (
-          <SalesModuleCardsGrid
-            modules={filteredModules}
-            compact
-            onOpenModule={(moduleId) => router.push(`/hatch/learn/modules/${moduleId}`)}
-          />
+          <div className="pt-5">
+            <SalesModuleCardsGrid
+              modules={filteredModules}
+              showRoad={moduleFilter === 'all'}
+              onOpenModule={(moduleId) => router.push(`/hatch/learn/modules/${moduleId}`)}
+            />
+          </div>
         ) : (
           <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-8 text-center text-[12px] text-[color:var(--t3)]">
             No modules in this filter.

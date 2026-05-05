@@ -5,16 +5,15 @@ import { useMemo, useState } from 'react';
 import {
   Activity,
   Award,
-  BarChart2,
-  BookOpen,
+  Target,
   ChevronDown,
   ChevronRight,
   GraduationCap,
   Library,
   Trophy,
 } from 'lucide-react';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { useQuery } from '@tanstack/react-query';
+import { SkillRadar, type SkillRadarData } from '@/components/analytics/SkillRadar';
 import { authFetch } from '@/lib/api/authFetch';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
@@ -22,22 +21,13 @@ import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 import { getProgress, type ModuleSummary } from '@/features/hatch-learning/api';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { Skeleton } from '@/components/ui/skeleton';
+import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { cn } from '@/lib/utils';
 import {
-  ENTERPRISE_MAIN_SCROLL_CLASS,
-  ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
 import { ModulesCompletedInteractiveCard } from '@/components/analytics/ModulesCompletedInteractiveCard';
 import type { ModulesCompletedPoint } from '@/components/analytics/ModulesCompletedDualLineChart';
-import { CourseModuleJourneyCard, type CourseJourneyModule } from '@/components/analytics/CourseModuleJourneyCard';
-import { MultiSeriesBarBig, type GroupedBarChartDataPoint } from '@/components/ui/multi-series-bar-big';
-import {
-  ProgramTrendExplorer,
-  type ProgramMetricKey,
-  type ProgramMetricSeriesConfig,
-} from '@/components/analytics/ProgramTrendExplorer';
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { Button } from '@/components/ui/button';
 import {
@@ -67,8 +57,6 @@ const KPI_TILE = cn(
 );
 
 const SURFACE_PANEL = ENTERPRISE_SURFACE_PANEL;
-
-const METRIC_KEYS = ['completion', 'velocity', 'quality', 'retention'] as const satisfies readonly ProgramMetricKey[];
 
 function sessionScore(row: Record<string, unknown>): number | null {
   const scoreRaw = row.overall_score ?? row.score;
@@ -146,189 +134,9 @@ function buildPracticeMomentumPoints(
   return out;
 }
 
-function practiceVolumeToGroupedData(rows: { label: string; sessions: number; target: number }[]): GroupedBarChartDataPoint[] {
-  return rows.map((r) => ({
-    key: r.label,
-    data: [
-      { key: 'Sessions', data: r.sessions },
-      { key: 'Target', data: r.target },
-    ],
-  }));
-}
-
-/** Rolling buckets aligned to selected timeframe for “practice vs target”. */
-function buildPracticeVsTargetRows(sessions: Record<string, unknown>[], tf: TimeframeId) {
-  const now = Date.now();
-  if (tf === '7d') {
-    const rows: { label: string; sessions: number; target: number }[] = [];
-    for (let i = 6; i >= 0; i--) {
-      const start = startOfLocalDay(now - i * DAY_MS);
-      const end = i > 0 ? startOfLocalDay(now - (i - 1) * DAY_MS) : now + 1;
-      const count = sessions.filter((row) => {
-        const t = sessionTimeMs(row);
-        return t != null && t >= start && t < end;
-      }).length;
-      const label = new Date(start).toLocaleDateString(undefined, { weekday: 'narrow' });
-      rows.push({ label, sessions: count, target: 1 });
-    }
-    const avg = rows.reduce((s, r) => s + r.sessions, 0) / rows.length;
-    const target = Math.max(1, Math.ceil(avg * 1.05) || 1);
-    return rows.map((r) => ({ ...r, target }));
-  }
-
-  const n = tf === '30d' ? 4 : 4;
-  const windowMs = tf === '30d' ? 30 * DAY_MS : 90 * DAY_MS;
-  const windowStart = now - windowMs;
-  const bucketMs = windowMs / n;
-  const rows: { label: string; sessions: number; target: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const start = windowStart + i * bucketMs;
-    const end = i === n - 1 ? now + 1 : windowStart + (i + 1) * bucketMs;
-    const count = sessions.filter((row) => {
-      const t = sessionTimeMs(row);
-      return t != null && t >= start && t < end;
-    }).length;
-    const label =
-      tf === '30d'
-        ? `W${i + 1}`
-        : new Date(end - 1).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    rows.push({ label, sessions: count, target: 1 });
-  }
-  const avg = rows.reduce((s, r) => s + r.sessions, 0) / rows.length;
-  const target = Math.max(1, Math.ceil(avg * 1.08) || 1);
-  return rows.map((r) => ({ ...r, target }));
-}
-
-function normalizeMixPercents(rows: { name: string; value: number; fill: string }[]) {
-  const sum = rows.reduce((a, b) => a + b.value, 0);
-  if (sum === 0) return rows.map((r) => ({ ...r, value: 25 }));
-  if (sum === 100) return rows;
-  return rows.map((r) => ({ ...r, value: Math.round((r.value / sum) * 100) }));
-}
-
-function buildRepLearningMix(modules: ModuleSummary[], sessionCount: number) {
-  const blockTicks = modules.reduce((s, m) => s + m.blocks_completed, 0);
-  const quizWeight = modules.filter((m) => m.has_assessment_quiz).length;
-  const milestoneWeight = modules.filter((m) => m.has_milestone_call).length;
-  const raw = [
-    { name: 'Course content', value: blockTicks + 2, fill: 'var(--blue)' },
-    { name: 'AI practice', value: sessionCount * 4 + 2, fill: 'var(--g)' },
-    {
-      name: 'Checks & quizzes',
-      value: quizWeight * 6 + 2,
-      fill: 'color-mix(in oklab, var(--t2) 75%, var(--t1) 25%)',
-    },
-    { name: 'Milestone moments', value: milestoneWeight * 8 + 2, fill: 'var(--a)' },
-  ];
-  return normalizeMixPercents(raw);
-}
-
-function modulesToJourney(modules: ModuleSummary[], scoreFallback: number): CourseJourneyModule[] {
-  const fb = Number.isFinite(scoreFallback) ? Math.round(scoreFallback) : 0;
-  return [...modules]
-    .sort((a, b) => a.order_index - b.order_index)
-    .map((m) => {
-      const pct =
-        m.progress_status === 'completed'
-          ? 100
-          : m.blocks_total > 0
-            ? Math.round((m.blocks_completed / m.blocks_total) * 100)
-            : 0;
-      const quiz = m.assessment_quiz_score;
-      const avgScore = typeof quiz === 'number' && !Number.isNaN(quiz) ? Math.round(quiz) : fb;
-      const friction =
-        pct < 38 && m.order_index > 0 && m.progress_status !== 'completed' ? ('high' as const) : null;
-      const estMin = Math.min(120, Math.max(6, Math.round(Math.max(1, m.blocks_total) * 4)));
-      return {
-        id: m.id,
-        title: m.title,
-        startPct: pct,
-        avgMin: estMin,
-        avgScore,
-        friction,
-        dropToNext: null,
-      };
-    });
-}
-
-function modulePulseStatus(m: ModuleSummary): 'on_track' | 'watch' | 'stalled' {
-  if (m.progress_status === 'completed') return 'on_track';
-  const pct =
-    m.blocks_total > 0 ? Math.round((m.blocks_completed / m.blocks_total) * 100) : m.blocks_completed > 0 ? 50 : 0;
-  if (pct === 0) return 'stalled';
-  if (pct < 40) return 'watch';
-  return 'on_track';
-}
-
-function statusDotClass(status: ReturnType<typeof modulePulseStatus>) {
-  if (status === 'on_track') return 'bg-[color:var(--g)] shadow-[0_0_0_2px_color-mix(in_oklab,var(--g)_35%,transparent)]';
-  if (status === 'watch') return 'bg-[color:var(--a)] shadow-[0_0_0_2px_color-mix(in_oklab,var(--a)_35%,transparent)]';
-  return 'bg-[color:var(--r)] shadow-[0_0_0_2px_color-mix(in_oklab,var(--r)_35%,transparent)]';
-}
-
-function buildRepProgramTrends(params: {
-  sessions: Record<string, unknown>[];
-  coursePct: number;
-  avgScore: number | null;
-}): ProgramMetricSeriesConfig {
-  const WEEK = 7 * DAY_MS;
-  const now = Date.now();
-  const labels: string[] = [];
-  const velocity: number[] = [];
-  const quality: number[] = [];
-  const activePct: number[] = [];
-
-  for (let i = 4; i >= 0; i--) {
-    const end = now - i * WEEK;
-    const start = end - WEEK;
-    labels.push(new Date(end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-    const slice = params.sessions.filter((row) => {
-      const t = sessionTimeMs(row);
-      return t != null && t >= start && t < end;
-    });
-    velocity.push(slice.length);
-    const scored = slice.map(sessionScore).filter((x): x is number => x != null);
-    quality.push(scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : params.avgScore ?? 0);
-    activePct.push(slice.length > 0 ? Math.min(100, 35 + slice.length * 22) : 12);
-  }
-
-  const lastIdx = labels.length - 1;
-  const completionPts = labels.map((label, idx) => ({
-    label,
-    v:
-      idx === lastIdx
-        ? Math.round(params.coursePct)
-        : Math.round(params.coursePct * ((idx + 1) / labels.length)),
-  }));
-
-  return {
-    completion: {
-      label: 'Course completion %',
-      suffix: '%',
-      points: completionPts,
-    },
-    velocity: {
-      label: 'Sessions / week',
-      suffix: '',
-      points: labels.map((label, idx) => ({ label, v: velocity[idx] ?? 0 })),
-    },
-    quality: {
-      label: 'Avg session score',
-      suffix: '',
-      points: labels.map((label, idx) => ({ label, v: quality[idx] ?? 0 })),
-    },
-    retention: {
-      label: 'Practice rhythm score',
-      suffix: '%',
-      points: labels.map((label, idx) => ({ label, v: activePct[idx] ?? 0 })),
-    },
-  };
-}
-
 export default function HatchLearnAnalyticsPage() {
   const { user, initialized } = useAuthStore();
   const [timeframe, setTimeframe] = useState<TimeframeId>('30d');
-  const [programMetric, setProgramMetric] = useState<ProgramMetricKey>('velocity');
 
   const { data: dash, isPending: dashPending } = useQuery({
     queryKey: trainingDashboardQueryKey(user?.id),
@@ -355,6 +163,17 @@ export default function HatchLearnAnalyticsPage() {
     staleTime: 60_000,
   });
 
+  const { data: skillRadarData, isPending: skillRadarPending } = useQuery({
+    queryKey: ['skill-radar', user?.id],
+    queryFn: async () => {
+      const r = await authFetch<SkillRadarData>('/api/analytics/skill-radar');
+      if (r.error || !r.data) return null;
+      return r.data;
+    },
+    enabled: Boolean(user?.id && initialized),
+    staleTime: 60_000,
+  });
+
   const g = dash?.gamification;
   const progress = progressResult?.data ?? null;
   const completed = progress?.completed_modules ?? 0;
@@ -372,70 +191,37 @@ export default function HatchLearnAnalyticsPage() {
     () => buildPracticeMomentumPoints(allSessions, timeframe),
     [allSessions, timeframe],
   );
-
-  const practiceGroupedBarData = useMemo(
-    () => practiceVolumeToGroupedData(buildPracticeVsTargetRows(allSessions, timeframe)),
-    [allSessions, timeframe],
-  );
-
-  const learningMixData = useMemo(
-    () => buildRepLearningMix(progress?.modules ?? [], allSessions.length),
-    [progress?.modules, allSessions.length],
-  );
-
-  const journeyModules = useMemo(
-    () => modulesToJourney(progress?.modules ?? [], g?.average_score ?? 0),
-    [progress?.modules, g?.average_score],
-  );
-
-  const programTrendSeries = useMemo(
-    () =>
-      buildRepProgramTrends({
-        sessions: allSessions,
-        coursePct,
-        avgScore: g?.average_score != null ? Math.round(g.average_score) : null,
-      }),
-    [allSessions, coursePct, g?.average_score],
-  );
-
-  const xpPct =
-    g != null && g.xp_to_next > 0 ? Math.min(100, Math.round((g.xp_in_level / g.xp_to_next) * 100)) : 0;
-
-  const sortedModules = useMemo(
-    () => [...(progress?.modules ?? [])].sort((a, b) => a.order_index - b.order_index),
-    [progress?.modules],
-  );
+  const skillInsights = useMemo(() => {
+    const current = skillRadarData?.current;
+    if (!current) return null;
+    const rows = Object.entries(current)
+      .filter(([k, v]) => typeof v === 'number' && !['calls_analyzed', 'computed_at'].includes(k))
+      .map(([key, value]) => ({ key, score: Number(value) }))
+      .sort((a, b) => b.score - a.score);
+    const strengths = rows.slice(0, 3);
+    const growth = [...rows].reverse().slice(0, 3).reverse();
+    const topTip = skillRadarData?.tips?.[0]?.tip ?? null;
+    const fmt = (k: string) => k.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    return {
+      strengths: strengths.map((r) => ({ ...r, label: fmt(r.key) })),
+      growth: growth.map((r) => ({ ...r, label: fmt(r.key) })),
+      topTip,
+    };
+  }, [skillRadarData]);
 
   const waiting = Boolean(user?.id && initialized) && (dashPending || progressPending);
 
   if (waiting) {
     return (
-      <HatchLearnDashboardShell innerClassName="!max-w-none !px-0 pb-16 sm:!px-0 md:!px-0 lg:!px-0">
-        <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, ENTERPRISE_MAIN_SCROLL_CLASS)}>
-          <Skeleton className="h-10 w-72" />
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-[152px] rounded-[12px]" />
-            ))}
-          </div>
-          <Skeleton className="min-h-[320px] rounded-[12px]" />
-          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-            <Skeleton className="h-[420px] rounded-[12px] lg:col-span-4" />
-            <Skeleton className="h-[420px] rounded-[12px] lg:col-span-8" />
-          </div>
-          <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-            <Skeleton className="h-[280px] rounded-[12px]" />
-            <Skeleton className="h-[280px] rounded-[12px]" />
-          </div>
-        </div>
+      <HatchLearnDashboardShell innerClassName="py-6">
+        <HatchLearnHomeSkeleton />
       </HatchLearnDashboardShell>
     );
   }
 
   return (
-    <HatchLearnDashboardShell innerClassName="!max-w-none !px-0 pb-16 sm:!px-0 md:!px-0 lg:!px-0">
-      <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
+    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+      <div className="sn-dashboard-readable w-full space-y-9">
           <header className="flex flex-col gap-6 border-b border-[color:var(--line2)] pb-8 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1 space-y-2">
               <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t2)]">
@@ -495,7 +281,11 @@ export default function HatchLearnAnalyticsPage() {
                     onValueChange={(v) => setTimeframe(v as TimeframeId)}
                   >
                     {TIMEFRAMES.map((t) => (
-                      <DropdownMenuRadioItem key={t.id} value={t.id}>
+                      <DropdownMenuRadioItem
+                        key={t.id}
+                        value={t.id}
+                        className="data-[state=checked]:bg-[color:var(--blue)]/14 data-[state=checked]:text-[color:var(--blue)]"
+                      >
                         {t.label}
                       </DropdownMenuRadioItem>
                     ))}
@@ -595,6 +385,75 @@ export default function HatchLearnAnalyticsPage() {
             </dl>
           </section>
 
+          <section aria-label="Skill radar and analysis">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className={cn(SURFACE_PANEL, 'px-5 pb-5 pt-6 sm:px-6')}>
+                <div className="mb-4 space-y-1">
+                  <h2 className="text-[15px] font-semibold leading-tight text-[color:var(--t1)]">Skill radar</h2>
+                  <p className="text-[12px] text-[color:var(--t2)]">
+                    Current communication profile based on recent scored sessions.
+                  </p>
+                </div>
+                <SkillRadar data={skillRadarData ?? undefined} loading={skillRadarPending} compact />
+              </div>
+
+              <div className={cn(SURFACE_PANEL, 'px-5 pb-5 pt-6 sm:px-6')}>
+                <div className="mb-4 space-y-1">
+                  <h2 className="text-[15px] font-semibold leading-tight text-[color:var(--t1)]">Skill analysis</h2>
+                  <p className="text-[12px] text-[color:var(--t2)]">
+                    Strengths, growth areas, and your next coaching focus.
+                  </p>
+                </div>
+
+                {skillInsights ? (
+                  <div className="space-y-4">
+                    <div>
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                        Top strengths
+                      </p>
+                      <ul className="space-y-1.5">
+                        {skillInsights.strengths.map((s) => (
+                          <li key={`str-${s.key}`} className="flex items-center justify-between rounded-lg bg-[color:var(--s2)] px-3 py-2">
+                            <span className="text-[12px] text-[color:var(--t1)]">{s.label}</span>
+                            <span className="text-[12px] font-semibold tabular-nums text-[color:var(--blue)]">{s.score}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                        Growth areas
+                      </p>
+                      <ul className="space-y-1.5">
+                        {skillInsights.growth.map((s) => (
+                          <li key={`gro-${s.key}`} className="flex items-center justify-between rounded-lg bg-[color:var(--s2)] px-3 py-2">
+                            <span className="text-[12px] text-[color:var(--t1)]">{s.label}</span>
+                            <span className="text-[12px] font-semibold tabular-nums text-amber-300">{s.score}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {skillInsights.topTip ? (
+                      <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5">
+                        <div className="mb-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[color:var(--blue)]">
+                          <Target className="size-3.5" />
+                          Suggested focus
+                        </div>
+                        <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">{skillInsights.topTip}</p>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="py-10 text-center text-[12px] text-[color:var(--t3)]">
+                    Complete a few scored sessions to unlock skill analysis.
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
           <section aria-label="Practice momentum">
             <ModulesCompletedInteractiveCard
               surfaceClassName={SURFACE_PANEL}
@@ -609,249 +468,7 @@ export default function HatchLearnAnalyticsPage() {
             />
           </section>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
-            <section className="lg:col-span-4" aria-label="Your progress pulse">
-              <div className={cn(SURFACE_PANEL, 'flex h-full flex-col px-5 pb-5 pt-6 sm:px-6')}>
-                <div className="mb-5 flex items-baseline justify-between gap-3 border-b border-[color:var(--line2)] pb-4">
-                  <div className="min-w-0">
-                    <h2 className="text-[15px] font-semibold leading-tight text-[color:var(--t1)]">Your pulse</h2>
-                    <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Module-by-module completion signals</p>
-                  </div>
-                  <span className="shrink-0 text-[26px] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
-                    {coursePct}%
-                  </span>
-                </div>
-                <p className="mb-4 border-b border-[color:var(--line2)] pb-3 text-[12px] text-[color:var(--t2)]">
-                  Based on blocks finished inside each module right now — not historical snapshots.
-                </p>
-                <ul className="divide-y divide-[color:color-mix(in_oklab,white_8%,transparent)]">
-                  {sortedModules.length === 0 ? (
-                    <li className="py-8 text-center text-[13px] text-[color:var(--t2)]">
-                      Enroll in a course to populate this list.
-                    </li>
-                  ) : (
-                    sortedModules.map((m) => {
-                      const status = modulePulseStatus(m);
-                      const pct =
-                        m.progress_status === 'completed'
-                          ? 100
-                          : m.blocks_total > 0
-                            ? Math.round((m.blocks_completed / m.blocks_total) * 100)
-                            : 0;
-                      const touched =
-                        typeof m.last_touched_at === 'string'
-                          ? new Date(m.last_touched_at).toLocaleDateString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                            })
-                          : '—';
-                      return (
-                        <li key={m.id}>
-                          <div className="flex w-full items-center gap-3 py-3 sm:px-1">
-                            <span
-                              className={cn('size-2 shrink-0 rounded-full', statusDotClass(status))}
-                              title={status.replace('_', ' ')}
-                              aria-hidden
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[13px] font-medium text-[color:var(--t1)]">
-                                {m.title}
-                              </span>
-                              <span className="mt-0.5 block text-[11px] text-[color:var(--t3)]">
-                                Last touched {touched}
-                              </span>
-                            </span>
-                            <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
-                              {pct}%
-                            </span>
-                          </div>
-                        </li>
-                      );
-                    })
-                  )}
-                </ul>
-              </div>
-            </section>
-
-            <section className="lg:col-span-8" aria-label="Module journey">
-              {journeyModules.length ? (
-                <CourseModuleJourneyCard
-                  surfaceClassName={SURFACE_PANEL}
-                  courseTitle={progress?.course_title ?? 'Your curriculum'}
-                  overallCompletion={coursePct}
-                  modules={journeyModules}
-                  detailCaption="Your modules show completion share through blocks, estimated study effort, and quiz outcomes where recorded. Focus next on modules flagged as high friction."
-                />
-              ) : (
-                <div
-                  className={cn(
-                    SURFACE_PANEL,
-                    'flex min-h-[280px] flex-col items-center justify-center px-6 py-16 text-center',
-                  )}
-                >
-                  <BookOpen className="mb-3 size-9 text-[color:var(--t3)]" aria-hidden />
-                  <p className="max-w-md text-[14px] font-medium text-[color:var(--t1)]">No enrolled modules yet</p>
-                  <p className="mt-2 max-w-md text-[13px] text-[color:var(--t2)]">
-                    Once you start the course, your funnel-style breakdown appears here — same visualization admins use,
-                    scoped to your progress.
-                  </p>
-                  <Link
-                    href="/hatch/learn"
-                    className="mt-5 inline-flex items-center gap-1 text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
-                  >
-                    Go to course <ChevronRight className="size-4" aria-hidden />
-                  </Link>
-                </div>
-              )}
-            </section>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
-            <section aria-label="Learning activity mix">
-              <div className={cn(SURFACE_PANEL, 'h-full px-5 pb-5 pt-6 sm:px-6')}>
-                <div className="mb-5 space-y-1">
-                  <h2 className="text-[15px] font-semibold leading-tight text-[color:var(--t1)]">Activity mix</h2>
-                  <p className="text-[12px] text-[color:var(--t2)]">
-                    Rough split inferred from blocks finished, sessions logged, and module milestones — useful for seeing
-                    where your energy goes.
-                  </p>
-                </div>
-                <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="h-[200px] w-full max-w-[220px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={learningMixData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={56}
-                          outerRadius={80}
-                          paddingAngle={2}
-                          stroke="var(--s3)"
-                          strokeWidth={1}
-                        >
-                          {learningMixData.map((entry) => (
-                            <Cell key={entry.name} fill={entry.fill} />
-                          ))}
-                        </Pie>
-                        <Tooltip
-                          formatter={(v: number, name: string) => [`${v}%`, name]}
-                          contentStyle={{
-                            borderRadius: 10,
-                            border: '1px solid var(--line2)',
-                            background: 'var(--s2)',
-                            fontSize: 12,
-                            color: 'var(--t1)',
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <ul className="w-full max-w-xs space-y-1">
-                    {learningMixData.map((s) => (
-                      <li
-                        key={s.name}
-                        className="flex items-center justify-between rounded-[10px] px-3 py-2 text-[13px] transition-colors duration-200 hover:bg-white/[0.04]"
-                      >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.fill }} aria-hidden />
-                          <span className="truncate text-[color:var(--t1)]">{s.name}</span>
-                        </span>
-                        <span className="shrink-0 tabular-nums text-[color:var(--t2)]">{s.value}%</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </section>
-
-            <section aria-label="Practice volume vs target">
-              <div className={cn(SURFACE_PANEL, 'h-full px-5 pb-5 pt-6 sm:px-6')}>
-                <div className="mb-5 space-y-1">
-                  <h2 className="text-[15px] font-semibold leading-tight text-[color:var(--t1)]">
-                    Practice volume vs target
-                  </h2>
-                  <p className="text-[12px] text-[color:var(--t2)]">
-                    Sessions in each bucket versus a gentle consistency target derived from your recent cadence.
-                  </p>
-                </div>
-                <div className="w-full min-w-0">
-                  {sessionsPending ? (
-                    <Skeleton className="h-[240px] w-full rounded-lg" />
-                  ) : (
-                    <MultiSeriesBarBig
-                      variant="workspace"
-                      embedded
-                      compact
-                      groupedData={practiceGroupedBarData}
-                      legendItems={[
-                        { name: 'Sessions', color: '#60a5fa' },
-                        { name: 'Target', color: 'rgba(148,163,184,0.65)' },
-                      ]}
-                      colorScheme={['#60a5fa', 'rgba(148,163,184,0.7)']}
-                      timePeriodOptions={[]}
-                    />
-                  )}
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <section aria-label="Personal trend explorer">
-            <ProgramTrendExplorer
-              surfaceClassName={SURFACE_PANEL}
-              memberScoped
-              series={programTrendSeries}
-              metricKeys={METRIC_KEYS}
-              selected={programMetric}
-              onSelect={setProgramMetric}
-            />
-          </section>
-
-          {g != null && g.xp_to_next > 0 ? (
-            <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
-                    Level progress
-                  </p>
-                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                    <span className="font-semibold text-[color:var(--t1)]">{g.xp_in_level}</span> / {g.xp_to_next} XP to
-                    level {g.level + 1}
-                  </p>
-                </div>
-                <span className="text-[12px] tabular-nums text-[color:var(--t3)]">{xpPct}%</span>
-              </div>
-              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[color:var(--s2)] ring-1 ring-[color:var(--line2)]">
-                <div
-                  className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-500"
-                  style={{ width: `${xpPct}%` }}
-                />
-              </div>
-            </div>
-          ) : null}
-
-          <div
-            className={cn(
-              'flex flex-wrap items-center justify-between gap-3 rounded-[12px]',
-              'border border-dashed border-[color:color-mix(in_oklab,white_14%,var(--line2))]',
-              'bg-[color:var(--s1)] px-5 py-4 text-[13px] text-[color:var(--t2)]',
-            )}
-          >
-            <span className="inline-flex items-center gap-2">
-              <BarChart2 className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-              Want skill-level breakdown? Managers open{' '}
-              <span className="font-semibold text-[color:var(--t1)]">Skill radar</span> from the workspace analytics hub.
-            </span>
-            <Link
-              href="/hatch/learn/history"
-              className="inline-flex items-center gap-1.5 font-semibold text-[color:var(--t1)] underline-offset-4 hover:text-[color:var(--blue)] hover:underline"
-            >
-              Open session history
-            </Link>
-          </div>
+          
 
           <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line)] px-6 py-4">
@@ -909,7 +526,6 @@ export default function HatchLearnAnalyticsPage() {
           </div>
 
           <DashboardAppFooter className="border-[color:var(--line2)] !bg-transparent px-0" />
-        </div>
       </div>
     </HatchLearnDashboardShell>
   );

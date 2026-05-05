@@ -171,7 +171,7 @@ export default function HatchLearnHistoryPage() {
 
         <div className="mb-8 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-6">
           <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-            History &amp; scores
+            History
           </p>
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>

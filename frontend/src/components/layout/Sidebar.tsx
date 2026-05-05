@@ -9,7 +9,6 @@ import {
   ChartColumn,
   ChevronLeft,
   ChevronRight,
-  Clock,
   HelpCircle,
   LogOut,
   Menu,
@@ -109,7 +108,6 @@ const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'
 
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   learnOverview: GraduationCap,
-  sessions: Clock,
   history: History,
   learnLb: ChartColumn,
 };
@@ -336,18 +334,19 @@ export function Sidebar() {
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
   const primaryMenu = useMemo(() => {
-    const items = [
+    const repItems = [
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+      { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+    ] as const;
+    const fullItems = [
+      { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+      { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
       { label: 'Library', href: '/library', icon: 'modulesLines' as const },
       { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
     ] as const;
-    if (role === 'salesrep') {
-      return items.filter(
-        (i) => !['Leaderboard', 'Integrations'].includes(i.label),
-      );
-    }
-    return items;
+    if (role === 'salesrep') return repItems;
+    return fullItems;
   }, [workspaceHref, workspaceLabel, role]);
 
   const accountMenu = useMemo(

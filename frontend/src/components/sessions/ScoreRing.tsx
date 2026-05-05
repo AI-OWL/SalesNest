@@ -27,7 +27,7 @@ export function ScoreRing({ score, size = 36 }: ScoreRingProps) {
       width={size}
       height={size}
       viewBox={`0 0 ${size} ${size}`}
-      className="text-muted-foreground/45"
+      className="text-[color:var(--line2)]"
       aria-hidden
     >
       <circle

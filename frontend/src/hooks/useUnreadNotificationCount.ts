@@ -1,32 +1,38 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import type { QueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/authFetch';
 
-/** Shared unread badge for sidebar account menu and settings in-app nav. */
-export function useUnreadNotificationCount() {
-  const pathname = usePathname();
-  const [count, setCount] = useState(0);
+/** React Query cache key — invalidate or setData when inbox changes. */
+export const notificationsUnreadCountQueryKey = ['notifications', 'unread-count'] as const;
 
-  const fetchUnreadCount = useCallback(async () => {
-    try {
-      const { data } = await api.get<{ count: number }>('/api/notifications/unread-count');
-      if (data && typeof data.count === 'number') setCount(data.count);
-    } catch {
-      /* silent */
-    }
-  }, []);
+export function useNotificationsUnreadCountQuery(enabled = true) {
+  return useQuery({
+    queryKey: notificationsUnreadCountQueryKey,
+    queryFn: async () => {
+      const { data, error } = await api.get<{ count: number }>('/api/notifications/unread-count');
+      if (error || data == null || typeof data.count !== 'number') return 0;
+      return data.count;
+    },
+    enabled,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+  });
+}
 
-  useEffect(() => {
-    void fetchUnreadCount();
-    const interval = setInterval(() => void fetchUnreadCount(), 60_000);
-    return () => clearInterval(interval);
-  }, [fetchUnreadCount]);
+/** Numeric unread count for compact consumers (e.g. sidebar). */
+export function useUnreadNotificationCount(enabled = true) {
+  const { data } = useNotificationsUnreadCountQuery(enabled);
+  return data ?? 0;
+}
 
-  useEffect(() => {
-    if (pathname === '/notifications') setCount(0);
-  }, [pathname]);
+/** Updates sidebar badge immediately (e.g. mock inbox or after mark-read). */
+export function setNotificationsUnreadCountCache(queryClient: QueryClient, count: number) {
+  queryClient.setQueryData(notificationsUnreadCountQueryKey, count);
+}
 
-  return count;
+export function invalidateNotificationsUnreadCount(queryClient: QueryClient) {
+  return queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
 }

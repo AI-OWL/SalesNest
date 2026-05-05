@@ -224,9 +224,9 @@ export function CommandCenterRouteSkeletonContent() {
   );
 }
 
-/** Full route loading: top progress bar + command center skeleton */
+/** Full route loading — prefer `CommandCenterRouteSkeletonContent` inside AppShell; this keeps a compact spinner. */
 export function CommandCenterRouteSkeleton() {
-  return <RouteMorphLoading label="Loading workspace" />;
+  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
 }
 
 /**

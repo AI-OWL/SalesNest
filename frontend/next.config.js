@@ -2,6 +2,13 @@
 const nextConfig = {
   output: 'standalone', // required for optimized Docker image
   reactStrictMode: true,
+  webpack: (config, { dev, isServer }) => {
+    // Dev root layout client graph can be large; default chunk wait can surface as ChunkLoadError on slow disks / first compile.
+    if (dev && !isServer && config.output) {
+      config.output.chunkLoadTimeout = 300000
+    }
+    return config
+  },
   // Spline is an ESM-only package — transpile it for webpack compatibility
   transpilePackages: ['@splinetool/react-spline', '@splinetool/runtime'],
   experimental: {
@@ -34,6 +41,15 @@ const nextConfig = {
     // Must match the URL users open (e.g. http://EC2_IP:3000) — see docs/AUTH_AWS_SUPABASE.md
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  },
+  /** Browser URL stays `/companydna`; page is served from `app/(workspace)/company-dna/` (shared shell in `(workspace)/layout`). */
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: '/companydna', destination: '/company-dna' },
+        { source: '/companydna/:path*', destination: '/company-dna/:path*' },
+      ],
+    }
   },
   images: {
     remotePatterns: [

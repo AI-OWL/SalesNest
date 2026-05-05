@@ -1,0 +1,1009 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Loader2, Upload as UploadIcon } from 'lucide-react'
+import type { LearningTrack } from '@/types/module'
+import type { TrainingModule } from '@/types/module'
+import { cn } from '@/lib/utils'
+import {
+  ChatBubble,
+  FlowInput,
+  FlowLabel,
+  FlowTextarea,
+  InfoBanner,
+  RadioOption,
+  SectionCard,
+  StepBar,
+  TagPill,
+} from '@/components/library/module-create/CreateFlowPrimitives'
+
+type JobJson =
+  | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
+  | { status: 'complete'; module: TrainingModule }
+  | { status: 'failed'; error: string }
+
+function useJobPoll(
+  jobId: string | null,
+  active: boolean,
+  onTick: (j: JobJson) => void,
+  onComplete: (m: TrainingModule) => void,
+  onFailed: () => void,
+) {
+  const onTickRef = useRef(onTick)
+  const onCompleteRef = useRef(onComplete)
+  const onFailedRef = useRef(onFailed)
+  onTickRef.current = onTick
+  onCompleteRef.current = onComplete
+  onFailedRef.current = onFailed
+
+  useEffect(() => {
+    if (!jobId || !active) return
+    let cancelled = false
+    const poll = async () => {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`)
+      if (!res.ok || cancelled) return
+      const j = (await res.json()) as JobJson
+      if (cancelled) return
+      onTickRef.current(j)
+      if (j.status === 'complete') onCompleteRef.current(j.module)
+      if (j.status === 'failed') onFailedRef.current()
+    }
+    void poll()
+    const id = window.setInterval(poll, 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [jobId, active])
+}
+
+const DNA_SKILLS = [
+  'Cold calling',
+  'Objection handling',
+  'Discovery questions',
+  'Tone & pacing',
+  'Competitive positioning',
+  'Closing techniques',
+  'Follow-up cadence',
+  'Product knowledge',
+] as const
+
+const WIZARD_Q1_QUICK = [
+  'New reps → handle cold call objections',
+  'All reps → improve discovery depth',
+  'Senior reps → sharpen closing',
+  'Managers → coach their team better',
+] as const
+
+const WIZARD_CHALLENGES = [
+  'Asking about budget too late or awkwardly',
+  'Not identifying the real decision-maker',
+  'Talking too much, not listening enough',
+  'Losing control when prospects push back',
+  "Handling the 'send me info' brush-off",
+  'Not following up effectively',
+] as const
+
+const UPLOAD_GOALS = [
+  'Key objections and responses',
+  'Talking points and scripts',
+  'Product feature highlights',
+  'Competitor comparisons',
+  'Pricing guidance',
+  'Customer success stories',
+  'Process steps or frameworks',
+  'Discovery questions',
+] as const
+
+const UPLOAD_AUDIENCE = ['New hires', 'Experienced reps', 'Managers', 'All reps'] as const
+
+export type FlowFinishAction = 'draft' | 'live' | 'edit'
+
+type Base = {
+  onCancel: () => void
+  /** Close during async build — no abandon confirm; parent shows toast and dismisses. */
+  onCloseWhileBuilding: () => void
+  onBuildingPhaseChange: (building: boolean) => void
+  onDirty: (v: boolean) => void
+  pushToast: (text: string, kind: 'success' | 'info' | 'error' | 'building') => void
+  onFinished: (module: TrainingModule, action: FlowFinishAction) => void | Promise<void>
+  tracks: LearningTrack[]
+}
+
+export type DnaCreateFlowProps = Base & {
+  /** Prefill “Who is this for?” (e.g. deep-linked from workspace cohort cards). */
+  initialAudience?: 'new_hire' | 'experienced' | 'manager' | null
+}
+
+export function DnaCreateFlow({
+  onCancel,
+  onCloseWhileBuilding,
+  onBuildingPhaseChange,
+  onDirty,
+  pushToast,
+  onFinished,
+  tracks,
+  initialAudience = null,
+}: DnaCreateFlowProps) {
+  const [step, setStep] = useState(1)
+  const [audience, setAudience] = useState<'new_hire' | 'experienced' | 'manager' | null>(() => initialAudience ?? null)
+  const [skills, setSkills] = useState<string[]>([])
+  const [extra, setExtra] = useState('')
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
+  const [generated, setGenerated] = useState<TrainingModule | null>(null)
+  const [titleEdit, setTitleEdit] = useState('')
+  const [trackId, setTrackId] = useState<string>('')
+  const [jobFailed, setJobFailed] = useState(false)
+
+  useEffect(() => {
+    onBuildingPhaseChange(step === 2)
+  }, [step, onBuildingPhaseChange])
+
+  useEffect(() => {
+    const step1Dirty = audience != null || skills.length > 0 || extra.length > 0
+    onDirty(step === 3 || (step === 1 && step1Dirty))
+  }, [step, audience, skills, extra, onDirty])
+
+  useJobPoll(
+    jobId,
+    step === 2 && Boolean(jobId) && !generated && !jobFailed,
+    useCallback((j: JobJson) => {
+      if (j.status === 'running' || j.status === 'queued') {
+        setProgress({ pct: j.progress_pct, cur: j.current_step })
+      }
+    }, []),
+    useCallback(
+      (m) => {
+        setGenerated(m)
+        setTitleEdit(m.title)
+        setStep(3)
+        pushToast('Module ready — review and save.', 'info')
+      },
+      [pushToast],
+    ),
+    useCallback(() => {
+      setJobFailed(true)
+      pushToast('Something went wrong — please try again.', 'error')
+    }, [pushToast]),
+  )
+
+  const startGenerate = async () => {
+    if (!audience) return
+    const res = await fetch('/api/modules/generate-from-dna', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        audience,
+        skills,
+        extra_context: extra,
+        workspace_id: 'local',
+      }),
+    })
+    if (!res.ok) {
+      pushToast('Could not start generation.', 'error')
+      return
+    }
+    const { job_id } = (await res.json()) as { job_id: string }
+    setJobId(job_id)
+    setStep(2)
+  }
+
+  const patchStatus = async (status: 'draft' | 'live') => {
+    if (!generated) return
+    const res = await fetch(`/api/modules/${generated.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
+    })
+    if (!res.ok) {
+      pushToast('Save failed.', 'error')
+      return
+    }
+    const m = (await res.json()) as TrainingModule
+    await onFinished(m, status)
+  }
+
+  const steps = ['Focus', 'Building', 'Review']
+
+  if (step === 1) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Company DNA · Step 1 of 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold leading-snug text-[color:var(--t1)]">What should this module be about?</h2>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t1)]/[0.62]">
+          AI already knows your company — tell us who this is for and what to focus on.
+        </p>
+        <StepBar labels={steps} current={1} />
+        <SectionCard
+          title="Who is this module for?"
+          sub="AI will tailor language, scenarios and difficulty to this rep type."
+        >
+          <div className="flex flex-col gap-2">
+            <RadioOption
+              selected={audience === 'new_hire'}
+              onSelect={() => setAudience('new_hire')}
+              title="New hire (0–3 months)"
+              sub="Foundation — company basics, tone, first calls"
+            />
+            <RadioOption
+              selected={audience === 'experienced'}
+              onSelect={() => setAudience('experienced')}
+              title="Experienced rep (3+ months)"
+              sub="Advanced drills — objections, competitive, closing"
+            />
+            <RadioOption
+              selected={audience === 'manager'}
+              onSelect={() => setAudience('manager')}
+              title="Team manager"
+              sub="Coaching frameworks, pipeline reviews, 1:1s"
+            />
+          </div>
+        </SectionCard>
+        <SectionCard title="What skill should this focus on?" sub="Choose up to 3.">
+          <div className="flex flex-wrap gap-1.5">
+            {DNA_SKILLS.map((s) => (
+              <TagPill
+                key={s}
+                label={s}
+                selected={skills.includes(s)}
+                disabled={!skills.includes(s) && skills.length >= 3}
+                onToggle={() =>
+                  setSkills((prev) =>
+                    prev.includes(s) ? prev.filter((x) => x !== s) : prev.length < 3 ? [...prev, s] : prev,
+                  )
+                }
+              />
+            ))}
+          </div>
+        </SectionCard>
+        <SectionCard title="Anything specific to include? (optional)">
+          <FlowLabel>Optional context</FlowLabel>
+          <FlowTextarea rows={2} maxLen={300} value={extra} onChange={(e) => setExtra(e.target.value)} />
+        </SectionCard>
+        <div className="mt-4 flex items-center justify-end gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t3)] hover:text-[color:var(--t2)]" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!audience}
+            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            onClick={() => void startGenerate()}
+          >
+            Generate module →
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 2) {
+    const label = skills[0] && audience ? `${skills[0]} — ${audience.replace(/_/g, ' ')}` : 'your module'
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Company DNA · Step 2 of 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Building your module…</h2>
+        <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Usually about a minute. You can close this and come back.</p>
+        <StepBar labels={steps} current={2} />
+        <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
+          <p className="text-[13px] font-medium text-[color:var(--t1)]">AI is building “{label}”…</p>
+          <div className="mt-3 h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+          </div>
+          <ol className="mt-4 space-y-2 text-[11px] text-[color:var(--t2)]">
+            {[
+              'Reading company DNA profile',
+              'Identifying key objections from call recordings',
+              'Writing lesson scripts and voice scenarios',
+              'Creating scoring rubric',
+              'Final review and formatting',
+            ].map((t, i) => (
+              <li key={t} className={cn('flex items-center gap-2', i + 1 < progress.cur && 'text-[color:var(--g)]')}>
+                <span className="size-1.5 rounded-full bg-current opacity-60" />
+                {t}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <InfoBanner>You can close this window — the module will appear in your Library as a draft when ready.</InfoBanner>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            onClick={onCloseWhileBuilding}
+          >
+            Close — notify me when done
+          </button>
+          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            Waiting…
+          </span>
+        </div>
+      </>
+    )
+  }
+
+  const mod = generated!
+  return (
+    <>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Company DNA · Step 3 of 3</p>
+      <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Your module is ready — review it</h2>
+      <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Edit the title, then save or publish.</p>
+      <StepBar labels={steps} current={3} />
+      <div className="overflow-hidden rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
+        <div className="border-b border-[color:var(--line)] px-4 py-3">
+          <FlowLabel>Module title</FlowLabel>
+          <FlowInput value={titleEdit} onChange={(e) => setTitleEdit(e.target.value)} />
+          <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+            {mod.lesson_count} lessons · ~{mod.estimated_minutes} min · Voice AI scored
+          </p>
+          <span className="mt-2 inline-block rounded-md bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">
+            AI generated
+          </span>
+        </div>
+        <ul>
+          {mod.lessons.map((lesson, i) => (
+            <li key={lesson.id} className="flex items-center gap-3 border-b border-[color:var(--line)] px-4 py-2 last:border-0">
+              <span className="w-5 text-[11px] font-semibold text-[color:var(--t3)]">{i + 1}</span>
+              <span className="flex-1 text-[12px] font-medium text-[color:var(--t1)]">{lesson.title}</span>
+              <span className="rounded bg-[color:var(--bt)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+                {lesson.type === 'voice_drill' ? 'Voice drill' : lesson.type === 'ai_scored' ? 'AI scored' : 'Reading'}
+              </span>
+              <span className="text-[11px] text-[color:var(--t3)]">{lesson.duration_minutes}m</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div>
+          <FlowLabel>Assign to track</FlowLabel>
+          <select
+            className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[13px] text-[color:var(--t1)]"
+            value={trackId}
+            onChange={(e) => setTrackId(e.target.value)}
+          >
+            <option value="">No track</option>
+            {tracks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)]"
+          onClick={() => void onFinished(mod, 'edit')}
+        >
+          Edit in full editor
+        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)]"
+            onClick={() => void patchStatus('draft')}
+          >
+            Save as draft
+          </button>
+          <button
+            type="button"
+            className="rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white hover:brightness-110"
+            onClick={() => void patchStatus('live')}
+          >
+            Publish module →
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+export function WizardCreateFlow({
+  onCancel,
+  onCloseWhileBuilding,
+  onBuildingPhaseChange,
+  onDirty,
+  pushToast,
+  onFinished,
+  tracks: _tracks,
+}: Base) {
+  const [step, setStep] = useState(1)
+  const [q1, setQ1] = useState('')
+  const [q1Quick, setQ1Quick] = useState<string | null>(null)
+  const [q2, setQ2] = useState('')
+  const [q2c, setQ2c] = useState<string | null>(null)
+  const [q3u, setQ3u] = useState('')
+  const [q3comp, setQ3comp] = useState('')
+  const [q3vp, setQ3vp] = useState('')
+  const [q3len, setQ3len] = useState<'short' | 'standard' | 'deep'>('standard')
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
+  const [generated, setGenerated] = useState<TrainingModule | null>(null)
+  const [titleEdit, setTitleEdit] = useState('')
+  const [jobFailed, setJobFailed] = useState(false)
+
+  useEffect(() => {
+    onBuildingPhaseChange(step === 4)
+  }, [step, onBuildingPhaseChange])
+
+  useEffect(() => {
+    const formDirty =
+      q1.length > 0 ||
+      q1Quick != null ||
+      q2.length > 0 ||
+      q2c != null ||
+      q3u.length > 0 ||
+      q3comp.length > 0 ||
+      q3vp.length > 0
+    onDirty(step === 5 || (step >= 1 && step <= 3 && (formDirty || step > 1)))
+  }, [q1, q1Quick, q2, q2c, q3u, q3comp, q3vp, step, onDirty])
+
+  useJobPoll(
+    jobId,
+    step === 4 && Boolean(jobId) && !generated && !jobFailed,
+    useCallback((j: JobJson) => {
+      if (j.status === 'running' || j.status === 'queued') {
+        setProgress({ pct: j.progress_pct, cur: j.current_step })
+      }
+    }, []),
+    useCallback(
+      (m) => {
+        setGenerated(m)
+        setTitleEdit(m.title)
+        setStep(5)
+      },
+      [],
+    ),
+    useCallback(() => {
+      setJobFailed(true)
+      pushToast('Something went wrong — please try again.', 'error')
+    }, [pushToast]),
+  )
+
+  const startBuild = async () => {
+    const res = await fetch('/api/modules/generate-from-wizard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        q1_who_and_goal: q1,
+        q1_quick_pick: q1Quick,
+        q2_challenge: q2 + (q2c ? `\nContext: ${q2c}` : ''),
+        q2_challenge_category: q2c,
+        q3_unique_angle: q3u,
+        q3_competitor: q3comp,
+        q3_value_prop: q3vp,
+        q3_length: q3len,
+        workspace_id: 'local',
+      }),
+    })
+    if (!res.ok) {
+      pushToast('Could not start build.', 'error')
+      return
+    }
+    const { job_id } = (await res.json()) as { job_id: string }
+    setJobId(job_id)
+    setStep(4)
+  }
+
+  const patchStatus = async (status: 'draft' | 'live') => {
+    if (!generated) return
+    const res = await fetch(`/api/modules/${generated.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
+    })
+    if (!res.ok) return
+    await onFinished((await res.json()) as TrainingModule, status)
+  }
+
+  const labels = ['Who & goal', 'Challenge', 'Your edge', 'Building', 'Review']
+
+  if (step === 1) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Question 1 of 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Who is this for and what&apos;s the goal?</h2>
+        <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Be specific — the more detail, the better the module.</p>
+        <StepBar labels={labels} current={1} />
+        <ChatBubble variant="ai">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">Question 1</p>
+          <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">
+            Who is this training for, and what should they do better after completing it?
+          </p>
+          <p className="mt-1 text-[11px] text-[color:var(--blue)]/80">
+            Examples: new hires handling price objections, experienced reps improving discovery…
+          </p>
+        </ChatBubble>
+        <SectionCard title="Your answer">
+          <FlowTextarea rows={3} maxLen={500} value={q1} onChange={(e) => setQ1(e.target.value)} />
+        </SectionCard>
+        <SectionCard title="Or pick a starting point">
+          <div className="flex flex-wrap gap-1.5">
+            {WIZARD_Q1_QUICK.map((t) => (
+              <TagPill
+                key={t}
+                label={t}
+                selected={q1Quick === t}
+                onToggle={() => {
+                  setQ1Quick((v) => (v === t ? null : t))
+                  if (q1Quick !== t) setQ1(t)
+                }}
+              />
+            ))}
+          </div>
+        </SectionCard>
+        <div className="mt-4 flex justify-end gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t3)]" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={q1.trim().length < 10 && !q1Quick}
+            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+            onClick={() => setStep(2)}
+          >
+            Next question →
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 2) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Question 2 of 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">What&apos;s the biggest challenge they face?</h2>
+        <StepBar labels={labels} current={2} />
+        <ChatBubble variant="user">
+          <p className="text-[12px] text-[color:var(--t1)]">{q1.length > 120 ? `${q1.slice(0, 120)}…` : q1}</p>
+        </ChatBubble>
+        <ChatBubble variant="ai">
+          <p className="text-[10px] font-semibold uppercase text-[color:var(--blue)]">Question 2</p>
+          <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">
+            What&apos;s the biggest challenge they face in these conversations?
+          </p>
+        </ChatBubble>
+        <SectionCard title="Your answer">
+          <FlowTextarea rows={3} maxLen={500} value={q2} onChange={(e) => setQ2(e.target.value)} />
+        </SectionCard>
+        <SectionCard title="Does any of these apply?" sub="Pick one to add context.">
+          <div className="flex flex-col gap-2">
+            {WIZARD_CHALLENGES.map((c) => (
+              <RadioOption key={c} selected={q2c === c} onSelect={() => setQ2c(c)} title={c} />
+            ))}
+          </div>
+        </SectionCard>
+        <div className="mt-4 flex justify-between gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t2)]" onClick={() => setStep(1)}>
+            ← Back
+          </button>
+          <button
+            type="button"
+            disabled={q2.trim().length < 10 && !q2c}
+            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+            onClick={() => setStep(3)}
+          >
+            Next question →
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 3) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Question 3 of 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">What makes your approach unique?</h2>
+        <StepBar labels={labels} current={3} />
+        <SectionCard title="What&apos;s your edge? (optional but powerful)">
+          <FlowTextarea rows={3} maxLen={500} value={q3u} onChange={(e) => setQ3u(e.target.value)} />
+        </SectionCard>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <FlowLabel>Primary competitor (optional)</FlowLabel>
+            <FlowInput value={q3comp} onChange={(e) => setQ3comp(e.target.value)} placeholder="e.g. Acme Corp" />
+          </div>
+          <div>
+            <FlowLabel>Your main value prop</FlowLabel>
+            <FlowInput value={q3vp} onChange={(e) => setQ3vp(e.target.value)} placeholder="e.g. 3× faster implementation" />
+          </div>
+        </div>
+        <SectionCard title="Preferred module length">
+          <div className="flex flex-col gap-2">
+            <RadioOption
+              selected={q3len === 'short'}
+              onSelect={() => setQ3len('short')}
+              title="Short"
+              sub="3–5 lessons · ~20 min"
+            />
+            <RadioOption
+              selected={q3len === 'standard'}
+              onSelect={() => setQ3len('standard')}
+              title="Standard"
+              sub="6–8 lessons · ~40 min"
+            />
+            <RadioOption
+              selected={q3len === 'deep'}
+              onSelect={() => setQ3len('deep')}
+              title="Deep"
+              sub="10+ lessons · 60+ min"
+            />
+          </div>
+        </SectionCard>
+        <div className="mt-4 flex justify-between gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t2)]" onClick={() => setStep(2)}>
+            ← Back
+          </button>
+          <button
+            type="button"
+            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white"
+            onClick={() => void startBuild()}
+          >
+            Build my module →
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 4) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Step 4 of 5</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Building your module…</h2>
+        <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Usually about a minute. You can close this and come back.</p>
+        <StepBar labels={labels} current={4} />
+        <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
+          <div className="h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+          </div>
+        </div>
+        <InfoBanner>You can close this window — we&apos;ll notify you when the module is ready.</InfoBanner>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
+            Close — notify me when done
+          </button>
+          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            Waiting…
+          </span>
+        </div>
+      </>
+    )
+  }
+
+  const mod = generated!
+  return (
+    <>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">AI Wizard · Step 5 of 5</p>
+      <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review</h2>
+      <StepBar labels={labels} current={5} />
+      <FlowLabel>Title</FlowLabel>
+      <FlowInput value={titleEdit} onChange={(e) => setTitleEdit(e.target.value)} />
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)]"
+          onClick={() => void onFinished(mod, 'edit')}
+        >
+          Edit in full editor
+        </button>
+        <button type="button" className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px]" onClick={() => void patchStatus('draft')}>
+          Save as draft
+        </button>
+        <button type="button" className="rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white" onClick={() => void patchStatus('live')}>
+          Publish →
+        </button>
+      </div>
+    </>
+  )
+}
+
+export function UploadCreateFlow({
+  onCancel,
+  onCloseWhileBuilding,
+  onBuildingPhaseChange,
+  onDirty,
+  pushToast,
+  onFinished,
+  tracks: _tracks,
+}: Base) {
+  const [step, setStep] = useState(1)
+  const [method, setMethod] = useState<'file' | 'paste' | 'blank' | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [paste, setPaste] = useState('')
+  const [pageCount, setPageCount] = useState(0)
+  const [goals, setGoals] = useState<string[]>([])
+  const [aud, setAud] = useState<string[]>([])
+  const [outcome, setOutcome] = useState('')
+  const [format, setFormat] = useState<'mixed' | 'voice_only' | 'reading_only'>('mixed')
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
+  const [generated, setGenerated] = useState<TrainingModule | null>(null)
+  const [titleEdit, setTitleEdit] = useState('')
+  const [jobFailed, setJobFailed] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    onBuildingPhaseChange(step === 3)
+  }, [step, onBuildingPhaseChange])
+
+  useEffect(() => {
+    const step1Touched = method != null || file != null || paste.length > 0
+    onDirty(step === 4 || step === 2 || (step === 1 && step1Touched))
+  }, [method, file, paste, step, onDirty])
+
+  useJobPoll(
+    jobId,
+    step === 3 && Boolean(jobId) && !generated && !jobFailed,
+    useCallback((j: JobJson) => {
+      if (j.status === 'running' || j.status === 'queued') setProgress({ pct: j.progress_pct, cur: j.current_step })
+    }, []),
+    useCallback((m) => {
+      setGenerated(m)
+      setTitleEdit(m.title)
+      setStep(4)
+    }, []),
+    useCallback(() => {
+      setJobFailed(true)
+      pushToast('Something went wrong — please try again.', 'error')
+    }, [pushToast]),
+  )
+
+  const createBlank = async () => {
+    const res = await fetch('/api/modules', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'New module', description: '', category: 'custom' }),
+    })
+    if (!res.ok) {
+      pushToast('Could not create module.', 'error')
+      return
+    }
+    const m = (await res.json()) as TrainingModule
+    await onFinished(m, 'edit')
+  }
+
+  const analyzeFile = async () => {
+    if (!file) return
+    const fd = new FormData()
+    fd.set('file', file)
+    const res = await fetch('/api/files/analyze', { method: 'POST', body: fd })
+    const j = res.ok ? await res.json() : { page_count: 1 }
+    setPageCount(Number(j.page_count) || 1)
+  }
+
+  useEffect(() => {
+    if (step === 2 && method === 'file' && file) void analyzeFile()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when entering step 2 with file
+  }, [step, method, file])
+
+  const runGenerate = async () => {
+    const fd = new FormData()
+    if (file) fd.set('file', file)
+    fd.set('pastedText', paste)
+    fd.set('extract_goals', JSON.stringify(goals))
+    fd.set('audience', JSON.stringify(aud))
+    fd.set('outcome', outcome)
+    fd.set('format', format)
+    const res = await fetch('/api/modules/generate-from-file', { method: 'POST', body: fd })
+    if (!res.ok) {
+      pushToast('Could not start generation.', 'error')
+      return
+    }
+    const { job_id } = (await res.json()) as { job_id: string }
+    setJobId(job_id)
+    setStep(3)
+  }
+
+  const patchStatus = async (status: 'draft' | 'live') => {
+    if (!generated) return
+    const res = await fetch(`/api/modules/${generated.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
+    })
+    if (!res.ok) return
+    await onFinished((await res.json()) as TrainingModule, status)
+  }
+
+  const uploadStepLabels = ['Content', 'Shape', 'Build', 'Review'] as const
+
+  if (step === 1) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 1 of 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">How would you like to add content?</h2>
+        <StepBar labels={[...uploadStepLabels]} current={1} />
+        <div className="flex flex-col gap-2">
+          <RadioOption
+            selected={method === 'file'}
+            onSelect={() => setMethod('file')}
+            title="Upload a file — AI processes it"
+            sub="PDF, Word, PowerPoint, or text."
+          />
+          {method === 'file' ? (
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="flex flex-col items-center rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-8 text-center transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"
+                className="hidden"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+              <span className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[color:var(--s4)]">
+                <UploadIcon className="size-4 text-[color:var(--t2)]" />
+              </span>
+              <span className="text-[13px] font-medium text-[color:var(--t1)]">Drop a file or click to browse</span>
+              <span className="mt-1 text-[11px] text-[color:var(--t3)]">Max 50MB</span>
+              {file ? (
+                <span className="mt-3 rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-1 text-[11px] text-[color:var(--t1)]">
+                  {file.name}
+                </span>
+              ) : null}
+            </button>
+          ) : null}
+          <RadioOption
+            selected={method === 'paste'}
+            onSelect={() => setMethod('paste')}
+            title="Paste text or a script"
+            sub="Playbooks, scripts, or notes."
+          />
+          {method === 'paste' ? (
+            <FlowTextarea rows={6} maxLen={5000} value={paste} onChange={(e) => setPaste(e.target.value)} />
+          ) : null}
+          <RadioOption
+            selected={method === 'blank'}
+            onSelect={() => {
+              setMethod('blank')
+              void createBlank()
+            }}
+            title="Start with a blank module"
+            sub="Build lessons one by one."
+          />
+        </div>
+        <div className="mt-4 flex justify-between gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t3)]" onClick={onCancel}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={
+              !method ||
+              method === 'blank' ||
+              (method === 'file' && !file) ||
+              (method === 'paste' && paste.length < 50)
+            }
+            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+            onClick={() => {
+              if (method && method !== 'blank') setStep(2)
+            }}
+          >
+            Next: shape the module →
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 2) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 2 of 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Shape how AI uses your content</h2>
+        <StepBar labels={[...uploadStepLabels]} current={2} />
+        {method === 'file' && file ? (
+          <InfoBanner>
+            AI found {pageCount || '…'} pages in {file.name}. Adjust goals below.
+          </InfoBanner>
+        ) : (
+          <InfoBanner>AI detected key sections in your pasted content.</InfoBanner>
+        )}
+        <SectionCard title="What should AI extract?" sub="Select all that apply.">
+          <div className="flex flex-wrap gap-1.5">
+            {UPLOAD_GOALS.map((g) => (
+              <TagPill key={g} label={g} selected={goals.includes(g)} onToggle={() => setGoals((p) => (p.includes(g) ? p.filter((x) => x !== g) : [...p, g]))} />
+            ))}
+          </div>
+        </SectionCard>
+        <SectionCard title="Who is this module for?" sub="Pick up to 2.">
+          <div className="flex flex-wrap gap-1.5">
+            {UPLOAD_AUDIENCE.map((a) => (
+              <TagPill
+                key={a}
+                label={a}
+                selected={aud.includes(a)}
+                disabled={!aud.includes(a) && aud.length >= 2}
+                onToggle={() => setAud((p) => (p.includes(a) ? p.filter((x) => x !== a) : p.length < 2 ? [...p, a] : p))}
+              />
+            ))}
+          </div>
+        </SectionCard>
+        <SectionCard title="Outcome">
+          <FlowTextarea rows={2} maxLen={300} value={outcome} onChange={(e) => setOutcome(e.target.value)} />
+        </SectionCard>
+        <SectionCard title="Lesson format">
+          <div className="flex flex-col gap-2">
+            <RadioOption selected={format === 'mixed'} onSelect={() => setFormat('mixed')} title="Mix of reading + voice" sub="Default" />
+            <RadioOption selected={format === 'voice_only'} onSelect={() => setFormat('voice_only')} title="Voice practice only" />
+            <RadioOption selected={format === 'reading_only'} onSelect={() => setFormat('reading_only')} title="Reading only" />
+          </div>
+        </SectionCard>
+        <div className="mt-4 flex justify-between gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t2)]" onClick={() => setStep(1)}>
+            ← Back
+          </button>
+          <button
+            type="button"
+            disabled={goals.length === 0 || aud.length === 0}
+            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+            onClick={() => void runGenerate()}
+          >
+            Generate module →
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 3) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 3</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Generating…</h2>
+        <StepBar labels={[...uploadStepLabels]} current={3} />
+        <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
+          <div className="h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+          </div>
+        </div>
+        <div className="mt-3">
+          <InfoBanner>You can close this window — the module will appear in your Library as a draft when ready.</InfoBanner>
+        </div>
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
+            Close — notify me when done
+          </button>
+          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            Waiting…
+          </span>
+        </div>
+      </>
+    )
+  }
+
+  const mod = generated!
+  return (
+    <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Review</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review</h2>
+        <StepBar labels={[...uploadStepLabels]} current={4} />
+        <span className="mb-2 inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+          {method === 'file' ? 'From file' : 'From text'}
+        </span>
+        <FlowLabel>Title</FlowLabel>
+        <FlowInput value={titleEdit} onChange={(e) => setTitleEdit(e.target.value)} />
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px]" onClick={() => void onFinished(mod, 'edit')}>
+            Edit in full editor
+          </button>
+          <button type="button" className="rounded-md border px-3 py-2 text-[12px]" onClick={() => void patchStatus('draft')}>
+            Save draft
+          </button>
+          <button type="button" className="rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white" onClick={() => void patchStatus('live')}>
+            Publish →
+          </button>
+        </div>
+    </>
+  )
+}

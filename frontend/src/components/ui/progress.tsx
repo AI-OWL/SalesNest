@@ -1,52 +1,44 @@
 "use client"
 
 import * as React from "react"
-import * as ProgressPrimitive from "@radix-ui/react-progress"
+import { Progress as ProgressPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 
-interface ProgressProps extends React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> {
-  variant?: "default" | "success" | "warning" | "xp" | "gradient"
-  showValue?: boolean
+function Progress({
+  className,
+  value,
+  variant = "default",
+  animated = true,
+  ...props
+}: React.ComponentProps<typeof ProgressPrimitive.Root> & {
+  variant?: "default" | "gradient" | "success" | "warning"
   animated?: boolean
-}
+}) {
+  const indicatorClassName = {
+    default: "bg-primary",
+    gradient: "bg-gradient-to-r from-primary to-accent",
+    success: "bg-success",
+    warning: "bg-warning",
+  }[variant]
 
-const Progress = React.forwardRef<
-  React.ElementRef<typeof ProgressPrimitive.Root>,
-  ProgressProps
->(({ className, value, variant = "default", showValue = false, animated = true, ...props }, ref) => (
-  <div className="relative">
+  return (
     <ProgressPrimitive.Root
-      ref={ref}
+      data-slot="progress"
+      data-variant={variant}
       className={cn(
-        "relative h-3 w-full overflow-hidden rounded-full bg-muted",
+        "relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted",
         className
       )}
       {...props}
     >
       <ProgressPrimitive.Indicator
-        className={cn(
-          "h-full rounded-full transition-all duration-300 ease-out",
-          {
-            "bg-primary": variant === "default",
-            "bg-success": variant === "success",
-            "bg-warning": variant === "warning",
-            "bg-xp": variant === "xp",
-            "bg-gradient-primary": variant === "gradient",
-          }
-        )}
-        style={{
-          width: `${value || 0}%`,
-        }}
+        data-slot="progress-indicator"
+        className={cn("size-full flex-1 transition-all", indicatorClassName, animated && "duration-500 ease-out")}
+        style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
       />
     </ProgressPrimitive.Root>
-    {showValue && (
-      <span className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-full pl-2 text-xs font-semibold text-muted-foreground">
-        {value}%
-      </span>
-    )}
-  </div>
-))
-Progress.displayName = ProgressPrimitive.Root.displayName
+  )
+}
 
 export { Progress }

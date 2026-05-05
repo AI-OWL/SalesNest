@@ -1,17 +1,18 @@
 'use client';
 
-import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 /**
- * Client-side admin loading — same top sweep + command-center blocks as dashboard route loading.
+ * In-shell loading: four-box morph (same as RouteMorphLoading elsewhere), not layout skeletons.
  */
 export function HatchAdminPageSkeleton({ label = 'Loading dashboard' }: { label?: string }) {
   return (
-    <HatchLeadLibraryPageChrome>
-      <div aria-busy aria-label={label}>
-        <RouteMorphLoading label={label} />
-      </div>
-    </HatchLeadLibraryPageChrome>
+    <div
+      aria-busy
+      aria-label={label}
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-[color:var(--bg)]"
+    >
+      <RouteMorphLoading label={label} variant="embedded" />
+    </div>
   );
 }

@@ -23,7 +23,7 @@ export default function TrainingSessionReportPage() {
             sessionId={sessionId}
             wideLayout
             onRestart={() => router.push('/training')}
-            onGoHome={() => router.push('/sessions')}
+            onGoHome={() => router.push('/team')}
           />
         </div>
       </AppShell>

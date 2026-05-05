@@ -59,15 +59,15 @@
 }
 
 .pillOk {
-  background: rgb(16 185 129 / 0.12);
-  color: rgb(5 122 85);
-  border: 1px solid rgb(16 185 129 / 0.28);
+  background: var(--bt);
+  color: var(--blue-p);
+  border: 1px solid var(--bb);
 }
 
 .dark .pillOk {
-  color: rgb(52 211 153);
-  background: rgb(16 185 129 / 0.15);
-  border-color: rgb(16 185 129 / 0.35);
+  color: var(--blue);
+  background: var(--bt);
+  border-color: var(--bb);
 }
 
 .pillWarn {
@@ -184,13 +184,13 @@
 .featIconOk {
   width: 14px;
   height: 14px;
-  color: rgb(5 150 105);
+  color: var(--blue-p);
   flex-shrink: 0;
   margin-top: 1px;
 }
 
 .dark .featIconOk {
-  color: rgb(52 211 153);
+  color: var(--blue);
 }
 
 .featIconLock {
@@ -286,13 +286,13 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+  background: var(--blue);
+  color: #fff;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: hsl(var(--primary) / 0.92);
+  background: var(--blue-h);
 }
 
 .btnPrimary:disabled {
@@ -343,19 +343,19 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  background: rgb(16 185 129 / 0.1);
-  color: rgb(5 122 85);
-  border: 1px solid rgb(16 185 129 / 0.28);
+  background: var(--bt);
+  color: var(--blue-p);
+  border: 1px solid var(--bb);
 }
 
 .dark .btnSyncHealthy {
-  color: rgb(52 211 153);
-  background: rgb(16 185 129 / 0.12);
-  border-color: rgb(16 185 129 / 0.35);
+  color: var(--blue);
+  background: var(--bt);
+  border-color: var(--bb);
 }
 
 .btnSyncHealthy:hover:not(:disabled) {
-  background: rgb(16 185 129 / 0.16);
+  filter: brightness(1.06);
 }
 
 .btnSyncHealthy:disabled {

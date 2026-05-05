@@ -1,19 +1,13 @@
 import { cn } from "@/lib/utils"
-import UniqueLoading from "@/components/ui/morph-loading"
 
-function Skeleton({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex items-center justify-center rounded-md", className)}
+      data-slot="skeleton"
+      className={cn("animate-pulse rounded-md bg-muted", className)}
       {...props}
-    >
-      <UniqueLoading size="sm" />
-    </div>
+    />
   )
 }
 
 export { Skeleton }
-

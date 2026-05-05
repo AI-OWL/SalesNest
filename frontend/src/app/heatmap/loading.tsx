@@ -1,5 +1,5 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function HeatmapLoading() {
-  return <SalesNestGenericRouteSkeleton page="Activity heatmap" detail="loading practice frequency" />;
+  return <InAppRouteLoading label="Loading activity heatmap" />;
 }

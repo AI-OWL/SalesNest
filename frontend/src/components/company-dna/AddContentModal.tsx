@@ -1,0 +1,652 @@
+'use client'
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
+import {
+  AlertCircle,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Globe,
+  Loader2,
+  Plus,
+  Plug,
+  X,
+} from 'lucide-react'
+import { CompanyDnaDocumentFileUpload, rejectionSummary } from '@/components/ui/company-dna-document-file-upload'
+import { analyzeDnaFile, addDnaUrl } from '@/lib/api/companyDna'
+import type { CompanyDnaWire } from '@/types/companyDna'
+
+type AddContentTab = 'url' | 'file' | 'crm'
+
+export type SavedWebSource = {
+  id: string
+  label: string
+  /** Present when we persisted a usable link */
+  href?: string | null
+  addedAt?: string | null
+}
+
+type Props = {
+  open: boolean
+  onClose: () => void
+  /** Refetch DNA after ingest (parent usually invalidates TanStack queries). */
+  onUpdated?: (dna?: CompanyDnaWire) => void
+  initialTab?: AddContentTab
+  /** URLs / web-derived rows already tied to DNA — shown inside the Website flow. */
+  savedWebSources?: SavedWebSource[]
+}
+
+/** Narrow source_files[] to plausible website rows for UX display. */
+export function extractSavedWebSources(files: Record<string, unknown>[]): SavedWebSource[] {
+  return files.flatMap((f, i) => {
+    const x = f as {
+      name?: string
+      type?: string
+      source?: string
+      url?: string
+      source_url?: string
+      added_at?: string | null
+    }
+    const type = String(x.type ?? '').toLowerCase()
+    const source = String(x.source ?? '').toLowerCase()
+    const href = String(x.url ?? x.source_url ?? '').trim() || undefined
+    const rawName = (x.name ?? '').trim()
+    const nameLooksLikeUrl = /^https?:\/\/.+/i.test(rawName)
+    const isWeb =
+      type === 'url' || source === 'web' || Boolean(href || nameLooksLikeUrl)
+    if (!isWeb) return []
+
+    const link = href ?? (nameLooksLikeUrl ? rawName : undefined)
+    const label = rawName || link || `Website ${i + 1}`
+
+    return [
+      {
+        id: `${link ?? rawName}-${i}`,
+        label,
+        href: link ?? null,
+        addedAt: x.added_at ?? null,
+      },
+    ]
+  })
+}
+
+/** What SalesNest emphasizes when scraping public HTML — surfaced for trust/transparency (not exhaustive of every micro-signal). */
+const SCRAPE_TARGETS: { title: string; detail: string }[] = [
+  { title: 'Positioning & headlines', detail: 'How you describe the product, categories, and value on key pages.' },
+  { title: 'Offer & differentiation', detail: 'Feature language, integrations, competitor comparisons surfaced in copy.' },
+  { title: 'Buyer-facing language', detail: 'Phrases prospects see — useful for tailoring discovery drills.' },
+  { title: 'Pricing & packaging hints', detail: 'Public plans, FAQs, ROI claims when published on-site.' },
+  { title: 'Proof & trust signals', detail: 'Logos, case studies, stats, testimonials referenced on-page.' },
+]
+
+function formatShortDate(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function normalizeUrl(raw: string): string | undefined {
+  const t = raw.trim()
+  if (!/^https?:\/\//i.test(t)) return undefined
+  try {
+    const u = new URL(t)
+    if (!u.hostname.includes('.')) return undefined
+    return u.href.replace(/\/$/, '') || u.href
+  } catch {
+    return undefined
+  }
+}
+
+export function AddContentModal({
+  open,
+  onClose,
+  onUpdated,
+  initialTab = 'url',
+  savedWebSources = [],
+}: Props) {
+  const rid = useId()
+  const router = useRouter()
+  const [mounted, setMounted] = useState(false)
+
+  const scope: AddContentTab = initialTab ?? 'url'
+
+  const [busy, setBusy] = useState(false)
+  const [urlDraft, setUrlDraft] = useState('')
+  const [queuedUrls, setQueuedUrls] = useState<string[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  /** File tab progress lines */
+  const [fileSteps, setFileSteps] = useState<string[]>([])
+  /** URL import: facet highlight + runtime status */
+  const [activeFacet, setActiveFacet] = useState(0)
+  const [importStepLabel, setImportStepLabel] = useState<string | null>(null)
+  const [perUrlStatuses, setPerUrlStatuses] = useState<{ url: string; state: 'pending' | 'running' | 'ok' | 'err'; note?: string }[]>([])
+  const [successBanner, setSuccessBanner] = useState<{ count: number } | null>(null)
+
+  /** PDF / Word queue (Ark FileUpload, controlled). */
+  const [docQueue, setDocQueue] = useState<File[]>([])
+  const [fileUploadHint, setFileUploadHint] = useState<string | null>(null)
+
+  const [savedCollapsed, setSavedCollapsed] = useState(false)
+
+  const facetTimer = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const stopFacetAnimation = useCallback(() => {
+    if (facetTimer.current) {
+      clearInterval(facetTimer.current)
+      facetTimer.current = null
+    }
+    setActiveFacet(0)
+  }, [])
+
+  const startFacetAnimation = useCallback(() => {
+    stopFacetAnimation()
+    let step = 0
+    facetTimer.current = setInterval(() => {
+      step = (step + 1) % SCRAPE_TARGETS.length
+      setActiveFacet(step)
+    }, 1200)
+  }, [stopFacetAnimation])
+
+  useEffect(() => {
+    setMounted(true)
+    return () => stopFacetAnimation()
+  }, [stopFacetAnimation])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !busy) onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, busy, onClose])
+
+  useEffect(() => {
+    if (!open) return
+    setError(null)
+    setUrlDraft('')
+    setQueuedUrls([])
+    setFileSteps([])
+    setImportStepLabel(null)
+    setPerUrlStatuses([])
+    setSuccessBanner(null)
+    setDocQueue([])
+    setFileUploadHint(null)
+    stopFacetAnimation()
+  }, [initialTab, open, stopFacetAnimation])
+
+  useEffect(() => {
+    if (!open || initialTab !== 'url') return
+    setSavedCollapsed(savedWebSources.length > 4)
+  }, [open, initialTab, savedWebSources.length])
+
+  const runDocImports = useCallback(async () => {
+    const files = [...docQueue]
+    if (files.length === 0) return
+
+    setBusy(true)
+    setError(null)
+    setFileUploadHint(null)
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        setFileSteps([
+          `Analyzing “${file.name}” (${i + 1} of ${files.length})…`,
+          'Extracting text from your document…',
+          'Surfacing objections & positioning cues…',
+          'Merging findings into DNA…',
+        ])
+        const r = await analyzeDnaFile(file)
+        if (r.error) {
+          setError(r.error)
+          return
+        }
+        if (r.data?.company_dna) onUpdated?.(r.data.company_dna)
+        else onUpdated?.()
+      }
+      setDocQueue([])
+      onClose()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Request failed')
+    } finally {
+      setBusy(false)
+      setFileSteps([])
+    }
+  }, [docQueue, onClose, onUpdated])
+
+  const addToQueue = useCallback(() => {
+    const n = normalizeUrl(urlDraft)
+    if (!n) {
+      setError('Use a full link starting with https:// (for example https://acme.com).')
+      return
+    }
+    setError(null)
+    setSuccessBanner(null)
+    setQueuedUrls((prev) => {
+      if (prev.includes(n)) return prev
+      return [...prev, n]
+    })
+    setUrlDraft('')
+  }, [urlDraft])
+
+  const runUrlImports = useCallback(async () => {
+    const targets = [...queuedUrls]
+    if (targets.length === 0) {
+      const single = normalizeUrl(urlDraft)
+      if (!single) {
+        setError('Add at least one URL or paste a link to import.')
+        return
+      }
+      targets.push(single)
+      setUrlDraft('')
+    }
+
+    setBusy(true)
+    setError(null)
+    setSuccessBanner(null)
+    setPerUrlStatuses(targets.map((u) => ({ url: u, state: 'pending' as const })))
+    startFacetAnimation()
+
+    let okCount = 0
+    let failCount = 0
+
+    for (let i = 0; i < targets.length; i++) {
+      const u = targets[i]
+      setImportStepLabel(`Reading ${u}…`)
+      setPerUrlStatuses((rows) =>
+        rows.map((row) => (row.url === u ? { ...row, state: 'running' } : row)),
+      )
+
+      try {
+        const r = await addDnaUrl(u)
+        if (r.error) {
+          failCount += 1
+          setPerUrlStatuses((rows) =>
+            rows.map((row) => (row.url === u ? { ...row, state: 'err', note: r.error ?? undefined } : row)),
+          )
+        } else {
+          okCount += 1
+          if (r.data) onUpdated?.(r.data)
+          else onUpdated?.()
+          setPerUrlStatuses((rows) =>
+            rows.map((row) => (row.url === u ? { ...row, state: 'ok' } : row)),
+          )
+        }
+      } catch (e) {
+        failCount += 1
+        const msg = e instanceof Error ? e.message : 'Request failed'
+        setPerUrlStatuses((rows) =>
+          rows.map((row) => (row.url === u ? { ...row, state: 'err', note: msg } : row)),
+        )
+      }
+    }
+
+    stopFacetAnimation()
+    setImportStepLabel(null)
+    setBusy(false)
+    setQueuedUrls([])
+
+    if (okCount > 0) {
+      setSuccessBanner({ count: okCount })
+      if (failCount > 0) {
+        setError(`${failCount} link${failCount === 1 ? '' : 's'} could not be imported. Check statuses above — successful sites are already merged.`)
+      }
+    } else {
+      setError('We could not import any of those URLs. Check the links and try again.')
+    }
+  }, [queuedUrls, urlDraft, onUpdated, startFacetAnimation, stopFacetAnimation])
+
+  const header = useMemo(() => {
+    if (scope === 'url')
+      return {
+        title: 'Add websites',
+        subtitle:
+          'Import one or more public URLs. We read on-page copy to enrich your training profile — nothing here replaces your private CRM data.',
+      }
+    if (scope === 'file')
+      return {
+        title: 'Upload documents',
+        subtitle: 'PDFs and Word files help us capture playbooks, objections, and talk tracks your site might not show.',
+      }
+    return {
+      title: 'Connect CRM',
+      subtitle: 'Sync HubSpot or Salesforce so practice reflects how your team really sells.',
+    }
+  }, [scope])
+
+  if (!mounted || !open) return null
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/20 p-3 backdrop-blur-2xl backdrop-saturate-150 supports-backdrop-filter:backdrop-blur-2xl sm:p-6"
+      role="presentation"
+      onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${rid}-t`}
+        className="flex max-h-[min(92vh,880px)] w-full max-w-[min(100vw-1.5rem,44rem)] flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_24px_80px_-24px_rgba(0,0,0,0.75)] sm:max-w-[min(100vw-3rem,42rem)]"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="border-b border-[color:var(--line)] px-5 py-4 sm:px-6 sm:py-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]">
+              {scope === 'url' ? <Globe className="size-5" strokeWidth={2} aria-hidden /> : null}
+              {scope === 'file' ? <FileText className="size-5" strokeWidth={2} aria-hidden /> : null}
+              {scope === 'crm' ? <Plug className="size-5" strokeWidth={2} aria-hidden /> : null}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 id={`${rid}-t`} className="text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[19px]">
+                {header.title}
+              </h2>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">{header.subtitle}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="sn-scrollbar-none flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
+          {successBanner ? (
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s4))] px-3.5 py-3 text-[13px] text-[color:var(--t1)]">
+              <Check className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
+              <div>
+                <p className="font-semibold">Profile updated</p>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                  Incorporated {successBanner.count} website{successBanner.count === 1 ? '' : 's'}. You can close this window or add more links.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {scope === 'url' ? (
+            <div className="space-y-5">
+              <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]">
+                {savedWebSources.length === 0 ? (
+                  <div className="px-4 py-3.5">
+                    <p className="text-[12px] font-semibold text-[color:var(--t1)]">Saved website links</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[color:var(--t3)]">
+                      Once you import a page, its link stays here so the team knows what feeds your profile refresh.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSavedCollapsed((c) => !c)}
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[color:color-mix(in_oklab,var(--t1)_3%,var(--s2))]"
+                    >
+                      <div>
+                        <p className="text-[12px] font-semibold text-[color:var(--t1)]">Saved website links</p>
+                        <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                          {`${savedWebSources.length} link${savedWebSources.length === 1 ? '' : 's'} on file · open external pages in a new tab`}
+                        </p>
+                      </div>
+                      {savedCollapsed ? (
+                        <ChevronRight className="size-4 text-[color:var(--t3)]" aria-hidden />
+                      ) : (
+                        <ChevronDown className="size-4 text-[color:var(--t3)]" aria-hidden />
+                      )}
+                    </button>
+                    {!savedCollapsed ? (
+                      <ul className="max-h-[200px] space-y-1 overflow-auto border-t border-[color:var(--line)] px-2 py-2 sm:max-h-[220px]">
+                        {savedWebSources.map((s) => (
+                          <li key={s.id}>
+                            {s.href ? (
+                              <a
+                                href={s.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-[12px] text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
+                                title={s.href}
+                              >
+                                <span className="min-w-0 truncate font-medium">{s.label}</span>
+                                <span className="shrink-0 tabular-nums text-[10px] text-[color:var(--t3)]">{formatShortDate(s.addedAt)}</span>
+                              </a>
+                            ) : (
+                              <div
+                                className="flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-[12px] text-[color:var(--t2)]"
+                                title={s.label}
+                              >
+                                <span className="min-w-0 truncate font-medium">{s.label}</span>
+                                <span className="shrink-0 tabular-nums text-[10px] text-[color:var(--t3)]">{formatShortDate(s.addedAt)}</span>
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </>
+                )}
+              </section>
+
+              <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
+                <label htmlFor={`${rid}-url`} className="text-[12px] font-semibold text-[color:var(--t1)]">
+                  Paste a public page URL
+                </label>
+                <p className="mt-1 text-[11px] leading-relaxed text-[color:var(--t3)]">
+                  Homepages, product, pricing, security, and case-study pages all help. Add several, then import in one go.
+                </p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id={`${rid}-url`}
+                    value={urlDraft}
+                    onChange={(e) => setUrlDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        addToQueue()
+                      }
+                    }}
+                    inputMode="url"
+                    className="min-w-0 flex-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-[13px] text-[color:var(--t1)] outline-none ring-0 transition-[border-color,box-shadow] focus:border-[color:var(--bb)] focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--blue)_25%,transparent)]"
+                    placeholder="https://company.com/product"
+                    disabled={busy}
+                  />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] disabled:opacity-50"
+                    onClick={addToQueue}
+                  >
+                    <Plus className="size-3.5" aria-hidden />
+                    Add to list
+                  </button>
+                </div>
+
+                {queuedUrls.length > 0 ? (
+                  <ul className="mt-3 flex flex-wrap gap-2" aria-label="URLs ready to import">
+                    {queuedUrls.map((u) => (
+                      <li
+                        key={u}
+                        className="group flex max-w-full items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] py-1 pl-3 pr-1 text-[11px] text-[color:var(--t1)]"
+                      >
+                        <span className="max-w-[min(52vw,22rem)] truncate font-mono">{u}</span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="rounded-full p-1 text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:opacity-40"
+                          aria-label={`Remove ${u} from list`}
+                          onClick={() => setQueuedUrls((q) => q.filter((x) => x !== u))}
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+
+                {error ? (
+                  <p className="mt-3 flex items-start gap-2 text-[12px] font-medium text-[color:var(--r)]">
+                    <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                    {error}
+                  </p>
+                ) : null}
+              </section>
+
+              <section className="rounded-xl border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">What we pull from each page</p>
+                <ul className="mt-3 space-y-2.5">
+                  {SCRAPE_TARGETS.map((item, i) => {
+                    const pulse = busy && i === activeFacet
+                    return (
+                      <li
+                        key={item.title}
+                        className={`flex gap-2.5 rounded-lg border px-3 py-2 transition-colors ${
+                          pulse
+                            ? 'border-[color:color-mix(in_oklab,var(--blue)_45%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))]'
+                            : 'border-transparent bg-[color:var(--s3)]/60'
+                        }`}
+                      >
+                        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[10px] font-bold text-[color:var(--blue)]">
+                          {i + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[12px] font-semibold text-[color:var(--t1)]">{item.title}</p>
+                          <p className="mt-0.5 text-[11px] leading-snug text-[color:var(--t2)]">{item.detail}</p>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {importStepLabel ? (
+                  <p className="mt-3 flex items-center gap-2 text-[12px] font-medium text-[color:var(--blue)]">
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    {importStepLabel}
+                  </p>
+                ) : null}
+                {perUrlStatuses.length > 0 ? (
+                  <ul className="mt-3 space-y-1.5 border-t border-[color:color-mix(in_oklab,var(--blue)_15%,var(--line))] pt-3">
+                    {perUrlStatuses.map((row) => (
+                      <li key={row.url} className="flex min-w-0 items-start justify-between gap-2 text-[11px]">
+                        <span className="min-w-0 truncate font-mono text-[color:var(--t2)]" title={row.note ? `${row.url} — ${row.note}` : row.url}>
+                          {row.url}
+                        </span>
+                        <span className="shrink-0">
+                          {row.state === 'pending' ? <span className="text-[color:var(--t3)]">Queued</span> : null}
+                          {row.state === 'running' ? <span className="text-[color:var(--blue)]">Reading…</span> : null}
+                          {row.state === 'ok' ? <span className="text-[color:var(--g)]">Done</span> : null}
+                          {row.state === 'err' ? <span className="text-[color:var(--r)]">Issue</span> : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </section>
+            </div>
+          ) : null}
+
+          {scope === 'file' ? (
+            <div className="space-y-3">
+              {error ? (
+                <p className="flex items-start gap-2 text-[12px] font-medium text-[color:var(--r)]">
+                  <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  {error}
+                </p>
+              ) : null}
+              <CompanyDnaDocumentFileUpload
+                disabled={busy}
+                acceptedFiles={docQueue}
+                onAcceptedFilesChange={(files) => {
+                  setDocQueue(files)
+                  setFileUploadHint(null)
+                  setError(null)
+                }}
+                onRejections={(rows) => setFileUploadHint(rejectionSummary(rows))}
+                fileSteps={fileSteps}
+                uploadHint={fileUploadHint}
+              />
+              <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+                Pitch decks, playbooks, objection sheets, and internal talk tracks — add several files, then run analysis once.
+              </p>
+            </div>
+          ) : null}
+
+          {scope === 'crm' ? (
+            <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5">
+              <p className="text-[14px] font-semibold text-[color:var(--t1)]">Use Integrations</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                Open the integrations page to connect HubSpot or Salesforce securely. We only read what your admin authorizes.
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--line)] px-5 py-3.5 sm:px-6">
+          <button
+            type="button"
+            disabled={busy}
+            className="text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)] disabled:opacity-40"
+            onClick={onClose}
+          >
+            {successBanner ? 'Close' : 'Cancel'}
+          </button>
+
+          {scope === 'url' ? (
+            <button
+              type="button"
+              disabled={busy || (queuedUrls.length === 0 && !normalizeUrl(urlDraft))}
+              className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
+              onClick={() => void runUrlImports()}
+            >
+              {busy ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                  Importing…
+                </>
+              ) : queuedUrls.length > 1 ? (
+                `Import ${queuedUrls.length} websites`
+              ) : queuedUrls.length === 1 ? (
+                'Import website'
+              ) : (
+                'Import website'
+              )}
+            </button>
+          ) : null}
+
+          {scope === 'crm' ? (
+            <button
+              type="button"
+              className="rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-[12px] font-semibold text-white"
+              onClick={() => router.push('/settings/integrations')}
+            >
+              Open integrations
+            </button>
+          ) : null}
+
+          {scope === 'file' ? (
+            docQueue.length > 0 ? (
+              <button
+                type="button"
+                disabled={busy}
+                className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
+                onClick={() => void runDocImports()}
+              >
+                {busy ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                    Analyzing…
+                  </>
+                ) : docQueue.length === 1 ? (
+                  'Analyze document'
+                ) : (
+                  `Analyze ${docQueue.length} documents`
+                )}
+              </button>
+            ) : (
+              <span className="text-[11px] text-[color:var(--t3)]">
+                {busy ? 'Processing…' : 'Add PDF or Word files above, then analyze.'}
+              </span>
+            )
+          ) : null}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}

@@ -1,9 +1,9 @@
 /**
- * Score colours — emerald / teal / amber (Command Center–aligned; no indigo/violet).
- * Maps to practice “on track” → “developing” → “needs attention” without red.
+ * Score colours — SalesNest blue scale + one warm band for “needs attention”.
+ * Avoids emerald/teal so Sessions matches workspace / Company DNA chrome.
  */
 export function getScoreColor(score: number): string {
-  if (score >= 80) return 'rgb(16 185 129)' /* emerald-500 */
-  if (score >= 60) return 'rgb(20 184 166)' /* teal-500 */
-  return 'rgb(217 119 6)' /* amber-600 */
+  if (score >= 80) return 'var(--blue)'
+  if (score >= 60) return 'color-mix(in oklab, var(--blue) 58%, var(--t2))'
+  return 'var(--a)'
 }

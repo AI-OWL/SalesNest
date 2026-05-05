@@ -1,5 +1,5 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading'
 
 export default function IntegrationsLoading() {
-  return <RouteMorphLoading label="Loading integrations" />
+  return <InAppRouteLoading label="Loading integrations" />
 }

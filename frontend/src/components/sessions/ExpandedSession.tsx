@@ -20,7 +20,7 @@ const SKILL_ORDER: { key: keyof Session['skills']; label: string }[] = [
 ]
 
 const flatInsightCard =
-  'rounded-lg border border-border/70 bg-muted/25 p-4 transition-colors hover:border-emerald-500/25 dark:border-white/[0.08] dark:bg-white/[0.05] dark:hover:border-emerald-400/25'
+  'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)]/40 p-4 transition-colors hover:border-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line2))] hover:bg-[color:var(--s3)]/70'
 
 function SkillBar({ score, animate }: { score: number; animate: boolean }) {
   const [w, setW] = useState(0)
@@ -45,12 +45,12 @@ function SkillBar({ score, animate }: { score: number; animate: boolean }) {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <div
-          className="flex h-2 min-w-0 flex-1 items-center justify-center rounded-full border border-emerald-500/20 bg-emerald-950/20 px-1 dark:border-emerald-400/25 dark:bg-emerald-950/35"
+          className="flex h-2 min-w-0 flex-1 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s4)]/50 px-1"
           title="Scores appear when the session is complete"
         >
-          <span className="h-1 w-10 rounded-full bg-emerald-400/35 dark:bg-emerald-400/30" />
+          <span className="h-1 w-10 rounded-full bg-[color:var(--line2)]" />
         </div>
-        <span className="w-[4.5rem] shrink-0 text-right text-[11px] font-semibold tabular-nums text-emerald-600/90 dark:text-emerald-400/95">
+        <span className="w-[4.5rem] shrink-0 text-right text-[11px] font-semibold tabular-nums text-[color:var(--t3)]">
           Pending
         </span>
       </div>
@@ -59,7 +59,7 @@ function SkillBar({ score, animate }: { score: number; animate: boolean }) {
 
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <div className="h-2 min-w-0 flex-1 rounded-full bg-muted/60 dark:bg-white/[0.08]">
+      <div className="h-2 min-w-0 flex-1 rounded-full bg-[color:var(--s4)]/80">
         <motion.div
           className="h-2 rounded-full"
           style={{ backgroundColor: color }}
@@ -86,8 +86,8 @@ function AnalysisColumn({
   title: string
   subtitle: string
   highlight?: boolean
-  /** Primary user focus — emerald rail + header tint (skills / next step). */
-  accent?: 'emerald' | 'none'
+  /** Primary column — blue rail consistent with SalesNest chrome */
+  accent?: 'brand' | 'none'
   icon?: 'skills' | 'coach' | 'moments'
   children: ReactNode
 }) {
@@ -97,20 +97,21 @@ function AnalysisColumn({
     <div
       className={cn(
         HATCH_COMMAND_SOLID_TILE_CLASS,
-        'rounded-xl p-5',
-        highlight && 'ring-1 ring-emerald-500/30 dark:ring-emerald-400/25',
-        accent === 'emerald' && 'border-emerald-500/25 shadow-sm ring-1 ring-emerald-500/15 dark:border-emerald-500/20 dark:ring-emerald-400/12',
+        'rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] p-5 dark:border-[color:var(--line2)]',
+        highlight && 'ring-1 ring-[color:color-mix(in_oklab\,var(--blue)_22%\,transparent)]',
+        accent === 'brand' &&
+          'border-[color:color-mix(in_oklab\,var(--blue)_18%\,var(--line2))] shadow-sm ring-1 ring-[color:color-mix(in_oklab\,var(--blue)_12%\,transparent)]',
       )}
     >
       <div className="mb-3 flex items-start gap-3">
         <div
           className={cn(
             'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border',
-            accent === 'emerald'
-              ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-400'
+            accent === 'brand'
+              ? 'border-[color:color-mix(in_oklab\,var(--blue)_28%\,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
               : highlight
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                : 'border-border/70 bg-muted/40 text-muted-foreground dark:border-white/[0.1] dark:bg-white/[0.06]',
+                ? 'border-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                : 'border-[color:var(--line2)] bg-[color:var(--s3)]/50 text-[color:var(--t3)]',
           )}
           aria-hidden
         >
@@ -120,16 +121,12 @@ function AnalysisColumn({
           <p
             className={cn(
               'text-[10px] font-bold uppercase tracking-[0.2em]',
-              accent === 'emerald'
-                ? 'text-emerald-700 dark:text-emerald-400'
-                : highlight
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-muted-foreground',
+              accent === 'brand' || highlight ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
             )}
           >
             {title}
           </p>
-          <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{subtitle}</p>
+          <p className="mt-1.5 text-[11px] leading-snug text-[color:var(--t3)]">{subtitle}</p>
         </div>
       </div>
       {children}
@@ -149,13 +146,13 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="border-b border-border/50 bg-[var(--bg-page)]"
+      className="bg-[color:var(--bg)]"
     >
       <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {inFlight ? (
-          <div className="mb-6 max-w-2xl rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-3.5 py-2.5 dark:border-emerald-400/30 dark:bg-emerald-950/40">
-            <p className="text-xs leading-relaxed text-slate-200">
-              <span className="font-semibold text-emerald-400">In progress.</span>{' '}
+          <div className="mb-6 max-w-2xl rounded-lg border border-[color:color-mix(in_oklab\,var(--blue)_22%\,var(--line2))] bg-[color:var(--bt)] px-3.5 py-2.5">
+            <p className="text-xs leading-relaxed text-[color:var(--t2)]">
+              <span className="font-semibold text-[color:var(--blue)]">In progress.</span>{' '}
               Skill scores and coaching will finalize when the rep completes the simulation.
             </p>
           </div>
@@ -165,34 +162,34 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
           <AnalysisColumn
             title="Skill scores"
             subtitle="Five-dimension rubric — where this rep is strongest vs developing."
-            accent="emerald"
+            accent="brand"
             icon="skills"
           >
             <div className="space-y-2">
               {SKILL_ORDER.map(({ key, label }) => (
                 <div
                   key={key}
-                  className="flex items-center gap-3 rounded-lg border border-transparent px-2 py-2 transition-colors hover:border-border/50 hover:bg-muted/30 dark:hover:border-white/[0.06] dark:hover:bg-white/[0.04]"
+                  className="flex items-center gap-3 rounded-lg border border-transparent px-2 py-2 transition-colors hover:border-[color:var(--line)] hover:bg-[color:var(--s3)]/40"
                 >
-                  <span className="w-[92px] shrink-0 text-[12px] font-medium leading-tight text-foreground/90">
+                  <span className="w-[92px] shrink-0 text-[12px] font-medium leading-tight text-[color:var(--t1)]">
                     {label}
                   </span>
                   <SkillBar score={session.skills[key]} animate={animateBars} />
                 </div>
               ))}
             </div>
-            <div className="mt-6 flex flex-col gap-2 border-t border-border/60 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="mt-6 flex flex-col gap-2 border-t border-[color:var(--line)] pt-5 sm:flex-row sm:flex-wrap sm:items-center">
               <Button
                 variant="outline"
                 size="sm"
-                className="h-9 rounded-lg border-border/80 bg-transparent text-xs font-semibold hover:bg-muted/50 dark:border-white/[0.12] dark:hover:bg-white/[0.06]"
+                className="h-9 rounded-lg border-[color:var(--line2)] bg-transparent text-xs font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]/60"
                 asChild
               >
                 <Link href={`/sessions/${session.id}`}>Replay session</Link>
               </Button>
               <Button
                 size="sm"
-                className="h-9 rounded-lg text-xs font-semibold shadow-sm"
+                className="h-9 rounded-lg border-0 bg-[color:var(--blue)] text-xs font-semibold text-white shadow-sm hover:opacity-95"
                 asChild
               >
                 <Link href="/training" className="inline-flex items-center gap-1.5">
@@ -215,45 +212,48 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
                   <p
                     className={cn(
                       'text-[10px] font-bold uppercase tracking-[0.16em]',
-                      ins.type === 'strength'
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-amber-800 dark:text-amber-400',
+                      ins.type === 'strength' ? 'text-[color:var(--blue)]' : 'text-[color:var(--a)]',
                     )}
                   >
                     {ins.type === 'strength' ? 'Strength ✓' : 'Coaching note ⚠'}
                   </p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-foreground/90">{ins.text}</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]">{ins.text}</p>
                 </div>
               ))}
             </div>
             {moreInsights ? (
-              <Button variant="ghost" size="sm" className="mt-3 h-8 px-0 text-xs font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300" asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-3 h-8 px-0 text-xs font-semibold text-[color:var(--blue)] hover:text-[color:var(--blue-h)]"
+                asChild
+              >
                 <Link href={`/sessions/${session.id}`}>See all insights →</Link>
               </Button>
             ) : null}
           </AnalysisColumn>
 
           <AnalysisColumn title="Key moments" subtitle="Timestamped beats — coaching anchors for your next 1:1." icon="moments">
-            <ul className="divide-y divide-border/60">
+            <ul className="divide-y divide-[color:var(--line)]">
               {moments.map((m) => (
                 <li
                   key={m.id}
-                  className="flex gap-3 py-3.5 first:pt-0 last:pb-0 transition-colors hover:bg-muted/20 sm:rounded-md sm:px-1 dark:hover:bg-white/[0.03]"
+                  className="flex gap-3 py-3.5 first:pt-0 last:pb-0 transition-colors hover:bg-[color:var(--s3)]/35 sm:rounded-md sm:px-1"
                 >
                   <span
                     className={cn(
                       'mt-0.5 h-fit shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
                       m.type === 'strength'
-                        ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-amber-500/20 text-amber-900 dark:text-amber-300',
+                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                        : 'bg-[color:var(--at)] text-[color:var(--t1)]',
                     )}
                   >
                     {m.type === 'strength' ? 'Strength' : 'Improve'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] leading-relaxed text-foreground/90">{m.text}</p>
+                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{m.text}</p>
                   </div>
-                  <span className="shrink-0 pt-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  <span className="shrink-0 pt-0.5 text-[11px] font-medium tabular-nums text-[color:var(--t3)]">
                     {m.timestamp}
                   </span>
                 </li>

@@ -1,5 +1,5 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function LeaderboardLoading() {
-  return <RouteMorphLoading label="Loading leaderboard" />;
+  return <InAppRouteLoading label="Loading leaderboard" />;
 }

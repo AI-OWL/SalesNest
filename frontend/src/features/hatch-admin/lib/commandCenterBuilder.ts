@@ -149,6 +149,7 @@ function buildRepDetail(row: SkillMatrixRow, dims: Record<SkillRadarDimension, n
     { title: 'Gatekeeper path', date: 'Apr 4', score: history[3]?.score ?? avg },
   ];
   return {
+    user_id: row.user_id ?? null,
     name: row.name,
     initials: row.initials,
     role: 'Sales rep',

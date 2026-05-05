@@ -5,7 +5,7 @@ Company DNA Model - Stores organization identity, ICP, and AI-generated insights
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, String, Text
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -43,6 +43,21 @@ class CompanyDna(Base):
     # AI-generated fields (populated by /generate-insights endpoint)
     ai_generated_objections = Column(JSONB, nullable=True, default=list)
     ai_insights = Column(JSONB, nullable=True, default=dict)
+
+    # SalesNest module-generation DNA (see migrations/company_dna_salesnest_profile.sql)
+    product_description = Column(Text, nullable=True)
+    value_propositions = Column(JSONB, nullable=True, default=list)
+    icp_profile = Column(JSONB, nullable=True, default=dict)
+    objections_profile = Column(JSONB, nullable=True, default=list)
+    competitors_profile = Column(JSONB, nullable=True, default=list)
+    pricing_context = Column(Text, nullable=True)
+    deal_size_avg = Column(Integer, nullable=True)
+    sales_cycle_days = Column(Integer, nullable=True)
+    winning_patterns = Column(Text, nullable=True)
+    call_summary = Column(Text, nullable=True)
+    health_scores = Column(JSONB, nullable=True, default=dict)
+    source_files = Column(JSONB, nullable=True, default=list)
+    dna_built_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(

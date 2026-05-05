@@ -26,9 +26,9 @@ export function Cursor() {
         ref={ringRef}
         style={{
           position: 'fixed',
-          width: 36,
-          height: 36,
-          border: '1px solid rgba(61,255,192,0.35)',
+          width: 0,
+          height: 0,
+          border: 'none',
           borderRadius: '50%',
           pointerEvents: 'none',
           zIndex: 9998,

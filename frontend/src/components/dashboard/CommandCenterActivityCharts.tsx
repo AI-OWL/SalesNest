@@ -14,7 +14,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import type { VelocityPoint } from '@/features/hatch-admin/types/commandCenterTypes';
+import { cn } from '@/lib/utils';
 
 const PRIMARY_BAR = '#4f8ef7';
 const INACTIVE_BAR = '#303036';
@@ -67,9 +69,9 @@ export function CommandCenterActivityCharts({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Cohort completion</p>
-        <p className="mt-1 text-sm font-semibold text-foreground">Weekly completion %</p>
+      <div className={cn(WORKSPACE_CARD_CLASS, 'rounded-2xl p-4 shadow-sm')}>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--blue)]">Cohort completion</p>
+        <p className="mt-1 text-sm font-semibold text-[color:var(--t1)]">Weekly completion %</p>
         <div className="mt-3 h-[168px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={barData} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
@@ -100,9 +102,9 @@ export function CommandCenterActivityCharts({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Onboarding pace</p>
-        <p className="mt-1 text-sm font-semibold text-foreground">Days to first simulation</p>
+      <div className={cn(WORKSPACE_CARD_CLASS, 'rounded-2xl p-4 shadow-sm')}>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--blue)]">Onboarding pace</p>
+        <p className="mt-1 text-sm font-semibold text-[color:var(--t1)]">Days to first simulation</p>
         <div className="mt-3 h-[168px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={lineData} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>

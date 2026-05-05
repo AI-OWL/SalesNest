@@ -9,11 +9,23 @@ import {
   type CSSProperties,
 } from 'react';
 import {
-  Bell, X, ArrowRight, Zap, Lock,
-  ChevronRight, Play,
-  Building2, TrendingUp, Target, Mic2,
-  MessageSquare, Puzzle, FileCheck, Users,
-  Mail, Trophy,
+  Bell,
+  X,
+  ArrowRight,
+  Zap,
+  Lock,
+  ChevronRight,
+  Play,
+  Building2,
+  TrendingUp,
+  Target,
+  Mic2,
+  MessageSquare,
+  Puzzle,
+  FileCheck,
+  Users,
+  Mail,
+  Trophy,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -21,34 +33,32 @@ import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import { displayNameFromAuth } from '@/lib/utils/display';
+import { getTrainingDashboard } from '@/features/training/api';
+import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 import { getProgress, type ModuleSummary } from '@/features/hatch-learning/api';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
+/** Match /workspace enterprise slabs: `--s3` cards on `--bg` canvas (see `WORKSPACE_CARD_CLASS`). */
 const REP_PANEL_CLASS = cn(
   WORKSPACE_CARD_CLASS,
   'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
 );
 
-const REP_SECTION_LABEL =
-  'text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]';
+const REP_SECTION_LABEL = 'text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]';
 
 /* ─────────────────────────────────────────────────────────────────────
-   MODULE DEFINITIONS
-   Each module has a gradient background + a single Lucide icon.
-   Clean, B2B-appropriate, zero external assets.
+   MODULE METADATA — Lucide icons on status gradients (enterprise, non-illustrative)
 ───────────────────────────────────────────────────────────────────── */
 
-type ModuleScene = {
+type ModuleMeta = {
   name: string;
   role: string;
   desc: string;
   Icon: ComponentType<{ className?: string; style?: CSSProperties }>;
 };
 
-type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
-
-const MODULE_SCENES: ModuleScene[] = [
+const MODULE_METAS: ModuleMeta[] = [
   {
     name: 'Company Context',
     role: 'Understand our company, mission, products and market.',
@@ -80,7 +90,7 @@ const MODULE_SCENES: ModuleScene[] = [
     Icon: MessageSquare,
   },
   {
-    name: 'Solution Mapping',
+    name: 'Solution Mapping (Pain Killers)',
     role: 'Position our solutions as the answer to their problems.',
     desc: 'Deflect hesitation with confidence. Isolate objections, validate concerns, and reframe them as reasons to move forward.',
     Icon: Puzzle,
@@ -111,17 +121,19 @@ const MODULE_SCENES: ModuleScene[] = [
   },
 ];
 
+type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
+
 function moduleHeroStyle(status: ExtendedStatus): CSSProperties {
   if (status === 'active') {
     return {
       background:
-        'linear-gradient(145deg, var(--blue-p) 0%, var(--blue) 52%, var(--blue-h) 100%)',
+        'linear-gradient(148deg, color-mix(in oklab, var(--blue-p) 38%, var(--s3)) 0%, color-mix(in oklab, var(--blue) 62%, var(--s2)) 44%, color-mix(in oklab, var(--blue-h) 48%, var(--s3)) 100%)',
     };
   }
   if (status === 'completed') {
     return {
       background:
-        'linear-gradient(145deg, color-mix(in oklab, var(--g) 55%, #14532d) 0%, var(--g) 100%)',
+        'linear-gradient(148deg, color-mix(in oklab, var(--g) 34%, var(--s3)) 0%, color-mix(in oklab, var(--g) 58%, var(--s2)) 44%, color-mix(in oklab, var(--g) 46%, var(--s3)) 100%)',
     };
   }
   return {
@@ -131,57 +143,91 @@ function moduleHeroStyle(status: ExtendedStatus): CSSProperties {
 }
 
 function moduleHeroIconStyle(status: ExtendedStatus): CSSProperties {
-  const vivid = status === 'active' || status === 'completed';
+  if (status === 'active' || status === 'completed') {
+    return {
+      color: 'rgba(255,255,255,0.9)',
+      strokeWidth: 1.5,
+    };
+  }
   return {
-    color: vivid ? 'rgba(255,255,255,0.92)' : 'color-mix(in oklab, var(--t2) 75%, var(--t1))',
+    color: 'color-mix(in oklab, var(--t2) 75%, var(--t1))',
     strokeWidth: 1.5,
   };
 }
 
 function moduleHeroNumColor(status: ExtendedStatus): string {
-  if (status === 'active' || status === 'completed') return 'rgba(255,255,255,0.38)';
+  if (status === 'active' || status === 'completed') return 'rgba(255,255,255,0.42)';
   return 'color-mix(in oklab, var(--t3) 80%, transparent)';
 }
 
-/* ─────────────────────────────────────────────────────────────────────
-   MODULE THUMBNAIL
-   Gradient background + centred Lucide icon + module number.
-───────────────────────────────────────────────────────────────────── */
-
-function ModuleThumbnail({
+function ModuleHeroVisual({
   index,
   status,
   className,
+  iconClassName,
+  showIndex = true,
 }: {
   index: number;
   status: ExtendedStatus;
   className?: string;
+  iconClassName?: string;
+  showIndex?: boolean;
 }) {
-  const scene = MODULE_SCENES[Math.min(index, MODULE_SCENES.length - 1)];
-  const { Icon } = scene;
+  const meta = MODULE_METAS[Math.min(index, MODULE_METAS.length - 1)];
+  const { Icon } = meta;
+  const vivid = status === 'active' || status === 'completed';
 
   return (
     <div
-      className={cn('relative flex items-center justify-center', className)}
+      className={cn('relative flex items-center justify-center overflow-hidden', className)}
       style={moduleHeroStyle(status)}
     >
-      <span
-        className="absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-widest"
-        style={{ color: moduleHeroNumColor(status) }}
-      >
-        {String(index + 1).padStart(2, '0')}
-      </span>
-
+      <div
+        className={cn(
+          'pointer-events-none absolute inset-0',
+          vivid ? 'opacity-[0.055]' : 'opacity-[0.085]',
+        )}
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.55) 1px, transparent 0)',
+          backgroundSize: '22px 22px',
+        }}
+        aria-hidden
+      />
+      <div
+        className={cn(
+          'pointer-events-none absolute inset-0 bg-gradient-to-br via-transparent',
+          vivid ? 'from-white/[0.12] to-black/10' : 'from-white/[0.06] to-black/20',
+        )}
+        aria-hidden
+      />
+      {showIndex ? (
+        <span
+          className="absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-widest"
+          style={{ color: moduleHeroNumColor(status) }}
+        >
+          {String(index + 1).padStart(2, '0')}
+        </span>
+      ) : null}
       <Icon
-        className="h-9 w-9 transition-transform duration-300 ease-out group-hover:scale-110"
+        className={cn(
+          'relative z-[1] transition-transform duration-300 ease-out group-hover:scale-110',
+          iconClassName ?? 'h-11 w-11 sm:h-12 sm:w-12',
+        )}
         style={moduleHeroIconStyle(status)}
       />
     </div>
   );
 }
 
+function dossierHeroStatus(mod?: ModuleSummary): ExtendedStatus {
+  if (!mod) return 'next';
+  if (mod.progress_status === 'completed') return 'completed';
+  return 'active';
+}
+
 /* ─────────────────────────────────────────────────────────────────────
-   PERFORMANCE SNAPSHOT
+   MASTERY RING
 ───────────────────────────────────────────────────────────────────── */
 
 function MasteryRing({ percent }: { percent: number }) {
@@ -192,176 +238,55 @@ function MasteryRing({ percent }: { percent: number }) {
   const circ = 2 * Math.PI * r;
   const dash = (percent / 100) * circ * 0.75;
   const gap = circ - dash;
-
   return (
-    <div className="relative flex h-[132px] w-[132px] shrink-0 items-center justify-center">
-      <svg
-        className="absolute inset-0 text-[color:var(--s3)]"
-        width="132"
-        height="132"
-        viewBox="0 0 148 148"
-        aria-hidden
-      >
-        <circle
-          cx="74"
-          cy="74"
-          r={r}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={sw}
-          strokeDasharray={`${circ * 0.75} ${circ}`}
-          strokeLinecap="round"
-          transform="rotate(135 74 74)"
-        />
-        <circle
-          cx="74"
-          cy="74"
-          r={r}
-          fill="none"
-          stroke={`url(#${gradId})`}
-          strokeWidth={sw}
-          strokeDasharray={`${dash} ${gap + circ * 0.25}`}
-          strokeLinecap="round"
-          transform="rotate(135 74 74)"
-        />
+    <div className="flex flex-col items-center gap-2.5">
+      <div className="relative flex h-[136px] w-[136px] shrink-0 items-center justify-center">
+        <svg
+          className="absolute inset-0 text-[color:var(--s3)]"
+          width="136"
+          height="136"
+          viewBox="0 0 148 148"
+          aria-hidden
+        >
+          <circle
+            cx="74"
+            cy="74"
+            r={r}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={sw}
+            strokeDasharray={`${circ * 0.75} ${circ}`}
+            strokeLinecap="round"
+            transform="rotate(135 74 74)"
+          />
+          <circle
+            cx="74"
+            cy="74"
+            r={r}
+            fill="none"
+            stroke={`url(#${gradId})`}
+            strokeWidth={sw}
+            strokeDasharray={`${dash} ${gap + circ * 0.25}`}
+            strokeLinecap="round"
+            transform="rotate(135 74 74)"
+          />
         <defs>
-          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--blue, #4f8ef7)" />
-            <stop offset="100%" stopColor="var(--g, #30d158)" />
+            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#14b8a6" />
+              <stop offset="100%" stopColor="var(--blue, #4f8ef7)" />
           </linearGradient>
         </defs>
       </svg>
-      <div
-        className="relative z-10 flex h-[76px] w-[76px] flex-col items-center justify-center rounded-full bg-[color:var(--s1)] shadow-[inset_0_1px_0_color-mix(in_oklab,var(--t1)_6%,transparent)] ring-1 ring-[color:var(--line2)]"
-        aria-label={`Course progress ${Math.round(percent)} percent`}
-      >
-        <span className="text-[24px] font-bold tabular-nums leading-none tracking-tight text-[color:var(--t1)]">
-          {Math.round(percent)}
-          <span className="text-[12px] font-semibold text-[color:var(--t2)]">%</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function PerformanceSnapshot({
-  proficiencyPercent,
-  modulesComplete,
-  modulesInProgress,
-  modulesUpcoming,
-  moduleTotal,
-}: {
-  proficiencyPercent: number;
-  modulesComplete: number;
-  modulesInProgress: number;
-  modulesUpcoming: number;
-  moduleTotal: number;
-}) {
-  const denom = Math.max(
-    modulesComplete + modulesInProgress + modulesUpcoming,
-    moduleTotal,
-    1,
-  );
-  const wComplete = (modulesComplete / denom) * 100;
-  const wProgress = (modulesInProgress / denom) * 100;
-  const wUpcoming = (modulesUpcoming / denom) * 100;
-
-  const legend = [
-    {
-      key: 'done',
-      label: 'Completed',
-      count: modulesComplete,
-      dotClass: 'bg-[color:var(--g)] ring-2 ring-[color:color-mix(in_oklab,var(--g)_35%,transparent)]',
-    },
-    {
-      key: 'prog',
-      label: 'In progress',
-      count: modulesInProgress,
-      dotClass: 'bg-[color:var(--blue)] ring-2 ring-[color:color-mix(in_oklab,var(--blue)_35%,transparent)]',
-    },
-    {
-      key: 'up',
-      label: 'Upcoming',
-      count: modulesUpcoming,
-      dotClass: 'bg-[color:var(--t3)] ring-2 ring-[color:var(--line2)]',
-    },
-  ] as const;
-
-  return (
-    <div className={cn(REP_PANEL_CLASS, 'p-5 sm:p-6')}>
-      <div className="mb-5">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-          Performance snapshot
-        </p>
-        <p className="mt-1 text-[13px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-          Course progress
-        </p>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-[color:var(--t3)]">
-          Enrollment progress and how your modules break down.
-        </p>
-      </div>
-
-      <div className="mb-5 flex flex-col items-center gap-3">
-        <MasteryRing percent={proficiencyPercent} />
-        <div className="text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
-            Enrollment progress
-          </p>
-          {moduleTotal > 0 ? (
-            <p className="mt-1 text-[12px] tabular-nums text-[color:var(--t2)]">
-              <span className="font-semibold text-[color:var(--t1)]">{modulesComplete}</span>
-              {' of '}
-              <span className="font-semibold text-[color:var(--t1)]">{moduleTotal}</span>
-              {' modules complete'}
-            </p>
-          ) : (
-            <p className="mt-1 text-[12px] text-[color:var(--t3)]">Modules load with your course.</p>
-          )}
+        <div className="relative z-10 flex h-[72px] w-[72px] items-center justify-center rounded-full">
+          <span className="text-[26px] font-bold tabular-nums leading-none tracking-tight text-[color:var(--t1)]">
+            {Math.round(percent)}
+            <span className="text-[13px] font-semibold text-[color:var(--t2)]">%</span>
+          </span>
         </div>
-      </div>
-
-      <div className="mb-4">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
-          Module mix
-        </p>
-        <div
-          className="flex h-2.5 w-full overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]"
-          role="img"
-          aria-label={`Completed ${modulesComplete}, in progress ${modulesInProgress}, upcoming ${modulesUpcoming}`}
-        >
-          {wComplete > 0 && (
-            <div
-              className="h-full min-w-[3px] bg-[color:var(--g)] transition-[width] duration-500"
-              style={{ width: `${wComplete}%` }}
-            />
-          )}
-          {wProgress > 0 && (
-            <div
-              className="h-full min-w-[3px] bg-[color:var(--blue)] transition-[width] duration-500"
-              style={{ width: `${wProgress}%` }}
-            />
-          )}
-          {wUpcoming > 0 && (
-            <div
-              className="h-full min-w-[3px] bg-[color:color-mix(in_oklab,var(--t3)_55%,var(--s2))] transition-[width] duration-500"
-              style={{ width: `${wUpcoming}%` }}
-            />
-          )}
         </div>
-        <ul className="mt-3 space-y-2">
-          {legend.map((row) => (
-            <li key={row.key} className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className={cn('h-2 w-2 shrink-0 rounded-full', row.dotClass)} aria-hidden />
-                <span className="truncate text-[12px] text-[color:var(--t2)]">{row.label}</span>
-              </div>
-              <span className="shrink-0 text-[13px] font-bold tabular-nums text-[color:var(--t1)]">
-                {row.count}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <p className="max-w-[12rem] text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+        Overall mastery
+      </p>
     </div>
   );
 }
@@ -381,11 +306,10 @@ function ModuleCard({
   status: ExtendedStatus;
   onClick: () => void;
 }) {
-  const scene = MODULE_SCENES[Math.min(index, MODULE_SCENES.length - 1)];
-  const isCompleted = status === 'completed';
+  const meta = MODULE_METAS[Math.min(index, MODULE_METAS.length - 1)];
   const isActive = status === 'active';
-  const isLocked = status === 'locked' || status === 'next';
-  const label = mod?.title?.trim() ? mod.title : scene.name;
+  const isLocked = status === 'locked';
+  const label = mod?.title?.trim() ? mod.title : meta.name;
 
   return (
     <button
@@ -393,57 +317,45 @@ function ModuleCard({
       onClick={onClick}
       disabled={isLocked}
       className={cn(
-        'group flex h-full min-h-[200px] flex-col overflow-hidden rounded-2xl border text-left transition-all duration-200',
+        'group flex h-full min-h-[220px] flex-col overflow-hidden rounded-2xl border text-left transition-all duration-200',
         'border-[color:var(--line2)] bg-[color:var(--bg)] shadow-[0_12px_40px_-28px_rgba(0,0,0,0.55)]',
         isActive &&
           'border-[color:var(--bb)] ring-1 ring-[color:var(--bb)] shadow-[0_16px_44px_-24px_color-mix(in_oklab,var(--blue)_40%,transparent)]',
-        isCompleted &&
-          'border-[color:color-mix(in_oklab,var(--g)_42%,var(--line2))] ring-1 ring-[color:color-mix(in_oklab,var(--g)_38%,transparent)] shadow-[0_16px_44px_-24px_color-mix(in_oklab,var(--g)_28%,transparent)]',
         isLocked && 'cursor-not-allowed opacity-[0.48] saturate-[0.8]',
-        !isLocked &&
-          !isActive &&
-          !isCompleted &&
-          'hover:border-[color:var(--line2)] hover:shadow-[0_18px_48px_-26px_rgba(0,0,0,0.65)]',
-        !isLocked &&
-          isCompleted &&
-          'hover:border-[color:color-mix(in_oklab,var(--g)_50%,var(--line2))] hover:shadow-[0_18px_48px_-26px_color-mix(in_oklab,var(--g)_22%,transparent)]',
+        !isLocked && !isActive && 'hover:border-[color:var(--line2)] hover:shadow-[0_18px_48px_-26px_rgba(0,0,0,0.65)]',
       )}
     >
-      {/* Thumbnail */}
-      <div className="relative aspect-[5/4] w-full shrink-0 overflow-hidden">
-        <ModuleThumbnail
+      <div className="relative aspect-[5/6] w-full shrink-0 overflow-hidden bg-[color:var(--bg)]">
+        <ModuleHeroVisual
           index={index}
           status={status}
-          className="absolute inset-0 h-full w-full"
+          className="absolute inset-0 h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
-
-        {isLocked && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
-            <Lock className="h-5 w-5 text-white/70" strokeWidth={2} />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10"
+          aria-hidden
+        />
+        {isLocked ? (
+          <div
+            className="pointer-events-none absolute right-2 top-2 z-[2] flex h-8 w-8 items-center justify-center rounded-[10px] border border-white/20 bg-black/55 text-white/95 shadow-sm backdrop-blur-sm"
+            aria-hidden
+          >
+            <Lock className="h-4 w-4" strokeWidth={2.25} />
           </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Footer */}
-      <div className="flex flex-1 flex-col justify-center border-t border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3">
+      <div className="flex flex-1 flex-col justify-center border-t border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4">
         <p
           className={cn(
-            'text-[12px] font-semibold leading-snug tracking-[-0.01em]',
+            'text-[13px] font-bold leading-snug tracking-[-0.02em]',
             isLocked ? 'text-[color:var(--t3)]' : 'text-[color:var(--t1)]',
           )}
         >
-          {label}
+          <span className="tabular-nums text-[color:var(--t2)]">{String(index + 1).padStart(2, '0')}</span>
+          <span className="text-[color:var(--line2)]"> — </span>
+          <span>{label}</span>
         </p>
-        {mod && mod.progress_status !== 'completed' && mod.blocks_total > 0 && (
-          <div className="mt-2 h-1 w-full rounded-full bg-[color:var(--line2)]">
-            <div
-              className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-500"
-              style={{
-                width: `${Math.round((mod.blocks_completed / mod.blocks_total) * 100)}%`,
-              }}
-            />
-          </div>
-        )}
       </div>
     </button>
   );
@@ -456,18 +368,16 @@ function ModuleCard({
 function DossierModal({
   mod,
   skillIdx,
-  status,
   onClose,
   onEnter,
 }: {
   mod?: ModuleSummary;
   skillIdx: number;
-  status: ExtendedStatus;
   onClose: () => void;
   onEnter: () => void;
 }) {
-  const scene = MODULE_SCENES[Math.min(skillIdx, MODULE_SCENES.length - 1)];
-  const { Icon } = scene;
+  const meta = MODULE_METAS[Math.min(skillIdx, MODULE_METAS.length - 1)];
+  const heroStatus = dossierHeroStatus(mod);
 
   return (
     <div
@@ -478,43 +388,40 @@ function DossierModal({
         onClick={(e) => e.stopPropagation()}
         className="relative flex w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
       >
-        <div
-          className="relative flex h-[160px] items-center justify-center"
-          style={moduleHeroStyle(status)}
-        >
-          <Icon className="h-16 w-16" style={moduleHeroIconStyle(status)} />
+        <div className="relative overflow-hidden" style={{ height: 200 }}>
+          <ModuleHeroVisual
+            index={skillIdx}
+            status={heroStatus}
+            showIndex={false}
+            iconClassName="h-14 w-14 sm:h-16 sm:w-16"
+            className="absolute inset-0 h-full w-full"
+          />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(to bottom, transparent 28%, color-mix(in oklab, var(--s2) 94%, transparent) 100%)',
+            }}
+          />
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/25 text-white/80 backdrop-blur-sm transition-colors hover:bg-black/40"
+            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]/90 text-[color:var(--t2)] backdrop-blur-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
           >
             <X size={15} />
           </button>
-          {/* Bottom fade */}
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-12"
-            style={{
-              background:
-                'linear-gradient(to bottom, transparent, color-mix(in oklab, var(--s2) 90%, transparent))',
-            }}
-          />
-        </div>
-
-        <div className="p-6">
-          <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[color:var(--t2)]">
-            Module {String(skillIdx + 1).padStart(2, '0')}
-          </p>
-          <h2 className="mb-1 text-[20px] font-bold leading-tight tracking-[-0.02em] text-[color:var(--t1)]">
-            {scene.name}
-          </h2>
-          <p className="mb-4 text-[13px] text-[color:var(--t2)]">{scene.role}</p>
-
-          <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
-            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              {scene.desc}
+          <div className="absolute bottom-0 left-0 right-0 px-6 pb-5">
+            <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[color:var(--t2)]">
+              Module {String(skillIdx + 1).padStart(2, '0')}
             </p>
+            <h2 className="text-[22px] font-bold leading-tight text-[color:var(--t1)]">{meta.name}</h2>
+            <p className="text-[13px] text-[color:var(--t2)]">{meta.role}</p>
           </div>
-
+        </div>
+        <div className="p-6">
+          <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
+            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{meta.desc}</p>
+          </div>
           <button
             type="button"
             onClick={onEnter}
@@ -532,25 +439,26 @@ function DossierModal({
    MAIN DASHBOARD
 ───────────────────────────────────────────────────────────────────── */
 
-export function SalesRepHomeDashboard({
-  layout = 'home',
-}: { layout?: 'home' | 'hatch' } = {}) {
+export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | 'hatch' } = {}) {
   const router = useRouter();
-  const {
-    user,
-    profile,
-    session,
-    initialized: authInitialized,
-  } = useAuthStore();
+  const { user, profile, session, initialized: authInitialized } = useAuthStore();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
   const [selectedModuleIdx, setSelectedModuleIdx] = useState<number | null>(null);
   const [carouselIndex, setCarouselIndex] = useState(0);
 
-  const { initialize: initGam, initialized: gamInitialized } = useGamificationStore();
-
+  const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
   useEffect(() => {
     if (authInitialized && user && session && !gamInitialized) void initGam();
   }, [authInitialized, user, session, gamInitialized, initGam]);
+
+  const { data: trainingDash } = useQuery({
+    queryKey: trainingDashboardQueryKey(user?.id),
+    queryFn: ({ signal }) => getTrainingDashboard(signal),
+    enabled: Boolean(user?.id && authInitialized),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+  });
 
   const { data: learnProgressResult } = useQuery({
     queryKey: ['hatch-learn-progress', user?.id],
@@ -562,42 +470,32 @@ export function SalesRepHomeDashboard({
   });
 
   const learnProgress = learnProgressResult?.data ?? null;
+  const summary = trainingDash?.gamification ?? storeSummary;
   const firstName = displayNameFromAuth(user, profile).split(' ')[0] || '';
   const proficiencyPercent =
     typeof learnProgress?.progress_percent === 'number'
       ? Math.max(0, Math.min(100, learnProgress.progress_percent))
       : 0;
 
-  const allModules = useMemo(
-    () => learnProgress?.modules ?? [],
-    [learnProgress?.modules],
-  );
+  const allModules = useMemo(() => learnProgress?.modules ?? [], [learnProgress?.modules]);
   const nextModuleId = useMemo(
-    () =>
-      allModules.find((m: ModuleSummary) => m.progress_status !== 'completed')
-        ?.id,
+    () => allModules.find((m: ModuleSummary) => m.progress_status !== 'completed')?.id,
     [allModules],
   );
   const recommendedModule = useMemo(
-    () =>
-      allModules.find((m: ModuleSummary) => m.id === nextModuleId) ??
-      allModules[0] ??
-      null,
+    () => allModules.find((m: ModuleSummary) => m.id === nextModuleId) ?? allModules[0] ?? null,
     [allModules, nextModuleId],
   );
-  const activeModuleNum =
-    allModules.findIndex((m: ModuleSummary) => m.id === nextModuleId) + 1;
+  const activeModuleNum = allModules.findIndex((m: ModuleSummary) => m.id === nextModuleId) + 1;
+  const completedCount = allModules.filter((m: ModuleSummary) => m.progress_status === 'completed').length;
 
   useEffect(() => {
     const h = new Date().getHours();
     setTimeGreeting(
-      h >= 5 && h < 12
-        ? 'Good morning'
-        : h >= 12 && h < 17
-          ? 'Good afternoon'
-          : h >= 17 && h < 21
-            ? 'Good evening'
-            : 'Welcome',
+      h >= 5 && h < 12 ? 'Good morning'
+        : h >= 12 && h < 17 ? 'Good afternoon'
+        : h >= 17 && h < 21 ? 'Good evening'
+        : 'Welcome',
     );
   }, []);
 
@@ -605,12 +503,7 @@ export function SalesRepHomeDashboard({
     if (activeModuleNum > 0) setCarouselIndex(activeModuleNum - 1);
   }, [activeModuleNum]);
 
-  const carouselScene =
-    MODULE_SCENES[Math.min(carouselIndex, MODULE_SCENES.length - 1)];
-  const carouselMod = allModules[carouselIndex];
-  const safeActiveIndex = allModules.findIndex(
-    (m: ModuleSummary) => m.id === nextModuleId,
-  );
+  const safeActiveIndex = allModules.findIndex((m: ModuleSummary) => m.id === nextModuleId);
 
   function resolveStatus(index: number): ExtendedStatus {
     const mod = allModules[index];
@@ -626,45 +519,25 @@ export function SalesRepHomeDashboard({
     return 'locked';
   }
 
+  const carouselMeta = MODULE_METAS[Math.min(carouselIndex, MODULE_METAS.length - 1)];
+  const carouselMod = allModules[carouselIndex];
   const carouselStatus = resolveStatus(carouselIndex);
 
-  const modulePathBreakdown = useMemo(() => {
-    let complete = 0;
-    let inProgress = 0;
-    let upcoming = 0;
-    for (const m of allModules) {
-      if (m.progress_status === 'completed') {
-        complete++;
-      } else if (
-        m.id === nextModuleId ||
-        (m.blocks_total > 0 && m.blocks_completed > 0)
-      ) {
-        inProgress++;
-      } else {
-        upcoming++;
-      }
-    }
-    return { complete, inProgress, upcoming };
-  }, [allModules, nextModuleId]);
-
-  const { Icon: CarouselIcon } = carouselScene;
+  const strongCount = completedCount;
+  const developingCount = Math.max(0, Math.floor((allModules.length - completedCount) * 0.5));
+  const needsWorkCount = Math.max(0, allModules.length - completedCount - developingCount);
 
   if (!authInitialized)
-    return (
-      <Skeleton className="h-[min(560px,70vh)] w-full rounded-xl bg-[color:var(--s2)]" />
-    );
+    return <Skeleton className="h-[min(560px,70vh)] w-full rounded-xl bg-[color:var(--s2)]" />;
 
   return (
     <div
       className={cn(
         'flex flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif]',
         'bg-[color:var(--bg)] text-[13px] leading-normal text-[color:var(--t1)] tracking-[-0.01em]',
-        layout === 'hatch'
-          ? 'min-h-0 flex-1 overflow-y-auto'
-          : 'min-h-screen overflow-y-auto',
+        layout === 'hatch' ? 'min-h-0 flex-1 overflow-y-auto' : 'min-h-screen overflow-y-auto',
       )}
     >
-      {/* ── HEADER ── */}
       <header className="flex shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] px-7 pb-6 pt-7 antialiased">
         <div className="min-w-0 flex-1">
           <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
@@ -687,11 +560,8 @@ export function SalesRepHomeDashboard({
         </button>
       </header>
 
-      {/* ── BODY ── */}
       <div className="mx-auto flex w-full max-w-[min(100%,92rem)] flex-col gap-8 px-7 pb-10 pt-0 xl:flex-row xl:items-start xl:gap-10">
         <div className="flex min-w-0 flex-1 flex-col gap-[14px]">
-
-          {/* ── CONTINUE TRAINING CAROUSEL ── */}
           <section className="min-w-0 shrink-0">
             <div className="mb-2">
               <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
@@ -701,42 +571,30 @@ export function SalesRepHomeDashboard({
                 Pick up where you left off
               </p>
             </div>
-
             <div className={cn('overflow-hidden rounded-2xl', REP_PANEL_CLASS)}>
               <div className="flex min-h-[160px] flex-col sm:min-h-0 lg:flex-row">
-
-                {/* Gradient thumbnail for carousel */}
-                <div
-                  className="relative flex h-32 w-full shrink-0 items-center justify-center overflow-hidden sm:h-40 lg:h-auto lg:min-h-[180px] lg:w-[min(200px,32%)]"
-                  style={moduleHeroStyle(carouselStatus)}
-                >
-                  <span
-                    className="absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-widest"
-                    style={{ color: moduleHeroNumColor(carouselStatus) }}
-                  >
-                    {String(carouselIndex + 1).padStart(2, '0')}
-                  </span>
-                  <CarouselIcon
-                    className="h-12 w-12"
-                    style={moduleHeroIconStyle(carouselStatus)}
+                <div className="group relative h-32 w-full shrink-0 overflow-hidden sm:h-40 lg:h-auto lg:min-h-[180px] lg:w-[min(200px,32%)]">
+                  <ModuleHeroVisual
+                    index={carouselIndex}
+                    status={carouselStatus}
+                    showIndex={false}
+                    iconClassName="h-12 w-12 sm:h-14 sm:w-14"
+                    className="absolute inset-0 h-full w-full transition-transform duration-300 ease-out group-hover:scale-[1.02]"
                   />
                 </div>
-
-                {/* Info */}
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4 sm:p-5 lg:p-6">
                   <div className="min-w-0">
                     <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[color:var(--blue)]">
                       Current module
                     </p>
                     <h2 className="mb-1.5 text-[17px] font-bold leading-snug tracking-[-0.02em] text-[color:var(--t1)] sm:text-[19px]">
-                      {carouselScene.name}
+                      {carouselMeta.name}
                     </h2>
                     <p className="max-w-[min(100%,56ch)] text-[12px] leading-snug text-[color:var(--t2)] sm:text-[13px]">
-                      {carouselScene.role}
+                      {carouselMeta.role}
                     </p>
-
                     <div className="mt-3">
-                      {carouselMod ? (
+                      {carouselMod && (
                         <>
                           <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t3)]">
                             {carouselMod.progress_status === 'completed'
@@ -747,12 +605,7 @@ export function SalesRepHomeDashboard({
                           </p>
                           <div className="h-2 w-full max-w-md rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
                             <div
-                              className={cn(
-                                'h-full rounded-full transition-all duration-500',
-                                carouselMod.progress_status === 'completed'
-                                  ? 'bg-[color:var(--g)]'
-                                  : 'bg-[color:var(--blue)]',
-                              )}
+                              className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-500"
                               style={{
                                 width:
                                   carouselMod.progress_status === 'completed'
@@ -764,23 +617,19 @@ export function SalesRepHomeDashboard({
                             />
                           </div>
                         </>
-                      ) : (
+                      )}
+                      {!carouselMod && (
                         <>
-                          <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t3)]">
-                            0% complete
-                          </p>
+                          <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t3)]">0% complete</p>
                           <div className="h-2 max-w-md rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]" />
                         </>
                       )}
                     </div>
-
                     <button
                       type="button"
                       onClick={() =>
                         router.push(
-                          recommendedModule
-                            ? `/hatch/learn/modules/${recommendedModule.id}`
-                            : '/hatch/learn',
+                          recommendedModule ? `/hatch/learn/modules/${recommendedModule.id}` : '/hatch/learn',
                         )
                       }
                       className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-[12px] font-bold text-white transition-colors hover:bg-[color:var(--blue-h)] sm:w-fit sm:text-[13px]"
@@ -788,10 +637,8 @@ export function SalesRepHomeDashboard({
                       Resume module <ArrowRight className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
-
-                  {/* Carousel dots */}
                   <div className="flex flex-wrap items-center gap-2 pt-0">
-                    {MODULE_SCENES.slice(0, 5).map((_, i) => (
+                    {MODULE_METAS.map((_, i) => (
                       <button
                         key={i}
                         type="button"
@@ -799,9 +646,7 @@ export function SalesRepHomeDashboard({
                         onClick={() => setCarouselIndex(i)}
                         className={cn(
                           'h-1.5 rounded-full transition-all',
-                          carouselIndex === i
-                            ? 'w-6 bg-[color:var(--blue)]'
-                            : 'w-1.5 bg-[color:var(--line2)]',
+                          carouselIndex === i ? 'w-6 bg-[color:var(--blue)]' : 'w-1.5 bg-[color:var(--line2)]',
                         )}
                       />
                     ))}
@@ -811,7 +656,6 @@ export function SalesRepHomeDashboard({
             </div>
           </section>
 
-          {/* ── TRAINING PATH GRID ── */}
           <section className="min-w-0 pt-2 sm:pt-4">
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
@@ -835,7 +679,7 @@ export function SalesRepHomeDashboard({
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {MODULE_SCENES.map((_, index) => {
+              {MODULE_METAS.map((_, index) => {
                 const mod = allModules[index];
                 const status = resolveStatus(index);
                 return (
@@ -852,18 +696,44 @@ export function SalesRepHomeDashboard({
           </section>
         </div>
 
-        {/* ── RIGHT PANEL ── */}
         <div className="hidden w-[min(100%,320px)] shrink-0 flex-col gap-[14px] bg-[color:var(--bg)] px-6 py-7 xl:flex">
+          <div className={cn(REP_PANEL_CLASS, 'p-5 sm:p-6')}>
+            <div className="mb-4">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                Performance snapshot
+              </p>
+              <p className="mt-0.5 text-[13px] leading-snug text-[color:var(--t2)]">
+                Course proficiency vs. practice mix
+              </p>
+            </div>
+            <div className="mb-6 flex flex-col items-center">
+              <MasteryRing percent={proficiencyPercent} />
+            </div>
+            <div className="space-y-2.5 mb-4">
+              {[
+                { label: 'Strong', count: strongCount, color: 'var(--g)' },
+                { label: 'Developing', count: developingCount, color: 'var(--a)' },
+                { label: 'Needs work', count: needsWorkCount, color: 'var(--r)' },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-[12px] text-[color:var(--t2)]">{item.label}</span>
+                  </div>
+                  <span className="text-[13px] font-bold tabular-nums text-[color:var(--t1)]">{item.count}</span>
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-[color:var(--line2)] pt-3">
+              <p className="text-[10px] text-[color:var(--t3)]">
+                Based on {summary?.total_sessions || 0} practice sessions
+              </p>
+            </div>
+          </div>
 
-          <PerformanceSnapshot
-            proficiencyPercent={proficiencyPercent}
-            modulesComplete={modulePathBreakdown.complete}
-            modulesInProgress={modulePathBreakdown.inProgress}
-            modulesUpcoming={modulePathBreakdown.upcoming}
-            moduleTotal={allModules.length}
-          />
-
-          {/* AI Coach */}
           <div className={cn(REP_PANEL_CLASS, 'p-5')}>
             <div className="mb-3 flex items-center gap-2">
               <Zap className="h-4 w-4 text-[color:var(--blue)]" />
@@ -872,9 +742,7 @@ export function SalesRepHomeDashboard({
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
               Focus area
             </p>
-            <h3 className="mb-2 text-[15px] font-bold text-[color:var(--t1)]">
-              Discovery questions
-            </h3>
+            <h3 className="mb-2 text-[15px] font-bold text-[color:var(--t1)]">Discovery questions</h3>
             <p className="mb-4 text-[12px] leading-relaxed text-[color:var(--t2)]">
               You&apos;re improving — try more follow-up and deep-dive questions.
             </p>
@@ -897,16 +765,13 @@ export function SalesRepHomeDashboard({
               </button>
             </div>
           </div>
-
         </div>
       </div>
 
-      {/* ── DOSSIER MODAL ── */}
       {selectedModuleIdx !== null && (
         <DossierModal
           mod={allModules[selectedModuleIdx]}
           skillIdx={selectedModuleIdx}
-          status={resolveStatus(selectedModuleIdx)}
           onClose={() => setSelectedModuleIdx(null)}
           onEnter={() => {
             const modId = allModules[selectedModuleIdx]?.id;

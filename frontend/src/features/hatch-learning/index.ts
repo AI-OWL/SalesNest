@@ -9,3 +9,4 @@ export { MilestoneCallSection } from './components/MilestoneCallSection';
 export { AssessmentQuizSection } from './components/AssessmentQuizSection';
 export { ModuleCompletionBanner } from './components/ModuleCompletionBanner';
 export { GraduationCelebration } from './components/GraduationCelebration';
+export { SalesModuleCardsGrid } from './components/SalesModuleCardsGrid';

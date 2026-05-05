@@ -10,3 +10,4 @@ export { MilestoneCallSection } from './MilestoneCallSection';
 export { AssessmentQuizSection } from './AssessmentQuizSection';
 export { ModuleCompletionBanner } from './ModuleCompletionBanner';
 export { GraduationCelebration } from './GraduationCelebration';
+export { SalesModuleCardsGrid } from './SalesModuleCardsGrid';

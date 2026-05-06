@@ -210,13 +210,17 @@ export default function HatchLeaderboardPage() {
     (async () => {
       setLoading(true);
       const res = await api.get<any[]>('/api/hatch/leaderboard');
-      if (res.data) {
-        setLeaderboardData(res.data.map(row => ({
-          ...row,
-          name: row.name || 'Unknown',
-          total_modules: Math.max(1, row.total_modules ?? 1),
-          days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1),
-        })));
+      if (res.data?.length) {
+        setLeaderboardData(
+          res.data.map((row) => ({
+            ...row,
+            name: row.name || 'Unknown',
+            total_modules: Math.max(1, row.total_modules ?? 1),
+            days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1),
+          })),
+        );
+      } else {
+        setLeaderboardData([]);
       }
       setLoading(false);
     })();
@@ -306,14 +310,16 @@ export default function HatchLeaderboardPage() {
           </div>
           <div className="flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-1.5">
             <Users className="h-4 w-4 text-[color:var(--t2)]" />
-            <span className="text-xs font-medium text-[color:var(--t2)]">{leaderboardData.length} representatives</span>
+            <span className="text-xs font-medium text-[color:var(--t2)]">
+              {leaderboardData.length} {leaderboardData.length === 1 ? 'learner' : 'learners'} in cohort
+            </span>
           </div>
         </header>
 
         {/* Top Summary Metrics */}
         <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
-            { label: 'Global Rank', value: myEntry ? `#${myEntry.rank}` : '-', Icon: Trophy, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
+            { label: 'Cohort rank', value: myEntry ? `#${myEntry.rank}` : '-', Icon: Trophy, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
             { label: 'Proficiency Score', value: myEntry?.hatch_xp.toLocaleString() ?? '0', Icon: Zap, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
             { label: 'Readiness Avg', value: myEntry?.quiz_avg_score ? `${Math.round(myEntry.quiz_avg_score)}%` : '—', Icon: Gauge, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
             { label: 'Scenarios Done', value: myEntry ? `${myEntry.modules_completed}/${myEntry.total_modules}` : '0/0', Icon: BookOpen, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
@@ -370,7 +376,7 @@ export default function HatchLeaderboardPage() {
                     </div>
                     <h3 className="text-sm font-semibold text-foreground">Benchmark Data Processing</h3>
                     <p className="mt-2 text-xs text-muted-foreground max-w-[280px] leading-relaxed">
-                      We need at least two active representatives in this training cohort to generate comparative radar charts and competitive AI insights.
+                      We need at least two learners in this cohort to generate comparative radar charts and AI insights.
                     </p>
                   </div>
                 )}
@@ -382,12 +388,12 @@ export default function HatchLeaderboardPage() {
           <div className="lg:col-span-12">
             <PCard className="flex flex-col">
               <div className="flex flex-col gap-4 border-b border-[color:var(--line)] bg-[color:var(--s2)]/70 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">Organizational Roster</h2>
+                <h2 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">Cohort roster</h2>
                 <div className="relative w-full sm:w-64">
                   <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
                   <input
                     type="text"
-                    placeholder="Search representative..."
+                    placeholder="Search learners…"
                     className="h-8 w-full rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-4 text-xs text-[color:var(--t1)] outline-none transition-all placeholder:text-[color:var(--t3)] focus:border-[color:var(--bb)]"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -403,11 +409,11 @@ export default function HatchLeaderboardPage() {
                 ) : (
                   <div className="h-full flex flex-col items-center justify-center py-20 text-center">
                     <Users className="h-10 w-10 text-muted-foreground/20 mb-4" />
-                    <h3 className="text-sm font-semibold text-foreground">No Representatives Found</h3>
+                    <h3 className="text-sm font-semibold text-foreground">No learners found</h3>
                     <p className="mt-1 text-xs text-muted-foreground max-w-[240px] leading-relaxed">
-                      {searchQuery 
-                        ? `We couldn't find any results for "${searchQuery}". Check your spelling or try another name.` 
-                        : "This cohort is currently being initialized. Once team members begin their training scenarios, they will appear here automatically."}
+                      {searchQuery
+                        ? `No results for "${searchQuery}". Try another name.`
+                        : 'You need an active enrollment in a published course to see your cohort. Finish onboarding or ask your admin if the course is live.'}
                     </p>
                   </div>
                 )}

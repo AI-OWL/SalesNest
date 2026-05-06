@@ -1,12 +1,12 @@
 'use client';
 
 import { IsometricBuilding } from './pipelineBuildings';
-import { KiaK5ModuleIcon } from './KiaK5ModuleIcon';
+import { PipelineModuleFloorIcon } from './FloorRoomIcon';
 
 /** What to draw at each module stop on the course path. Switch here to flip the whole product. */
 export type PipelineModuleVisual = 'car' | 'building';
 
-/** Default: K5-style cars. Set to `building` to restore isometric towers. */
+/** Default: floor-room illustrations per module index. Set to `building` for isometric towers. */
 export const PIPELINE_MODULE_VISUAL: PipelineModuleVisual = 'car';
 
 export type ModulePipelineNodeGraphicProps = {
@@ -26,5 +26,5 @@ export function ModulePipelineNodeGraphic({
   if (visual === 'building') {
     return <IsometricBuilding variant={variant} size={size} index={index} />;
   }
-  return <KiaK5ModuleIcon variant={variant} size={size} index={index} />;
+  return <PipelineModuleFloorIcon variant={variant} size={size} index={index} />;
 }

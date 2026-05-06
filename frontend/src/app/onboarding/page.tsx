@@ -12,7 +12,7 @@ import type { OnboardingPath } from '@/types/onboarding';
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, profile, initialized, initialize, signInAnonymously } = useAuthStore();
+  const { user, profile, initialized, initialize, signInAnonymously, role } = useAuthStore();
   const { setPath } = useOnboardingStore();
   const [isChecking, setIsChecking] = useState(true);
 
@@ -25,7 +25,13 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (!initialized) return;
 
-    // Real user with completed onboarding → go to dashboard
+    // Sales reps never belong in onboarding — send to /home immediately
+    if (user && !user.is_anonymous && role === 'salesrep') {
+      router.replace('/home');
+      return;
+    }
+
+    // Real user with completed onboarding → go to their home
     if (user && !user.is_anonymous && profile?.onboarding_completed) {
       router.replace('/home');
       return;
@@ -41,7 +47,7 @@ export default function OnboardingPage() {
 
     // User exists (anonymous or real-incomplete) → show path selector
     setIsChecking(false);
-  }, [initialized, user, profile, router, signInAnonymously]);
+  }, [initialized, user, profile, role, router, signInAnonymously]);
 
   async function handlePathSelect(path: OnboardingPath) {
     setPath(path);

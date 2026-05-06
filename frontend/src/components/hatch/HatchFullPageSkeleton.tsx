@@ -47,6 +47,10 @@ export function HatchLearnHistorySkeleton() {
   return morph('Loading history');
 }
 
+export function HatchLearnLeaderboardSkeleton() {
+  return morph('Loading leaderboard');
+}
+
 export function HatchLearnModuleRoomSkeleton() {
   return morph('Loading module');
 }

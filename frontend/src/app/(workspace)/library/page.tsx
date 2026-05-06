@@ -1,14 +1,13 @@
-import { Suspense } from 'react'
-import { getLibraryPageData } from '@/lib/library/getLibraryPageData'
-import { LibraryBody } from '@/components/library/LibraryBody'
+'use client';
 
-export const dynamic = 'force-dynamic'
+import { ModuleLibraryPage } from '@/features/module-library/ModuleLibraryPage';
+import { SalesRepLibraryPage } from '@/features/module-library/SalesRepLibraryPage';
+import { useAuthStore } from '@/store/authStore';
 
-export default async function LibraryPage() {
-  const { modules, tracks } = await getLibraryPageData()
-  return (
-    <Suspense fallback={<div className="min-h-[50vh] bg-[color:var(--bg)]" aria-hidden />}>
-      <LibraryBody initialModules={modules} initialTracks={tracks} />
-    </Suspense>
-  )
+export default function LibraryPage() {
+  const role = useAuthStore((s) => s.role);
+  if (role === 'salesrep') {
+    return <SalesRepLibraryPage />;
+  }
+  return <ModuleLibraryPage />;
 }

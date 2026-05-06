@@ -125,6 +125,10 @@ export interface ProgressOverview {
   total_modules: number;
   progress_percent: number;
   total_time_spent_seconds: number;
+  /** When enrollment includes assignment metadata from the program admin */
+  assigned_by?: string | null;
+  /** ISO date string when a due date applies */
+  due_date?: string | null;
 }
 
 export interface GraduateResult {

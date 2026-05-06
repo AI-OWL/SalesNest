@@ -16,7 +16,15 @@ from typing import Dict, List, Set, Tuple
 from sqlalchemy import func
 
 from app.database import get_db_session
-from app.models import Achievement, SessionScore, TrainingSession, UserGamification, XpEvent
+from app.models import (
+    Achievement,
+    HatchEnrollment,
+    HatchModuleProgress,
+    SessionScore,
+    TrainingSession,
+    UserGamification,
+    XpEvent,
+)
 
 from .data import GamificationData
 
@@ -51,6 +59,40 @@ def _training_practice_dates_for_user(db, user_id: str) -> Set[date]:
         if r[0] is not None:
             out.add(r[0])
     return out
+
+
+def _course_practice_dates_for_user(db, user_id: str) -> Set[date]:
+    """
+    Distinct UTC calendar dates where the learner touched Hatch course progress.
+    """
+    rows = (
+        db.query(func.date(HatchModuleProgress.updated_at))
+        .join(
+            HatchEnrollment,
+            HatchEnrollment.id == HatchModuleProgress.enrollment_id,
+        )
+        .filter(
+            HatchEnrollment.user_id == user_id,
+            HatchModuleProgress.updated_at.isnot(None),
+        )
+        .distinct()
+        .all()
+    )
+    out: Set[date] = set()
+    for r in rows:
+        if r[0] is not None:
+            out.add(r[0])
+    return out
+
+
+def _trained_dates_for_user(db, user_id: str) -> Set[date]:
+    """
+    Union of voice/call training dates + course-learning touch dates.
+    This powers a single "trained day" streak across learning and sessions.
+    """
+    return _training_practice_dates_for_user(db, user_id) | _course_practice_dates_for_user(
+        db, user_id
+    )
 
 
 def xp_required_for_level(level: int) -> int:
@@ -89,7 +131,9 @@ class GamificationEngine:
 
     def sync_voice_practice_streak(self, user_id: str, db=None) -> int:
         """
-        Recompute streak_current from scored training XP events only (event_type=training).
+        Recompute streak_current from trained-day activity:
+        - scored training XP events (event_type=training), and
+        - Hatch course progress touches (module progress updated_at).
         Persists streak_longest. Uses UTC calendar dates.
         """
         today = datetime.now(timezone.utc).date()
@@ -103,7 +147,7 @@ class GamificationEngine:
             db.add(row)
             db.flush()
 
-        dates = _training_practice_dates_for_user(db, user_id)
+        dates = _trained_dates_for_user(db, user_id)
         streak = voice_practice_streak_from_dates(dates, today)
         row.streak_current = streak
         row.streak_longest = max(int(row.streak_longest or 0), streak)
@@ -149,7 +193,7 @@ class GamificationEngine:
 
     def register_login(self, user_id: str, login_xp: int = 10) -> Dict:
         """
-        Award XP once per day. Practice streak is driven only by voice training (see sync_voice_practice_streak).
+        Award XP once per day. Streak is driven by trained-day activity (sessions + course touches).
         """
         today = datetime.now(timezone.utc).date()
 

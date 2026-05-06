@@ -1091,10 +1091,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   // ── Fetch everything ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!sessionId) { setLoadError('No session ID'); setIsLoading(false); return; }
-    if (searchParams.get('mode') === 'hatch_module_assessment') {
-      setIsLoading(false);
-      return;
-    }
 
     const load = async () => {
       try {

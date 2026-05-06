@@ -9,4 +9,8 @@ export {
   type ModulePipelineNodeGraphicProps,
 } from '@/features/hatch-course-rooms/components/ModulePipelineNodeGraphic';
 
-export { KiaK5ModuleIcon } from '@/features/hatch-course-rooms/components/KiaK5ModuleIcon';
+export {
+  FloorRoomIcon,
+  PipelineModuleFloorIcon,
+  type FloorRoomKey,
+} from '@/features/hatch-course-rooms/components/FloorRoomIcon';

@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { HATCH_COMMAND_FLAT_PANEL_CLASS, HATCH_COMMAND_SOLID_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 
 /* ── Dashboard Brand Constants ──────────────────────────────────────────────── */
 const BRAND_BLUE = 'var(--sn-dash-brand)';
@@ -71,13 +72,7 @@ interface PeerInsightResponse {
 /* ── Shared UI Components ───────────────────────────────────────────────────── */
 function PCard({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div
-      className={cn(
-        'overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]',
-        'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-        className,
-      )}
-    >
+    <div className={cn(HATCH_COMMAND_FLAT_PANEL_CLASS, className)}>
       {children}
     </div>
   );
@@ -155,7 +150,7 @@ function RepRowCard({ p, isMe, onOpen }: any) {
         "group cursor-pointer flex h-[64px] items-center justify-between px-6 transition-colors",
         isMe
           ? "border-y border-[color:var(--sn-dash-brand-border)] bg-[color:var(--sn-dash-brand-subtle)]/40"
-          : "hover:bg-[color:var(--s2)]"
+          : "hover:bg-muted/30 dark:hover:bg-white/[0.04]"
       )}
     >
       <div className="flex items-center gap-5">
@@ -323,7 +318,7 @@ export default function HatchLeaderboardPage() {
             { label: 'Readiness Avg', value: myEntry?.quiz_avg_score ? `${Math.round(myEntry.quiz_avg_score)}%` : '—', Icon: Gauge, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
             { label: 'Scenarios Done', value: myEntry ? `${myEntry.modules_completed}/${myEntry.total_modules}` : '0/0', Icon: BookOpen, color: 'text-[color:var(--sn-dash-text-brand)]', bg: 'bg-[color:var(--sn-dash-brand-subtle)]' },
           ].map((stat) => (
-            <PCard key={stat.label} className="p-5">
+            <div key={stat.label} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-5')}>
               <div className="mb-4 flex items-center gap-3">
                 <div className={cn('flex h-8 w-8 items-center justify-center rounded-md', stat.bg, stat.color)}>
                   <stat.Icon className="h-4 w-4" />
@@ -331,7 +326,7 @@ export default function HatchLeaderboardPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">{stat.label}</p>
               </div>
               <p className="text-3xl font-medium tracking-tight text-[color:var(--t1)]">{stat.value}</p>
-            </PCard>
+            </div>
           ))}
         </div>
 

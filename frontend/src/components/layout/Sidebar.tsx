@@ -108,6 +108,7 @@ const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'
 
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   learnOverview: GraduationCap,
+  learnScenarios: Wand2,
   history: History,
   learnLb: ChartColumn,
 };

@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Clock, Loader2, Zap, Shield, Users, Brain } from 'lucide-react';
+import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
+import { cn } from '@/lib/utils';
 import type { PlaygroundScenario } from '../api';
 
 interface ScenarioCardProps {
@@ -49,63 +51,69 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
 
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={loading}
-      className="relative bg-card rounded-2xl border border-border shadow-card p-5 text-left not-italic font-sans
-        hover:shadow-card-hover hover:border-primary/30 transition-all duration-150
-        active:translate-y-[1px] disabled:opacity-70 disabled:cursor-wait
-        flex flex-col gap-3 group w-full"
+      className={cn(
+        WORKSPACE_CARD_CLASS,
+        'group relative flex w-full flex-col gap-3 p-5 text-left transition-[border-color,box-shadow,transform] duration-200',
+        'shadow-[0_8px_24px_-16px_rgba(0,0,0,0.4)] hover:border-[color:var(--bb)] hover:shadow-[0_12px_32px_-18px_rgba(0,0,0,0.5)]',
+        'dark:shadow-[0_8px_24px_-16px_rgba(0,0,0,0.55)] dark:hover:shadow-[0_14px_36px_-20px_rgba(0,0,0,0.65)]',
+        'active:translate-y-px disabled:cursor-wait disabled:opacity-70',
+      )}
     >
-      {/* Top row: title + meta */}
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors not-italic min-w-0 pr-1">
+        <h3 className="min-w-0 pr-1 text-[13px] font-semibold leading-snug tracking-[-0.015em] text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
           {scenario.title}
         </h3>
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border capitalize not-italic ${DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium}`}
+            className={cn(
+              'rounded-full border px-2 py-0.5 text-[10px] font-bold capitalize not-italic',
+              DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium,
+            )}
           >
             {scenario.difficulty}
           </span>
           {durationMin !== null && (
-            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border bg-muted/50 text-muted-foreground not-italic">
-              <Clock className="w-2.5 h-2.5" aria-hidden />
+            <span className="inline-flex items-center gap-0.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)] not-italic">
+              <Clock className="h-2.5 w-2.5" aria-hidden />
               ~{durationMin} min
             </span>
           )}
         </div>
       </div>
 
-      {/* Description */}
       {scenario.description && (
-        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 not-italic font-normal">
+        <p className="line-clamp-2 text-[11.5px] font-normal leading-relaxed text-[color:var(--t2)]">
           {scenario.description}
         </p>
       )}
 
-      {/* Bottom row: DISC badge + persona name */}
-      <div className="flex items-center justify-between mt-auto pt-1">
+      <div className="mt-auto flex items-center justify-between pt-1">
         <div className="flex items-center gap-2">
           {disc && DiscIcon ? (
-            <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${disc.color}`}>
-              <DiscIcon className="w-2.5 h-2.5" />
+            <span
+              className={cn(
+                'flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold',
+                disc.color,
+              )}
+            >
+              <DiscIcon className="h-2.5 w-2.5" />
               {disc.label}
             </span>
           ) : (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border border-border bg-muted/40 text-muted-foreground">
+            <span className="flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-bold text-[color:var(--t3)]">
               Curated
             </span>
           )}
         </div>
-        <span className="text-[11px] text-muted-foreground font-medium truncate ml-2">
-          {scenario.persona_name}
-        </span>
+        <span className="ml-2 truncate text-[11px] font-medium text-[color:var(--t3)]">{scenario.persona_name}</span>
       </div>
 
-      {/* Loading overlay */}
       {loading && (
-        <div className="absolute inset-0 bg-card/80 rounded-2xl flex items-center justify-center">
-          <Loader2 className="w-5 h-5 text-emerald-600 animate-spin" />
+        <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-[color:var(--s3)]/85 backdrop-blur-[2px]">
+          <Loader2 className="h-5 w-5 animate-spin text-[color:var(--blue)]" />
         </div>
       )}
     </button>

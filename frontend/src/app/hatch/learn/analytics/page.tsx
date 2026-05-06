@@ -246,7 +246,7 @@ export default function HatchLearnAnalyticsPage() {
                   <ChevronRight className="size-3.5 text-[color:var(--t3)]" aria-hidden />
                 </Link>
                 <Link
-                  href="/hatch/learn/leaderboard"
+                  href="/leaderboard"
                   className="inline-flex h-9 items-center rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-white/[0.05] hover:text-[color:var(--t1)]"
                 >
                   Leaderboard
@@ -332,7 +332,7 @@ export default function HatchLearnAnalyticsPage() {
                   value: g?.rank != null ? `#${g.rank}` : '—',
                   change: `${g?.streak_current ?? 0}d streak · best ${g?.streak_longest ?? 0}`,
                   deltaClass: 'text-[color:var(--t2)]',
-                  href: '/hatch/learn/leaderboard',
+                  href: '/leaderboard',
                   cta: 'Leaderboard',
                   Icon: Trophy,
                   iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',

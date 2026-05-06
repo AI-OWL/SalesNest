@@ -34,15 +34,29 @@ export function SalesModuleCardsGrid({
   showRoad?: boolean;
   onOpenModule: (moduleId: string) => void;
 }) {
+  const buildSnakeOrder = (n: number, cols: number) => {
+    const ordered: number[] = [];
+    for (let rowStart = 0, row = 0; rowStart < n; rowStart += cols, row += 1) {
+      const rowItems = Array.from(
+        { length: Math.min(cols, n - rowStart) },
+        (_, offset) => rowStart + offset,
+      );
+      if (row % 2 === 1) rowItems.reverse();
+      ordered.push(...rowItems);
+    }
+    return ordered;
+  };
+
   const count = maxCards
     ? Math.min(maxCards, MODULE_METAS.length)
     : Math.min(modules.length, MODULE_METAS.length);
-  const display = Array.from({ length: count }, (_, i) => i);
+  const display = buildSnakeOrder(count, 3);
   const nextIncompleteIndex = modules.findIndex((m) => m.progress_status !== 'completed');
+  const nextIncompleteDisplayIndex = nextIncompleteIndex >= 0 ? display.indexOf(nextIncompleteIndex) : -1;
   const activePathPct =
     display.length > 0
-      ? nextIncompleteIndex >= 0
-        ? ((Math.min(nextIncompleteIndex, display.length - 1) + 0.5) / display.length) * 100
+      ? nextIncompleteDisplayIndex >= 0
+        ? ((Math.min(nextIncompleteDisplayIndex, display.length - 1) + 0.5) / display.length) * 100
         : 100
       : 0;
 

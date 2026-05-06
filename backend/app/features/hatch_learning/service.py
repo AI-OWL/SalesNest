@@ -338,11 +338,15 @@ class HatchLearningService:
             inline_scores_by_block = dict(module_practice.get("inline_quiz_scores_by_block") or {})
             inline_scores_by_block[str(block_id)] = float(score)
             inline_scores = [float(v) for v in inline_scores_by_block.values()]
-            inline_avg = round(sum(inline_scores) / len(inline_scores), 1) if inline_scores else float(score)
+            inline_avg = (
+                round(sum(inline_scores) / len(inline_scores), 1) if inline_scores else float(score)
+            )
             module_practice["inline_quiz_scores_by_block"] = inline_scores_by_block
             module_practice["inline_quiz_avg_score"] = inline_avg
             module_practice["activity_score"] = inline_avg
-            module_practice["inline_quiz_attempts"] = int(module_practice.get("inline_quiz_attempts", 0)) + 1
+            module_practice["inline_quiz_attempts"] = (
+                int(module_practice.get("inline_quiz_attempts", 0)) + 1
+            )
             progress.module_practice = module_practice
 
             # For modules without a separate assessment quiz, keep quiz fields populated from inline activity.

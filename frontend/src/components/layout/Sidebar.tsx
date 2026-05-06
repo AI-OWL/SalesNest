@@ -662,7 +662,6 @@ export function Sidebar() {
             </div>
             <p className="sn-sidebar__user-role">{formatRoleLabel(profile?.role ?? role)}</p>
           </div>
-          <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
         </div>
 
         <div className="border-t border-[color:var(--line)] px-2 pb-3 pt-2">

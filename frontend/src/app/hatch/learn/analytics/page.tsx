@@ -30,6 +30,8 @@ import { ModulesCompletedInteractiveCard } from '@/components/analytics/ModulesC
 import type { ModulesCompletedPoint } from '@/components/analytics/ModulesCompletedDualLineChart';
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { Button } from '@/components/ui/button';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { AppShell } from '@/components/layout';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -213,15 +215,21 @@ export default function HatchLearnAnalyticsPage() {
 
   if (waiting) {
     return (
-      <HatchLearnDashboardShell innerClassName="py-6">
-        <HatchLearnHomeSkeleton />
-      </HatchLearnDashboardShell>
+      <ProtectedRoute>
+        <AppShell>
+          <HatchLearnDashboardShell innerClassName="py-6">
+            <HatchLearnHomeSkeleton />
+          </HatchLearnDashboardShell>
+        </AppShell>
+      </ProtectedRoute>
     );
   }
 
   return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
-      <div className="sn-dashboard-readable w-full space-y-9">
+    <ProtectedRoute>
+      <AppShell>
+        <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+          <div className="sn-dashboard-readable w-full space-y-9">
           <header className="flex flex-col gap-6 border-b border-[color:var(--line2)] pb-8 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 flex-1 space-y-2">
               <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t2)]">
@@ -524,8 +532,10 @@ export default function HatchLearnAnalyticsPage() {
             </div>
           </div>
 
-          <DashboardAppFooter className="border-[color:var(--line2)] !bg-transparent px-0" />
-      </div>
-    </HatchLearnDashboardShell>
+            <DashboardAppFooter className="border-[color:var(--line2)] !bg-transparent px-0" />
+          </div>
+        </HatchLearnDashboardShell>
+      </AppShell>
+    </ProtectedRoute>
   );
 }

@@ -1078,3 +1078,28 @@ export function getSalesBuilding(
     BuildingCompanyInfo
   );
 }
+
+export function IsometricBuilding({
+  variant,
+  size = 120,
+  index = 0,
+}: {
+  variant: BuildingVariant;
+  size?: number;
+  index?: number;
+}) {
+  const Building = getSalesBuilding(index);
+  return (
+    <div
+      style={{
+        width: size,
+        height: size,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Building variant={variant} />
+    </div>
+  );
+}

@@ -155,16 +155,16 @@ export function ArenaMentorDebrief({
         className="absolute inset-0 pointer-events-none"
         style={{
           background: `
-            radial-gradient(ellipse 90% 60% at 50% 110%, hsl(var(--hatch-flow-accent) / 0.06) 0%, transparent 50%),
-            radial-gradient(ellipse 70% 50% at 50% -10%, hsl(var(--hatch-flow-accent) / 0.04) 0%, transparent 45%),
+            radial-gradient(ellipse 90% 60% at 50% 110%, color-mix(in oklab, var(--blue) 8%, transparent) 0%, transparent 50%),
+            radial-gradient(ellipse 70% 50% at 50% -10%, color-mix(in oklab, var(--blue) 5%, transparent) 0%, transparent 45%),
             hsl(var(--background))
           `,
         }}
       />
-      <div className="relative z-10 grid grid-cols-[340px_1fr] gap-5 w-full max-w-[1100px] h-[560px]">
-        {/* ── LEFT: Call transcript — glass ── */}
-        <div className="flex flex-col h-full min-h-0 bg-card border border-border/50 p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-sm">
-          <div className="text-[10px] font-black tracking-widest text-hatchFlow-accent uppercase mb-2">
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[minmax(280px,340px)_1fr] gap-5 w-full max-w-[1100px] min-h-[520px] lg:min-h-[640px] lg:h-[min(78vh,820px)]">
+        {/* ── LEFT: Call transcript ── */}
+        <div className="flex flex-col h-full min-h-0 max-h-[min(52vh,480px)] lg:max-h-none border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-[0_8px_28px_hsl(var(--foreground)/0.06)]">
+          <div className="text-[10px] font-black tracking-widest uppercase mb-2 text-[color:var(--blue)]">
             Call transcript
           </div>
           <div className="text-sm font-semibold text-foreground mb-1">{prospectName}</div>
@@ -177,8 +177,12 @@ export function ArenaMentorDebrief({
               <div
                 key={line.id}
                 className={cn(
-                  "p-4 bg-muted/50 text-[13px] leading-relaxed border-l-[3px] rounded-r transition-all",
-                  line.annotation?.type === "win" ? "border-success bg-success/5" : line.annotation?.type === "miss" ? "border-destructive bg-destructive/5" : "border-border"
+                  "p-4 text-[13px] leading-relaxed border border-[color:var(--line2)] rounded-xl transition-all",
+                  line.annotation?.type === "win"
+                    ? "border-[hsl(var(--success)/0.35)] bg-[hsl(var(--success)/0.08)]"
+                    : line.annotation?.type === "miss"
+                      ? "border-[hsl(var(--destructive)/0.35)] bg-[hsl(var(--destructive)/0.06)]"
+                      : "bg-[color:var(--s2)]"
                 )}
               >
                 <div className="font-bold text-[10px] mb-1 text-muted-foreground uppercase">
@@ -195,13 +199,17 @@ export function ArenaMentorDebrief({
           </div>
         </div>
 
-        {/* ── RIGHT: AI Mentor chat — glass ── */}
-        <div className="flex flex-col h-full min-h-0 p-6 bg-card border border-border/50 relative rounded-2xl shadow-sm">
-          <div className="flex items-center gap-4 mb-8">
+        {/* ── RIGHT: AI Mentor chat ── */}
+        <div className="flex flex-col h-full min-h-0 max-h-[min(62vh,600px)] lg:max-h-none p-6 border border-[color:var(--line2)] bg-[color:var(--s1)] relative rounded-2xl shadow-[0_8px_28px_hsl(var(--foreground)/0.06)]">
+          <div className="flex shrink-0 items-center gap-4 mb-5">
             <motion.div
               animate={{ scale: [1, 1.05, 1], opacity: [0.9, 1, 0.9] }}
               transition={{ duration: 3, repeat: Infinity }}
-              className="w-12 h-12 rounded-full bg-hatchFlow-accent/20 border border-hatchFlow-accent/40 flex items-center justify-center text-2xl shadow-lg"
+              className="w-12 h-12 rounded-full flex items-center justify-center text-2xl shadow-[0_4px_16px_color-mix(in_oklab,var(--blue)_25%,transparent)]"
+              style={{
+                background: "color-mix(in oklab, var(--blue) 14%, var(--s2))",
+                border: "1px solid color-mix(in oklab, var(--blue) 35%, transparent)",
+              }}
             >
               🧠
             </motion.div>
@@ -222,51 +230,60 @@ export function ArenaMentorDebrief({
                   </span>
                 </div>
               )}
-              <span className="text-[9px] tracking-widest text-hatchFlow-accent font-black uppercase">
+              <span className="text-[9px] tracking-widest font-black uppercase text-[color:var(--blue)]">
                 Debrief first · optional follow-ups
               </span>
             </div>
           </div>
 
-          <div ref={chatScrollRef} className="flex-1 min-h-0 overflow-y-auto space-y-5 mb-8 pr-2 custom-scrollbar">
+          <div
+            ref={chatScrollRef}
+            className="flex min-h-[min(280px,42vh)] flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden pr-2 pb-1 custom-scrollbar lg:min-h-[200px]"
+          >
             {chatMessages.map((msg, i) => (
               <motion.div
                 key={i}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 className={cn(
-                  "max-w-[80%] p-4 text-sm leading-relaxed rounded-lg whitespace-pre-wrap",
+                  "max-w-[min(100%,42rem)] break-words p-4 text-sm leading-relaxed rounded-xl whitespace-pre-wrap border",
                   msg.role === "coach"
-                    ? "bg-hatchFlow-accent/10 border border-hatchFlow-accent/30 border-l-4 self-start text-foreground"
-                    : "bg-muted/50 border border-border self-end text-foreground"
+                    ? "self-start text-foreground border-[color:color-mix(in_oklab,var(--blue)_32%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]"
+                    : "self-end text-foreground border-[color:var(--line2)] bg-[color:var(--s2)]"
                 )}
               >
                 {msg.text}
               </motion.div>
             ))}
             {mentorTyping && (
-              <div className="flex gap-1 p-4 bg-hatchFlow-accent/10 border-l-4 border-hatchFlow-accent w-20 justify-center rounded-r">
-                <span className="animate-bounce text-hatchFlow-accent">.</span>
-                <span className="animate-bounce text-hatchFlow-accent [animation-delay:0.2s]">.</span>
-                <span className="animate-bounce text-hatchFlow-accent [animation-delay:0.4s]">.</span>
+              <div
+                className="flex shrink-0 gap-1 self-start p-4 w-20 justify-center rounded-xl border"
+                style={{
+                  background: "color-mix(in oklab, var(--blue) 8%, var(--s1))",
+                  borderColor: "color-mix(in oklab, var(--blue) 32%, transparent)",
+                }}
+              >
+                <span className="animate-bounce text-[color:var(--blue)]">.</span>
+                <span className="animate-bounce text-[color:var(--blue)] [animation-delay:0.2s]">.</span>
+                <span className="animate-bounce text-[color:var(--blue)] [animation-delay:0.4s]">.</span>
               </div>
             )}
           </div>
 
-          <div className="flex gap-2.5 mb-5 flex-wrap">
+          <div className="flex shrink-0 gap-2.5 mb-4 flex-wrap">
             {quickQuestions.map((q, i) => (
               <button
                 key={i}
                 onClick={() => sendMessage(q)}
-                className="bg-muted/60 border border-border px-3 py-1.5 rounded-full text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-all font-medium"
+                className="border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 rounded-full text-xs text-muted-foreground hover:border-[color:var(--bb)] hover:text-foreground transition-all font-medium"
               >
                 {q}
               </button>
             ))}
           </div>
 
-          <div className="bg-muted/50 border border-border/60 p-4 rounded-xl flex items-center gap-4">
-            <span className="text-hatchFlow-accent font-black text-lg">{">"}</span>
+          <div className="shrink-0 border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 rounded-xl flex items-center gap-4">
+            <span className="font-black text-lg text-[color:var(--blue)]">{">"}</span>
             <input
               type="text"
               value={inputVal}
@@ -276,8 +293,9 @@ export function ArenaMentorDebrief({
               className="flex-1 bg-transparent border-none text-foreground text-sm outline-none placeholder:text-muted-foreground"
             />
             <button
+              type="button"
               onClick={() => sendMessage(inputVal)}
-              className="bg-hatchFlow-accent text-hatchFlow-foreground px-5 py-2.5 font-black text-[10px] uppercase rounded-lg hover:opacity-90 transition-all"
+              className="shrink-0 bg-[color:var(--blue)] text-white px-5 py-2.5 font-black text-[10px] uppercase rounded-lg hover:bg-[color:var(--blue-h)] transition-all shadow-[0_2px_12px_color-mix(in_oklab,var(--blue)_28%,transparent)]"
             >
               Send
             </button>
@@ -293,12 +311,12 @@ export function ArenaMentorDebrief({
           background: transparent;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: hsl(var(--hatch-flow-accent) / 0.2);
+          background: color-mix(in oklab, var(--blue) 28%, transparent);
           border-radius: 10px;
         }
         .custom-scrollbar {
           scrollbar-width: thin;
-          scrollbar-color: hsl(var(--hatch-flow-accent) / 0.2) transparent;
+          scrollbar-color: color-mix(in oklab, var(--blue) 28%, transparent) transparent;
         }
       `}</style>
     </div>

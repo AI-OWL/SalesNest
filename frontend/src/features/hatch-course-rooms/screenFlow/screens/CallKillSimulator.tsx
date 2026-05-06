@@ -130,7 +130,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "32px 20px 32px", width: "100%" }}>
 
       {/* Briefing card (global ACTIVITY pill removed for cleaner UI) */}
-      <div style={{ width: "100%", maxWidth: 560, background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, padding: "20px 24px", marginBottom: 20 }}>
+      <div style={{ width: "100%", maxWidth: 560, background: "var(--s1)", border: "1px solid var(--line2)", borderRadius: 14, padding: "20px 24px", marginBottom: 20, boxShadow: "0 14px 34px hsl(var(--foreground)/0.07)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
           <h2 style={{ margin: 0, fontFamily: fontApp, fontWeight: 800, fontSize: "1.2rem", color: "hsl(var(--foreground))" }}>
             Call Kill Simulator
@@ -142,18 +142,18 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
         <div style={{ fontFamily: fontApp, fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "hsl(var(--muted-foreground))", marginBottom: 8 }}>How it works</div>
         {["Read what the prospect says, then pick your response.", "Wrong choice = call ends. Right choice = call continues.", "Retry as many times as you need."].map((t, i) => (
           <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 8, marginBottom: 4 }}>
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "hsl(var(--destructive))", flexShrink: 0, marginTop: "0.45em" }} />
+            <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--blue)", flexShrink: 0, marginTop: "0.45em" }} />
             <span style={{ fontFamily: fontApp, fontSize: "0.85rem", color: "hsl(var(--foreground)/0.88)", lineHeight: 1.6 }}>{t}</span>
           </div>
         ))}
       </div>
 
       {/* Call card — NO overflow hidden, height is auto */}
-      <div style={{ width: "100%", maxWidth: 560, background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12 }}>
+      <div style={{ width: "100%", maxWidth: 560, background: "var(--s1)", border: "1px solid var(--line2)", borderRadius: 14, boxShadow: "0 18px 40px hsl(var(--foreground)/0.08)" }}>
 
         {/* Header */}
-        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", background: "hsl(var(--muted)/0.5)", borderBottom: "1px solid hsl(var(--border))", borderRadius: "12px 12px 0 0" }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: "hsl(var(--muted))", border: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.1rem", flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", background: "var(--s2)", borderBottom: "1px solid var(--line2)", borderRadius: "14px 14px 0 0" }}>
+          <div style={{ width: 40, height: 40, borderRadius: 10, background: "var(--s1)", border: "1px solid var(--line2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.1rem", flexShrink: 0 }}>
             {contactAvatar}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -161,7 +161,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
               {contactLine}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontFamily: fontApp, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))" }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: phase === "dead" ? "hsl(var(--destructive))" : phase === "won" ? "hsl(var(--success))" : "hsl(var(--hatch-flow-highlight))", flexShrink: 0 }} />
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: phase === "dead" ? "hsl(var(--destructive))" : phase === "won" ? "hsl(var(--success))" : "var(--blue)", flexShrink: 0 }} />
               {phase === "dead" ? "Call ended" : phase === "won" ? "Meeting booked" : "On a call"}
             </div>
           </div>
@@ -171,11 +171,11 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
         </div>
 
         {/* Chat — scrollable, fixed height */}
-        <div ref={chatRef} style={{ height: 180, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 10, background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}>
+        <div ref={chatRef} style={{ height: 180, overflowY: "auto", padding: 14, display: "flex", flexDirection: "column", gap: 10, background: "var(--s1)", borderBottom: "1px solid var(--line2)" }}>
           <AnimatePresence initial={false}>
             {messages.map((msg, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}
-                style={{ maxWidth: "85%", padding: "12px 14px", fontFamily: fontApp, fontSize: "0.88rem", lineHeight: 1.5, borderRadius: 12, alignSelf: msg.type === "me" ? "flex-end" : "flex-start", background: msg.type === "me" ? "hsl(var(--hatch-flow-accent)/0.1)" : "hsl(var(--muted))", border: "1px solid hsl(var(--border))", borderRight: msg.type === "me" ? "2px solid hsl(var(--hatch-flow-accent))" : undefined, borderLeft: msg.type === "prospect" ? "2px solid hsl(var(--muted-foreground)/0.4)" : undefined, color: "hsl(var(--foreground))" }}>
+                style={{ maxWidth: "85%", padding: "12px 14px", fontFamily: fontApp, fontSize: "0.88rem", lineHeight: 1.5, borderRadius: 12, alignSelf: msg.type === "me" ? "flex-end" : "flex-start", background: msg.type === "me" ? "color-mix(in oklab, var(--blue) 10%, var(--s1))" : "var(--s2)", border: "1px solid var(--line2)", borderRight: msg.type === "me" ? "2px solid var(--blue)" : undefined, borderLeft: msg.type === "prospect" ? "2px solid var(--line2)" : undefined, color: "hsl(var(--foreground))" }}>
                 {msg.text}
               </motion.div>
             ))}
@@ -184,16 +184,16 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
 
         {/* Choices — stacked below chat, full height, no clipping */}
         {phase === "active" && choicesVisible && choices.length > 0 && (
-          <div style={{ padding: 16, background: "hsl(var(--muted)/0.3)", borderBottom: "1px solid hsl(var(--border))" }}>
+          <div style={{ padding: 16, background: "var(--s2)", borderBottom: "1px solid var(--line2)" }}>
             <div style={{ fontFamily: fontApp, fontSize: "0.7rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "hsl(var(--muted-foreground))", marginBottom: 10, fontWeight: 700 }}>
               Pick a response
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {choices.map((ch, i) => (
                 <button key={i} type="button" onClick={() => pickChoice(ch)}
-                  style={{ width: "100%", padding: "12px 16px", fontFamily: fontApp, fontSize: "0.86rem", lineHeight: 1.5, textAlign: "left", color: "hsl(var(--foreground))", background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, cursor: "pointer", outline: "none", transition: "background 0.15s, border-color 0.15s" }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--muted)/0.6)"; e.currentTarget.style.borderColor = "hsl(var(--foreground)/0.2)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = "hsl(var(--card))"; e.currentTarget.style.borderColor = "hsl(var(--border))"; }}>
+                  style={{ width: "100%", padding: "12px 16px", fontFamily: fontApp, fontSize: "0.86rem", lineHeight: 1.5, textAlign: "left", color: "hsl(var(--foreground))", background: "var(--s1)", border: "1px solid var(--line2)", borderRadius: 10, cursor: "pointer", outline: "none", transition: "background 0.15s, border-color 0.15s" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "color-mix(in oklab, var(--blue) 8%, var(--s1))"; e.currentTarget.style.borderColor = "var(--bb)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "var(--s1)"; e.currentTarget.style.borderColor = "var(--line2)"; }}>
                   {ch.text}
                 </button>
               ))}
@@ -203,13 +203,13 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
 
         {/* Dead */}
         {phase === "dead" && (
-          <div style={{ padding: "20px 18px", background: "hsl(var(--destructive)/0.08)", borderTop: "1px solid hsl(var(--destructive)/0.3)", borderRadius: "0 0 12px 12px", textAlign: "center" }}>
+          <div style={{ padding: "20px 18px", background: "hsl(var(--destructive)/0.08)", borderTop: "1px solid hsl(var(--destructive)/0.3)", borderRadius: "0 0 14px 14px", textAlign: "center" }}>
             <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1rem", letterSpacing: "0.05em", color: "hsl(var(--destructive))", marginBottom: 8 }}>
               📵 Call terminated
             </div>
             <p style={{ fontFamily: fontApp, fontSize: "0.84rem", color: "hsl(var(--muted-foreground))", lineHeight: 1.6, marginBottom: 16 }}>{deadReason}</p>
             <button type="button" onClick={retry}
-              style={{ fontFamily: fontApp, fontWeight: 700, fontSize: "0.82rem", padding: "10px 24px", background: "hsl(var(--destructive))", color: "hsl(var(--destructive-foreground))", border: "none", borderRadius: 8, cursor: "pointer", outline: "none" }}>
+              style={{ fontFamily: fontApp, fontWeight: 700, fontSize: "0.82rem", padding: "10px 24px", background: "hsl(var(--destructive))", color: "hsl(var(--destructive-foreground))", border: "1px solid hsl(var(--destructive)/0.45)", borderRadius: 8, cursor: "pointer", outline: "none" }}>
               Try again
             </button>
           </div>
@@ -217,7 +217,7 @@ export function CallKillSimulator({ screen, onComplete, onWrong, showActivityPil
 
         {/* Won */}
         {phase === "won" && (
-          <div style={{ padding: "20px 18px", background: "hsl(var(--success)/0.08)", borderTop: "1px solid hsl(var(--success)/0.3)", borderRadius: "0 0 12px 12px", textAlign: "center" }}>
+          <div style={{ padding: "20px 18px", background: "hsl(var(--success)/0.08)", borderTop: "1px solid hsl(var(--success)/0.3)", borderRadius: "0 0 14px 14px", textAlign: "center" }}>
             <div style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1rem", letterSpacing: "0.05em", color: "hsl(var(--success))", marginBottom: 4 }}>
               🎉 {successMessage}
             </div>

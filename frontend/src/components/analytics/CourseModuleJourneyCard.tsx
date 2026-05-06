@@ -15,6 +15,8 @@ type Props = {
   courseTitle: string;
   overallCompletion: number;
   modules: CourseJourneyModule[];
+  /** When set, replaces the default cohort-oriented explainer under the title. */
+  detailCaption?: string;
 };
 
 function statBlock(label: string, value: string) {
@@ -26,7 +28,13 @@ function statBlock(label: string, value: string) {
   );
 }
 
-export function CourseModuleJourneyCard({ surfaceClassName, courseTitle, overallCompletion, modules }: Props) {
+export function CourseModuleJourneyCard({
+  surfaceClassName,
+  courseTitle,
+  overallCompletion,
+  modules,
+  detailCaption,
+}: Props) {
   const frictionMod = modules.find((m) => m.friction === 'high');
   const lastIdx = modules.length - 1;
 
@@ -38,7 +46,8 @@ export function CourseModuleJourneyCard({ surfaceClassName, courseTitle, overall
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Module journey</p>
             <h2 className="text-[17px] font-semibold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">{courseTitle}</h2>
             <p className="max-w-xl text-[12px] leading-relaxed text-[color:var(--t2)]">
-              Each card shows who reached that module, how long they spent, and rubric score. Between cards, negative percentages show attrition (learners who stop before the next module).
+              {detailCaption ??
+                'Each card shows who reached that module, how long they spent, and rubric score. Between cards, negative percentages show attrition (learners who stop before the next module).'}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-start gap-1 rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 sm:items-end">

@@ -1686,17 +1686,17 @@ html:not(.dark) .sn-dashboard {
   box-shadow: 0 14px 40px -22px hsl(0 0% 0% / 0.55);
 }
 
-/* ── Training & AI practice — single canvas (#161c2d) + aligned surfaces ── */
+/* ── Training & AI practice — align canvas with sales dashboard tokens ── */
 .sn-training-canvas {
   min-height: 100vh;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background: var(--bg);
+  color: var(--t1);
   font-family: var(--font-app);
 }
 
 .dark .sn-training-canvas {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background: var(--bg);
+  color: var(--t1);
 }
 
 /* ── Page-enter animation ── */

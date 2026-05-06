@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Download, Loader2, Trash2 } from 'lucide-react';
 import { api, getAuthToken } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
+import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
 import { isLocalMode } from '@/store/authStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -319,7 +320,7 @@ export function SettingsPrivacySection({
             <p className="text-sm text-muted-foreground">
               Type <strong className="text-foreground">DELETE</strong> to confirm:
             </p>
-            <Input value={deleteHistoryConfirm} onChange={(e) => setDeleteHistoryConfirm(e.target.value)} />
+            <Input value={deleteHistoryConfirm} onChange={(e) => setDeleteHistoryConfirm(e.target.value)} className={SETTINGS_INPUT_CLASS} />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setShowDeleteHistoryModal(false)}>

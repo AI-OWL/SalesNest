@@ -113,6 +113,23 @@
   to   { opacity: 1; transform: translateX(0)    translateY(-50%); }
 }
 
+@keyframes salesnestMarquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.salesnest-marquee-track {
+  animation-name: salesnestMarquee;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .salesnest-marquee-track {
+    animation: none !important;
+  }
+}
+
 /* ── Buttons ── */
 button,
 [role="button"] {

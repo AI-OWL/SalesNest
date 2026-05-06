@@ -46,6 +46,11 @@ const cosmosMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'SalesNest',
   description: 'AI-powered sales training platform',
+  icons: {
+    icon: '/SalesNestlogo.svg',
+    shortcut: '/SalesNestlogo.svg',
+    apple: '/SalesNestlogo.svg',
+  },
 }
 
 /** Baked at build (FRONTEND_PUBLIC_URL). Used to escape Docker-only hostnames in the browser. */
@@ -94,7 +99,7 @@ export default function RootLayout({
         ) : null}
         <Providers>
           <div className="sn-headings-consistent flex min-h-screen flex-col">
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+            <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">{children}</div>
             <ConditionalAppLegalDisclaimer />
           </div>
         </Providers>

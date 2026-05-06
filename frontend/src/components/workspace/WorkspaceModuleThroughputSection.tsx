@@ -46,14 +46,14 @@ export function WorkspaceModuleThroughputSection({
           href="/library"
           className={cn(
             'group/cta inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-[9px] border border-[color:var(--line2)]',
-            'bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t1)] transition-[background-color,color,border-color] duration-[120ms] ease-out',
+            'bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t1)] transition-[background-color,color,border-color] duration-150 ease-out',
             'hover:bg-[color:var(--s4)]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
           )}
           aria-label="Open Library for full module list, editing, and analysis"
         >
           View modules in Library
-          <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t2)] transition-colors duration-[120ms] group-hover/cta:text-[color:var(--t1)]" strokeWidth={2} aria-hidden />
+          <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t2)] transition-colors duration-150 group-hover/cta:text-[color:var(--t1)]" strokeWidth={2} aria-hidden />
         </Link>
       </div>
       <ModulePerformanceTable bare modules={moduleRows} />

@@ -37,7 +37,10 @@ import {
 } from '@/features/module-library/model';
 import type { LibraryAccentKey } from '@/features/module-library/model';
 import { ModuleLibraryAssignModal } from '@/features/module-library/ModuleLibraryAssignModal';
-import { ModuleLibraryCreateModal } from '@/features/module-library/ModuleLibraryCreateModal';
+import {
+  CreationPath,
+  ModuleLibraryCreateModal,
+} from '@/features/module-library/ModuleLibraryCreateModal';
 
 function BookCategoryIcon({ k }: { k: LibraryAccentKey }) {
   const cls = 'h-4 w-4 text-white';
@@ -605,7 +608,16 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
         )}
       </div>
 
-      <ModuleLibraryCreateModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      <ModuleLibraryCreateModal
+        isOpen={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onSelectPath={async (path) => {
+          setCreateOpen(false);
+          const method =
+            path === CreationPath.DNA ? 'dna' : path === CreationPath.HATCH ? 'wizard' : 'upload';
+          router.push(`/library/create?method=${method}`);
+        }}
+      />
       <ModuleLibraryAssignModal
         open={Boolean(assignMod)}
         moduleTitle={assignMod?.title ?? ''}

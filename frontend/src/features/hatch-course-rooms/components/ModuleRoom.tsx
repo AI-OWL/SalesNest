@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { GraduationCap, TreePine } from "lucide-react";
-import { useHatchLearnTheme } from "@/app/hatch/learn/HatchLearnThemeContext";
+import { useHatchLearnTheme } from "@/app/(workspace)/hatch/learn/HatchLearnThemeContext";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {

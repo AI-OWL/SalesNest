@@ -132,9 +132,9 @@ function MarqueeRow({
     <div className="relative mx-auto w-full max-w-6xl overflow-hidden">
       <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-[#141416] to-transparent sm:w-28" />
       <div
-        className={cn('flex min-w-[200%] transform-gpu', reverse ? 'pb-8 pt-3' : 'pb-3 pt-8')}
+        className={cn('salesnest-marquee-track flex min-w-[200%] transform-gpu', reverse ? 'pb-8 pt-3' : 'pb-3 pt-8')}
         style={{
-          animation: `salesnestMarquee ${speed}s linear infinite`,
+          animationDuration: `${speed}s`,
           animationDirection: reverse ? 'reverse' : 'normal',
         }}
       >
@@ -156,17 +156,6 @@ export default function MarqueeTestimonials({
 }) {
   return (
     <section className="overflow-hidden bg-[#141416] px-5 py-20 sm:px-8 lg:px-12">
-      <style>{`
-        @keyframes salesnestMarquee {
-          0% { transform: translateX(0%); }
-          100% { transform: translateX(-50%); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          [style*="salesnestMarquee"] {
-            animation: none !important;
-          }
-        }
-      `}</style>
       <div className="mx-auto mb-8 max-w-3xl text-center">
         <div className="section-eyebrow">Social proof</div>
         <h2 className="font-[family-name:var(--font-display)] text-[clamp(2rem,4.5vw,3.25rem)] font-extrabold leading-[1.05] text-[#F2F2F7]">

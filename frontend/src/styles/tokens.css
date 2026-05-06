@@ -107,4 +107,7 @@
   --sn-space-2xl: var(--sp-2xl);
   --bg-page: var(--bg);
   --bg-surface: var(--s1);
+
+  /* Bottom bar: sidebar profile strip + in-app / global legal footers share this outer height. */
+  --sn-app-footer-rail-height: 65px;
 }

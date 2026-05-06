@@ -60,7 +60,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
   });
 
   const goToDna = useCallback(() => {
-    router.push('/company-dna');
+    router.push('/companydna');
   }, [router]);
 
   const shellClass = cn(
@@ -204,7 +204,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
             className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[11px] font-medium text-[color:var(--a)] sm:text-right"
             onClick={(e) => {
               e.stopPropagation();
-              router.push('/company-dna');
+              router.push('/companydna');
             }}
           >
             View & improve →

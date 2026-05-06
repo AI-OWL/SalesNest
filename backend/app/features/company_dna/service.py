@@ -152,7 +152,9 @@ def _legacy_objections_to_profile(dna: CompanyDna) -> List[dict]:
                 {
                     "text": str(text)[:500],
                     "frequency": item.get("frequency") or "common",
-                    "ai_response": str(item.get("ai_response") or item.get("response") or "")[:2000],
+                    "ai_response": str(item.get("ai_response") or item.get("response") or "")[
+                        :2000
+                    ],
                 }
             )
         elif isinstance(item, str):
@@ -192,8 +194,8 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
         product_description=dna.product_description or dna.company_description,
         value_propositions=vps,
         icp=IcpProfile.model_validate(icp_dict),
-    objections=_safe_objections(objections),
-    competitors=_safe_competitors(competitors),
+        objections=_safe_objections(objections),
+        competitors=_safe_competitors(competitors),
         pricing_context=dna.pricing_context,
         deal_size_avg=dna.deal_size_avg,
         sales_cycle_days=dna.sales_cycle_days,
@@ -466,7 +468,9 @@ class CompanyDnaSalesnestService:
                     row.objections_profile = existing_o[:50]
             elif key in ("pricing",):
                 if isinstance(content, dict):
-                    row.pricing_context = content.get("pricing_context") or content.get("text") or str(content)
+                    row.pricing_context = (
+                        content.get("pricing_context") or content.get("text") or str(content)
+                    )
                 else:
                     row.pricing_context = str(content)
             elif key in ("value_props", "value_propositions"):

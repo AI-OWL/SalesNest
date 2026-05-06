@@ -26,17 +26,21 @@ export function AppLegalDisclaimer({
 }: AppLegalDisclaimerProps = {}) {
   return (
     <footer
-      className={cn(APP_LEGAL_FOOTER_SURFACE_CLASS, 'relative z-10 px-4 py-3.5 sm:px-6', className)}
+      className={cn(
+        APP_LEGAL_FOOTER_SURFACE_CLASS,
+        'sn-app-footer-rail relative z-10 flex flex-col px-[18px] pb-[14px] pt-[14px]',
+        className
+      )}
       role="contentinfo"
       aria-label="Legal notice"
     >
       <div
         className={cn(
-          'mx-auto max-w-4xl text-center',
+          'mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col justify-center text-center',
           contentWrapperClassName
         )}
       >
-        <p className="text-[11px] leading-relaxed text-[color:var(--t3)] sm:text-xs">
+        <p className="m-0 line-clamp-2 text-[10px] leading-snug text-[color:var(--t3)]">
           <span className="font-semibold text-[color:var(--t2)]">Training notice.</span>{' '}
           SalesNest uses artificial intelligence and simulated conversations. Feedback and scores may be
           incomplete, approximate, or inaccurate. Nothing here is legal, financial, tax, medical, or other

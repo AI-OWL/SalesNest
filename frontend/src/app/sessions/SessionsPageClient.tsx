@@ -59,7 +59,7 @@ export default function SessionsPageClient({
     <ProtectedRoute>
       <AppShell enterpriseFrame>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg)]">
-          <div className="sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto bg-[var(--bg)]">
+          <div className="sn-scrollbar-none flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--bg)]">
             <PageHeader
               overline={listContext === 'team' ? 'Team' : 'Sessions'}
               title={
@@ -113,11 +113,11 @@ export default function SessionsPageClient({
                 filterTab={filterTab}
                 onFilterTabChange={setFilterTab}
                 registerExport={bindExport}
+                listContext={listContext}
               />
             </div>
-
-            <DashboardAppFooter />
           </div>
+          <DashboardAppFooter />
         </div>
       </AppShell>
     </ProtectedRoute>

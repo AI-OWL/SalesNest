@@ -105,7 +105,9 @@ def get_company_dna_for_modules(organization_id: UUID) -> Optional[dict]:
             "value_propositions": dna.value_propositions or [],
             "icp": icp,
             "objections": _hydrate_objections_profile(dna),
-            "competitors": dna.competitors_profile if isinstance(dna.competitors_profile, list) else [],
+            "competitors": (
+                dna.competitors_profile if isinstance(dna.competitors_profile, list) else []
+            ),
             "pricing_context": dna.pricing_context,
             "call_recordings_summary": dna.call_summary or "",
             "health_scores": hs,

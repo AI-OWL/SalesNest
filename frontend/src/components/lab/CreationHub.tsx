@@ -77,7 +77,7 @@ export function CreationHub({ dnaAvailable, onChoosePath }: CreationHubProps) {
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-200">
             <Lightbulb className="h-6 w-6" weight="duotone" aria-hidden />
           </div>
-          <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">AI wizard</h3>
+          <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">Hatch</h3>
           <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
             Answer 3 focused questions about your target objection, rep level, and product area. The AI builds a
             complete, structured module from your answers.

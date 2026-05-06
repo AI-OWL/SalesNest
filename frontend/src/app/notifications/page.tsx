@@ -607,9 +607,9 @@ function NotificationsContent() {
             </div>
           )}
         </div>
-
-        <DashboardAppFooter />
       </div>
+
+      <DashboardAppFooter />
 
       {undoToast ? (
         <UndoToast message={undoToast.message} onUndo={undoToast.onUndo} onDismiss={() => setUndoToast(null)} />

@@ -33,6 +33,7 @@ export interface SourceFileItem {
   added_at?: string | null
 }
 
+/** Matches backend `recalculate_health_scores`: overall weights product·objections·icp at 22% each, competitors 18%, pricing 16%. */
 export interface HealthScores {
   overall: number
   product: number

@@ -2,19 +2,19 @@
 
 import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  HelpCircle,
   Bell,
   Briefcase,
   ChartColumn,
   ChevronLeft,
   ChevronRight,
-  HelpCircle,
   LogOut,
   Menu,
   Search,
   Settings,
-  User,
   Users,
   Wand2,
   X,
@@ -27,6 +27,7 @@ import {
   Telescope,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
@@ -43,7 +44,8 @@ import {
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
-
+import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
+import { fetchCompanyDna } from '@/lib/api/companyDna';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -262,6 +264,8 @@ export function Sidebar() {
     .map((part) => part.charAt(0).toUpperCase())
     .join('') || 'SN';
 
+  const router = useRouter();
+
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
@@ -304,7 +308,12 @@ export function Sidebar() {
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
-    if (href === '/dashboard') return pathname === '/dashboard';
+    if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
+    if (href === '/workspace') return pathname === '/workspace';
+    if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
+    if (href === '/team')
+      return pathname.startsWith('/team') || pathname.startsWith('/sessions');
+    if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/library') {
       return (
         pathname.startsWith('/library') ||
@@ -334,26 +343,53 @@ export function Sidebar() {
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
+  const { data: unreadNotifications = 0 } = useNotificationsUnreadCountQuery(Boolean(user));
+
+  const { data: dnaSidebar } = useQuery({
+    queryKey: ['company-dna', 'sidebar'],
+    queryFn: async () => {
+      const r = await fetchCompanyDna();
+      return r.data ?? null;
+    },
+    enabled: Boolean(user && (role === 'owner' || role === 'admin' || role === 'manager')),
+    staleTime: 120_000,
+  });
+  
+  const workspaceDnaAttention =
+    dnaSidebar != null && typeof dnaSidebar.health_scores?.overall === 'number'
+      ? dnaSidebar.health_scores.overall < 70
+      : false;
+
   const primaryMenu = useMemo(() => {
-    const repItems = [
+    // 1. Your sleek, focused view for Sales Reps
+    if (role === 'salesrep') {
+      return [
+        { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+        { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+      ];
+    }
+
+    // 2. The expanded workspace view for Owners, Admins, and Managers
+    return [
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-    ] as const;
-    const fullItems = [
-      { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-      { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-      { label: 'Library', href: '/library', icon: 'modulesLines' as const },
+      { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+      { label: 'Team', href: '/team', icon: Users },
       { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
-      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
-    ] as const;
-    if (role === 'salesrep') return repItems;
-    return fullItems;
+      ...(role === 'owner' || role === 'admin' || role === 'manager'
+        ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
+        : []),
+      {
+        label: 'Library',
+        href: '/library',
+        icon: 'modulesLines' as const,
+      },
+      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase }, // Preserved from your branch
+    ];
   }, [workspaceHref, workspaceLabel, role]);
 
   const accountMenu = useMemo(
     () =>
       [
-        { label: 'Profile', href: '/profile', icon: User },
         { label: 'Notifications', href: '/notifications', icon: Bell },
         { label: 'Help & support', href: '/help', icon: HelpCircle },
         { label: 'Settings', href: '/settings', icon: Settings },
@@ -492,10 +528,18 @@ export function Sidebar() {
           </label>
           <input
             id="sn-side-nav-search"
+            name="sn-sidebar-nav-filter"
+            type="search"
             value={navQuery}
             onChange={(e) => setNavQuery(e.target.value)}
             placeholder="Search"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            data-lpignore="true"
+            data-1p-ignore
+            data-form-type="other"
           />
         </div>
 
@@ -510,6 +554,7 @@ export function Sidebar() {
               active={isActiveHref(item.href)}
               collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
+              badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
             />
           ))}
 
@@ -587,23 +632,34 @@ export function Sidebar() {
         </nav>
 
         <div className="sn-sidebar__user-footer">
-          {showAvatar ? (
-            // eslint-disable-next-line @next/next/no-img-element -- auth provider URL
-            <img
-              src={avatarUrl}
-              alt=""
-              className="h-7 w-7 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
-              width={28}
-              height={28}
-              onError={() => setAvatarError(true)}
-            />
-          ) : (
-            <div className="sn-sidebar__avatar" aria-hidden>
-              {initials}
+        <button
+            type="button"
+            className="shrink-0 rounded-full sn-focus-ring cursor-pointer hover:opacity-75 transition-opacity"
+            aria-label="Go to profile"
+            title={displayName}
+            onClick={() => router.push('/profile')}
+          >
+            {showAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element -- auth provider URL
+              <img
+                src={avatarUrl}
+                alt=""
+                className="size-6 shrink-0 rounded-full border border-[color:var(--line)] object-cover"
+                width={24}
+                height={24}
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              <div className="sn-sidebar__avatar" aria-hidden>
+                {initials}
+              </div>
+            )}
+          </button>
+          <div className="sn-sidebar__user-text hide-on-collapse">
+            <div className="sn-sidebar__user-name-row">
+              <p className="sn-sidebar__user-name">{displayName}</p>
+              <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
             </div>
-          )}
-          <div className="min-w-0 flex-1 hide-on-collapse">
-            <p className="sn-sidebar__user-name">{displayName}</p>
             <p className="sn-sidebar__user-role">{formatRoleLabel(profile?.role ?? role)}</p>
           </div>
           <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />

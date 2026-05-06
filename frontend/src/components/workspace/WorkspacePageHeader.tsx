@@ -28,7 +28,7 @@ export function WorkspacePageHeader({
   onRangeDaysChange,
 }: WorkspacePageHeaderProps) {
   return (
-    <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-0 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
       <div className="min-w-0 flex-1">
         <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">{roleLabel}</p>
         <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">

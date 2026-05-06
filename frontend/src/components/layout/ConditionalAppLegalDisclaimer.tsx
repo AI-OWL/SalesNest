@@ -5,11 +5,21 @@ import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses
 import { AppLegalDisclaimer } from '@/components/layout/AppLegalDisclaimer';
 import { cn } from '@/lib/utils';
 
+/** Hatch routes that still show the global training / legal notice (admin DNA surfaces). */
+function hatchPathShowsLegalFooter(pathname: string): boolean {
+  return (
+    pathname.startsWith('/hatch/admin/company-dna') ||
+    pathname.startsWith('/hatch/setup/dna')
+  );
+}
+
 /** Hides the global legal footer on Hatch surfaces (full-bleed training admin UX). */
 export function ConditionalAppLegalDisclaimer() {
   const pathname = usePathname() ?? '';
+  const hideHatchFooter = pathname.startsWith('/hatch') && !hatchPathShowsLegalFooter(pathname);
+
   if (
-    pathname.startsWith('/hatch') ||
+    hideHatchFooter ||
     pathname.startsWith('/library') ||
     pathname.startsWith('/lab') ||
     pathname === '/dashboard' ||
@@ -39,7 +49,7 @@ export function ConditionalAppLegalDisclaimer() {
       <AppLegalDisclaimer
         className={
           // Sit above the fixed Live Coach rail (z-35) so the bar reads full-width; align copy with main column.
-          'z-[45] px-0 py-3.5'
+          'z-[45] px-0 py-0'
         }
         contentWrapperClassName={cn(
           onboardingShellRowClass(),

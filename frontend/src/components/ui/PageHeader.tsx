@@ -90,7 +90,7 @@ export function PageHeader({
         >
           {title}
         </h1>
-        <p className="max-w-[min(560px,100%)] text-[15px] font-normal leading-relaxed tracking-normal text-[color:var(--t1)]/[0.72]">
+        <p className="max-w-[min(48rem,100%)] text-[15px] font-normal leading-relaxed tracking-normal text-[color:var(--t2)]">
           {description}
         </p>
       </div>

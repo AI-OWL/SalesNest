@@ -1,7 +1,5 @@
 'use client';
 
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
 import { SnHatchPageCanvas } from '@/components/hatch/SnHatchPageCanvas';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { HatchLearnThemeProvider, useHatchLearnTheme } from './HatchLearnThemeContext';
@@ -44,12 +42,8 @@ function HatchLearnLayoutInner({ children }: HatchLearnLayoutProps) {
 
 export default function HatchLearnLayout({ children }: HatchLearnLayoutProps) {
   return (
-    <ProtectedRoute>
-      <AppShell>
-        <HatchLearnThemeProvider>
-          <HatchLearnLayoutInner>{children}</HatchLearnLayoutInner>
-        </HatchLearnThemeProvider>
-      </AppShell>
-    </ProtectedRoute>
+    <HatchLearnThemeProvider>
+      <HatchLearnLayoutInner>{children}</HatchLearnLayoutInner>
+    </HatchLearnThemeProvider>
   );
 }

@@ -19,7 +19,7 @@ from app.features.company_dna.schemas import (
     RegenerateJobResponse,
     SectionUpdateBody,
 )
-from app.features.company_dna.service import CompanyDnaSalesnestService, _REGEN_JOBS
+from app.features.company_dna.service import _REGEN_JOBS, CompanyDnaSalesnestService
 
 logger = logging.getLogger(__name__)
 

@@ -89,7 +89,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
       animate={{ opacity: 1 }}
       className="flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto px-4 pb-28 pt-3"
     >
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-5xl">
         {/* Title strip */}
         <div className="mb-5 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -154,16 +154,17 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
           })}
         </div>
 
-        {/* Main scene card */}
-        <div className="relative overflow-hidden rounded-[1.35rem] border border-border bg-card shadow-[0_24px_60px_-12px_hsl(var(--foreground)/0.12)]">
-          {/* Above water — airy panel */}
-          <div
-            className="relative px-5 pb-6 pt-5"
-            style={{
-              background:
-                "linear-gradient(165deg, hsl(var(--muted) / 0.35) 0%, hsl(var(--card)) 45%, hsl(var(--hatch-flow-highlight) / 0.06) 100%)",
-            }}
-          >
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(300px,0.75fr)]">
+          {/* Main scene card */}
+          <div className="relative overflow-hidden rounded-[1.35rem] border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_24px_60px_-12px_hsl(var(--foreground)/0.12)]">
+            {/* Above water — airy panel */}
+            <div
+              className="relative px-5 pb-6 pt-5"
+              style={{
+                background:
+                  "linear-gradient(165deg, hsl(var(--muted) / 0.35) 0%, var(--s1) 45%, color-mix(in oklab, var(--blue) 8%, transparent) 100%)",
+              }}
+            >
             <div className="absolute right-4 top-4 opacity-[0.07]">
               <Sparkles className="h-16 w-16 text-foreground" strokeWidth={1} />
             </div>
@@ -190,15 +191,15 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
                 animate={{ opacity: 0.85 + (layers.length / Math.max(totalDepth, 1)) * 0.15 }}
               >
                 <div
-                  className="h-14 w-[42%] min-w-[120px] rounded-t-lg border border-border/60 bg-gradient-to-b from-background to-muted/30 shadow-inner"
+                  className="h-14 w-[42%] min-w-[120px] rounded-t-lg border border-[color:var(--line2)] bg-gradient-to-b from-[color:var(--s1)] to-[color:var(--s2)] shadow-inner"
                   style={{ clipPath: "polygon(12% 0%, 88% 0%, 100% 100%, 0% 100%)" }}
                 />
               </motion.div>
             </div>
-          </div>
+            </div>
 
-          {/* Wave divider */}
-          <div className="relative h-3 w-full bg-gradient-to-b from-transparent to-[hsl(var(--sf-iceberg-ocean-top))]">
+            {/* Wave divider */}
+            <div className="relative h-3 w-full bg-gradient-to-b from-transparent to-[hsl(var(--sf-iceberg-ocean-top))]">
             <svg
               className="absolute -top-px left-0 h-4 w-full text-[hsl(var(--sf-iceberg-ocean-top))]"
               preserveAspectRatio="none"
@@ -209,16 +210,16 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
                 d="M0,8 Q100,0 200,8 T400,8 L400,16 L0,16 Z"
               />
             </svg>
-          </div>
+            </div>
 
-          {/* Below water */}
-          <div
-            className="relative min-h-[140px] px-4 pb-5 pt-4"
-            style={{
-              background:
-                "linear-gradient(180deg, hsl(var(--sf-iceberg-ocean-top)) 0%, hsl(var(--sf-iceberg-ocean-bottom)) 100%)",
-            }}
-          >
+            {/* Below water */}
+            <div
+              className="relative min-h-[140px] px-4 pb-5 pt-4"
+              style={{
+                background:
+                  "linear-gradient(180deg, hsl(var(--sf-iceberg-ocean-top)) 0%, hsl(var(--sf-iceberg-ocean-bottom)) 100%)",
+              }}
+            >
             <p
               className="mb-3 text-center text-[0.55rem] font-extrabold uppercase tracking-[0.25em] text-[hsl(var(--sf-iceberg-waterline-label))]"
               style={{ fontFamily: f }}
@@ -254,7 +255,7 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
                     initial={{ opacity: 0, y: 14, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ type: "spring", stiffness: 320, damping: 28 }}
-                    className="rounded-xl border border-white/10 px-3.5 py-3 shadow-lg"
+                    className="rounded-xl border border-[color:var(--line2)] px-3.5 py-3 shadow-lg"
                     style={{
                       background: `linear-gradient(135deg, hsl(var(${layer.cfg.bgVar}) / 0.92) 0%, hsl(var(${layer.cfg.bgVar}) / 0.75) 100%)`,
                       boxShadow: `0 8px 32px -8px hsl(var(${layer.cfg.accentVar}) / 0.35)`,
@@ -281,105 +282,110 @@ export function ActivityIcebergDig({ screen, onComplete, onWrong }: ActivityIceb
                 ))}
               </AnimatePresence>
             </div>
+            </div>
+          </div>
+
+          {/* Side panel: probes + feedback */}
+          <div className="rounded-[1.35rem] border border-[color:var(--line2)] bg-[color:var(--s1)] p-4 shadow-sm">
+            <AnimatePresence>
+              {wrongMsg && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0 }}
+                  className="mb-4 overflow-hidden rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3"
+                >
+                  <p className="mb-3 text-sm leading-relaxed text-destructive" style={{ fontFamily: f }}>
+                    {wrongMsg}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (wrongClearRef.current) {
+                        clearTimeout(wrongClearRef.current);
+                        wrongClearRef.current = null;
+                      }
+                      setFrozen(false);
+                      setWrongMsg(null);
+                    }}
+                    className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-2.5 text-sm font-bold text-foreground transition-colors hover:bg-muted/50"
+                    style={{ fontFamily: f }}
+                  >
+                    Try again
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {!complete && round && (
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                <p
+                  className="mb-3 text-[0.6rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground"
+                  style={{ fontFamily: f }}
+                >
+                  Choose your probe
+                </p>
+                <div className="flex flex-col gap-2.5">
+                  {round.probes.map((p) => (
+                    <motion.button
+                      key={p.letter}
+                      type="button"
+                      disabled={frozen}
+                      whileHover={!frozen ? { scale: 1.01 } : undefined}
+                      whileTap={!frozen ? { scale: 0.99 } : undefined}
+                      onClick={() => pick(p.letter, p.correct)}
+                      className={cn(
+                        "group flex w-full items-start gap-3 rounded-2xl border p-4 text-left shadow-sm transition-colors",
+                        "border-[color:var(--line2)] bg-[color:var(--s2)]",
+                        !frozen && "hover:border-[color:var(--bb)] hover:bg-[color:var(--s1)]",
+                        frozen && "cursor-not-allowed opacity-55",
+                      )}
+                    >
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[color:var(--blue)] text-sm font-extrabold text-white shadow-md"
+                        style={{ fontFamily: f }}
+                      >
+                        {p.letter}
+                      </span>
+                      <span
+                        className="flex-1 pt-1 text-[0.88rem] font-medium leading-snug text-foreground"
+                        style={{ fontFamily: f }}
+                      >
+                        {p.text}
+                      </span>
+                      <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-[color:var(--blue)]" />
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            <AnimatePresence>
+              {complete && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-2xl border border-success/35 bg-gradient-to-br from-success/15 via-[color:var(--s1)] to-[color:var(--s1)] p-6 text-center shadow-lg"
+                >
+                  <div
+                    className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success/20 text-success"
+                  >
+                    <Sparkles className="h-6 w-6" />
+                  </div>
+                  <h2 className="text-lg font-extrabold text-foreground" style={{ fontFamily: f }}>
+                    Full depth mapped
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground" style={{ fontFamily: f }}>
+                    You traced the story from what they say in public to what actually drives them.
+                  </p>
+                  <p className="mt-4 text-xs text-muted-foreground" style={{ fontFamily: f }}>
+                    Tap <strong className="text-foreground">Continue</strong> below to go on.
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
-
-        <AnimatePresence>
-          {wrongMsg && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0 }}
-              className="mt-4 overflow-hidden rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3"
-            >
-              <p className="mb-3 text-sm leading-relaxed text-destructive" style={{ fontFamily: f }}>
-                {wrongMsg}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (wrongClearRef.current) {
-                    clearTimeout(wrongClearRef.current);
-                    wrongClearRef.current = null;
-                  }
-                  setFrozen(false);
-                  setWrongMsg(null);
-                }}
-                className="w-full rounded-xl border border-destructive/35 bg-card py-2.5 text-sm font-bold text-foreground transition-colors hover:bg-muted/50"
-                style={{ fontFamily: f }}
-              >
-                Try again
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {!complete && round && (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6">
-            <p
-              className="mb-3 text-[0.6rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground"
-              style={{ fontFamily: f }}
-            >
-              Choose your probe
-            </p>
-            <div className="flex flex-col gap-2.5">
-              {round.probes.map((p) => (
-                <motion.button
-                  key={p.letter}
-                  type="button"
-                  disabled={frozen}
-                  whileHover={!frozen ? { scale: 1.01 } : undefined}
-                  whileTap={!frozen ? { scale: 0.99 } : undefined}
-                  onClick={() => pick(p.letter, p.correct)}
-                  className={cn(
-                    "group flex w-full items-start gap-3 rounded-2xl border-2 border-border bg-card p-4 text-left shadow-sm transition-colors",
-                    !frozen && "hover:border-hatchFlow-accent/40 hover:bg-hatchFlow-accent/[0.03]",
-                    frozen && "cursor-not-allowed opacity-55",
-                  )}
-                >
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-hatchFlow-accent text-sm font-extrabold text-hatchFlow-foreground shadow-md shadow-hatch-flow-sm"
-                    style={{ fontFamily: f }}
-                  >
-                    {p.letter}
-                  </span>
-                  <span
-                    className="flex-1 pt-1 text-[0.88rem] font-medium leading-snug text-foreground"
-                    style={{ fontFamily: f }}
-                  >
-                    {p.text}
-                  </span>
-                  <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-hatchFlow-accent" />
-                </motion.button>
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        <AnimatePresence>
-          {complete && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-6 rounded-2xl border border-success/35 bg-gradient-to-br from-success/15 via-card to-card p-6 text-center shadow-lg"
-            >
-              <div
-                className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-success/20 text-success"
-              >
-                <Sparkles className="h-6 w-6" />
-              </div>
-              <h2 className="text-lg font-extrabold text-foreground" style={{ fontFamily: f }}>
-                Full depth mapped
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground" style={{ fontFamily: f }}>
-                You traced the story from what they say in public to what actually drives them.
-              </p>
-              <p className="mt-4 text-xs text-muted-foreground" style={{ fontFamily: f }}>
-                Tap <strong className="text-foreground">Continue</strong> below to go on.
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </div>
     </motion.div>
   );

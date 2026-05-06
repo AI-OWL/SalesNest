@@ -115,8 +115,10 @@ export function ModuleRoom({
         )}
         <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
           <DialogContent
+            overlayClassName="bg-black/45 backdrop-blur-sm"
+            style={{ backgroundColor: "var(--s1)", backgroundImage: "none", opacity: 1, backdropFilter: "none" }}
             className={cn(
-              "course-complete-modal rounded-2xl max-w-md z-[400] border border-border",
+              "course-complete-modal rounded-2xl max-w-md z-[400] border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-2xl",
             )}
           >
             <DialogHeader>
@@ -131,7 +133,7 @@ export function ModuleRoom({
                 {skillsEarnedInMission.map((skillId) => (
                   <li
                     key={skillId}
-                    className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm font-medium"
+                    className="flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sm font-medium"
                   >
                     <span className="text-hatchFlow-accent">+1</span>
                     {SKILL_CONFIG[skillId].label}
@@ -145,11 +147,14 @@ export function ModuleRoom({
                 </span>
               </p>
             </div>
-            <DialogFooter className="flex-col gap-2 sm:flex-row">
+            <DialogFooter
+              style={{ backgroundColor: "var(--s2)", backgroundImage: "none", opacity: 1 }}
+              className="flex-col gap-2 sm:flex-row !border-[color:var(--line2)] !bg-[color:var(--s2)]"
+            >
               {onViewSkillTree && (
                 <Button
                   variant="outline"
-                  className="w-full sm:w-auto gap-2 rounded-xl"
+                  className="course-complete-skilltree-btn w-full sm:w-auto gap-2 rounded-xl"
                   onClick={() => {
                     setShowCompleteDialog(false);
                     setCallStatus(courseId, module.id, "success");
@@ -161,7 +166,7 @@ export function ModuleRoom({
                 </Button>
               )}
               <Button
-                className="w-full sm:w-auto rounded-xl"
+                className="w-full sm:w-auto rounded-xl bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
                 onClick={handleNextMission}
               >
                 Next mission
@@ -201,8 +206,10 @@ export function ModuleRoom({
 
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
         <DialogContent
+          overlayClassName="bg-black/45 backdrop-blur-sm"
+          style={{ backgroundColor: "var(--s1)", backgroundImage: "none", opacity: 1, backdropFilter: "none" }}
           className={cn(
-            "course-complete-modal rounded-2xl max-w-md z-[400] border border-border",
+            "course-complete-modal rounded-2xl max-w-md z-[400] border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-2xl",
           )}
         >
           <DialogHeader>
@@ -217,7 +224,7 @@ export function ModuleRoom({
               {skillsEarnedInMission.map((skillId) => (
                 <li
                   key={skillId}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm font-medium"
+                  className="flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sm font-medium"
                 >
                   <span className="text-hatchFlow-accent">+1</span>
                   {SKILL_CONFIG[skillId].label}
@@ -231,11 +238,14 @@ export function ModuleRoom({
               </span>
             </p>
           </div>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
+          <DialogFooter
+            style={{ backgroundColor: "var(--s2)", backgroundImage: "none", opacity: 1 }}
+            className="flex-col gap-2 sm:flex-row !border-[color:var(--line2)] !bg-[color:var(--s2)]"
+          >
             {onViewSkillTree && (
               <Button
                 variant="outline"
-                className="w-full sm:w-auto gap-2 rounded-xl"
+                className="course-complete-skilltree-btn w-full sm:w-auto gap-2 rounded-xl"
                 onClick={() => {
                   setShowCompleteDialog(false);
                   setCallStatus(courseId, module.id, "success");
@@ -247,7 +257,7 @@ export function ModuleRoom({
               </Button>
             )}
             <Button
-              className="w-full sm:w-auto rounded-xl"
+              className="w-full sm:w-auto rounded-xl bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
               onClick={handleNextMission}
             >
               Next mission

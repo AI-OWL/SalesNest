@@ -600,10 +600,10 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
   if (!round) return null;
 
   return (
-    <motion.div key={rIdx} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-md px-4 pb-28 pt-2">
+    <motion.div key={rIdx} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-6xl px-4 pb-28 pt-2">
 
       {/* Top bar with enhanced styling */}
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
         <div>
           <p className="text-[0.62rem] font-extrabold uppercase tracking-[0.2em] text-muted-foreground/80" style={{ fontFamily: f }}>Dressing Room</p>
           <p className="text-sm font-bold text-foreground" style={{ fontFamily: f }}>Buyer {rIdx + 1} of {rounds.length}</p>
@@ -613,154 +613,158 @@ export function ActivityDressingRoom({ screen, onComplete }: ActivityDressingRoo
             <motion.div 
               key={i} 
               className={cn("h-2.5 rounded-full transition-all shadow-sm", 
-                i < rIdx ? "w-7 bg-success" : i === rIdx ? "w-7 bg-hatchFlow-accent" : "w-2.5 bg-muted-foreground/20"
+                i < rIdx ? "w-7 bg-success" : i === rIdx ? "w-7 bg-[color:var(--blue)]" : "w-2.5 bg-muted-foreground/20"
               )}
               style={{
-                boxShadow: i === rIdx ? "0 0 8px hsl(var(--hatch-flow-accent) / 0.5)" : undefined
+                boxShadow: i === rIdx ? "0 0 8px color-mix(in oklab, var(--blue) 55%, transparent)" : undefined
               }}
             />
           ))}
         </div>
       </div>
 
-      {/* Scene */}
-      <DressingRoomScene
-        prospectInitials={round.prospectName.slice(0, 2).toUpperCase()}
-        accentVar={pv.accentVar}
-        headerBgVar={pv.headerBgVar}
-        filledCount={picked}
-        reactionEmoji={reactionEmoji}
-        onReactionDone={() => setReactionEmoji(null)}
-      />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.05fr_1fr]">
+        <section className="space-y-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3 sm:p-4">
+          {/* Scene */}
+          <DressingRoomScene
+            prospectInitials={round.prospectName.slice(0, 2).toUpperCase()}
+            accentVar={pv.accentVar}
+            headerBgVar={pv.headerBgVar}
+            filledCount={picked}
+            reactionEmoji={reactionEmoji}
+            onReactionDone={() => setReactionEmoji(null)}
+          />
 
-      {/* Buyer identity strip with enhanced styling */}
-      <div className="mb-3 flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 shadow-md" style={{ borderColor: accentBorder }}>
-        <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border-2 text-lg font-black shadow-sm"
-          style={{ 
-            background: `linear-gradient(135deg, hsl(var(${pv.accentVar}) / 0.2), hsl(var(${pv.accentVar}) / 0.08))`, 
-            borderColor: accentBorder, 
-            color: accent, 
-            fontFamily: f 
-          }}>
-          {round.prospectName.charAt(0)}
-        </div>
-        <div className="min-w-0 flex-1">
-          <span className="inline-block rounded-full px-2.5 py-1 text-[0.58rem] font-extrabold uppercase tracking-widest shadow-sm"
-            style={{ background: `hsl(var(${pv.accentVar}) / 0.2)`, color: accent, fontFamily: f }}>
-            {pv.emoji} {pv.label}
-          </span>
-          <p className="mt-1 font-extrabold text-foreground" style={{ fontFamily: f }}>{round.prospectName}</p>
-          <p className="text-xs font-medium text-muted-foreground" style={{ fontFamily: f }}>{round.role}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCluesOpen(v => !v)}
-          className="rounded-xl border px-3.5 py-2 text-[0.68rem] font-bold shadow-sm transition-all"
-          style={{
-            fontFamily: f,
-            borderColor: cluesOpen ? accentBorder : "hsl(var(--hatch-flow-border) / 0.35)",
-            background: cluesOpen ? `hsl(var(${pv.accentVar}) / 0.12)` : "hsl(var(--muted) / 0.5)",
-            color: cluesOpen ? accent : "hsl(var(--muted-foreground))",
-          }}
-        >
-          {cluesOpen ? "Hide" : "🔍 Clues"}
-        </button>
-      </div>
+          {/* Buyer identity strip */}
+          <div className="mb-1 flex items-center gap-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 shadow-sm">
+            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border-2 text-lg font-black shadow-sm"
+              style={{ 
+                background: `linear-gradient(135deg, hsl(var(${pv.accentVar}) / 0.2), hsl(var(${pv.accentVar}) / 0.08))`, 
+                borderColor: accentBorder, 
+                color: accent, 
+                fontFamily: f 
+              }}>
+              {round.prospectName.charAt(0)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="inline-block rounded-full px-2.5 py-1 text-[0.58rem] font-extrabold uppercase tracking-widest shadow-sm"
+                style={{ background: `hsl(var(${pv.accentVar}) / 0.2)`, color: accent, fontFamily: f }}>
+                {pv.emoji} {pv.label}
+              </span>
+              <p className="mt-1 font-extrabold text-foreground" style={{ fontFamily: f }}>{round.prospectName}</p>
+              <p className="text-xs font-medium text-muted-foreground" style={{ fontFamily: f }}>{round.role}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCluesOpen(v => !v)}
+              className="rounded-xl border px-3.5 py-2 text-[0.68rem] font-bold shadow-sm transition-all"
+              style={{
+                fontFamily: f,
+                borderColor: cluesOpen ? "var(--bb)" : "var(--line2)",
+                background: cluesOpen ? "color-mix(in oklab, var(--blue) 12%, var(--s2))" : "var(--s2)",
+                color: cluesOpen ? "var(--blue)" : "hsl(var(--muted-foreground))",
+              }}
+            >
+              {cluesOpen ? "Hide" : "🔍 Clues"}
+            </button>
+          </div>
 
-      {/* Clues drawer with enhanced styling */}
-      <AnimatePresence>
-        {cluesOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            className="mb-3 overflow-hidden"
-          >
-            <div className="rounded-2xl border px-4 py-3.5 shadow-sm" style={{ 
-              borderColor: accentBorder, 
-              background: `linear-gradient(135deg, hsl(var(${pv.accentVar}) / 0.08), hsl(var(${pv.accentVar}) / 0.03))` 
-            }}>
-              <p className="mb-2.5 text-[0.6rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground" style={{ fontFamily: f }}>Clues from their world</p>
-              <div className="space-y-2.5">
-                {round.cues.map((c, i) => (
-                  <div key={i} className="flex items-start gap-2.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[0.65rem] font-black text-white shadow-sm"
-                      style={{ background: `linear-gradient(135deg, ${accent}, hsl(var(${pv.accentVar}) / 0.7))`, fontFamily: f }}>{i + 1}</span>
-                    <span className="text-[0.8rem] leading-snug text-foreground" style={{ fontFamily: f }}>{c}</span>
+          <AnimatePresence>
+            {cluesOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.22 }}
+                className="overflow-hidden"
+              >
+                <div className="rounded-2xl border border-[color:var(--line2)] px-4 py-3.5 shadow-sm" style={{ 
+                  background: "color-mix(in oklab, var(--blue) 6%, var(--s2))" 
+                }}>
+                  <p className="mb-2.5 text-[0.6rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground" style={{ fontFamily: f }}>Clues from their world</p>
+                  <div className="space-y-2.5">
+                    {round.cues.map((c, i) => (
+                      <div key={i} className="flex items-start gap-2.5">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[0.65rem] font-black text-white shadow-sm"
+                          style={{ background: "var(--blue)", fontFamily: f }}>{i + 1}</span>
+                        <span className="text-[0.8rem] leading-snug text-foreground" style={{ fontFamily: f }}>{c}</span>
+                      </div>
+                    ))}
                   </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </section>
+
+        <section className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3 sm:p-4">
+          {/* Outfit slots */}
+          <div className="mb-4">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-[0.62rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground/80" style={{ fontFamily: f }}>Your outfit</p>
+              <span className="text-xs font-bold text-muted-foreground" style={{ fontFamily: f }}>
+                <span style={{ color: picked === 3 ? "var(--blue)" : undefined, fontWeight: picked === 3 ? 900 : undefined }}>{picked}</span>/3
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {slots.map((slotId, i) => (
+                <OutfitSlot
+                  key={i}
+                  slotId={slotId}
+                  index={i}
+                  phase={phase}
+                  breakdown={phase === "reveal" && result ? result.breakdown.find(b => b.id === slotId) ?? null : null}
+                  onClick={() => slotId && removeSlot(i)}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Pick phase: filters + tactic grid */}
+          {phase === "pick" && (
+            <>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {WARDROBE_FILTERS.map(fl => (
+                  <button key={fl.id} type="button" onClick={() => setWardFilter(fl.id)}
+                    className={cn("rounded-full px-3.5 py-2 text-[0.68rem] font-bold uppercase tracking-wide transition-all shadow-sm",
+                      wardFilter === fl.id
+                        ? "bg-[color:var(--blue)] text-white shadow-hatch-flow-sm"
+                        : "border border-[color:var(--line2)] bg-[color:var(--s2)] text-muted-foreground hover:bg-[color:var(--s1)] hover:border-[color:var(--bb)]")}
+                    style={{ fontFamily: f }}>
+                    {fl.label}
+                  </button>
                 ))}
               </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
-      {/* Outfit slots */}
-      <div className="mb-4">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-[0.62rem] font-extrabold uppercase tracking-[0.16em] text-muted-foreground/80" style={{ fontFamily: f }}>Your outfit</p>
-          <span className="text-xs font-bold text-muted-foreground" style={{ fontFamily: f }}>
-            <span style={{ color: picked === 3 ? accent : undefined, fontWeight: picked === 3 ? 900 : undefined }}>{picked}</span>/3
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          {slots.map((slotId, i) => (
-            <OutfitSlot
-              key={i}
-              slotId={slotId}
-              index={i}
-              phase={phase}
-              breakdown={phase === "reveal" && result ? result.breakdown.find(b => b.id === slotId) ?? null : null}
-              onClick={() => slotId && removeSlot(i)}
-            />
-          ))}
-        </div>
+              <div className="mb-4 grid grid-cols-2 gap-2 xl:grid-cols-3">
+                {filteredWardrobe.map(w => (
+                  <TacticCard
+                    key={w.id}
+                    item={w}
+                    inSlots={slots.includes(w.id)}
+                    onPick={() => addItem(w.id)}
+                    onUnpick={() => removeItemById(w.id)}
+                  />
+                ))}
+              </div>
+
+              <motion.button type="button" disabled={!filled}
+                whileHover={filled ? { scale: 1.01, y: -1 } : undefined}
+                whileTap={filled ? { scale: 0.98 } : undefined}
+                onClick={submit}
+                className={cn("w-full rounded-2xl py-4 text-sm font-extrabold uppercase tracking-[0.14em] shadow-lg transition-all",
+                  filled ? "text-white shadow-hatch-flow-sm" : "cursor-not-allowed bg-muted/60 text-muted-foreground/60 shadow-none")}
+                style={filled ? { 
+                  fontFamily: f, 
+                  background: "linear-gradient(135deg, var(--blue) 0%, color-mix(in oklab, var(--blue) 78%, black) 100%)",
+                  boxShadow: "0 4px 16px color-mix(in oklab, var(--blue) 28%, transparent), 0 2px 8px rgba(0,0,0,0.1)"
+                } : { fontFamily: f }}>
+                {filled ? "Walk in →" : `${3 - picked} more move${3 - picked === 1 ? "" : "s"}`}
+              </motion.button>
+            </>
+          )}
+        </section>
       </div>
-
-      {/* Pick phase: filters + tactic grid */}
-      {phase === "pick" && (
-        <>
-          <div className="mb-3 flex flex-wrap gap-2">
-            {WARDROBE_FILTERS.map(fl => (
-              <button key={fl.id} type="button" onClick={() => setWardFilter(fl.id)}
-                className={cn("rounded-full px-3.5 py-2 text-[0.68rem] font-bold uppercase tracking-wide transition-all shadow-sm",
-                  wardFilter === fl.id
-                    ? "bg-hatchFlow-accent text-hatchFlow-foreground shadow-hatch-flow-sm"
-                    : "border border-hatchFlow-border/30 bg-muted/50 text-muted-foreground hover:bg-muted hover:border-hatchFlow-border/40")}
-                style={{ fontFamily: f }}>
-                {fl.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="mb-4 grid grid-cols-3 gap-2">
-            {filteredWardrobe.map(w => (
-              <TacticCard
-                key={w.id}
-                item={w}
-                inSlots={slots.includes(w.id)}
-                onPick={() => addItem(w.id)}
-                onUnpick={() => removeItemById(w.id)}
-              />
-            ))}
-          </div>
-
-          <motion.button type="button" disabled={!filled}
-            whileHover={filled ? { scale: 1.01, y: -1 } : undefined}
-            whileTap={filled ? { scale: 0.98 } : undefined}
-            onClick={submit}
-            className={cn("w-full rounded-2xl py-4 text-sm font-extrabold uppercase tracking-[0.14em] shadow-lg transition-all",
-              filled ? "text-hatchFlow-foreground shadow-hatch-flow-sm" : "cursor-not-allowed bg-muted/60 text-muted-foreground/60 shadow-none")}
-            style={filled ? { 
-              fontFamily: f, 
-              background: `linear-gradient(135deg, ${accent} 0%, hsl(var(--hatch-flow-accent)) 100%)`,
-              boxShadow: `0 4px 16px hsl(var(${pv.accentVar}) / 0.3), 0 2px 8px rgba(0,0,0,0.1)`
-            } : { fontFamily: f }}>
-            {filled ? "Walk in →" : `${3 - picked} more move${3 - picked === 1 ? "" : "s"}`}
-          </motion.button>
-        </>
-      )}
 
       {/* Reveal phase with enhanced visuals */}
       <AnimatePresence>

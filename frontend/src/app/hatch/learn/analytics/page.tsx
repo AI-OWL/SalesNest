@@ -173,12 +173,12 @@ function WeekOverWeekChart({ thisWeek, lastWeek, thisAvg, lastAvg, delta }: Retu
       <div className="mb-5 flex gap-3">
         {[
           { label: 'This week', val: thisAvg, color: 'text-[color:var(--blue)]', border: 'border-[color:var(--bb)] bg-[color:var(--blue)]/6' },
-          { label: 'Last week', val: lastAvg, color: 'text-[color:var(--t2)]', border: 'border-[color:var(--line2)] bg-transparent' },
+          { label: 'Last week', val: lastAvg, color: 'text-[color:var(--t2)]', border: 'border-[color:var(--line2)] bg-[color:var(--s2)]' },
           {
             label: 'Change',
             val: delta === 0 ? '—' : delta > 0 ? `+${delta}` : `${delta}`,
-            color: delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
-            border: delta > 0 ? 'border-emerald-500/25 bg-emerald-500/6' : delta < 0 ? 'border-red-500/25 bg-red-500/5' : 'border-[color:var(--line2)] bg-transparent',
+            color: delta > 0 ? 'text-[color:var(--blue)]' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
+            border: delta > 0 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/8' : delta < 0 ? 'border-red-500/25 bg-red-500/5' : 'border-[color:var(--line2)] bg-[color:var(--s2)]',
           },
         ].map((box) => (
           <div key={box.label} className={cn('rounded-xl border px-4 py-3 text-center min-w-[80px]', box.border)}>
@@ -251,7 +251,7 @@ function WeekOverWeekChart({ thisWeek, lastWeek, thisAvg, lastAvg, delta }: Retu
       {(thisAvg > 0 || lastAvg > 0) && (
         <div className={cn(
           'mt-4 rounded-xl border px-4 py-2.5 text-[12px] leading-relaxed',
-          delta >= 5 ? 'border-emerald-500/25 bg-emerald-500/6 text-emerald-300'
+          delta >= 5 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/8 text-[color:var(--blue)]'
             : delta > 0 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/6 text-[color:var(--blue)]'
             : delta < 0 ? 'border-red-500/25 bg-red-500/5 text-red-400'
             : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
@@ -286,7 +286,7 @@ function ModuleTooltip({ active, payload, label }: any) {
       {gap > 0 ? (
         <p className="mt-1 text-[11px] text-red-400">{gap} pts below target (75)</p>
       ) : (
-        <p className="mt-1 text-[11px] text-emerald-400">On track ✓</p>
+        <p className="mt-1 text-[11px] text-[color:var(--blue)]">On track ✓</p>
       )}
     </div>
   );
@@ -480,7 +480,7 @@ export default function HatchLearnAnalyticsPage() {
           ? `At ${s.score}/100, improving this will meaningfully raise your average.`
           : `At ${s.score}/100. Work on this after the above two.`,
         impact: i === 0 ? '+8 pts' : i === 1 ? '+4 pts' : '+2 pts',
-        impactClass: i === 0 ? 'text-red-400 border-red-400/25 bg-red-400/8' : i === 1 ? 'text-amber-400 border-amber-400/25 bg-amber-400/8' : 'text-[color:var(--t3)] border-[color:var(--line2)] bg-transparent',
+        impactClass: i === 0 ? 'text-red-400 border-red-400/25 bg-red-400/8' : i === 1 ? 'text-[color:var(--blue)] border-[color:var(--bb)] bg-[color:var(--blue)]/8' : 'text-[color:var(--t3)] border-[color:var(--line2)] bg-[color:var(--s2)]',
         active: i < 2,
       })),
       ...skillInsights.strengths.slice(0, 1).map((s) => ({
@@ -488,7 +488,7 @@ export default function HatchLearnAnalyticsPage() {
         title: `${s.label}`,
         sub: `Already strong at ${s.score}/100. Maintain — don't over-invest here.`,
         impact: 'Solid',
-        impactClass: 'text-emerald-400 border-emerald-400/25 bg-emerald-400/8',
+        impactClass: 'text-[color:var(--blue)] border-[color:var(--bb)] bg-[color:var(--blue)]/8',
         active: false,
       })),
     ];
@@ -543,10 +543,10 @@ export default function HatchLearnAnalyticsPage() {
                     Course
                     <ChevronRight className="size-3.5 text-[color:var(--t3)]" aria-hidden />
                   </Link>
-                  <Link href="/hatch/learn/leaderboard" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-white/[0.05] hover:text-[color:var(--t1)]">
+                  <Link href="/hatch/learn/leaderboard" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
                     Leaderboard
                   </Link>
-                  <Link href="/hatch/learn/history" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-white/[0.05] hover:text-[color:var(--t1)]">
+                  <Link href="/hatch/learn/history" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
                     History
                   </Link>
                 </div>
@@ -614,7 +614,7 @@ export default function HatchLearnAnalyticsPage() {
                     </p>
                     <p className="mt-1 text-[11px] text-[color:var(--t3)]">avg score</p>
                     {weekOverWeek.delta !== 0 && (
-                      <p className={cn('mt-1 text-[12px] font-semibold', weekOverWeek.delta > 0 ? 'text-emerald-400' : 'text-red-400')}>
+                      <p className={cn('mt-1 text-[12px] font-semibold', weekOverWeek.delta > 0 ? 'text-[color:var(--blue)]' : 'text-red-400')}>
                         {weekOverWeek.delta > 0 ? `↑ +${weekOverWeek.delta}` : `↓ ${weekOverWeek.delta}`} this week
                       </p>
                     )}
@@ -650,7 +650,7 @@ export default function HatchLearnAnalyticsPage() {
                     value: `${g?.streak_current ?? 0}d`,
                     sub: `Best: ${g?.streak_longest ?? 0} days`,
                     Icon: TrendingUp,
-                    iconShell: 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20',
+                    iconShell: 'bg-[color:var(--blue)]/10 text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--bb)]',
                     href: '/training',
                     cta: 'Keep going',
                   },
@@ -659,7 +659,7 @@ export default function HatchLearnAnalyticsPage() {
                     value: g?.rank != null ? `#${g.rank}` : '—',
                     sub: 'On the leaderboard',
                     Icon: Trophy,
-                    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+                    iconShell: 'bg-[color:var(--blue)]/10 text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--bb)]',
                     href: '/hatch/learn/leaderboard',
                     cta: 'Leaderboard',
                   },
@@ -680,7 +680,7 @@ export default function HatchLearnAnalyticsPage() {
                         <span className="text-[11px] text-[color:var(--t3)]">{item.sub}</span>
                       </div>
                       <div className="border-t border-[color:color-mix(in_oklab,white_8%,transparent)]">
-                        <Link href={item.href} className="flex items-center justify-end px-5 py-2.5 text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:bg-white/[0.04]">
+                        <Link href={item.href} className="flex items-center justify-end px-5 py-2.5 text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s2)]">
                           {item.cta} →
                         </Link>
                       </div>
@@ -702,7 +702,7 @@ export default function HatchLearnAnalyticsPage() {
                 {weekOverWeek.delta !== 0 && (
                   <span className={cn(
                     'shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold',
-                    weekOverWeek.delta > 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400',
+                    weekOverWeek.delta > 0 ? 'bg-[color:var(--blue)]/10 text-[color:var(--blue)]' : 'bg-red-500/10 text-red-400',
                   )}>
                     {weekOverWeek.delta > 0 ? `↑ +${weekOverWeek.delta}` : `↓ ${weekOverWeek.delta}`} pts vs last week
                   </span>
@@ -741,9 +741,9 @@ export default function HatchLearnAnalyticsPage() {
                             <span className="text-[12px] text-[color:var(--t1)]">{s.label}</span>
                             <div className="flex items-center gap-2">
                               <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                                <div className="h-full rounded-full bg-emerald-400 opacity-70" style={{ width: `${s.score}%` }} />
+                                <div className="h-full rounded-full bg-[color:var(--blue)] opacity-70" style={{ width: `${s.score}%` }} />
                               </div>
-                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-emerald-400">{s.score}</span>
+                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-[color:var(--blue)]">{s.score}</span>
                             </div>
                           </li>
                         ))}
@@ -759,9 +759,9 @@ export default function HatchLearnAnalyticsPage() {
                             <span className="text-[12px] text-[color:var(--t1)]">{s.label}</span>
                             <div className="flex items-center gap-2">
                               <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                                <div className="h-full rounded-full bg-amber-400 opacity-70" style={{ width: `${s.score}%` }} />
+                                <div className="h-full rounded-full bg-[color:var(--blue)] opacity-60" style={{ width: `${s.score}%` }} />
                               </div>
-                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-amber-300">{s.score}</span>
+                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-[color:var(--blue)]/90">{s.score}</span>
                             </div>
                           </li>
                         ))}
@@ -895,7 +895,7 @@ export default function HatchLearnAnalyticsPage() {
                           'mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
                           item.active
                             ? 'border border-[color:var(--bb)] bg-[color:var(--blue)]/10 text-[color:var(--blue)]'
-                            : 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-400',
+                            : 'border border-[color:var(--bb)] bg-[color:var(--blue)]/10 text-[color:var(--blue)]',
                         )}>
                           {item.active ? item.rank : '✓'}
                         </div>
@@ -916,8 +916,8 @@ export default function HatchLearnAnalyticsPage() {
                   <div className="space-y-0">
                     {[
                       { icon: '1', title: 'Practice worst-case objection sessions', sub: 'The highest-leverage thing any new rep can do. Hard buyers = harder real deals.', impact: 'High', cls: 'text-red-400 border-red-400/25 bg-red-400/8' },
-                      { icon: '2', title: 'Run sessions on closing & follow-up modules', sub: 'These modules have the highest score variance between reps. Worth drilling early.', impact: 'Medium', cls: 'text-amber-400 border-amber-400/25 bg-amber-400/8' },
-                      { icon: '3', title: 'Maintain discovery & rapport', sub: 'Already strong for most reps. Keep practicing but these won&apos;t be your bottleneck.', impact: 'Low', cls: 'text-emerald-400 border-emerald-400/25 bg-emerald-400/8' },
+                      { icon: '2', title: 'Run sessions on closing & follow-up modules', sub: 'These modules have the highest score variance between reps. Worth drilling early.', impact: 'Medium', cls: 'text-[color:var(--blue)] border-[color:var(--bb)] bg-[color:var(--blue)]/8' },
+                      { icon: '3', title: 'Maintain discovery & rapport', sub: 'Already strong for most reps. Keep practicing but these won&apos;t be your bottleneck.', impact: 'Low', cls: 'text-[color:var(--blue)] border-[color:var(--bb)] bg-[color:var(--blue)]/8' },
                     ].map((item, idx, arr) => (
                       <div key={idx} className={cn('flex gap-3 py-3.5', idx < arr.length - 1 ? 'border-b border-[color:var(--line2)]' : '')}>
                         <div className="mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border border-[color:var(--bb)] bg-[color:var(--blue)]/10 text-[10px] font-bold text-[color:var(--blue)]">
@@ -935,7 +935,7 @@ export default function HatchLearnAnalyticsPage() {
               </div>
             </section>
 
-            <DashboardAppFooter className="border-[color:var(--line2)] !bg-transparent px-0" />
+            <DashboardAppFooter className="border-[color:var(--line2)] bg-[color:var(--s2)] px-0" />
 
           </div>{/* end sn-dashboard-readable */}
         </HatchLearnDashboardShell>

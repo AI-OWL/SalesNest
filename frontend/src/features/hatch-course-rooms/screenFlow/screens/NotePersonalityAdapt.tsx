@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import type { NotePersonalityAdaptScreen, WardrobePersonality } from "../screenFlowTypes";
 import { mockNotePersonalityAdaptPayload } from "../screenFlowMockData";
@@ -54,11 +54,19 @@ export function NotePersonalityAdapt({ screen, onComplete }: NotePersonalityAdap
     screen.payload?.promptText?.trim() || mockNotePersonalityAdaptPayload.promptText;
 
   const [selected, setSelected] = useState<number | null>(null);
+  const [completionNotified, setCompletionNotified] = useState(false);
 
   const rows = labels.map((label, i) => {
     const key = inferKey(label, i);
     return { label, key, reminder: REMINDER[key] };
   });
+
+  useEffect(() => {
+    if (selected !== null && !completionNotified) {
+      onComplete();
+      setCompletionNotified(true);
+    }
+  }, [selected, completionNotified, onComplete]);
 
   return (
     <div
@@ -159,30 +167,6 @@ export function NotePersonalityAdapt({ screen, onComplete }: NotePersonalityAdap
           })}
         </div>
 
-        <motion.button
-          type="button"
-          disabled={selected === null}
-          whileHover={selected !== null ? { scale: 1.02 } : {}}
-          whileTap={selected !== null ? { scale: 0.98 } : {}}
-          onClick={() => onComplete()}
-          style={{
-            width: "100%",
-            borderRadius: 14,
-            padding: "14px 16px",
-            fontFamily: fontApp,
-            fontWeight: 800,
-            fontSize: "0.88rem",
-            letterSpacing: "0.06em",
-            border: "none",
-            cursor: selected !== null ? "pointer" : "not-allowed",
-            opacity: selected !== null ? 1 : 0.45,
-            background: selected !== null ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--muted))",
-            color:
-              selected !== null ? "hsl(var(--hatch-flow-accent-foreground))" : "hsl(var(--muted-foreground))",
-          }}
-        >
-          Continue
-        </motion.button>
       </motion.div>
     </div>
   );

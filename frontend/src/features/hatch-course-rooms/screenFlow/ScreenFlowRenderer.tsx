@@ -157,7 +157,7 @@ export function ScreenFlowRenderer({
     if (leavingReport) setModuleAssessmentSessionId(null);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
-  }, [currentIndex, total, onCompleteModule, screens]);
+  }, [currentIndex, total, onCompleteModule, screens, flow.moduleId]); // <-- Added flow.moduleId here
 
   // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
   // When stepComplete is true, keep green footer until the user clicks Continue.

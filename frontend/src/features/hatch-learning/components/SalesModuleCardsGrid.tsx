@@ -52,11 +52,13 @@ export function SalesModuleCardsGrid({
     : Math.min(modules.length, MODULE_METAS.length);
   const display = buildSnakeOrder(count, 3);
   const nextIncompleteIndex = modules.findIndex((m) => m.progress_status !== 'completed');
-  const nextIncompleteDisplayIndex = nextIncompleteIndex >= 0 ? display.indexOf(nextIncompleteIndex) : -1;
+  // Progress should follow actual module sequence, not visual snake layout.
+  // This ensures active module 4 does not paint progress through 6/5 first.
+  const nextIncompleteDisplayIndex = nextIncompleteIndex;
   const activePathPct =
     display.length > 0
       ? nextIncompleteDisplayIndex >= 0
-        ? ((Math.min(nextIncompleteDisplayIndex, display.length - 1) + 0.5) / display.length) * 100
+        ? (Math.min(nextIncompleteDisplayIndex, display.length) / display.length) * 100
         : 100
       : 0;
 

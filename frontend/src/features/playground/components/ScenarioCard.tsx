@@ -44,7 +44,7 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
     setLoading(true);
     try {
       await onSelect(scenario);
-    } catch {
+    } finally {
       setLoading(false);
     }
   };

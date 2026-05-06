@@ -284,10 +284,10 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       ? 'Regenerating your AI scenario set…'
       : 'Generating scenarios for your industry…';
 
-  const focusOptions = useMemo(() => [
-    { value: '', label: 'All topics' },
-    ...category.subcategories.map((s) => ({ value: s.id, label: s.label })),
-  ], [category]);
+  const focusPills = useMemo(
+    () => [{ id: '', label: 'All topics' }, ...category.subcategories.map((s) => ({ id: s.id, label: s.label }))],
+    [category],
+  );
 
   // ── DNA gate ──────────────────────────────────────────────────────────────
 
@@ -357,8 +357,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         </div>
       </section>
 
-      {/* ── Scenario library ────────────────────────────────────────────── */}
-      <section className={cn(HUB_SECTION_CLASS, 'p-6 sm:p-7')}>
+      {/* ── Scenario library (floating on canvas) ───────────────────────── */}
+      <section className="space-y-5">
 
         {/* Section header + controls row */}
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -366,9 +366,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
               Scenario library
             </p>
-            <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
-              Pick a scenario
-            </h2>
+            <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">Predefined scenarios</h2>
             <p className="mt-1 text-[13px] text-[color:var(--t2)]">
               Tune direction, difficulty, and focus — then open a card to preview and start.
             </p>
@@ -388,7 +386,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           )}
         </div>
 
-        {/* Dropdowns */}
+        {/* Filters */}
         <div className="mt-5 flex flex-wrap items-end gap-3">
           <Select
             label="Direction"
@@ -409,18 +407,40 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               { value: 'worst_case', label: 'Worst case' },
             ]}
           />
+        </div>
+
+        <div>
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+            Focus area
+          </p>
           {isPending ? (
-            <div className="flex flex-col gap-1.5">
-              <div className="h-4 w-16 animate-pulse rounded bg-[color:var(--s3)]" />
-              <div className="h-10 w-48 animate-pulse rounded-xl bg-[color:var(--s3)]" />
+            <div className="flex flex-wrap gap-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-9 w-28 animate-pulse rounded-full bg-[color:var(--s3)]" />
+              ))}
             </div>
           ) : (
-            <Select
-              label="Focus area"
-              value={effectiveFocusId as TrainingCallCase}
-              onChange={(v) => setFocusId(v)}
-              options={focusOptions as { value: TrainingCallCase; label: string }[]}
-            />
+            <div className="flex flex-wrap gap-2">
+              {focusPills.map((pill) => {
+                const isActive = (pill.id || '') === effectiveFocusId;
+                return (
+                  <button
+                    key={pill.id || 'all'}
+                    type="button"
+                    onClick={() => setFocusId(pill.id)}
+                    aria-pressed={isActive}
+                    className={cn(
+                      'rounded-full border px-4 py-2 text-[12px] font-semibold transition-all',
+                      isActive
+                        ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/18 text-[color:var(--blue)]'
+                        : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
+                    )}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
 
@@ -454,7 +474,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         )}
 
         {/* Cards */}
-        <div className="mt-6 border-t border-[color:var(--line2)] pt-6">
+        <div className="mt-6">
           {isPending ? (
             <ScenarioGrid scenarios={[]} loading onSelect={openScenarioPreview} />
           ) : filteredScenarios.length === 0 ? (

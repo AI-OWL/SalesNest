@@ -16,7 +16,6 @@ import {
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { TrainingHubBrowse } from '@/features/training/TrainingHubBrowse';
 import { buildTrainingCoachPlan } from '@/features/training/trainingCoachPlan';
-import { Sparkles } from 'lucide-react';
 
 export default function PracticeHubPage() {
   const router = useRouter();
@@ -63,7 +62,7 @@ export default function PracticeHubPage() {
           <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-8 px-10 pb-20 pt-7">
 
             {/* ── Header ─────────────────────────────────────────────────── */}
-            <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-end sm:justify-between">
+            <header className="border-b border-[color:var(--line2)] pb-7">
               <div className="space-y-1.5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
                   Training Hub
@@ -75,26 +74,6 @@ export default function PracticeHubPage() {
                   Voice reps with AI buyers — start from a scenario or describe your own.
                 </p>
               </div>
-
-              {/* Coach nudge — inline right, no heavy box */}
-              {coachPlan.headline && (
-                <div className="flex items-start gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3 sm:max-w-xs">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--blue)]">
-                      Suggested next
-                    </p>
-                    <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
-                      {coachPlan.headline}
-                    </p>
-                    {coachPlan.subline && (
-                      <p className="mt-0.5 text-[12px] leading-snug text-[color:var(--t2)]">
-                        {coachPlan.subline}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
             </header>
 
             <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />

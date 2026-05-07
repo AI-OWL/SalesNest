@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/store/authStore';
 
 const DASHBOARD_FOOTER_TRAINING_FULL =
   'Training notice. SalesNest uses artificial intelligence and simulated conversations. Feedback and scores may be incomplete, approximate, or inaccurate. Nothing here is legal, financial, tax, medical, or other professional advice. The product is for practice and skill development only. You are responsible for how you use SalesNest and for following applicable laws, regulations, and your organization\'s policies.';
@@ -17,6 +18,9 @@ type DashboardAppFooterProps = {
  * Full-width program footer — border-top only, no card (Section 16).
  */
 export function DashboardAppFooter({ className, tone = 'default' }: DashboardAppFooterProps) {
+  const { role } = useAuthStore();
+  if (role === 'salesrep') return null;
+
   const isDnaInk = tone === 'dnaInk'
   const rowMuted = isDnaInk ? 'text-[#9CA3AF]' : 'text-[color:var(--t3)]'
   const linkRow = isDnaInk

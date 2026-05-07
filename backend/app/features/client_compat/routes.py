@@ -6,7 +6,9 @@ Implements safe defaults so dashboards load without 404 spam and the skill radar
 from __future__ import annotations
 
 import json
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
+import time
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, Query
@@ -18,7 +20,7 @@ from app.database import get_db_session
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
-from app.models import Profile, SessionScore, TrainingSession
+from app.models import Lead, Persona, Profile, SessionScore, TrainingSession
 
 router = APIRouter(prefix="/api", tags=["Client compatibility"])
 
@@ -26,6 +28,8 @@ AI_ASSISTANT_KEY = "ai_assistant"
 PRIVACY_SETTINGS_KEY = "privacy"
 _ALLOWED_OCEAN_PRESETS = frozenset({"friendly", "professional", "direct", "empathetic"})
 _ALLOWED_RESPONSE_LENGTH = frozenset({"brief", "moderate", "elaborate"})
+_ANALYTICS_CACHE_TTL_SECONDS = 90
+_ANALYTICS_CACHE: Dict[str, tuple[float, Dict[str, Any]]] = {}
 
 
 def _default_assistant_settings() -> Dict[str, Any]:
@@ -73,6 +77,40 @@ def _num(v: Any, default: float = 50.0) -> float:
         return float(v)
     except (TypeError, ValueError):
         return default
+
+
+def _score_label(score: float) -> str:
+    if score >= 80:
+        return "Strong"
+    if score >= 65:
+        return "Good"
+    if score >= 50:
+        return "Average"
+    return "Needs work"
+
+
+def _severity_for_score(score: float) -> str:
+    if score < 50:
+        return "hot"
+    if score < 70:
+        return "warm"
+    return "cold"
+
+
+def _analytics_cache_get(key: str) -> Optional[Dict[str, Any]]:
+    item = _ANALYTICS_CACHE.get(key)
+    if not item:
+        return None
+    ts, payload = item
+    if (time.time() - ts) > _ANALYTICS_CACHE_TTL_SECONDS:
+        _ANALYTICS_CACHE.pop(key, None)
+        return None
+    return payload
+
+
+def _analytics_cache_set(key: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    _ANALYTICS_CACHE[key] = (time.time(), payload)
+    return payload
 
 
 class NotificationPreferencesPatchPayload(BaseModel):
@@ -511,6 +549,284 @@ async def analytics_skill_radar(current_user=Depends(get_current_user)):
     }
 
     return {"current": current, "previous": None, "history": [], "tips": []}
+
+
+@router.get("/analytics/module-scores")
+async def analytics_module_scores(current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    with get_db_session() as db:
+        rows = (
+            db.query(TrainingSession, SessionScore)
+            .join(SessionScore, SessionScore.session_id == TrainingSession.id)
+            .filter(TrainingSession.user_id == uid)
+            .all()
+        )
+
+    grouped: Dict[str, List[float]] = defaultdict(list)
+    for session, score in rows:
+        if score is None or score.overall_score is None:
+            continue
+        md = session.session_metadata if isinstance(session.session_metadata, dict) else {}
+        label = (
+            md.get("module_name")
+            or md.get("module_title")
+            or md.get("module")
+            or md.get("track_name")
+            or session.session_type
+            or "General"
+        )
+        grouped[str(label)].append(float(score.overall_score))
+
+    modules = [
+        {"label": name, "score": int(round(sum(vals) / len(vals)))}
+        for name, vals in grouped.items()
+        if vals
+    ]
+    modules.sort(key=lambda x: x["label"])
+    return {"modules": modules}
+
+
+@router.get("/analytics/persona-compatibility")
+async def analytics_persona_compatibility(current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    with get_db_session() as db:
+        rows = (
+            db.query(
+                SessionScore.overall_score,
+                Persona.name,
+                Lead.first_name,
+                Lead.last_name,
+                Lead.company_name,
+            )
+            .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+            .outerjoin(Persona, Persona.id == TrainingSession.persona_id)
+            .outerjoin(Lead, Lead.id == TrainingSession.lead_id)
+            .filter(TrainingSession.user_id == uid)
+            .all()
+        )
+
+    buckets: Dict[str, List[float]] = defaultdict(list)
+    for overall, persona_name, lead_first, lead_last, lead_company in rows:
+        if overall is None:
+            continue
+        lead_name = " ".join([p for p in [lead_first, lead_last] if p]).strip()
+        label = persona_name or lead_name or lead_company or "General Buyer"
+        buckets[str(label)].append(float(overall))
+
+    personas = []
+    for name, scores in buckets.items():
+        if not scores:
+            continue
+        avg = round(sum(scores) / len(scores), 1)
+        personas.append(
+            {
+                "name": name,
+                "score": avg,
+                "label": _score_label(avg),
+            }
+        )
+    personas.sort(key=lambda x: x["score"], reverse=True)
+    return {"personas": personas[:8]}
+
+
+# REPLACE the entire analytics_friction_objections function:
+
+@router.get("/analytics/friction-objections")
+async def analytics_friction_objections(current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    with get_db_session() as db:
+        rows = (
+            db.query(SessionScore.feedback, SessionScore.overall_score)
+            .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+            .filter(TrainingSession.user_id == uid)
+            .all()
+        )
+
+    counts: Counter[str] = Counter()
+    score_samples: Dict[str, List[float]] = defaultdict(list)
+
+    for feedback, overall in rows:
+        if not isinstance(feedback, dict):
+            continue
+        objections_data = feedback.get("objections", {})
+        details = objections_data.get("details", [])
+        if not isinstance(details, list):
+            continue
+        for item in details:
+            if not isinstance(item, dict):
+                continue
+            # Only count objections the rep did NOT overcome — those are the friction points
+            if item.get("overcome"):
+                continue
+            text = str(item.get("objection") or "").strip()
+            if not text:
+                continue
+            counts[text] += 1
+            if overall is not None:
+                score_samples[text].append(float(overall))
+
+    # Fallback: if no objection details, read improvements[] for generic friction signals
+    if not counts:
+        with get_db_session() as db:
+            rows2 = (
+                db.query(SessionScore.improvements, SessionScore.overall_score)
+                .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+                .filter(TrainingSession.user_id == uid)
+                .all()
+            )
+        for improvements, overall in rows2:
+            if not isinstance(improvements, list):
+                continue
+            for item in improvements:
+                text = str(item or "").strip()
+                if not text or len(text) < 10:
+                    continue
+                counts[text] += 1
+                if overall is not None:
+                    score_samples[text].append(float(overall))
+
+    objections = []
+    for text, freq in counts.most_common(8):
+        samples = score_samples.get(text, [])
+        avg = (sum(samples) / len(samples)) if samples else 65.0
+        objections.append({
+            "text": text,
+            "severity": _severity_for_score(avg),
+            "frequency": int(freq),
+        })
+
+    return {"objections": objections}
+
+
+# REPLACE analytics_golden_patterns:
+
+@router.get("/analytics/golden-patterns")
+async def analytics_golden_patterns(current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    with get_db_session() as db:
+        rows = (
+            db.query(SessionScore.strengths, SessionScore.overall_score)
+            .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+            .filter(TrainingSession.user_id == uid)
+            .all()
+        )
+
+    counts: Counter[str] = Counter()
+    score_samples: Dict[str, List[float]] = defaultdict(list)
+
+    for strengths, overall in rows:
+        strength_list = strengths if isinstance(strengths, list) else []
+        for s in strength_list:
+            text = str(s or "").strip()
+            # Filter out overly generic or too-short entries
+            if not text or len(text) < 8:
+                continue
+            # Truncate very long strings to a usable label length
+            label = text[:120]
+            counts[label] += 1
+            if overall is not None:
+                score_samples[label].append(float(overall))
+
+    patterns = []
+    for title, freq in counts.most_common(3):
+        avg_score = sum(score_samples.get(title, [])) / max(len(score_samples.get(title, [])), 1)
+        patterns.append({
+            "title": title,
+            "body": f"Demonstrated consistently across {freq} scored session{'s' if freq != 1 else ''}. "
+                    f"Average score in sessions showing this strength: {int(round(avg_score))}.",
+            "badge": "Signature strength" if freq >= 3 else "Emerging strength",
+        })
+
+    return {"patterns": patterns}
+
+
+@router.get("/analytics/total-training-time")
+async def analytics_total_training_time(current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    with get_db_session() as db:
+        total_seconds = (
+            db.query(func.coalesce(func.sum(TrainingSession.duration_seconds), 0))
+            .filter(TrainingSession.user_id == uid)
+            .scalar()
+        )
+    total_minutes = int(round((total_seconds or 0) / 60))
+    return {"total_minutes": max(total_minutes, 0)}
+
+
+@router.get("/analytics/consistency-heatmap")
+async def analytics_consistency_heatmap(current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    cache_key = f"consistency-heatmap:{uid}"
+    cached = _analytics_cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    now = datetime.now(timezone.utc)
+    start = now - timedelta(days=26 * 7)
+    with get_db_session() as db:
+        rows = (
+            db.query(TrainingSession.completed_at)
+            .filter(
+                TrainingSession.user_id == uid,
+                TrainingSession.completed_at.isnot(None),
+                TrainingSession.completed_at >= start,
+            )
+            .all()
+        )
+
+    counts: Dict[str, int] = defaultdict(int)
+    for (completed_at,) in rows:
+        if completed_at is None:
+            continue
+        day_key = completed_at.date().isoformat()
+        counts[day_key] += 1
+
+    cells: List[int] = []
+    dates: List[str] = []
+    for week in range(25, -1, -1):
+        for day in range(0, 7):
+            date_obj = (now - timedelta(days=(week * 7 + day))).date()
+            day_key = date_obj.isoformat()
+            dates.append(day_key)
+            cells.append(min(counts.get(day_key, 0), 4))
+
+    return _analytics_cache_set(cache_key, {"dates": dates, "counts": cells})
+
+
+@router.get("/analytics/growth-timeline")
+async def analytics_growth_timeline(current_user=Depends(get_current_user)):
+    uid = str(current_user.id)
+    cache_key = f"growth-timeline:{uid}"
+    cached = _analytics_cache_get(cache_key)
+    if cached is not None:
+        return cached
+
+    with get_db_session() as db:
+        rows = (
+            db.query(TrainingSession.completed_at, SessionScore.overall_score)
+            .join(SessionScore, SessionScore.session_id == TrainingSession.id)
+            .filter(
+                TrainingSession.user_id == uid,
+                TrainingSession.completed_at.isnot(None),
+                SessionScore.overall_score.isnot(None),
+            )
+            .order_by(TrainingSession.completed_at.asc())
+            .all()
+        )
+
+    points = []
+    for i, (completed_at, overall_score) in enumerate(rows):
+        if completed_at is None or overall_score is None:
+            continue
+        points.append(
+            {
+                "session": f"#{i + 1}",
+                "score": int(round(float(overall_score))),
+                "date": completed_at.date().isoformat(),
+            }
+        )
+
+    return _analytics_cache_set(cache_key, {"points": points})
 
 
 @router.get("/meeting-status-check")

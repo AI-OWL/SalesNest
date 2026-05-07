@@ -1456,6 +1456,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
         </div>
         <button
           type="button"
+          onClick={() => router.push('/notifications')}
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
           aria-label="Notifications"
         >

@@ -12,6 +12,7 @@ import {
   X,
   ArrowRight,
   Zap,
+  Flame,
   ChevronRight,
   Play,
   MessageSquare,
@@ -1454,14 +1455,24 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
             Sharpen skills and close more deals.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => router.push('/notifications')}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
-          aria-label="Notifications"
-        >
-          <Bell className="h-4 w-4" />
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-amber-400/35 bg-amber-400/12 px-3 text-[12px] font-semibold text-amber-300">
+            <span className="tabular-nums">{(summary?.xp_total ?? 0).toLocaleString()}</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.08em]">XP</span>
+          </div>
+          <div className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-orange-400/35 bg-orange-400/12 px-3 text-[12px] font-semibold text-orange-300">
+            <Flame className="h-3.5 w-3.5 text-orange-300" />
+            <span className="tabular-nums">{summary?.streak_current ?? 0}d</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push('/notifications')}
+            className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
+            aria-label="Notifications"
+          >
+            <Bell className="h-4 w-4" />
+          </button>
+        </div>
         </div>
       </header>
 

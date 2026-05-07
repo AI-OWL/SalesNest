@@ -20,7 +20,16 @@ from app.database import get_db_session
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
-from app.models import Lead, Persona, Profile, SessionScore, TrainingSession
+from app.models import (
+    HatchEnrollment,
+    HatchModule,
+    HatchModuleProgress,
+    Lead,
+    Persona,
+    Profile,
+    SessionScore,
+    TrainingSession,
+)
 
 router = APIRouter(prefix="/api", tags=["Client compatibility"])
 
@@ -555,34 +564,64 @@ async def analytics_skill_radar(current_user=Depends(get_current_user)):
 async def analytics_module_scores(current_user=Depends(get_current_user)):
     uid = str(current_user.id)
     with get_db_session() as db:
-        rows = (
-            db.query(TrainingSession, SessionScore)
-            .join(SessionScore, SessionScore.session_id == TrainingSession.id)
-            .filter(TrainingSession.user_id == uid)
+        module_progress_rows = (
+            db.query(
+                HatchModule.title,
+                HatchModule.order_index,
+                HatchModuleProgress.assessment_quiz_score,
+                HatchModuleProgress.milestone_call_score,
+                HatchModuleProgress.module_practice,
+                HatchModuleProgress.status,
+            )
+            .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
+            .join(HatchModule, HatchModule.id == HatchModuleProgress.module_id)
+            .filter(HatchEnrollment.user_id == uid)
             .all()
         )
 
-    grouped: Dict[str, List[float]] = defaultdict(list)
-    for session, score in rows:
-        if score is None or score.overall_score is None:
+    modules: List[Dict[str, Any]] = []
+    for title, _order_idx, assessment_score, milestone_score, module_practice, status in module_progress_rows:
+        if not title:
             continue
-        md = session.session_metadata if isinstance(session.session_metadata, dict) else {}
-        label = (
-            md.get("module_name")
-            or md.get("module_title")
-            or md.get("module")
-            or md.get("track_name")
-            or session.session_type
-            or "General"
-        )
-        grouped[str(label)].append(float(score.overall_score))
+        if status not in {"in_progress", "completed", "not_started"}:
+            continue
 
-    modules = [
-        {"label": name, "score": int(round(sum(vals) / len(vals)))}
-        for name, vals in grouped.items()
-        if vals
-    ]
-    modules.sort(key=lambda x: x["label"])
+        mcq_score: Optional[float] = None
+        activity_score: Optional[float] = None
+        voice_score: Optional[float] = None
+
+        if isinstance(module_practice, dict):
+            raw_mcq = module_practice.get("mcq_avg_score")
+            raw_activity = module_practice.get("activity_avg_score")
+            raw_voice = module_practice.get("voice_avg_score")
+            if isinstance(raw_mcq, (int, float)):
+                mcq_score = float(raw_mcq)
+            if isinstance(raw_activity, (int, float)):
+                activity_score = float(raw_activity)
+            if isinstance(raw_voice, (int, float)):
+                voice_score = float(raw_voice)
+
+        # Backfill from dedicated columns when map values are missing.
+        if mcq_score is None and assessment_score is not None:
+            mcq_score = float(assessment_score)
+        if voice_score is None and milestone_score is not None:
+            voice_score = float(milestone_score)
+
+        components = [v for v in (mcq_score, activity_score, voice_score) if isinstance(v, (int, float))]
+        if not components:
+            continue
+        module_perf = int(round(sum(components) / len(components)))
+        modules.append(
+            {
+                "label": str(title),
+                "score": max(0, min(100, module_perf)),
+                "_order": int(_order_idx or 0),
+            }
+        )
+
+    modules.sort(key=lambda x: (x["_order"], x["label"]))
+    for m in modules:
+        m.pop("_order", None)
     return {"modules": modules}
 
 
@@ -664,26 +703,6 @@ async def analytics_friction_objections(current_user=Depends(get_current_user)):
             counts[text] += 1
             if overall is not None:
                 score_samples[text].append(float(overall))
-
-    # Fallback: if no objection details, read improvements[] for generic friction signals
-    if not counts:
-        with get_db_session() as db:
-            rows2 = (
-                db.query(SessionScore.improvements, SessionScore.overall_score)
-                .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-                .filter(TrainingSession.user_id == uid)
-                .all()
-            )
-        for improvements, overall in rows2:
-            if not isinstance(improvements, list):
-                continue
-            for item in improvements:
-                text = str(item or "").strip()
-                if not text or len(text) < 10:
-                    continue
-                counts[text] += 1
-                if overall is not None:
-                    score_samples[text].append(float(overall))
 
     objections = []
     for text, freq in counts.most_common(8):

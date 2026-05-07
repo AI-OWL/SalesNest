@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Zap,
   Flame,
+  ChevronLeft,
   ChevronRight,
   Play,
   MessageSquare,
@@ -1356,6 +1357,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
   const [selectedModuleIdx, setSelectedModuleIdx] = useState<number | null>(null);
+  const [modulePage, setModulePage] = useState(1);
 
   const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
   useEffect(() => {
@@ -1400,6 +1402,15 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const safeActiveIndex = Math.max(0, allModules.findIndex((m: ModuleSummary) => m.id === nextModuleId));
   const completedCount = allModules.filter((m: ModuleSummary) => m.progress_status === 'completed').length;
   const overallPct = Math.round((completedCount / MODULE_METAS.length) * 100);
+  const modulesPerPage = 8;
+  const totalModulePages = Math.max(1, Math.ceil(MODULE_METAS.length / modulesPerPage));
+  const safeModulePage = Math.min(modulePage, totalModulePages);
+  const moduleStartIndex = (safeModulePage - 1) * modulesPerPage;
+  const visibleModuleMetas = MODULE_METAS.slice(moduleStartIndex, moduleStartIndex + modulesPerPage);
+
+  useEffect(() => {
+    setModulePage((p) => Math.min(p, totalModulePages));
+  }, [totalModulePages]);
 
   useEffect(() => {
     const h = new Date().getHours();
@@ -1543,6 +1554,29 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
                 <span className="font-mono text-[12px] tabular-nums text-[color:var(--t3)]">
                   {completedCount} of {MODULE_METAS.length} complete · {overallPct}%
                 </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setModulePage((p) => Math.max(1, p - 1))}
+                    disabled={safeModulePage <= 1}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Previous modules page"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-[44px] text-center font-mono text-[11px] tabular-nums text-[color:var(--t3)]">
+                    {safeModulePage}/{totalModulePages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setModulePage((p) => Math.min(totalModulePages, p + 1))}
+                    disabled={safeModulePage >= totalModulePages}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Next modules page"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               <button
                 type="button"
                 onClick={() => router.push('/hatch/learn')}
@@ -1563,15 +1597,18 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
 
           {/* GRID */}
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {MODULE_METAS.slice(0, 8).map((_, i) => (
+            {visibleModuleMetas.map((_, i) => {
+              const absoluteIndex = moduleStartIndex + i;
+              return (
               <ModuleCard
-                key={i}
-                index={i}
-                status={resolveStatus(i)}
-                mod={allModules[i]}
-                onClick={() => setSelectedModuleIdx(i)}
+                key={absoluteIndex}
+                index={absoluteIndex}
+                status={resolveStatus(absoluteIndex)}
+                mod={allModules[absoluteIndex]}
+                onClick={() => setSelectedModuleIdx(absoluteIndex)}
               />
-            ))}
+              );
+            })}
           </section>
         </div>
 

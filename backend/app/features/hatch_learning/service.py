@@ -40,6 +40,80 @@ logger = logging.getLogger(__name__)
 
 
 class HatchLearningService:
+    def _ensure_module_practice_dict(self, progress) -> dict:
+        mp = getattr(progress, "module_practice", None)
+        if not isinstance(mp, dict):
+            mp = {}
+        return dict(mp)
+
+    def _recompute_module_score_snapshot(self, mp: dict) -> None:
+        components = []
+        for key in ("mcq_avg_score", "activity_avg_score", "voice_avg_score"):
+            v = mp.get(key)
+            if isinstance(v, (int, float)):
+                components.append(float(v))
+        if components:
+            mp["module_score"] = round(sum(components) / len(components), 1)
+
+    def _record_mcq_score(
+        self, progress, score: float, block_id: Optional[UUID] = None, score_type: str = "inline"
+    ) -> None:
+        mp = self._ensure_module_practice_dict(progress)
+        mcq_by_block = dict(mp.get("mcq_scores_by_block") or {})
+        if block_id is not None:
+            key = str(block_id)
+        else:
+            key = f"{score_type}_{int(mp.get('mcq_attempts', 0)) + 1}"
+        mcq_by_block[key] = float(score)
+        scores = [float(v) for v in mcq_by_block.values()]
+        mp["mcq_scores_by_block"] = mcq_by_block
+        if scores:
+            mp["mcq_avg_score"] = round(sum(scores) / len(scores), 1)
+        mp["mcq_attempts"] = int(mp.get("mcq_attempts", 0)) + 1
+        self._recompute_module_score_snapshot(mp)
+        progress.module_practice = mp
+
+    def _record_activity_score(self, progress, score: float, source: str) -> None:
+        mp = self._ensure_module_practice_dict(progress)
+        by_source = dict(mp.get("activity_scores_by_source") or {})
+        scores_for_source = list(by_source.get(source) or [])
+        scores_for_source.append(float(score))
+        by_source[source] = scores_for_source
+        all_scores = [float(v) for arr in by_source.values() for v in arr]
+        mp["activity_scores_by_source"] = by_source
+        if all_scores:
+            mp["activity_avg_score"] = round(sum(all_scores) / len(all_scores), 1)
+        self._recompute_module_score_snapshot(mp)
+        progress.module_practice = mp
+
+    def _record_voice_score(self, progress, score: float, source: str) -> None:
+        mp = self._ensure_module_practice_dict(progress)
+        by_source = dict(mp.get("voice_scores_by_source") or {})
+        scores_for_source = list(by_source.get(source) or [])
+        scores_for_source.append(float(score))
+        by_source[source] = scores_for_source
+        all_scores = [float(v) for arr in by_source.values() for v in arr]
+        mp["voice_scores_by_source"] = by_source
+        if all_scores:
+            mp["voice_avg_score"] = round(sum(all_scores) / len(all_scores), 1)
+        self._recompute_module_score_snapshot(mp)
+        progress.module_practice = mp
+
+    def _extract_module_scores(self, progress) -> tuple[Optional[float], Optional[float], Optional[float], Optional[float]]:
+        mp = getattr(progress, "module_practice", None) if progress else None
+        if not isinstance(mp, dict):
+            return (None, None, None, None)
+        mcq = mp.get("mcq_avg_score")
+        activity = mp.get("activity_avg_score")
+        voice = mp.get("voice_avg_score")
+        module_score = mp.get("module_score")
+        return (
+            float(mcq) if isinstance(mcq, (int, float)) else None,
+            float(activity) if isinstance(activity, (int, float)) else None,
+            float(voice) if isinstance(voice, (int, float)) else None,
+            float(module_score) if isinstance(module_score, (int, float)) else None,
+        )
+
     # --- Enrollment ---
 
     def get_enrollment(self, user_id: str) -> Optional[EnrollmentResponse]:
@@ -64,6 +138,7 @@ class HatchLearningService:
             completed_count = 0
             for m in modules:
                 p = progress_map.get(str(m.id))
+                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(p)
                 blocks_total = len(m.content_blocks) if m.content_blocks else 0
                 blocks_completed = len(p.content_blocks_completed) if p else 0
                 progress_status = p.status if p else "not_started"
@@ -139,6 +214,10 @@ class HatchLearningService:
                             if p and p.assessment_quiz_score is not None
                             else None
                         ),
+                        mcq_score=mcq_score,
+                        activity_score=activity_score,
+                        voice_score=voice_score,
+                        module_score=module_score,
                         last_touched_at=p.updated_at if p else None,
                     )
                 )
@@ -334,7 +413,7 @@ class HatchLearningService:
             )
 
             # Persist inline quiz/activity scoring on module progress for history surfaces.
-            module_practice = dict(getattr(progress, "module_practice", None) or {})
+            module_practice = self._ensure_module_practice_dict(progress)
             inline_scores_by_block = dict(module_practice.get("inline_quiz_scores_by_block") or {})
             inline_scores_by_block[str(block_id)] = float(score)
             inline_scores = [float(v) for v in inline_scores_by_block.values()]
@@ -348,6 +427,8 @@ class HatchLearningService:
                 int(module_practice.get("inline_quiz_attempts", 0)) + 1
             )
             progress.module_practice = module_practice
+            self._record_mcq_score(progress, float(score), block_id=block_id, score_type="inline")
+            self._record_activity_score(progress, float(score), source="inline_quiz")
 
             # For modules without a separate assessment quiz, keep quiz fields populated from inline activity.
             if not module.has_assessment_quiz:
@@ -362,6 +443,9 @@ class HatchLearningService:
                 if bid_str not in [str(b) for b in completed]:
                     completed.append(bid_str)
                     progress.content_blocks_completed = completed
+
+            if final_score is not None:
+                self._record_activity_score(progress, float(final_score), source="inline_call")
 
             db.flush()
 
@@ -398,6 +482,7 @@ class HatchLearningService:
             progress.assessment_quiz_attempts += 1
             progress.assessment_quiz_score = score
             progress.assessment_quiz_passed = passed
+            self._record_mcq_score(progress, float(score), block_id=None, score_type="assessment")
 
             data.create_quiz_attempt(
                 module_progress_id=progress.id,
@@ -593,6 +678,8 @@ class HatchLearningService:
             progress.milestone_call_attempts += 1
             progress.milestone_call_score = final_score
             progress.milestone_call_passed = passed
+            if final_score is not None:
+                self._record_voice_score(progress, float(final_score), source="milestone_call")
 
             # Update the latest call attempt
             if progress.call_attempts:
@@ -763,12 +850,13 @@ class HatchLearningService:
             progress = data.get_module_progress(enrollment.id, module_id)
             if not progress:
                 return None
-            mp = dict(getattr(progress, "module_practice", None) or {})
+            mp = self._ensure_module_practice_dict(progress)
             attempts = int(mp.get("attempts") or 0) + 1
             mp["attempts"] = attempts
             mp["last_score"] = float(score)
             mp["passed"] = bool(passed)
             progress.module_practice = mp
+            self._record_voice_score(progress, float(score), source="end_module_voice")
             db.flush()
             return ModulePracticeCompleteResponse(
                 passed=bool(passed), attempts=attempts, last_score=float(score)
@@ -849,6 +937,7 @@ class HatchLearningService:
 
             for m in modules:
                 p = progress_map.get(str(m.id))
+                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(p)
                 blocks_total = len(m.content_blocks) if m.content_blocks else 0
                 blocks_completed = len(p.content_blocks_completed) if p else 0
                 progress_status = p.status if p else "not_started"
@@ -875,6 +964,10 @@ class HatchLearningService:
                             if p and p.assessment_quiz_score is not None
                             else None
                         ),
+                        mcq_score=mcq_score,
+                        activity_score=activity_score,
+                        voice_score=voice_score,
+                        module_score=module_score,
                         last_touched_at=p.updated_at if p else None,
                     )
                 )

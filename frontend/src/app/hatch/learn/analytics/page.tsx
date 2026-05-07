@@ -457,8 +457,8 @@ function FrictionCloud({ objections }: { objections: FrictionObjectionItem[] }) 
           </span>
         ))}
       </div>
-      <div className="rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-2.5 text-[12px] leading-relaxed text-red-400">
-        <span className="font-bold">Hot objections</span> drop your score by 15–20 pts on average. These come up in 70% of sessions where you score below 65.
+      <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+        Unresolved objections are ranked by frequency and impact from your scored calls.
       </div>
     </div>
   );
@@ -655,11 +655,31 @@ export default function HatchLearnAnalyticsPage() {
     };
   }, [skillRadarData]);
 
-  // FIX: removed skillRadar fallback — modulesForChart only shows real backend data
+  const progressModules = progressResult?.data?.modules ?? [];
+
+  // Prefer backend analytics endpoint; fallback to learner progress-derived scores.
   const modulesForChart = useMemo((): { label: string; score: number }[] => {
     if (moduleScores && moduleScores.length > 0) return moduleScores;
-    return []; // honest empty state — no fake module names derived from radar scores
-  }, [moduleScores]);
+    const derived = progressModules
+      .map((m) => {
+        const completionScore =
+          m.blocks_total > 0
+            ? Math.round((m.blocks_completed / m.blocks_total) * 100)
+            : m.progress_status === 'completed'
+              ? 100
+              : 0;
+        const scoreCandidates = [m.module_score, m.voice_score, m.activity_score, m.mcq_score, m.assessment_quiz_score]
+          .filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+          .map((v) => Math.round(v));
+        const score = scoreCandidates.length > 0 ? scoreCandidates[0] : completionScore;
+        return {
+          label: m.title,
+          score: Math.max(0, Math.min(100, score)),
+        };
+      })
+      .filter((m) => m.score > 0);
+    return derived;
+  }, [moduleScores, progressModules]);
 
   const waiting = Boolean(user?.id && initialized) && (dashPending || progressPending);
 
@@ -970,7 +990,7 @@ export default function HatchLearnAnalyticsPage() {
                     )}
                   </>
                 ) : (
-                  <EmptyInsight message="Complete scored sessions with AI buyer personas to see your compatibility breakdown." />
+                  <EmptyInsight message="No persona analytics yet. Complete a few scored calls with different buyer personas, then this section will show where you perform best." />
                 )}
               </div>
 
@@ -982,7 +1002,7 @@ export default function HatchLearnAnalyticsPage() {
                 {frictionData?.objections?.length ? (
                   <FrictionCloud objections={frictionData.objections} />
                 ) : (
-                  <EmptyInsight message="Complete more scored sessions to surface the objections that are hurting your score." />
+                  <EmptyInsight message="No friction insights yet. Once you have more scored calls, we will highlight which objections are reducing your score most." />
                 )}
               </div>
 
@@ -994,7 +1014,7 @@ export default function HatchLearnAnalyticsPage() {
                 {goldenData?.patterns?.length ? (
                   <GoldenPatterns patterns={goldenData.patterns} />
                 ) : (
-                  <EmptyInsight message="Your signature strengths will appear here once the AI detects consistent patterns across your sessions." />
+                  <EmptyInsight message="No golden patterns yet. Keep practicing and this section will surface repeatable strengths the AI sees across your calls." />
                 )}
               </div>
 

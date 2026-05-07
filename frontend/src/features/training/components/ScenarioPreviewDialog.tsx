@@ -61,7 +61,7 @@ export function ScenarioPreviewDialog({
             </span>
           </div>
           {isPredefined && (
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+            <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-transparent px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Curated scenario
             </p>
@@ -110,7 +110,7 @@ export function ScenarioPreviewDialog({
               {scenario.tags.slice(0, 8).map((t) => (
                 <span
                   key={t}
-                  className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]"
+                  className="rounded-full border border-[color:var(--blue)] bg-transparent px-2 py-0.5 text-[10px] font-medium text-white"
                 >
                   {t}
                 </span>
@@ -123,7 +123,12 @@ export function ScenarioPreviewDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={starting}>
             Back
           </Button>
-          <Button type="button" onClick={() => onStart()} disabled={starting} className="min-w-[140px]">
+          <Button
+            type="button"
+            onClick={() => onStart()}
+            disabled={starting}
+            className="min-w-[140px] bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+          >
             {starting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />

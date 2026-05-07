@@ -4,7 +4,6 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
-import { LoginSuccessAnimator, useLoginAnimation } from '@/components/auth/LoginSuccessAnimator'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard'
@@ -18,7 +17,6 @@ export default function Home() {
     initialize: initGamification,
     initialized: gamInitialized,
   } = useGamificationStore()
-  const { animData, animDone, onDone: onAnimDone } = useLoginAnimation(user, summary)
 
   useEffect(() => {
     if (role === 'owner') {
@@ -35,8 +33,6 @@ export default function Home() {
   return (
     <ProtectedRoute>
       <AppShell>
-        {animData && !animDone && <LoginSuccessAnimator data={animData} onDone={onAnimDone} />}
-
         {role === 'salesrep' ? (
           <SalesRepHomeDashboard layout="home" />
         ) : (

@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  HelpCircle,
   Bell,
   Briefcase,
   ChartColumn,
@@ -391,7 +390,6 @@ export function Sidebar() {
     () =>
       [
         { label: 'Notifications', href: '/notifications', icon: Bell },
-        { label: 'Help & support', href: '/help', icon: HelpCircle },
         { label: 'Settings', href: '/settings', icon: Settings },
       ] as const,
     [],
@@ -544,7 +542,6 @@ export function Sidebar() {
         </div>
 
         <nav className="sn-sidebar__nav-wrap" aria-label="Main">
-          <p className="sn-sidebar__section-label hide-on-collapse">Menu</p>
           {filteredPrimary.map((item) => (
             <SidebarNavLink
               key={item.href}
@@ -577,7 +574,6 @@ export function Sidebar() {
 
           {showLearnNav ? (
             <>
-              <p className="sn-sidebar__section-label hide-on-collapse">Learn</p>
               {filteredLearnNavItems.map((item) => {
                 const Icon = HATCH_LEARN_ICONS[item.key];
                 return (
@@ -615,9 +611,6 @@ export function Sidebar() {
             </>
           ) : null}
 
-          <div className="sn-sidebar__divider" aria-hidden />
-
-          <p className="sn-sidebar__section-label hide-on-collapse">Account</p>
           {filteredAccount.map((item) => (
             <SidebarNavLink
               key={item.href}

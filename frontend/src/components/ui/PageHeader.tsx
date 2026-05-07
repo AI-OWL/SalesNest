@@ -1,7 +1,7 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
 export interface PageHeaderProps {
@@ -28,12 +28,27 @@ export function PageHeader({
   relaxedTitleSpacing = false,
 }: PageHeaderProps) {
   const router = useRouter()
+  const pathname = usePathname() ?? ''
 
   const handleBack = () => {
     if (backHref) router.push(backHref)
   }
 
-  const showBack = Boolean(backHref && backHref.trim() !== '')
+  /**
+   * Top-level "first pages" should not show a back icon.
+   * Keep back affordance for nested/detail routes only.
+   */
+  const hideBackOnTopLevel =
+    pathname === '/leaderboard' ||
+    pathname === '/sessions' ||
+    pathname === '/analytics' ||
+    pathname === '/library' ||
+    pathname === '/companydna' ||
+    pathname === '/company-dna' ||
+    pathname === '/notifications' ||
+    pathname === '/settings'
+
+  const showBack = Boolean(backHref && backHref.trim() !== '') && !hideBackOnTopLevel
 
   return (
     <div

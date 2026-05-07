@@ -25,6 +25,9 @@ import {
   RECENT_TRAINING_SESSIONS_STALE_MS,
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
+import { ConditionalAppLegalDisclaimer } from '@/components/layout/ConditionalAppLegalDisclaimer';
+import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
+import { pathnameUsesAppShellDashboardFooter } from '@/components/layout/pathnameUsesAppShellDashboardFooter';
 
 export type AppShellProps = {
   children: React.ReactNode;
@@ -82,17 +85,28 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [user?.id, queryClient, role]);
 
-  /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
+  const shellShowsDashboardFooterRail = pathname ? pathnameUsesAppShellDashboardFooter(pathname) : false;
+
+  /** Single scroll column: footer follows page content — visible only after scrolling to the bottom. */
   const mainInner = (
-    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
+    <div
+      className={cn(
+        'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom,0px)] sn-v3-scrollbar',
+        enterpriseFrame ? 'bg-[var(--bg)] text-[color:var(--t1)]' : 'bg-background text-foreground',
+      )}
+    >
+      {children}
+      {shellShowsDashboardFooterRail ? <DashboardAppFooter /> : null}
+      {!shellShowsDashboardFooterRail ? <ConditionalAppLegalDisclaimer /> : null}
+    </div>
   );
 
   return (
     <div
       className={cn(
-        'flex min-w-0 bg-[var(--bg)]',
-        enterpriseFrame && 'sn-app-shell sn-inner-app h-[100dvh] max-h-[100dvh] min-h-0 overflow-hidden',
-        !enterpriseFrame && 'min-h-screen',
+        // Viewport-height shell so the main column owns one vertical scroll surface (footer at end of content).
+        'flex min-h-0 h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-[var(--bg)]',
+        enterpriseFrame && 'sn-app-shell sn-inner-app',
       )}
     >
       <Sidebar />
@@ -100,7 +114,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       <main
         className={cn(
           'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
-          enterpriseFrame ? 'bg-[var(--bg)] text-[var(--t1)]' : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
+          enterpriseFrame
+            ? 'bg-[var(--bg)] text-[var(--t1)]'
+            : 'bg-background text-foreground',
           !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}

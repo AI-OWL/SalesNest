@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import {
@@ -14,7 +15,6 @@ import { useAuthStore } from '@/store/authStore';
 import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
 import type { DraftModuleStats } from '@/components/ui/program-cohort-cards';
 import type { TrainingModule } from '@/types/module';
-import { mapRepDetailsToWorkspaceTeammates } from '@/components/ui/stacked-list';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
 import { QuickActions } from '@/components/workspace/QuickActions';
@@ -22,9 +22,8 @@ import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRada
 import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
 import { WorkspaceLeaderboard, type LeaderboardRep } from '@/components/workspace/WorkspaceLeaderboard';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
-import { WorkspaceKpiChartsRow } from '@/components/workspace/WorkspaceKpiChartsRow';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
-import { WorkspaceTeamPanel } from '@/components/workspace/WorkspaceTeamPanel';
+import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 
 function rangeStrFromDays(days: number): '7d' | '30d' | '90d' {
   if (days <= 7) return '7d';
@@ -111,30 +110,12 @@ export function WorkspaceDashboard({
         if (!r.ok) return null;
         return (await r.json()) as T;
       };
-      const [leaderboard, skillRadar, modules] = await Promise.all([
-        get<{ reps: LeaderboardRep[] }>(`/api/workspace/leaderboard?range=${rangeKey}`),
-        get<{ team_avg: SkillRadarSix; top_performer: SkillRadarSix }>(`/api/workspace/skill-radar?range=${rangeKey}`),
-        get<TrainingModule[]>(`/api/modules`),
-      ]);
-      return { leaderboard, skillRadar, modules };
+      const modules = await get<TrainingModule[]>(`/api/modules`);
+      return { modules };
     },
   });
 
-  const workspaceTeammates = useMemo(
-    () => (cc.rep_details.length > 0 ? mapRepDetailsToWorkspaceTeammates(cc.rep_details) : undefined),
-    [cc.rep_details],
-  );
-
   const skillSix = useMemo(() => {
-    const api = bundle?.skillRadar;
-    if (
-      api &&
-      api.team_avg &&
-      api.top_performer &&
-      Object.values(api.team_avg).some((v) => v > 0)
-    ) {
-      return { team: api.team_avg, top: api.top_performer };
-    }
     const reps = cc.skill_radar_reps;
     if (!reps.length) {
       const z: SkillRadarSix = { pitch: 0, discovery: 0, objections: 0, closing: 0, followup: 0, tone: 0 };
@@ -150,7 +131,7 @@ export function WorkspaceDashboard({
       reps[0]!,
     ).dimensions;
     return { team: mapEightToSix(team8), top: mapEightToSix(top8) };
-  }, [bundle?.skillRadar, cc.skill_radar_reps]);
+  }, [cc.skill_radar_reps]);
 
   const draftStats = useMemo((): DraftModuleStats => {
     const list = bundle?.modules;
@@ -171,8 +152,6 @@ export function WorkspaceDashboard({
   }, [bundle?.modules]);
 
   const leaderboardRows = useMemo((): LeaderboardRep[] => {
-    const api = bundle?.leaderboard?.reps;
-    if (api && api.length > 0) return api;
     const sorted = [...cc.rep_details]
       .map((r) => ({ r, score: repAvg(r) }))
       .sort((a, b) => b.score - a.score)
@@ -188,11 +167,15 @@ export function WorkspaceDashboard({
       week_delta: null,
       rank: i + 1,
     }));
-  }, [bundle?.leaderboard?.reps, cc.rep_details]);
+  }, [cc.rep_details]);
+
+  const showDataSetupPrompt =
+    (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
+    dashboard.team_stats.total_enrolled === 0;
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-      <div className="flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-7 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]">
+      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-7 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]">
         <WorkspacePageHeader
           roleLabel={programRoleEyebrow(role)}
           greeting={greeting}
@@ -202,47 +185,69 @@ export function WorkspaceDashboard({
           rangeDays={rangeDays}
           onRangeDaysChange={onRangeDaysChange}
         />
-        <div className="shrink-0">
-          <KPICards range={rangeKey} />
+
+        {showDataSetupPrompt ? (
+          <div className="rounded-[12px] border border-[color:var(--ab)] bg-[color:var(--at)] px-4 py-3">
+            <p className="text-[13px] font-semibold text-[color:var(--t1)]">No live workspace data yet</p>
+            <p className="mt-1 text-[12px] font-medium text-[color:var(--t1)]/90">
+              Invite your team and assign at least one module to start showing realtime trends, leaderboard movement, and coaching insights.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Link
+                href="/hatch/admin/invite"
+                className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+              >
+                Invite reps
+              </Link>
+              <Link
+                href="/library"
+                className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+              >
+                Assign modules
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="shrink-0 pb-3">
+          <KPICards range={rangeKey} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
         </div>
+
+        <section aria-label="Company DNA and manager priorities" className="min-w-0 pb-3">
+          <div className="mb-3 mt-2 flex flex-col gap-2">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Workspace readiness</p>
+              <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+                Company context and what to prioritize next
+              </h2>
+            </div>
+            <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
+            Prioritize DNA integrity, then target high-impact bottlenecks.
+            </p>
+          </div>
+
+          <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+            <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+              <CompanyDNACard variant="column" />
+            </div>
+            <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+              <WorkspaceAttentionPanel
+                cc={cc}
+                dashboard={dashboard}
+                teamAnalytics={teamAnalytics}
+                className="min-h-0 flex-1"
+              />
+            </div>
+          </div>
+        </section>
 
         <div className="min-w-0 shrink-0">
           <WorkspaceCourseDesignCards dashboard={dashboard} cc={cc} draftStats={draftStats} />
         </div>
 
-        <WorkspaceKpiChartsRow
-          dashboard={dashboard}
-          cc={cc}
-          rangeDays={rangeDays}
-          onRangeDaysChange={onRangeDaysChange}
-        />
-
         {setupBanner ? <div className="min-w-0">{setupBanner}</div> : null}
 
         <WorkspaceModuleThroughputSection dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
-
-        <section aria-label="Company DNA and team activity" className="min-w-0 pt-5 sm:pt-8">
-          <div className="mb-3 flex flex-col gap-2">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Workspace readiness</p>
-              <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
-                Company context and active team
-              </h2>
-            </div>
-            <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-              Keep the company profile complete and see who is currently active in the workspace.
-            </p>
-          </div>
-
-          <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <CompanyDNACard variant="column" />
-            </div>
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-              <WorkspaceTeamPanel members={workspaceTeammates} />
-            </div>
-          </div>
-        </section>
 
         {!compactToLog ? (
           <>
@@ -257,7 +262,7 @@ export function WorkspaceDashboard({
           </>
         ) : null}
 
-        {belowLeaderboard ? <div className="min-w-0 pb-2">{belowLeaderboard}</div> : null}
+        {belowLeaderboard ? <div className="mt-auto min-w-0 pb-2 pt-2">{belowLeaderboard}</div> : null}
       </div>
     </div>
   );

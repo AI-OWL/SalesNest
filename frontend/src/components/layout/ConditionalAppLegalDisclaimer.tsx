@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
 import { AppLegalDisclaimer } from '@/components/layout/AppLegalDisclaimer';
+import { pathnameUsesAppShellDashboardFooter } from '@/components/layout/pathnameUsesAppShellDashboardFooter';
 import { cn } from '@/lib/utils';
 
 /** Hatch routes that still show the global training / legal notice (admin DNA surfaces). */
@@ -16,6 +17,8 @@ function hatchPathShowsLegalFooter(pathname: string): boolean {
 /** Hides the global legal footer on Hatch surfaces (full-bleed training admin UX). */
 export function ConditionalAppLegalDisclaimer() {
   const pathname = usePathname() ?? '';
+  if (pathnameUsesAppShellDashboardFooter(pathname)) return null;
+
   const hideHatchFooter = pathname.startsWith('/hatch') && !hatchPathShowsLegalFooter(pathname);
 
   if (

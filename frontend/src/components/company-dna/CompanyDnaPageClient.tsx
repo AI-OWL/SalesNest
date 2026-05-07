@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import { useCallback, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   Boxes,
   Check,
@@ -23,6 +23,7 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { fetchCompanyDna, fetchModuleSuggestions, postRegenerateDna, fetchDnaJob } from '@/lib/api/companyDna'
 import type { HealthScores, ModuleSuggestion, SourceFileType } from '@/types/companyDna'
 import { AddContentModal, extractSavedWebSources } from '@/components/company-dna/AddContentModal'
+import { CompanyDnaHowItWorks } from '@/components/company-dna/CompanyDnaHowItWorks'
 import {
   Dialog,
   DialogClose,
@@ -61,7 +62,7 @@ function moduleSuggestionGateLabel(blocker: string | undefined | null): string {
   return 'Improve DNA coverage to unlock builds.'
 }
 
-/** Single-row health strip — each cell opens a simple detail popover. */
+/** Profile pillars — full-width first row on large screens; each cell opens a detail popover. */
 const HEALTH_STRIP: { key: keyof HealthScores; label: string; help: string; tip: string }[] = [
   {
     key: 'overall',
@@ -381,6 +382,7 @@ function PillarScoreDetailDialog({
 
 export function CompanyDnaPageClient() {
   const router = useRouter()
+  const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
   const workspaceBackHref = defaultAppHomeForRole(role)
   const qc = useQueryClient()
@@ -391,7 +393,12 @@ export function CompanyDnaPageClient() {
   const [regenMsg, setRegenMsg] = useState<string | null>(null)
   const [pillarModalKey, setPillarModalKey] = useState<keyof HealthScores | null>(null)
 
-  const { data: dna, isPending } = useQuery({
+  const {
+    data: dna,
+    isPending,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ['company-dna', 'page'],
     queryFn: async () => {
       const r = await fetchCompanyDna()
@@ -400,6 +407,8 @@ export function CompanyDnaPageClient() {
     },
     staleTime: 0,
     refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   })
 
   const { data: suggestions = [] } = useQuery({
@@ -461,10 +470,65 @@ export function CompanyDnaPageClient() {
     }
   }, [refresh])
 
-  if (isPending || !dna) {
+  if (isPending) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
         <div className="size-9 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
+      </div>
+    )
+  }
+
+  if (isError || !dna) {
+    const msg = error instanceof Error && error.message ? error.message : 'Could not load Company DNA.'
+    return (
+      <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+        <div className="mx-auto w-full max-w-[1100px] px-6 pb-8 pt-8 sm:px-8">
+          <section className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-6 shadow-[0_10px_28px_-18px_rgba(0,0,0,0.65)] sm:p-8">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">Company DNA</p>
+            <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.04em] text-[color:var(--t1)] sm:text-[34px]">
+              Start your company profile
+            </h1>
+            <p className="mt-3 max-w-[66ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+              No generated Company DNA yet. Add a website, upload one product or ICP document, then regenerate to build a live
+              profile from backend data.
+            </p>
+            <div className="mt-5 rounded-xl border border-[color:color-mix(in_oklab,var(--line2)_32%,transparent)] bg-[color:var(--s1)]/65 p-4">
+              <p className="text-[12px] font-medium text-[color:var(--t1)]">What to do next</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] text-[color:var(--t2)]">
+                <li>Add your primary website URL.</li>
+                <li>Upload at least one source file (pitch deck, ICP notes, objections, or call transcript).</li>
+                <li>Run regenerate and wait for the profile score to appear.</li>
+              </ol>
+            </div>
+            <p className="mt-4 text-[12px] text-[color:var(--t3)]">{msg}</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                onClick={() => setAddOpen(true)}
+              >
+                Add sources
+              </button>
+              <button
+                type="button"
+                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                onClick={() => void qc.invalidateQueries({ queryKey: ['company-dna'] })}
+              >
+                Retry sync
+              </button>
+            </div>
+          </section>
+        </div>
+        <AddContentModal
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          onUpdated={() => {
+            setAddOpen(false)
+            refresh()
+          }}
+          initialTab={addTab}
+          savedWebSources={[]}
+        />
       </div>
     )
   }
@@ -485,8 +549,6 @@ export function CompanyDnaPageClient() {
     healthStripBadge.t === 'Strong' ? 'Strong' : healthStripBadge.t === 'Missing' ? 'Missing' : 'Incomplete'
   const heroStatusAmber = healthStripBadge.t !== 'Strong'
 
-  const productPct = Math.min(100, Math.max(0, Math.round(Number(hs.product) || 0)))
-  const icpPctHub = Math.min(100, Math.max(0, Math.round(Number(hs.icp) || 0)))
   const needMoreSourcesForHint = Math.max(0, 2 - sourceKinds.total)
   const scoreMicroCopy =
     suggestionReady > 0
@@ -496,10 +558,6 @@ export function CompanyDnaPageClient() {
         : overallHealth < 40
           ? 'Raise your company profile score above 40% to unlock module builds.'
           : readinessLine
-
-  const checklistWebsite = sourceKinds.urls >= 1
-  const checklistProductIcp = productPct >= 45 && icpPctHub >= 30
-  const checklistEvidence = sourceKinds.docs >= 1 || sourceKinds.crm >= 1
 
   const firstLockedSuggestion = suggestions.find((s) => !s.ready)
   const lockedPreviewTitle = firstLockedSuggestion?.title ?? 'Module idea (locked)'
@@ -518,27 +576,24 @@ export function CompanyDnaPageClient() {
 
   const anySuggestionReady = suggestions.some((s) => s.ready)
 
+  const showHeaderBack = pathname !== '/companydna' && pathname !== '/company-dna'
+
   return (
     <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
       <div className="mx-auto w-full max-w-[1400px] px-6 pb-8 pt-6 sm:px-8 sm:pt-8">
         <header className="mb-7 border-b border-[color:var(--line)] pb-6 sm:mb-8 sm:pb-7">
-          <div className="mb-5 flex flex-wrap items-center gap-3 sm:mb-6">
-            <button
-              type="button"
-              aria-label="Back to home"
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]"
-              onClick={() => router.push(workspaceBackHref)}
-            >
-              <ChevronLeft className="size-[15px]" strokeWidth={2} aria-hidden />
-            </button>
-            <Link
-              href="/companydna"
-              className="font-mono text-[11px] tabular-nums text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
-              translate="no"
-            >
-              /companydna
-            </Link>
-          </div>
+          {showHeaderBack ? (
+            <div className="mb-5 flex flex-wrap items-center gap-3 sm:mb-6">
+              <button
+                type="button"
+                aria-label="Back to home"
+                className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]"
+                onClick={() => router.push(workspaceBackHref)}
+              >
+                <ChevronLeft className="size-[15px]" strokeWidth={2} aria-hidden />
+              </button>
+            </div>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-6 xl:gap-10">
               {/* Column 1 — Identity */}
@@ -620,22 +675,16 @@ export function CompanyDnaPageClient() {
           </div>
         </header>
 
-        {regenMsg ? (
-          <div className="mb-3 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-[14px] py-3 text-[12px] leading-[1.4] text-[color:var(--t2)]">
-            {regenMsg}
-          </div>
-        ) : null}
-
         <section
           id="company-dna-profile-checklist"
           aria-labelledby="company-dna-checklist-heading"
-          className="mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none"
+          className="mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none sm:mb-8"
         >
           <h2 id="company-dna-checklist-heading" className="sr-only">
             Training profile checklist by area
           </h2>
           <div className="grid min-w-0 grid-cols-2 divide-y divide-[color:var(--line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6">
-            {HEALTH_STRIP.map(({ key, label, help, tip }) => {
+            {HEALTH_STRIP.map(({ key, label }) => {
               const n = typeof hs[key] === 'number' ? Math.min(100, Math.max(0, hs[key])) : 0
               const b = healthBadge(n)
               const numColor = n === 0 ? 'var(--t3)' : healthScoreColor(n)
@@ -650,9 +699,8 @@ export function CompanyDnaPageClient() {
                   aria-pressed={isSelected}
                   onClick={() => setPillarModalKey(key)}
                   className={cn(
-                    'group min-w-0 w-full px-4 py-4 text-left transition-[background-color,color,box-shadow] duration-150 sm:px-5 sm:py-5',
+                    'group min-w-0 w-full px-3 py-4 text-left transition-[background-color,color,box-shadow] duration-150 sm:px-4 sm:py-5 lg:px-3 lg:py-5',
                     'outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
-                    // Match sidebar `.sn-ni.on`: --bt tint, --t1 text (selected = user opened this pillar).
                     isSelected &&
                       'bg-[color:var(--bt)] text-[color:var(--t1)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--blue)_22%,transparent)]',
                     !isSelected && 'text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
@@ -668,7 +716,7 @@ export function CompanyDnaPageClient() {
                   </p>
                   <span
                     className={cn(
-                      'mt-2.5 block text-[22px] font-semibold tabular-nums leading-none tracking-[-0.04em]',
+                      'mt-2 block text-[18px] font-semibold tabular-nums leading-none tracking-[-0.04em] sm:text-[22px]',
                       (isStrong || isSelected) && 'text-[color:var(--blue)]',
                     )}
                     style={isStrong || isSelected ? undefined : { color: numColor }}
@@ -677,14 +725,14 @@ export function CompanyDnaPageClient() {
                   </span>
                   <span
                     className={cn(
-                      'mt-2.5 inline-flex w-fit rounded-full border border-transparent px-2.5 py-0.5 text-[10px] font-semibold leading-tight',
+                      'mt-2 inline-flex max-w-full w-fit truncate rounded-full border border-transparent px-2 py-0.5 text-[9px] font-semibold leading-tight sm:text-[10px]',
                       isStrong && 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))]',
                     )}
                     style={{ color: b.c, background: b.bg }}
                   >
                     {b.t}
                   </span>
-                  <div className="mt-3.5 h-[3px] w-full overflow-hidden rounded-full bg-[color:var(--s4)] ring-1 ring-inset ring-black/5 dark:ring-white/5">
+                  <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-[color:var(--s4)] ring-1 ring-inset ring-black/5 dark:ring-white/5 sm:mt-3.5">
                     <div
                       className="h-full rounded-full transition-[width] duration-500 ease-out"
                       style={{
@@ -717,17 +765,35 @@ export function CompanyDnaPageClient() {
           </Dialog>
         </section>
 
-        <SourceFilesSection
-          files={files}
-          onAddUrl={() => openSourceModal('url')}
-          onAddFile={() => openSourceModal('file')}
-          onConnectCrm={() => router.push('/settings/integrations')}
-        />
+        <div className="flex flex-col gap-8">
+          {regenMsg ? (
+            <div className="rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-[14px] py-3 text-[12px] leading-[1.4] text-[color:var(--t2)]">
+              {regenMsg}
+            </div>
+          ) : null}
 
-        <section
-          className="mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none"
-          aria-label="Module suggestions"
-        >
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-stretch lg:gap-10 xl:gap-12">
+            <div className="flex min-h-0 w-full flex-1 flex-col">
+              <SourceFilesSection
+                files={files}
+                onAddUrl={() => openSourceModal('url')}
+                onAddFile={() => openSourceModal('file')}
+                onConnectCrm={() => router.push('/settings/integrations')}
+                stretchWithSiblingColumn
+              />
+            </div>
+
+            <aside className="flex min-h-0 w-full shrink-0 flex-col lg:w-[min(100%,20rem)] xl:w-[22rem]">
+              <div className="flex h-full min-h-0 w-full flex-1 flex-col items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-8 sm:px-7 sm:py-10">
+                <CompanyDnaHowItWorks />
+              </div>
+            </aside>
+          </div>
+
+          <section
+            className="mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none"
+            aria-label="Module suggestions"
+          >
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[color:var(--line)] px-5 py-4 sm:px-6 sm:py-5">
             <div className="flex min-w-0 gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]">
@@ -842,6 +908,7 @@ export function CompanyDnaPageClient() {
             )}
           </div>
         </section>
+        </div>
 
       </div>
 
@@ -880,11 +947,14 @@ function SourceFilesSection({
   onAddUrl,
   onAddFile,
   onConnectCrm,
+  stretchWithSiblingColumn,
 }: {
   files: Record<string, unknown>[]
   onAddUrl: () => void
   onAddFile: () => void
   onConnectCrm: () => void
+  /** When paired beside “How it works”, stretch to match sibling column height. */
+  stretchWithSiblingColumn?: boolean
 }) {
   const [libraryOpen, setLibraryOpen] = useState(false)
   const previewLimit = 6
@@ -909,7 +979,12 @@ function SourceFilesSection({
   }).length
 
   return (
-    <section className="mb-7 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6">
+    <section
+      className={cn(
+        'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6',
+        stretchWithSiblingColumn ? 'mb-0 flex h-full min-h-0 flex-col' : 'mb-7',
+      )}
+    >
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">Your sources</p>
@@ -959,6 +1034,7 @@ function SourceFilesSection({
         />
       </div>
 
+      <div className={cn(stretchWithSiblingColumn && 'flex min-h-0 flex-1 flex-col')}>
       {files.length > 0 ? (
         <>
           <SourceFilesLibraryDialog
@@ -968,7 +1044,12 @@ function SourceFilesSection({
             onAddSource={onAddUrl}
           />
 
-          <div className="border-t border-[color:var(--line)] pt-5">
+          <div
+            className={cn(
+              'border-t border-[color:var(--line)] pt-5',
+              stretchWithSiblingColumn && 'flex min-h-0 flex-1 flex-col',
+            )}
+          >
             <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <p className="text-[12px] font-semibold text-[color:var(--t1)]">Latest uploads</p>
@@ -1048,7 +1129,10 @@ function SourceFilesSection({
         <button
           type="button"
           onClick={onAddUrl}
-          className="flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-5 text-center transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
+          className={cn(
+            'flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-5 text-center transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]',
+            stretchWithSiblingColumn && 'min-h-[10rem] flex-1 sm:min-h-[12rem]',
+          )}
         >
           <Upload className="size-5 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
           <span className="text-[13px] font-semibold text-[color:var(--t1)]">Start with your website</span>
@@ -1057,6 +1141,7 @@ function SourceFilesSection({
           </span>
         </button>
       )}
+      </div>
     </section>
   )
 }

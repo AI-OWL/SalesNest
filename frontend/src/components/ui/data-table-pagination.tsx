@@ -46,7 +46,7 @@ export function DataTablePagination({
   return (
     <div
       className={cn(
-        'not-italic flex flex-col gap-3 border-t border-border bg-muted/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between rounded-b-[inherit]',
+        'not-italic flex flex-col gap-3 border-t border-[color:color-mix(in_oklab,var(--line2)_24%,transparent)] bg-[color:var(--s2)]/45 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between rounded-b-[inherit]',
         className
       )}
     >

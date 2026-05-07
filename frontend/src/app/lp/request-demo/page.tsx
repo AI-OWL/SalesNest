@@ -21,28 +21,28 @@ function RequestDemoContent() {
   )}`;
 
   return (
-    <div className="px-6 py-16 sm:py-24">
+    <div className="px-6 pb-16 pt-24 sm:pb-24 sm:pt-28">
       {fromOnboarding ? (
-        <p className="mx-auto mb-8 max-w-xl rounded-xl border border-violet-500/20 bg-violet-500/5 px-4 py-3 text-center text-sm leading-relaxed text-muted-foreground">
-          You chose <span className="font-medium text-foreground">Organization</span>. Share a few details and our
+        <p className="mx-auto mb-8 max-w-xl rounded-xl border border-[color:var(--ab)] bg-[color:var(--at)] px-4 py-3 text-center text-sm leading-relaxed text-[color:var(--t2)]">
+          You chose <span className="font-medium text-[color:var(--t1)]">Organization</span>. Share a few details and our
           team will follow up with security, procurement, and rollout options.
         </p>
       ) : null}
 
       <div className="mx-auto max-w-xl text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl not-italic">
+        <h1 className="text-3xl font-bold tracking-tight text-[color:var(--t1)] sm:text-4xl not-italic">
           Request a demo
         </h1>
-        <p className="mx-auto mt-4 text-base not-italic text-muted-foreground">
+        <p className="mx-auto mt-4 text-base not-italic text-[color:var(--t2)]">
           Walk through team rollout, admin reporting, and security with our team. We&apos;ll reply within one
           business day.
         </p>
       </div>
 
-      <div className="mx-auto mt-10 max-w-lg rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8 not-italic">
+      <div className="mx-auto mt-10 max-w-lg rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_10px_34px_rgba(0,0,0,0.35)] sm:p-8 not-italic">
         <div className="space-y-5">
           <div>
-            <label htmlFor="company" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+            <label htmlFor="company" className="mb-1.5 block text-xs font-medium text-[color:var(--t2)]">
               Company
             </label>
             <input
@@ -50,11 +50,11 @@ function RequestDemoContent() {
               value={company}
               onChange={(e) => setCompany(e.target.value)}
               placeholder="Acme Inc."
-              className="h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              className="h-11 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none transition-colors focus:border-[color:var(--blue)] focus:ring-1 focus:ring-[color:var(--blue)]"
             />
           </div>
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+            <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-[color:var(--t2)]">
               Work email
             </label>
             <input
@@ -63,11 +63,11 @@ function RequestDemoContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@company.com"
-              className="h-11 w-full rounded-xl border border-border bg-muted/40 px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              className="h-11 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none transition-colors focus:border-[color:var(--blue)] focus:ring-1 focus:ring-[color:var(--blue)]"
             />
           </div>
           <div>
-            <label htmlFor="notes" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+            <label htmlFor="notes" className="mb-1.5 block text-xs font-medium text-[color:var(--t2)]">
               What should we cover?
             </label>
             <textarea
@@ -76,19 +76,19 @@ function RequestDemoContent() {
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Team size, CRM, compliance needs, ideal meeting times..."
               rows={4}
-              className="w-full resize-y rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              className="w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none transition-colors focus:border-[color:var(--blue)] focus:ring-1 focus:ring-[color:var(--blue)]"
             />
           </div>
         </div>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Button className="flex-1 gap-2 rounded-xl" asChild>
+          <Button className="flex-1 gap-2 rounded-xl bg-[color:var(--blue)] text-white hover:opacity-90" asChild>
             <a href={mailto}>
               <Send className="h-4 w-4" />
               Email us to schedule
             </a>
           </Button>
-          <Button variant="outline" className="flex-1 gap-2 rounded-xl border-border bg-transparent" asChild>
+          <Button variant="outline" className="flex-1 gap-2 rounded-xl border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]" asChild>
             <a href="mailto:sales@salesnest.com?subject=Enterprise%20inquiry">
               <CalendarDays className="h-4 w-4" />
               Enterprise contact
@@ -96,16 +96,16 @@ function RequestDemoContent() {
           </Button>
         </div>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground not-italic">
+        <p className="mt-6 text-center text-xs text-[color:var(--t3)] not-italic">
           Prefer to copy an address?{' '}
-          <a href="mailto:sales@salesnest.com" className="font-medium text-primary hover:underline">
+          <a href="mailto:sales@salesnest.com" className="font-medium text-[color:var(--blue)] hover:underline">
             sales@salesnest.com
           </a>
         </p>
 
         {fromOnboarding ? (
-          <div className="mt-8 flex justify-center border-t border-border/80 pt-6">
-            <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" asChild>
+          <div className="mt-8 flex justify-center border-t border-[color:var(--line2)] pt-6">
+            <Button variant="ghost" size="sm" className="gap-2 text-[color:var(--t2)] hover:text-[color:var(--t1)]" asChild>
               <Link href="/onboarding">
                 <ArrowLeft className="h-4 w-4" />
                 Back to setup
@@ -122,7 +122,7 @@ export default function RequestDemoPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted-foreground">Loading…</div>
+        <div className="flex min-h-[40vh] items-center justify-center text-sm text-[color:var(--t2)]">Loading…</div>
       }
     >
       <RequestDemoContent />

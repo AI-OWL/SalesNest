@@ -135,8 +135,19 @@ export async function authFetch<T = unknown>(
 ): Promise<AuthFetchResult<T>> {
   const { headers = {}, skipAuth = false, timeoutMs, ...fetchOptions } = options
 
-  // Build URL
-  const url = endpoint.startsWith('http') ? endpoint : `${API_URL}${endpoint}`
+  const resolveRequestUrl = (path: string): string => {
+    if (path.startsWith('http')) return path
+    /**
+     * Browser: `/api/notifications/*` is implemented by Next.js and proxied to the Python API
+     * (see `app/api/notifications/*`) so the inbox uses the real DB-backed feed from the backend.
+     */
+    if (typeof window !== 'undefined' && path.startsWith('/api/notifications')) {
+      return `${window.location.origin}${path}`
+    }
+    return `${API_URL}${path}`
+  }
+
+  const url = resolveRequestUrl(endpoint)
 
   let timeoutId: ReturnType<typeof setTimeout> | undefined
   const outerSignal = fetchOptions.signal ?? undefined

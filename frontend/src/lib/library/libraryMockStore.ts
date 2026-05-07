@@ -6,110 +6,11 @@ function clone<T>(v: T): T {
 
 const now = new Date().toISOString()
 
-const seedReps: AssignedRep[] = [
-  { id: 'r1', name: 'Alex Rivera', initials: 'AR', completion_pct: 72 },
-  { id: 'r2', name: 'Jordan Lee', initials: 'JL', completion_pct: 41 },
-  { id: 'r3', name: 'Sam Patel', initials: 'SP', completion_pct: 88 },
-  { id: 'r4', name: 'Taylor Kim', initials: 'TK', completion_pct: 15 },
-]
+const seedReps: AssignedRep[] = []
 
-const lessonsA: ModuleLesson[] = [
-  { id: 'l1', title: 'Opener', type: 'voice_drill', duration_minutes: 8, order: 0 },
-  { id: 'l2', title: 'Qualification', type: 'ai_scored', duration_minutes: 12, order: 1 },
-]
+const lessonsA: ModuleLesson[] = []
 
-const seedModules: TrainingModule[] = [
-  {
-    id: 'm_ent_live',
-    title: 'Enterprise discovery',
-    description: 'Multi-stakeholder discovery structure for complex buying committees.',
-    type_label: 'AI · Guided',
-    category: 'enterprise',
-    status: 'live',
-    lesson_count: 2,
-    estimated_minutes: 45,
-    lessons: clone(lessonsA),
-    assigned_reps: [seedReps[0]!, seedReps[1]!, seedReps[2]!],
-    created_by: 'Enablement',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_cold_draft',
-    title: 'Cold call opener lab',
-    description: 'Warm intro, pattern interrupt, and permission-based transitions.',
-    type_label: 'Custom · Manual',
-    category: 'cold_call',
-    status: 'draft',
-    lesson_count: 4,
-    estimated_minutes: 28,
-    lessons: [],
-    assigned_reps: [],
-    created_by: 'Manager',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_obj_review',
-    title: 'Objection clinic: pricing',
-    description: 'Reframe, validate, and isolate pricing objections without discounting reflex.',
-    type_label: 'Custom · Manual',
-    category: 'objections',
-    status: 'in_review',
-    lesson_count: 3,
-    estimated_minutes: 22,
-    lessons: [],
-    assigned_reps: [seedReps[3]!],
-    created_by: 'RevOps',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_close_live',
-    title: 'Closing: trial close ladder',
-    description: 'Micro-commitments through discovery to proposal without pressure.',
-    type_label: 'AI · Wizard',
-    category: 'closing',
-    status: 'live',
-    lesson_count: 5,
-    estimated_minutes: 36,
-    lessons: [],
-    assigned_reps: [seedReps[0]!],
-    created_by: 'Enablement',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_nh_draft',
-    title: 'Week-one ramp basics',
-    description: 'Product story, ICP, and first-call checklist for new hires.',
-    type_label: 'Custom · Manual',
-    category: 'new_hire',
-    status: 'draft',
-    lesson_count: 6,
-    estimated_minutes: 55,
-    lessons: [],
-    assigned_reps: [],
-    created_by: 'Onboarding',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_arch',
-    title: 'Legacy pitch (deprecated)',
-    description: 'Archived module kept for audit trail.',
-    type_label: 'Custom · Manual',
-    category: 'custom',
-    status: 'archived',
-    lesson_count: 1,
-    estimated_minutes: 10,
-    lessons: [],
-    assigned_reps: [],
-    created_by: 'Admin',
-    created_at: now,
-    updated_at: now,
-  },
-]
+const seedModules: TrainingModule[] = []
 
 function buildTracks(mods: TrainingModule[]): LearningTrack[] {
   const t1Mods = mods.filter((m) => ['m_ent_live', 'm_obj_review', 'm_close_live'].includes(m.id))
@@ -131,6 +32,7 @@ function buildTracks(mods: TrainingModule[]): LearningTrack[] {
   }
   const a1 = avgRep(t1Mods)
   const a2 = avgRep(t2Mods)
+  if (!mods.length) return []
   return [
     {
       id: 't1',
@@ -139,7 +41,7 @@ function buildTracks(mods: TrainingModule[]): LearningTrack[] {
       category: 'enterprise',
       modules: clone(t1Mods),
       assigned_rep_count: a1.assigned_rep_count,
-      avg_completion_pct: a1.avg_completion_pct || 62,
+      avg_completion_pct: a1.avg_completion_pct || 0,
     },
     {
       id: 't2',
@@ -148,7 +50,7 @@ function buildTracks(mods: TrainingModule[]): LearningTrack[] {
       category: 'new_hire',
       modules: clone(t2Mods),
       assigned_rep_count: a2.assigned_rep_count,
-      avg_completion_pct: a2.avg_completion_pct || 38,
+      avg_completion_pct: a2.avg_completion_pct || 0,
     },
   ]
 }

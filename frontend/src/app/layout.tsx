@@ -5,7 +5,6 @@ import '@/styles/sn-tokens-v3.css'
 import './globals.css'
 import '@/styles/obsidian-cosmos.css'
 import { Providers } from '@/providers/Providers'
-import { ConditionalAppLegalDisclaimer } from '@/components/layout/ConditionalAppLegalDisclaimer'
 import { cn } from '@/lib/utils'
 
 const inter = Inter({
@@ -98,9 +97,8 @@ export default function RootLayout({
           />
         ) : null}
         <Providers>
-          <div className="sn-headings-consistent flex min-h-screen flex-col">
+          <div className="sn-headings-consistent flex min-h-screen min-h-[100dvh] flex-col">
             <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">{children}</div>
-            <ConditionalAppLegalDisclaimer />
           </div>
         </Providers>
       </body>

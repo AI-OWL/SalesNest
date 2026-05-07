@@ -6,8 +6,6 @@ import { cn } from '@/lib/utils';
 import { SnHatchPageCanvas } from './SnHatchPageCanvas';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens';
-import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
-
 /**
  * Program owner/admin layout: content beside the global SalesNest sidebar (navigation lives in Sidebar).
  */
@@ -64,8 +62,6 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
             >
               {children}
             </SnHatchPageCanvas>
-            {/* Workspace scrolls as one column — footer lives inside command center. Other Hatch pages keep shell footer. */}
-            {!innerAppCanvas ? <DashboardAppFooter /> : null}
           </>
         )}
       </div>

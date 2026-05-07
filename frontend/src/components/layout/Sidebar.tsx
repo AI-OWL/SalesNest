@@ -12,7 +12,6 @@ import {
   ChevronRight,
   LogOut,
   Menu,
-  Search,
   Settings,
   Users,
   Wand2,
@@ -23,6 +22,7 @@ import {
   GraduationCap,
   History,
   Medal,
+  Plus,
   Sparkles,
   Telescope,
 } from 'lucide-react';
@@ -163,7 +163,7 @@ const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
 
 type ManagerNavItem = { readonly label: string; readonly href: string; readonly icon: LucideIcon };
 
-/** Manager/admin extras under “Team” (primary rail already includes Team → `/team`). */
+/** Manager/admin extras in the primary rail (currently none). */
 const MANAGER_ITEMS: readonly ManagerNavItem[] = [];
 
 function formatRoleLabel(raw: string | undefined | null): string {
@@ -330,6 +330,7 @@ export function Sidebar() {
 
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
+  const canCreateModules = role === 'owner' || role === 'admin' || role === 'manager';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
   const libraryModuleCount = useHatchAdminStore((s) => s.enhancedDashboard?.course_summary?.module_count ?? 0);
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
@@ -372,8 +373,6 @@ export function Sidebar() {
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
-    if (href === '/team')
-      return pathname.startsWith('/team') || pathname.startsWith('/sessions');
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/library') {
       return (
@@ -421,13 +420,12 @@ export function Sidebar() {
       [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-        { label: 'Team', href: '/team', icon: Users },
-        { label: 'Leaderboard', href: '/leaderboard', icon: 'leaderboardBars' as const },
+        { label: 'Team', href: '/leaderboard', icon: 'leaderboardBars' as const },
         ...(role === 'owner' || role === 'admin' || role === 'manager'
           ? [{ label: 'Company DNA', href: '/companydna', icon: 'dnaHelix' as const }]
           : []),
         {
-          label: 'Library',
+          label: 'Module',
           href: '/library',
           icon: 'modulesLines' as const,
           badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
@@ -574,27 +572,24 @@ export function Sidebar() {
           </div>
         )}
 
-        <div className="sn-sidebar__search hide-on-collapse">
-          <Search strokeWidth={2} aria-hidden />
-          <label htmlFor="sn-side-nav-search" className="sr-only">
-            Search navigation
-          </label>
-          <input
-            id="sn-side-nav-search"
-            name="sn-sidebar-nav-filter"
-            type="search"
-            value={navQuery}
-            onChange={(e) => setNavQuery(e.target.value)}
-            placeholder="Search"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            data-lpignore="true"
-            data-1p-ignore
-            data-form-type="other"
-          />
-        </div>
+        {canCreateModules ? (
+          <div className="mx-[10px] mb-2 mt-3">
+            <Link
+              href="/library/create"
+              prefetch
+              onClick={() => (isMobile ? closeMobileMenu() : undefined)}
+              title={effectiveCollapsed ? 'New Module' : undefined}
+              aria-label={effectiveCollapsed ? 'New Module' : undefined}
+              className={cn(
+                'sn-focus-ring flex w-full items-center justify-center rounded-[9px] border border-transparent bg-[color:var(--blue)] px-3 py-2 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[color:color-mix(in_oklab,var(--blue)_86%,black)]',
+                effectiveCollapsed ? 'h-9 px-0' : 'gap-2',
+              )}
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden />
+              <span className={cn(effectiveCollapsed && 'sr-only')}>New Module</span>
+            </Link>
+          </div>
+        ) : null}
 
         <nav className="sn-sidebar__nav-wrap" aria-label="Main">
           {filteredPrimary.map((item) => (
@@ -670,8 +665,6 @@ export function Sidebar() {
               })}
             </>
           ) : null}
-
-          <div className="sn-sidebar__divider" aria-hidden />
 
           {filteredAccount.map((item) => (
             <SidebarNavLink

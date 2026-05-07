@@ -32,7 +32,7 @@ export function DashboardAppFooter({ className, tone = 'default' }: DashboardApp
   return (
     <footer
       className={cn(
-        'sn-app-footer-rail flex w-full flex-col border-t px-[18px] pb-[14px] pt-[14px]',
+        'sn-app-footer-rail flex w-full shrink-0 flex-col border-t px-[18px] pb-[max(14px,env(safe-area-inset-bottom,0px))] pt-[14px]',
         railBorder,
         railBg,
         className

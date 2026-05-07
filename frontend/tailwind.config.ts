@@ -15,7 +15,20 @@ const config: Config = {
   			nestCard: 'hsl(var(--card))',
   			nestBorder: 'hsl(var(--border))',
   			nestAccent: '#4f46e5',
-  			nestGreen: '#10b981',
+  			nestGreen: 'hsl(var(--primary))',
+        emerald: {
+          50: 'hsl(var(--primary) / 0.08)',
+          100: 'hsl(var(--primary) / 0.12)',
+          200: 'hsl(var(--primary) / 0.18)',
+          300: 'hsl(var(--primary) / 0.28)',
+          400: 'hsl(var(--primary) / 0.45)',
+          500: 'hsl(var(--primary))',
+          600: 'hsl(var(--primary))',
+          700: 'hsl(var(--primary))',
+          800: 'hsl(var(--primary))',
+          900: 'hsl(var(--primary))',
+          950: 'hsl(var(--primary))'
+        },
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

@@ -331,6 +331,8 @@ def accept_invitation(
         profile.organization_id = org_id
         profile.role = role
         profile.hatch_required = hatch_required
+        profile.account_type = profile.account_type or "team"
+        profile.onboarding_path = profile.onboarding_path or "team"
 
         db.flush()
 
@@ -368,6 +370,8 @@ def accept_invitation(
     profile.organization_id = org_id
     profile.role = role
     profile.hatch_required = hatch_required
+    profile.account_type = profile.account_type or "team"
+    profile.onboarding_path = profile.onboarding_path or "team"
 
     db.flush()
 

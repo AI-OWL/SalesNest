@@ -63,23 +63,23 @@ function PushToggleRow({
         <p className="text-sm font-semibold text-foreground">{label}</p>
         {description ? <p className="text-xs text-muted-foreground mt-0.5">{description}</p> : null}
       </div>
-      <div className="flex flex-col items-center gap-1 shrink-0">
-        <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
+      <div className="shrink-0">
         <button
           type="button"
           role="switch"
           aria-checked={checked}
+          aria-label={checked ? `${label}: on` : `${label}: off`}
           onClick={() => onChange(!checked)}
           className={cn(
             'relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            checked ? 'bg-primary' : 'bg-muted'
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+            checked ? 'bg-[color:var(--blue)]' : 'bg-muted',
           )}
         >
           <span
             className={cn(
               'inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200',
-              checked ? 'translate-x-6' : 'translate-x-1'
+              checked ? 'translate-x-6' : 'translate-x-1',
             )}
           />
         </button>
@@ -217,7 +217,7 @@ export function SettingsPrivacySection({
       <Card className="border-border shadow-soft">
         <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
-            <Download className="w-4 h-4 text-primary shrink-0" />
+            <Download className="w-4 h-4 shrink-0 text-[color:var(--blue)]" />
             Export My Data
           </CardTitle>
           <CardDescription>Download a complete copy of your SalesNest data</CardDescription>
@@ -242,7 +242,7 @@ export function SettingsPrivacySection({
               </>
             ) : (
               <>
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4 text-[color:var(--blue)]" />
                 Export All Data
               </>
             )}

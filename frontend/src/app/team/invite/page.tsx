@@ -196,7 +196,7 @@ function InvitePageContent() {
 export default function TeamInvitePage() {
   return (
     <ProtectedRoute>
-      <RoleProtectedRoute requiredRoles={['owner', 'admin']} fallbackPath="/home">
+      <RoleProtectedRoute requiredRoles={['owner', 'admin', 'manager']} fallbackPath="/home">
         <AppShell>
           <InvitePageContent />
         </AppShell>

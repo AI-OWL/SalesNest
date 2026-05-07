@@ -181,18 +181,9 @@ class HatchMonitoringService:
     def get_team_analytics(self, organization_id: UUID, days: int = 30) -> TeamAnalyticsResponse:
         """Charts + heatmap data for owner team progress UI."""
         days = max(7, min(days, 90))
+        today = date.today()
         summary = self.get_all_reps_progress(organization_id)
         reps = summary.reps
-        avg_prog = sum(r.progress_percent for r in reps) / len(reps) if reps else 0.0
-
-        today = date.today()
-        completion_over_time = []
-        for i in range(days - 1, -1, -1):
-            d = today - timedelta(days=i)
-            # Lightweight model: ramp from 0.6x to 1.0x of current avg (visual trend)
-            phase = 0.6 + 0.4 * (1 - i / max(days - 1, 1))
-            pct = round(min(100, max(0, avg_prog * phase)), 1)
-            completion_over_time.append(CompletionPoint(date=d.isoformat(), completion_pct=pct))
 
         buckets = [
             ScoreBucket(label="0-20", count=0),
@@ -210,6 +201,9 @@ class HatchMonitoringService:
 
         heatmap: list[HeatmapCell] = []
         modules_published = 0
+        completion_over_time: list[CompletionPoint] = []
+        total_assigned_modules = 0
+        completed_dates: list[date] = []
 
         with get_db_session() as db:
             enrollments = (
@@ -231,6 +225,7 @@ class HatchMonitoringService:
                     .all()
                 )
                 modules_published = max(modules_published, len(modules))
+                total_assigned_modules += len(modules)
                 prog_rows = (
                     db.query(HatchModuleProgress)
                     .filter(HatchModuleProgress.enrollment_id == en.id)
@@ -245,6 +240,8 @@ class HatchMonitoringService:
                     if p:
                         if p.status == "completed":
                             status = "passed"
+                            if p.completed_at is not None:
+                                completed_dates.append(p.completed_at.date())
                             if p.assessment_quiz_score is not None:
                                 score = float(p.assessment_quiz_score)
                             elif p.milestone_call_score is not None:
@@ -252,7 +249,7 @@ class HatchMonitoringService:
                             else:
                                 score = 80.0
                         elif p.status == "in_progress":
-                            status = "failed"
+                            status = "in_progress"
                             score = float(p.assessment_quiz_score or p.milestone_call_score or 40)
                     heatmap.append(
                         HeatmapCell(
@@ -264,6 +261,22 @@ class HatchMonitoringService:
                             status=status,
                         )
                     )
+
+        # Real cumulative completion trend from module completion timestamps (no synthetic ramp).
+        completed_dates.sort()
+        completed_running = 0
+        idx = 0
+        for i in range(days - 1, -1, -1):
+            d = today - timedelta(days=i)
+            while idx < len(completed_dates) and completed_dates[idx] <= d:
+                completed_running += 1
+                idx += 1
+            pct = (
+                round((completed_running / total_assigned_modules) * 100, 1)
+                if total_assigned_modules > 0
+                else 0.0
+            )
+            completion_over_time.append(CompletionPoint(date=d.isoformat(), completion_pct=pct))
 
         return TeamAnalyticsResponse(
             completion_over_time=completion_over_time,

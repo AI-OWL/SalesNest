@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -22,8 +22,8 @@ import { SettingsAssistantSection } from '@/components/settings/AssistantSection
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
-import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
+import { looksLikeEmail } from '@/lib/utils/display';
 import {
   formatInvitationSendFailures,
   type SendInvitationsResponse,
@@ -73,6 +73,21 @@ const WORKSPACE_CARD = cn(
   'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm',
 );
 
+/** Primary CTAs — product blue token, avoids default `primary` emerald from the design system */
+function SettingsPrimaryButton({ className, style, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="outline"
+      className={cn(
+        'rounded-lg border-[color:var(--bb)] bg-[color:var(--blue)] font-semibold text-white shadow-sm transition-opacity hover:bg-[color:var(--blue)] hover:opacity-[0.92] disabled:opacity-40',
+        className,
+      )}
+      style={{ ...style }}
+      {...props}
+    />
+  );
+}
+
 // ── Toast ──────────────────────────────────────────────────────────────────────
 
 function useToast() {
@@ -95,8 +110,8 @@ function Toast({ toast }: { toast: { message: string; type: 'success' | 'error' 
           : 'text-white',
       )}
       style={{
-        background: toast.type === 'success' ? 'var(--g)' : 'var(--r)',
-        border: `1px solid ${toast.type === 'success' ? 'var(--gb)' : 'rgba(255,69,58,0.4)'}`,
+        background: toast.type === 'success' ? 'var(--blue)' : 'var(--r)',
+        border: `1px solid ${toast.type === 'success' ? 'var(--bb)' : 'rgba(255,69,58,0.4)'}`,
       }}
     >
       {toast.type === 'success' ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
@@ -295,12 +310,26 @@ function ProfileSection({
         p?.onboarding_data && typeof p.onboarding_data === 'object' && !Array.isArray(p.onboarding_data)
           ? (p.onboarding_data as Record<string, unknown>)
           : {};
-      setFullName((typeof p?.full_name === 'string' && p.full_name) || user.user_metadata?.full_name || '');
+      const emailLower = (user.email || '').toLowerCase();
+      let nameFromDb = typeof p?.full_name === 'string' ? p.full_name.trim() : '';
+      const metaFn =
+        typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+      if (nameFromDb && (nameFromDb.toLowerCase() === emailLower || looksLikeEmail(nameFromDb))) {
+        nameFromDb = '';
+      }
+      const metaOk = metaFn && metaFn.toLowerCase() !== emailLower && !looksLikeEmail(metaFn) ? metaFn : '';
+      setFullName(nameFromDb || metaOk || '');
       setJobTitle(typeof od.job_title === 'string' ? od.job_title : '');
       setPhone(typeof od.phone === 'string' ? od.phone : '');
       setTimezone(normalizeUsMainlandTimezone(typeof od.timezone === 'string' ? od.timezone : undefined, Intl.DateTimeFormat().resolvedOptions().timeZone));
       setLanguage(typeof od.language === 'string' ? od.language : 'en');
-      const d = p?.default_difficulty;
+      const fromOdDifficulty =
+        typeof od.default_training_difficulty === 'string'
+          ? od.default_training_difficulty
+          : typeof od.default_difficulty === 'string'
+            ? od.default_difficulty
+            : undefined;
+      const d = (p?.default_difficulty as string | undefined) ?? fromOdDifficulty;
       setDefaultDifficulty(d === 'beginner' || d === 'intermediate' || d === 'advanced' ? d : 'intermediate');
       setLoaded(true);
     };
@@ -313,20 +342,19 @@ function ProfileSection({
     if (!user?.id) { showToast('Not signed in.', 'error'); return; }
     if (!fullName.trim()) { showToast('Full name is required.', 'error'); return; }
     setSaving(true);
-    const current = useAuthStore.getState().profile;
-    const prevOd =
-      current?.onboarding_data && typeof current.onboarding_data === 'object' && !Array.isArray(current.onboarding_data)
-        ? { ...(current.onboarding_data as Record<string, unknown>) }
-        : {};
-    const onboarding_data = { ...prevOd, job_title: jobTitle.trim(), phone: phone.trim(), timezone: timezone.trim(), language };
-    const { data: updatedRow, error: profileError } = await supabase
-      .from('profiles')
-      .update({ full_name: fullName.trim(), email: user.email ?? current?.email ?? null, default_difficulty: defaultDifficulty, onboarding_data })
-      .eq('id', user.id).select('id').maybeSingle();
-    if (profileError) { setSaving(false); showToast(profileError.message || 'Could not save profile', 'error'); return; }
-    if (!updatedRow) { setSaving(false); showToast('No profile row found. Contact support.', 'error'); return; }
-    const { error: authMetaError } = await supabase.auth.updateUser({ data: { full_name: fullName.trim() } });
-    if (authMetaError && process.env.NODE_ENV === 'development') console.warn('[ProfileSection] auth.updateUser metadata:', authMetaError);
+    const { error } = await api.patch<{ profile?: Record<string, unknown> }>('/api/auth/me/profile', {
+      full_name: fullName.trim(),
+      job_title: jobTitle.trim(),
+      phone: phone.trim(),
+      timezone: timezone.trim(),
+      language,
+      default_difficulty: defaultDifficulty,
+    });
+    if (error) {
+      setSaving(false);
+      showToast(error, 'error');
+      return;
+    }
     await fetchProfile();
     setSaving(false);
     showToast('Profile saved!');
@@ -458,9 +486,9 @@ function ProfileSection({
                 <AlertTriangle className="h-3 w-3" /> Unsaved changes
               </span>
             ) : <span />}
-            <Button onClick={handleSave} disabled={saving || !hasChanges}>
+            <SettingsPrimaryButton onClick={() => void handleSave()} disabled={saving || !hasChanges}>
               {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving…</> : <><Check className="mr-2 h-4 w-4" />Save Profile</>}
-            </Button>
+            </SettingsPrimaryButton>
           </div>
         </PanelBody>
       </Panel>
@@ -494,7 +522,7 @@ function SecuritySection({
   };
   const strength = pwStrength(newPw);
   const strengthLabels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-  const strengthColors = ['', 'var(--r)', 'var(--a)', 'var(--blue)', 'var(--g)'];
+  const strengthColors = ['', 'var(--r)', 'var(--a)', 'var(--blue)', 'color-mix(in_oklab,var(--blue)_92%,white)'];
 
   const handlePasswordChange = async () => {
     if (newPw !== confirmPw) { showToast('Passwords do not match', 'error'); return; }
@@ -524,7 +552,7 @@ function SecuritySection({
             <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[color:var(--t1)]">{user?.email}</p>
             <span
               className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-              style={{ background: 'var(--gt)', color: 'var(--g)', border: '1px solid var(--gb)' }}
+              style={{ background: 'var(--bt)', color: 'var(--blue)', border: '1px solid var(--bb)' }}
             >
               Verified
             </span>
@@ -603,9 +631,9 @@ function SecuritySection({
               <p className="text-[11px]" style={{ color: 'var(--r)' }}>Passwords do not match</p>
             )}
           </div>
-          <Button type="submit" disabled={savingPw || !currentPw || !newPw || !confirmPw}>
+          <SettingsPrimaryButton type="submit" disabled={savingPw || !currentPw || !newPw || !confirmPw}>
             {savingPw ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating…</> : 'Update Password'}
-          </Button>
+          </SettingsPrimaryButton>
           </form>
         </PanelBody>
       </Panel>
@@ -782,9 +810,9 @@ function TeamSection({
           title="Team Members"
           description={`${members.length} member${members.length !== 1 ? 's' : ''}`}
           right={canManage ? (
-            <Button size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()}>
+            <SettingsPrimaryButton size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()}>
               <UserPlus className="mr-1 h-4 w-4" /> Invite
-            </Button>
+            </SettingsPrimaryButton>
           ) : undefined}
         />
         <PanelBody>
@@ -809,7 +837,7 @@ function TeamSection({
                   <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize" style={roleStyle(member.role)}>
                     {member.role === 'owner' && <Crown className="mr-1 inline h-3 w-3" />}{member.role}
                   </span>
-                  <div className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--g)' }} title="Active" />
+                  <div className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--blue)] opacity-80" title="Active" />
                   {canManage && !member.is_current_user && member.role !== 'owner' && (
                     <div className="relative">
                       <button onClick={() => setActiveMenu(activeMenu === member.id ? null : member.id)} className="rounded-lg p-1.5 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]">
@@ -887,9 +915,9 @@ function TeamSection({
                 <span className="text-[12px] text-[color:var(--t2)]">Require Hatch onboarding</span>
               </label>
             </div>
-            <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())}>
+            <SettingsPrimaryButton onClick={() => void sendInvitations()} disabled={sending || (emailChips.length === 0 && !emailInput.trim())}>
               {sending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending…</> : <><Send className="mr-2 h-4 w-4" />Send {emailChips.length > 0 ? `${emailChips.length} Invite${emailChips.length > 1 ? 's' : ''}` : 'Invite'}</>}
-            </Button>
+            </SettingsPrimaryButton>
           </PanelBody>
         </Panel>
       )}
@@ -931,7 +959,7 @@ function TeamSection({
               <div className="flex items-center gap-2 rounded-xl p-3" style={{ background: 'var(--s3)', border: '1px solid var(--line2)' }}>
                 <code className="min-w-0 flex-1 truncate text-[11px] text-[color:var(--t1)]">{inviteLink}</code>
                 <button onClick={copyLink} className="rounded-lg p-1.5 transition-colors hover:bg-[color:var(--s4)]" style={{ color: 'var(--t2)' }}>
-                  {copied ? <Check className="h-4 w-4" style={{ color: 'var(--g)' }} /> : <Copy className="h-4 w-4" />}
+                  {copied ? <Check className="h-4 w-4 text-[color:var(--blue)]" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
             )}
@@ -1007,7 +1035,7 @@ function TeamSection({
                       <td className="px-3 py-2.5 capitalize text-[color:var(--t2)]">{link.role}</td>
                       <td className="px-3 py-2.5 text-[color:var(--t2)]">{link.use_count}{link.max_uses ? ` / ${link.max_uses}` : ''}</td>
                       <td className="px-3 py-2.5">
-                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={link.active ? { color: 'var(--g)', background: 'var(--gt)', border: '1px solid var(--gb)' } : { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' }}>
+                        <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold" style={link.active ? { color: 'var(--blue)', background: 'var(--bt)', border: '1px solid var(--bb)' } : { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' }}>
                           {link.active ? 'Active' : 'Inactive'}
                         </span>
                       </td>

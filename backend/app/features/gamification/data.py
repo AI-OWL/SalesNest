@@ -8,13 +8,14 @@ import uuid as uuid_lib
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from sqlalchemy import Date, and_, cast, func
+from sqlalchemy import Date, and_, cast, exists, func, or_
 
 from app.database import get_db_session
 from app.models import (
     Achievement,
     Profile,
     SessionScore,
+    TeamInvitation,
     TrainingSession,
     UserAchievement,
     UserGamification,
@@ -389,8 +390,12 @@ class GamificationData:
 
     def list_team_leaderboard(self, organization_id: str, limit: int = 200) -> List[Dict]:
         """
-        Sales reps in one organization, ranked by XP (team-local ordering).
-        Excludes owners/admins — only role salesrep.
+        Sales reps in ``organization_id`` only (caller's org from auth), ranked by XP.
+
+        Roster = ``salesrep`` profiles with markers: accepted team email invite,
+        onboarding_path == \"team\", or account_type == \"team\" (link accept sets these — invitations service).
+
+        Never includes other organizations. Owners/admins/managers are never listed — only reps.
         """
         try:
             org_uuid = uuid_lib.UUID(str(organization_id).strip())
@@ -430,6 +435,18 @@ class GamificationData:
                     and_(
                         Profile.organization_id == org_uuid,
                         func.lower(Profile.role) == "salesrep",
+                        or_(
+                            exists().where(
+                                and_(
+                                    TeamInvitation.accepted_by_id == Profile.id,
+                                    TeamInvitation.organization_id == org_uuid,
+                                    TeamInvitation.status == "accepted",
+                                    TeamInvitation.accepted_by_id.isnot(None),
+                                )
+                            ),
+                            Profile.onboarding_path == "team",
+                            Profile.account_type == "team",
+                        ),
                     )
                 )
                 .order_by(

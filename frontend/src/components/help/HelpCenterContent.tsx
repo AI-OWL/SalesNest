@@ -224,7 +224,12 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
         <div className="h-px bg-border" />
 
         <div>
-          <Button size="default" className="rounded-lg" asChild>
+          <Button
+            variant="outline"
+            size="default"
+            className="rounded-lg border-[color:var(--bb)] bg-[color:var(--blue)] font-semibold text-white shadow-sm hover:bg-[color:var(--blue)] hover:opacity-[0.92]"
+            asChild
+          >
             <a href="#contact">Contact support</a>
           </Button>
         </div>
@@ -240,7 +245,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
               return (
                 <Card key={item.title} className="h-full border-border shadow-soft">
                   <CardContent className="p-6">
-                    <Icon className="h-8 w-8 text-primary" aria-hidden />
+                    <Icon className="h-8 w-8 text-[color:var(--blue)]" aria-hidden />
                     <h3 className="text-base font-semibold text-foreground tracking-tight mt-4">{item.title}</h3>
                     <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{item.description}</p>
                   </CardContent>
@@ -305,7 +310,12 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             transition={{ duration: 0.5, delay: 0.18 }}
             className="mt-8 flex flex-wrap justify-center gap-3"
           >
-            <Button size="lg" className="rounded-lg" asChild>
+            <Button
+              variant="outline"
+              size="lg"
+              className="rounded-lg border-[color:var(--bb)] bg-[color:var(--blue)] font-semibold text-white shadow-sm hover:bg-[color:var(--blue)] hover:opacity-[0.92]"
+              asChild
+            >
               <a href="#contact">Contact support</a>
             </Button>
             <Button size="lg" variant="outline" className="rounded-lg" asChild>
@@ -345,7 +355,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
                 >
                   <Card className="h-full border-border shadow-soft">
                     <CardContent className="p-6">
-                      <Icon className="h-8 w-8 text-primary" />
+                      <Icon className="h-8 w-8 text-[color:var(--blue)]" />
                       <h3 className="text-lg font-semibold text-foreground mt-4">{item.title}</h3>
                       <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{item.description}</p>
                     </CardContent>

@@ -35,7 +35,7 @@ export function IntroCard({
   const reward = p.reward ?? { icon: "🎯", label: "Reward", text: "Complete to unlock next module" };
   const accentColor = p.accentColor ?? "cyan";
   const buildingSvg = p.buildingSvg;
-  const isBlue = accentColor === "cyan" || accentColor === "blue";
+  const isBlue = accentColor === "cyan";
 
   useEffect(() => {
     onComplete();

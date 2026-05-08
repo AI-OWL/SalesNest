@@ -1176,11 +1176,7 @@ class PlaygroundService:
         # Read scalar inside the session to avoid DetachedInstanceError
         # when SQLAlchemy expires ORM instances on session close.
         with get_db_session() as db:
-            full_name = (
-                db.query(Profile.full_name)
-                .filter(Profile.id == user_id)
-                .scalar()
-            )
+            full_name = db.query(Profile.full_name).filter(Profile.id == user_id).scalar()
         if not full_name:
             return None
         name = str(full_name).strip()

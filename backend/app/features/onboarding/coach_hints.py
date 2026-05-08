@@ -232,7 +232,9 @@ def _infer_industry_id_fast(payload: dict[str, Any]) -> str | None:
         return "real_estate"
     if any(w in lower for w in ("saas", "software", "b2b", "cloud", "subscription")):
         return "saas_b2b"
-    if any(w in lower for w in ("bank", "finance", "wealth", "credit", "loan", "insurance", "fintech")):
+    if any(
+        w in lower for w in ("bank", "finance", "wealth", "credit", "loan", "insurance", "fintech")
+    ):
         return "financial_services"
     if any(w in lower for w in ("health", "medical", "clinic", "patient", "hospital")):
         return "healthcare"
@@ -287,10 +289,15 @@ def _heuristic_individual(payload: dict[str, Any]) -> tuple[str, list[str]]:
         "Pick outreach channels you use weekly so goals and drills stay relevant.",
     ]
     if industry:
-        bullets.insert(0, f"Profile label: {industry} — we resolve this to a single industry track for every product area.")
+        bullets.insert(
+            0,
+            f"Profile label: {industry} — we resolve this to a single industry track for every product area.",
+        )
     if role == "manager":
         headline = "Manager path: team coaching and benchmarks stay inside your vertical."
-        bullets.append("Leading a team? Hatch ramp programs and comparisons use the same industry scope.")
+        bullets.append(
+            "Leading a team? Hatch ramp programs and comparisons use the same industry scope."
+        )
     if outreach:
         top = ", ".join(str(x) for x in outreach[:3])
         bullets.append(f"Channels you selected ({top}) shape which skills we emphasize first.")
@@ -313,7 +320,9 @@ def _heuristic_team(payload: dict[str, Any]) -> tuple[str, list[str]]:
     if org:
         bullets.insert(0, f"Company context stays attached to {org} for every rep.")
     if industry:
-        bullets.insert(0, f"Vertical: {industry} — Hatch, Hub, and leaderboards stay in this industry only.")
+        bullets.insert(
+            0, f"Vertical: {industry} — Hatch, Hub, and leaderboards stay in this industry only."
+        )
     try:
         n = int(size)
         if n >= 20:

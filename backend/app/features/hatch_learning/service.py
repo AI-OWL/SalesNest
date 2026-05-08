@@ -99,7 +99,9 @@ class HatchLearningService:
         self._recompute_module_score_snapshot(mp)
         progress.module_practice = mp
 
-    def _extract_module_scores(self, progress) -> tuple[Optional[float], Optional[float], Optional[float], Optional[float]]:
+    def _extract_module_scores(
+        self, progress
+    ) -> tuple[Optional[float], Optional[float], Optional[float], Optional[float]]:
         mp = getattr(progress, "module_practice", None) if progress else None
         if not isinstance(mp, dict):
             return (None, None, None, None)
@@ -138,7 +140,9 @@ class HatchLearningService:
             completed_count = 0
             for m in modules:
                 p = progress_map.get(str(m.id))
-                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(p)
+                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(
+                    p
+                )
                 blocks_total = len(m.content_blocks) if m.content_blocks else 0
                 blocks_completed = len(p.content_blocks_completed) if p else 0
                 progress_status = p.status if p else "not_started"
@@ -937,7 +941,9 @@ class HatchLearningService:
 
             for m in modules:
                 p = progress_map.get(str(m.id))
-                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(p)
+                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(
+                    p
+                )
                 blocks_total = len(m.content_blocks) if m.content_blocks else 0
                 blocks_completed = len(p.content_blocks_completed) if p else 0
                 progress_status = p.status if p else "not_started"

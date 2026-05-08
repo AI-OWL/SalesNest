@@ -6,9 +6,9 @@ Implements safe defaults so dashboards load without 404 spam and the skill radar
 from __future__ import annotations
 
 import json
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
-import time
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, Query
@@ -622,7 +622,15 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
             voice_by_module[mid] = score
 
     modules: List[Dict[str, Any]] = []
-    for title, _order_idx, module_id, assessment_score, milestone_score, module_practice, status in module_progress_rows:
+    for (
+        title,
+        _order_idx,
+        module_id,
+        assessment_score,
+        milestone_score,
+        module_practice,
+        status,
+    ) in module_progress_rows:
         if not title:
             continue
         if status not in {"in_progress", "completed", "not_started"}:
@@ -657,45 +665,67 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
             if ts_voice is not None:
                 voice_score = ts_voice
 
-        components = [v for v in (mcq_score, activity_score, voice_score) if isinstance(v, (int, float))]
+        components = [
+            v for v in (mcq_score, activity_score, voice_score) if isinstance(v, (int, float))
+        ]
 
         # Also check inline_quiz_avg_score from module_practice as a quiz source
         if mcq_score is None and isinstance(module_practice, dict):
             raw_inline = module_practice.get("inline_quiz_avg_score")
             if isinstance(raw_inline, (int, float)):
                 mcq_score = float(raw_inline)
-                components = [v for v in (mcq_score, activity_score, voice_score) if isinstance(v, (int, float))]
+                components = [
+                    v
+                    for v in (mcq_score, activity_score, voice_score)
+                    if isinstance(v, (int, float))
+                ]
 
         if not components:
             # No individual scores recorded — use status-based placeholder so bars render.
             # completed → 100, in_progress → 0 (bar still shows), not_started → skip.
             if status == "completed":
-                modules.append({
-                    "label": str(title),
-                    "score": 100,
-                    "breakdown": {"quiz_score": None, "activity_score": None, "voice_score": None},
-                    "_order": int(_order_idx or 0),
-                })
+                modules.append(
+                    {
+                        "label": str(title),
+                        "score": 100,
+                        "breakdown": {
+                            "quiz_score": None,
+                            "activity_score": None,
+                            "voice_score": None,
+                        },
+                        "_order": int(_order_idx or 0),
+                    }
+                )
             elif status == "in_progress":
-                modules.append({
-                    "label": str(title),
-                    "score": 0,
-                    "breakdown": {"quiz_score": None, "activity_score": None, "voice_score": None},
-                    "_order": int(_order_idx or 0),
-                })
+                modules.append(
+                    {
+                        "label": str(title),
+                        "score": 0,
+                        "breakdown": {
+                            "quiz_score": None,
+                            "activity_score": None,
+                            "voice_score": None,
+                        },
+                        "_order": int(_order_idx or 0),
+                    }
+                )
             continue
         module_perf = int(round(sum(components) / len(components)))
 
-        modules.append({
-            "label": str(title),
-            "score": max(0, min(100, module_perf)),
-            "breakdown": {
-                "quiz_score": int(round(mcq_score)) if mcq_score is not None else None,
-                "activity_score": int(round(activity_score)) if activity_score is not None else None,
-                "voice_score": int(round(voice_score)) if voice_score is not None else None,
-            },
-            "_order": int(_order_idx or 0),
-        })
+        modules.append(
+            {
+                "label": str(title),
+                "score": max(0, min(100, module_perf)),
+                "breakdown": {
+                    "quiz_score": int(round(mcq_score)) if mcq_score is not None else None,
+                    "activity_score": (
+                        int(round(activity_score)) if activity_score is not None else None
+                    ),
+                    "voice_score": int(round(voice_score)) if voice_score is not None else None,
+                },
+                "_order": int(_order_idx or 0),
+            }
+        )
 
     modules.sort(key=lambda x: (x["_order"], x["label"]))
     for m in modules:
@@ -790,10 +820,23 @@ async def analytics_friction_objections(current_user=Depends(get_current_user)):
     if not has_structured_data:
         # Keywords that indicate a generic coaching sentence, not an objection phrase
         _GENERIC_MARKERS = {
-            "practice more", "improve scores", "focus on", "work on",
-            "consider", "try to", "aim to", "remember to", "make sure",
-            "be sure", "always ", "never ", "you should", "you could",
-            "it is important", "it's important", "ensure that",
+            "practice more",
+            "improve scores",
+            "focus on",
+            "work on",
+            "consider",
+            "try to",
+            "aim to",
+            "remember to",
+            "make sure",
+            "be sure",
+            "always ",
+            "never ",
+            "you should",
+            "you could",
+            "it is important",
+            "it's important",
+            "ensure that",
         }
         with get_db_session() as db:
             fallback_rows = (
@@ -822,11 +865,13 @@ async def analytics_friction_objections(current_user=Depends(get_current_user)):
     for text, freq in counts.most_common(8):
         samples = score_samples.get(text, [])
         avg = (sum(samples) / len(samples)) if samples else 65.0
-        objections.append({
-            "text": text,
-            "severity": _severity_for_score(avg),
-            "frequency": int(freq),
-        })
+        objections.append(
+            {
+                "text": text,
+                "severity": _severity_for_score(avg),
+                "frequency": int(freq),
+            }
+        )
     return {"objections": objections}
 
 
@@ -863,11 +908,13 @@ async def analytics_golden_patterns(current_user=Depends(get_current_user)):
         samples = score_samples.get(title, [])
         avg_score = int(round(sum(samples) / len(samples))) if samples else 0
         avg_note = f" Average score in these sessions: {avg_score}." if avg_score else ""
-        patterns.append({
-            "title": title,
-            "body": f"Demonstrated in {freq} scored session{'s' if freq != 1 else ''}.{avg_note} Keep compounding this in tougher scenarios.",
-            "badge": "Signature strength" if freq >= 3 else "Emerging strength",
-        })
+        patterns.append(
+            {
+                "title": title,
+                "body": f"Demonstrated in {freq} scored session{'s' if freq != 1 else ''}.{avg_note} Keep compounding this in tougher scenarios.",
+                "badge": "Signature strength" if freq >= 3 else "Emerging strength",
+            }
+        )
     return {"patterns": patterns}
 
 
@@ -948,11 +995,13 @@ async def analytics_growth_timeline(current_user=Depends(get_current_user)):
     for i, (completed_at, overall_score) in enumerate(rows):
         if completed_at is None or overall_score is None:
             continue
-        points.append({
-            "session": f"#{i + 1}",
-            "score": int(round(float(overall_score))),
-            "date": completed_at.date().isoformat(),
-        })
+        points.append(
+            {
+                "session": f"#{i + 1}",
+                "score": int(round(float(overall_score))),
+                "date": completed_at.date().isoformat(),
+            }
+        )
 
     return _analytics_cache_set(cache_key, {"points": points})
 

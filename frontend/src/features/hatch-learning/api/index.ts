@@ -33,6 +33,10 @@ export interface ModuleSummary {
   blocks_completed: number;
   blocks_total: number;
   assessment_quiz_score?: number | null;
+  mcq_score?: number | null;
+  activity_score?: number | null;
+  voice_score?: number | null;
+  module_score?: number | null;
   last_touched_at?: string | null;
 }
 

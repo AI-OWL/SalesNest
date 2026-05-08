@@ -8,12 +8,13 @@ export interface PitchJudgeProps {
   screen: PitchJudgeScreen;
   onComplete: () => void;
   onWrong?: () => void;
+  onCorrect?: () => void;
 }
 
 // Uses global design tokens (dashboard/home) — no hex codes
 const fontApp = "var(--font-app)";
 
-export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
+export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudgeProps) {
   const rawPitches = screen.payload?.pitches;
   const pitches = Array.isArray(rawPitches) ? rawPitches : [];
 
@@ -70,6 +71,7 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
     later(500, () => {
       const right = calledFire === pitch.isStrong;
       if (!right) onWrong?.();
+      if (right) onCorrect?.();
       const nc = correct + (right ? 1 : 0);
       setCorrect(nc);
       setScorePct(Math.round((nc / (idx + 1)) * 100));
@@ -91,17 +93,19 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
 
   const pitch = pitches[idx];
 
+  const baseBorder = "1px solid var(--line2)";
+
   const cardBorder = stamp === "fire"
     ? "1px solid hsl(var(--success) / 0.5)"
     : stamp === "weak"
     ? "1px solid hsl(var(--destructive) / 0.5)"
-    : "1px solid hsl(var(--border))";
+    : baseBorder;
 
   const cardGlow = stamp === "fire"
     ? "0 0 0 1px hsl(var(--success) / 0.22), 0 8px 32px hsl(var(--success) / 0.18)"
     : stamp === "weak"
     ? "0 0 0 1px hsl(var(--destructive) / 0.2), 0 8px 32px hsl(var(--destructive) / 0.12)"
-    : "0 4px 20px hsl(var(--foreground) / 0.08)";
+    : "0 8px 24px hsl(var(--foreground) / 0.08)";
 
   return (
     <div
@@ -111,13 +115,13 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        padding: "40px 20px 100px",
+        padding: "34px 20px 100px",
         width: "100%",
-        gap: 16,
+        gap: 14,
       }}
     >
       {/* ── .pj-arena ── */}
-      <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+      <div style={{ width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
 
         {/* .pj-counter */}
         <div style={{ fontFamily: fontApp, fontSize: "0.68rem", color: "hsl(var(--muted-foreground))", letterSpacing: "0.18em", textAlign: "center" }}>
@@ -126,7 +130,19 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
         </div>
 
         {/* .pj-stack — card stage with cinematic stack */}
-        <div style={{ width: "100%", position: "relative", height: 260, perspective: 800 }}>
+        <div
+          style={{
+            width: "100%",
+            position: "relative",
+            height: 260,
+            perspective: 800,
+            border: baseBorder,
+            borderRadius: 14,
+            background: "var(--s1)",
+            padding: 6,
+            boxShadow: "0 8px 26px hsl(var(--foreground) / 0.07)",
+          }}
+        >
 
           {/* Ghost card 2 — back of stack */}
           <motion.div
@@ -144,8 +160,8 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
               right: 16,
               bottom: 0,
               background: "linear-gradient(180deg, hsl(var(--muted)), hsl(var(--muted) / 0.6))",
-              border: "1px solid hsl(var(--border))",
-              borderRadius: 16,
+              border: baseBorder,
+              borderRadius: 14,
               zIndex: 0,
               boxShadow: "0 4px 12px hsl(var(--foreground) / 0.06)",
             }}
@@ -167,8 +183,8 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
               right: 8,
               bottom: 0,
               background: "linear-gradient(180deg, hsl(var(--card)), hsl(var(--muted) / 0.4))",
-              border: "1px solid hsl(var(--border))",
-              borderRadius: 16,
+              border: baseBorder,
+              borderRadius: 14,
               zIndex: 1,
               boxShadow: "0 6px 20px hsl(var(--foreground) / 0.08)",
             }}
@@ -199,7 +215,7 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
                     height: "100%",
                     background: "linear-gradient(165deg, hsl(var(--card)), hsl(var(--muted) / 0.25))",
                     border: cardBorder,
-                    borderRadius: 16,
+                    borderRadius: 14,
                     position: "relative",
                     overflow: "hidden",
                     display: "flex",
@@ -358,11 +374,11 @@ export function PitchJudge({ screen, onComplete, onWrong }: PitchJudgeProps) {
           <span style={{ fontFamily: fontApp, fontSize: "0.65rem", color: "hsl(var(--muted-foreground))", whiteSpace: "nowrap" }}>
             ACCURACY
           </span>
-          <div style={{ flex: 1, height: 4, background: "hsl(var(--muted))", overflow: "hidden" }}>
+          <div style={{ flex: 1, height: 5, background: "var(--s2)", border: "1px solid var(--line2)", borderRadius: 999, overflow: "hidden" }}>
             <div style={{
               height: "100%",
               width: `${displayScorePct}%`,
-              background: "linear-gradient(90deg, hsl(var(--destructive)), hsl(var(--success)))",
+              background: "linear-gradient(90deg, var(--blue), hsl(var(--success)))",
               boxShadow: "0 0 8px hsl(var(--success) / 0.25)",
               transition: "width 0.4s cubic-bezier(.34,1.2,.64,1)",
             }} />
@@ -398,7 +414,7 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
         flex: 1,
         padding: 14,
         border: `1px solid ${baseBorder}`,
-        background: "transparent",
+        background: "var(--s1)",
         cursor: disabled ? "not-allowed" : "pointer",
         fontFamily: fontApp,
         fontWeight: 900,
@@ -406,7 +422,7 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
         letterSpacing: "0.1em",
         textTransform: "uppercase",
         color: baseColor,
-        clipPath: "polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px)",
+        borderRadius: 12,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -424,7 +440,7 @@ function SwipeBtn({ label, variant, disabled, onClick }: {
       }}
       onMouseLeave={(e) => {
         const b = e.currentTarget as HTMLButtonElement;
-        b.style.background   = "transparent";
+        b.style.background   = "var(--s1)";
         b.style.borderColor  = baseBorder;
         b.style.boxShadow    = "none";
       }}
@@ -447,13 +463,14 @@ function VerdictSlide({ pitch }: { pitch: PitchJudgeProps["screen"]["payload"]["
       transition={{ duration: 0.35 }}
       style={{
         width: "100%",
-        background: "hsl(var(--muted))",
-        border: "1px solid hsl(var(--border-strong))",
+        background: "var(--s1)",
+        border: "1px solid var(--line2)",
+        borderRadius: 12,
         overflow: "hidden",
       }}
     >
       {/* top row: badge + quote */}
-      <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid hsl(var(--border))" }}>
+      <div style={{ display: "flex", alignItems: "center", borderBottom: "1px solid var(--line2)" }}>
         {/* .pj-verdict-badge */}
         <div style={{
           padding: "11px 16px",
@@ -507,8 +524,9 @@ function DoneBanner({ pct }: { pct: number }) {
         width: "100%",
         padding: 16,
         textAlign: "center",
-        background: "hsl(var(--success) / 0.08)",
+        background: "color-mix(in oklab, var(--blue) 7%, var(--s1))",
         border: "1px solid hsl(var(--success) / 0.3)",
+        borderRadius: 12,
       }}
     >
       <div style={{

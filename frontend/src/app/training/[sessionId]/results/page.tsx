@@ -328,27 +328,31 @@ function TranscriptAICoachBlock({ row }: { row: UserTurnCoaching }) {
   if (!wrong && !better) return null;
   return (
     <div
-      className="mt-2 w-full max-w-[min(100%,520px)] rounded-xl border border-violet-500/30 p-3 text-left shadow-md sm:p-3.5"
+      className="mt-2 w-full max-w-[min(100%,520px)] rounded-xl border p-3 text-left shadow-md sm:p-3.5"
       style={{
-        background: 'linear-gradient(145deg, rgba(22,28,44,0.98) 0%, rgba(22,28,44,0.92) 100%)',
+        background: 'var(--s1)',
+        borderColor: 'color-mix(in oklab, var(--blue) 32%, transparent)',
       }}
     >
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-violet-500/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-200">
+        <span className="rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white"
+          style={{ background: 'var(--blue)' }}>
           AI coaching
         </span>
-        <span className="text-[10px] text-zinc-500">Sharper line · stronger pull-in</span>
+        <span className="text-[10px] text-[color:var(--t3)]">Sharper line · stronger pull-in</span>
       </div>
       {wrong ? (
-        <div className="mb-2 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-2.5 py-2">
+        <div className="mb-2 rounded-lg border px-2.5 py-2"
+          style={{ borderColor: 'hsl(var(--warning)/0.3)', background: 'hsl(var(--warning)/0.1)' }}>
           <p className="text-[9px] font-bold uppercase tracking-wide text-amber-200/90">Why this falls short</p>
-          <p className="mt-1 text-xs leading-relaxed text-zinc-300">{wrong}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">{wrong}</p>
         </div>
       ) : null}
       {better ? (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/[0.1] px-2.5 py-2">
+        <div className="rounded-lg border px-2.5 py-2"
+          style={{ borderColor: 'hsl(var(--success)/0.34)', background: 'hsl(var(--success)/0.1)' }}>
           <p className="text-[9px] font-bold uppercase tracking-wide text-emerald-300">What to say instead</p>
-          <p className="mt-1 text-xs font-medium leading-relaxed text-zinc-100">&ldquo;{better}&rdquo;</p>
+          <p className="mt-1 text-xs font-medium leading-relaxed text-[color:var(--t1)]">&ldquo;{better}&rdquo;</p>
         </div>
       ) : null}
     </div>
@@ -444,33 +448,33 @@ function AISessionDebriefSection({
 
   return (
     <section
-      className="overflow-hidden rounded-2xl border border-violet-500/20 shadow-lg"
+      className="overflow-hidden rounded-2xl border shadow-lg border-[color:var(--line2)]"
       style={{
-        background: 'linear-gradient(165deg, #161c2c 0%, hsl(var(--card)) 55%)',
+        background: 'var(--s1)',
       }}
     >
-      <div className="border-b border-white/10 px-5 py-4 sm:px-8 sm:py-5">
+      <div className="border-b px-5 py-4 sm:px-8 sm:py-5 border-[color:var(--line2)] bg-[color:var(--s2)]">
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 ring-1 ring-violet-400/30">
             <Brain className="h-6 w-6 text-violet-200" aria-hidden />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-violet-300/90">AI session debrief</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight text-zinc-50 sm:text-2xl">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--blue)]">AI session debrief</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
               Everything you need to know from this call
             </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-400">
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[color:var(--t2)]">
               No digging required — we combine your scores, strengths, gaps, and practice context into one story so you
-              can leave with clarity on <span className="text-zinc-200">who you were in this conversation</span> and what
+              can leave with clarity on <span className="text-[color:var(--t1)]">who you were in this conversation</span> and what
               to do next.
             </p>
           </div>
         </div>
       </div>
       <div className="space-y-6 p-4 sm:p-8 sm:pt-6">
-        <div className="rounded-xl border border-white/10 bg-black/20 p-4 sm:p-5">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-500">The headline</h3>
-          <ul className="mt-3 space-y-3 text-sm leading-relaxed text-zinc-300">
+        <div className="rounded-xl border p-4 sm:p-5 border-[color:var(--line2)] bg-[color:var(--s2)]">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">The headline</h3>
+          <ul className="mt-3 space-y-3 text-sm leading-relaxed text-[color:var(--t2)]">
             {paragraphs.map((p, i) => {
               const parts = p.split(/\*\*(.+?)\*\*/g);
               return (
@@ -479,7 +483,7 @@ function AISessionDebriefSection({
                   <span>
                     {parts.map((part, j) =>
                       j % 2 === 1 ? (
-                        <strong key={j} className="text-zinc-100">
+                        <strong key={j} className="text-[color:var(--t1)]">
                           {part}
                         </strong>
                       ) : (
@@ -1431,18 +1435,18 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             MAIN ANALYSIS ROW — performance web + breakdown
         ══════════════════════════════════════════ */}
         {scores && (
-          <div
-            className="overflow-hidden rounded-2xl border border-border shadow-lg"
-            style={{ background: 'linear-gradient(165deg, #161c2c 0%, hsl(var(--card)) 55%, #121826 100%)' }}
-          >
+        <div
+          className="overflow-hidden rounded-2xl border border-[color:var(--line2)] shadow-lg"
+          style={{ background: 'var(--s1)' }}
+        >
             <div className="grid grid-cols-1 gap-0 lg:grid-cols-[minmax(280px,420px)_1fr]">
               {/* ── Performance web ── */}
-              <div className="flex flex-col items-center border-b border-white/10 p-6 lg:border-b-0 lg:border-r lg:py-8">
+              <div className="flex flex-col items-center border-b p-6 lg:border-b-0 lg:border-r lg:py-8 border-[color:var(--line2)] bg-[color:var(--s2)]">
                 <div className="mb-2 text-center">
-                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-zinc-500">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-[color:var(--t3)]">
                     Multi-axis performance web
                   </h3>
-                  <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-zinc-500">
+                  <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-[color:var(--t3)]">
                     Nine spokes: session skills, voice AI (when recorded), and live objection outcomes. Dashed ring ≈{' '}
                     {BENCH} stretch goal.
                   </p>
@@ -1457,7 +1461,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     <p className="text-xs font-semibold" style={{ color: tier.color }}>
                       {tier.label}
                     </p>
-                    <p className="text-xs text-zinc-500">Composite session score / 100</p>
+                    <p className="text-xs text-[color:var(--t3)]">Composite session score / 100</p>
                   </div>
                 </div>
                 {scoreData?.xp_awarded !== undefined && scoreData.xp_awarded > 0 && (
@@ -1495,7 +1499,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     These five dimensions are weighted into your headline result; the web above adds vocal detail when audio
                     is available.
                   </p>
-                  <div className="space-y-3 rounded-xl border border-white/10 bg-black/20 p-4">
+                  <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
                     {SCORE_META.map((m) => (
                       <ScoreBar key={m.key} label={m.label} value={scores[m.key] ?? 0} color={m.color} />
                     ))}
@@ -1578,8 +1582,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         ══════════════════════════════════════════ */}
         {persona && (
           <div
-            className="rounded-2xl border border-border p-6 shadow-sm"
-            style={{ background: 'linear-gradient(180deg, hsl(var(--card)) 0%, rgba(22,28,44,0.35) 100%)' }}
+            className="rounded-2xl border p-6 shadow-sm border-[color:var(--line2)] bg-[color:var(--s1)]"
           >
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -1594,7 +1597,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     </span>
                   ) : null}
                   {persona.persona_cluster ? (
-                    <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-violet-200">
+                    <span className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                      style={{ borderColor: 'color-mix(in oklab, var(--blue) 30%, transparent)', background: 'color-mix(in oklab, var(--blue) 10%, var(--s1))', color: 'var(--blue)' }}>
                       {persona.persona_cluster}
                     </span>
                   ) : null}
@@ -1602,9 +1606,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     <span
                       className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                       style={{
-                        background: 'rgba(45,212,191,0.12)',
-                        color: '#2dd4bf',
-                        border: '1px solid rgba(45,212,191,0.25)',
+                        background: 'color-mix(in oklab, var(--blue) 10%, var(--s1))',
+                        color: 'var(--blue)',
+                        border: '1px solid color-mix(in oklab, var(--blue) 30%, transparent)',
                       }}
                     >
                       {persona.personality_type_16}
@@ -1619,10 +1623,10 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               </div>
               {persona.disc_type ? (
                 <div
-                  className="rounded-xl border border-border px-4 py-3 text-center"
-                  style={{ background: '#161c2c', minWidth: 88 }}
+                  className="rounded-xl border px-4 py-3 text-center border-[color:var(--line2)] bg-[color:var(--s2)]"
+                  style={{ minWidth: 88 }}
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">DISC</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--t3)]">DISC</p>
                   <p className="text-3xl font-black tabular-nums text-foreground">{persona.disc_type}</p>
                 </div>
               ) : null}
@@ -1630,8 +1634,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               {/* OCEAN */}
-              <div className="space-y-3 rounded-xl border border-border p-4" style={{ background: '#161c2c' }}>
-                <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">OCEAN profile</p>
+              <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">OCEAN profile</p>
                 {persona.big5_traits && Object.keys(persona.big5_traits).length > 0 ? (
                   Object.entries(persona.big5_traits).map(([k, v]) => {
                     const score100 = normalizeBig5To100(v as number);
@@ -1646,19 +1650,19 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     return (
                       <div key={k}>
                         <div className="mb-1 flex justify-between">
-                          <span className="text-xs font-semibold capitalize text-zinc-200">{k}</span>
+                          <span className="text-xs font-semibold capitalize text-[color:var(--t2)]">{k}</span>
                           <span className="text-xs font-bold tabular-nums" style={{ color: col }}>
                             {score100}/100
                           </span>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--line2)]">
                           <div className="h-full rounded-full" style={{ width: `${score100}%`, background: col }} />
                         </div>
                       </div>
                     );
                   })
                 ) : (
-                  <p className="text-sm leading-relaxed text-zinc-400">
+                  <p className="text-sm leading-relaxed text-[color:var(--t2)]">
                     Big Five (OCEAN) scores are shown when this persona was generated with trait data. You can still use
                     DISC, tone, and scenario background below to calibrate your approach.
                   </p>
@@ -1666,27 +1670,27 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               </div>
 
               {/* Core profile */}
-              <div className="space-y-4 rounded-xl border border-border p-4" style={{ background: '#161c2c' }}>
-                <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">How they show up</p>
+              <div className="space-y-4 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">How they show up</p>
                 {persona.tone ? (
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Communication style</p>
-                    <p className="mt-1 text-sm leading-relaxed text-zinc-100">{persona.tone}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">Communication style</p>
+                    <p className="mt-1 text-sm leading-relaxed text-[color:var(--t1)]">{persona.tone}</p>
                   </div>
                 ) : null}
                 {persona.background ? (
                   <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-500">Background</p>
-                    <p className="mt-1 text-sm leading-relaxed text-zinc-300">{persona.background}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">Background</p>
+                    <p className="mt-1 text-sm leading-relaxed text-[color:var(--t2)]">{persona.background}</p>
                   </div>
                 ) : null}
                 {persona.objection_patterns && persona.objection_patterns.length > 0 ? (
                   <div>
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">
                       <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
                       Likely pushback
                     </p>
-                    <ul className="list-inside list-disc space-y-1 text-sm text-zinc-300">
+                    <ul className="list-inside list-disc space-y-1 text-sm text-[color:var(--t2)]">
                       {persona.objection_patterns.slice(0, 8).map((o, i) => (
                         <li key={i}>{o}</li>
                       ))}
@@ -1697,20 +1701,21 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
               {/* Derived playbook */}
               {buyerPlaybook ? (
-                <div className="space-y-4 rounded-xl border border-violet-500/25 p-4" style={{ background: '#161c2c' }}>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-violet-300/90">
+                <div className="space-y-4 rounded-xl border p-4"
+                  style={{ borderColor: 'color-mix(in oklab, var(--blue) 25%, transparent)', background: 'color-mix(in oklab, var(--blue) 6%, var(--s2))' }}>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-[color:var(--blue)]">
                     Engagement playbook
                   </p>
-                  <p className="text-[11px] leading-relaxed text-zinc-500">
+                  <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
                     Coach-style cues derived from this buyer&apos;s profile (DISC, tone, objections) — use them to steer
                     rapport and momentum on the next run.
                   </p>
                   <div>
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
-                      <Heart className="h-3.5 w-3.5 text-rose-400" />
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">
+                      <Heart className="h-3.5 w-3.5 text-[color:var(--blue)]" />
                       Build rapport
                     </p>
-                    <ul className="space-y-1.5 text-sm text-zinc-200">
+                    <ul className="space-y-1.5 text-sm text-[color:var(--t1)]">
                       {buyerPlaybook.rapport.map((line, i) => (
                         <li key={i} className="flex gap-2">
                           <span className="text-violet-400">→</span>
@@ -1720,11 +1725,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     </ul>
                   </div>
                   <div>
-                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
-                      <Crosshair className="h-3.5 w-3.5 text-sky-400" />
+                    <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">
+                      <Crosshair className="h-3.5 w-3.5 text-[color:var(--blue)]" />
                       Practice targets
                     </p>
-                    <ul className="space-y-1.5 text-sm text-zinc-200">
+                    <ul className="space-y-1.5 text-sm text-[color:var(--t1)]">
                       {buyerPlaybook.targets.map((line, i) => (
                         <li key={i} className="flex gap-2">
                           <span className="text-sky-400">→</span>
@@ -1735,8 +1740,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                   </div>
                   {buyerPlaybook.watchouts.length > 0 ? (
                     <div>
-                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-zinc-400">Watch-outs</p>
-                      <ul className="space-y-1 text-sm text-zinc-400">
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t3)]">Watch-outs</p>
+                      <ul className="space-y-1 text-sm text-[color:var(--t2)]">
                         {buyerPlaybook.watchouts.map((line, i) => (
                           <li key={i}>{line}</li>
                         ))}
@@ -1752,7 +1757,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {/* ══════════════════════════════════════════
             CONVERSATION TRANSCRIPT
         ══════════════════════════════════════════ */}
-        <div className="bg-card rounded-2xl border border-border overflow-hidden">
+        <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] overflow-hidden">
           <button
             onClick={() => setShowTranscript(p => !p)}
             className="w-full flex items-center justify-between px-6 py-4 hover:bg-muted/40 transition-colors"
@@ -1773,8 +1778,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
           {showTranscript && (
             <div
-              className="max-h-[560px] space-y-4 overflow-y-auto border-t border-border px-6 py-5"
-              style={{ background: '#161c2c' }}
+              className="max-h-[560px] space-y-4 overflow-y-auto border-t px-6 py-5 border-[color:var(--line2)] bg-[color:var(--s2)]"
             >
               {transcript.length === 0 ? (
                 <div className="py-10 text-center">
@@ -1811,8 +1815,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                           <div
                             className={`min-w-0 max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
                               msg.speaker === 'user'
-                                ? 'rounded-tr-sm bg-primary text-white'
-                                : 'rounded-tl-sm border border-border bg-muted text-foreground'
+                                ? 'rounded-tr-sm bg-[color:var(--blue)] text-white'
+                                : 'rounded-tl-sm border border-[color:var(--line2)] bg-[color:var(--s1)] text-foreground'
                             }`}
                           >
                             <div className="mb-1 flex items-center justify-between gap-4">
@@ -1902,7 +1906,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     router.push('/training/preparation?mode=ai-practice');
                   }
                 }}
-                className="bg-primary text-white font-bold hover:bg-primary-hover"
+                className="bg-[color:var(--blue)] text-white font-bold hover:bg-[color:var(--blue-h)]"
               >
                 Practice Again
               </Button>

@@ -44,7 +44,7 @@ function SalesforceCallbackHandler() {
 
   return (
     <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-emerald-500 mx-auto mb-4"></div>
+      <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-[color:var(--blue)] mx-auto mb-4"></div>
       <p className="text-muted-foreground">Connecting to Salesforce...</p>
     </div>
   );
@@ -58,7 +58,7 @@ export default function SalesforceCallbackPage() {
     <div className="min-h-screen flex items-center justify-center">
       <Suspense fallback={
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-emerald-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-[color:var(--blue)] mx-auto mb-4"></div>
           <p className="text-muted-foreground">Loading...</p>
         </div>
       }>

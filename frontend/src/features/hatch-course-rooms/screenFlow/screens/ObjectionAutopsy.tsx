@@ -76,18 +76,20 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
           style={{
             borderRadius: 16,
             overflow: "hidden",
-            border: "1px solid hsl(var(--border))",
+            border: "1px solid var(--line2)",
+            background: "var(--s1)",
             boxShadow: "0 4px 24px hsl(var(--foreground) / 0.08)",
           }}
         >
-          {/* Red header bar */}
+          {/* Header bar */}
           <div
             style={{
-              background: "linear-gradient(135deg, hsl(var(--destructive)) 0%, hsl(var(--destructive) / 0.75) 100%)",
+              background: "linear-gradient(135deg, color-mix(in oklab, var(--blue) 24%, var(--s1)) 0%, var(--s1) 100%)",
               padding: "16px 20px",
               display: "flex",
               alignItems: "center",
               gap: 12,
+              borderBottom: "1px solid var(--line2)",
             }}
           >
             <div
@@ -95,13 +97,14 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                 width: 36,
                 height: 36,
                 borderRadius: 10,
-                background: "hsl(var(--card-foreground) / 0.15)",
+                background: "color-mix(in oklab, var(--blue) 14%, var(--s2))",
+                border: "1px solid var(--line2)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Microscope size={18} style={{ color: "hsl(var(--card-foreground))" }} />
+              <Microscope size={18} style={{ color: "var(--blue)" }} />
             </div>
             <div>
               <div
@@ -109,7 +112,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                   fontFamily: fontApp,
                   fontWeight: 800,
                   fontSize: "1.1rem",
-                  color: "hsl(var(--card-foreground))",
+                  color: "hsl(var(--foreground))",
                   letterSpacing: "0.01em",
                 }}
               >
@@ -119,7 +122,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                 style={{
                   fontFamily: fontApp,
                   fontSize: "0.72rem",
-                  color: "hsl(var(--card-foreground) / 0.75)",
+                  color: "hsl(var(--muted-foreground))",
                   letterSpacing: "0.06em",
                   textTransform: "uppercase",
                   fontWeight: 600,
@@ -134,7 +137,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
           {/* Instructions */}
           <div
             style={{
-              background: "hsl(var(--card))",
+              background: "var(--s1)",
               padding: "14px 20px",
               display: "flex",
               flexDirection: "column",
@@ -151,7 +154,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
               }}
             >
               This call failed. Read the transcript and tap the{" "}
-              <strong style={{ color: "hsl(var(--destructive))" }}>exact line</strong> where
+              <strong style={{ color: "var(--blue)" }}>exact line</strong> where
               the rep lost the deal.
             </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -164,8 +167,8 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                     gap: 6,
                     padding: "5px 11px",
                     borderRadius: 99,
-                    background: "hsl(var(--muted) / 0.4)",
-                    border: "1px solid hsl(var(--border))",
+                    background: "var(--s2)",
+                    border: "1px solid var(--line2)",
                     fontFamily: fontApp,
                     fontSize: "0.72rem",
                     fontWeight: 600,
@@ -177,14 +180,14 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                       width: 18,
                       height: 18,
                       borderRadius: "50%",
-                      background: "hsl(var(--destructive) / 0.15)",
-                      border: "1px solid hsl(var(--destructive) / 0.35)",
+                      background: "color-mix(in oklab, var(--blue) 16%, var(--s2))",
+                      border: "1px solid color-mix(in oklab, var(--blue) 42%, transparent)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       fontSize: "0.62rem",
                       fontWeight: 800,
-                      color: "hsl(var(--destructive))",
+                      color: "var(--blue)",
                       flexShrink: 0,
                     }}
                   >
@@ -201,7 +204,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
         <div
           style={{
             background: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
+            border: "1px solid var(--line2)",
             borderRadius: 16,
             overflow: "hidden",
             boxShadow: "0 4px 20px hsl(var(--foreground) / 0.07)",
@@ -211,11 +214,11 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
           <div
             style={{
               padding: "12px 18px",
-              borderBottom: "1px solid hsl(var(--border))",
+              borderBottom: "1px solid var(--line2)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              background: "hsl(var(--muted) / 0.3)",
+              background: "var(--s2)",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -235,7 +238,7 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <SpeakerPill label="PROSPECT" color="hsl(var(--muted-foreground))" />
-              <SpeakerPill label="REP" color="hsl(var(--hatch-flow-accent))" />
+              <SpeakerPill label="REP" color="var(--blue)" />
             </div>
           </div>
 
@@ -260,14 +263,14 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 transition={{ duration: 0.4, ease: "easeOut" }}
-                style={{ borderTop: "1px solid hsl(var(--border))", overflow: "hidden" }}
+                style={{ borderTop: "1px solid var(--line2)", overflow: "hidden" }}
               >
                 {/* Result header */}
                 <div
                   style={{
                     padding: "14px 18px",
-                    background: "linear-gradient(90deg, hsl(var(--hatch-flow-accent) / 0.08) 0%, hsl(var(--muted) / 0.3) 100%)",
-                    borderBottom: "1px solid hsl(var(--border))",
+                    background: "linear-gradient(90deg, color-mix(in oklab, var(--blue) 10%, var(--s2)) 0%, var(--s2) 100%)",
+                    borderBottom: "1px solid var(--line2)",
                     display: "flex",
                     alignItems: "center",
                     gap: 10,
@@ -278,14 +281,14 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                       width: 30,
                       height: 30,
                       borderRadius: 8,
-                      background: "hsl(var(--hatch-flow-accent) / 0.15)",
-                      border: "1px solid hsl(var(--hatch-flow-accent) / 0.35)",
+                      background: "color-mix(in oklab, var(--blue) 14%, var(--s2))",
+                      border: "1px solid color-mix(in oklab, var(--blue) 40%, transparent)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <Microscope size={15} style={{ color: "hsl(var(--hatch-flow-accent))" }} />
+                    <Microscope size={15} style={{ color: "var(--blue)" }} />
                   </div>
                   <span
                     style={{
@@ -360,8 +363,8 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                       style={{
                         padding: "14px 16px",
                         borderRadius: 12,
-                        background: "hsl(var(--hatch-flow-accent) / 0.07)",
-                        border: "1px solid hsl(var(--hatch-flow-accent) / 0.25)",
+                        background: "color-mix(in oklab, var(--blue) 8%, var(--s1))",
+                        border: "1px solid color-mix(in oklab, var(--blue) 28%, transparent)",
                       }}
                     >
                       <div
@@ -372,14 +375,14 @@ export function ObjectionAutopsy({ screen, onComplete }: ObjectionAutopsyProps) 
                           marginBottom: 10,
                         }}
                       >
-                        <Lightbulb size={13} style={{ color: "hsl(var(--hatch-flow-accent))" }} />
+                        <Lightbulb size={13} style={{ color: "var(--blue)" }} />
                         <span
                           style={{
                             fontFamily: fontApp,
                             fontSize: "0.65rem",
                             fontWeight: 700,
                             letterSpacing: "0.1em",
-                            color: "hsl(var(--hatch-flow-accent))",
+                            color: "var(--blue)",
                             textTransform: "uppercase",
                           }}
                         >
@@ -419,8 +422,8 @@ function SpeakerPill({ label, color }: { label: string; color: string }) {
         gap: 5,
         padding: "3px 9px",
         borderRadius: 99,
-        background: "hsl(var(--muted) / 0.4)",
-        border: "1px solid hsl(var(--border))",
+        background: "var(--s2)",
+        border: "1px solid var(--line2)",
         fontFamily: fontApp,
         fontSize: "0.62rem",
         fontWeight: 700,
@@ -483,7 +486,7 @@ function TranscriptBubble({
           fontSize: "0.6rem",
           fontWeight: 700,
           letterSpacing: "0.1em",
-          color: isRep ? "hsl(var(--hatch-flow-accent) / 0.8)" : "hsl(var(--muted-foreground))",
+          color: isRep ? "color-mix(in oklab, var(--blue) 78%, white)" : "hsl(var(--muted-foreground))",
           marginBottom: 4,
           paddingLeft: isRep ? 0 : 4,
           paddingRight: isRep ? 4 : 0,
@@ -508,19 +511,19 @@ function TranscriptBubble({
             : isWrong
             ? "1.5px solid hsl(var(--destructive) / 0.3)"
             : hover
-            ? `1.5px solid ${isRep ? "hsl(var(--hatch-flow-accent) / 0.45)" : "hsl(var(--border))"}`
-            : `1px solid ${isRep ? "hsl(var(--hatch-flow-accent) / 0.2)" : "hsl(var(--border))"}`,
+            ? `1.5px solid ${isRep ? "color-mix(in oklab, var(--blue) 50%, transparent)" : "var(--line2)"}`
+            : `1px solid ${isRep ? "color-mix(in oklab, var(--blue) 28%, transparent)" : "var(--line2)"}`,
           background: isKilled
             ? "hsl(var(--destructive) / 0.12)"
             : isWrong
             ? "hsl(var(--destructive) / 0.06)"
             : isRep
             ? hover
-              ? "hsl(var(--hatch-flow-accent) / 0.12)"
-              : "hsl(var(--hatch-flow-accent) / 0.07)"
+              ? "color-mix(in oklab, var(--blue) 12%, var(--s1))"
+              : "color-mix(in oklab, var(--blue) 7%, var(--s1))"
             : hover
-            ? "hsl(var(--muted) / 0.55)"
-            : "hsl(var(--muted) / 0.35)",
+            ? "var(--s2)"
+            : "color-mix(in oklab, var(--s2) 78%, var(--s1))",
           cursor: isKilled ? "default" : "pointer",
           outline: "none",
           boxShadow: isKilled

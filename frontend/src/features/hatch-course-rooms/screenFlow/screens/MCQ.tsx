@@ -64,16 +64,8 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
       setChosen(idx);
       setWrongThenReveal(idx);
       onWrong?.();
+      onComplete(false);
     }
-  }
-
-  function tryAgain() {
-    setChosen(null);
-    setWrongThenReveal(null);
-  }
-
-  function continueAfterWrong() {
-    onComplete(false);
   }
 
   const answered = answeredCorrect || answeredWrongReveal;
@@ -90,7 +82,7 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
         alignItems: "center",
         justifyContent: "center",
         padding: "40px 20px 100px",
-        maxWidth: 560,
+        maxWidth: 760,
         margin: "0 auto",
         width: "100%",
         gap: 20,
@@ -118,10 +110,10 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
       <div
         style={{
           width: "100%",
-          maxWidth: 520,
+          maxWidth: 680,
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: 14,
         }}
       >
         {options.map((opt: OptionItem, idx: number) => {
@@ -203,46 +195,6 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
               {feedbackRight}
             </div>
           )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <motion.button
-              type="button"
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: 0.99 }}
-              onClick={tryAgain}
-              style={{
-                width: "100%",
-                padding: "12px 16px",
-                borderRadius: 12,
-                border: "1px solid hsl(var(--hatch-flow-accent) / 0.45)",
-                cursor: "pointer",
-                fontFamily: "var(--font-app)",
-                fontWeight: 700,
-                fontSize: "0.875rem",
-                background: "hsl(var(--hatch-flow-accent) / 0.1)",
-                color: "hsl(var(--foreground))",
-              }}
-            >
-              Try again
-            </motion.button>
-            <button
-              type="button"
-              onClick={continueAfterWrong}
-              style={{
-                width: "100%",
-                padding: "12px 16px",
-                borderRadius: 12,
-                border: "1px solid hsl(var(--border))",
-                cursor: "pointer",
-                fontFamily: "var(--font-app)",
-                fontWeight: 600,
-                fontSize: "0.82rem",
-                background: "hsl(var(--muted) / 0.35)",
-                color: "hsl(var(--muted-foreground))",
-              }}
-            >
-              Continue anyway
-            </button>
-          </div>
         </div>
       )}
     </motion.div>
@@ -262,33 +214,25 @@ interface OptionProps {
 }
 
 function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: OptionProps) {
-  const borderColor = isCorrect
-    ? "hsl(var(--success) / 0.5)"
-    : isWrong
-    ? "hsl(var(--destructive) / 0.5)"
-    : "hsl(var(--border))";
+  const borderColor = "var(--line2)";
 
   const background = isCorrect
-    ? "hsl(var(--success) / 0.08)"
+    ? "color-mix(in oklab, var(--blue) 12%, var(--s1))"
     : isWrong
     ? "hsl(var(--destructive) / 0.06)"
-    : "hsl(var(--card))";
+    : "var(--s1)";
 
   const textColor = "hsl(var(--foreground))";
 
   const keyBg = isCorrect
-    ? "hsl(var(--success) / 0.2)"
+    ? "color-mix(in oklab, var(--blue) 22%, var(--s2))"
     : isWrong
     ? "hsl(var(--destructive) / 0.2)"
-    : "hsl(var(--muted))";
+    : "var(--s2)";
 
-  const keyBorder = isCorrect
-    ? "hsl(var(--success) / 0.5)"
-    : isWrong
-    ? "hsl(var(--destructive) / 0.5)"
-    : "hsl(var(--border))";
+  const keyBorder = "var(--line2)";
 
-  const keyColor = isCorrect ? "hsl(var(--success))" : isWrong ? "hsl(var(--destructive))" : "hsl(var(--foreground))";
+  const keyColor = isCorrect ? "var(--blue)" : isWrong ? "hsl(var(--destructive))" : "hsl(var(--foreground))";
 
   return (
     <motion.button
@@ -307,8 +251,8 @@ function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: 
         background,
         border: `1px solid ${borderColor}`,
         borderRadius: 12,
-        boxShadow: "0 1px 3px hsl(var(--foreground) / 0.06)",
-        padding: "14px 18px",
+        boxShadow: "0 4px 14px hsl(var(--bg) / 0.35)",
+        padding: "16px 18px",
         cursor: disabled || isOff ? "default" : "pointer",
         fontSize: "0.9rem",
         color: textColor,
@@ -317,7 +261,7 @@ function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: 
         gap: 14,
         textAlign: "left",
         width: "100%",
-        transition: "border-color 0.12s, background 0.12s, box-shadow 0.12s",
+        transition: "border-color 0.12s, background 0.12s, box-shadow 0.12s, transform 0.12s",
         opacity: isOff ? 0.4 : 1,
         pointerEvents: disabled || isOff ? "none" : "auto",
         fontFamily: "var(--font-app)",
@@ -327,8 +271,9 @@ function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: 
       whileHover={
         !isCorrect && !isOff
           ? {
-              borderColor: "hsl(var(--border-strong))",
-              boxShadow: "0 2px 8px hsl(var(--foreground) / 0.08)",
+              borderColor: "var(--line2)",
+              boxShadow: "0 8px 20px hsl(var(--bg) / 0.45)",
+              y: -1,
             }
           : undefined
       }

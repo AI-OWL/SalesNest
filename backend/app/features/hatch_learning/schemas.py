@@ -49,6 +49,10 @@ class ModuleSummary(BaseModel):
     archetype: Optional[str] = None
     arena_progress: Optional[ArenaProgressSummary] = None
     assessment_quiz_score: Optional[float] = None
+    mcq_score: Optional[float] = None
+    activity_score: Optional[float] = None
+    voice_score: Optional[float] = None
+    module_score: Optional[float] = None
     last_touched_at: Optional[datetime] = None
 
     class Config:

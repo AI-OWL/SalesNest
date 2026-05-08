@@ -245,10 +245,10 @@ export default function TrainingSessionPage() {
   // Auth: wait for JWT before opening the socket
   if (!token) {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
-            <div className="w-20 h-20 border-4 border-emerald-500/30 rounded-full animate-spin border-t-emerald-500 mx-auto" />
+            <div className="w-20 h-20 border-4 rounded-full animate-spin mx-auto border-[color:var(--line2)] border-t-[color:var(--blue)]" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">Signing in…</h2>
           <p className="text-muted-foreground">Preparing your practice session</p>
@@ -259,18 +259,18 @@ export default function TrainingSessionPage() {
 
   if (micPermission === 'pending') {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full border-[color:var(--line2)] bg-[color:var(--s1)]">
           <CardContent className="pt-8 pb-6 space-y-4">
-            <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-              <Mic className="w-8 h-8 text-primary" aria-hidden />
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]">
+              <Mic className="w-8 h-8 text-[color:var(--blue)]" aria-hidden />
             </div>
             <h2 className="text-xl font-semibold text-center text-foreground">Microphone for this call</h2>
             <p className="text-sm text-muted-foreground text-center leading-relaxed">
               SalesNest needs access to your microphone so the practice prospect can hear you. Your browser will ask
               for permission next — and we unlock speaker audio in the same step so the voice bot can greet you.
             </p>
-            <Button className="w-full" variant="gradient" size="lg" onClick={handleAllowMicrophoneAndJoin}>
+            <Button className="w-full bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]" size="lg" onClick={handleAllowMicrophoneAndJoin}>
               Allow microphone &amp; join call
             </Button>
             <p className="text-xs text-muted-foreground text-center flex items-start justify-center gap-2">
@@ -285,15 +285,15 @@ export default function TrainingSessionPage() {
 
   if (micPermission === 'denied') {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full border-[color:var(--line2)] bg-[color:var(--s1)]">
           <CardContent className="pt-8 pb-6 space-y-4 text-center">
             <MicOff className="w-12 h-12 text-destructive mx-auto" aria-hidden />
             <h2 className="text-xl font-semibold text-foreground">Microphone blocked</h2>
             <p className="text-sm text-muted-foreground">
               Allow the microphone for this site in your browser settings, then try again.
             </p>
-            <Button variant="gradient" onClick={() => setMicPermission('pending')}>
+            <Button className="bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]" onClick={() => setMicPermission('pending')}>
               Try again
             </Button>
             <Button variant="ghost" onClick={() => router.push('/training')}>
@@ -320,10 +320,10 @@ export default function TrainingSessionPage() {
           ? 'The voice agent is loading your scenario. You will join the call in a moment.'
           : 'Please wait…';
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="relative mb-6">
-            <div className="w-20 h-20 border-4 border-emerald-500/30 rounded-full animate-spin border-t-emerald-500 mx-auto" />
+            <div className="w-20 h-20 border-4 rounded-full animate-spin mx-auto border-[color:var(--line2)] border-t-[color:var(--blue)]" />
             <Phone className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">{phaseLabel}</h2>
@@ -340,15 +340,15 @@ export default function TrainingSessionPage() {
   // Show error state
   if (connectionError) {
     return (
-      <div className="min-h-screen bg-gradient-surface flex items-center justify-center p-4">
-        <Card className="max-w-md w-full text-center">
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="max-w-md w-full text-center border-[color:var(--line2)] bg-[color:var(--s1)]">
           <CardContent className="pt-8 pb-6">
             <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-4">
               <span className="text-3xl">😢</span>
             </div>
             <h1 className="text-2xl font-bold text-foreground mb-2">Connection Failed</h1>
             <p className="text-muted-foreground mb-6">{connectionError}</p>
-            <Button onClick={() => router.push('/home')} variant="gradient">
+            <Button onClick={() => router.push('/home')} className="bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]">
               Return to Dashboard
             </Button>
           </CardContent>
@@ -361,7 +361,7 @@ export default function TrainingSessionPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col not-italic font-sans antialiased">
       {/* Header */}
-      <header className="p-4 flex justify-between items-center border-b border-border bg-surface">
+      <header className="p-4 flex justify-between items-center border-b border-[color:var(--line2)] bg-[color:var(--s1)]">
         <Button
           variant="ghost"
           size="sm"
@@ -383,9 +383,9 @@ export default function TrainingSessionPage() {
               variant="outline"
               className={`text-xs font-medium ${
                 sessionTrainingCase === 'worst_case'
-                  ? 'border-destructive/40 text-destructive'
+                  ? 'border-[hsl(var(--destructive)/0.4)] text-[hsl(var(--destructive))]'
                   : sessionTrainingCase === 'best_case'
-                    ? 'border-emerald-600/40 text-emerald-700 dark:text-emerald-400'
+                    ? 'border-[hsl(var(--success)/0.4)] text-[hsl(var(--success))]'
                     : ''
               }`}
             >
@@ -402,22 +402,18 @@ export default function TrainingSessionPage() {
           </Badge>
 
           {/* Recording indicator */}
-          <Badge
-            variant={isRecording ? 'destructive' : 'secondary'}
-            className="gap-2"
-          >
+          <Badge variant="secondary" className="gap-2 border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]">
             {isRecording && (
-              <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
+              <span className="w-2 h-2 rounded-full animate-pulse bg-[color:var(--blue)]" />
             )}
             {isRecording ? 'Live' : 'Ready'}
           </Badge>
         </div>
 
         <Button
-          variant="destructive"
           size="sm"
           onClick={handleEndSession}
-          className="gap-2"
+          className="gap-2 bg-[hsl(var(--destructive))] text-white hover:brightness-95"
         >
           <Phone className="w-4 h-4" />
           End Call
@@ -466,16 +462,16 @@ export default function TrainingSessionPage() {
           {/* Thinking ring */}
           {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
             <div className="absolute -inset-2">
-              <div className="w-full h-full rounded-full border-4 border-emerald-500/50 animate-spin border-t-emerald-500" />
+              <div className="w-full h-full rounded-full border-4 animate-spin border-[color:var(--line2)] border-t-[color:var(--blue)]" />
             </div>
           )}
 
           {/* Avatar */}
           <Avatar className={cn(
             "w-40 h-40 md:w-52 md:h-52 border-4 shadow-elevated transition-all duration-300",
-            isAISpeaking || isLocalPlaybackActive ? "border-primary shadow-glow" : "border-border"
+            isAISpeaking || isLocalPlaybackActive ? "border-[color:var(--blue)] shadow-[0_0_24px_color-mix(in_oklab,var(--blue)_35%,transparent)]" : "border-[color:var(--line2)]"
           )}>
-            <AvatarFallback className="text-4xl md:text-5xl font-bold bg-gradient-primary text-white">
+            <AvatarFallback className="text-4xl md:text-5xl font-bold text-white bg-[color:var(--blue)]">
               {getInitials(personaName)}
             </AvatarFallback>
           </Avatar>
@@ -490,7 +486,7 @@ export default function TrainingSessionPage() {
           {/* Status indicator */}
           <div className="flex items-center justify-center gap-2">
             {userSpeechActive && !isAISpeaking && !isLocalPlaybackActive && !isAIThinking && (
-              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-[color:var(--blue)]">
                 <Mic className="w-4 h-4 shrink-0" aria-hidden />
                 <span className="font-medium">I&apos;m with you — take your time.</span>
               </div>
@@ -538,11 +534,11 @@ export default function TrainingSessionPage() {
         </p>
 
         {/* Tip Card */}
-        <Card className="max-w-md">
+        <Card className="max-w-md border-[color:var(--line2)] bg-[color:var(--s1)]">
           <CardContent className="p-4">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-primary" />
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))]">
+                <Sparkles className="w-4 h-4 text-[color:var(--blue)]" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">
@@ -556,12 +552,15 @@ export default function TrainingSessionPage() {
       </div>
 
       {/* Footer controls */}
-      <div className="p-6 flex justify-center gap-4 border-t border-border bg-surface">
+      <div className="p-6 flex justify-center gap-4 border-t border-[color:var(--line2)] bg-[color:var(--s1)]">
         <Button
-          variant={isMuted ? 'destructive' : 'gradient'}
+          variant={isMuted ? 'destructive' : 'default'}
           size="icon-lg"
           onClick={toggleMute}
-          className="rounded-full shadow-elevated"
+          className={cn(
+            "rounded-full shadow-elevated",
+            !isMuted && "bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+          )}
         >
           {isMuted ? (
             <MicOff className="w-6 h-6" />

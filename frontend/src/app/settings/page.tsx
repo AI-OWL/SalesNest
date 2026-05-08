@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -72,6 +72,9 @@ const FLAT_PANEL = cn(
 const WORKSPACE_CARD = cn(
   'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm',
 );
+
+const PRIMARY_BLUE_BUTTON =
+  'bg-[color:var(--blue)] text-white hover:bg-[color:color-mix(in_oklab,var(--blue)_85%,black)]';
 
 // ── Toast ──────────────────────────────────────────────────────────────────────
 
@@ -458,7 +461,7 @@ function ProfileSection({
                 <AlertTriangle className="h-3 w-3" /> Unsaved changes
               </span>
             ) : <span />}
-            <Button onClick={handleSave} disabled={saving || !hasChanges}>
+            <Button onClick={handleSave} disabled={saving || !hasChanges} className={PRIMARY_BLUE_BUTTON}>
               {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Saving…</> : <><Check className="mr-2 h-4 w-4" />Save Profile</>}
             </Button>
           </div>
@@ -603,7 +606,7 @@ function SecuritySection({
               <p className="text-[11px]" style={{ color: 'var(--r)' }}>Passwords do not match</p>
             )}
           </div>
-          <Button type="submit" disabled={savingPw || !currentPw || !newPw || !confirmPw}>
+          <Button type="submit" disabled={savingPw || !currentPw || !newPw || !confirmPw} className={PRIMARY_BLUE_BUTTON}>
             {savingPw ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating…</> : 'Update Password'}
           </Button>
           </form>
@@ -782,7 +785,7 @@ function TeamSection({
           title="Team Members"
           description={`${members.length} member${members.length !== 1 ? 's' : ''}`}
           right={canManage ? (
-            <Button size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()}>
+            <Button size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()} className={PRIMARY_BLUE_BUTTON}>
               <UserPlus className="mr-1 h-4 w-4" /> Invite
             </Button>
           ) : undefined}
@@ -887,7 +890,7 @@ function TeamSection({
                 <span className="text-[12px] text-[color:var(--t2)]">Require Hatch onboarding</span>
               </label>
             </div>
-            <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())}>
+            <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())} className={PRIMARY_BLUE_BUTTON}>
               {sending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Sending…</> : <><Send className="mr-2 h-4 w-4" />Send {emailChips.length > 0 ? `${emailChips.length} Invite${emailChips.length > 1 ? 's' : ''}` : 'Invite'}</>}
             </Button>
           </PanelBody>
@@ -1198,14 +1201,294 @@ const ALL_TABS = SETTINGS_MENU_SECTIONS.flatMap((s) =>
   s.rows.filter((r): r is Extract<typeof r, { kind: 'tab' }> => r.kind === 'tab'),
 );
 
-function TabNav({ currentTab, onSelect }: { currentTab: TabId; onSelect: (t: TabId) => void }) {
+function getVisibleSettingsTabs(isSalesRep: boolean) {
+  if (!isSalesRep) return ALL_TABS;
+  return ALL_TABS.filter((tab) => tab.id !== 'team' && tab.id !== 'assistant');
+}
+
+function getVisibleMobileSettingsTabs(isSalesRep: boolean) {
+  if (!isSalesRep) return MOBILE_SETTINGS_TABS;
+  return MOBILE_SETTINGS_TABS.filter((tab) => tab.id !== 'team' && tab.id !== 'assistant');
+}
+
+function SalesRepProfileSection({
+  showToast,
+}: {
+  showToast: (msg: string, type?: 'success' | 'error') => void;
+}) {
+  const { user, profile, fetchProfile } = useAuthStore();
+  const [fullName, setFullName] = useState('');
+  const [jobTitle, setJobTitle] = useState('');
+  const [timezone, setTimezone] = useState<UsProfileTimezone>('America/New_York');
+  const [defaultDifficulty, setDefaultDifficulty] = useState<DefaultDifficulty>('intermediate');
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadProfile = async () => {
+      if (!user) {
+        setLoaded(false);
+        return;
+      }
+      if (isLocalMode) {
+        setFullName(user.user_metadata?.full_name || 'Sales Rep');
+        setJobTitle('');
+        setTimezone(normalizeUsMainlandTimezone(undefined, Intl.DateTimeFormat().resolvedOptions().timeZone));
+        setDefaultDifficulty('intermediate');
+        if (!cancelled) setLoaded(true);
+        return;
+      }
+      await fetchProfile();
+      if (cancelled) return;
+      const p = useAuthStore.getState().profile;
+      const od =
+        p?.onboarding_data && typeof p.onboarding_data === 'object' && !Array.isArray(p.onboarding_data)
+          ? (p.onboarding_data as Record<string, unknown>)
+          : {};
+      setFullName((typeof p?.full_name === 'string' && p.full_name) || user.user_metadata?.full_name || '');
+      setJobTitle(typeof od.job_title === 'string' ? od.job_title : '');
+      setTimezone(
+        normalizeUsMainlandTimezone(
+          typeof od.timezone === 'string' ? od.timezone : undefined,
+          Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ),
+      );
+      const d = p?.default_difficulty;
+      setDefaultDifficulty(d === 'beginner' || d === 'intermediate' || d === 'advanced' ? d : 'intermediate');
+      setLoaded(true);
+    };
+    void loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, fetchProfile]);
+
+  const handleSave = async () => {
+    if (isLocalMode) {
+      showToast('Profile is not saved in local dev mode.', 'error');
+      return;
+    }
+    if (!user?.id) {
+      showToast('Not signed in.', 'error');
+      return;
+    }
+    if (!fullName.trim()) {
+      showToast('Full name is required.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    const current = useAuthStore.getState().profile;
+    const prevOd =
+      current?.onboarding_data && typeof current.onboarding_data === 'object' && !Array.isArray(current.onboarding_data)
+        ? { ...(current.onboarding_data as Record<string, unknown>) }
+        : {};
+    const onboarding_data = {
+      ...prevOd,
+      job_title: jobTitle.trim(),
+      timezone: timezone.trim(),
+    };
+    const { data: updatedRow, error: profileError } = await supabase
+      .from('profiles')
+      .update({
+        full_name: fullName.trim(),
+        email: user.email ?? current?.email ?? null,
+        default_difficulty: defaultDifficulty,
+        onboarding_data,
+      })
+      .eq('id', user.id)
+      .select('id')
+      .maybeSingle();
+    if (profileError || !updatedRow) {
+      setSaving(false);
+      showToast(profileError?.message || 'Could not save profile', 'error');
+      return;
+    }
+    const { error: authMetaError } = await supabase.auth.updateUser({ data: { full_name: fullName.trim() } });
+    if (authMetaError && process.env.NODE_ENV === 'development') {
+      console.warn('[SalesRepProfileSection] auth.updateUser metadata:', authMetaError);
+    }
+    await fetchProfile();
+    setSaving(false);
+    setHasChanges(false);
+    showToast('Learner profile saved!');
+  };
+
+  const email = user?.email || profile?.email || '';
+  const avatarUrl = user?.user_metadata?.avatar_url;
+  const initials =
+    (fullName || email)
+      .split(' ')
+      .map((n: string) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2) || 'SR';
+
+  if (!loaded) {
+    return (
+      <SectionLayout title=" Profile">
+        <div className="space-y-3">{[...Array(3)].map((_, i) => <Skeleton key={i} className="h-14 rounded-xl" />)}</div>
+      </SectionLayout>
+    );
+  }
+
+  return (
+    <SectionLayout title=" Profile" description="Manage your profile and practice preferences.">
+      <Panel>
+        <PanelHeader title="Sales Rep Identity" description="How your profile appears in training and leaderboards" />
+        <PanelBody className="space-y-5">
+          <div className="flex items-center gap-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-4">
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatarUrl} alt={fullName || 'Profile avatar'} className="h-14 w-14 rounded-full object-cover" />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--bt)] text-lg font-semibold text-[var(--blue)]">
+                {initials}
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-[14px] font-semibold text-[color:var(--t1)]">{fullName || 'Your name'}</p>
+              <p className="truncate text-[12px] text-[color:var(--t2)]">{email}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="sr-fullName" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">
+                Full name *
+              </label>
+              <Input
+                id="sr-fullName"
+                value={fullName}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  setHasChanges(true);
+                }}
+                placeholder="Your full name"
+                className={SETTINGS_INPUT_CLASS}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="sr-email" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">
+                Email
+              </label>
+              <Input id="sr-email" value={email} disabled className={cn(SETTINGS_INPUT_CLASS, 'cursor-not-allowed opacity-60')} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="sr-jobTitle" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">
+                Role title
+              </label>
+              <Input
+                id="sr-jobTitle"
+                value={jobTitle}
+                onChange={(e) => {
+                  setJobTitle(e.target.value);
+                  setHasChanges(true);
+                }}
+                placeholder="e.g. SDR, AE"
+                className={SETTINGS_INPUT_CLASS}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="sr-timezone" className="block text-[12px] font-semibold uppercase tracking-[0.04em] text-[color:var(--t2)]">
+                Timezone
+              </label>
+              <Select
+                value={timezone}
+                onValueChange={(v) => {
+                  setTimezone(v as UsProfileTimezone);
+                  setHasChanges(true);
+                }}
+              >
+                <SelectTrigger id="sr-timezone" className={SETTINGS_SELECT_TRIGGER}>
+                  <SelectValue placeholder="Select time zone" />
+                </SelectTrigger>
+                <SelectContent>
+                  {US_PROFILE_TIMEZONE_OPTIONS.map((z) => {
+                    const label = timezoneSelectTextValue(z);
+                    return (
+                      <SelectItem key={z.iana} value={z.iana} textValue={label}>
+                        {label}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </PanelBody>
+      </Panel>
+
+      <Panel>
+        <PanelHeader
+          title="Practice Defaults"
+          description="Set your default challenge level for new training sessions"
+        />
+        <PanelBody>
+          <Select
+            value={defaultDifficulty}
+            onValueChange={(v) => {
+              setDefaultDifficulty(v as DefaultDifficulty);
+              setHasChanges(true);
+            }}
+          >
+            <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'max-w-md')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="beginner">Beginner</SelectItem>
+              <SelectItem value="intermediate">Intermediate</SelectItem>
+              <SelectItem value="advanced">Advanced</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="mt-2 text-[11px] text-[color:var(--t3)]">You can still change level per module when you train.</p>
+        </PanelBody>
+      </Panel>
+
+      <div className="flex items-center justify-between border-t pt-4" style={{ borderColor: 'var(--line)' }}>
+        {hasChanges ? (
+          <span className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: 'var(--a)' }}>
+            <AlertTriangle className="h-3 w-3" /> Unsaved changes
+          </span>
+        ) : (
+          <span />
+        )}
+        <Button onClick={handleSave} disabled={saving || !hasChanges} className={PRIMARY_BLUE_BUTTON}>
+          {saving ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Saving…
+            </>
+          ) : (
+            <>
+              <Check className="mr-2 h-4 w-4" />
+              Save Learner Profile
+            </>
+          )}
+        </Button>
+      </div>
+    </SectionLayout>
+  );
+}
+
+function TabNav({
+  currentTab,
+  onSelect,
+  tabs,
+}: {
+  currentTab: TabId;
+  onSelect: (t: TabId) => void;
+  tabs: typeof ALL_TABS;
+}) {
   return (
     <nav
       className="flex shrink-0 flex-wrap gap-1 rounded-[12px] p-1"
       style={{ background: 'var(--s2)', border: '1px solid var(--line2)' }}
       aria-label="Settings navigation"
     >
-      {ALL_TABS.map((tab) => {
+      {tabs.map((tab) => {
         const active = currentTab === tab.id;
         return (
           <button
@@ -1253,11 +1536,22 @@ function TabNav({ currentTab, onSelect }: { currentTab: TabId; onSelect: (t: Tab
 function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signOut } = useAuthStore();
+  const { signOut, role } = useAuthStore();
   const { toast, show: showToast } = useToast();
+  const isSalesRep = role === 'salesrep';
+  const settingsEyebrow = isSalesRep ? 'Learner' : 'Account';
+  const settingsSubtitle = isSalesRep
+    ? 'Manage your learner profile and preferences'
+    : 'Manage your account, team, and preferences';
+  const visibleTabs = useMemo(() => getVisibleSettingsTabs(isSalesRep), [isSalesRep]);
+  const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(isSalesRep), [isSalesRep]);
 
   const searchTab = searchParams.get('tab');
   const currentTab = normalizeSettingsTabQuery(searchTab);
+  const effectiveTab = useMemo<TabId>(() => {
+    if (isSalesRep && (currentTab === 'team' || currentTab === 'assistant')) return 'profile';
+    return currentTab;
+  }, [currentTab, isSalesRep]);
 
   const setTab = useCallback(
     (tab: TabId) => { router.push(`/settings?tab=${tab}`, { scroll: false }); },
@@ -1271,20 +1565,26 @@ function SettingsContent() {
   }, [searchTab, router]);
 
   useEffect(() => {
+    if (isSalesRep && (currentTab === 'team' || currentTab === 'assistant')) {
+      router.replace('/settings?tab=profile', { scroll: false });
+    }
+  }, [isSalesRep, currentTab, router]);
+
+  useEffect(() => {
     try {
       const stored = localStorage.getItem('sn-settings-visited');
       const prev = new Set<string>(stored ? JSON.parse(stored) : []);
-      if (prev.has(currentTab)) return;
-      prev.add(currentTab);
+      if (prev.has(effectiveTab)) return;
+      prev.add(effectiveTab);
       localStorage.setItem('sn-settings-visited', JSON.stringify([...prev]));
     } catch { /* ignore */ }
-  }, [currentTab]);
+  }, [effectiveTab]);
 
   const sectionProps = { showToast };
 
   const renderSection = () => {
-    switch (currentTab) {
-      case 'profile':       return <ProfileSection {...sectionProps} />;
+    switch (effectiveTab) {
+      case 'profile':       return isSalesRep ? <SalesRepProfileSection {...sectionProps} /> : <ProfileSection {...sectionProps} />;
       case 'security':      return <SecuritySection {...sectionProps} />;
       case 'team':          return <TeamSection {...sectionProps} />;
       case 'notifications': return <NotificationsSection {...sectionProps} />;
@@ -1308,14 +1608,12 @@ function SettingsContent() {
         <header className="flex w-full min-w-0 shrink-0 items-end justify-between gap-4 pt-7">
           <div className="min-w-0 flex-1">
             <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-              Account
+              {settingsEyebrow}
             </p>
             <h1 className="mb-1 text-[26px] font-bold leading-[1.05] tracking-[-0.035em] text-[color:var(--t1)]">
               Settings
             </h1>
-            <p className="text-[13px] leading-snug text-[color:var(--t2)]">
-              Manage your account, team, and preferences
-            </p>
+            <p className="text-[13px] leading-snug text-[color:var(--t2)]">{settingsSubtitle}</p>
           </div>
           {/* Mobile: sign-out link */}
           <button
@@ -1331,17 +1629,17 @@ function SettingsContent() {
         {/* ── Tab strip ────────────────────────────────────────────── */}
         {/* Desktop: full horizontal tab bar */}
         <div className="hidden shrink-0 md:block">
-          <TabNav currentTab={currentTab} onSelect={setTab} />
+          <TabNav currentTab={effectiveTab} onSelect={setTab} tabs={visibleTabs} />
         </div>
 
         {/* Mobile: compact select */}
         <div className="shrink-0 md:hidden">
-          <Select value={currentTab} onValueChange={(v) => setTab(v as TabId)}>
+          <Select value={effectiveTab} onValueChange={(v) => setTab(v as TabId)}>
             <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'h-10 w-full')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {MOBILE_SETTINGS_TABS.map((item) => (
+              {visibleMobileTabs.map((item) => (
                 <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
               ))}
             </SelectContent>

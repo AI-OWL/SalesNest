@@ -43,6 +43,7 @@ import {
   setNotificationsUnreadCountCache,
   notificationsUnreadCountQueryKey,
 } from '@/hooks/useUnreadNotificationCount';
+import { useAuthStore } from '@/store/authStore';
 
 interface Notification {
   id: string;
@@ -197,6 +198,28 @@ const MOCK_NOTIFICATIONS: Notification[] = [
   },
 ];
 
+const SALES_REP_ALLOWED_TYPES = new Set([
+  'achievement',
+  'badge',
+  'streak',
+  'streak_risk',
+  'streak_milestone',
+  'points',
+  'call_completed',
+  'call_score_ready',
+  'perfect_call',
+  'persona_ready',
+  'leaderboard',
+  'research',
+]);
+
+function filterNotificationsForRole(list: Notification[], role?: string | null) {
+  if (role === 'salesrep') {
+    return list.filter((n) => SALES_REP_ALLOWED_TYPES.has(String(n.type || '').toLowerCase()));
+  }
+  return list;
+}
+
 function SkeletonItem() {
   return (
     <div className="flex gap-3 px-3 py-3.5 sm:px-4 sm:py-4">
@@ -271,6 +294,7 @@ function NotificationsContent() {
   const [useMock, setUseMock] = useState(false);
   const [starredIds, setStarredIds] = useState<Set<string>>(() => loadStarredNotificationIds());
   const bottomRef = useRef<HTMLDivElement>(null);
+  const role = useAuthStore((s) => s.role);
 
   const apiFilter = useMemo(() => computeApiFilter(inboxTab), [inboxTab]);
 
@@ -309,27 +333,29 @@ function NotificationsContent() {
 
       if (error || !data) {
         setUseMock(true);
-        setNotifications(MOCK_NOTIFICATIONS);
-        setTotalCount(MOCK_NOTIFICATIONS.length);
-        const unreadList = MOCK_NOTIFICATIONS.filter((n) => !n.is_read);
+        const filteredMock = filterNotificationsForRole(MOCK_NOTIFICATIONS, role);
+        setNotifications(filteredMock);
+        setTotalCount(filteredMock.length);
+        const unreadList = filteredMock.filter((n) => !n.is_read);
         setUnreadCount(unreadList.length);
         setTabCounts({
-          all: MOCK_NOTIFICATIONS.length,
+          all: filteredMock.length,
           unread: unreadList.length,
         });
         setHasMore(false);
       } else {
         setUseMock(false);
-        setNotifications(data.notifications);
-        setTotalCount(data.total ?? data.notifications.length);
-        setUnreadCount(data.unread_count);
+        const filteredLive = filterNotificationsForRole(data.notifications, role);
+        setNotifications(filteredLive);
+        setTotalCount(filteredLive.length);
+        setUnreadCount(filteredLive.filter((n) => !n.is_read).length);
         if (data.counts) setTabCounts(data.counts);
         setHasMore(data.has_more);
       }
 
       setLoading(false);
     },
-    [],
+    [role],
   );
 
   useEffect(() => {
@@ -394,7 +420,7 @@ function NotificationsContent() {
 
   const inboxBadge = (tab: InboxTab) => {
     if (useMock) {
-      const base = MOCK_NOTIFICATIONS;
+      const base = filterNotificationsForRole(MOCK_NOTIFICATIONS, role);
       if (tab === 'all') return base.length;
       if (tab === 'unread') return base.filter((n) => !n.is_read).length;
       if (tab === 'read') return base.filter((n) => n.is_read).length;
@@ -410,7 +436,7 @@ function NotificationsContent() {
   const totalPages = useMemo(() => {
     if (useMock) return 1;
     return Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
-  }, [PAGE_SIZE, list.length, totalCount, useMock]);
+  }, [list.length, totalCount, useMock]);
 
   const visiblePages = useMemo(() => {
     const windowSize = 5;
@@ -609,7 +635,7 @@ function NotificationsContent() {
         </div>
       </div>
 
-      <DashboardAppFooter />
+     
 
       {undoToast ? (
         <UndoToast message={undoToast.message} onUndo={undoToast.onUndo} onDismiss={() => setUndoToast(null)} />

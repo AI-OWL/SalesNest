@@ -136,6 +136,11 @@ export function ScreenFlowRenderer({
     setSuccessFlash(false);
   }, []);
 
+  const handleCorrect = useCallback(() => {
+    setSuccessFlash(true);
+    setFailFlash(false);
+  }, []);
+
   const handleAssessmentCallFinished = useCallback((sessionId: string) => {
     setModuleAssessmentSessionId(sessionId.trim());
     setSuccessFlash(false);
@@ -197,7 +202,7 @@ export function ScreenFlowRenderer({
   // Arena intro: full-screen only (no nav, no footer), with arena building and Enter CTA
   if (isArenaIntroScreen && screen && screen.type === "arena_intro") {
     return (
-      <div className="fixed inset-0 z-30 flex flex-col h-[100dvh] w-full bg-background overflow-hidden">
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
         <button
           type="button"
           onClick={onBack}
@@ -222,7 +227,7 @@ export function ScreenFlowRenderer({
   // Module voice assessment: full-screen immersive briefing + call launch (no lesson chrome)
   if (isModuleAssessmentScreen && screen && screen.type === "module_assessment") {
     return (
-      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-background">
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
         <button
           type="button"
           onClick={onBack}
@@ -246,7 +251,7 @@ export function ScreenFlowRenderer({
 
   if (isModuleAssessmentReportScreen && screen && screen.type === "module_assessment_report") {
     return (
-      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-background">
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
         <button
           type="button"
           onClick={onBack}
@@ -318,6 +323,7 @@ export function ScreenFlowRenderer({
                 screen={screen}
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
+                onCorrect={handleCorrect}
                 onEnterBuilding={isIntroScreen ? handleContinue : undefined}
                 onContinue={
                   isCompleteScreen ||

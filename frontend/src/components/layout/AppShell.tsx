@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { cn } from '@/lib/utils';
@@ -12,7 +12,6 @@ import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { StreakEndingModal } from '@/components/gamification/StreakEndingModal';
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { getTrainingDashboard } from '@/features/training/api';
@@ -38,12 +37,9 @@ export type AppShellProps = {
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
-  /** Operator module library: no learner gamification overlays (Section 15). */
-  const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const { user, role } = useAuthStore();
   const queryClient = useQueryClient();
-  const { initialize, initialized, summary } = useGamificationStore();
-  const [streakModalOpen, setStreakModalOpen] = useState(false);
+  const { initialize, initialized } = useGamificationStore();
   const initRef = useRef(false);
 
   useEffect(() => {
@@ -108,14 +104,6 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         <CompanyDnaResumeStrip sticky={!enterpriseFrame} />
         {mainInner}
       </main>
-      {initialized && summary && !suppressLearnerChrome && (
-        <StreakEndingModal
-          streakEndsAt={summary.streak_ends_at ?? null}
-          streakCurrent={summary.streak_current ?? 0}
-          open={streakModalOpen}
-          onOpenChange={setStreakModalOpen}
-        />
-      )}
     </div>
   );
 }

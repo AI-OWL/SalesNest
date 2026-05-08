@@ -437,9 +437,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         </div>
       ) : null}
 
-      {!isPicker ? (
-        <DashboardAppFooter className="shrink-0" tone={isDnaFlow ? 'dnaInk' : 'default'} />
-      ) : null}
+      {!isPicker ? <DashboardAppFooter className="shrink-0" /> : null}
 
       <Dialog open={isPicker} onOpenChange={(open) => !open && exitToLibrary()}>
         <DialogContent

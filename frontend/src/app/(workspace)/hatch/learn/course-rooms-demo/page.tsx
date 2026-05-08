@@ -40,14 +40,6 @@ export default function CourseRoomsDemoPage() {
     }
   }, [currentCourse.id, currentCourse.modules]);
 
-  const scrollToSkillTree = useCallback(() => {
-    setSelectedModule(null);
-    requestAnimationFrame(() => {
-      const el = document.getElementById(SKILL_TREE_ID);
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  }, []);
-
   const handleResetProgress = useCallback(() => {
     clearCourseProgress(
       currentCourse.id,
@@ -76,7 +68,6 @@ export default function CourseRoomsDemoPage() {
         courseId={currentCourse.id}
         module={selectedModule}
         onBack={() => setSelectedModule(null)}
-        onViewSkillTree={scrollToSkillTree}
         onCompleteModule={handleCompleteModule}
       />
     );

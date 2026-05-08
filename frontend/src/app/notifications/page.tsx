@@ -436,7 +436,7 @@ function NotificationsContent() {
   const totalPages = useMemo(() => {
     if (useMock) return 1;
     return Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
-  }, [PAGE_SIZE, list.length, totalCount, useMock, role, starredIds, notifications, tabCounts, unreadCount]);
+  }, [list.length, totalCount, useMock]);
 
   const visiblePages = useMemo(() => {
     const windowSize = 5;

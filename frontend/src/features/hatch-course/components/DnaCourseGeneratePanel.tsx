@@ -4,7 +4,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { generateCourseModulesFromDna } from '@/features/hatch-admin/api';
+import {
+  fetchDnaModuleGenerationJobStatus,
+  generateCourseModulesFromDna,
+} from '@/features/hatch-admin/api';
 import { api } from '@/lib/api/authFetch';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
@@ -27,13 +30,46 @@ export function DnaCourseGeneratePanel() {
     setError(null);
     try {
       const res = await generateCourseModulesFromDna();
-      if (res.error || !res.data?.course_id) {
+      if (res.error) {
         setError(res.error || 'Could not generate modules. Complete Company DNA and try again.');
         return;
       }
-      setCourseId(res.data.course_id);
+      let courseIdResolved: string | null = null;
+      if (res.status === 202 && res.data && 'queued' in res.data && res.data.queued) {
+        const jobId = res.data.job_id;
+        const pollIntervalMs = 2000;
+        const maxAttempts = 240;
+        for (let i = 0; i < maxAttempts; i++) {
+          const statusRes = await fetchDnaModuleGenerationJobStatus(jobId);
+          if (statusRes.error) {
+            setError(statusRes.error);
+            return;
+          }
+          const st = statusRes.data?.status;
+          if (st === 'failed') {
+            setError(statusRes.data?.error || 'Module generation failed.');
+            return;
+          }
+          if (st === 'succeeded' && statusRes.data?.course_id) {
+            courseIdResolved = statusRes.data.course_id;
+            break;
+          }
+          await new Promise((r) => setTimeout(r, pollIntervalMs));
+        }
+        if (!courseIdResolved) {
+          setError('Module generation is still running. Refresh this page and try again in a few minutes.');
+          return;
+        }
+      } else if (res.data && 'course_id' in res.data) {
+        courseIdResolved = res.data.course_id;
+      }
+      if (!courseIdResolved) {
+        setError('Could not generate modules. Complete Company DNA and try again.');
+        return;
+      }
+      setCourseId(courseIdResolved);
       setModulesDone(true);
-      await fetchCourse(res.data.course_id);
+      await fetchCourse(courseIdResolved);
     } catch {
       setError('Module generation failed.');
     } finally {

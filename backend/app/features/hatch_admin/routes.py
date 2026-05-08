@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
@@ -18,12 +19,16 @@ from app.features.hatch_ai.deep_enrichment import (
     merge_crm_enrichment_org_settings,
     run_admin_crm_enrichment_job,
 )
-from app.features.hatch_courses.service import HatchCourseService
-from app.models import CRMConnection
+from app.models import CRMConnection, HatchModuleGenerationJob
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
-from .dna_course_generator import build_scaffolding_from_dna
+from .dna_course_generator import OpenAIRateLimitError
+from .dna_module_generation_pipeline import execute_dna_course_module_generation
+from .dna_module_generation_sqs import (
+    enqueue_dna_module_generation_message,
+    sqs_dna_generation_enabled,
+)
 from .doc_extract import (
     ALLOWED_CONTENT_TYPES,
     ALLOWED_EXTENSIONS,
@@ -42,6 +47,7 @@ from .schemas import (
     CrmEnrichmentStatusResponse,
     DashboardResponse,
     DnaEnrichmentStatusResponse,
+    DnaModuleGenerationJobStatusResponse,
     EnhancedDashboardResponse,
     ExtractDocumentResponse,
     GenerateInsightsResponse,
@@ -382,45 +388,108 @@ async def generate_course_modules_from_dna(
 ):
     """
     Build draft course modules from Company DNA + static block flows.
-    Creates a draft course if none exists, then replaces modules from AI titles/descriptions.
+
+    If `DNA_MODULE_GENERATION_SQS_QUEUE_URL` is set, returns **202** with `job_id` and the
+    client should poll GET `/course/generate-modules/jobs/{job_id}` until `succeeded`.
+    Otherwise runs synchronously (same response body as before).
     """
     admin = HatchAdminService()
     dna_model = admin.get_company_dna(auth.org_id)
     if not dna_model or dna_model.is_prefilled:
         raise HTTPException(status_code=400, detail="Complete Company DNA first")
 
-    cfg = admin.get_or_create_config(auth.org_id)
-    dna_dict = dna_model.model_dump(mode="json")
-    cfg_dict = cfg.model_dump(mode="json")
+    if sqs_dna_generation_enabled():
+        job_id: UUID | None = None
+        try:
+            with get_db_session() as db:
+                job = HatchModuleGenerationJob(
+                    organization_id=auth.org_id,
+                    initiated_by_id=auth.user_id,
+                    status="queued",
+                )
+                db.add(job)
+                db.flush()
+                job_id = job.id
+            enqueue_dna_module_generation_message(job_id, auth.org_id, auth.user_id)
+        except Exception as e:
+            logger.exception("Failed to enqueue DNA module generation: %s", e)
+            if job_id:
+                try:
+                    fail_msg = f"Queue error: {e}"[:8000]
+                    with get_db_session() as db:
+                        row = (
+                            db.query(HatchModuleGenerationJob)
+                            .filter(HatchModuleGenerationJob.id == job_id)
+                            .first()
+                        )
+                        if row:
+                            row.status = "failed"
+                            row.error_detail = fail_msg
+                except Exception:
+                    logger.exception("Could not mark job %s failed after enqueue error", job_id)
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Could not queue module generation. Check SQS queue URL, IAM permissions "
+                    "(sqs:SendMessage), and worker process."
+                ),
+            ) from e
+        status_path = f"/api/hatch/admin/course/generate-modules/jobs/{job_id}"
+        return JSONResponse(
+            status_code=202,
+            content={
+                "queued": True,
+                "job_id": str(job_id),
+                "status_url": status_path,
+                "message": "Generation queued. Poll status_url until status is succeeded.",
+            },
+        )
 
     try:
-        scaffolding = await build_scaffolding_from_dna(dna_dict, cfg_dict)
+        return await execute_dna_course_module_generation(auth.org_id, auth.user_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except OpenAIRateLimitError as e:
+        logger.warning("DNA course scaffolding rate limited: %s", e)
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "OpenAI returned too many requests (rate limit). Wait 1–2 minutes and click "
+                "generate again; if this persists, increase your usage tier at platform.openai.com."
+            ),
+        )
     except Exception as e:
         logger.error("DNA course scaffolding failed: %s", e)
         raise HTTPException(status_code=500, detail="Module generation failed. Try again.")
 
-    course_service = HatchCourseService()
-    draft = course_service.get_draft_course(auth.org_id)
-    if not draft:
-        draft = course_service.create_course(
-            auth.org_id,
-            auth.user_id,
-            title=scaffolding.get("title") or "Generated course",
-            description=scaffolding.get("description"),
-        )
 
-    course_id = UUID(str(draft["id"]))
-    full_course = course_service.create_modules_from_scaffolding(
-        course_id, auth.org_id, scaffolding
+@router.get(
+    "/course/generate-modules/jobs/{job_id}",
+    response_model=DnaModuleGenerationJobStatusResponse,
+)
+async def get_dna_module_generation_job_status(
+    job_id: UUID,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Poll job status after receiving 202 from POST /course/generate-modules."""
+    with get_db_session() as db:
+        job = (
+            db.query(HatchModuleGenerationJob)
+            .filter(
+                HatchModuleGenerationJob.id == job_id,
+                HatchModuleGenerationJob.organization_id == auth.org_id,
+            )
+            .first()
+        )
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return DnaModuleGenerationJobStatusResponse(
+        job_id=str(job.id),
+        status=job.status,
+        course_id=str(job.result_course_id) if job.result_course_id else None,
+        modules_count=job.modules_count,
+        error=job.error_detail,
     )
-    modules = full_course.get("modules") or []
-    return {
-        "course_id": str(course_id),
-        "modules": modules,
-        "count": len(modules),
-    }
 
 
 # --- Dev Tools ---

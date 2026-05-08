@@ -110,9 +110,7 @@ async def send_invitations(
         db.rollback()
         raise
 
-    email_provider_configured = bool(
-        (settings.RESEND_API_KEY or "").strip()
-    )
+    email_provider_configured = bool((settings.RESEND_API_KEY or "").strip())
     return SendInvitationsResponse(
         sent=sent,
         failed=failed,

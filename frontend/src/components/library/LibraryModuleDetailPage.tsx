@@ -15,8 +15,9 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
-import type { ModuleCategory, ModuleStatus, TrainingModule } from '@/types/module'
+import type { ModuleCategory, ModuleLesson, ModuleStatus, TrainingModule } from '@/types/module'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import { getModuleProxyAuthHeaders } from '@/lib/library/moduleProxyAuth'
 import { cn } from '@/lib/utils'
 
 function statusLabel(status: TrainingModule['status']): string {
@@ -64,6 +65,95 @@ function formatShortDate(iso: string): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+type HatchContentBlockApi = {
+  id: string
+  block_type: string
+  order_index: number
+  content?: Record<string, unknown> | null
+}
+
+type HatchModuleApi = {
+  id: string
+  course_id: string
+  title: string
+  description?: string | null
+  status: string
+  content_blocks?: HatchContentBlockApi[]
+  created_at?: string
+  updated_at?: string
+}
+
+type HatchCourseApi = {
+  id: string
+  modules?: HatchModuleApi[]
+}
+
+function hatchStatusToModuleStatus(s: string): ModuleStatus {
+  if (s === 'published') return 'live'
+  if (s === 'ready') return 'in_review'
+  if (s === 'archived') return 'archived'
+  return 'draft'
+}
+
+function blockToLesson(block: HatchContentBlockApi, index: number): ModuleLesson {
+  const content = block.content || {}
+  const fromContent =
+    (typeof content.title === 'string' && content.title) ||
+    (typeof content.markdown === 'string' && content.markdown.trim().slice(0, 80)) ||
+    ''
+  const title =
+    fromContent ||
+    (block.block_type ? block.block_type.replace(/_/g, ' ') : `Lesson ${index + 1}`)
+  const type: ModuleLesson['type'] =
+    block.block_type.includes('call') || block.block_type.includes('voice')
+      ? 'voice_drill'
+      : 'reading'
+  return {
+    id: block.id,
+    title,
+    type,
+    duration_minutes: 5,
+    order: block.order_index ?? index + 1,
+  }
+}
+
+function mapHatchModuleApiToTrainingModule(m: HatchModuleApi): TrainingModule {
+  const blocks = Array.isArray(m.content_blocks) ? m.content_blocks : []
+  const nowIso = new Date().toISOString()
+  return {
+    id: m.id,
+    hatch_course_id: m.course_id,
+    title: m.title,
+    description: m.description ?? '',
+    type_label: 'Course module',
+    category: 'custom',
+    status: hatchStatusToModuleStatus(m.status),
+    lesson_count: blocks.length,
+    estimated_minutes: Math.max(5, blocks.length * 5),
+    lessons: blocks.map((b, i) => blockToLesson(b, i)),
+    assigned_reps: [],
+    created_by: '—',
+    created_at: m.created_at || nowIso,
+    updated_at: m.updated_at || nowIso,
+  }
+}
+
+function mapLibraryApiJsonToTrainingModule(raw: unknown, routeModuleId: string): TrainingModule | null {
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as Record<string, unknown>
+  if (Array.isArray(o.modules)) {
+    const course = raw as HatchCourseApi
+    const list = course.modules || []
+    if (!list.length) return null
+    const match = list.find((m) => m.id === routeModuleId) ?? list[0]
+    return mapHatchModuleApiToTrainingModule(match)
+  }
+  if ('content_blocks' in o && typeof o.id === 'string') {
+    return mapHatchModuleApiToTrainingModule(raw as HatchModuleApi)
+  }
+  return null
+}
+
 /** Matches workspace / Company DNA content rail — uses full main column width. */
 const MODULE_PAGE_GUTTER = 'mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10'
 
@@ -99,13 +189,27 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
     setLoading(true)
     setErr(null)
     try {
-      const res = await fetch(`/api/modules/${encodeURIComponent(moduleId)}`)
+      const headers = await getModuleProxyAuthHeaders()
+      const res = await fetch(`/api/modules/${encodeURIComponent(moduleId)}`, { headers })
       if (!res.ok) {
         setMod(null)
-        setErr(res.status === 404 ? 'Module not found' : 'Could not load this module.')
+        setErr(
+          res.status === 404
+            ? 'Module not found'
+            : res.status === 401
+              ? 'Sign in required to load this course.'
+              : 'Could not load this module.',
+        )
         return
       }
-      setMod((await res.json()) as TrainingModule)
+      const raw: unknown = await res.json()
+      const mapped = mapLibraryApiJsonToTrainingModule(raw, moduleId)
+      if (!mapped) {
+        setMod(null)
+        setErr('Module not found')
+        return
+      }
+      setMod(mapped)
     } catch {
       setMod(null)
       setErr('Could not load this module.')

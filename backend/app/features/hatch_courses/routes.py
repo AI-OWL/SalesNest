@@ -240,6 +240,20 @@ async def list_courses(
     return courses
 
 
+@router.get("/modules/by-id/{module_id}", response_model=ModuleResponse)
+async def get_module_by_id(
+    module_id: str,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Library/detail: resolve a Hatch module UUID when the URL is not a course id."""
+    service = HatchCourseService()
+    mid = _require_uuid(module_id, "module_id")
+    row = service.get_module_by_id_for_org(mid, auth.org_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Module not found")
+    return row
+
+
 @router.get("/{course_id}", response_model=CourseResponse)
 async def get_course(
     course_id: str,

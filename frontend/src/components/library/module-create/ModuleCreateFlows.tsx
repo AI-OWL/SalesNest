@@ -5,7 +5,13 @@ import { Loader2, Upload as UploadIcon } from 'lucide-react'
 import type { LearningTrack } from '@/types/module'
 import type { TrainingModule } from '@/types/module'
 import { cn } from '@/lib/utils'
-import { generateCourseFromDna, type ModulePreview } from '@/features/hatch-admin/api'
+import {
+  fetchDnaModuleGenerationJobStatus,
+  generateCourseModulesFromDna,
+  type DnaModuleGenerationQueuedPayload,
+  type DnaModuleGenerationSyncPayload,
+  type ModulePreview,
+} from '@/features/hatch-admin/api'
 import {
   ChatBubble,
   FlowInput,
@@ -27,21 +33,24 @@ import {
   type DnaAttachmentItem,
 } from '@/components/library/module-create/dnaCreateModuleSpec'
 import { buildDnaExtraContextBundle, DNA_CONTEXT_MAX_FILES, extractTextFromContextFile } from '@/lib/library/extractDnaContextFile'
+import { getModuleProxyAuthHeaders } from '@/lib/library/moduleProxyAuth'
 
 type JobJson =
   | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
   | { status: 'complete'; module: TrainingModule }
   | { status: 'failed'; error: string }
 
-function mapBackendCourse(data: { modules: ModulePreview[] }): TrainingModule {
+function mapBackendCourse(data: { id?: string; modules?: ModulePreview[] | null }): TrainingModule {
   const nowIso = new Date().toISOString()
-  const first = data.modules[0]
+  const modules = Array.isArray(data.modules) ? data.modules : []
+  const first = modules[0]
   if (!first) {
     throw new Error('No modules generated')
   }
 
   return {
     id: first.id,
+    hatch_course_id: data.id,
     title: first.title,
     description: first.description ?? '',
     type_label: 'AI generated',
@@ -62,6 +71,12 @@ function mapBackendCourse(data: { modules: ModulePreview[] }): TrainingModule {
     updated_at: nowIso,
     built_from_dna_at: nowIso,
   }
+}
+
+function isQueuedDnaResponse(
+  payload: DnaModuleGenerationSyncPayload | DnaModuleGenerationQueuedPayload,
+): payload is DnaModuleGenerationQueuedPayload {
+  return 'queued' in payload && payload.queued === true
 }
 
 function useJobPoll(
@@ -225,7 +240,7 @@ export function DnaCreateFlow({
     setJobFailed(false)
 
     try {
-      const { data, error } = await generateCourseFromDna()
+      const { data, error } = await generateCourseModulesFromDna()
 
       if (error || !data) {
         pushToast(error ?? 'Generation failed — please try again.', 'error')
@@ -234,7 +249,133 @@ export function DnaCreateFlow({
         return
       }
 
-      const m = mapBackendCourse(data)
+      let coursePayload: { modules?: ModulePreview[] | null } = data as DnaModuleGenerationSyncPayload
+
+      const logDna = (msg: string, extra?: Record<string, unknown>) => {
+        if (extra) {
+          console.log(`[DnaCreateFlow][dna_generation] ${msg}`, extra)
+        } else {
+          console.log(`[DnaCreateFlow][dna_generation] ${msg}`)
+        }
+      }
+
+      if (isQueuedDnaResponse(data)) {
+        pushToast('Generation queued — preparing your module.', 'building')
+        logDna('POST returned async queue', {
+          job_id: data.job_id,
+          status_url: data.status_url,
+          poll_interval_ms: 3000,
+        })
+
+        // OpenAI + DB can exceed a few minutes; SQS mode also requires a worker process.
+        const pollIntervalMs = 3000
+        const maxAttempts = 600 // ~30 minutes
+        let courseLoaded = false
+        let consecutivePollErrors = 0
+        let queuedPollStreak = 0
+        let workerHintShown = false
+        let lastReportedStatus = ''
+        // ~2 min at 3s interval — usually means no consumer is draining SQS locally.
+        const queuedPollsBeforeWorkerHint = 40
+        for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+          await new Promise((resolve) => window.setTimeout(resolve, pollIntervalMs))
+          const statusRes = await fetchDnaModuleGenerationJobStatus(data.job_id)
+          if (statusRes.error || !statusRes.data) {
+            consecutivePollErrors += 1
+            console.warn('[DnaCreateFlow][dna_generation] job status poll failed', {
+              attempt: attempt + 1,
+              consecutive_errors: consecutivePollErrors,
+              error: statusRes.error,
+            })
+            if (consecutivePollErrors >= 8) {
+              throw new Error(
+                statusRes.error ??
+                  'Could not read generation status. Check your connection and try again.',
+              )
+            }
+            continue
+          }
+          consecutivePollErrors = 0
+          const status = (statusRes.data.status || '').toLowerCase()
+          if (status !== lastReportedStatus) {
+            lastReportedStatus = status
+            logDna(`job status → ${status || '(empty)'}`, {
+              job_id: data.job_id,
+              course_id: statusRes.data.course_id ?? null,
+              modules_count: statusRes.data.modules_count ?? null,
+              attempt: attempt + 1,
+            })
+          } else if ((attempt + 1) % 10 === 0) {
+            logDna('poll heartbeat', {
+              job_id: data.job_id,
+              status,
+              attempt: attempt + 1,
+              max_attempts: maxAttempts,
+            })
+          }
+          if (status === 'queued') {
+            queuedPollStreak += 1
+            if (!workerHintShown && queuedPollStreak >= queuedPollsBeforeWorkerHint) {
+              workerHintShown = true
+              console.warn(
+                '[DnaCreateFlow][dna_generation] still queued ~2min — if using SQS locally, run DNA module worker (see toast)',
+                { job_id: data.job_id, queued_poll_streak: queuedPollStreak },
+              )
+              pushToast(
+                'Still queued ~2 min — if you use SQS on localhost, run the DNA module worker from the backend folder (python -m app.features.hatch_admin.dna_module_generation_worker).',
+                'info',
+              )
+            }
+          } else {
+            queuedPollStreak = 0
+          }
+          if (status === 'failed') {
+            throw new Error(statusRes.data.error || 'Generation failed')
+          }
+          if (status === 'succeeded' && statusRes.data.course_id) {
+            logDna('job succeeded; fetching course for preview', {
+              course_id: statusRes.data.course_id,
+              modules_count: statusRes.data.modules_count,
+            })
+            const courseHeaders = await getModuleProxyAuthHeaders()
+            const courseRes = await fetch(`/api/modules/${encodeURIComponent(statusRes.data.course_id)}`, {
+              headers: courseHeaders,
+            })
+            if (!courseRes.ok) {
+              throw new Error('Module generated but failed to load course details')
+            }
+            coursePayload = (await courseRes.json()) as { modules?: ModulePreview[] | null }
+            const nMods = Array.isArray(coursePayload.modules) ? coursePayload.modules.length : 0
+            logDna('course JSON loaded', { course_id: statusRes.data.course_id, modules_in_response: nMods })
+            courseLoaded = true
+            break
+          }
+        }
+        if (!courseLoaded) {
+          console.warn('[DnaCreateFlow][dna_generation] stopped polling after max wait', {
+            job_id: data.job_id,
+            minutes: Math.round((maxAttempts * pollIntervalMs) / 60000),
+            last_status: lastReportedStatus,
+          })
+          pushToast(
+            `Still running after ${Math.round((maxAttempts * pollIntervalMs) / 60000)} min (job ${data.job_id.slice(0, 8)}…). If you use SQS locally, run the DNA module worker in backend; otherwise check Library shortly.`,
+            'info',
+          )
+          setJobFailed(false)
+          setStep(1)
+          return
+        }
+      } else {
+        const sync = data as DnaModuleGenerationSyncPayload
+        logDna('POST returned synchronous payload', {
+          course_id: sync.course_id,
+          count: sync.count,
+          modules_len: Array.isArray(sync.modules) ? sync.modules.length : 0,
+        })
+      }
+
+      const m = mapBackendCourse(coursePayload)
+      logDna('mapped first module for review UI', { module_id: m.id, title: m.title, lesson_count: m.lesson_count })
       setGenerated(m)
       setTitleEdit(m.title)
       setStep(3)
@@ -252,9 +393,10 @@ export function DnaCreateFlow({
     try {
       if (action === 'live') {
         // POST to backend to mark course as active/published
-        const res = await fetch(`/api/modules/${generated.id}`, {
+        const courseId = generated.hatch_course_id ?? generated.id
+        const res = await fetch(`/api/modules/${encodeURIComponent(courseId)}`, {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          headers: await getModuleProxyAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ status: 'live', title: titleEdit.trim() || generated.title }),
         })
         if (!res.ok) {
@@ -528,9 +670,10 @@ export function WizardCreateFlow({
 
   const patchStatus = async (status: 'draft' | 'live') => {
     if (!generated) return
-    const res = await fetch(`/api/modules/${generated.id}`, {
+    const courseId = generated.hatch_course_id ?? generated.id
+    const res = await fetch(`/api/modules/${encodeURIComponent(courseId)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getModuleProxyAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
     })
     if (!res.ok) return
@@ -841,9 +984,10 @@ export function UploadCreateFlow({
 
   const patchStatus = async (status: 'draft' | 'live') => {
     if (!generated) return
-    const res = await fetch(`/api/modules/${generated.id}`, {
+    const courseId = generated.hatch_course_id ?? generated.id
+    const res = await fetch(`/api/modules/${encodeURIComponent(courseId)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getModuleProxyAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
     })
     if (!res.ok) return

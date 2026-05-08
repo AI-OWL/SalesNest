@@ -320,7 +320,7 @@ export async function devResetCurriculum() {
 /** Returned when POST is synchronous (no SQS queue URL configured). */
 export interface DnaModuleGenerationSyncPayload {
   course_id: string;
-  modules: unknown[];
+  modules: ModulePreview[];
   count: number;
 }
 

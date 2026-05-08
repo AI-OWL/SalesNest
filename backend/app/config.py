@@ -43,6 +43,9 @@ class Settings(BaseSettings):
 
     # AWS (optional: SQS for async DNA → Hatch module generation)
     AWS_REGION: str = "us-east-1"
+    AWS_ACCESS_KEY_ID: Optional[str] = None
+    AWS_SECRET_ACCESS_KEY: Optional[str] = None
+    AWS_SESSION_TOKEN: Optional[str] = None
     DNA_MODULE_GENERATION_SQS_QUEUE_URL: Optional[str] = None
     # SQS visibility timeout (seconds) while worker runs OpenAI + DB work
     DNA_MODULE_GENERATION_VISIBILITY_TIMEOUT_SECONDS: int = 360

@@ -130,6 +130,24 @@ class HatchCourseService:
                 return None
             return self._serialize_course(course)
 
+    def get_module_by_id_for_org(self, module_id: UUID, organization_id: UUID) -> dict | None:
+        """Load one module (with blocks) if it belongs to a course in this org."""
+        with get_db_session() as db:
+            module = (
+                db.query(HatchModule)
+                .options(
+                    joinedload(HatchModule.content_blocks),
+                    joinedload(HatchModule.course),
+                )
+                .filter(HatchModule.id == module_id)
+                .first()
+            )
+            if not module or module.course is None:
+                return None
+            if module.course.organization_id != organization_id:
+                return None
+            return self._serialize_module(module)
+
     def list_courses_for_org(self, organization_id: UUID) -> list[dict]:
         """List all courses (draft, published, archived) for org."""
         with get_db_session() as db:
@@ -797,6 +815,13 @@ class HatchCourseService:
                     block_flow = mod_data.get("content_types")
                     if block_flow is not None and not isinstance(block_flow, list):
                         block_flow = None
+                    logger.info(
+                        "[dna_module_generation] DB create module %s/%s course_id=%s title=%r",
+                        idx + 1,
+                        len(scaffolding.get("modules", [])),
+                        course_id,
+                        (mod_data.get("title") or "")[:100],
+                    )
                     module = HatchModule(
                         course_id=course.id,
                         title=mod_data["title"],

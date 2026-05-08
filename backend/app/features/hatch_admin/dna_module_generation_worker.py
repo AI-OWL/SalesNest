@@ -76,7 +76,18 @@ def process_dna_generation_payload(payload: dict) -> None:
         job.updated_at = datetime.now(timezone.utc)
 
     try:
+        logger.info(
+            "DNA module generation worker: running pipeline job_id=%s org_id=%s",
+            job_id,
+            org_id,
+        )
         result = asyncio.run(execute_dna_course_module_generation(org_id, user_id))
+        logger.info(
+            "DNA module generation worker: pipeline finished job_id=%s course_id=%s module_count=%s",
+            job_id,
+            result.get("course_id"),
+            result.get("count"),
+        )
     except ValueError as e:
         fail_job(job_id, str(e))
         return
@@ -104,7 +115,13 @@ def poll_and_process_once() -> bool:
         sys.exit(1)
 
     region = (settings.AWS_REGION or "us-east-1").strip()
-    client = boto3.client("sqs", region_name=region)
+    client_kwargs = {"region_name": region}
+    if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
+        client_kwargs["aws_access_key_id"] = settings.AWS_ACCESS_KEY_ID
+        client_kwargs["aws_secret_access_key"] = settings.AWS_SECRET_ACCESS_KEY
+        if settings.AWS_SESSION_TOKEN:
+            client_kwargs["aws_session_token"] = settings.AWS_SESSION_TOKEN
+    client = boto3.client("sqs", **client_kwargs)
     resp = client.receive_message(
         QueueUrl=queue_url,
         MaxNumberOfMessages=1,

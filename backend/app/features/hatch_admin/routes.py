@@ -481,15 +481,17 @@ async def get_dna_module_generation_job_status(
             )
             .first()
         )
-    if not job:
-        raise HTTPException(status_code=404, detail="Job not found")
-    return DnaModuleGenerationJobStatusResponse(
-        job_id=str(job.id),
-        status=job.status,
-        course_id=str(job.result_course_id) if job.result_course_id else None,
-        modules_count=job.modules_count,
-        error=job.error_detail,
-    )
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        # Copy values while session is active to avoid DetachedInstanceError
+        payload = DnaModuleGenerationJobStatusResponse(
+            job_id=str(job.id),
+            status=job.status,
+            course_id=str(job.result_course_id) if job.result_course_id else None,
+            modules_count=job.modules_count,
+            error=job.error_detail,
+        )
+    return payload
 
 
 # --- Dev Tools ---

@@ -36,8 +36,24 @@ def enqueue_dna_module_generation_message(
         "initiated_by_id": str(initiated_by_id),
     }
     region = (settings.AWS_REGION or "us-east-1").strip()
-    client = boto3.client("sqs", region_name=region)
-    client.send_message(QueueUrl=queue_url, MessageBody=json.dumps(body))
+    client_kwargs = {"region_name": region}
+    if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY:
+        client_kwargs["aws_access_key_id"] = settings.AWS_ACCESS_KEY_ID
+        client_kwargs["aws_secret_access_key"] = settings.AWS_SECRET_ACCESS_KEY
+        if settings.AWS_SESSION_TOKEN:
+            client_kwargs["aws_session_token"] = settings.AWS_SESSION_TOKEN
+    client = boto3.client("sqs", **client_kwargs)
+    send_kwargs = {
+        "QueueUrl": queue_url,
+        "MessageBody": json.dumps(body),
+    }
+    # FIFO queues require MessageGroupId, and usually MessageDeduplicationId unless
+    # content-based deduplication is enabled on the queue.
+    if queue_url.endswith(".fifo"):
+        send_kwargs["MessageGroupId"] = str(organization_id)
+        send_kwargs["MessageDeduplicationId"] = str(job_id)
+
+    client.send_message(**send_kwargs)
     logger.info(
         "Enqueued DNA module generation job_id=%s org=%s", job_id, organization_id
     )

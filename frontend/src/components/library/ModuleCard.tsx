@@ -8,6 +8,7 @@ import { ModuleCategoryArt } from '@/components/library/ModuleCategoryArt'
 import { libraryCategoryHeroBackground } from '@/components/library/libraryCardArt'
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens'
 import { libraryModuleDetailHref } from '@/lib/library/moduleEditorHref'
+import { getModuleProxyAuthHeaders } from '@/lib/library/moduleProxyAuth'
 import { cn } from '@/lib/utils'
 
 type ModuleCardProps = {
@@ -61,9 +62,10 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
   }, [menuOpen, closeAll])
 
   const patchStatus = async (status: ModuleStatus) => {
-    const res = await fetch(`/api/modules/${module.id}`, {
+    const courseId = module.hatch_course_id ?? module.id
+    const res = await fetch(`/api/modules/${encodeURIComponent(courseId)}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getModuleProxyAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ status }),
     })
     if (res.ok) {

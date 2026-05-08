@@ -26,6 +26,8 @@ export interface AssignedRep {
 
 export interface TrainingModule {
   id: string
+  /** Hatch course UUID when this card maps to a module inside a real course (library proxy + publish). */
+  hatch_course_id?: string
   title: string
   description: string
   type_label: string

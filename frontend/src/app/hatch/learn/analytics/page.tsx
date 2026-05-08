@@ -5,28 +5,28 @@ import { useMemo, useState } from 'react';
 import {
   Activity,
   Award,
+  BarChart3,
+  CalendarDays,
   ChevronDown,
   ChevronRight,
   GraduationCap,
+  Route,
   Target,
   TrendingUp,
   Trophy,
   Zap,
-  Flame,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AreaChart,
-  Area,
   BarChart,
   Bar,
-  XAxis,
-  YAxis,
   CartesianGrid,
+  ComposedChart,
+  Line,
   Tooltip,
   ResponsiveContainer,
-  Legend,
-  Cell,
+  XAxis,
+  YAxis,
   ReferenceLine,
 } from 'recharts';
 import { SkillRadar, type SkillRadarData } from '@/components/analytics/SkillRadar';
@@ -35,9 +35,9 @@ import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessi
 import { useAuthStore } from '@/store/authStore';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
-import { getProgress } from '@/features/hatch-learning/api';
+import { getProgress, type ModuleSummary, type ProgressOverview } from '@/features/hatch-learning/api';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
@@ -63,11 +63,14 @@ type TimeframeId = (typeof TIMEFRAMES)[number]['id'];
 const DAY_MS = 86_400_000;
 const SURFACE = ENTERPRISE_SURFACE_PANEL;
 
-type PersonaCompatibilityItem = { name: string; score: number; label: string };
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type PersonaCompatibilityItem = { name: string; score: number; label: string; disc?: string };
 type FrictionObjectionItem = { text: string; severity: 'hot' | 'warm' | 'cold'; frequency: number };
 type GoldenPatternItem = { title: string; body: string; badge: string };
-type ConsistencyHeatmapResponse = { dates: string[]; counts: number[] };
-type GrowthTimelineResponse = { points: { session: string; score: number; date: string }[] };
+
+type PracticeVolPoint = { label: string; count: number; startMs: number };
+type ScoreTrendPoint = { idx: number; label: string; raw: number; roll: number; tipDate: string };
 
 // ─── Data helpers ─────────────────────────────────────────────────────────────
 
@@ -89,21 +92,110 @@ function startOfLocalDay(ts: number) {
   return d.getTime();
 }
 
+function timeframeToMs(tf: TimeframeId): number {
+  if (tf === '7d') return 7 * DAY_MS;
+  if (tf === '30d') return 30 * DAY_MS;
+  return 90 * DAY_MS;
+}
+
+function sessionsInTimeframe(sessions: Record<string, unknown>[], tf: TimeframeId) {
+  const cutoff = Date.now() - timeframeToMs(tf);
+  return sessions.filter((r) => {
+    const t = sessionTimeMs(r);
+    return t != null && t >= cutoff;
+  });
+}
+
+/** Monday 00:00 local for the calendar week containing `ts`. */
+function startOfWeekMs(ts: number) {
+  const d = new Date(ts);
+  const day = (d.getDay() + 6) % 7;
+  d.setHours(0, 0, 0, 0);
+  return d.getTime() - day * DAY_MS;
+}
+
+/**
+ * Practice volume: daily buckets for 7d/30d, weekly for 90d.
+ */
+function buildPracticeVolume(sessions: Record<string, unknown>[], tf: TimeframeId): PracticeVolPoint[] {
+  const inRange = sessionsInTimeframe(sessions, tf);
+  const now = Date.now();
+  const rangeStart = now - timeframeToMs(tf);
+  const useWeek = tf === '90d';
+
+  if (useWeek) {
+    let w = startOfWeekMs(rangeStart);
+    const out: PracticeVolPoint[] = [];
+    let guard = 0;
+    while (w < now + 1 && guard++ < 24) {
+      const end = w + 7 * DAY_MS;
+      const count = inRange.filter((r) => {
+        const t = sessionTimeMs(r);
+        return t != null && t >= w && t < end;
+      }).length;
+      const d = new Date(w);
+      const label = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      out.push({ label, count, startMs: w });
+      w = end;
+    }
+    return out;
+  }
+
+  const nDays = tf === '7d' ? 7 : 30;
+  const day0 = startOfLocalDay(now - (nDays - 1) * DAY_MS);
+  return Array.from({ length: nDays }, (_, i) => {
+    const bs = day0 + i * DAY_MS;
+    const end = bs + DAY_MS;
+    const count = inRange.filter((r) => {
+      const t = sessionTimeMs(r);
+      return t != null && t >= bs && t < end;
+    }).length;
+    const d = new Date(bs);
+    return {
+      label: `${d.getMonth() + 1}/${d.getDate()}`,
+      count,
+      startMs: bs,
+    };
+  });
+}
+
+/** Chronological scored sessions + 5-session rolling average. */
+function buildScoreTrendSeries(sessions: Record<string, unknown>[], tf: TimeframeId): ScoreTrendPoint[] {
+  const inRange = sessionsInTimeframe(sessions, tf);
+  const scored = inRange
+    .map((r) => ({ t: sessionTimeMs(r), score: sessionScore(r) }))
+    .filter((r): r is { t: number; score: number } => r.t != null && r.score != null)
+    .sort((a, b) => a.t - b.t);
+  const window = 5;
+  return scored.map((row, i) => {
+    const from = Math.max(0, i - window + 1);
+    const slice = scored.slice(from, i + 1).map((s) => s.score);
+    const roll = Math.round(slice.reduce((a, b) => a + b, 0) / slice.length);
+    const d = new Date(row.t);
+    return {
+      idx: i + 1,
+      label: `#${i + 1}`,
+      raw: row.score,
+      roll,
+      tipDate: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    };
+  });
+}
+
+
+
 function buildWeekOverWeek(sessions: Record<string, unknown>[]) {
   const now = Date.now();
   const LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const mondayOffset = ((new Date().getDay() + 6) % 7) * DAY_MS;
-
   const weekStart = (offset: number) =>
     startOfLocalDay(now - mondayOffset - offset * 7 * DAY_MS);
-
   const buildWeek = (offset: number) =>
     LABELS.map((label, i) => {
       const dayStart = weekStart(offset) + i * DAY_MS;
       const dayEnd = dayStart + DAY_MS;
       const inDay = sessions.filter((r) => {
-        const t = sessionTimeMs(r);
-        const s = sessionScore(r);
+        const t = sessionTimeMs(r); const s = sessionScore(r);
         return t != null && s != null && t >= dayStart && t < dayEnd;
       });
       const avg = inDay.length
@@ -111,7 +203,6 @@ function buildWeekOverWeek(sessions: Record<string, unknown>[]) {
         : 0;
       return { label, avg };
     });
-
   const thisWeek = buildWeek(0);
   const lastWeek = buildWeek(1);
   const scored = (w: { avg: number }[]) => w.filter((d) => d.avg > 0);
@@ -124,34 +215,7 @@ function buildWeekOverWeek(sessions: Record<string, unknown>[]) {
   return { thisWeek, lastWeek, thisAvg, lastAvg, delta: thisAvg - lastAvg };
 }
 
-function buildHeatmap(sessions: Record<string, unknown>[]): number[] {
-  const now = Date.now();
-  const cells: number[] = [];
-  for (let week = 25; week >= 0; week--) {
-    for (let day = 0; day < 7; day++) {
-      const dayStart = startOfLocalDay(now - (week * 7 + day) * DAY_MS);
-      const dayEnd = dayStart + DAY_MS;
-      const count = sessions.filter((r) => {
-        const t = sessionTimeMs(r);
-        return t != null && t >= dayStart && t < dayEnd;
-      }).length;
-      cells.push(Math.min(count, 4));
-    }
-  }
-  return cells;
-}
 
-function buildGrowthTimeline(sessions: Record<string, unknown>[]) {
-  return sessions
-    .map((r) => ({ t: sessionTimeMs(r), score: sessionScore(r) }))
-    .filter((r): r is { t: number; score: number } => r.t != null && r.score != null)
-    .sort((a, b) => a.t - b.t)
-    .map((r, i) => ({
-      session: `#${i + 1}`,
-      score: r.score,
-      date: new Date(r.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-    }));
-}
 
 function computeTotalMinutes(sessions: Record<string, unknown>[]): number {
   return sessions.reduce((sum, r) => {
@@ -160,191 +224,98 @@ function computeTotalMinutes(sessions: Record<string, unknown>[]): number {
   }, 0);
 }
 
-// ─── Recharts: Am I Improving (week-over-week) ────────────────────────────────
+// ─── Practice volume, score trend, course pathway ─────────────────────────────
 
-function WoWTooltip({ active, payload, label }: any) {
+function PracticeVolTooltip({ active, payload }: { active?: boolean; payload?: { payload?: PracticeVolPoint }[] }) {
   if (!active || !payload?.length) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">{label}</p>
-      {payload.map((entry: any) => (
-        entry.value > 0 && (
-          <div key={entry.dataKey} className="flex items-center gap-2">
-            <span className="inline-block h-2 w-2 rounded-full" style={{ background: entry.color }} />
-            <span className="text-[12px] text-[color:var(--t2)]">{entry.name}:</span>
-            <span className="text-[12px] font-bold text-[color:var(--t1)]">{entry.value}</span>
-          </div>
-        )
-      ))}
+      <p className="mb-1 text-[11px] font-semibold text-[color:var(--t3)]">{new Date(row.startMs).toLocaleDateString()}</p>
+      <p className="text-[13px] font-bold text-[color:var(--t1)]">{row.count} session{row.count !== 1 ? 's' : ''}</p>
     </div>
   );
 }
 
-function WeekOverWeekChart({ thisWeek, lastWeek, thisAvg, lastAvg, delta }: ReturnType<typeof buildWeekOverWeek>) {
-  const chartData = thisWeek.map((d, i) => ({
-    label: d.label,
-    'This week': d.avg || null,
-    'Last week': lastWeek[i]?.avg || null,
-  }));
-
+function PracticeVolumeChart({ data, timeframeLabel }: { data: PracticeVolPoint[]; timeframeLabel: string }) {
+  const sum = data.reduce((a, d) => a + d.count, 0);
+  if (!data.length || sum === 0) {
+    return <p className="py-10 text-center text-[12px] text-[color:var(--t3)]">No simulations in this window — book {timeframeLabel.toLowerCase()} practice blocks to track cadence.</p>;
+  }
+  const maxCount = Math.max(...data.map((d) => d.count), 1);
+  const tickInterval = data.length > 18 ? Math.ceil(data.length / 9) : data.length > 11 ? 1 : 0;
   return (
-    <div className="w-full">
-      <div className="mb-5 flex gap-3">
-        {[
-          { label: 'This week', val: thisAvg, color: 'text-[color:var(--blue)]', border: 'border-[color:var(--bb)] bg-[color:var(--blue)]/6' },
-          { label: 'Last week', val: lastAvg, color: 'text-[color:var(--t2)]', border: 'border-[color:var(--line2)] bg-[color:var(--s2)]' },
-          {
-            label: 'Change',
-            val: delta === 0 ? '—' : delta > 0 ? `+${delta}` : `${delta}`,
-            color: delta > 0 ? 'text-[color:var(--blue)]' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
-            border: delta > 0 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/8' : delta < 0 ? 'border-red-500/25 bg-red-500/5' : 'border-[color:var(--line2)] bg-[color:var(--s2)]',
-          },
-        ].map((box) => (
-          <div key={box.label} className={cn('rounded-xl border px-4 py-3 text-center min-w-[80px]', box.border)}>
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">{box.label}</p>
-            <p className={cn('mt-1 text-[22px] font-bold leading-none tabular-nums', box.color)}>
-              {typeof box.val === 'number' ? (box.val || '—') : box.val}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <ResponsiveContainer width="100%" height={200}>
-        <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-          <defs>
-            <linearGradient id="thisWeekGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--blue)" stopOpacity={0.2} />
-              <stop offset="95%" stopColor="var(--blue)" stopOpacity={0} />
-            </linearGradient>
-            <linearGradient id="lastWeekGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#4ade80" stopOpacity={0.1} />
-              <stop offset="95%" stopColor="#4ade80" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--t3)' }} axisLine={false} tickLine={false} />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--t3)' }} axisLine={false} tickLine={false} ticks={[25, 50, 75, 100]} />
-          <Tooltip content={<WoWTooltip />} cursor={{ stroke: 'var(--line2)', strokeWidth: 1 }} />
-          <ReferenceLine y={75} stroke="rgba(255,255,255,0.15)" strokeWidth={1.5} label={{ value: 'target', fill: 'var(--t3)', fontSize: 10 }} />
-          <Area type="monotone" dataKey="Last week" stroke="#4ade80" strokeWidth={1.5} strokeDasharray="5 3" fill="url(#lastWeekGrad)" dot={{ r: 3, fill: '#4ade80', strokeWidth: 0 }} activeDot={{ r: 5, fill: '#4ade80', strokeWidth: 0 }} connectNulls={false} />
-          <Area type="monotone" dataKey="This week" stroke="var(--blue)" strokeWidth={2} fill="url(#thisWeekGrad)" dot={{ r: 3.5, fill: 'var(--blue)', strokeWidth: 0 }} activeDot={{ r: 6, fill: 'var(--blue)', strokeWidth: 2, stroke: 'var(--s1)' }} connectNulls={false} />
-          <Legend wrapperStyle={{ paddingTop: 12, fontSize: 11 }} formatter={(value) => <span style={{ color: 'var(--t3)' }}>{value}</span>} />
-        </AreaChart>
-      </ResponsiveContainer>
-
-      {(thisAvg > 0 || lastAvg > 0) && (
-        <div className={cn(
-          'mt-4 rounded-xl border px-4 py-2.5 text-[12px] leading-relaxed',
-          delta >= 5 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/8 text-[color:var(--blue)]'
-            : delta > 0 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/6 text-[color:var(--blue)]'
-            : delta < 0 ? 'border-red-500/25 bg-red-500/5 text-red-400'
-            : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
-        )}>
-          {delta >= 5 ? `Strong week — up ${delta} pts. Keep this cadence going.`
-            : delta > 0 ? `Slight improvement (+${delta} pts). More worst-case sessions will accelerate this.`
-            : delta < 0 ? `Down ${Math.abs(delta)} pts vs last week. Aim for 2–3 more sessions this week.`
-            : 'Practice this week and last week to see your improvement trend here.'}
-        </div>
-      )}
-    </div>
+    <ResponsiveContainer width="100%" height={200}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barCategoryGap="18%">
+        <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
+        <XAxis
+          dataKey="label"
+          tick={{ fontSize: 10, fill: 'var(--t3)' }}
+          axisLine={false}
+          tickLine={false}
+          interval={tickInterval}
+          angle={data.length > 14 ? -32 : 0}
+          textAnchor={data.length > 14 ? 'end' : 'middle'}
+          height={data.length > 14 ? 46 : 24}
+        />
+        <YAxis
+          allowDecimals={false}
+          tick={{ fontSize: 10, fill: 'var(--t3)' }}
+          axisLine={false}
+          tickLine={false}
+          domain={[0, Math.ceil(maxCount * 1.2)]}
+        />
+        <Tooltip content={<PracticeVolTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+        <Bar dataKey="count" name="Sessions" fill="var(--blue)" fillOpacity={0.35} radius={[6, 6, 0, 0]} maxBarSize={48} />
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
 
-// ─── Recharts: Module vs Module ───────────────────────────────────────────────
-
-function ModuleTooltip({ active, payload, label }: any) {
+function ScoreTrendTooltip({ active, payload }: { active?: boolean; payload?: { payload?: ScoreTrendPoint }[] }) {
   if (!active || !payload?.length) return null;
-  const score = payload[0]?.value ?? 0;
-  const gap = 75 - score;
+  const row = payload[0]?.payload;
+  if (!row) return null;
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1 text-[12px] font-semibold text-[color:var(--t1)]">{label}</p>
-      <div className="flex items-center gap-2">
-        <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: score >= 75 ? '#4ade80' : score >= 65 ? '#fbbf24' : '#f87171' }} />
-        <span className="text-[12px] text-[color:var(--t2)]">Score:</span>
-        <span className="text-[13px] font-bold text-[color:var(--t1)]">{score}</span>
-      </div>
-      {gap > 0 ? (
-        <p className="mt-1 text-[11px] text-red-400">{gap} pts below target (75)</p>
-      ) : (
-        <p className="mt-1 text-[11px] text-[color:var(--blue)]">On track ✓</p>
-      )}
+      <p className="mb-1 text-[11px] text-[color:var(--t3)]">{row.tipDate}</p>
+      <p className="text-[12px] text-[color:var(--t2)]">Single call: <span className="font-bold text-[color:var(--t1)]">{row.raw}</span></p>
+      <p className="text-[12px] text-[color:var(--t2)]">{row.idx >= 5 ? '5-call avg' : `Avg (${row.idx} call${row.idx !== 1 ? 's' : ''})`}: <span className="font-bold text-[color:var(--blue)]">{row.roll}</span></p>
     </div>
   );
 }
 
-function ModuleBarChart({ data }: { data: { label: string; score: number }[] }) {
-  const barColor = (score: number) => score >= 75 ? '#4ade80' : score >= 65 ? '#fbbf24' : '#f87171';
+function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
+  if (series.length < 2) {
+    return <p className="py-10 text-center text-[12px] text-[color:var(--t3)]">Finish two scored simulations in this period to plot score vs. streak.</p>;
+  }
+  const tickEvery = Math.max(0, Math.floor(series.length / 12));
+  const firstRoll = series[0]?.roll ?? 0;
+  const lastRoll = series[series.length - 1]?.roll ?? 0;
+  const rollDelta = lastRoll - firstRoll;
   return (
     <div className="w-full">
       <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={data} margin={{ top: 20, right: 24, left: -16, bottom: 0 }} barCategoryGap="28%">
+        <ComposedChart data={series} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--t3)' }} axisLine={false} tickLine={false} />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--t3)' }} axisLine={false} tickLine={false} ticks={[0, 25, 50, 75, 100]} />
-          <Tooltip content={<ModuleTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)', radius: 6 }} />
-          <ReferenceLine y={75} stroke="rgba(255,255,255,0.2)" strokeWidth={1.5} strokeDasharray="6 3" label={{ value: 'target 75', fill: 'var(--t3)', fontSize: 10, position: 'insideRight' }} />
-          <Bar dataKey="score" radius={[5, 5, 0, 0]} maxBarSize={60}>
-            {data.map((entry, i) => <Cell key={i} fill={barColor(entry.score)} fillOpacity={0.85} />)}
-          </Bar>
-        </BarChart>
+          <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--t3)' }} axisLine={false} tickLine={false} interval={tickEvery} />
+          <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--t3)' }} axisLine={false} tickLine={false} ticks={[0, 50, 75, 100]} />
+          <Tooltip content={<ScoreTrendTooltip />} />
+          <ReferenceLine y={75} stroke="rgba(255,255,255,0.12)" strokeWidth={1} />
+          <Bar dataKey="raw" name="Score" fill="color-mix(in oklab, var(--t3) 45%, transparent)" radius={[4, 4, 0, 0]} barSize={series.length > 20 ? 6 : 12} />
+          <Line type="monotone" dataKey="roll" name="Rolling avg" stroke="var(--blue)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--blue)', strokeWidth: 2, stroke: 'var(--s1)' }} />
+        </ComposedChart>
       </ResponsiveContainer>
-      <div className="mt-1 flex flex-wrap items-center gap-4">
-        {[{ color: '#4ade80', label: 'On track ≥75' }, { color: '#fbbf24', label: 'Needs work 65–74' }, { color: '#f87171', label: 'Focus here <65' }].map((l) => (
-          <span key={l.label} className="flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm opacity-85" style={{ background: l.color }} />
-            {l.label}
-          </span>
-        ))}
-        {(() => {
-          const worst = [...data].sort((a, b) => a.score - b.score)[0];
-          if (!worst || worst.score >= 75) return null;
-          return <span className="ml-auto text-[11px] font-semibold text-red-400">⚠ {worst.label}: {75 - worst.score}pts below target</span>;
-        })()}
-      </div>
-    </div>
-  );
-}
-
-// ─── Consistency Heatmap ──────────────────────────────────────────────────────
-
-function ConsistencyHeatmap({ cells, streak }: { cells: number[]; streak: number }) {
-  const intensityClass = (v: number) => {
-    if (v === 0) return 'bg-[color:var(--s3)]';
-    if (v === 1) return 'bg-[color:var(--blue)]/25';
-    if (v === 2) return 'bg-[color:var(--blue)]/50';
-    if (v === 3) return 'bg-[color:var(--blue)]/75';
-    return 'bg-[color:var(--blue)] shadow-[0_0_6px_rgba(79,142,247,0.5)]';
-  };
-
-  const months = ['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan'];
-
-  return (
-    <div className="w-full">
-      <div className="grid grid-cols-[repeat(26,minmax(0,1fr))] gap-[3px]">
-        {cells.map((v, i) => (
-          <div
-            key={i}
-            title={v > 0 ? `${v} session${v > 1 ? 's' : ''}` : 'No sessions'}
-            className={cn('aspect-square rounded-[3px] transition-opacity hover:opacity-80', intensityClass(v))}
-          />
-        ))}
-      </div>
-      <div className="mt-1.5 flex justify-between px-0.5">
-        {months.map((m) => (
-          <span key={m} className="text-[9px] text-[color:var(--t3)]">{m}</span>
-        ))}
-      </div>
-      <div className="mt-3 flex items-center gap-2">
-        <span className="text-[10px] text-[color:var(--t3)]">Less</span>
-        {[0, 1, 2, 3, 4].map((v) => (
-          <div key={v} className={cn('h-3 w-3 rounded-[3px]', intensityClass(v))} />
-        ))}
-        <span className="text-[10px] text-[color:var(--t3)]">More</span>
-        {streak > 0 && (
-          <span className="ml-auto flex items-center gap-1 text-[11px] font-semibold text-[color:var(--blue)]">
-            <Flame className="h-3.5 w-3.5" />
-            {streak}-day streak
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[12px] text-[color:var(--t2)]">
+        <span>
+          <span className="text-[color:var(--t3)]">Bars</span> = each call · <span className="text-[color:var(--blue)] font-semibold">Line</span> = rolling average (last 5)
+        </span>
+        {series.length >= 5 && (
+          <span className="tabular-nums">
+            Trend: <span className={cn('font-semibold', rollDelta > 0 ? 'text-[color:var(--blue)]' : rollDelta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]')}>
+              {rollDelta > 0 ? `+${rollDelta}` : rollDelta} pts on smoothed curve
+            </span>
           </span>
         )}
       </div>
@@ -352,59 +323,79 @@ function ConsistencyHeatmap({ cells, streak }: { cells: number[]; streak: number
   );
 }
 
-// ─── Growth Timeline ──────────────────────────────────────────────────────────
-
-function GrowthTimelineTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
+function WeekOverWeekStrip({ wow }: { wow: ReturnType<typeof buildWeekOverWeek> }) {
+  const { thisAvg, lastAvg, delta } = wow;
+  if (!thisAvg && !lastAvg) {
+    return (
+      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+        Scatter practice across multiple weekdays this week and last week to unlock a calendar-week comparison (separate from the rolling average above).
+      </p>
+    );
+  }
   return (
-    <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="text-[11px] text-[color:var(--t3)]">{payload[0]?.payload?.date ?? label}</p>
-      <p className="text-[13px] font-bold text-[color:var(--t1)]">Score: {payload[0]?.value}</p>
+    <div className="flex flex-wrap items-stretch gap-2 sm:gap-3">
+      {[
+        { label: 'This week (avg)', val: thisAvg || '—', box: 'border-[color:var(--bb)] bg-[color:var(--blue)]/6' },
+        { label: 'Last week', val: lastAvg || '—', box: 'border-[color:var(--line2)] bg-[color:var(--s2)]' },
+        {
+          label: 'Week-over-week',
+          val: delta === 0 ? 'Flat' : delta > 0 ? `+${delta} pts` : `${delta} pts`,
+          box: delta > 0 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/8' : delta < 0 ? 'border-red-500/25 bg-red-500/5' : 'border-[color:var(--line2)] bg-[color:var(--s2)]',
+        },
+      ].map((cell) => (
+        <div key={cell.label} className={cn('min-w-[100px] flex-1 rounded-xl border px-3 py-2.5 text-center sm:min-w-[120px]', cell.box)}>
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">{cell.label}</p>
+          <p className="mt-0.5 text-[18px] font-bold tabular-nums text-[color:var(--t1)]">{typeof cell.val === 'number' && cell.val === 0 ? '—' : cell.val}</p>
+        </div>
+      ))}
     </div>
   );
 }
 
-function GrowthTimeline({ data }: { data: { session: string; score: number; date: string }[] }) {
-  const first = data[0]?.score ?? 0;
-  const last = data[data.length - 1]?.score ?? 0;
-  const delta = last - first;
-
-  if (data.length < 2) {
-    return <p className="py-10 text-center text-[12px] text-[color:var(--t3)]">Complete 2+ scored sessions to see your growth timeline.</p>;
+function CoursePathway({ modules }: { modules: ModuleSummary[] }) {
+  const sorted = [...modules].sort((a, b) => a.order_index - b.order_index);
+  if (!sorted.length) {
+    return <EmptyInsight message="Enroll in a Hatch course to see module progress here." />;
   }
-
   return (
-    <div className="w-full">
-      <ResponsiveContainer width="100%" height={160}>
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-          <defs>
-            <linearGradient id="growthGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="var(--blue)" stopOpacity={0.2} />
-              <stop offset="95%" stopColor="var(--blue)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
-          <XAxis dataKey="session" tick={{ fontSize: 9, fill: 'var(--t3)' }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 9, fill: 'var(--t3)' }} axisLine={false} tickLine={false} ticks={[0, 50, 75, 100]} />
-          <Tooltip content={<GrowthTimelineTooltip />} cursor={{ stroke: 'var(--line2)', strokeWidth: 1 }} />
-          <ReferenceLine y={75} stroke="rgba(255,255,255,0.15)" strokeWidth={1} />
-          <Area type="monotone" dataKey="score" stroke="var(--blue)" strokeWidth={2} fill="url(#growthGrad)"
-            dot={false} activeDot={{ r: 5, fill: 'var(--blue)', strokeWidth: 2, stroke: 'var(--s1)' }} />
-        </AreaChart>
-      </ResponsiveContainer>
-      <div className="mt-3 flex items-center justify-between rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">Started at</p>
-          <p className="text-[20px] font-semibold tabular-nums text-[color:var(--t1)]">{first}</p>
-        </div>
-        <div className="h-px flex-1 mx-4 bg-[color:var(--line2)]" />
-        <div className="text-right">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">Now</p>
-          <p className={cn('text-[20px] font-semibold tabular-nums', delta >= 0 ? 'text-[color:var(--blue)]' : 'text-red-400')}>
-            {last} <span className="text-[13px]">{delta >= 0 ? `+${delta}` : delta} pts</span>
-          </p>
-        </div>
-      </div>
+    <div className="max-h-[min(480px,70vh)] space-y-3 overflow-y-auto pr-1">
+      {sorted.map((m) => {
+        const total = Math.max(m.blocks_total, 1);
+        const done = m.progress_status === 'completed';
+        const pct = done ? 100 : Math.min(100, Math.round((100 * m.blocks_completed) / total));
+        const scoreBit =
+          m.module_score != null ? `Module ${Math.round(m.module_score)}`
+            : m.voice_score != null ? `Voice ${Math.round(m.voice_score)}`
+              : m.assessment_quiz_score != null ? `Quiz ${Math.round(m.assessment_quiz_score)}`
+                : null;
+        return (
+          <div key={m.id} className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 sm:px-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 flex-1 text-[12px] font-semibold leading-snug text-[color:var(--t1)]">{m.title}</p>
+              <span className={cn(
+                'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                done ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-[color:var(--bb)] bg-[color:var(--blue)]/8 text-[color:var(--blue)]',
+              )}>
+                {done ? 'Done' : m.progress_status.replace(/_/g, ' ')}
+              </span>
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-[color:var(--s3)]">
+                <div
+                  className={cn('absolute left-0 top-0 h-full rounded-full transition-all', done ? 'bg-emerald-500/80' : 'bg-[color:var(--blue)]/75')}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <span className="w-14 shrink-0 text-right text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
+                {m.blocks_completed}/{m.blocks_total} blocks
+              </span>
+            </div>
+            {scoreBit && (
+              <p className="mt-1.5 text-[11px] text-[color:var(--t3)]">Best signal: {scoreBit}</p>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -417,15 +408,13 @@ function PersonaMatrix({ personas }: { personas: PersonaCompatibilityItem[] }) {
       : score >= 65 ? 'text-[color:var(--blue)] border-[color:var(--bb)] bg-[color:var(--blue)]/8'
       : score >= 55 ? 'text-amber-400 border-amber-400/25 bg-amber-400/8'
       : 'text-red-400 border-red-400/25 bg-red-400/8';
-
   const barColor = (score: number) =>
     score >= 75 ? '#4ade80' : score >= 65 ? 'var(--blue)' : score >= 55 ? '#fbbf24' : '#f87171';
-
   return (
     <div className="space-y-3">
       {personas.map((p) => (
-        <div key={p.name} className="flex items-center gap-3">
-          <span className="w-[130px] shrink-0 text-[12px] text-[color:var(--t2)]">{p.name}</span>
+        <div key={p.disc ?? p.name} className="flex items-center gap-3">
+          <span className="min-w-0 shrink-0 text-[12px] leading-snug text-[color:var(--t2)] sm:w-[172px]">{p.name}</span>
           <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-[color:var(--s3)]">
             <div className="absolute left-0 top-0 h-full rounded-full transition-all" style={{ width: `${p.score}%`, background: barColor(p.score), opacity: 0.85 }} />
           </div>
@@ -447,7 +436,6 @@ function FrictionCloud({ objections }: { objections: FrictionObjectionItem[] }) 
     warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
     cold: 'border-[color:var(--line2)] bg-transparent text-[color:var(--t3)]',
   };
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
@@ -458,7 +446,7 @@ function FrictionCloud({ objections }: { objections: FrictionObjectionItem[] }) 
         ))}
       </div>
       <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-        Unresolved objections are ranked by frequency and impact from your scored calls.
+        Unresolved objections ranked by frequency and impact from your scored calls.
       </div>
     </div>
   );
@@ -482,12 +470,10 @@ function GoldenPatterns({ patterns }: { patterns: GoldenPatternItem[] }) {
   );
 }
 
-// ─── Empty state helper ───────────────────────────────────────────────────────
+// ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyInsight({ message }: { message: string }) {
-  return (
-    <p className="py-8 text-center text-[12px] text-[color:var(--t3)]">{message}</p>
-  );
+  return <p className="py-8 text-center text-[12px] text-[color:var(--t3)]">{message}</p>;
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -503,9 +489,14 @@ export default function HatchLearnAnalyticsPage() {
     staleTime: 60_000,
   });
 
-  const { data: progressResult, isPending: progressPending } = useQuery({
+  const { data: progressOverview, isPending: progressPending } = useQuery({
     queryKey: ['hatch-learn-progress', user?.id],
-    queryFn: getProgress,
+    queryFn: async (): Promise<ProgressOverview | null> => {
+      const res = await getProgress();
+      if (res.status === 404 || (res.error && res.error.includes('No active enrollment'))) return null;
+      if (res.error || res.data == null) return null;
+      return res.data;
+    },
     enabled: Boolean(user?.id && initialized),
     staleTime: 60_000,
   });
@@ -527,18 +518,6 @@ export default function HatchLearnAnalyticsPage() {
       const r = await authFetch<SkillRadarData>('/api/analytics/skill-radar');
       if (r.error || !r.data) return null;
       return r.data;
-    },
-    enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
-
-  // FIX: no skillRadar fallback — show real data only, empty state otherwise
-  const { data: moduleScores } = useQuery({
-    queryKey: ['module-scores', user?.id],
-    queryFn: async () => {
-      const r = await authFetch<{ modules: { label: string; score: number }[] }>('/api/analytics/module-scores');
-      if (r.error || !r.data) return null;
-      return r.data.modules;
     },
     enabled: Boolean(user?.id && initialized),
     staleTime: 60_000,
@@ -588,52 +567,30 @@ export default function HatchLearnAnalyticsPage() {
     staleTime: 60_000,
   });
 
-  const { data: heatmapData } = useQuery({
-    queryKey: ['consistency-heatmap', user?.id],
-    queryFn: async () => {
-      const r = await authFetch<ConsistencyHeatmapResponse>('/api/analytics/consistency-heatmap');
-      if (r.error || !r.data) return null;
-      return r.data;
-    },
-    enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
-
-  const { data: growthTimelineData } = useQuery({
-    queryKey: ['growth-timeline', user?.id],
-    queryFn: async () => {
-      const r = await authFetch<GrowthTimelineResponse>('/api/analytics/growth-timeline');
-      if (r.error || !r.data) return null;
-      return r.data;
-    },
-    enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
-
   const g = dash?.gamification;
 
+  const periodSessions = useMemo(() => sessionsInTimeframe(allSessions, timeframe), [allSessions, timeframe]);
+  const practiceVolume = useMemo(() => buildPracticeVolume(allSessions, timeframe), [allSessions, timeframe]);
+  const scoreTrend = useMemo(() => buildScoreTrendSeries(allSessions, timeframe), [allSessions, timeframe]);
   const weekOverWeek = useMemo(() => buildWeekOverWeek(allSessions), [allSessions]);
-  const heatmapCells = useMemo(
-    () => (heatmapData?.counts && heatmapData.counts.length > 0 ? heatmapData.counts : buildHeatmap(allSessions)),
-    [allSessions, heatmapData?.counts],
+
+  const periodAvgScore = useMemo(() => {
+    const scored = periodSessions.map(sessionScore).filter((s): s is number => s !== null);
+    if (!scored.length) return null;
+    return Math.round(scored.reduce((a, b) => a + b, 0) / scored.length);
+  }, [periodSessions]);
+  const periodScoredCount = useMemo(
+    () => periodSessions.reduce((n, r) => n + (sessionScore(r) != null ? 1 : 0), 0),
+    [periodSessions],
   );
-  const growthTimeline = useMemo(() => {
-    if (growthTimelineData?.points && growthTimelineData.points.length > 0) {
-      return growthTimelineData.points.map((p) => ({
-        session: p.session,
-        score: p.score,
-        date: new Date(p.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-      }));
-    }
-    return buildGrowthTimeline(allSessions);
-  }, [allSessions, growthTimelineData?.points]);
+  const periodMinutes = useMemo(() => computeTotalMinutes(periodSessions), [periodSessions]);
 
   const totalMinutes = trainingTimeData?.total_minutes ?? computeTotalMinutes(allSessions);
   const totalHours = totalMinutes > 0
-    ? totalMinutes >= 60
-      ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
-      : `${totalMinutes}m`
+    ? totalMinutes >= 60 ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m` : `${totalMinutes}m`
     : '—';
+
+  const timeframeLabel = TIMEFRAMES.find((t) => t.id === timeframe)?.label ?? 'This period';
 
   const skillInsights = useMemo(() => {
     const current = skillRadarData?.current;
@@ -655,32 +612,6 @@ export default function HatchLearnAnalyticsPage() {
     };
   }, [skillRadarData]);
 
-  const progressModules = progressResult?.data?.modules ?? [];
-
-  // Prefer backend analytics endpoint; fallback to learner progress-derived scores.
-  const modulesForChart = useMemo((): { label: string; score: number }[] => {
-    if (moduleScores && moduleScores.length > 0) return moduleScores;
-    const derived = progressModules
-      .map((m) => {
-        const completionScore =
-          m.blocks_total > 0
-            ? Math.round((m.blocks_completed / m.blocks_total) * 100)
-            : m.progress_status === 'completed'
-              ? 100
-              : 0;
-        const scoreCandidates = [m.module_score, m.voice_score, m.activity_score, m.mcq_score, m.assessment_quiz_score]
-          .filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
-          .map((v) => Math.round(v));
-        const score = scoreCandidates.length > 0 ? scoreCandidates[0] : completionScore;
-        return {
-          label: m.title,
-          score: Math.max(0, Math.min(100, score)),
-        };
-      })
-      .filter((m) => m.score > 0);
-    return derived;
-  }, [moduleScores, progressModules]);
-
   const waiting = Boolean(user?.id && initialized) && (dashPending || progressPending);
 
   if (waiting) {
@@ -688,7 +619,7 @@ export default function HatchLearnAnalyticsPage() {
       <ProtectedRoute>
         <AppShell>
           <HatchLearnDashboardShell innerClassName="py-6">
-            <HatchLearnHomeSkeleton />
+            <RouteMorphLoading label="Loading analytics" variant="embedded" />
           </HatchLearnDashboardShell>
         </AppShell>
       </ProtectedRoute>
@@ -709,7 +640,7 @@ export default function HatchLearnAnalyticsPage() {
         <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
           <div className="sn-dashboard-readable w-full space-y-8">
 
-            {/* ── Header ────────────────────────────────────────────────────── */}
+            {/* ── Header ──────────────────────────────────────────────────── */}
             <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Training Hub</p>
@@ -717,7 +648,7 @@ export default function HatchLearnAnalyticsPage() {
                   Performance Report
                 </h1>
                 <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-                  Your complete skill profile, growth trajectory, and AI-driven insights.
+                  Skill profile, practice cadence, and coaching signals. Charts follow the timeframe above; course progress is current.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link href="/hatch/learn" className={cn(
@@ -758,7 +689,7 @@ export default function HatchLearnAnalyticsPage() {
               </DropdownMenu>
             </header>
 
-            {/* ── AI Coach Summary ───────────────────────────────────────────── */}
+            {/* ── AI Coach Summary ─────────────────────────────────────────── */}
             <section className={cn(SURFACE, 'border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6')}>
               <div className="flex items-start gap-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
@@ -800,14 +731,14 @@ export default function HatchLearnAnalyticsPage() {
               </div>
             </section>
 
-            {/* ── KPI tiles ─────────────────────────────────────────────────── */}
+            {/* ── KPI tiles ───────────────────────────────────────────────── */}
             <section aria-label="Summary metrics">
               <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {[
                   {
                     name: 'Simulations completed',
                     value: String(g?.total_sessions ?? 0),
-                    sub: `${allSessions.length} this period`,
+                    sub: `${periodSessions.length} in selected window`,
                     Icon: Activity,
                     iconShell: 'bg-[color:var(--blue)]/10 text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--blue)]/20',
                     href: '/training',
@@ -815,8 +746,8 @@ export default function HatchLearnAnalyticsPage() {
                   },
                   {
                     name: 'Avg call score',
-                    value: g?.average_score != null ? String(Math.round(g.average_score)) : '—',
-                    sub: 'Across scored sessions',
+                    value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '—'),
+                    sub: periodScoredCount > 0 ? `Window: ${periodScoredCount} scored` : 'Across scored sessions',
                     Icon: Award,
                     iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
                     href: '/hatch/learn/history',
@@ -825,7 +756,7 @@ export default function HatchLearnAnalyticsPage() {
                   {
                     name: 'Total training time',
                     value: totalHours,
-                    sub: 'Avg 11 min / session',
+                    sub: periodMinutes > 0 ? `${periodMinutes}m in selected window` : 'No time logged in window',
                     Icon: TrendingUp,
                     iconShell: 'bg-[color:var(--blue)]/10 text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--bb)]',
                     href: '/training',
@@ -851,9 +782,7 @@ export default function HatchLearnAnalyticsPage() {
                             <Icon className="size-[18px]" strokeWidth={2} />
                           </div>
                         </div>
-                        <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-none tracking-[-0.045em] text-[color:var(--t1)] tabular-nums">
-                          {item.value}
-                        </dd>
+                        <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-none tracking-[-0.045em] text-[color:var(--t1)] tabular-nums">{item.value}</dd>
                         <span className="text-[11px] text-[color:var(--t3)]">{item.sub}</span>
                       </div>
                       <div className="border-t border-[color:color-mix(in_oklab,white_8%,transparent)]">
@@ -867,37 +796,73 @@ export default function HatchLearnAnalyticsPage() {
               </dl>
             </section>
 
-            {/* ── Consistency heatmap + Growth timeline ─────────────────────── */}
-            <section aria-label="Consistency and trajectory" className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-              <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
-                <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Consistency heatmap</h2>
-                <p className="mb-4 text-[12px] text-[color:var(--t2)]">Daily practice habit — darker squares mean more sessions that day</p>
-                <ConsistencyHeatmap cells={heatmapCells} streak={g?.streak_current ?? 0} />
+            {/* ── Practice cadence + score signal (single story) ──────────── */}
+            <section aria-label="Practice cadence and score trend" className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
+                  <div className="mb-4 flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
+                      <CalendarDays className="size-[18px]" aria-hidden />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Practice rhythm</h2>
+                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">How often you ran simulations — consistency matters as much as peak scores.</p>
+                    </div>
+                  </div>
+                  <PracticeVolumeChart data={practiceVolume} timeframeLabel={timeframeLabel} />
+                </div>
+
+                <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
+                  <div className="mb-4 flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-300">
+                      <BarChart3 className="size-[18px]" aria-hidden />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Score signal</h2>
+                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">Each bar is one call; the line smooths the last five so you see real improvement, not noise.</p>
+                    </div>
+                  </div>
+                  <ScoreTrendChart series={scoreTrend} />
+                </div>
               </div>
-              <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
-                <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Growth timeline</h2>
-                <p className="mb-4 text-[12px] text-[color:var(--t2)]">Your call score across every session — is the curve going up?</p>
-                <GrowthTimeline data={growthTimeline} />
+
+              <div className={cn(SURFACE, 'space-y-4 px-5 py-5 sm:px-6')}>
+                <div>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">Calendar-week check</p>
+                  <WeekOverWeekStrip wow={weekOverWeek} />
+                </div>
+
+                {(weekOverWeek.thisAvg > 0 || weekOverWeek.lastAvg > 0) && (
+                  <div className={cn(
+                    'rounded-xl border px-4 py-2.5 text-[12px] leading-relaxed',
+                    weekOverWeek.delta >= 5 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/8 text-[color:var(--blue)]'
+                      : weekOverWeek.delta > 0 ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/6 text-[color:var(--blue)]'
+                      : weekOverWeek.delta < 0 ? 'border-red-500/25 bg-red-500/5 text-red-400'
+                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
+                  )}>
+                    {weekOverWeek.delta >= 5 ? `Strong week — up ${weekOverWeek.delta} pts vs last week. Keep the rhythm.`
+                      : weekOverWeek.delta > 0 ? `Slight lift (+${weekOverWeek.delta} pts week over week). Add one more focused run.`
+                      : weekOverWeek.delta < 0 ? `Down ${Math.abs(weekOverWeek.delta)} pts vs last week — lean on your skill web focus areas.`
+                      : 'Flat week vs last week — push volume on your weakest skill to break the plateau.'}
+                  </div>
+                )}
               </div>
             </section>
 
-            {/* ── Am I improving? (week-over-week) ──────────────────────────── */}
-            <section aria-label="Week over week improvement" className={cn(SURFACE, 'px-5 pb-6 pt-6 sm:px-6')}>
-              <div className="mb-5 flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Am I improving?</h2>
-                  <p className="mt-1 text-[12px] text-[color:var(--t2)]">This week vs last week — overlapping lines show if you're moving up</p>
+            {/* ── Course pathway (learner progress) ───────────────────────── */}
+            <section aria-label="Course progress" className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
+              <div className="mb-4 flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
+                  <Route className="size-[18px]" aria-hidden />
                 </div>
-                {weekOverWeek.delta !== 0 && (
-                  <span className={cn(
-                    'shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold',
-                    weekOverWeek.delta > 0 ? 'bg-[color:var(--blue)]/10 text-[color:var(--blue)]' : 'bg-red-500/10 text-red-400',
-                  )}>
-                    {weekOverWeek.delta > 0 ? `↑ +${weekOverWeek.delta}` : `↓ ${weekOverWeek.delta}`} pts vs last week
-                  </span>
-                )}
+                <div className="min-w-0">
+                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Course pathway</h2>
+                  <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                    {progressOverview?.course_title ?? 'Hatch curriculum'} — where you are in modules vs. live simulations above.
+                  </p>
+                </div>
               </div>
-              <WeekOverWeekChart {...weekOverWeek} />
+              <CoursePathway modules={progressOverview?.modules ?? []} />
             </section>
 
             {/* ── Skill web + Skill analysis ────────────────────────────────── */}
@@ -960,45 +925,28 @@ export default function HatchLearnAnalyticsPage() {
               </div>
             </section>
 
-            {/* ── Module vs Module ───────────────────────────────────────────── */}
-            <section aria-label="Module comparison" className={cn(SURFACE, 'px-5 pb-6 pt-6 sm:px-6')}>
-              <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Module vs module</h2>
-              <p className="mb-5 text-[12px] text-[color:var(--t2)]">Average score per training module — bars below the target line (75) need the most attention</p>
-              {modulesForChart.length > 0 ? (
-                <ModuleBarChart data={modulesForChart} />
-              ) : (
-                // FIX: honest empty state — no fake data from skill radar axes
-                <EmptyInsight message="Complete scored module sessions to see your module-by-module breakdown here." />
-              )}
-            </section>
-
-            {/* ── AI Insights row: Persona + Friction + Golden ─────────────── */}
+            {/* ── AI Insights row ───────────────────────────────────────────── */}
             <section aria-label="AI-driven insights" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-
-              {/* Persona Compatibility */}
               <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
-                <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Persona compatibility</h2>
-                <p className="mb-4 text-[12px] text-[color:var(--t2)]">Your win rate against each AI buyer type</p>
-                {/* FIX: no MOCK_PERSONAS fallback — show empty state when no real data */}
+                <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">DISC compatibility</h2>
+                <p className="mb-4 text-[12px] text-[color:var(--t2)]">
+                  Average score by buyer DISC style on sessions tied to a practice persona — catalog scenarios use D, I, S, or C profiles.
+                </p>
                 {personaData?.personas?.length ? (
                   <>
                     <PersonaMatrix personas={personaData.personas} />
                     {personaData.personas.length === 1 && (
-                      <p className="mt-3 text-[11px] text-[color:var(--t3)]">
-                        Practice with more buyer types to see a full breakdown.
-                      </p>
+                      <p className="mt-3 text-[11px] text-[color:var(--t3)]">Run scored practice against other DISC profiles to compare how you show up with each style.</p>
                     )}
                   </>
                 ) : (
-                  <EmptyInsight message="No persona analytics yet. Complete a few scored calls with different buyer personas, then this section will show where you perform best." />
+                  <EmptyInsight message="No DISC breakdown yet. Complete scored practice sessions that use a buyer persona (e.g. catalog scenarios); we group results by Dominant, Influential, Steady, and Conscientious — not by individual names." />
                 )}
               </div>
 
-              {/* Friction Cloud */}
               <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
                 <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Friction cloud</h2>
                 <p className="mb-4 text-[12px] text-[color:var(--t2)]">Objections that consistently lower your score — hotter = more damaging</p>
-                {/* FIX: no MOCK_OBJECTIONS fallback — show empty state when no real data */}
                 {frictionData?.objections?.length ? (
                   <FrictionCloud objections={frictionData.objections} />
                 ) : (
@@ -1006,21 +954,18 @@ export default function HatchLearnAnalyticsPage() {
                 )}
               </div>
 
-              {/* Golden Patterns */}
               <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
                 <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Golden patterns</h2>
                 <p className="mb-4 text-[12px] text-[color:var(--t2)]">Tactics you execute flawlessly — your competitive edge</p>
-                {/* FIX: no MOCK_PATTERNS fallback — show empty state when no real data */}
                 {goldenData?.patterns?.length ? (
                   <GoldenPatterns patterns={goldenData.patterns} />
                 ) : (
                   <EmptyInsight message="No golden patterns yet. Keep practicing and this section will surface repeatable strengths the AI sees across your calls." />
                 )}
               </div>
-
             </section>
 
-            <DashboardAppFooter className="border-[color:var(--line2)] bg-[color:var(--s2)] px-0" />
+            
 
           </div>{/* end sn-dashboard-readable */}
         </HatchLearnDashboardShell>

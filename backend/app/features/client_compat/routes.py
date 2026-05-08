@@ -24,7 +24,6 @@ from app.models import (
     HatchEnrollment,
     HatchModule,
     HatchModuleProgress,
-    Lead,
     Persona,
     Profile,
     SessionScore,
@@ -98,6 +97,23 @@ def _score_label(score: float) -> str:
     return "Needs work"
 
 
+def _normalize_disc_letter(raw: Optional[str]) -> Optional[str]:
+    """Normalize persona.disc_type to a single DISC letter D/I/S/C."""
+    if raw is None or not str(raw).strip():
+        return None
+    c = str(raw).strip().upper()[:1]
+    return c if c in frozenset({"D", "I", "S", "C"}) else None
+
+
+# Display names aligned with predefined scenario personas (sales buyer styles).
+_DISC_BUCKET_NAME = {
+    "D": "D — Dominant",
+    "I": "I — Influential",
+    "S": "S — Steady",
+    "C": "C — Conscientious",
+}
+
+
 def _severity_for_score(score: float) -> str:
     if score < 50:
         return "hot"
@@ -132,11 +148,7 @@ async def notifications_unread_count(current_user=Depends(get_current_user)):
     with get_db_session() as db:
         profile = db.query(Profile).filter(Profile.id == uid).first()
         raw = nf.build_notifications(db, uid, profile)
-        all_sorted = sorted(
-            raw,
-            key=lambda x: x.get("created_at") or "",
-            reverse=True,
-        )
+        all_sorted = sorted(raw, key=lambda x: x.get("created_at") or "", reverse=True)
         return {"count": nf.count_unread(all_sorted)}
 
 
@@ -151,11 +163,7 @@ async def notifications_list(
     with get_db_session() as db:
         profile = db.query(Profile).filter(Profile.id == uid).first()
         raw = nf.build_notifications(db, uid, profile)
-        all_sorted = sorted(
-            raw,
-            key=lambda x: x.get("created_at") or "",
-            reverse=True,
-        )
+        all_sorted = sorted(raw, key=lambda x: x.get("created_at") or "", reverse=True)
         filtered = nf.sort_and_filter(all_sorted, filter)
         total = len(filtered)
         start = (page - 1) * limit
@@ -357,7 +365,6 @@ async def settings_privacy_patch(
 
 @router.post("/settings/export-data")
 async def settings_export_data(current_user=Depends(get_current_user)):
-    """Return a JSON file attachment with the current user's exportable data."""
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         bundle = user_export.build_user_data_export(db, uid)
@@ -391,7 +398,6 @@ async def settings_delete_history(current_user=Depends(get_current_user)):
 
 @router.get("/confidence/me")
 async def confidence_me(current_user=Depends(get_current_user)):
-    """CCS widget — empty state until we persist margin/confidence aggregates per user."""
     return {
         "overall_ccs": None,
         "price_defense": 0,
@@ -501,9 +507,6 @@ async def daily_challenge_submit(current_user=Depends(get_current_user)):
 
 @router.get("/analytics/skill-radar")
 async def analytics_skill_radar(current_user=Depends(get_current_user)):
-    """
-    Aggregate recent scored sessions into an 8-axis snapshot for the radar chart.
-    """
     uid = str(current_user.id)
     neutral = {
         "empathy": 50,
@@ -543,7 +546,6 @@ async def analytics_skill_radar(current_user=Depends(get_current_user)):
     tlr = _num(tlr)
     ovr = _num(ovr)
 
-    # Map DB axes → radar axes (heuristic blend when we only have five scores).
     current = {
         "empathy": int(max(0, min(100, ton * 0.95))),
         "confidence": int(max(0, min(100, ovr * 0.98))),
@@ -560,14 +562,21 @@ async def analytics_skill_radar(current_user=Depends(get_current_user)):
     return {"current": current, "previous": None, "history": [], "tips": []}
 
 
+# CHANGED: now returns breakdown { quiz_score, activity_score, voice_score } per module.
+# Also pulls voice_score from hatch_module_assessment TrainingSession scores when the
+# HatchModuleProgress columns are all null (which happens when only the voice assessment
+# path was used — the most common case for Hatch onboarding modules).
 @router.get("/analytics/module-scores")
 async def analytics_module_scores(current_user=Depends(get_current_user)):
     uid = str(current_user.id)
+
+    # Step 1: Load module progress rows (quiz + milestone + arena practice scores)
     with get_db_session() as db:
         module_progress_rows = (
             db.query(
                 HatchModule.title,
                 HatchModule.order_index,
+                HatchModuleProgress.module_id,
                 HatchModuleProgress.assessment_quiz_score,
                 HatchModuleProgress.milestone_call_score,
                 HatchModuleProgress.module_practice,
@@ -579,8 +588,41 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
             .all()
         )
 
+    # Step 2: Load voice assessment scores from training_sessions metadata.
+    # hatch_module_assessment sessions store module_id in metadata and get scored
+    # via POST /api/scoring/sessions/{id}/score — these are the primary scores
+    # for most Hatch modules and are NOT stored in HatchModuleProgress columns.
+    with get_db_session() as db:
+        voice_rows = (
+            db.query(
+                TrainingSession.session_metadata,
+                SessionScore.overall_score,
+            )
+            .join(SessionScore, SessionScore.session_id == TrainingSession.id)
+            .filter(
+                TrainingSession.user_id == uid,
+                SessionScore.overall_score.isnot(None),
+            )
+            .all()
+        )
+
+    # Build a map: module_id (str) -> best voice session score
+    voice_by_module: Dict[str, float] = {}
+    for meta, overall in voice_rows:
+        if not isinstance(meta, dict):
+            continue
+        if meta.get("mode") not in {"hatch_module_assessment", "hatch_capstone"}:
+            continue
+        mid = str(meta.get("module_id") or "").strip()
+        if not mid:
+            continue
+        score = float(overall)
+        # Keep best score per module
+        if mid not in voice_by_module or score > voice_by_module[mid]:
+            voice_by_module[mid] = score
+
     modules: List[Dict[str, Any]] = []
-    for title, _order_idx, assessment_score, milestone_score, module_practice, status in module_progress_rows:
+    for title, _order_idx, module_id, assessment_score, milestone_score, module_practice, status in module_progress_rows:
         if not title:
             continue
         if status not in {"in_progress", "completed", "not_started"}:
@@ -590,6 +632,7 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
         activity_score: Optional[float] = None
         voice_score: Optional[float] = None
 
+        # Read from module_practice JSON (arena / apply-what-you-learned flow)
         if isinstance(module_practice, dict):
             raw_mcq = module_practice.get("mcq_avg_score")
             raw_activity = module_practice.get("activity_avg_score")
@@ -601,23 +644,58 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
             if isinstance(raw_voice, (int, float)):
                 voice_score = float(raw_voice)
 
-        # Backfill from dedicated columns when map values are missing.
+        # Backfill from dedicated progress columns
         if mcq_score is None and assessment_score is not None:
             mcq_score = float(assessment_score)
         if voice_score is None and milestone_score is not None:
             voice_score = float(milestone_score)
 
+        # Backfill voice_score from hatch_module_assessment session scores
+        # This is the primary score source for most Hatch modules.
+        if voice_score is None and module_id is not None:
+            ts_voice = voice_by_module.get(str(module_id))
+            if ts_voice is not None:
+                voice_score = ts_voice
+
         components = [v for v in (mcq_score, activity_score, voice_score) if isinstance(v, (int, float))]
+
+        # Also check inline_quiz_avg_score from module_practice as a quiz source
+        if mcq_score is None and isinstance(module_practice, dict):
+            raw_inline = module_practice.get("inline_quiz_avg_score")
+            if isinstance(raw_inline, (int, float)):
+                mcq_score = float(raw_inline)
+                components = [v for v in (mcq_score, activity_score, voice_score) if isinstance(v, (int, float))]
+
         if not components:
+            # No individual scores recorded — use status-based placeholder so bars render.
+            # completed → 100, in_progress → 0 (bar still shows), not_started → skip.
+            if status == "completed":
+                modules.append({
+                    "label": str(title),
+                    "score": 100,
+                    "breakdown": {"quiz_score": None, "activity_score": None, "voice_score": None},
+                    "_order": int(_order_idx or 0),
+                })
+            elif status == "in_progress":
+                modules.append({
+                    "label": str(title),
+                    "score": 0,
+                    "breakdown": {"quiz_score": None, "activity_score": None, "voice_score": None},
+                    "_order": int(_order_idx or 0),
+                })
             continue
         module_perf = int(round(sum(components) / len(components)))
-        modules.append(
-            {
-                "label": str(title),
-                "score": max(0, min(100, module_perf)),
-                "_order": int(_order_idx or 0),
-            }
-        )
+
+        modules.append({
+            "label": str(title),
+            "score": max(0, min(100, module_perf)),
+            "breakdown": {
+                "quiz_score": int(round(mcq_score)) if mcq_score is not None else None,
+                "activity_score": int(round(activity_score)) if activity_score is not None else None,
+                "voice_score": int(round(voice_score)) if voice_score is not None else None,
+            },
+            "_order": int(_order_idx or 0),
+        })
 
     modules.sort(key=lambda x: (x["_order"], x["label"]))
     for m in modules:
@@ -627,39 +705,39 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
 
 @router.get("/analytics/persona-compatibility")
 async def analytics_persona_compatibility(current_user=Depends(get_current_user)):
+    """
+    Average scored-call performance grouped by buyer DISC (D/I/S/C) from the linked
+    Persona row — catalog / predefined scenarios (and other flows) attach a persona
+    with disc_type rather than labeling by fictional prospect names here.
+    """
     uid = str(current_user.id)
     with get_db_session() as db:
         rows = (
-            db.query(
-                SessionScore.overall_score,
-                Persona.name,
-                Lead.first_name,
-                Lead.last_name,
-                Lead.company_name,
-            )
+            db.query(SessionScore.overall_score, Persona.disc_type)
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-            .outerjoin(Persona, Persona.id == TrainingSession.persona_id)
-            .outerjoin(Lead, Lead.id == TrainingSession.lead_id)
+            .join(Persona, Persona.id == TrainingSession.persona_id)
             .filter(TrainingSession.user_id == uid)
             .all()
         )
 
     buckets: Dict[str, List[float]] = defaultdict(list)
-    for overall, persona_name, lead_first, lead_last, lead_company in rows:
+    for overall, disc_type in rows:
         if overall is None:
             continue
-        lead_name = " ".join([p for p in [lead_first, lead_last] if p]).strip()
-        label = persona_name or lead_name or lead_company or "General Buyer"
-        buckets[str(label)].append(float(overall))
+        letter = _normalize_disc_letter(disc_type)
+        if letter is None:
+            continue
+        buckets[letter].append(float(overall))
 
-    personas = []
-    for name, scores in buckets.items():
+    personas: List[Dict[str, Any]] = []
+    for letter, scores in buckets.items():
         if not scores:
             continue
         avg = round(sum(scores) / len(scores), 1)
         personas.append(
             {
-                "name": name,
+                "name": _DISC_BUCKET_NAME[letter],
+                "disc": letter,
                 "score": avg,
                 "label": _score_label(avg),
             }
@@ -668,11 +746,14 @@ async def analytics_persona_compatibility(current_user=Depends(get_current_user)
     return {"personas": personas[:8]}
 
 
-# REPLACE the entire analytics_friction_objections function:
-
 @router.get("/analytics/friction-objections")
 async def analytics_friction_objections(current_user=Depends(get_current_user)):
     uid = str(current_user.id)
+
+    counts: Counter[str] = Counter()
+    score_samples: Dict[str, List[float]] = defaultdict(list)
+
+    # Primary: feedback["objections"]["details"] — only unresolved objections
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.feedback, SessionScore.overall_score)
@@ -681,28 +762,61 @@ async def analytics_friction_objections(current_user=Depends(get_current_user)):
             .all()
         )
 
-    counts: Counter[str] = Counter()
-    score_samples: Dict[str, List[float]] = defaultdict(list)
-
+    has_structured_data = False
     for feedback, overall in rows:
         if not isinstance(feedback, dict):
             continue
-        objections_data = feedback.get("objections", {})
-        details = objections_data.get("details", [])
+        details = feedback.get("objections", {}).get("details", [])
         if not isinstance(details, list):
             continue
         for item in details:
             if not isinstance(item, dict):
                 continue
-            # Only count objections the rep did NOT overcome — those are the friction points
-            if item.get("overcome"):
-                continue
             text = str(item.get("objection") or "").strip()
             if not text:
+                continue
+            has_structured_data = True
+            if item.get("overcome"):
                 continue
             counts[text] += 1
             if overall is not None:
                 score_samples[text].append(float(overall))
+
+    # Fallback: improvements[] — only if no structured objection data exists.
+    # Apply strict filters to reject generic coaching phrases like
+    # "Practice more to improve scores" or "Focus on objection handling".
+    # A real objection phrase must be long enough and contain a quoted objection
+    # or reference something the buyer specifically said.
+    if not has_structured_data:
+        # Keywords that indicate a generic coaching sentence, not an objection phrase
+        _GENERIC_MARKERS = {
+            "practice more", "improve scores", "focus on", "work on",
+            "consider", "try to", "aim to", "remember to", "make sure",
+            "be sure", "always ", "never ", "you should", "you could",
+            "it is important", "it's important", "ensure that",
+        }
+        with get_db_session() as db:
+            fallback_rows = (
+                db.query(SessionScore.improvements, SessionScore.overall_score)
+                .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+                .filter(TrainingSession.user_id == uid)
+                .all()
+            )
+        for improvements, overall in fallback_rows:
+            if not isinstance(improvements, list):
+                continue
+            for item in improvements:
+                text = str(item or "").strip()
+                # Must be substantial length (real objections are usually specific)
+                if not text or len(text) < 30:
+                    continue
+                # Reject generic coaching phrases
+                text_lower = text.lower()
+                if any(marker in text_lower for marker in _GENERIC_MARKERS):
+                    continue
+                counts[text] += 1
+                if overall is not None:
+                    score_samples[text].append(float(overall))
 
     objections = []
     for text, freq in counts.most_common(8):
@@ -713,11 +827,8 @@ async def analytics_friction_objections(current_user=Depends(get_current_user)):
             "severity": _severity_for_score(avg),
             "frequency": int(freq),
         })
-
     return {"objections": objections}
 
-
-# REPLACE analytics_golden_patterns:
 
 @router.get("/analytics/golden-patterns")
 async def analytics_golden_patterns(current_user=Depends(get_current_user)):
@@ -737,25 +848,26 @@ async def analytics_golden_patterns(current_user=Depends(get_current_user)):
         strength_list = strengths if isinstance(strengths, list) else []
         for s in strength_list:
             text = str(s or "").strip()
-            # Filter out overly generic or too-short entries
             if not text or len(text) < 8:
                 continue
-            # Truncate very long strings to a usable label length
             label = text[:120]
             counts[label] += 1
             if overall is not None:
-                score_samples[label].append(float(overall))
+                try:
+                    score_samples[label].append(float(overall))
+                except (TypeError, ValueError):
+                    pass
 
     patterns = []
     for title, freq in counts.most_common(3):
-        avg_score = sum(score_samples.get(title, [])) / max(len(score_samples.get(title, [])), 1)
+        samples = score_samples.get(title, [])
+        avg_score = int(round(sum(samples) / len(samples))) if samples else 0
+        avg_note = f" Average score in these sessions: {avg_score}." if avg_score else ""
         patterns.append({
             "title": title,
-            "body": f"Demonstrated consistently across {freq} scored session{'s' if freq != 1 else ''}. "
-                    f"Average score in sessions showing this strength: {int(round(avg_score))}.",
+            "body": f"Demonstrated in {freq} scored session{'s' if freq != 1 else ''}.{avg_note} Keep compounding this in tougher scenarios.",
             "badge": "Signature strength" if freq >= 3 else "Emerging strength",
         })
-
     return {"patterns": patterns}
 
 
@@ -793,12 +905,11 @@ async def analytics_consistency_heatmap(current_user=Depends(get_current_user)):
             .all()
         )
 
-    counts: Dict[str, int] = defaultdict(int)
+    counts_map: Dict[str, int] = defaultdict(int)
     for (completed_at,) in rows:
         if completed_at is None:
             continue
-        day_key = completed_at.date().isoformat()
-        counts[day_key] += 1
+        counts_map[completed_at.date().isoformat()] += 1
 
     cells: List[int] = []
     dates: List[str] = []
@@ -807,7 +918,7 @@ async def analytics_consistency_heatmap(current_user=Depends(get_current_user)):
             date_obj = (now - timedelta(days=(week * 7 + day))).date()
             day_key = date_obj.isoformat()
             dates.append(day_key)
-            cells.append(min(counts.get(day_key, 0), 4))
+            cells.append(min(counts_map.get(day_key, 0), 4))
 
     return _analytics_cache_set(cache_key, {"dates": dates, "counts": cells})
 
@@ -837,13 +948,11 @@ async def analytics_growth_timeline(current_user=Depends(get_current_user)):
     for i, (completed_at, overall_score) in enumerate(rows):
         if completed_at is None or overall_score is None:
             continue
-        points.append(
-            {
-                "session": f"#{i + 1}",
-                "score": int(round(float(overall_score))),
-                "date": completed_at.date().isoformat(),
-            }
-        )
+        points.append({
+            "session": f"#{i + 1}",
+            "score": int(round(float(overall_score))),
+            "date": completed_at.date().isoformat(),
+        })
 
     return _analytics_cache_set(cache_key, {"points": points})
 

@@ -9,12 +9,10 @@ import { ActivityHeatmap } from '@/components/profile/ActivityHeatmap';
 import {
   getMyGamification,
   getAchievements,
-  getLeaderboard,
   getUserActivity,
   type GamificationSummary,
   type AchievementItem,
   type UserActivityResponse,
-  type LeaderboardEntry,
 } from '@/features/gamification/api';
 import {
   Trophy,
@@ -29,7 +27,7 @@ import {
   Activity,
   AlertCircle,
 } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 
@@ -103,20 +101,22 @@ export default function ProfilePage() {
   const [summary, setSummary] = useState<GamificationSummary | null>(null);
   const [achievements, setAchievements] = useState<AchievementItem[]>([]);
   const [activity, setActivity] = useState<UserActivityResponse | null>(null);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [mainLoading, setMainLoading] = useState(true);
+  const [activityLoading, setActivityLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
       if (!user) {
-        setIsLoading(false);
+        setMainLoading(false);
+        setActivityLoading(false);
         return;
       }
-      setIsLoading(true);
+      setMainLoading(true);
+      setActivityLoading(true);
       setError(null);
       try {
-        const [summaryData, achievementsData, activityData, leaderboardData] = await Promise.all([
+        const [summaryData, achievementsData] = await Promise.all([
           getMyGamification().catch((err) => {
             console.error('Failed to load gamification summary:', err);
             return null;
@@ -125,24 +125,28 @@ export default function ProfilePage() {
             console.error('Failed to load achievements:', err);
             return [];
           }),
-          getUserActivity(365).catch((err) => {
-            console.error('Failed to load activity:', err);
-            return null;
-          }),
-          getLeaderboard(100).catch((err) => {
-            console.error('Failed to load leaderboard:', err);
-            return [];
-          }),
         ]);
         setSummary(summaryData);
         setAchievements(achievementsData || []);
-        setActivity(activityData);
-        setLeaderboard(leaderboardData || []);
       } catch (err) {
         console.error('Error loading profile data:', err);
         setError(err instanceof Error ? err.message : 'Failed to load profile data');
       } finally {
-        setIsLoading(false);
+        setMainLoading(false);
+      }
+
+      // Heatmap activity is the heaviest call; load it after main content renders.
+      try {
+        const activityData = await getUserActivity(365).catch((err) => {
+          console.error('Failed to load activity:', err);
+          return null;
+        });
+        setActivity(activityData);
+      } catch (err) {
+        // Keep UI usable even if heatmap fails
+        console.error('Error loading activity:', err);
+      } finally {
+        setActivityLoading(false);
       }
     };
     loadData();
@@ -152,14 +156,7 @@ export default function ProfilePage() {
     user?.email?.split('@')[0].slice(0, 2).toUpperCase() ?? 'SN';
   const userName = user?.email?.split('@')[0] ?? 'User';
 
-  const userRankEntry = leaderboard.find((e) => e.user_id === user?.id);
-  const userRank =
-    userRankEntry?.rank ??
-    (userRankEntry
-      ? leaderboard.findIndex((e) => e.user_id === user?.id) + 1
-      : null) ??
-    summary?.rank ??
-    null;
+  const userRank = summary?.rank ?? null;
 
   const xpPct = summary
     ? Math.round((summary.xp_in_level / Math.max(summary.xp_to_next, 1)) * 100)
@@ -171,9 +168,9 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <ProtectedRoute>
-        <AppShell enterpriseFrame>
+        <AppShell>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
-            <div className="px-7 py-8">
+            <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 py-8">
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>Please log in to view your profile.</AlertDescription>
@@ -185,36 +182,13 @@ export default function ProfilePage() {
     );
   }
 
-  /* ── Loading skeleton ── */
-  if (isLoading) {
+  /* ── Loading (main content) ── */
+  if (mainLoading) {
     return (
       <ProtectedRoute>
-        <AppShell enterpriseFrame>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-            <div className="flex min-h-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-10 pt-7">
-              {/* header skeleton */}
-              <div className="flex items-center gap-5">
-                <Skeleton className="h-[72px] w-[72px] shrink-0 rounded-full" />
-                <div className="space-y-2">
-                  <Skeleton className="h-3 w-24 rounded" />
-                  <Skeleton className="h-7 w-48 rounded" />
-                  <Skeleton className="h-4 w-64 rounded" />
-                  <div className="flex gap-2">
-                    <Skeleton className="h-5 w-20 rounded-full" />
-                    <Skeleton className="h-5 w-16 rounded-full" />
-                  </div>
-                </div>
-              </div>
-              {/* stats skeleton */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[...Array(4)].map((_, i) => (
-                  <Skeleton key={i} className="h-24 rounded-xl" />
-                ))}
-              </div>
-              <Skeleton className="h-28 rounded-2xl" />
-              <Skeleton className="h-52 rounded-2xl" />
-              <Skeleton className="h-64 rounded-2xl" />
-            </div>
+        <AppShell>
+          <div className="sn-dashboard-readable flex min-h-screen flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif] bg-[color:var(--bg)] text-[color:var(--t1)]">
+            <RouteMorphLoading label="Loading profile" variant="embedded" />
           </div>
         </AppShell>
       </ProtectedRoute>
@@ -225,9 +199,9 @@ export default function ProfilePage() {
   if (error && !summary && achievements.length === 0) {
     return (
       <ProtectedRoute>
-        <AppShell enterpriseFrame>
+        <AppShell>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
-            <div className="px-7 py-8">
+            <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 py-8">
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>{error}</AlertDescription>
@@ -242,9 +216,9 @@ export default function ProfilePage() {
   /* ── Main render ── */
   return (
     <ProtectedRoute>
-      <AppShell enterpriseFrame>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-          <div className="flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto px-7 pb-12 pt-0">
+      <AppShell>
+        <div className="sn-dashboard-readable flex min-h-screen flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif] bg-[color:var(--bg)] text-[color:var(--t1)]">
+          <div className="mx-auto flex w-full max-w-[min(100%,92rem)] flex-col gap-[22px] px-10 pb-12 pt-0">
 
             {/* ─── Page header ─────────────────────────────────────── */}
             <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-6 pt-7">
@@ -479,7 +453,7 @@ export default function ProfilePage() {
                   />
                 ) : (
                   <div className="py-10 text-center text-[13px] text-[color:var(--t2)]">
-                    {isLoading
+                    {activityLoading
                       ? 'Loading activity data…'
                       : 'No activity yet. Start training to see your heatmap!'}
                   </div>

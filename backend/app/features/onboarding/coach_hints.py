@@ -2,6 +2,11 @@
 Lightweight onboarding coach copy — deterministic heuristics plus optional OpenAI enrichment.
 Used by the unified onboarding UI to surface "AI insights" without blocking the flow.
 
+Also powers the home dashboard AI coach nudge:
+  - Receives weak_module + average_score + total_sessions
+  - Returns disc_type, difficulty, reason as a structured scenario_suggestion block
+  - No extra endpoint needed — just pass path='individual' with the extended payload
+
 Copy is industry-locked to match Training Hub / Hatch / playground scenario scoping after signup.
 """
 
@@ -18,7 +23,149 @@ from app.features.user.industry_resolution import VALID_INDUSTRY_IDS
 
 logger = logging.getLogger(__name__)
 
-# Canonical id -> vertical-specific coaching (must align with platform industry_context)
+# ─── DISC TYPES ────────────────────────────────────────────────────────────────
+
+DiscType = Literal["driver", "influencer", "steady", "conscientious"]
+DifficultyLevel = Literal["beginner", "intermediate", "advanced"]
+
+DISC_META: dict[str, dict[str, str]] = {
+    "driver": {
+        "label": "Driver",
+        "tagline": "Direct · Impatient · Results-first",
+        "traits": "Challenges you hard, wants ROI fast, hates fluff",
+    },
+    "influencer": {
+        "label": "Influencer",
+        "tagline": "Enthusiastic · Social · Big-picture",
+        "traits": "Loves ideas, goes off-script, needs to feel excited",
+    },
+    "steady": {
+        "label": "Steady",
+        "tagline": "Patient · Loyal · Risk-averse",
+        "traits": "Needs trust built, dislikes pressure, slow to commit",
+    },
+    "conscientious": {
+        "label": "Conscientious",
+        "tagline": "Analytical · Detail-driven · Skeptical",
+        "traits": "Wants data, asks deep questions, spots every gap",
+    },
+}
+
+# Which DISC type to suggest for each module (deterministic fallback)
+MODULE_DISC_MAP: dict[str, DiscType] = {
+    "company context": "conscientious",
+    "your impact": "driver",
+    "ideal customer profile": "conscientious",
+    "your pitch": "driver",
+    "discovery questions": "steady",
+    "solution mapping": "conscientious",
+    "closing strategy": "driver",
+    "building rapport": "steady",
+    "follow up": "influencer",
+    "conversation arena": "driver",  # overridden by score logic below
+}
+
+
+def _disc_for_module(module_name: str, avg_score: float, total_sessions: int) -> DiscType:
+    """Pick a DISC type that surfaces the relevant challenge for the module."""
+    name = module_name.strip().lower()
+
+    # New users: always start gentle
+    if total_sessions < 3:
+        return "steady"
+
+    # Arena is the capstone — difficulty should reflect score
+    if "arena" in name:
+        if avg_score < 50:
+            return "steady"
+        elif avg_score < 75:
+            return "influencer"
+        else:
+            return "driver"
+
+    # Map known modules
+    for key, disc in MODULE_DISC_MAP.items():
+        if key in name:
+            return disc
+
+    # Default: analytical buyer challenges most gaps
+    return "conscientious"
+
+
+def _difficulty_for_score(avg_score: float, total_sessions: int) -> DifficultyLevel:
+    if total_sessions < 3 or avg_score < 40:
+        return "beginner"
+    elif avg_score < 70:
+        return "intermediate"
+    else:
+        return "advanced"
+
+
+def _build_reason(
+    weak_module: str,
+    disc: DiscType,
+    difficulty: DifficultyLevel,
+    avg_score: float,
+    total_sessions: int,
+) -> str:
+    disc_label = DISC_META[disc]["label"]
+    diff_label = difficulty.capitalize()
+
+    if total_sessions == 0:
+        return (
+            f"Start with a {diff_label} {disc_label} buyer — "
+            "they're collaborative and won't rush you. Good for building confidence."
+        )
+    if avg_score < 40:
+        return (
+            f"Your score on {weak_module} needs work. "
+            f"A {disc_label} buyer will expose the same gaps in a low-pressure way so you can improve quickly."
+        )
+    if avg_score < 70:
+        return (
+            f"You're making progress on {weak_module}. "
+            f"A {disc_label} buyer at {diff_label.lower()} difficulty will push your technique without overwhelming you."
+        )
+    return (
+        f"Strong scores overall — time to stress-test {weak_module} "
+        f"against a demanding {disc_label} buyer at {diff_label.lower()} difficulty."
+    )
+
+
+def build_scenario_suggestion(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """
+    Derive a DISC + difficulty scenario suggestion from performance data.
+
+    Payload fields (all optional with safe defaults):
+        weak_module   str   — module name where score is lowest / currently active
+        average_score float — 0–100 overall session average
+        total_sessions int  — total practice sessions completed
+
+    Returns a scenario_suggestion dict, or None if insufficient data.
+    """
+    weak_module: str = str(payload.get("weak_module") or payload.get("focus_module") or "").strip()
+    avg_score: float = float(payload.get("average_score") or 0)
+    total_sessions: int = int(payload.get("total_sessions") or 0)
+
+    if not weak_module:
+        return None
+
+    disc = _disc_for_module(weak_module, avg_score, total_sessions)
+    difficulty = _difficulty_for_score(avg_score, total_sessions)
+    reason = _build_reason(weak_module, disc, difficulty, avg_score, total_sessions)
+
+    return {
+        "disc_type": disc,
+        "difficulty": difficulty,
+        "reason": reason,
+        "weak_module": weak_module,
+        "scenario_label": f"{DISC_META[disc]['label']} · {difficulty.capitalize()}",
+        "disc_traits": DISC_META[disc]["traits"],
+    }
+
+
+# ─── INDUSTRY PLAYBOOKS ────────────────────────────────────────────────────────
+
 _INDUSTRY_PLAYBOOKS: dict[str, dict[str, Any]] = {
     "automobile": {
         "headline": "Automotive-only enablement: from first call to delivery.",
@@ -72,7 +219,6 @@ _INDUSTRY_PLAYBOOKS: dict[str, dict[str, Any]] = {
 
 
 def _infer_industry_id_fast(payload: dict[str, Any]) -> str | None:
-    """Map onboarding payload to a canonical industry id without calling OpenAI."""
     tid = str(payload.get("industry_context_id") or payload.get("industry_id") or "").strip()
     if tid in VALID_INDUSTRY_IDS:
         return tid
@@ -86,9 +232,7 @@ def _infer_industry_id_fast(payload: dict[str, Any]) -> str | None:
         return "real_estate"
     if any(w in lower for w in ("saas", "software", "b2b", "cloud", "subscription")):
         return "saas_b2b"
-    if any(
-        w in lower for w in ("bank", "finance", "wealth", "credit", "loan", "insurance", "fintech")
-    ):
+    if any(w in lower for w in ("bank", "finance", "wealth", "credit", "loan", "insurance", "fintech")):
         return "financial_services"
     if any(w in lower for w in ("health", "medical", "clinic", "patient", "hospital")):
         return "healthcare"
@@ -143,15 +287,10 @@ def _heuristic_individual(payload: dict[str, Any]) -> tuple[str, list[str]]:
         "Pick outreach channels you use weekly so goals and drills stay relevant.",
     ]
     if industry:
-        bullets.insert(
-            0,
-            f"Profile label: {industry} — we resolve this to a single industry track for every product area.",
-        )
+        bullets.insert(0, f"Profile label: {industry} — we resolve this to a single industry track for every product area.")
     if role == "manager":
         headline = "Manager path: team coaching and benchmarks stay inside your vertical."
-        bullets.append(
-            "Leading a team? Hatch ramp programs and comparisons use the same industry scope.",
-        )
+        bullets.append("Leading a team? Hatch ramp programs and comparisons use the same industry scope.")
     if outreach:
         top = ", ".join(str(x) for x in outreach[:3])
         bullets.append(f"Channels you selected ({top}) shape which skills we emphasize first.")
@@ -168,15 +307,13 @@ def _heuristic_team(payload: dict[str, Any]) -> tuple[str, list[str]]:
 
     headline = "One workspace for your whole revenue motion."
     bullets: list[str] = [
-        "Lead sources here drive Training Hub scenario mixes — always filtered to your team’s vertical.",
+        "Lead sources here drive Training Hub scenario mixes — always filtered to your team's vertical.",
         "CRM connection is optional — you can wire it later without redoing onboarding.",
     ]
     if org:
         bullets.insert(0, f"Company context stays attached to {org} for every rep.")
     if industry:
-        bullets.insert(
-            0, f"Vertical: {industry} — Hatch, Hub, and leaderboards stay in this industry only."
-        )
+        bullets.insert(0, f"Vertical: {industry} — Hatch, Hub, and leaderboards stay in this industry only.")
     try:
         n = int(size)
         if n >= 20:
@@ -214,10 +351,7 @@ def _openai_enrich(
         with httpx.Client(timeout=18.0) as client:
             r = client.post(
                 "https://api.openai.com/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {key}",
-                    "Content-Type": "application/json",
-                },
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                 json={
                     "model": settings.DEFAULT_CHAT_MODEL,
                     "messages": [
@@ -246,6 +380,24 @@ def _openai_enrich(
 
 
 def build_coach_hints(path: str, payload: dict[str, Any]) -> dict[str, Any]:
+    """
+    Main entry point called by /api/onboarding/coach-hints.
+
+    Payload (extended for home dashboard nudge):
+        # existing onboarding fields
+        role_type, industry_label, outreach_types, organization_name, team_size
+
+        # NEW — home dashboard AI coach nudge fields
+        weak_module    str    module name where score is lowest (or current active module)
+        average_score  float  0–100 overall session average
+        total_sessions int    number of practice sessions completed
+
+    Returns:
+        source           "heuristic" | "ai"
+        headline         str
+        bullets          list[str]
+        scenario_suggestion  dict | None   — structured DISC scenario suggestion for the nudge card
+    """
     p = path if path in ("individual", "team") else "individual"
     if p == "team":
         headline, bullets = _heuristic_team(payload)
@@ -258,8 +410,12 @@ def build_coach_hints(path: str, payload: dict[str, Any]) -> dict[str, Any]:
         headline, bullets = enriched
         source = "ai"
 
+    # ─── Scenario suggestion (always deterministic — no AI call needed) ───────
+    scenario_suggestion = build_scenario_suggestion(payload)
+
     return {
         "source": source,
         "headline": headline,
         "bullets": bullets[:8],
+        "scenario_suggestion": scenario_suggestion,  # NEW — used by home dashboard nudge card
     }

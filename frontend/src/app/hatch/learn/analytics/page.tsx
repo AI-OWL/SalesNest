@@ -71,6 +71,19 @@ type GoldenPatternItem = { title: string; body: string; badge: string };
 
 type PracticeVolPoint = { label: string; count: number; startMs: number };
 type ScoreTrendPoint = { idx: number; label: string; raw: number; roll: number; tipDate: string };
+type WeeklyNarrative = {
+  headline: string;
+  summary: string;
+  one_thing_to_do: string;
+  encouragement: string;
+};
+type WeeklyIntelligence = {
+  total_sessions: number;
+  score_delta: number;
+  overall_score_this_week: number;
+  narrative: WeeklyNarrative | null;
+  narrative_pending: boolean;
+};
 
 // ─── Data helpers ─────────────────────────────────────────────────────────────
 
@@ -567,6 +580,17 @@ export default function HatchLearnAnalyticsPage() {
     staleTime: 60_000,
   });
 
+  const { data: weeklyIntel } = useQuery({
+    queryKey: ['weekly-intelligence', user?.id],
+    queryFn: async () => {
+      const r = await authFetch<WeeklyIntelligence>('/api/analytics/weekly-intelligence');
+      if (r.error || !r.data) return null;
+      return r.data;
+    },
+    enabled: Boolean(user?.id && initialized),
+    staleTime: 60_000,
+  });
+
   const g = dash?.gamification;
 
   const periodSessions = useMemo(() => sessionsInTimeframe(allSessions, timeframe), [allSessions, timeframe]);
@@ -697,18 +721,23 @@ export default function HatchLearnAnalyticsPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">AI Coach Summary</p>
-                  {skillInsights ? (
+                  {weeklyIntel?.narrative ? (
                     <>
                       <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
-                        {weekOverWeek.delta >= 0
-                          ? `You're improving — focus on ${skillInsights.weakest ?? 'your weak spots'} to accelerate`
-                          : `Scores dipped this week — ${skillInsights.weakest ?? 'objection handling'} is holding you back`}
+                        {weeklyIntel.narrative.headline}
                       </p>
                       <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-                        Your strongest skills are <strong className="text-[color:var(--t1)]">{skillInsights.strengths[0]?.label}</strong> and <strong className="text-[color:var(--t1)]">{skillInsights.strengths[1]?.label}</strong> — buyers trust you early.
-                        {skillInsights.weakest && (<> But <strong className="text-[color:var(--t1)]">{skillInsights.weakest}</strong> is at {skillInsights.weakestScore}/100, dragging your average down by ~8 pts. Two focused worst-case sessions will push your overall above 80.</>)}
-                        {skillInsights.topTip && <> {skillInsights.topTip}</>}
+                        {weeklyIntel.narrative.summary}
+                        {weeklyIntel.narrative.one_thing_to_do && (
+                          <> <strong className="text-[color:var(--t1)]">Next step:</strong> {weeklyIntel.narrative.one_thing_to_do}</>
+                        )}
+                        {weeklyIntel.narrative.encouragement && <> {weeklyIntel.narrative.encouragement}</>}
                       </p>
+                    </>
+                  ) : weeklyIntel?.narrative_pending ? (
+                    <>
+                      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">Generating your AI coaching summary...</p>
+                      <p className="mt-1 text-[13px] text-[color:var(--t2)]">We are analyzing your latest performance data. Refresh in a moment.</p>
                     </>
                   ) : (
                     <>
@@ -717,13 +746,17 @@ export default function HatchLearnAnalyticsPage() {
                     </>
                   )}
                 </div>
-                {g?.average_score != null && (
+                {(weeklyIntel?.overall_score_this_week != null || g?.average_score != null) && (
                   <div className="hidden shrink-0 text-right sm:block">
-                    <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">{Math.round(g.average_score)}</p>
+                    <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                      {Math.round(weeklyIntel?.overall_score_this_week ?? g?.average_score ?? 0)}
+                    </p>
                     <p className="mt-1 text-[11px] text-[color:var(--t3)]">avg score</p>
-                    {weekOverWeek.delta !== 0 && (
-                      <p className={cn('mt-1 text-[12px] font-semibold', weekOverWeek.delta > 0 ? 'text-[color:var(--blue)]' : 'text-red-400')}>
-                        {weekOverWeek.delta > 0 ? `↑ +${weekOverWeek.delta}` : `↓ ${weekOverWeek.delta}`} this week
+                    {((weeklyIntel?.score_delta ?? weekOverWeek.delta) !== 0) && (
+                      <p className={cn('mt-1 text-[12px] font-semibold', (weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0 ? 'text-[color:var(--blue)]' : 'text-red-400')}>
+                        {(weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0
+                          ? `↑ +${Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta)}`
+                          : `↓ ${Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta)}`} this week
                       </p>
                     )}
                   </div>

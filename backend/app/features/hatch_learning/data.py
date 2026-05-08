@@ -6,6 +6,7 @@ import logging
 from typing import Optional
 from uuid import UUID
 
+from sqlalchemy import case
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.hatch_call_attempts import HatchCallAttempt
@@ -35,6 +36,15 @@ class HatchLearningData:
                 HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
             )
             .options(joinedload(HatchEnrollment.course))
+            .order_by(
+                case(
+                    (HatchEnrollment.status == "in_progress", 0),
+                    (HatchEnrollment.status == "enrolled", 1),
+                    else_=2,
+                ),
+                HatchEnrollment.updated_at.desc(),
+                HatchEnrollment.created_at.desc(),
+            )
             .first()
         )
 

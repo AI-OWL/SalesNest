@@ -149,15 +149,26 @@ const DIFFICULTY_META: Record<DifficultyLevel, {
 // No extra API call on page load.
 
 function deriveWeakModule(modules: ModuleSummary[]): ModuleSummary | null {
-  const candidates = modules.filter(
-    (m) => m.progress_status === 'completed' || m.progress_status === 'active',
-  );
+  const signalScore = (m: ModuleSummary): number | null => {
+    const raw =
+      (m as any).average_score ??
+      (m as any).module_score ??
+      (m as any).voice_score ??
+      (m as any).assessment_quiz_score;
+    return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
+  };
+
+  // Only treat a module as a "focus area" when we have real scored evidence.
+  const candidates = modules.filter((m) => {
+    const statusOk = m.progress_status === 'completed' || m.progress_status === 'active';
+    return statusOk && signalScore(m) !== null;
+  });
   if (!candidates.length) return null;
 
-  // Sort: lowest score first, active modules weighted higher
+  // Sort: lowest signal first, active modules weighted higher
   const sorted = [...candidates].sort((a, b) => {
-    const aScore = typeof (a as any).average_score === 'number' ? (a as any).average_score : 100;
-    const bScore = typeof (b as any).average_score === 'number' ? (b as any).average_score : 100;
+    const aScore = signalScore(a) ?? 100;
+    const bScore = signalScore(b) ?? 100;
     const aActive = a.progress_status === 'active' ? -20 : 0;
     const bActive = b.progress_status === 'active' ? -20 : 0;
     return (aScore + aActive) - (bScore + bActive);
@@ -208,7 +219,7 @@ function buildSuggestionReason(
   const discLabel = DISC_META[disc].label;
   const diffLabel = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
 
-  if (totalSessions === 0) {
+  if (totalSessions < 3) {
     return `Start with a ${diffLabel} ${discLabel} buyer — they're collaborative and won't rush you. Good for building confidence.`;
   }
   if (avgScore < 45) {
@@ -1475,6 +1486,13 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
 
   const scenarioSuggestion = useMemo<ScenarioSuggestion | null>(() => {
     if (!learnProgress) return null;
+
+    // New/low-data users should not see a fake weak module label.
+    if (totalSessions < 3) {
+      const { disc_type, difficulty } = deriveDiscAndDifficulty('Getting started', avgScore, totalSessions);
+      const reason = buildSuggestionReason('Getting started', disc_type, difficulty, avgScore, totalSessions);
+      return { disc_type, difficulty, reason, weak_module: 'Getting started' };
+    }
 
     const weakMod = deriveWeakModule(allModules);
     const weakModuleName =

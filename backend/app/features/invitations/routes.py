@@ -62,6 +62,7 @@ async def send_invitations(
             failed=[],
             total_sent=0,
             requires_payment=True,
+            email_provider_configured=bool((settings.RESEND_API_KEY or "").strip()),
         )
 
     seen: set[str] = set()
@@ -88,25 +89,35 @@ async def send_invitations(
             )
             continue
         try:
-            service.create_email_invitation(
-                db=db,
-                org_id=auth.org_id,
-                invited_by_id=auth.user_id,
-                email=email,
-                role=requested_role,
-                hatch_required=payload.hatch_required,
-            )
+            # Savepoint so one failed invite (e.g. email send) does not poison the whole transaction
+            with db.begin_nested():
+                service.create_email_invitation(
+                    db=db,
+                    org_id=auth.org_id,
+                    invited_by_id=auth.user_id,
+                    email=email,
+                    role=requested_role,
+                    hatch_required=payload.hatch_required,
+                )
             sent.append(email)
         except Exception as e:
             logger.error(f"Failed to send invitation to {email}: {e}")
             failed.append({"email": email, "error": str(e)})
 
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
 
+    email_provider_configured = bool(
+        (settings.RESEND_API_KEY or "").strip()
+    )
     return SendInvitationsResponse(
         sent=sent,
         failed=failed,
         total_sent=len(sent),
+        email_provider_configured=email_provider_configured,
     )
 
 

@@ -18,7 +18,6 @@ import {
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
-import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { AppShell } from '@/components/layout';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
@@ -28,6 +27,7 @@ import {
   formatInvitationSendFailures,
   type SendInvitationsResponse,
 } from '@/features/invitations/api';
+import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { cn } from '@/lib/utils';
 import { SETTINGS_INPUT_CLASS, SETTINGS_SELECT_TRIGGER } from '@/components/settings/settingsFormTokens';
 import { Button } from '@/components/ui/button';
@@ -1314,10 +1314,9 @@ function SettingsContent() {
     switch (currentTab) {
       case 'profile':       return <ProfileSection {...sectionProps} />;
       case 'security':      return <SecuritySection {...sectionProps} />;
-      case 'team':          return <TeamSection {...sectionProps} />;
+      case 'team':          return <TeamInvitesWorkspace showHeader={false} />;
       case 'notifications': return <NotificationsSection {...sectionProps} />;
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
-      case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
       case 'help':          return <HelpCenterContent embedded />;
       default:              return <ProfileSection {...sectionProps} />;

@@ -92,11 +92,12 @@ def send_invite_email(
 ) -> Optional[str]:
     """
     Send a team invitation email via Resend. Returns None on success, or an error message on failure.
-    If RESEND_API_KEY is not set, logs the email and returns None (no error).
+    If RESEND_API_KEY is not set, logs the email and returns None (no error) — the invite
+    row is still saved; configure Resend to deliver mail. See backend/.env.example.
     """
-    if not settings.RESEND_API_KEY:
-        logger.info(
-            "Invite email (not sent - RESEND_API_KEY unset): to=%s org=%s role=%s url=%s",
+    if not (settings.RESEND_API_KEY or "").strip():
+        logger.warning(
+            "Invite email NOT sent (set RESEND_API_KEY in API env): to=%s org=%s role=%s url=%s",
             to_email,
             org_name,
             role,

@@ -78,6 +78,8 @@ export interface SendInvitationsResponse {
   failed: Array<{ email: string; error: string }>;
   total_sent: number;
   requires_payment: boolean;
+  /** False when API has no Resend key — invite is saved but no email is delivered */
+  email_provider_configured?: boolean;
 }
 
 /** Join per-email errors from POST /invitations/send (HTTP 200 with failed[]). */

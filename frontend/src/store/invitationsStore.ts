@@ -36,7 +36,8 @@ interface InvitationsState {
   initialized: boolean;
 
   // Actions
-  fetchInvitations: () => Promise<void>;
+  /** Pass `true` to refetch even when already initialized (e.g. after navigation or mutation). */
+  fetchInvitations: (force?: boolean) => Promise<void>;
   sendInvitations: (
     emails: string[],
     role: string,
@@ -69,9 +70,9 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
   successMessage: null,
   initialized: false,
 
-  fetchInvitations: async () => {
+  fetchInvitations: async (force = false) => {
     const { initialized, loading } = get();
-    if (initialized || loading) return;
+    if (!force && (initialized || loading)) return;
     set({ loading: true, error: null });
     try {
       const result = await listInvitations();
@@ -117,28 +118,37 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
       const failureMsg = formatInvitationSendFailures(failed) || null;
       const sentCount = data.sent?.length ?? 0;
       const sentAny = sentCount > 0;
+      const emailConfigured = data.email_provider_configured !== false;
       const inviteSuccessCopy =
         sentCount === 1
-          ? '1 invitation sent successfully.'
-          : `${sentCount} invitations sent successfully.`;
+          ? '1 invitation saved.'
+          : `${sentCount} invitations saved.`;
+      const emailNotice =
+        sentAny && !emailConfigured
+          ? ' No email was sent — the API needs RESEND_API_KEY (Resend) to deliver invite mail. Invites still work from the pending list / invite link.'
+          : sentAny && emailConfigured
+            ? sentCount === 1
+              ? ' They should receive an email shortly.'
+              : ' Recipients should receive emails shortly.'
+            : '';
       if (failureMsg) {
         set({
           error: failureMsg,
-          successMessage: sentAny ? inviteSuccessCopy : null,
+          successMessage: sentAny ? `${inviteSuccessCopy}${emailNotice}` : null,
           sending: false,
           initialized: false,
         });
         if (sentAny) {
-          get().fetchInvitations();
+          get().fetchInvitations(true);
         }
         return data;
       }
       set({
         sending: false,
         initialized: false,
-        successMessage: sentAny ? inviteSuccessCopy : null,
+        successMessage: sentAny ? `${inviteSuccessCopy}${emailNotice}` : null,
       });
-      get().fetchInvitations();
+      get().fetchInvitations(true);
       return data;
     } catch {
       set({ error: 'Failed to send invitations', sending: false, successMessage: null });
@@ -155,7 +165,7 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
         return null;
       }
       set({ sending: false, initialized: false });
-      get().fetchInvitations();
+      get().fetchInvitations(true);
       return result.data;
     } catch {
       set({ error: 'Failed to create invite link', sending: false });
@@ -172,7 +182,7 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
         return false;
       }
       set({ initialized: false });
-      get().fetchInvitations();
+      get().fetchInvitations(true);
       return true;
     } catch {
       set({ error: 'Failed to revoke invitation' });

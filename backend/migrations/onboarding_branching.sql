@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS team_invitations (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     accepted_at TIMESTAMPTZ,
     expires_at TIMESTAMPTZ NOT NULL,
-    CONSTRAINT chk_invitation_role CHECK (role IN ('rep', 'manager')),
+    CONSTRAINT chk_invitation_role CHECK (role IN ('rep', 'salesrep', 'manager')),
     CONSTRAINT chk_invitation_status CHECK (status IN ('pending', 'accepted', 'expired', 'cancelled'))
 );
 CREATE INDEX IF NOT EXISTS idx_team_invitations_org ON team_invitations(organization_id);

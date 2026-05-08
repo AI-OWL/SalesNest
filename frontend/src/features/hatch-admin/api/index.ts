@@ -317,12 +317,40 @@ export async function devResetCurriculum() {
   );
 }
 
+/** Returned when POST is synchronous (no SQS queue URL configured). */
+export interface DnaModuleGenerationSyncPayload {
+  course_id: string;
+  modules: unknown[];
+  count: number;
+}
+
+/** Returned when `DNA_MODULE_GENERATION_SQS_QUEUE_URL` is set (HTTP 202). */
+export interface DnaModuleGenerationQueuedPayload {
+  queued: boolean;
+  job_id: string;
+  status_url: string;
+  message?: string;
+}
+
+/** Response from GET .../jobs/{job_id}. */
+export interface DnaModuleGenerationJobStatus {
+  job_id: string;
+  status: string;
+  course_id?: string | null;
+  modules_count?: number | null;
+  error?: string | null;
+}
+
 export async function generateCourseModulesFromDna() {
-  return api.post<{
-    course_id: string;
-    modules: unknown[];
-    count: number;
-  }>('/api/hatch/admin/course/generate-modules');
+  return api.post<DnaModuleGenerationSyncPayload | DnaModuleGenerationQueuedPayload>(
+    '/api/hatch/admin/course/generate-modules'
+  );
+}
+
+export async function fetchDnaModuleGenerationJobStatus(jobId: string) {
+  return api.get<DnaModuleGenerationJobStatus>(
+    `/api/hatch/admin/course/generate-modules/jobs/${jobId}`
+  );
 }
 
 export interface HatchRepProgressRow {

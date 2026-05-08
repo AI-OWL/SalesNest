@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     DIRECT_URL: Optional[str] = None  # Direct connection URL from Supabase (connection pooler)
     SUPABASE_JWT_SECRET: Optional[str] = None
 
+    # AWS (optional: SQS for async DNA → Hatch module generation)
+    AWS_REGION: str = "us-east-1"
+    DNA_MODULE_GENERATION_SQS_QUEUE_URL: Optional[str] = None
+    # SQS visibility timeout (seconds) while worker runs OpenAI + DB work
+    DNA_MODULE_GENERATION_VISIBILITY_TIMEOUT_SECONDS: int = 360
+
     # AI/LLM APIs
     OPENAI_API_KEY: str = ""
     PERPLEXITY_API_KEY: str = ""

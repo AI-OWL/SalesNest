@@ -53,7 +53,9 @@ def _invite_email_html(
 ) -> str:
     role_label = "Manager" if role == "manager" else "Sales Rep"
     invite_path = urlparse(invite_url).path or "/invite"
-    login_url = f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
+    login_url = (
+        f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
+    )
     hatch_note = (
         f" You will also be asked to complete Hatch onboarding before accessing {_html_escape(_public_app_label())}."
         if hatch_required

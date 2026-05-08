@@ -13,12 +13,12 @@ from pydantic import BaseModel, EmailStr, Field
 
 class SendInvitationsRequest(BaseModel):
     emails: list[EmailStr] = Field(..., max_length=50)
-    role: Literal["rep", "manager"] = "rep"
+    role: Literal["salesrep", "rep", "manager"] = "salesrep"
     hatch_required: bool = False
 
 
 class CreateInviteLinkRequest(BaseModel):
-    role: Literal["rep", "manager"] = "rep"
+    role: Literal["salesrep", "rep", "manager"] = "salesrep"
     max_uses: Optional[int] = None
     expires_in_days: Optional[int] = None
     hatch_required: bool = False

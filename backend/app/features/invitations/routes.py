@@ -48,8 +48,10 @@ async def send_invitations(
     db: Session = Depends(get_db),
 ):
     """Send email invitations to join the organization."""
+    requested_role = service.normalize_invite_role(payload.role)
+
     # Managers can only invite reps
-    if auth.role == "manager" and payload.role != "rep":
+    if auth.role == "manager" and requested_role != "salesrep":
         raise HTTPException(status_code=403, detail="Managers can only invite reps")
 
     # Check paywall
@@ -70,16 +72,28 @@ async def send_invitations(
             seen.add(normalized)
             unique_emails.append(normalized)
 
+    available_slots = max(paywall["team_member_limit"] - paywall["team_member_count"], 0)
     sent = []
     failed = []
-    for email in unique_emails:
+    for index, email in enumerate(unique_emails):
+        if index >= available_slots:
+            failed.append(
+                {
+                    "email": email,
+                    "error": (
+                        f"Seat limit reached ({paywall['team_member_limit']} seats). "
+                        "Increase team size or revoke pending invites."
+                    ),
+                }
+            )
+            continue
         try:
             service.create_email_invitation(
                 db=db,
                 org_id=auth.org_id,
                 invited_by_id=auth.user_id,
                 email=email,
-                role=payload.role,
+                role=requested_role,
                 hatch_required=payload.hatch_required,
             )
             sent.append(email)
@@ -103,14 +117,19 @@ async def create_invite_link(
     db: Session = Depends(get_db),
 ):
     """Generate a shareable invite link."""
-    if auth.role == "manager" and payload.role != "rep":
+    requested_role = service.normalize_invite_role(payload.role)
+    if auth.role == "manager" and requested_role != "salesrep":
         raise HTTPException(status_code=403, detail="Managers can only invite reps")
+
+    paywall = service.check_paywall(db, auth.org_id)
+    if paywall["requires_payment"]:
+        raise HTTPException(status_code=403, detail=paywall["message"])
 
     link = service.create_invite_link(
         db=db,
         org_id=auth.org_id,
         created_by_id=auth.user_id,
-        role=payload.role,
+        role=requested_role,
         max_uses=payload.max_uses,
         expires_in_days=payload.expires_in_days,
         hatch_required=payload.hatch_required,

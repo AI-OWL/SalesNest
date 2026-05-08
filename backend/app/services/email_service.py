@@ -6,6 +6,7 @@ When RESEND_API_KEY is not set, emails are logged only (dev mode).
 import logging
 from email.utils import parseaddr
 from typing import List, Optional, Tuple
+from urllib.parse import quote, urlparse
 
 from app.config import settings
 
@@ -46,10 +47,13 @@ def _invite_email_html(
     _org_name: str,
     role: str,
     invite_url: str,
+    invited_email: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
     hatch_required: bool = False,
 ) -> str:
     role_label = "Manager" if role == "manager" else "Sales Rep"
+    invite_path = urlparse(invite_url).path or "/invite"
+    login_url = f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
     hatch_note = (
         f" You will also be asked to complete Hatch onboarding before accessing {_html_escape(_public_app_label())}."
         if hatch_required
@@ -63,6 +67,12 @@ def _invite_email_html(
   <p>{_html_escape(inviter_name)} has invited you to <strong>SalesNest</strong> as a <strong>{role_label}</strong>.</p>
   <p>Click the link below to accept the invitation. This link expires in {expiry_days} days.</p>
   <p><a href="{invite_url}" style="display: inline-block; background: #2563eb; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px;">Accept invitation</a></p>
+  <p style="font-size: 14px; color: #4b5563; margin: 16px 0 8px;">
+    <strong>Login details</strong><br />
+    Email: {_html_escape(invited_email)}<br />
+    Password: Use your existing password. If this is your first time, set one using "Forgot password" on the login page.
+  </p>
+  <p><a href="{_html_escape(login_url)}" style="display: inline-block; background: #111827; color: #fff; padding: 10px 18px; text-decoration: none; border-radius: 8px;">Open login page</a></p>
   <p style="word-break: break-all; font-size: 14px; color: #666;">Or copy this link: {invite_url}</p>
   <p style="font-size: 14px; color: #666;">{hatch_note}</p>
   <p style="font-size: 12px; color: #999;">If you did not expect this email, you can ignore it.</p>
@@ -103,6 +113,7 @@ def send_invite_email(
             _org_name=org_name,
             role=role,
             invite_url=invite_url,
+            invited_email=to_email,
             expiry_days=expiry_days,
             hatch_required=hatch_required,
         )

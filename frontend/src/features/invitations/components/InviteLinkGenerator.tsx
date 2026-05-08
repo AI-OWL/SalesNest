@@ -19,7 +19,7 @@ interface InviteLinkGeneratorProps {
 }
 
 export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLinkGeneratorProps) {
-  const [role, setRole] = useState('rep');
+  const [role, setRole] = useState('salesrep');
   const [maxUses, setMaxUses] = useState('');
   const [expiresInDays, setExpiresInDays] = useState('');
   const [hatchRequired, setHatchRequired] = useState(false);
@@ -47,7 +47,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-4 items-end flex-wrap">
+      <div className="grid gap-4 md:grid-cols-4 md:items-end">
         <div className="space-y-2">
           <Label>Role</Label>
           <select
@@ -56,7 +56,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             disabled={disabled || sending}
             className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
-            <option value="rep">Sales Rep</option>
+            <option value="salesrep">Sales Rep</option>
             <option value="manager">Manager</option>
           </select>
         </div>
@@ -70,7 +70,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             onChange={(e) => setMaxUses(e.target.value)}
             disabled={disabled || sending}
             min={1}
-            className="h-10 w-32"
+            className="h-10 w-full"
           />
         </div>
 
@@ -83,7 +83,7 @@ export function InviteLinkGenerator({ onGenerate, sending, disabled }: InviteLin
             onChange={(e) => setExpiresInDays(e.target.value)}
             disabled={disabled || sending}
             min={1}
-            className="h-10 w-32"
+            className="h-10 w-full"
           />
         </div>
 

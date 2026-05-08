@@ -1,23 +1,15 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
-import Link from 'next/link';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { SnHatchPageCanvas } from '@/components/hatch/SnHatchPageCanvas';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, CheckCircle, Users } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Check, Copy, Link2, MailPlus, Users } from 'lucide-react';
 import { useInvitationsStore } from '@/store/invitationsStore';
-import {
-  InviteEmailForm,
-  InviteLinkGenerator,
-  InvitationTable,
-  InviteLinkTable,
-  SeatUsageBar,
-} from '@/features/invitations/components';
-import { ChapterLabel, SetupHeadline, IconCircle } from '@/features/hatch-setup/components';
+import { TeamInviteModal } from '@/features/invitations/components/TeamInviteModal';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 function InvitePageInner() {
@@ -36,144 +28,161 @@ function InvitePageInner() {
     createInviteLink,
     revokeInvitation,
     checkPaywall,
-    clearError,
-    clearSuccess,
   } = useInvitationsStore();
+  const [showModal, setShowModal] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     fetchInvitations();
     checkPaywall();
   }, [fetchInvitations, checkPaywall]);
 
-  const paywallBlocking = paywallStatus?.requires_payment ?? false;
+  const acceptedMembers = useMemo(
+    () => invitations.filter((invitation) => invitation.status === 'accepted'),
+    [invitations]
+  );
+  const latestInviteLink = inviteLinks[0]?.url || '';
 
   if (loading) {
     return (
-      <SnHatchPageCanvas>
-        <div className="mx-auto min-h-[40vh] max-w-5xl">
-          <HatchInviteSkeleton />
-        </div>
-      </SnHatchPageCanvas>
+      <div className="mx-auto min-h-[40vh] max-w-5xl">
+        <HatchInviteSkeleton />
+      </div>
     );
   }
 
   return (
-    <SnHatchPageCanvas>
-      <div className="mx-auto w-full max-w-5xl space-y-6">
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-          <IconCircle size={48} filled={false} className="mx-auto shrink-0 sm:mx-0">
-            <Users className="h-5 w-5" strokeWidth={2} />
-          </IconCircle>
-          <div className="min-w-0 flex-1 text-center sm:text-left">
-            <ChapterLabel>Hatch · Team</ChapterLabel>
-            <SetupHeadline as="h1" className="mt-1.5">
-              Team invitations
-            </SetupHeadline>
-            <p className="mx-auto mt-1.5 max-w-xl text-[13px] font-normal leading-snug text-muted-foreground sm:mx-0">
-              Add teammates by email or a shareable link. Matches your Hatch onboarding settings when you require it.
-            </p>
-            <p className="mt-2 text-center text-[12px] text-muted-foreground sm:text-left">
-              <Link
-                href="/hatch/admin/invite"
-                className="font-medium text-violet-800 underline-offset-4 hover:underline dark:text-violet-300"
-              >
-                Hatch setup wizard
-              </Link>
-              <span className="text-muted-foreground"> · </span>
-              <Link
-                href="/hatch/admin/team-progress"
-                className="font-medium text-violet-800 underline-offset-4 hover:underline dark:text-violet-300"
-              >
-                Team progress
-              </Link>
+    <div className="min-h-screen bg-[#0F1115] font-sans text-white">
+      <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-7 sm:px-6 lg:px-8">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold text-white">Team &amp; Invites</h1>
+            <p className="mt-1 text-sm text-slate-400">
+              Manage your team members and send invitations.
             </p>
           </div>
+          <Button
+            onClick={() => setShowModal(true)}
+            className="h-10 bg-[#58A6FF] px-4 text-white transition-all hover:bg-[#67B0FF] active:scale-[0.99]"
+          >
+            <MailPlus className="mr-2 h-4 w-4" />
+            + Invite Member
+          </Button>
         </header>
 
-        <div className="hatch-setup-well space-y-5 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5 dark:border-transparent dark:bg-transparent dark:shadow-none">
-          {error ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        <section className="rounded-2xl border border-[#242B35] bg-[#151A21] p-5 shadow-[0_10px_30px_rgba(0,0,0,0.22)]">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-white">Team Members</h2>
+              <p className="text-sm text-slate-400">{acceptedMembers.length} members</p>
+            </div>
+            <Button
+              onClick={() => setShowModal(true)}
+              className="h-9 bg-[#58A6FF] px-3 text-white transition-all hover:bg-[#67B0FF] active:scale-[0.99]"
             >
-              <div className="flex items-center justify-between gap-3">
-                <span>{error}</span>
-                <Button variant="ghost" size="sm" className="shrink-0 text-destructive hover:text-destructive" onClick={clearError}>
-                  Dismiss
-                </Button>
+              <Users className="mr-1.5 h-4 w-4" />
+              Invite
+            </Button>
+          </div>
+          {acceptedMembers.length === 0 ? (
+            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-[#202733] bg-[#10151C] text-center">
+              <div className="mb-3 rounded-full border border-[#28303C] bg-[#131922] p-3">
+                <Users className="h-6 w-6 text-slate-200" />
               </div>
+              <p className="text-base font-medium text-white">Welcome to your Team</p>
+              <p className="mt-1 text-sm text-slate-400">Invite members to get started.</p>
             </div>
-          ) : null}
-
-          {successMessage ? (
-            <div
-              role="status"
-              className="rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-950 dark:text-emerald-50"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-start gap-2">
-                  <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
-                  <span>{successMessage}</span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="shrink-0 text-emerald-900 hover:text-emerald-950 dark:text-emerald-100 dark:hover:text-white"
-                  onClick={clearSuccess}
-                >
-                  Dismiss
-                </Button>
-              </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-[#242B35] bg-[#11161E]">
+              <table className="min-w-full divide-y divide-[#222A35] text-sm">
+                <thead className="bg-[#10151C] text-left text-slate-400">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Name</th>
+                    <th className="px-4 py-3 font-medium">Email</th>
+                    <th className="px-4 py-3 font-medium">Role</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#202733]">
+                  {acceptedMembers.map((member) => (
+                    <tr key={member.id} className="text-slate-200">
+                      <td className="px-4 py-3">{member.inviter_name || 'Team member'}</td>
+                      <td className="px-4 py-3">{member.email}</td>
+                      <td className="px-4 py-3">
+                        {member.role === 'salesrep' ? 'Sales Rep' : member.role}
+                      </td>
+                      <td className="px-4 py-3 text-emerald-300">Active</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : null}
+          )}
 
-          {paywallBlocking ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex gap-2 text-sm text-foreground">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
-                <span>{paywallStatus?.message || 'Upgrade your plan to invite more team members.'}</span>
-              </div>
-              <Button size="sm" className="shrink-0" onClick={() => (window.location.href = '/pricing')}>
-                Upgrade plan
-              </Button>
-            </div>
-          ) : null}
+          <table className="hidden">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+          </table>
+        </section>
 
-          {paywallStatus ? (
-            <div className="hatch-setup-tile rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
-              <SeatUsageBar used={paywallStatus.team_member_count} limit={paywallStatus.team_member_limit} />
-            </div>
-          ) : null}
-
-          <div className="hatch-setup-tile space-y-4 rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
-            <ChapterLabel>Invite by email</ChapterLabel>
-            <InviteEmailForm
-              initialEmail={presetInviteEmail}
-              onSend={(emails, role, hatchRequired) =>
-                sendInvitations(emails, role, hatchRequired)
-              }
-              sending={sending}
-              disabled={paywallBlocking}
+        <section className="rounded-2xl border border-[#242B35] bg-[#151A21] p-5 shadow-[0_10px_30px_rgba(0,0,0,0.22)]">
+          <h3 className="text-base font-semibold text-white">Shareable Invite Link</h3>
+          <p className="mt-1 text-sm text-slate-400">Generate a link anyone can use to join your team.</p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <Input
+              readOnly
+              value={latestInviteLink}
+              placeholder="No invite link generated yet."
+              className="h-10 border-[#232A35] bg-[#10151C] text-white placeholder:text-slate-500"
             />
+            <Button
+              onClick={async () => {
+                if (!latestInviteLink) return;
+                await navigator.clipboard.writeText(latestInviteLink);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1400);
+              }}
+              disabled={!latestInviteLink}
+              className="h-10 bg-[#58A6FF] text-white transition-all hover:bg-[#67B0FF] active:scale-[0.99]"
+            >
+              {copied ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy Link
+                </>
+              )}
+            </Button>
           </div>
+        </section>
 
-          <div className="hatch-setup-tile space-y-4 rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
-            <ChapterLabel>Shareable invite link</ChapterLabel>
-            <InviteLinkGenerator onGenerate={createInviteLink} sending={sending} disabled={paywallBlocking} />
-          </div>
-
-          <div className="hatch-setup-tile space-y-4 rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
-            <ChapterLabel>Sent invitations</ChapterLabel>
-            <InvitationTable invitations={invitations} onRevoke={revokeInvitation} />
-          </div>
-
-          <div className="hatch-setup-tile space-y-4 rounded-xl border border-border bg-background p-3.5 shadow-sm sm:p-4 dark:border-transparent dark:shadow-none">
-            <ChapterLabel>Invite links</ChapterLabel>
-            <InviteLinkTable links={inviteLinks} onDeactivate={revokeInvitation} />
-          </div>
-        </div>
+        {(error || successMessage || paywallStatus?.message) && (
+          <section className="rounded-2xl border border-[#242B35] bg-[#151A21] p-4 text-sm">
+            {error ? <p className="text-rose-400">{error}</p> : null}
+            {successMessage ? <p className="text-emerald-400">{successMessage}</p> : null}
+            {paywallStatus?.message ? <p className="text-slate-400">{paywallStatus.message}</p> : null}
+          </section>
+        )}
       </div>
-    </SnHatchPageCanvas>
+      <TeamInviteModal
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        sending={sending}
+        initialEmail={presetInviteEmail}
+        onSendInvites={sendInvitations}
+        onCreateInviteLink={createInviteLink}
+      />
+    </div>
   );
 }
 
@@ -181,11 +190,9 @@ function InvitePageContent() {
   return (
     <Suspense
       fallback={
-        <SnHatchPageCanvas>
-          <div className="mx-auto min-h-[40vh] max-w-5xl">
-            <HatchInviteSkeleton />
-          </div>
-        </SnHatchPageCanvas>
+        <div className="mx-auto min-h-[40vh] max-w-5xl">
+          <HatchInviteSkeleton />
+        </div>
       }
     >
       <InvitePageInner />

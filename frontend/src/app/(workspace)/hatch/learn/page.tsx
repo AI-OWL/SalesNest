@@ -22,6 +22,10 @@ const DASH_BUTTON_CLASS = cn(
   'focus-visible:ring-[color:var(--sn-dash-brand)]',
 );
 
+// Adjust this to match whatever value your API returns for a completed module.
+// Add a console.log(sortedModules) to check if unsure.
+const COMPLETED_STATUS = 'completed';
+
 export default function HatchLearnOverviewPage() {
   const router = useRouter();
   const [progress, setProgress] = useState<ProgressOverview | null>(null);
@@ -57,11 +61,27 @@ export default function HatchLearnOverviewPage() {
     [progress?.modules],
   );
 
+  // DEBUG — remove once fixed
+  useEffect(() => {
+    if (sortedModules.length === 0) return;
+    console.log('full module 1:', JSON.stringify(sortedModules[0], null, 2));
+    console.log('full module 2:', JSON.stringify(sortedModules[1], null, 2));
+    console.log(
+      'left modules:',
+      sortedModules
+        .filter((m) => m.progress_status !== 'completed')
+        .map((m) => ({ title: m.title, status: m.progress_status })),
+    );
+  }, [sortedModules]);
+
   const hasCourse = Boolean(progress && progress.total_modules > 0);
+
+  // "Newly added" = last 4 modules by order_index that are NOT yet completed
   const recentlyAddedModules = useMemo(() => {
     return [...sortedModules]
       .sort((a, b) => b.order_index - a.order_index)
       .slice(0, 4)
+      .filter((m) => m.progress_status !== COMPLETED_STATUS)
       .sort((a, b) => a.order_index - b.order_index);
   }, [sortedModules]);
 
@@ -70,12 +90,13 @@ export default function HatchLearnOverviewPage() {
       return sortedModules;
     }
     if (moduleFilter === 'completed') {
-      return sortedModules.filter((m) => m.progress_status === 'completed');
+      return sortedModules.filter((m) => m.progress_status === COMPLETED_STATUS);
     }
     if (moduleFilter === 'new') {
       return recentlyAddedModules;
     }
-    return sortedModules.filter((m) => m.progress_status !== 'completed');
+    // 'left' — all modules not yet completed
+    return sortedModules.filter((m) => m.progress_status !== COMPLETED_STATUS);
   }, [moduleFilter, sortedModules, recentlyAddedModules]);
 
   if (loading)
@@ -130,9 +151,9 @@ export default function HatchLearnOverviewPage() {
         <div className="flex flex-wrap items-center gap-2 px-1">
           {[
             { id: 'all' as const, label: 'Course map' },
-            { id: 'new' as const, label: 'Newly added' },
+            { id: 'new' as const, label: 'Newly Added' },
             { id: 'completed' as const, label: 'Completed' },
-            { id: 'left' as const, label: 'Left' },
+            { id: 'left' as const, label: 'Remaining' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -154,6 +175,7 @@ export default function HatchLearnOverviewPage() {
           <div className="pt-5">
             <SalesModuleCardsGrid
               modules={filteredModules}
+              allModules={sortedModules}
               showRoad={moduleFilter === 'all'}
               onOpenModule={(moduleId) => router.push(`/hatch/learn/modules/${moduleId}`)}
             />

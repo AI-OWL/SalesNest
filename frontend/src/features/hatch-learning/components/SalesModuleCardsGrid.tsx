@@ -11,29 +11,34 @@ import {
 
 type ExtendedStatus = 'completed' | 'active' | 'locked';
 
-function resolveStatus(index: number, modules: ModuleSummary[]): ExtendedStatus {
-  const mod = modules[index];
-  if (!mod) return 'locked';
+// allModules = full unfiltered list (for finding the true next incomplete)
+// mod = the specific module to resolve status for
+function resolveStatus(mod: ModuleSummary, allModules: ModuleSummary[]): ExtendedStatus {
   if (mod.progress_status === 'completed') return 'completed';
-  const nextId = modules.find((m) => m.progress_status !== 'completed')?.id;
-  return mod.id === nextId ? 'active' : 'locked';
+  const nextIncomplete = allModules.find((m) => m.progress_status !== 'completed');
+  return mod.id === nextIncomplete?.id ? 'active' : 'locked';
 }
 
 export function SalesModuleCardsGrid({
   modules,
+  allModules,
   maxCards,
   lockIncomplete = false,
   compact = false,
   showRoad = true,
   onOpenModule,
 }: {
-  modules: ModuleSummary[];
+  modules: ModuleSummary[];       // filtered list to display
+  allModules?: ModuleSummary[];   // full unfiltered list for status resolution (optional, falls back to modules)
   maxCards?: number;
   lockIncomplete?: boolean;
   compact?: boolean;
   showRoad?: boolean;
   onOpenModule: (moduleId: string) => void;
 }) {
+  // Use allModules for status resolution if provided, otherwise fall back to modules
+  const sourceModules = allModules ?? modules;
+
   const buildSnakeOrder = (n: number, cols: number) => {
     const ordered: number[] = [];
     for (let rowStart = 0, row = 0; rowStart < n; rowStart += cols, row += 1) {
@@ -51,39 +56,37 @@ export function SalesModuleCardsGrid({
     ? Math.min(maxCards, MODULE_METAS.length)
     : Math.min(modules.length, MODULE_METAS.length);
   const display = buildSnakeOrder(count, 3);
-  const nextIncompleteIndex = modules.findIndex((m) => m.progress_status !== 'completed');
-  // Progress should follow actual module sequence, not visual snake layout.
-  // This ensures active module 4 does not paint progress through 6/5 first.
-  const nextIncompleteDisplayIndex = nextIncompleteIndex;
+
+  // nextIncompleteIndex is based on the FULL module list, not the filtered one
+  const nextIncompleteIndex = sourceModules.findIndex((m) => m.progress_status !== 'completed');
+  const nextIncompleteDisplayIndex = modules.findIndex((m) => m.progress_status !== 'completed');
+
+  // Color the road through completed modules and up to the current card entry.
+  // A half-step avoids bleeding toward the next module on long curved segments.
   const activePathPct =
     display.length > 0
       ? nextIncompleteDisplayIndex >= 0
-        ? (Math.min(nextIncompleteDisplayIndex, display.length) / display.length) * 100
+        ? (Math.min(nextIncompleteDisplayIndex + 0.5, display.length) / display.length) * 100
         : 100
       : 0;
 
   // --- DYNAMIC PATH CALCULATION ---
-  // Determine exact rows based on 3 columns (lg:grid-cols-3)
   const rowCount = Math.max(1, Math.ceil(display.length / 3));
   
   const cardHeight = compact ? 154 : 220;
-  const gapY = 44; // lg:gap-y-11
+  const gapY = 44;
   
-  // Total exact DOM height ensures 1:1 SVG alignment without stretching
   const totalHeight = (cardHeight * rowCount) + (gapY * (rowCount - 1));
   const arcRy = (cardHeight + gapY) / 2;
 
   let roadPathStr = '';
   
-  // Distinct Start Coordinates (Above the grid)
   const startX = 75;
   const startY = -112;
 
-  // Distinct End Coordinates
   let finishX = 925;
   let finishY = 0;
 
-  // Generate the snake path dynamically for any number of rows
   for (let i = 0; i < rowCount; i++) {
     const isLastRow = i === rowCount - 1;
     const y = (cardHeight / 2) + i * (cardHeight + gapY);
@@ -91,28 +94,23 @@ export function SalesModuleCardsGrid({
     const isLeftToRight = i % 2 === 0;
 
     if (i === 0) {
-       // Start above the first module, draw line down to the row center
        roadPathStr += `M ${startX} ${startY} L 75 ${y} `;
     }
 
     if (isLeftToRight) {
        if (isLastRow) {
-         // Drop below the bottom edge of the last row cards
          finishX = 925;
          finishY = y + (cardHeight / 2) + 60;
          roadPathStr += `H ${finishX} L ${finishX} ${finishY}`;
        } else {
-         // Smooth right arc down to next row
          roadPathStr += `H 830 A 85 ${arcRy} 0 0 1 830 ${nextY} `;
        }
     } else {
        if (isLastRow) {
-         // Drop below the bottom edge of the last row cards
          finishX = 75;
          finishY = y + (cardHeight / 2) + 60;
          roadPathStr += `H ${finishX} L ${finishX} ${finishY}`;
        } else {
-         // Smooth left arc down to next row
          roadPathStr += `H 170 A 85 ${arcRy} 0 0 0 170 ${nextY} `;
        }
     }
@@ -120,7 +118,6 @@ export function SalesModuleCardsGrid({
 
   return (
     <div className={cn('relative isolate', showRoad && 'mx-auto w-full max-w-[1080px] mt-[122px] mb-[100px]')}>
-      {/* Road SVG — absolutely behind cards, overflow visible so markers don't clip */}
       {showRoad ? (
         <div
           className="pointer-events-none absolute inset-0 z-0 hidden lg:block"
@@ -138,144 +135,28 @@ export function SalesModuleCardsGrid({
               <feGaussianBlur stdDeviation="4" />
             </filter>
           </defs>
+          <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t3) 45%, transparent)" strokeWidth="42" strokeLinecap="round" strokeLinejoin="round" opacity="0.12" filter="url(#roadBlur)" />
+          <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t3) 50%, var(--s3))" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" opacity="0.4" />
+          <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--blue) 55%, var(--s3))" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${activePathPct} 100`} pathLength={100} opacity="0.55" />
+          <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t1) 20%, transparent)" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" opacity="0.15" />
+          <path d={roadPathStr} fill="none" stroke="color-mix(in oklab, var(--t1) 55%, transparent)" strokeWidth="2.5" strokeDasharray="16 10" strokeLinecap="round" strokeLinejoin="round" opacity="0.5" />
 
-          {/* ── Road glow (blurred wide stroke behind everything) ── */}
-          <path
-            d={roadPathStr}
-            fill="none"
-            stroke="color-mix(in oklab, var(--t3) 45%, transparent)"
-            strokeWidth="42" 
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.12"
-            filter="url(#roadBlur)"
-          />
+          <circle cx={startX} cy={startY} r="28" fill="none" stroke="color-mix(in oklab, var(--blue) 60%, transparent)" strokeWidth="8" opacity="0.3" />
+          <circle cx={startX} cy={startY} r="20" fill="color-mix(in oklab, var(--blue) 22%, var(--s2))" stroke="color-mix(in oklab, var(--blue) 75%, transparent)" strokeWidth="2" />
+          <text x={startX} y={startY + 5} textAnchor="middle" fontSize="14" fontWeight="800" fill="color-mix(in oklab, var(--blue) 95%, white)" fontFamily="monospace">S</text>
+          <text x={startX} y={startY + 32} textAnchor="middle" fontSize="10" fontWeight="700" fill="color-mix(in oklab, var(--blue) 80%, white)" fontFamily="monospace" letterSpacing="0.1em">START</text>
 
-          {/* ── Road body (locked/base = grey) ── */}
-          <path
-            d={roadPathStr}
-            fill="none"
-            stroke="color-mix(in oklab, var(--t3) 50%, var(--s3))"
-            strokeWidth="26" 
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.4"
-          />
-
-          {/* ── Active path overlay (blue up to current module) ── */}
-          <path
-            d={roadPathStr}
-            fill="none"
-            stroke="color-mix(in oklab, var(--blue) 55%, var(--s3))"
-            strokeWidth="26"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={`${activePathPct} 100`}
-            pathLength={100}
-            opacity="0.55"
-          />
-
-          {/* ── Road edge highlight ── */}
-          <path
-            d={roadPathStr}
-            fill="none"
-            stroke="color-mix(in oklab, var(--t1) 20%, transparent)"
-            strokeWidth="30" 
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.15"
-          />
-
-          {/* ── Dashed center line ── */}
-          <path
-            d={roadPathStr}
-            fill="none"
-            stroke="color-mix(in oklab, var(--t1) 55%, transparent)"
-            strokeWidth="2.5" 
-            strokeDasharray="16 10"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.5"
-          />
-
-          {/* ══ DISTINCT START MARKER (Above Grid) ══ */}
-          {/* outer glow ring */}
-          <circle
-            cx={startX} cy={startY} r="28"
-            fill="none"
-            stroke="color-mix(in oklab, var(--blue) 60%, transparent)"
-            strokeWidth="8"
-            opacity="0.3"
-          />
-          {/* circle bg */}
-          <circle
-            cx={startX} cy={startY} r="20"
-            fill="color-mix(in oklab, var(--blue) 22%, var(--s2))"
-            stroke="color-mix(in oklab, var(--blue) 75%, transparent)"
-            strokeWidth="2"
-          />
-          {/* S label */}
-          <text
-            x={startX} y={startY + 5}
-            textAnchor="middle"
-            fontSize="14"
-            fontWeight="800"
-            fill="color-mix(in oklab, var(--blue) 95%, white)"
-            fontFamily="monospace"
-          >
-            S
-          </text>
-          {/* START label below */}
-          <text
-            x={startX} y={startY + 32}
-            textAnchor="middle"
-            fontSize="10"
-            fontWeight="700"
-            fill="color-mix(in oklab, var(--blue) 80%, white)"
-            fontFamily="monospace"
-            letterSpacing="0.1em"
-          >
-            START
-          </text>
-
-          {/* ══ DISTINCT FINISH MARKER (Below Grid) ══ */}
-          {/* outer glow ring */}
-          <circle
-            cx={finishX} cy={finishY} r="28"
-            fill="none"
-            stroke="color-mix(in oklab, var(--g) 60%, transparent)"
-            strokeWidth="8"
-            opacity="0.3"
-          />
-          {/* circle bg */}
-          <circle
-            cx={finishX} cy={finishY} r="20"
-            fill="color-mix(in oklab, var(--g) 22%, var(--s2))"
-            stroke="color-mix(in oklab, var(--g) 75%, transparent)"
-            strokeWidth="2"
-          />
-          {/* checkered 2×2 inside circle */}
+          <circle cx={finishX} cy={finishY} r="28" fill="none" stroke="color-mix(in oklab, var(--g) 60%, transparent)" strokeWidth="8" opacity="0.3" />
+          <circle cx={finishX} cy={finishY} r="20" fill="color-mix(in oklab, var(--g) 22%, var(--s2))" stroke="color-mix(in oklab, var(--g) 75%, transparent)" strokeWidth="2" />
           <rect x={finishX - 9} y={finishY - 9} width="9" height="9" fill="color-mix(in oklab, var(--g) 95%, white)" rx="1" />
           <rect x={finishX} y={finishY - 9} width="9" height="9" fill="none" />
           <rect x={finishX - 9} y={finishY} width="9" height="9" fill="none" />
           <rect x={finishX} y={finishY} width="9" height="9" fill="color-mix(in oklab, var(--g) 95%, white)" rx="1" />
-          {/* END label below */}
-          <text
-            x={finishX} y={finishY + 32}
-            textAnchor="middle"
-            fontSize="10"
-            fontWeight="700"
-            fill="color-mix(in oklab, var(--g) 80%, white)"
-            fontFamily="monospace"
-            letterSpacing="0.1em"
-          >
-            END
-          </text>
+          <text x={finishX} y={finishY + 32} textAnchor="middle" fontSize="10" fontWeight="700" fill="color-mix(in oklab, var(--g) 80%, white)" fontFamily="monospace" letterSpacing="0.1em">END</text>
           </svg>
         </div>
       ) : null}
 
-      {/* Cards grid — on top of road */}
       <div
         className={cn(
           'relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4',
@@ -285,20 +166,30 @@ export function SalesModuleCardsGrid({
       >
         {display.map((index) => {
           const mod = modules[index];
-          const status = resolveStatus(index, modules);
-          const isLocked = !mod || status === 'locked' || (lockIncomplete && status === 'active');
+          if (!mod) return null;
+
+          const status = resolveStatus(mod, sourceModules);
+          const isLocked = status === 'locked' || (lockIncomplete && status === 'active');
           const isActive = status === 'active';
           const isCompleted = status === 'completed';
-          const blocksTotal = mod?.blocks_total ?? 0;
+
+          const blocksTotal = mod.blocks_total ?? 0;
           const blocksDone =
-            mod?.progress_status === 'completed' ? blocksTotal : (mod?.blocks_completed ?? 0);
+            mod.progress_status === 'completed' ? blocksTotal : (mod.blocks_completed ?? 0);
           const modulePct =
             blocksTotal > 0 ? Math.round((blocksDone / blocksTotal) * 100) : isCompleted ? 100 : 0;
-          const meta = MODULE_METAS[Math.min(index, MODULE_METAS.length - 1)];
+
+          // ✅ FIX: use order_index (1-based) to look up the correct meta and card number
+          // instead of the array position `index` which shifts when the list is filtered
+          const metaIndex = Math.min(mod.order_index - 1, MODULE_METAS.length - 1);
+          const meta = MODULE_METAS[metaIndex];
+
+          // lockHint uses full sourceModules index for correct messaging
+          const fullIndex = sourceModules.findIndex((m) => m.id === mod.id);
           const lockHint =
-            index === nextIncompleteIndex + 1
+            fullIndex === nextIncompleteIndex + 1
               ? 'Finish current module to unlock'
-              : index > nextIncompleteIndex + 1
+              : fullIndex > nextIncompleteIndex + 1
                 ? 'Progress further to unlock'
                 : 'Unavailable';
 
@@ -310,10 +201,10 @@ export function SalesModuleCardsGrid({
 
           return (
             <button
-              key={mod?.id ?? `module-${index}`}
+              key={mod.id}
               type="button"
-              disabled={isLocked || !mod}
-              onClick={() => mod && onOpenModule(mod.id)}
+              disabled={isLocked}
+              onClick={() => onOpenModule(mod.id)}
               className={cn(
                 'group relative flex w-full flex-col overflow-hidden rounded-xl border bg-[color:var(--s1)] text-left transition-all',
                 showRoad && 'max-w-[292px] justify-self-center',
@@ -341,13 +232,14 @@ export function SalesModuleCardsGrid({
                   aria-hidden
                 />
 
+                {/* ✅ FIX: show order_index as the card number, not array position */}
                 <span
                   className={cn(
                     'absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-[0.18em]',
                     numberColor,
                   )}
                 >
-                  {String(index + 1).padStart(2, '0')}
+                  {String(mod.order_index).padStart(2, '0')}
                 </span>
 
                 <div className="absolute right-2.5 top-2.5">
@@ -450,6 +342,7 @@ export function SalesModuleCardsGrid({
                     </span>
                   )}
                 </div>
+              
               </div>
             </button>
           );

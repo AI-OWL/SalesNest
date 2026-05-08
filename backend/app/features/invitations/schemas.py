@@ -109,6 +109,8 @@ class SendInvitationsResponse(BaseModel):
     failed: list[dict]
     total_sent: int
     requires_payment: bool = False
+    # When False, RESEND_API_KEY is unset — invites are stored but transactional email is not sent.
+    email_provider_configured: bool = True
 
 
 class PersonalSetupResponse(BaseModel):

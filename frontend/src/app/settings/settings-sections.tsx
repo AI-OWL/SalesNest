@@ -12,7 +12,6 @@ import {
 } from '@/config/us-timezones';
 import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
-import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { PricingPlansContent } from '@/components/billing/PricingPlansContent';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
@@ -22,6 +21,7 @@ import {
   formatInvitationSendFailures,
   type SendInvitationsResponse,
 } from '@/features/invitations/api';
+import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { NOTIFICATION_PREFS_UPDATED_EVENT } from '@/lib/notifications/inboxEvents';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -1408,10 +1408,9 @@ export function SettingsSectionView({
   switch (tab) {
     case "profile":       return <ProfileSection {...sectionProps} />;
     case "security":      return <SecuritySection {...sectionProps} />;
-    case "team":          return <TeamSection {...sectionProps} />;
+    case "team":          return <TeamInvitesWorkspace showHeader={false} />;
     case "notifications": return <NotificationsSection {...sectionProps} />;
     case "appearance":    return <SettingsAppearanceSection {...sectionProps} />;
-    case "assistant":     return <SettingsAssistantSection {...sectionProps} />;
     case "privacy":       return <SettingsPrivacySection {...sectionProps} />;
     case "pricing":       return <PricingPlansContent />;
     case "help":          return <HelpCenterContent embedded />;

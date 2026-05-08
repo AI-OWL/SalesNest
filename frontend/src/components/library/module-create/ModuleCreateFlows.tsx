@@ -5,6 +5,7 @@ import { Loader2, Upload as UploadIcon } from 'lucide-react'
 import type { LearningTrack } from '@/types/module'
 import type { TrainingModule } from '@/types/module'
 import { cn } from '@/lib/utils'
+import { generateCourseFromDna, type ModulePreview } from '@/features/hatch-admin/api'
 import {
   ChatBubble,
   FlowInput,
@@ -31,6 +32,37 @@ type JobJson =
   | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
   | { status: 'complete'; module: TrainingModule }
   | { status: 'failed'; error: string }
+
+function mapBackendCourse(data: { modules: ModulePreview[] }): TrainingModule {
+  const nowIso = new Date().toISOString()
+  const first = data.modules[0]
+  if (!first) {
+    throw new Error('No modules generated')
+  }
+
+  return {
+    id: first.id,
+    title: first.title,
+    description: first.description ?? '',
+    type_label: 'AI generated',
+    category: 'custom',
+    status: 'draft',
+    lesson_count: first.content_blocks.length,
+    estimated_minutes: Math.max(5, first.content_blocks.length * 5),
+    lessons: first.content_blocks.map((block, index) => ({
+      id: block.id,
+      title: block.title ?? `Lesson ${index + 1}`,
+      type: 'reading',
+      duration_minutes: 5,
+      order: index + 1,
+    })),
+    assigned_reps: [],
+    created_by: 'AI',
+    created_at: nowIso,
+    updated_at: nowIso,
+    built_from_dna_at: nowIso,
+  }
+}
 
 function useJobPoll(
   jobId: string | null,
@@ -125,11 +157,11 @@ export function DnaCreateFlow({
   initialAudience = null,
 }: DnaCreateFlowProps) {
   const [step, setStep] = useState(1)
-  const [audience, setAudience] = useState<'new_hire' | 'experienced' | 'manager' | null>(() => initialAudience ?? null)
+  const [audience, setAudience] = useState<'new_hire' | 'experienced' | 'manager' | null>(
+    () => initialAudience ?? null,
+  )
   const [skills, setSkills] = useState<string[]>([])
   const [extra, setExtra] = useState('')
-  const [jobId, setJobId] = useState<string | null>(null)
-  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
   const [generated, setGenerated] = useState<TrainingModule | null>(null)
   const [titleEdit, setTitleEdit] = useState('')
   const [trackId, setTrackId] = useState<string>('')
@@ -166,9 +198,7 @@ export function DnaCreateFlow({
       }))
       return [...prev, ...stubs]
     })
-
     if (!pairs.length) return
-
     await Promise.all(
       pairs.map(async ({ id, file }) => {
         const r = await extractTextFromContextFile(file)
@@ -189,69 +219,57 @@ export function DnaCreateFlow({
     setContextAttachments((prev) => prev.filter((a) => a.id !== id))
   }, [])
 
-  useJobPoll(
-    jobId,
-    step === 2 && Boolean(jobId) && !generated && !jobFailed,
-    useCallback((j: JobJson) => {
-      if (j.status === 'running' || j.status === 'queued') {
-        setProgress({ pct: j.progress_pct, cur: j.current_step })
-      }
-    }, []),
-    useCallback(
-      (m) => {
-        setGenerated(m)
-        setTitleEdit(m.title)
-        setStep(3)
-        pushToast('Module ready — review and save.', 'info')
-      },
-      [pushToast],
-    ),
-    useCallback(() => {
-      setJobFailed(true)
-      pushToast('Something went wrong — please try again.', 'error')
-    }, [pushToast]),
-  )
-
   const startGenerate = async () => {
     if (!audience) return
-    const readyFiles = contextAttachments
-      .filter((a) => a.status === 'ready')
-      .map((a) => ({ name: a.name, text: a.text }))
-    const extra_context = buildDnaExtraContextBundle(extra, readyFiles)
-    const res = await fetch('/api/modules/generate-from-dna', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        audience,
-        skills,
-        extra_context,
-        workspace_id: 'local',
-      }),
-    })
-    if (!res.ok) {
-      pushToast('Could not start generation.', 'error')
-      return
-    }
-    const { job_id } = (await res.json()) as { job_id: string }
-    setJobId(job_id)
     setStep(2)
-  }
+    setJobFailed(false)
 
-  const patchStatus = async (status: 'draft' | 'live') => {
-    if (!generated) return
-    const res = await fetch(`/api/modules/${generated.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
-    })
-    if (!res.ok) {
-      pushToast('Save failed.', 'error')
-      return
+    try {
+      const { data, error } = await generateCourseFromDna()
+
+      if (error || !data) {
+        pushToast(error ?? 'Generation failed — please try again.', 'error')
+        setJobFailed(true)
+        setStep(1)
+        return
+      }
+
+      const m = mapBackendCourse(data)
+      setGenerated(m)
+      setTitleEdit(m.title)
+      setStep(3)
+      pushToast('Module ready — review and publish.', 'info')
+    } catch (err) {
+      console.error('[DnaCreateFlow] startGenerate error', err)
+      pushToast('Something went wrong — please try again.', 'error')
+      setJobFailed(true)
+      setStep(1)
     }
-    const m = (await res.json()) as TrainingModule
-    await onFinished(m, status)
   }
 
+  const publishCourse = async (action: 'draft' | 'live') => {
+    if (!generated) return
+    try {
+      if (action === 'live') {
+        // POST to backend to mark course as active/published
+        const res = await fetch(`/api/modules/${generated.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'live', title: titleEdit.trim() || generated.title }),
+        })
+        if (!res.ok) {
+          pushToast('Publish failed — please try again.', 'error')
+          return
+        }
+      }
+      await onFinished({ ...generated, title: titleEdit.trim() || generated.title, status: action }, action)
+    } catch (err) {
+      console.error('[DnaCreateFlow] publishCourse error', err)
+      pushToast('Something went wrong.', 'error')
+    }
+  }
+
+  // ─── Step 1: Configure ───────────────────────────────────────────────────
   if (step === 1) {
     return (
       <div className="text-white">
@@ -264,7 +282,11 @@ export function DnaCreateFlow({
             maxSkills={3}
             onToggle={(label) =>
               setSkills((prev) =>
-                prev.includes(label) ? prev.filter((x) => x !== label) : prev.length < 3 ? [...prev, label] : prev,
+                prev.includes(label)
+                  ? prev.filter((x) => x !== label)
+                  : prev.length < 3
+                    ? [...prev, label]
+                    : prev,
               )
             }
             customDraft={customSkillDraft}
@@ -302,17 +324,24 @@ export function DnaCreateFlow({
     )
   }
 
+  // ─── Step 2: Building ────────────────────────────────────────────────────
   if (step === 2) {
     const label = skills[0] && audience ? `${skills[0]} — ${audience.replace(/_/g, ' ')}` : 'your module'
     return (
       <div className="text-white">
         <DnaHorizontalStepper current={2} />
-        <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Building your module…</h2>
-        <p className="mt-2 text-[14px] text-[#B0B7C0]">Usually about a minute. You can close this and come back.</p>
+        <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">
+          Building your module…
+        </h2>
+        <p className="mt-2 text-[14px] text-[#B0B7C0]">
+          Usually about a minute. Hang tight — this uses your real Company DNA.
+        </p>
         <div className="mt-6 rounded-xl border border-[#32343A] bg-[#2A2B2F] p-6">
-          <p className="text-[14px] font-medium text-white">AI is building “{label}”…</p>
+          <p className="text-[14px] font-medium text-white">
+            AI is building &quot;{label}&quot;…
+          </p>
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#32343A]">
-            <div className="h-full bg-[#3772FF] transition-all duration-300" style={{ width: `${progress.pct}%` }} />
+            <div className="h-full w-full animate-pulse bg-[#3772FF]" />
           </div>
           <ol className="mt-5 space-y-2.5 text-[12px] text-[#B0B7C0]">
             {[
@@ -321,8 +350,8 @@ export function DnaCreateFlow({
               'Writing lesson scripts and voice scenarios',
               'Creating scoring rubric',
               'Final review and formatting',
-            ].map((t, i) => (
-              <li key={t} className={cn('flex items-center gap-2', i + 1 < progress.cur && 'text-[#10B981]')}>
+            ].map((t) => (
+              <li key={t} className="flex items-center gap-2">
                 <span className="size-1.5 rounded-full bg-current opacity-70" />
                 {t}
               </li>
@@ -330,44 +359,42 @@ export function DnaCreateFlow({
           </ol>
         </div>
         <div className="mt-4 rounded-xl border border-[#1F4E7A] bg-[#102030] px-5 py-3.5 text-[12px] leading-snug text-[#7DD3FC]">
-          You can close this window — the module will appear in your Library as a draft when ready.
+          Generating real course modules from your Company DNA via OpenAI…
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            className="text-[13px] font-medium text-[#B0B7C0] transition-colors hover:text-white"
-            onClick={onCloseWhileBuilding}
-          >
-            Close — notify me when done
-          </button>
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
           <span className="inline-flex items-center gap-2 rounded-lg border border-[#32343A] bg-[#1C1D21] px-3 py-2 text-[12px] text-[#B0B7C0]">
             <Loader2 className="size-3.5 animate-spin text-[#3772FF]" aria-hidden />
-            Waiting…
+            Waiting for OpenAI…
           </span>
         </div>
       </div>
     )
   }
 
+  // ─── Step 3: Review ──────────────────────────────────────────────────────
   const mod = generated!
   return (
     <div className="text-white">
       <DnaHorizontalStepper current={3} />
-      <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Your module is ready — review it</h2>
-      <p className="mt-2 text-[14px] text-[#B0B7C0]">Edit the title, then save or publish.</p>
+      <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">
+        Your course is ready — review it
+      </h2>
+      <p className="mt-2 text-[14px] text-[#B0B7C0]">
+        Edit the title, then save as draft or publish to your team.
+      </p>
       <div className="mt-6 overflow-hidden rounded-xl border border-[#32343A] bg-[#2A2B2F]">
         <div className="px-6 py-5">
-          <p className="mb-1.5 text-[11px] font-medium text-[#B0B7C0]">Module title</p>
+          <p className="mb-1.5 text-[11px] font-medium text-[#B0B7C0]">Course title</p>
           <FlowInput
             value={titleEdit}
             onChange={(e) => setTitleEdit(e.target.value)}
             className="border-[#32343A] bg-[#1C1D21] text-white focus:border-[#3772FF] focus:ring-2 focus:ring-[#3772FF]/25"
           />
           <p className="mt-2 text-[11px] text-[#B0B7C0]">
-            {mod.lesson_count} lessons · ~{mod.estimated_minutes} min · Voice AI scored
+            {mod.lesson_count} modules · AI generated from Company DNA
           </p>
           <span className="mt-2 inline-block rounded-md bg-[#123A31] px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
-            AI generated
+            AI · DNA
           </span>
         </div>
         <ul className="divide-y divide-[#32343A]/90">
@@ -376,30 +403,13 @@ export function DnaCreateFlow({
               <span className="w-5 text-[11px] font-semibold text-[#B0B7C0]">{i + 1}</span>
               <span className="flex-1 text-[12px] font-medium text-white">{lesson.title}</span>
               <span className="rounded bg-[#1B2F55] px-1.5 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
-                {lesson.type === 'voice_drill' ? 'Voice drill' : lesson.type === 'ai_scored' ? 'AI scored' : 'Reading'}
+                {lesson.type === 'voice_drill' ? 'Voice drill' : 'Reading'}
               </span>
-              <span className="text-[11px] text-[#B0B7C0]">{lesson.duration_minutes}m</span>
             </li>
           ))}
         </ul>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        <div>
-          <p className="mb-1.5 text-[11px] font-medium text-[#B0B7C0]">Assign to track</p>
-          <select
-            className="w-full rounded-lg border border-[#32343A] bg-[#1C1D21] px-3.5 py-2.5 text-[13px] text-white outline-none focus:border-[#3772FF] focus:ring-2 focus:ring-[#3772FF]/25"
-            value={trackId}
-            onChange={(e) => setTrackId(e.target.value)}
-          >
-            <option value="">No track</option>
-            {tracks.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 pt-2">
         <button
           type="button"
@@ -412,16 +422,16 @@ export function DnaCreateFlow({
           <button
             type="button"
             className="rounded-lg border border-[#32343A] bg-[#2A2B2F] px-3.5 py-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[#303136]"
-            onClick={() => void patchStatus('draft')}
+            onClick={() => void publishCourse('draft')}
           >
             Save as draft
           </button>
           <button
             type="button"
             className="rounded-lg bg-[#3772FF] px-3.5 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#2F63DC]"
-            onClick={() => void patchStatus('live')}
+            onClick={() => void publishCourse('live')}
           >
-            Publish module →
+            Publish to team →
           </button>
         </div>
       </div>

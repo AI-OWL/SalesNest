@@ -398,3 +398,16 @@ export async function postHatchRepAnalysis(userId: string) {
     recommendations: string[];
   }>('/api/hatch/ai/rep-analysis', { user_id: userId });
 }
+export interface DnaGeneratedCourse {
+  course_id: string
+  modules: ModulePreview[]
+  count: number
+}
+
+export async function generateCourseFromDna() {
+  return api.post<DnaGeneratedCourse>('/api/hatch/admin/course/generate-modules')
+}
+
+export async function publishCourse(courseId: string) {
+  return api.post<{ success: boolean }>(`/api/hatch/admin/course/${courseId}/publish`)
+}

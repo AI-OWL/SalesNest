@@ -9,7 +9,6 @@ import {
   Trophy,
   Gauge,
   BookOpen,
-  Users,
   TrendingUp,
   TrendingDown,
   Minus,
@@ -22,7 +21,15 @@ import { api } from '@/lib/api/authFetch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { HATCH_COMMAND_FLAT_PANEL_CLASS, HATCH_COMMAND_SOLID_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
+import {
+  HATCH_COMMAND_FLAT_PANEL_CLASS,
+  HATCH_COMMAND_SOLID_TILE_CLASS,
+  HATCH_LEARN_LIST_PANEL_CLASS,
+  HATCH_LEARN_TABLE_CELL_PAD_CLASS,
+  HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
+  HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
+  hatchLearnTableBodyRowClass,
+} from '@/components/hatch/hatchUiTokens';
 import { Button } from '@/components/ui/button';
 
 interface HatchLeaderboardEntry {
@@ -62,6 +69,51 @@ function scoreHueClass(pct: number) {
   return 'text-[color:var(--t3)]';
 }
 
+/** Gold / silver / bronze podium — readable on dark workspace canvas. */
+const PODIUM_THEME: Record<
+  1 | 2 | 3,
+  {
+    shell: string;
+    rankBadge: string;
+    placeLabel: string;
+    avatar: string;
+    xpClass: string;
+    innerWell: string;
+    youBadge: string;
+  }
+> = {
+  1: {
+    shell:
+      'border-amber-400/50 bg-gradient-to-b from-amber-500/[0.18] via-amber-500/[0.06] to-transparent shadow-[0_0_48px_-10px_rgba(245,158,11,0.35)] md:min-h-[320px] md:scale-[1.02] md:z-10',
+    rankBadge: 'border-amber-400/45 bg-amber-500/20 text-amber-100',
+    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400/90',
+    avatar: 'bg-gradient-to-br from-amber-300 to-amber-600 text-amber-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25)]',
+    xpClass: 'text-amber-400',
+    innerWell: 'border-amber-500/25 bg-[color:var(--s2)]/90',
+    youBadge: 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/35',
+  },
+  2: {
+    shell:
+      'border-slate-400/40 bg-gradient-to-b from-slate-300/[0.14] via-slate-400/[0.05] to-transparent shadow-[0_0_36px_-12px_rgba(148,163,184,0.28)] md:min-h-[280px]',
+    rankBadge: 'border-slate-400/40 bg-slate-400/15 text-slate-100',
+    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300/90',
+    avatar: 'bg-gradient-to-br from-slate-200 to-slate-500 text-slate-900 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]',
+    xpClass: 'text-slate-200',
+    innerWell: 'border-slate-400/25 bg-[color:var(--s2)]/90',
+    youBadge: 'bg-slate-400/20 text-slate-100 ring-1 ring-slate-400/35',
+  },
+  3: {
+    shell:
+      'border-orange-700/45 bg-gradient-to-b from-orange-800/[0.22] via-orange-900/[0.08] to-transparent shadow-[0_0_32px_-10px_rgba(234,88,12,0.25)] md:min-h-[260px]',
+    rankBadge: 'border-orange-600/40 bg-orange-900/35 text-orange-100',
+    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-orange-400/90',
+    avatar: 'bg-gradient-to-br from-orange-600 to-orange-900 text-orange-50 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]',
+    xpClass: 'text-orange-400',
+    innerWell: 'border-orange-700/30 bg-[color:var(--s2)]/90',
+    youBadge: 'bg-orange-600/25 text-orange-100 ring-1 ring-orange-500/40',
+  },
+};
+
 function ChangeIndicator({ change }: { change: number }) {
   if (change > 0) {
     return (
@@ -98,36 +150,43 @@ function PodiumCard({
   place: 1 | 2 | 3;
   onOpen: () => void;
 }) {
-  const placeStyles =
-    place === 1
-      ? 'border-[color:var(--bb)] bg-gradient-to-b from-[color:var(--blue)]/12 to-transparent shadow-[0_0_40px_-8px_rgba(37,99,235,0.28)] md:min-h-[320px] md:scale-[1.02] md:z-10'
-      : place === 2
-        ? 'border-[color:var(--line2)] bg-gradient-to-b from-[color:var(--blue)]/6 to-transparent md:min-h-[280px]'
-        : 'border-[color:var(--line2)] bg-gradient-to-b from-[color:var(--blue)]/4 to-transparent md:min-h-[260px]';
+  const theme = PODIUM_THEME[place];
+  const placeWord = place === 1 ? '1st' : place === 2 ? '2nd' : '3rd';
 
   return (
     <button
       type="button"
       onClick={onOpen}
       className={cn(
-        'relative flex w-full flex-col justify-between rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 text-left shadow-lg transition-all duration-300 hover:-translate-y-1 hover:shadow-xl',
-        placeStyles,
-        isMe && 'ring-1 ring-[color:var(--bb)]',
+        'relative flex w-full flex-col justify-between rounded-2xl border bg-[color:var(--s1)]/80 p-5 text-left shadow-lg backdrop-blur-[2px] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl',
+        theme.shell,
+        isMe && 'ring-2 ring-[color:var(--bb)] ring-offset-2 ring-offset-[color:var(--bg)]',
       )}
     >
-      <div className="mb-4 flex items-center gap-2">
-        <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-xs font-bold tabular-nums text-foreground">
+      <div className="mb-3 flex items-center gap-2">
+        <span
+          className={cn(
+            'inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border px-2 text-xs font-bold tabular-nums',
+            theme.rankBadge,
+          )}
+        >
           #{entry.rank}
         </span>
+        <span className={theme.placeLabel}>{placeWord}</span>
         {isMe && (
-          <span className="ml-auto rounded-full bg-[color:var(--blue)]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--blue)]">
+          <span className={cn('ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', theme.youBadge)}>
             You
           </span>
         )}
       </div>
       <div className="mb-5 flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[color:var(--blue)] to-[color:var(--blue-h)] text-sm font-bold text-white shadow-inner">
+          <div
+            className={cn(
+              'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold',
+              theme.avatar,
+            )}
+          >
             {initials(entry.name)}
           </div>
           <div className="min-w-0">
@@ -138,7 +197,7 @@ function PodiumCard({
           </div>
         </div>
       </div>
-      <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-3">
+      <div className={cn('space-y-3 rounded-xl border p-3', theme.innerWell)}>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-muted-foreground">Readiness avg</span>
           <span className={cn('font-bold tabular-nums', scoreHueClass(entry.quiz_avg_score))}>
@@ -147,7 +206,7 @@ function PodiumCard({
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-muted-foreground">Hatch XP</span>
-          <span className="font-bold tabular-nums text-[color:var(--blue)]">{entry.hatch_xp.toLocaleString()}</span>
+          <span className={cn('font-bold tabular-nums', theme.xpClass)}>{entry.hatch_xp.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-muted-foreground">Blocks done</span>
@@ -163,21 +222,30 @@ function PodiumCard({
 }
 
 function EmptyPodiumCard({ place }: { place: 2 | 3 }) {
-  const placeStyles =
-    place === 2
-      ? 'border-[color:var(--line2)] bg-gradient-to-b from-[color:var(--blue)]/6 to-transparent md:min-h-[280px]'
-      : 'border-[color:var(--line2)] bg-gradient-to-b from-[color:var(--blue)]/4 to-transparent md:min-h-[260px]';
+  const theme = PODIUM_THEME[place];
+  const placeWord = place === 2 ? '2nd' : '3rd';
 
   return (
-    <div className={cn('relative flex w-full flex-col justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-5 text-left shadow-lg', placeStyles)}>
-      <div className="mb-4 flex items-center gap-2">
-        <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-xs font-bold tabular-nums text-foreground">
+    <div
+      className={cn(
+        'relative flex w-full flex-col justify-center rounded-2xl border bg-[color:var(--s1)]/80 p-5 text-left shadow-lg backdrop-blur-[2px]',
+        theme.shell,
+      )}
+    >
+      <div className="mb-3 flex items-center gap-2">
+        <span
+          className={cn(
+            'inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border px-2 text-xs font-bold tabular-nums',
+            theme.rankBadge,
+          )}
+        >
           #{place}
         </span>
+        <span className={theme.placeLabel}>{placeWord}</span>
       </div>
-      <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] p-4 text-center">
+      <div className={cn('rounded-xl border border-dashed p-4 text-center', theme.innerWell)}>
         <p className="text-sm font-semibold text-foreground">Position #{place} is open</p>
-        <p className="mt-1 text-xs text-muted-foreground">No learner ranked here yet. Keep practicing to fill this spot.</p>
+        <p className="mt-1 text-xs text-muted-foreground">No learner ranked here yet.</p>
       </div>
     </div>
   );
@@ -347,8 +415,8 @@ export default function HatchLeaderboardPage() {
           </div>
         )}
 
-        <div className={cn(HATCH_COMMAND_FLAT_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')}>
-          <div className="border-b border-[color:var(--line2)] px-4 py-5 sm:px-6 sm:py-6">
+        <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 p-0')}>
+          <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-5 py-4">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="inline-flex w-fit max-w-full flex-wrap gap-0.5 rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s2)] p-0.5">
                 {['Week', 'Month', 'Year'].map((k) => (
@@ -358,34 +426,35 @@ export default function HatchLeaderboardPage() {
                 ))}
               </div>
               <div className="relative w-full sm:max-w-xs">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" />
                 <input
                   type="text"
                   placeholder="Search learners…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-10 w-full rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25"
+                  className="h-9 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] pl-9 pr-3 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t2)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-1 focus-visible:ring-[color:var(--bb)]/30"
                 />
               </div>
             </div>
           </div>
           <div className="overflow-x-auto">
             <div className="min-h-[520px] max-h-[520px] overflow-y-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-                <thead className="sticky top-0 z-10 border-b border-[color:var(--line2)] bg-[color:var(--s1)]">
+              <table className="w-full min-w-[760px] border-collapse text-left text-[13px] text-[color:var(--t1)]">
+                <thead className={HATCH_LEARN_TABLE_THEAD_STICKY_CLASS}>
                 <tr>
-                  <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Rank</th>
-                  <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Learner</th>
-                  <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Scenarios</th>
-                  <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Readiness</th>
-                  <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">XP</th>
-                  <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Streak</th>
-                  <th className="px-4 py-3 pr-5 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Δ</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left align-middle')}>Rank</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left align-middle')}>Learner</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Scenarios</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Readiness</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>XP</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Streak</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Δ</th>
                 </tr>
                 </thead>
-                <tbody className="divide-y divide-[color:var(--line2)]">
+                <tbody>
                   {paginatedRows.map((row, idx) => {
                     const isMe = row.user_id === user?.id;
+                    const rowIndex = (leaderboardPage - 1) * LEADERBOARD_PER_PAGE + idx;
                     return (
                       <tr
                         key={row.user_id || `${row.rank}-${idx}`}
@@ -398,35 +467,38 @@ export default function HatchLeaderboardPage() {
                             openPeerProfile(row);
                           }
                         }}
-                        className={cn('cursor-pointer transition-colors', isMe ? 'bg-[color:var(--blue)]/10 hover:bg-[color:var(--blue)]/15' : 'hover:bg-[color:var(--s2)]')}
+                        className={cn(
+                          'cursor-pointer min-h-[56px]',
+                          hatchLearnTableBodyRowClass(rowIndex, { emphasis: isMe }),
+                        )}
                       >
-                        <td className="px-4 py-3 align-middle">
-                          <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-xs font-bold tabular-nums text-foreground">
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'align-middle')}>
+                          <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-xs font-bold tabular-nums text-[color:var(--t1)]">
                             #{row.rank}
                           </span>
                         </td>
-                        <td className="px-4 py-3 align-middle">
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'align-middle')}>
                           <div className="flex min-w-0 items-center gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)] text-xs font-bold text-white">
                               {initials(row.name)}
                             </div>
-                            <span className={cn('truncate font-medium', isMe ? 'text-[color:var(--blue)]' : 'text-foreground')}>
+                            <span className={cn('truncate font-medium', isMe ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
                               {row.name}
                               {isMe && <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]/80">You</span>}
                             </span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{row.modules_completed}</td>
-                        <td className="px-4 py-3 text-right tabular-nums">
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{row.modules_completed}</td>
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums')}>
                           <span className={cn('font-medium', scoreHueClass(row.quiz_avg_score))}>{Math.round(row.quiz_avg_score)}%</span>
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <span className="font-semibold tabular-nums text-foreground">{row.hatch_xp.toLocaleString()}</span>
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right')}>
+                          <span className="font-semibold tabular-nums text-[color:var(--t1)]">{row.hatch_xp.toLocaleString()}</span>
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <span className="tabular-nums text-muted-foreground">{row.streak}d</span>
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right')}>
+                          <span className="tabular-nums text-[color:var(--t2)]">{row.streak}d</span>
                         </td>
-                        <td className="px-4 py-3 pr-5 text-right">
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right align-middle')}>
                           <div onClick={(e: MouseEvent) => e.stopPropagation()}>
                             <ChangeIndicator change={row.change} />
                           </div>
@@ -436,7 +508,7 @@ export default function HatchLeaderboardPage() {
                   })}
                   {filteredRows.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="py-14 text-center text-sm text-muted-foreground">
+                      <td colSpan={7} className="py-14 text-center text-[13px] text-[color:var(--t2)]">
                         {searchQuery ? `No results for "${searchQuery}"` : 'No cohort data yet.'}
                       </td>
                     </tr>
@@ -450,6 +522,7 @@ export default function HatchLeaderboardPage() {
               totalItems={filteredRows.length}
               itemsPerPage={LEADERBOARD_PER_PAGE}
               onPageChange={setLeaderboardPage}
+              className="!rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-3 sm:flex-row [&_p]:text-[12px] [&_p]:text-[color:var(--t2)]"
             />
           </div>
         </div>

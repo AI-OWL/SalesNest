@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Building2, ChevronDown, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowRight, Building2, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -38,6 +38,7 @@ import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
 const SLOW_SCENARIO_FETCH_MS = 2800;
+const SCENARIO_PAGE_SIZE = 9;
 
 const HUB_SECTION_CLASS = cn(
   WORKSPACE_CARD_CLASS,
@@ -158,6 +159,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [showRegeneratingBanner, setShowRegeneratingBanner] = useState(false);
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
+  const [currentScenarioPage, setCurrentScenarioPage] = useState(1);
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id, activeIndustryContext.id],
@@ -216,6 +218,21 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
     return sub ? filterScenariosBySubcategory(inCat, sub) : inCat;
   }, [scenarios, category, effectiveFocusId]);
+
+  const totalScenarioPages = Math.max(1, Math.ceil(filteredScenarios.length / SCENARIO_PAGE_SIZE));
+  const safeScenarioPage = Math.min(currentScenarioPage, totalScenarioPages);
+  const visibleScenarios = useMemo(
+    () =>
+      filteredScenarios.slice(
+        (safeScenarioPage - 1) * SCENARIO_PAGE_SIZE,
+        safeScenarioPage * SCENARIO_PAGE_SIZE,
+      ),
+    [filteredScenarios, safeScenarioPage],
+  );
+
+  useEffect(() => {
+    setCurrentScenarioPage(1);
+  }, [industryId, effectiveFocusId, callPracticeDirection, trainingPracticeCase, scenarios.length]);
 
   useEffect(() => {
     if (!coachPreset || appliedCoachPreset.current) return;
@@ -485,7 +502,71 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               </p>
             </div>
           ) : (
-            <ScenarioGrid scenarios={filteredScenarios} loading={false} onSelect={openScenarioPreview} />
+            <>
+              <ScenarioGrid scenarios={visibleScenarios} loading={false} onSelect={openScenarioPreview} />
+
+              {filteredScenarios.length > 0 && (
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                    {(safeScenarioPage - 1) * SCENARIO_PAGE_SIZE + 1}
+                    –
+                    {Math.min(safeScenarioPage * SCENARIO_PAGE_SIZE, filteredScenarios.length)} of {filteredScenarios.length}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentScenarioPage((p) => Math.max(1, p - 1))}
+                      disabled={safeScenarioPage <= 1}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
+                      aria-label="Previous page"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+
+                    {Array.from({ length: totalScenarioPages }, (_, i) => i + 1)
+                      .filter((p) => p === 1 || p === totalScenarioPages || Math.abs(p - safeScenarioPage) <= 1)
+                      .reduce<(number | '…')[]>((acc, p, i, arr) => {
+                        if (i > 0 && typeof arr[i - 1] === 'number' && p - (arr[i - 1] as number) > 1) acc.push('…');
+                        acc.push(p);
+                        return acc;
+                      }, [])
+                      .map((p, i) =>
+                        p === '…' ? (
+                          <span key={`scenario-ellipsis-${i}`} className="w-8 text-center text-[12px] text-[color:var(--t2)]">
+                            …
+                          </span>
+                        ) : (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => setCurrentScenarioPage(p as number)}
+                            className={cn(
+                              'inline-flex h-8 w-8 items-center justify-center rounded-lg text-[12px] font-semibold tabular-nums transition-colors',
+                              safeScenarioPage === p
+                                ? 'bg-[color:var(--blue)] text-white'
+                                : 'border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
+                            )}
+                            aria-label={`Go to page ${p}`}
+                            aria-current={safeScenarioPage === p ? 'page' : undefined}
+                          >
+                            {p}
+                          </button>
+                        ),
+                      )}
+
+                    <button
+                      type="button"
+                      onClick={() => setCurrentScenarioPage((p) => Math.min(totalScenarioPages, p + 1))}
+                      disabled={safeScenarioPage >= totalScenarioPages}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
+                      aria-label="Next page"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

@@ -15,19 +15,33 @@ import {
   Flame,
   ChevronLeft,
   ChevronRight,
-  Play,
   MessageSquare,
   CheckCircle2,
   Lock,
   Clock,
-  TrendingDown,
-  Users,
   Sparkles,
+  CalendarDays,
+  Target,
+  TrendingUp,
+  Play,
+  Loader2,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  postRepHomeCoachingBrief,
+  type RepHomeCoachingBriefResponse,
+} from '@/features/hatch-learning/api';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { getUserActivity } from '@/features/gamification/api';
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { api } from '@/lib/api/authFetch';
@@ -36,6 +50,8 @@ import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 import { getProgress, type ModuleSummary } from '@/features/hatch-learning/api';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { startPlaygroundSession } from '@/features/playground/api';
+import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 
 const REP_PANEL_CLASS = cn(
   WORKSPACE_CARD_CLASS,
@@ -64,17 +80,8 @@ type ModuleMeta = {
   artId: ArtId;
 };
 
-/* ─── DISC / SCENARIO TYPES ────────────────────────────────────────── */
-
 type DiscType = 'driver' | 'influencer' | 'steady' | 'conscientious';
 type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
-
-type ScenarioSuggestion = {
-  disc_type: DiscType;
-  difficulty: DifficultyLevel;
-  reason: string;
-  weak_module: string;
-};
 
 const DISC_META: Record<DiscType, {
   label: string;
@@ -122,197 +129,201 @@ const DIFFICULTY_META: Record<DifficultyLevel, {
   label: string;
   color: string;
   bgColor: string;
-  borderColor: string;
+  dotColor: string;
 }> = {
   beginner: {
     label: 'Beginner',
     color: 'text-emerald-400',
-    bgColor: 'bg-emerald-400/10',
-    borderColor: 'border-emerald-400/25',
+    bgColor: 'bg-emerald-400/12',
+    dotColor: 'bg-emerald-400',
   },
   intermediate: {
     label: 'Intermediate',
     color: 'text-amber-400',
-    bgColor: 'bg-amber-400/10',
-    borderColor: 'border-amber-400/25',
+    bgColor: 'bg-amber-400/12',
+    dotColor: 'bg-amber-400',
   },
   advanced: {
     label: 'Advanced',
     color: 'text-red-400',
-    bgColor: 'bg-red-400/10',
-    borderColor: 'border-red-400/25',
+    bgColor: 'bg-red-400/12',
+    dotColor: 'bg-red-400',
   },
 };
 
-/* ─── SCENARIO SUGGESTION LOGIC ────────────────────────────────────── */
-
-function getModuleSignalScore(m: ModuleSummary): number | null {
-  const raw =
-    (m as any).average_score ??
-    (m as any).module_score ??
-    (m as any).voice_score ??
-    (m as any).assessment_quiz_score;
-  return typeof raw === 'number' && Number.isFinite(raw) ? raw : null;
-}
-
-// ✅ FIX: Only completed modules are candidates.
-// Active/in-progress modules are excluded — their scores are partial.
-function deriveWeakModule(modules: ModuleSummary[]): ModuleSummary | null {
-  const candidates = modules.filter(
-    (m) => m.progress_status === 'completed' && getModuleSignalScore(m) !== null,
-  );
-
-  if (!candidates.length) return null;
-
-  // Sort lowest score first — that's the true weakest completed module
-  const sorted = [...candidates].sort((a, b) => {
-    const aScore = getModuleSignalScore(a) ?? 100;
-    const bScore = getModuleSignalScore(b) ?? 100;
-    return aScore - bScore;
-  });
-
-  return sorted[0] ?? null;
-}
-
-function deriveDiscAndDifficulty(
-  moduleName: string,
-  avgScore: number,
-  totalSessions: number,
-): { disc_type: DiscType; difficulty: DifficultyLevel } {
-  // New users always get gentle intro
-  if (totalSessions < 3) {
-    return { disc_type: 'steady', difficulty: 'beginner' };
-  }
-
-  // Difficulty from overall score
-  let difficulty: DifficultyLevel = 'beginner';
-  if (avgScore >= 75) difficulty = 'advanced';
-  else if (avgScore >= 45) difficulty = 'intermediate';
-
-  // DISC type from module name
-  const name = moduleName.toLowerCase();
-  let disc_type: DiscType = 'conscientious'; // default: analytical
-
-  if (name.includes('closing') || name.includes('pitch') || name.includes('impact')) {
-    disc_type = 'driver';
-  } else if (name.includes('rapport') || name.includes('discovery') || name.includes('follow')) {
-    disc_type = 'steady';
-  } else if (name.includes('arena')) {
-    disc_type = avgScore < 50 ? 'steady' : avgScore < 75 ? 'influencer' : 'driver';
-  } else if (name.includes('icp') || name.includes('solution') || name.includes('company')) {
-    disc_type = 'conscientious';
-  }
-
-  return { disc_type, difficulty };
-}
-
-function buildSuggestionReason(
-  weakModule: string,
-  disc: DiscType,
-  difficulty: DifficultyLevel,
-  avgScore: number,
-  totalSessions: number,
-): string {
-  const discLabel = DISC_META[disc].label;
-  const diffLabel = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-
-  if (totalSessions < 3) {
-    return `Start with a ${diffLabel} ${discLabel} buyer — they're collaborative and won't rush you. Good for building confidence.`;
-  }
-  if (avgScore < 45) {
-    return `Your score on ${weakModule} needs work. A ${discLabel} buyer will expose the same gaps in a low-pressure way so you can improve.`;
-  }
-  if (avgScore < 75) {
-    return `You're making progress on ${weakModule}. A ${discLabel} buyer at ${diffLabel.toLowerCase()} difficulty will push your technique without overwhelming you.`;
-  }
-  return `Strong scores overall — time to stress-test ${weakModule} against a demanding ${discLabel} buyer at ${diffLabel.toLowerCase()} difficulty.`;
-}
-
-/* ─── AI COACH NUDGE CARD ──────────────────────────────────────────── */
+/* ─── AI COACH NUDGE CARD ───────────────────────────────────────────
+ * Shows AI-decided scenario preview after plan loads.
+ * Skeleton while loading. Static prompt before first fetch.
+ */
 
 function AiCoachNudgeCard({
-  suggestion,
   isLoading,
-  onStartSession,
+  hasActivity,
+  plan,
+  onOpenPlan,
 }: {
-  suggestion: ScenarioSuggestion | null;
   isLoading: boolean;
-  onStartSession: (disc: DiscType, difficulty: DifficultyLevel, moduleName: string) => void;
+  hasActivity: boolean;
+  plan: RepHomeCoachingBriefResponse | null;
+  onOpenPlan: () => void;
 }) {
   if (isLoading) {
     return (
-      <div className={cn(REP_PANEL_CLASS, 'p-5')}>
-        <div className="mb-3 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/80">AI coach</p>
+      <div className={cn(REP_PANEL_CLASS, 'flex min-h-[280px] flex-col p-6')}>
+        <div className="mb-4 flex items-center gap-2">
+          <Skeleton className="h-7 w-7 rounded-lg bg-white/8" />
+          <Skeleton className="h-4 w-24 rounded bg-white/8" />
         </div>
-        <div className="space-y-2.5">
-          <Skeleton className="h-3 w-2/3 rounded bg-white/10" />
-          <Skeleton className="h-10 w-full rounded bg-white/10" />
-          <Skeleton className="h-10 w-full rounded bg-white/10" />
-          <Skeleton className="h-14 w-full rounded bg-white/10" />
-          <Skeleton className="h-11 w-full rounded bg-white/10" />
+        <div className="flex flex-1 flex-col gap-3">
+          <Skeleton className="h-[4.5rem] w-full rounded-xl bg-white/8" />
+          <Skeleton className="h-9 w-full rounded-lg bg-white/8" />
+          <Skeleton className="min-h-[4rem] flex-1 w-full rounded-lg bg-white/8" />
         </div>
+        <Skeleton className="mt-4 h-4 w-2/3 rounded bg-white/8" />
       </div>
     );
   }
 
-  if (!suggestion) return null;
-
-  const disc = DISC_META[suggestion.disc_type];
+  // If plan is loaded — show the actual AI-decided scenario
+  if (plan) {
+    const validDiscTypes: DiscType[] = ['driver', 'influencer', 'steady', 'conscientious'];
+    const validDiffLevels: DifficultyLevel[] = ['beginner', 'intermediate', 'advanced'];
+    const discKey: DiscType = validDiscTypes.includes(plan.disc_type as DiscType)
+      ? (plan.disc_type as DiscType)
+      : 'conscientious';
+    const diffKey: DifficultyLevel = validDiffLevels.includes(plan.difficulty as DifficultyLevel)
+      ? (plan.difficulty as DifficultyLevel)
+      : 'beginner';
+    const disc = DISC_META[discKey];
+    const diff = DIFFICULTY_META[diffKey];
 
   return (
-    <div className={cn(REP_PANEL_CLASS, 'p-5')}>
-      {/* Header */}
-      <div className="mb-3 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
-        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/80">AI coach</p>
-      </div>
-
-      {/* Weak spot */}
-      <div className="mb-3 flex items-start gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)]/60 px-2.5 py-2">
-        <TrendingDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
-        <div>
-          <p className="text-[9.5px] font-semibold uppercase tracking-wider text-white/55">Focus area</p>
-          <p className="text-[12px] font-bold text-white">{suggestion.weak_module}</p>
-        </div>
-      </div>
-
-      {/* Label */}
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-white/55">
-        Suggested practice
-      </p>
-
-      {/* DISC pill */}
-      <div className={cn('mb-2 flex items-center gap-2.5 rounded-lg border p-2.5', disc.bgColor, disc.borderColor)}>
-        <Users className={cn('h-4 w-4 shrink-0', disc.color)} />
-        <div className="min-w-0">
-          <p className={cn('text-[12px] font-bold leading-tight', disc.color)}>{disc.label} personality</p>
-          <p className="text-[10px] leading-tight text-white/60">{disc.tagline}</p>
-        </div>
-      </div>
-
-      {/* Reason text */}
-      <p className="mb-3 text-[11.5px] leading-relaxed text-white/70">{suggestion.reason}</p>
-
-      {/* Traits callout */}
-      <div className="mb-4 rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)]/40 px-3 py-2">
-        <p className="text-[10.5px] italic text-white/50">{disc.traits}</p>
-      </div>
-
-      {/* CTA */}
       <button
         type="button"
-        onClick={() => onStartSession(suggestion.disc_type, suggestion.difficulty, suggestion.weak_module)}
-        className="flex w-full items-center gap-3 rounded-xl bg-[color:var(--blue)] px-4 py-3 text-[13px] font-bold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+        onClick={onOpenPlan}
+        className={cn(
+          REP_PANEL_CLASS,
+          'flex min-h-[320px] w-full flex-col p-6 text-left transition-all hover:bg-[color:var(--s2)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+        )}
+        aria-label="Open your AI coaching plan"
       >
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15">
-          <Play className="h-3.5 w-3.5" />
+      {/* Header */}
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-lg"
+              style={{ background: 'color-mix(in oklab, var(--blue) 20%, transparent)' }}
+            >
+        <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
+      </div>
+        <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                Your AI coach
+              </p>
+              <p className="text-[10.5px] text-[color:var(--t2)]">Picked for you from your scores</p>
         </div>
-        <span className="flex-1 text-left">Start {disc.label} session</span>
-        <ChevronRight className="h-4 w-4 shrink-0 opacity-70" />
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[color:var(--t2)]" aria-hidden />
+      </div>
+
+        {/* Focus area */}
+        <div
+          className="mb-3 rounded-xl border border-[color:var(--line2)] border-l-[3px] border-l-[color:var(--blue)] bg-[color:var(--s3)]/55 px-4 py-3.5"
+        >
+          <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
+            Your focus area
+          </p>
+          <p className="text-[15px] font-bold leading-snug tracking-tight text-[color:var(--t1)]">
+            {plan.weak_module}
+          </p>
+        </div>
+
+        {/* Scenario pill row */}
+        <p className="mb-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+          Suggested scenario
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold',
+            disc.bgColor, disc.color,
+          )}>
+            <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
+            {disc.label} buyer
+          </span>
+          <span className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold',
+            diff.bgColor, diff.color,
+          )}>
+            <span className={cn('h-1.5 w-1.5 rounded-full', diff.dotColor)} />
+            {diff.label}
+          </span>
+      </div>
+
+        <p className="mt-4 line-clamp-3 min-h-[3.75rem] text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+          {plan.reason}
+        </p>
+
+        <div className="mt-auto border-t border-[color:var(--line2)]/55 pt-4">
+          <p className="text-[12px] font-semibold text-[color:var(--blue)]">
+            Open your full coaching plan →
+          </p>
+      </div>
       </button>
+    );
+  }
+
+  // No plan yet — static entry point
+  return (
+      <button
+        type="button"
+      onClick={onOpenPlan}
+      disabled={!hasActivity}
+      className={cn(
+        REP_PANEL_CLASS,
+        'flex min-h-[280px] w-full flex-col p-6 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+        hasActivity
+          ? 'hover:bg-[color:var(--s2)]/75'
+          : 'cursor-default opacity-60',
+      )}
+      aria-label="Open your AI coaching plan"
+    >
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex h-8 w-8 items-center justify-center rounded-lg"
+            style={{ background: 'color-mix(in oklab, var(--blue) 20%, transparent)' }}
+          >
+            <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
+        </div>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+              Your AI coach
+            </p>
+            <p className="text-[10.5px] text-[color:var(--t2)]">Personal practice guidance</p>
     </div>
+        </div>
+        {hasActivity && <ChevronRight className="h-5 w-5 shrink-0 text-[color:var(--t2)]" aria-hidden />}
+      </div>
+
+      <div className="flex flex-1 flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/45 px-4 py-4">
+        <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
+          {hasActivity ? 'Ready when you are' : 'Almost there'}
+        </p>
+        <p className="mt-2 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+          {hasActivity
+            ? 'I’ll read your module scores and line up the buyer type and difficulty that will stretch you in the right place — tap below when you want the full plan.'
+            : 'Finish your first module so I can see how you’re doing and suggest your next practice scenario.'}
+        </p>
+      </div>
+
+      {hasActivity && (
+        <div className="mt-auto border-t border-[color:var(--line2)]/55 pt-4">
+          <p className="text-[12px] font-semibold text-[color:var(--blue)]">
+            Get your coaching plan →
+          </p>
+        </div>
+      )}
+    </button>
   );
 }
 
@@ -389,7 +400,7 @@ export const MODULE_METAS: ModuleMeta[] = [
   },
 ];
 
-/* ─── ART STYLING (status-aware) ───────────────────────────────────── */
+/* ─── ART STYLING ───────────────────────────────────────────────────── */
 
 export function moduleArtBgStyle(status: ExtendedStatus): CSSProperties {
   if (status === 'active') {
@@ -522,7 +533,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'impact': {
       const gradAreaId = `area-${uid}`;
       const gradBarId = `bar-${uid}`;
@@ -564,7 +574,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'icp': {
       const gradRadarId = `radar-${uid}`;
       return (
@@ -599,7 +608,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'pitch': {
       const gradBodyId = `micbody-${uid}`;
       const gradGrilleId = `grille-${uid}`;
@@ -643,7 +651,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'discovery': {
       const gradDocId = `doc-${uid}`;
       const gradLensId = `lens-${uid}`;
@@ -684,7 +691,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'solution': {
       const gradPuzLId = `puzL-${uid}`;
       const gradPuzRId = `puzR-${uid}`;
@@ -722,7 +728,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'closing': {
       const gradPaperId = `paper-${uid}`;
       const gradSealId = `seal-${uid}`;
@@ -765,7 +770,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'rapport': {
       const gradFigId = `fig-${uid}`;
       const gradHandId = `hand-${uid}`;
@@ -807,7 +811,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'followup': {
       const gradEnvId = `env-${uid}`;
       const gradPlaneId = `plane-${uid}`;
@@ -844,7 +847,6 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     case 'arena': {
       const gradCupId = `cup-${uid}`;
       const gradPedId = `ped-${uid}`;
@@ -893,57 +895,531 @@ export function ModuleArt({ artId, status }: { artId: ArtId; status: ExtendedSta
         </svg>
       );
     }
-
     default:
       return null;
   }
 }
 
-/* ─── MASTERY RING ─────────────────────────────────────────────────── */
+/* ─── TRAINING STREAK PANEL ─────────────────────────────────────────── */
 
-function MasteryRing({ percent }: { percent: number }) {
-  const uid = useId().replace(/:/g, '');
-  const gradId = `rep-mastery-ring-${uid}`;
-  const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+const CAL_WEEK_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
+
+function RepTrainingCalendarPanel() {
+  const { user, initialized: authInitialized } = useAuthStore();
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['rep-home-training-calendar', user?.id],
+    queryFn: () => getUserActivity(400),
+    enabled: Boolean(user?.id && authInitialized),
+    staleTime: 60_000,
+  });
+
+  const trainedDates = useMemo(() => {
+    const set = new Set<string>();
+    if (!data?.activities?.length) return set;
+    for (const a of data.activities) {
+      const day = (a.date || '').slice(0, 10);
+      if (day && a.training_sessions > 0) {
+        set.add(day);
+      }
+    }
+    return set;
+  }, [data?.activities]);
+
+  const weekCells = useMemo(() => {
+    const today = new Date();
+    const todayDow = today.getDay();
+    return CAL_WEEK_LABELS.map((label, dow) => {
+      const d = new Date(today);
+      d.setDate(today.getDate() - todayDow + dow);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return { label, key, dayNum: d.getDate(), isToday: dow === todayDow, trained: trainedDates.has(key) };
+    });
+  }, [trainedDates]);
+
+  const streakCount = useMemo(() => {
+    let count = 0;
+    const cursor = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const toKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    if (!trainedDates.has(toKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+    for (let i = 0; i < 365; i++) {
+      if (!trainedDates.has(toKey(cursor))) break;
+      count++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return count;
+  }, [trainedDates]);
+
+  if (isLoading) {
   return (
-    <div className="flex flex-col items-center gap-2.5">
-      <div className="relative flex h-[126px] w-[156px] shrink-0 items-end justify-center">
-        <svg className="absolute inset-0" width="156" height="126" viewBox="0 0 156 126" aria-hidden>
-          <path
-            d="M 18 108 A 60 60 0 0 1 138 108"
-            fill="none"
-            stroke="color-mix(in oklab, var(--t3) 42%, var(--s2))"
-            strokeWidth="11"
-            strokeLinecap="round"
-            pathLength={100}
-          />
-          <path
-            d="M 18 108 A 60 60 0 0 1 138 108"
-            fill="none"
-            stroke={`url(#${gradId})`}
-            strokeWidth="11"
-            strokeDasharray={`${safePercent} 100`}
-            strokeLinecap="round"
-            pathLength={100}
-          />
-          <defs>
-            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="var(--blue-p, #60a5fa)" />
-              <stop offset="100%" stopColor="var(--blue-h, #2563eb)" />
-            </linearGradient>
-          </defs>
-        </svg>
-        <div className="relative z-10 mb-1 flex items-center justify-center">
-          <span className="text-[30px] font-bold tabular-nums leading-none tracking-tight text-[color:var(--t1)]">
-            {safePercent}
-            <span className="text-[13px] font-semibold text-[color:var(--t2)]">%</span>
+      <div className={cn(REP_PANEL_CLASS, 'p-5')}>
+        <Skeleton className="mb-4 h-4 w-28 rounded bg-white/8" />
+        <Skeleton className="h-[140px] w-full rounded-lg bg-white/8" />
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn(REP_PANEL_CLASS, 'p-5')}>
+      {/* Header row */}
+      <div className="mb-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div
+            className="flex h-6 w-6 items-center justify-center rounded-md"
+            style={{ background: 'color-mix(in oklab, var(--blue) 18%, transparent)' }}
+          >
+            <Flame className="h-3.5 w-3.5 text-[color:var(--blue)]" />
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+              Training streak
+            </p>
+          </div>
+        </div>
+        {streakCount > 0 && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold tabular-nums"
+            style={{
+              background: 'color-mix(in oklab, var(--blue) 18%, transparent)',
+              color: 'var(--blue)',
+            }}
+          >
+            <Flame className="h-3 w-3" />
+            {streakCount}d
+          </span>
+        )}
+      </div>
+
+      {isError ? (
+        <p className="py-4 text-center text-[12px] text-[color:var(--t2)]">
+          Could not load activity.
+        </p>
+      ) : (
+        <>
+          {/* Week strip */}
+          <div className="grid grid-cols-7 gap-1.5">
+            {weekCells.map((cell) => (
+              <div key={cell.key} className="flex flex-col items-center gap-1.5">
+                {/* Day label */}
+                <span className={cn(
+                  'text-[9.5px] font-bold uppercase tracking-wider',
+                  cell.isToday ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
+                )}>
+                  {cell.label}
+                </span>
+
+                {/* Circle */}
+                <div
+                  className={cn(
+                    'relative flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300',
+                    cell.trained
+                      ? 'ring-2 ring-[color:var(--blue)]'
+                      : 'ring-1 ring-white/10',
+                  )}
+                  style={cell.trained
+                    ? { background: 'color-mix(in oklab, var(--blue) 20%, var(--s3))' }
+                    : { background: 'color-mix(in oklab, var(--s3) 60%, transparent)' }
+                  }
+                >
+                  {cell.trained ? (
+                    <div
+                      className="flex h-[26px] w-[26px] items-center justify-center rounded-full"
+                      style={{ background: 'var(--blue)' }}
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" style={{ color: 'var(--s1)' }} strokeWidth={2.5} />
+                    </div>
+                  ) : (
+                    <span className={cn(
+                      'text-[11px] font-semibold tabular-nums',
+                      cell.isToday ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
+                    )}>
+                      {cell.dayNum}
+                    </span>
+                  )}
+                  {cell.isToday && (
+                    <span
+                      className="pointer-events-none absolute -inset-[3px] rounded-full"
+                      style={{ border: '1px solid color-mix(in oklab, var(--blue) 50%, transparent)' }}
+                    />
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Status line */}
+          <p className="mt-3.5 text-center text-[10.5px] text-[color:var(--t2)]">
+            {streakCount > 0
+              ? `${streakCount} day${streakCount > 1 ? 's' : ''} in a row · keep it up`
+              : 'Complete any activity to start your streak'}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ─── AI COACH MODAL ────────────────────────────────────────────────
+ * Focused, readable layout.
+ * Top: scenario card (what to practice).
+ * Middle: why (reason + coach notes).
+ * Bottom: do this + opening line + success checks.
+ */
+
+const PLAYGROUND_PROMPT_MAX = 2000;
+
+function trainingCaseFromCoachDifficulty(d: DifficultyLevel): 'worst_case' | 'typical' | 'best_case' {
+  if (d === 'beginner') return 'best_case';
+  if (d === 'advanced') return 'worst_case';
+  return 'typical';
+}
+
+function buildCoachVoiceSessionPrompt(
+  plan: RepHomeCoachingBriefResponse,
+  discLabel: string,
+  discTagline: string,
+  diffLabel: string,
+): string {
+  const parts = [
+    'SalesNest AI coach voice practice.',
+    `Skill focus: ${plan.weak_module}.`,
+    `Practice intensity: ${diffLabel}.`,
+    `Buyer DISC style: ${discLabel} (${discTagline}).`,
+    `Scenario title: ${plan.scenario_title}`,
+    plan.buyer_snapshot?.trim() || '',
+  ].filter(Boolean);
+  const text = parts.join('\n');
+  if (text.length <= PLAYGROUND_PROMPT_MAX) return text;
+  return `${text.slice(0, PLAYGROUND_PROMPT_MAX - 3)}...`;
+}
+
+function RepHomeCoachPlanModal({
+  open,
+  onOpenChange,
+  proficiencyPercent,
+  summary,
+  allModules,
+  onPlanLoaded,
+}: {
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+  proficiencyPercent: number;
+  summary: { total_sessions?: number; average_score?: number } | null | undefined;
+  allModules: ModuleSummary[];
+  onPlanLoaded: (plan: RepHomeCoachingBriefResponse) => void;
+}) {
+  const router = useRouter();
+  const { getToken } = useAuthStore();
+  const [isStarting, setIsStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) setStartError(null);
+  }, [open]);
+
+  const requestPayload = useMemo(() => ({
+    course_progress_percent: proficiencyPercent,
+    practice_sessions_total: summary?.total_sessions ?? 0,
+    gamification_avg_score: typeof summary?.average_score === 'number' ? summary.average_score : null,
+    modules_snapshot: allModules.map((m) => ({
+      title: m.title,
+      progress_status: m.progress_status,
+      module_score: typeof m.module_score === 'number' ? m.module_score : null,
+      voice_score: typeof m.voice_score === 'number' ? m.voice_score : null,
+      assessment_quiz_score: typeof m.assessment_quiz_score === 'number' ? m.assessment_quiz_score : null,
+      mcq_score: typeof m.mcq_score === 'number' ? m.mcq_score : null,
+      activity_score: typeof m.activity_score === 'number' ? m.activity_score : null,
+      blocks_completed: m.blocks_completed ?? 0,
+      blocks_total: m.blocks_total ?? 0,
+    })),
+  }), [proficiencyPercent, summary, allModules]);
+
+  const cacheKey = useMemo(
+    () => allModules.map((m) => `${m.title}:${m.progress_status}:${m.module_score ?? m.voice_score ?? 0}`).join('|'),
+    [allModules],
+  );
+
+  const coachingQuery = useQuery({
+    queryKey: ['rep-home-coaching-brief-v2', proficiencyPercent, summary?.total_sessions, summary?.average_score, cacheKey],
+    queryFn: async ({ signal }) => {
+      const res = await postRepHomeCoachingBrief(requestPayload, { signal, timeoutMs: 90_000 });
+      if (res.error || !res.data) throw new Error(res.error || 'Could not load coaching plan');
+      return res.data as RepHomeCoachingBriefResponse;
+    },
+    enabled: open,
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
+    retry: 1,
+  });
+
+  // Notify parent when plan loads so nudge card can show preview
+  useEffect(() => {
+    if (coachingQuery.data) onPlanLoaded(coachingQuery.data);
+  }, [coachingQuery.data, onPlanLoaded]);
+
+  const plan = coachingQuery.data;
+
+  const validDiscTypes: DiscType[] = ['driver', 'influencer', 'steady', 'conscientious'];
+  const validDiffLevels: DifficultyLevel[] = ['beginner', 'intermediate', 'advanced'];
+  const discKey: DiscType = plan && validDiscTypes.includes(plan.disc_type as DiscType)
+    ? (plan.disc_type as DiscType) : 'conscientious';
+  const diffKey: DifficultyLevel = plan && validDiffLevels.includes(plan.difficulty as DifficultyLevel)
+    ? (plan.difficulty as DifficultyLevel) : 'beginner';
+  const disc = DISC_META[discKey];
+  const diff = DIFFICULTY_META[diffKey];
+
+  async function handleStart() {
+    if (!plan) return;
+    setStartError(null);
+    setIsStarting(true);
+    try {
+      const token = await getToken();
+      if (!token) {
+        setStartError('You need to be signed in to start a call.');
+        return;
+      }
+      const custom_prompt = buildCoachVoiceSessionPrompt(plan, disc.label, disc.tagline, diff.label);
+      useVoiceSessionStore.getState().disconnect();
+      const result = await startPlaygroundSession(
+        {
+          custom_prompt,
+          call_direction: 'outbound',
+          training_case: trainingCaseFromCoachDifficulty(diffKey),
+        },
+        token,
+      );
+      onOpenChange(false);
+      router.push(`/training/${result.session_id}?mode=ai-practice`);
+    } catch (e) {
+      setStartError(e instanceof Error ? e.message : 'Could not start the voice session.');
+    } finally {
+      setIsStarting(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className={cn(
+          'max-h-[min(92vh,860px)] gap-0 overflow-y-auto sm:max-w-[min(96vw,720px)]',
+          'border border-[color:var(--line2)]/80 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[0_28px_72px_rgba(0,0,0,0.65)]',
+          'ring-1 ring-[color:var(--line2)]/35 ring-offset-0',
+        )}
+        overlayClassName="bg-black/80 backdrop-blur-md"
+      >
+        <DialogHeader className="sr-only">
+          <DialogTitle>Your coaching plan</DialogTitle>
+          <DialogDescription>
+            Personalized voice-practice guidance based on your Hatch progress, written for you to read before you practice.
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* ── Loading ── */}
+        {coachingQuery.isLoading && (
+          <div className="flex flex-col items-center gap-5 px-8 py-14">
+            <div
+              className="flex h-14 w-14 items-center justify-center rounded-2xl"
+              style={{ background: 'color-mix(in oklab, var(--blue) 20%, transparent)' }}
+            >
+              <Sparkles className="h-7 w-7 animate-pulse text-[color:var(--blue)]" />
+            </div>
+            <div className="max-w-[280px] text-center">
+              <p className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">Hang tight — I’m building your plan</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                I’m looking at your modules and practice history so the scenario fits where you actually need reps.
+              </p>
+            </div>
+            <div className="w-full max-w-md space-y-3 pt-2">
+              <Skeleton className="h-24 w-full rounded-xl bg-[color:var(--s3)]" />
+              <Skeleton className="h-20 w-full rounded-xl bg-[color:var(--s3)]" />
+              <Skeleton className="h-28 w-full rounded-xl bg-[color:var(--s3)]" />
+            </div>
+          </div>
+        )}
+
+        {/* ── Error ── */}
+        {coachingQuery.isError && (
+          <div className="px-8 py-10">
+            <div className="rounded-xl border border-red-400/25 bg-red-400/10 p-5 text-center">
+              <p className="text-[14px] font-semibold text-red-200">I couldn’t pull up your plan</p>
+              <p className="mt-2 text-[13px] leading-relaxed text-red-200/75">
+                {coachingQuery.error instanceof Error ? coachingQuery.error.message : 'Something went wrong on our side.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => coachingQuery.refetch()}
+                className="mt-4 rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:opacity-90"
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ── Plan ── */}
+        {plan && (
+          <div className="flex flex-col">
+
+            {/* ── SCENARIO HERO ── */}
+            <div
+              className="px-8 pb-6 pt-8"
+              style={{
+                background:
+                  'linear-gradient(165deg, color-mix(in oklab, var(--blue) 12%, var(--s1)) 0%, var(--s1) 55%, var(--s1) 100%)',
+              }}
+            >
+              <div className="mb-2 flex items-center gap-2">
+                <Target className="h-4 w-4 shrink-0 text-[color:var(--blue)]" />
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
+                  Here’s what I want you to practice
+                </p>
+              </div>
+              <h2 className="mb-2 text-[24px] font-bold leading-[1.15] tracking-[-0.025em] text-[color:var(--t1)]">
+                {plan.scenario_title}
+              </h2>
+              <p className="mb-5 text-[14px] leading-[1.65] text-[color:var(--t2)]">
+                {plan.buyer_snapshot}
+              </p>
+
+              {/* Scenario tags */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold',
+                  disc.bgColor, disc.color,
+                )}>
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                  {disc.label} buyer
+                </span>
+                <span className={cn(
+                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold',
+                  diff.bgColor, diff.color,
+                )}>
+                  <span className={cn('h-1.5 w-1.5 rounded-full', diff.dotColor)} />
+                  {diff.label}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)]/60 bg-[color:var(--s3)]/50 px-3 py-1.5 text-[12px] font-medium text-[color:var(--t2)]">
+                  {disc.tagline}
           </span>
         </div>
       </div>
-      <p className="max-w-[12rem] text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-white/80">
-        Overall mastery
+
+            <div className="space-y-2 bg-[color:var(--s1)] px-2 pb-2 pt-2">
+
+              {/* ── WHY THIS ── */}
+              <div className="rounded-xl bg-[color:var(--s2)]/25 px-6 py-5 sm:px-7">
+                <div className="mb-2.5 flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 shrink-0 text-[color:var(--blue)]" />
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                    Why I’m having you do this
       </p>
     </div>
+                <p className="text-[14px] leading-[1.65] text-[color:var(--t2)]">
+                  {plan.reason}
+                </p>
+              </div>
+
+              {/* ── COACH NOTES ── */}
+              <div className="rounded-xl bg-[color:var(--s2)]/25 px-6 py-5 sm:px-7">
+                <div className="mb-2.5 flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[color:var(--blue)]" />
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                    My coaching for you
+                  </p>
+                </div>
+                <p className="whitespace-pre-wrap text-[14px] leading-[1.65] text-[color:var(--t2)]">
+                  {plan.coaching_summary}
+                </p>
+              </div>
+
+              {/* ── DO THIS NEXT ── */}
+              <div className="rounded-xl bg-[color:var(--s2)]/25 px-6 py-5 sm:px-7">
+                <p className="mb-3.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                  Run through this before you start
+                </p>
+                <div className="space-y-3">
+                  {plan.do_this_next.map((item, i) => (
+                    <div key={i} className="flex items-start gap-3.5">
+                      <span
+                        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                        style={{
+                          background: 'color-mix(in oklab, var(--blue) 20%, transparent)',
+                          color: 'var(--blue)',
+                        }}
+                      >
+                        {i + 1}
+                      </span>
+                      <p className="text-[14px] leading-snug text-[color:var(--t2)]">{item}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* ── OPENING LINE ── */}
+              <div className="rounded-xl bg-[color:var(--s2)]/25 px-6 py-5 sm:px-7">
+                <p className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                  Try opening with something like this
+                </p>
+                <div
+                  className="rounded-xl px-5 py-4"
+                  style={{
+                    background: 'color-mix(in oklab, var(--blue) 10%, var(--s2))',
+                    border: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)',
+                  }}
+                >
+                  <p className="text-[15px] font-medium italic leading-[1.65] text-[color:var(--t1)]">
+                    &ldquo;{plan.practice_script_starter}&rdquo;
+                  </p>
+                </div>
+              </div>
+
+              {/* ── SUCCESS CHECKS ── */}
+              <div className="rounded-xl bg-[color:var(--s2)]/25 px-6 py-5 sm:px-7">
+                <p className="mb-3.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                  You’ll know it went well when…
+                </p>
+                <div className="space-y-3">
+                  {plan.success_checks.map((item, i) => (
+                    <div key={i} className="flex items-start gap-3">
+                      <CheckCircle2
+                        className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[color:var(--blue)]"
+                        strokeWidth={2}
+                      />
+                      <p className="text-[14px] leading-snug text-[color:var(--t2)]">{item}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* ── CTA ── */}
+            <div className="bg-[color:var(--s2)]/20 px-8 pb-7 pt-6">
+              {startError ? (
+                <p className="mb-3 rounded-lg bg-red-400/10 px-3 py-2 text-center text-[12px] text-red-200/90">
+                  {startError}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                disabled={isStarting}
+                onClick={() => void handleStart()}
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[color:var(--blue)] px-4 py-4 text-[15px] font-bold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isStarting ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Play className="h-5 w-5" />
+                )}
+                {isStarting ? 'Starting your call…' : 'Start voice practice'}
+              </button>
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-[color:var(--t2)]">
+                Opens your live AI buyer in a new practice call, using this scenario — no need to pick from the hub first.
+              </p>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -966,77 +1442,39 @@ function DossierModal({
   const isLocked = status === 'locked';
   const isCompleted = status === 'completed';
   const isActive = status === 'active';
-
-  const progressPct =
-    mod && mod.blocks_total > 0
-      ? Math.round((mod.blocks_completed / mod.blocks_total) * 100)
-      : isCompleted
-        ? 100
-        : 0;
-
-  const ctaLabel = isCompleted
-    ? 'Review module'
-    : isActive
-      ? 'Resume module'
-      : isLocked
-        ? 'Locked'
-        : 'Start module';
-
+  const progressPct = mod && mod.blocks_total > 0 ? Math.round((mod.blocks_completed / mod.blocks_total) * 100) : isCompleted ? 100 : 0;
+  const ctaLabel = isCompleted ? 'Review module' : isActive ? 'Resume module' : isLocked ? 'Locked' : 'Start module';
   const progressBarColor = isCompleted ? 'var(--g)' : 'var(--blue)';
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-6 backdrop-blur-md"
-    >
+    <div onClick={onClose} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-6 backdrop-blur-md">
       <div
         onClick={(e) => e.stopPropagation()}
         className="relative flex w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
       >
         <div className="relative h-[200px] overflow-hidden" style={moduleArtBgStyle(status)}>
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.05]"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.55) 1px, transparent 0)',
-              backgroundSize: '22px 22px',
-            }}
-            aria-hidden
-          />
+          <div className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.55) 1px, transparent 0)', backgroundSize: '22px 22px' }} aria-hidden />
           <div className="absolute inset-0 flex items-center justify-center px-12">
             <div className="h-full w-full max-w-[280px]">
               <ModuleArt artId={meta.artId} status={status} />
             </div>
           </div>
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{ background: 'linear-gradient(to bottom, transparent 32%, color-mix(in oklab, var(--s2) 96%, transparent) 100%)' }}
-          />
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]/90 text-[color:var(--t2)] backdrop-blur-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
-          >
+          <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 32%, color-mix(in oklab, var(--s2) 96%, transparent) 100%)' }} />
+          <button type="button" onClick={onClose} className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]/90 text-[color:var(--t2)] backdrop-blur-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]">
             <X size={15} />
           </button>
           <div className="absolute bottom-0 left-0 right-0 px-6 pb-5">
-            <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[color:var(--t2)]">
-              Module {String(skillIdx + 1).padStart(2, '0')} · {meta.estimatedMin} min
-            </p>
-            <h2 className="text-[22px] font-bold leading-tight tracking-[-0.025em] text-[color:var(--t1)]">
-              {meta.name}
-            </h2>
+            <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[color:var(--t2)]">Module {String(skillIdx + 1).padStart(2, '0')} · {meta.estimatedMin} min</p>
+            <h2 className="text-[22px] font-bold leading-tight tracking-[-0.025em] text-[color:var(--t1)]">{meta.name}</h2>
             <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">{meta.role}</p>
           </div>
         </div>
-
         <div className="p-6">
           {(isActive || isCompleted) && (
             <div className="mb-5">
               <div className="mb-1.5 flex items-baseline justify-between">
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">Progress</p>
-                <p className="font-mono text-[11px] tabular-nums text-[color:var(--t2)]">
-                  {progressPct}%{mod ? ` · ${mod.blocks_completed}/${mod.blocks_total} blocks` : ''}
-                </p>
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">Progress</p>
+                <p className="font-mono text-[11px] tabular-nums text-[color:var(--t2)]">{progressPct}%{mod ? ` · ${mod.blocks_completed}/${mod.blocks_total} blocks` : ''}</p>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
                 <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progressPct}%`, backgroundColor: progressBarColor }} />
@@ -1048,12 +1486,7 @@ function DossierModal({
             type="button"
             onClick={onEnter}
             disabled={isLocked}
-            className={cn(
-              'flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[13px] font-bold transition-all',
-              isLocked
-                ? 'cursor-not-allowed bg-[color:var(--s3)] text-[color:var(--t3)]'
-                : 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]',
-            )}
+            className={cn('flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[13px] font-bold transition-all', isLocked ? 'cursor-not-allowed bg-[color:var(--s3)] text-[color:var(--t2)]' : 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]')}
           >
             {isLocked ? <Lock className="h-3.5 w-3.5" /> : null}
             {ctaLabel}
@@ -1067,78 +1500,34 @@ function DossierModal({
 
 /* ─── MODULE CARD ──────────────────────────────────────────────────── */
 
-function ModuleCard({
-  index,
-  status,
-  mod,
-  onClick,
-}: {
-  index: number;
-  status: ExtendedStatus;
-  mod?: ModuleSummary;
-  onClick: () => void;
-}) {
+function ModuleCard({ index, status, mod, onClick }: { index: number; status: ExtendedStatus; mod?: ModuleSummary; onClick: () => void }) {
   const meta = MODULE_METAS[Math.min(index, MODULE_METAS.length - 1)];
   const isLocked = status === 'locked';
   const isActive = status === 'active';
   const isCompleted = status === 'completed';
-
-  const progressPct =
-    mod && mod.blocks_total > 0
-      ? Math.round((mod.blocks_completed / mod.blocks_total) * 100)
-      : isCompleted
-        ? 100
-        : 0;
-
-  const numberColor = isCompleted
-    ? 'text-[color:var(--g)]'
-    : isActive
-      ? 'text-[color:var(--blue)]'
-      : 'text-[color:var(--t3)]';
+  const progressPct = mod && mod.blocks_total > 0 ? Math.round((mod.blocks_completed / mod.blocks_total) * 100) : isCompleted ? 100 : 0;
+  const numberColor = isCompleted ? 'text-[color:var(--g)]' : isActive ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]';
 
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={isLocked}
-      className={cn(
-        'group relative flex flex-col overflow-hidden rounded-xl border bg-[color:var(--s1)] text-left transition-all',
-        'border-[color:var(--line2)]',
-        !isLocked && 'hover:border-[color:var(--bb)] hover:-translate-y-0.5',
-        isLocked && 'cursor-default opacity-55',
-        isActive && 'ring-1 ring-[color:var(--bb)]',
-      )}
+      className={cn('group relative flex flex-col overflow-hidden rounded-xl border bg-[color:var(--s1)] text-left transition-all', 'border-[color:var(--line2)]', !isLocked && 'hover:border-[color:var(--bb)] hover:-translate-y-0.5', isLocked && 'cursor-default opacity-55', isActive && 'ring-1 ring-[color:var(--bb)]')}
     >
       <div className="relative h-[100px] w-full shrink-0 overflow-hidden" style={moduleArtBgStyle(status)}>
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--t1) 80%, transparent) 1px, transparent 0)',
-            backgroundSize: '14px 14px',
-          }}
-          aria-hidden
-        />
-        <span className={cn('absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-[0.18em]', numberColor)}>
-          {String(index + 1).padStart(2, '0')}
-        </span>
+        <div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--t1) 80%, transparent) 1px, transparent 0)', backgroundSize: '14px 14px' }} aria-hidden />
+        <span className={cn('absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-[0.18em]', numberColor)}>{String(index + 1).padStart(2, '0')}</span>
         <div className="absolute right-2.5 top-2.5">
           {isCompleted ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--g)] backdrop-blur-sm">
-              <CheckCircle2 className="h-2.5 w-2.5" strokeWidth={2.5} />
-              Done
-            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--g)] backdrop-blur-sm"><CheckCircle2 className="h-2.5 w-2.5" strokeWidth={2.5} />Done</span>
           ) : isActive ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--bb)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--blue)] backdrop-blur-sm">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--blue)] opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--blue)]" />
-              </span>
+              <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--blue)] opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--blue)]" /></span>
               Current
             </span>
           ) : isLocked ? (
-            <span className="inline-flex items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 p-1 backdrop-blur-sm">
-              <Lock className="h-2.5 w-2.5 text-[color:var(--t3)]" strokeWidth={2} />
-            </span>
+            <span className="inline-flex items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 p-1 backdrop-blur-sm"><Lock className="h-2.5 w-2.5 text-[color:var(--t2)]" strokeWidth={2} /></span>
           ) : null}
         </div>
         <div className="absolute inset-0 flex items-center justify-center pt-3">
@@ -1147,31 +1536,22 @@ function ModuleCard({
           </div>
         </div>
       </div>
-
       <div className="flex min-h-[112px] flex-1 flex-col justify-between gap-2 p-3.5">
         <div>
-          <p className={cn('line-clamp-1 text-[13px] font-semibold tracking-[-0.015em]', isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]')}>
-            {meta.name}
-          </p>
+          <p className={cn('line-clamp-1 text-[13px] font-semibold tracking-[-0.015em]', isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]')}>{meta.name}</p>
           <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-[color:var(--t2)]">{meta.role}</p>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-[color:var(--t3)]">
-            <Clock className="h-3 w-3" strokeWidth={1.8} />
-            {meta.estimatedMin}m
-          </span>
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-[color:var(--t2)]"><Clock className="h-3 w-3" strokeWidth={1.8} />{meta.estimatedMin}m</span>
           {isCompleted || isActive ? (
             <div className="flex items-center gap-1.5">
               <div className="h-[3px] w-14 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${progressPct}%`, backgroundColor: isCompleted ? 'var(--g)' : 'var(--blue)' }}
-                />
+                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${progressPct}%`, backgroundColor: isCompleted ? 'var(--g)' : 'var(--blue)' }} />
               </div>
-              <span className="font-mono text-[9.5px] tabular-nums text-[color:var(--t3)]">{progressPct}%</span>
+              <span className="font-mono text-[9.5px] tabular-nums text-[color:var(--t2)]">{progressPct}%</span>
             </div>
           ) : (
-            <span className="text-[10px] text-[color:var(--t3)]">{isLocked ? 'Locked' : 'Up next'}</span>
+            <span className="text-[10px] text-[color:var(--t2)]">{isLocked ? 'Locked' : 'Up next'}</span>
           )}
         </div>
       </div>
@@ -1187,6 +1567,9 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
   const [selectedModuleIdx, setSelectedModuleIdx] = useState<number | null>(null);
   const [modulePage, setModulePage] = useState(1);
+  const [coachPlanOpen, setCoachPlanOpen] = useState(false);
+  // Cache the loaded plan so nudge card shows preview without re-fetching
+  const [cachedPlan, setCachedPlan] = useState<RepHomeCoachingBriefResponse | null>(null);
 
   const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
   useEffect(() => {
@@ -1214,20 +1597,11 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const learnProgress = learnProgressResult?.data ?? null;
   const summary = trainingDash?.gamification ?? storeSummary;
   const firstName = displayNameFromAuth(user, profile).split(' ')[0] || '';
-  const proficiencyPercent =
-    typeof learnProgress?.progress_percent === 'number'
-      ? Math.max(0, Math.min(100, learnProgress.progress_percent))
-      : 0;
+  const proficiencyPercent = typeof learnProgress?.progress_percent === 'number' ? Math.max(0, Math.min(100, learnProgress.progress_percent)) : 0;
 
   const allModules = useMemo(() => learnProgress?.modules ?? [], [learnProgress?.modules]);
-  const nextModuleId = useMemo(
-    () => allModules.find((m: ModuleSummary) => m.progress_status !== 'completed')?.id,
-    [allModules],
-  );
-  const recommendedModule = useMemo(
-    () => allModules.find((m: ModuleSummary) => m.id === nextModuleId) ?? allModules[0] ?? null,
-    [allModules, nextModuleId],
-  );
+  const nextModuleId = useMemo(() => allModules.find((m: ModuleSummary) => m.progress_status !== 'completed')?.id, [allModules]);
+  const recommendedModule = useMemo(() => allModules.find((m: ModuleSummary) => m.id === nextModuleId) ?? allModules[0] ?? null, [allModules, nextModuleId]);
   const safeActiveIndex = Math.max(0, allModules.findIndex((m: ModuleSummary) => m.id === nextModuleId));
   const completedCount = allModules.filter((m: ModuleSummary) => m.progress_status === 'completed').length;
   const overallPct = Math.round((completedCount / MODULE_METAS.length) * 100);
@@ -1237,27 +1611,15 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const moduleStartIndex = (safeModulePage - 1) * modulesPerPage;
   const visibleModuleMetas = MODULE_METAS.slice(moduleStartIndex, moduleStartIndex + modulesPerPage);
 
-  useEffect(() => {
-    setModulePage((p) => Math.min(p, totalModulePages));
-  }, [totalModulePages]);
-
+  useEffect(() => { setModulePage((p) => Math.min(p, totalModulePages)); }, [totalModulePages]);
   useEffect(() => {
     const h = new Date().getHours();
-    setTimeGreeting(
-      h >= 5 && h < 12 ? 'Good morning'
-        : h >= 12 && h < 17 ? 'Good afternoon'
-        : h >= 17 && h < 21 ? 'Good evening'
-        : 'Welcome',
-    );
+    setTimeGreeting(h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Welcome');
   }, []);
 
   function resolveStatus(index: number): ExtendedStatus {
     const mod = allModules[index];
-    if (!mod) {
-      if (index < safeActiveIndex) return 'completed';
-      if (index === safeActiveIndex) return 'active';
-      return 'locked';
-    }
+    if (!mod) { if (index < safeActiveIndex) return 'completed'; if (index === safeActiveIndex) return 'active'; return 'locked'; }
     if (mod.progress_status === 'completed') return 'completed';
     if (mod.id === nextModuleId) return 'active';
     return 'locked';
@@ -1265,97 +1627,29 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
 
   const activeMeta = MODULE_METAS[Math.min(safeActiveIndex, MODULE_METAS.length - 1)];
   const activeMod = allModules[safeActiveIndex];
-  const activeProgressPct =
-    activeMod && activeMod.blocks_total > 0
-      ? Math.round((activeMod.blocks_completed / activeMod.blocks_total) * 100)
-      : 0;
-
-  // ─── SCENARIO SUGGESTION ─────────────────────────────────────────
-  // avgScore from gamification store (all sessions) — used as fallback only
-  const avgScore = typeof summary?.average_score === 'number' ? summary.average_score : 0;
-  const totalSessions = summary?.total_sessions ?? 0;
-
-  const scenarioSuggestion = useMemo<ScenarioSuggestion | null>(() => {
-    if (!learnProgress) return null;
-
-    // ✅ FIX: Compute avg score ONLY from completed modules that have a real score.
-    // This prevents in-progress module scores from poisoning the suggestion.
-    const completedWithScores = allModules.filter((m) => {
-      if (m.progress_status !== 'completed') return false;
-      return getModuleSignalScore(m) !== null;
-    });
-
-    const completedAvgScore =
-      completedWithScores.length > 0
-        ? completedWithScores.reduce((sum, m) => sum + (getModuleSignalScore(m) ?? 0), 0) /
-          completedWithScores.length
-        : avgScore; // fall back to gamification store if no module-level scores yet
-
-    // ✅ FIX: No completed modules with scores OR too few sessions → show beginner nudge.
-    // Never show an in-progress module as the "weak" focus area.
-    if (completedWithScores.length === 0 || totalSessions < 3) {
-      const { disc_type, difficulty } = deriveDiscAndDifficulty(
-        'Getting started',
-        completedAvgScore,
-        totalSessions,
-      );
-      const reason = buildSuggestionReason(
-        'Getting started',
-        disc_type,
-        difficulty,
-        completedAvgScore,
-        totalSessions,
-      );
-      return { disc_type, difficulty, reason, weak_module: 'Getting started' };
-    }
-
-    // ✅ FIX: deriveWeakModule now only considers completed modules
-    const weakMod = deriveWeakModule(allModules);
-    const weakModuleName = weakMod
-      ? ((weakMod as any).title ?? (weakMod as any).name ?? activeMeta.name)
-      : activeMeta.name;
-
-    const { disc_type, difficulty } = deriveDiscAndDifficulty(
-      weakModuleName,
-      completedAvgScore,
-      totalSessions,
-    );
-    const reason = buildSuggestionReason(
-      weakModuleName,
-      disc_type,
-      difficulty,
-      completedAvgScore,
-      totalSessions,
-    );
-
-    return { disc_type, difficulty, reason, weak_module: weakModuleName };
-  }, [learnProgress, allModules, avgScore, totalSessions, activeMeta.name]);
-
-  function handleStartSession(disc: DiscType, difficulty: DifficultyLevel, moduleName: string) {
-    const params = new URLSearchParams({ disc, difficulty, module: moduleName, ref: 'coach_nudge' });
-    router.push(`/training?${params.toString()}`);
-  }
-
+  const activeProgressPct = activeMod && activeMod.blocks_total > 0 ? Math.round((activeMod.blocks_completed / activeMod.blocks_total) * 100) : 0;
+  const hasActivity = completedCount > 0 || (summary?.total_sessions ?? 0) > 0;
   const isProgressLoading = !authInitialized || (Boolean(user?.id) && learnProgress === null);
 
   if (!authInitialized)
     return <Skeleton className="h-[min(560px,70vh)] w-full rounded-xl bg-[color:var(--s2)]" />;
 
+  const nudgeCard = (
+    <AiCoachNudgeCard
+      isLoading={isProgressLoading}
+      hasActivity={hasActivity}
+      plan={cachedPlan}
+      onOpenPlan={() => setCoachPlanOpen(true)}
+    />
+  );
+
   return (
-    <div
-      className={cn(
-        'sn-dashboard-readable flex flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif]',
-        'bg-[color:var(--bg)] text-[color:var(--t1)]',
-        layout === 'hatch' ? 'min-h-0 flex-1 overflow-y-auto' : 'min-h-screen overflow-y-auto',
-      )}
-    >
+    <div className={cn('sn-dashboard-readable flex flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif]', 'bg-[color:var(--bg)] text-[color:var(--t1)]', layout === 'hatch' ? 'min-h-0 flex-1 overflow-y-auto' : 'min-h-screen overflow-y-auto')}>
       {/* HEADER */}
       <header className="bg-[color:var(--bg)] pb-6 pt-7">
         <div className="mx-auto flex w-full max-w-[min(100%,92rem)] items-start justify-between gap-4 px-10">
           <div className="min-w-0 flex-1">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-              Sales Rep
-            </p>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Sales Rep</p>
             <h1 className="mb-2 text-[clamp(1.375rem,4vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
               {timeGreeting}{firstName ? `, ${firstName}` : ''}
             </h1>
@@ -1372,12 +1666,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
               <Flame className="h-3.5 w-3.5 text-orange-300" />
               <span className="tabular-nums">{summary?.streak_current ?? 0}d</span>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push('/notifications')}
-              className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
-              aria-label="Notifications"
-            >
+            <button type="button" onClick={() => router.push('/notifications')} className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]" aria-label="Notifications">
               <Bell className="h-4 w-4" />
             </button>
           </div>
@@ -1387,35 +1676,29 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
       <div className="mx-auto flex w-full max-w-[min(100%,92rem)] flex-col gap-6 px-10 pb-10 pt-0 xl:flex-row xl:items-start xl:gap-8">
         {/* MAIN COLUMN */}
         <div className="flex min-w-0 flex-1 flex-col gap-6">
+          <div className="flex flex-col gap-4 xl:hidden">
+            {nudgeCard}
+            <RepTrainingCalendarPanel />
+          </div>
 
           {/* RESUME BAR */}
           {recommendedModule && (
             <div className={cn('flex items-center gap-4 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3', 'shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)]')}>
-              <div
-                className="relative flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-[color:var(--line2)]"
-                style={moduleArtBgStyle('active')}
-              >
-                <div className="h-9 w-14">
-                  <ModuleArt artId={activeMeta.artId} status="active" />
-                </div>
+              <div className="relative flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-[color:var(--line2)]" style={moduleArtBgStyle('active')}>
+                <div className="h-9 w-14"><ModuleArt artId={activeMeta.artId} status="active" /></div>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--blue)]">Resume</p>
                   <p className="truncate text-[13.5px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">{activeMeta.name}</p>
-                  <span className="font-mono text-[10.5px] tabular-nums text-[color:var(--t3)]">· {activeProgressPct}% complete</span>
+                  <span className="font-mono text-[10.5px] tabular-nums text-[color:var(--t2)]">· {activeProgressPct}% complete</span>
                 </div>
                 <div className="mt-1.5 h-[3px] w-full max-w-md overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
                   <div className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-500" style={{ width: `${activeProgressPct}%` }} />
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => router.push(`/hatch/learn/modules/${recommendedModule.id}`)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[color:var(--blue-h)]"
-              >
-                Resume
-                <ArrowRight className="h-3.5 w-3.5" />
+              <button type="button" onClick={() => router.push(`/hatch/learn/modules/${recommendedModule.id}`)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[color:var(--blue-h)]">
+                Resume<ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
@@ -1428,39 +1711,13 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
                 <h2 className="mt-0.5 text-[18px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">Modules and milestones</h2>
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-mono text-[12px] tabular-nums text-[color:var(--t3)]">
-                  {completedCount} of {MODULE_METAS.length} complete · {overallPct}%
-                </span>
+                <span className="font-mono text-[12px] tabular-nums text-[color:var(--t2)]">{completedCount} of {MODULE_METAS.length} complete · {overallPct}%</span>
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setModulePage((p) => Math.max(1, p - 1))}
-                    disabled={safeModulePage <= 1}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label="Previous modules page"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="min-w-[44px] text-center font-mono text-[11px] tabular-nums text-[color:var(--t3)]">
-                    {safeModulePage}/{totalModulePages}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setModulePage((p) => Math.min(totalModulePages, p + 1))}
-                    disabled={safeModulePage >= totalModulePages}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label="Next modules page"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
+                  <button type="button" onClick={() => setModulePage((p) => Math.max(1, p - 1))} disabled={safeModulePage <= 1} className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous modules page"><ChevronLeft className="h-3.5 w-3.5" /></button>
+                  <span className="min-w-[44px] text-center font-mono text-[11px] tabular-nums text-[color:var(--t2)]">{safeModulePage}/{totalModulePages}</span>
+                  <button type="button" onClick={() => setModulePage((p) => Math.min(totalModulePages, p + 1))} disabled={safeModulePage >= totalModulePages} className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next modules page"><ChevronRight className="h-3.5 w-3.5" /></button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => router.push('/hatch/learn')}
-                  className="text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
-                >
-                  View all
-                </button>
+                <button type="button" onClick={() => router.push('/hatch/learn')} className="text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]">View all</button>
               </div>
             </div>
             <div className="h-1 w-full overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
@@ -1472,55 +1729,26 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {visibleModuleMetas.map((_, i) => {
               const absoluteIndex = moduleStartIndex + i;
-              return (
-                <ModuleCard
-                  key={absoluteIndex}
-                  index={absoluteIndex}
-                  status={resolveStatus(absoluteIndex)}
-                  mod={allModules[absoluteIndex]}
-                  onClick={() => setSelectedModuleIdx(absoluteIndex)}
-                />
-              );
+              return <ModuleCard key={absoluteIndex} index={absoluteIndex} status={resolveStatus(absoluteIndex)} mod={allModules[absoluteIndex]} onClick={() => setSelectedModuleIdx(absoluteIndex)} />;
             })}
           </section>
         </div>
 
         {/* SIDEBAR */}
         <div className="hidden w-[min(100%,300px)] shrink-0 flex-col gap-4 xl:flex">
-
-          {/* PERFORMANCE PANEL */}
-          <div className={cn(REP_PANEL_CLASS, 'p-5')}>
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-white/90">Performance</p>
-                <p className="mt-0.5 text-[12px] leading-snug text-white/80">Course proficiency</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => router.push('/hatch/learn/analytics')}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
-              >
-                Analytics <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="flex flex-col items-center">
-              <MasteryRing percent={proficiencyPercent} />
-            </div>
-            <div className="mt-4 border-t border-[color:var(--line2)] pt-3">
-              <p className="text-[10px] text-white/70">
-                Based on {summary?.total_sessions || 0} practice sessions
-              </p>
+          {nudgeCard}
+          <RepTrainingCalendarPanel />
             </div>
           </div>
 
-          {/* AI COACH NUDGE */}
-          <AiCoachNudgeCard
-            suggestion={scenarioSuggestion}
-            isLoading={isProgressLoading}
-            onStartSession={handleStartSession}
-          />
-        </div>
-      </div>
+      <RepHomeCoachPlanModal
+        open={coachPlanOpen}
+        onOpenChange={setCoachPlanOpen}
+        proficiencyPercent={proficiencyPercent}
+        summary={summary}
+        allModules={allModules}
+        onPlanLoaded={setCachedPlan}
+      />
 
       {selectedModuleIdx !== null && (
         <DossierModal

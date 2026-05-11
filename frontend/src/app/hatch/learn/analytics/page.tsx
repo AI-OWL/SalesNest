@@ -245,7 +245,7 @@ function PracticeVolTooltip({ active, payload }: { active?: boolean; payload?: {
   if (!row) return null;
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1 text-[11px] font-semibold text-[color:var(--t3)]">{new Date(row.startMs).toLocaleDateString()}</p>
+      <p className="mb-1 text-[11px] font-semibold text-[color:var(--t2)]">{new Date(row.startMs).toLocaleDateString()}</p>
       <p className="text-[13px] font-bold text-[color:var(--t1)]">{row.count} session{row.count !== 1 ? 's' : ''}</p>
     </div>
   );
@@ -254,7 +254,7 @@ function PracticeVolTooltip({ active, payload }: { active?: boolean; payload?: {
 function PracticeVolumeChart({ data, timeframeLabel }: { data: PracticeVolPoint[]; timeframeLabel: string }) {
   const sum = data.reduce((a, d) => a + d.count, 0);
   if (!data.length || sum === 0) {
-    return <p className="py-10 text-center text-[12px] text-[color:var(--t3)]">No simulations in this window — book {timeframeLabel.toLowerCase()} practice blocks to track cadence.</p>;
+    return <p className="py-10 text-center text-[12px] text-[color:var(--t2)]">No simulations in this window — book {timeframeLabel.toLowerCase()} practice blocks to track cadence.</p>;
   }
   const maxCount = Math.max(...data.map((d) => d.count), 1);
   const tickInterval = data.length > 18 ? Math.ceil(data.length / 9) : data.length > 11 ? 1 : 0;
@@ -264,7 +264,7 @@ function PracticeVolumeChart({ data, timeframeLabel }: { data: PracticeVolPoint[
         <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
         <XAxis
           dataKey="label"
-          tick={{ fontSize: 10, fill: 'var(--t3)' }}
+          tick={{ fontSize: 10, fill: 'var(--t2)' }}
           axisLine={false}
           tickLine={false}
           interval={tickInterval}
@@ -274,7 +274,7 @@ function PracticeVolumeChart({ data, timeframeLabel }: { data: PracticeVolPoint[
         />
         <YAxis
           allowDecimals={false}
-          tick={{ fontSize: 10, fill: 'var(--t3)' }}
+          tick={{ fontSize: 10, fill: 'var(--t2)' }}
           axisLine={false}
           tickLine={false}
           domain={[0, Math.ceil(maxCount * 1.2)]}
@@ -292,7 +292,7 @@ function ScoreTrendTooltip({ active, payload }: { active?: boolean; payload?: { 
   if (!row) return null;
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1 text-[11px] text-[color:var(--t3)]">{row.tipDate}</p>
+      <p className="mb-1 text-[11px] text-[color:var(--t2)]">{row.tipDate}</p>
       <p className="text-[12px] text-[color:var(--t2)]">Single call: <span className="font-bold text-[color:var(--t1)]">{row.raw}</span></p>
       <p className="text-[12px] text-[color:var(--t2)]">{row.idx >= 5 ? '5-call avg' : `Avg (${row.idx} call${row.idx !== 1 ? 's' : ''})`}: <span className="font-bold text-[color:var(--blue)]">{row.roll}</span></p>
     </div>
@@ -301,7 +301,7 @@ function ScoreTrendTooltip({ active, payload }: { active?: boolean; payload?: { 
 
 function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
   if (series.length < 2) {
-    return <p className="py-10 text-center text-[12px] text-[color:var(--t3)]">Finish two scored simulations in this period to plot score vs. streak.</p>;
+    return <p className="py-10 text-center text-[12px] text-[color:var(--t2)]">Finish two scored simulations in this period to plot score vs. streak.</p>;
   }
   const tickEvery = Math.max(0, Math.floor(series.length / 12));
   const firstRoll = series[0]?.roll ?? 0;
@@ -312,21 +312,21 @@ function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
       <ResponsiveContainer width="100%" height={220}>
         <ComposedChart data={series} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--t3)' }} axisLine={false} tickLine={false} interval={tickEvery} />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--t3)' }} axisLine={false} tickLine={false} ticks={[0, 50, 75, 100]} />
+          <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--t2)' }} axisLine={false} tickLine={false} interval={tickEvery} />
+          <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--t2)' }} axisLine={false} tickLine={false} ticks={[0, 50, 75, 100]} />
           <Tooltip content={<ScoreTrendTooltip />} />
           <ReferenceLine y={75} stroke="rgba(255,255,255,0.12)" strokeWidth={1} />
-          <Bar dataKey="raw" name="Score" fill="color-mix(in oklab, var(--t3) 45%, transparent)" radius={[4, 4, 0, 0]} barSize={series.length > 20 ? 6 : 12} />
+          <Bar dataKey="raw" name="Score" fill="color-mix(in oklab, var(--t2) 45%, transparent)" radius={[4, 4, 0, 0]} barSize={series.length > 20 ? 6 : 12} />
           <Line type="monotone" dataKey="roll" name="Rolling avg" stroke="var(--blue)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--blue)', strokeWidth: 2, stroke: 'var(--s1)' }} />
         </ComposedChart>
       </ResponsiveContainer>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[12px] text-[color:var(--t2)]">
         <span>
-          <span className="text-[color:var(--t3)]">Bars</span> = each call · <span className="text-[color:var(--blue)] font-semibold">Line</span> = rolling average (last 5)
+          <span className="text-[color:var(--t2)]">Bars</span> = each call · <span className="text-[color:var(--blue)] font-semibold">Line</span> = rolling average (last 5)
         </span>
         {series.length >= 5 && (
           <span className="tabular-nums">
-            Trend: <span className={cn('font-semibold', rollDelta > 0 ? 'text-[color:var(--blue)]' : rollDelta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]')}>
+            Trend: <span className={cn('font-semibold', rollDelta > 0 ? 'text-[color:var(--blue)]' : rollDelta < 0 ? 'text-red-400' : 'text-[color:var(--t2)]')}>
               {rollDelta > 0 ? `+${rollDelta}` : rollDelta} pts on smoothed curve
             </span>
           </span>
@@ -340,7 +340,7 @@ function WeekOverWeekStrip({ wow }: { wow: ReturnType<typeof buildWeekOverWeek> 
   const { thisAvg, lastAvg, delta } = wow;
   if (!thisAvg && !lastAvg) {
     return (
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
         Scatter practice across multiple weekdays this week and last week to unlock a calendar-week comparison (separate from the rolling average above).
       </p>
     );
@@ -357,7 +357,7 @@ function WeekOverWeekStrip({ wow }: { wow: ReturnType<typeof buildWeekOverWeek> 
         },
       ].map((cell) => (
         <div key={cell.label} className={cn('min-w-[100px] flex-1 rounded-xl border px-3 py-2.5 text-center sm:min-w-[120px]', cell.box)}>
-          <p className="text-[9px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">{cell.label}</p>
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">{cell.label}</p>
           <p className="mt-0.5 text-[18px] font-bold tabular-nums text-[color:var(--t1)]">{typeof cell.val === 'number' && cell.val === 0 ? '—' : cell.val}</p>
         </div>
       ))}
@@ -404,7 +404,7 @@ function CoursePathway({ modules }: { modules: ModuleSummary[] }) {
               </span>
             </div>
             {scoreBit && (
-              <p className="mt-1.5 text-[11px] text-[color:var(--t3)]">Best signal: {scoreBit}</p>
+              <p className="mt-1.5 text-[11px] text-[color:var(--t2)]">Best signal: {scoreBit}</p>
             )}
           </div>
         );
@@ -447,7 +447,7 @@ function FrictionCloud({ objections }: { objections: FrictionObjectionItem[] }) 
   const pillClass = {
     hot: 'border-red-400/50 bg-red-400/10 text-red-400 shadow-[0_0_8px_rgba(248,113,113,0.2)]',
     warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
-    cold: 'border-[color:var(--line2)] bg-transparent text-[color:var(--t3)]',
+    cold: 'border-[color:var(--line2)] bg-transparent text-[color:var(--t2)]',
   };
   return (
     <div className="space-y-4">
@@ -486,7 +486,7 @@ function GoldenPatterns({ patterns }: { patterns: GoldenPatternItem[] }) {
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyInsight({ message }: { message: string }) {
-  return <p className="py-8 text-center text-[12px] text-[color:var(--t3)]">{message}</p>;
+  return <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">{message}</p>;
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -667,7 +667,7 @@ export default function HatchLearnAnalyticsPage() {
             {/* ── Header ──────────────────────────────────────────────────── */}
             <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Training Hub</p>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Training Hub</p>
                 <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                   Performance Report
                 </h1>
@@ -681,7 +681,7 @@ export default function HatchLearnAnalyticsPage() {
                   )}>
                     <GraduationCap className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                     Course
-                    <ChevronRight className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+                    <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
                   </Link>
                   <Link href="/hatch/learn/leaderboard" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
                     Leaderboard
@@ -751,7 +751,7 @@ export default function HatchLearnAnalyticsPage() {
                     <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">
                       {Math.round(weeklyIntel?.overall_score_this_week ?? g?.average_score ?? 0)}
                     </p>
-                    <p className="mt-1 text-[11px] text-[color:var(--t3)]">avg score</p>
+                    <p className="mt-1 text-[11px] text-[color:var(--t2)]">avg score</p>
                     {((weeklyIntel?.score_delta ?? weekOverWeek.delta) !== 0) && (
                       <p className={cn('mt-1 text-[12px] font-semibold', (weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0 ? 'text-[color:var(--blue)]' : 'text-red-400')}>
                         {(weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0
@@ -816,7 +816,7 @@ export default function HatchLearnAnalyticsPage() {
                           </div>
                         </div>
                         <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-none tracking-[-0.045em] text-[color:var(--t1)] tabular-nums">{item.value}</dd>
-                        <span className="text-[11px] text-[color:var(--t3)]">{item.sub}</span>
+                        <span className="text-[11px] text-[color:var(--t2)]">{item.sub}</span>
                       </div>
                       <div className="border-t border-[color:color-mix(in_oklab,white_8%,transparent)]">
                         <Link href={item.href} className="flex items-center justify-end px-5 py-2.5 text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s2)]">
@@ -861,7 +861,7 @@ export default function HatchLearnAnalyticsPage() {
 
               <div className={cn(SURFACE, 'space-y-4 px-5 py-5 sm:px-6')}>
                 <div>
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">Calendar-week check</p>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Calendar-week check</p>
                   <WeekOverWeekStrip wow={weekOverWeek} />
                 </div>
 
@@ -911,7 +911,7 @@ export default function HatchLearnAnalyticsPage() {
                 {skillInsights ? (
                   <div className="space-y-5">
                     <div>
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Top strengths</p>
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">Top strengths</p>
                       <ul className="space-y-1.5">
                         {skillInsights.strengths.map((s) => (
                           <li key={s.key} className="flex items-center justify-between rounded-lg bg-[color:var(--s2)] px-3 py-2">
@@ -927,7 +927,7 @@ export default function HatchLearnAnalyticsPage() {
                       </ul>
                     </div>
                     <div>
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Growth areas</p>
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">Growth areas</p>
                       <ul className="space-y-1.5">
                         {skillInsights.growth.map((s) => (
                           <li key={s.key} className="flex items-center justify-between rounded-lg bg-[color:var(--s2)] px-3 py-2">
@@ -969,7 +969,7 @@ export default function HatchLearnAnalyticsPage() {
                   <>
                     <PersonaMatrix personas={personaData.personas} />
                     {personaData.personas.length === 1 && (
-                      <p className="mt-3 text-[11px] text-[color:var(--t3)]">Run scored practice against other DISC profiles to compare how you show up with each style.</p>
+                      <p className="mt-3 text-[11px] text-[color:var(--t2)]">Run scored practice against other DISC profiles to compare how you show up with each style.</p>
                     )}
                   </>
                 ) : (

@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Bell,
   Briefcase,
   ChartColumn,
   ChevronLeft,
@@ -43,7 +42,6 @@ import {
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
-import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
@@ -342,8 +340,6 @@ export function Sidebar() {
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
-  const { data: unreadNotifications = 0 } = useNotificationsUnreadCountQuery(Boolean(user));
-
   const { data: dnaSidebar } = useQuery({
     queryKey: ['company-dna', 'sidebar'],
     queryFn: async () => {
@@ -387,11 +383,7 @@ export function Sidebar() {
   }, [workspaceHref, workspaceLabel, role]);
 
   const accountMenu = useMemo(
-    () =>
-      [
-        { label: 'Notifications', href: '/notifications', icon: Bell },
-        { label: 'Settings', href: '/settings', icon: Settings },
-      ] as const,
+    () => [{ label: 'Settings', href: '/settings', icon: Settings }] as const,
     [],
   );
 
@@ -625,7 +617,7 @@ export function Sidebar() {
         </nav>
 
         <div className="sn-sidebar__user-footer">
-        <button
+          <button
             type="button"
             className="shrink-0 rounded-full sn-focus-ring cursor-pointer hover:opacity-75 transition-opacity"
             aria-label="Go to profile"
@@ -655,22 +647,14 @@ export function Sidebar() {
             </div>
             <p className="sn-sidebar__user-role">{formatRoleLabel(profile?.role ?? role)}</p>
           </div>
-        </div>
-
-        <div className="border-t border-[color:var(--line)] px-2 pb-3 pt-2">
           <button
             type="button"
-            onClick={() => void signOut('/auth/login')}
-            className={cn(
-              'sn-ni w-full border-0 bg-transparent text-left',
-              'text-[color:var(--r)] hover:bg-[var(--rt)]',
-            )}
+            className="sn-sidebar__logout-btn sn-focus-ring"
+            aria-label="Log out"
             title="Log out"
+            onClick={() => void signOut('/auth/login')}
           >
-            <span className="sn-ni__icon text-[color:var(--r)]">
-              <LogOut className="h-[17px] w-[17px]" strokeWidth={2} aria-hidden />
-            </span>
-            <span className="sn-ni__label hide-on-collapse">Log out</span>
+            <LogOut className="sn-sidebar__logout-icon" strokeWidth={2} aria-hidden />
           </button>
         </div>
       </aside>

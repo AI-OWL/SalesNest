@@ -204,6 +204,51 @@ class CoachingNudgeResponse(BaseModel):
     action_href: str
 
 
+# ─── AI Coach Schemas (v2 — AI decides everything) ───────────────────
+#
+# The frontend sends raw module data only.
+# The AI model decides: weak_module, disc_type, difficulty, reason.
+# No pre-decided fields accepted from the client.
+
+
+class RepHomeModuleSnapshot(BaseModel):
+    """Raw per-module data sent to the AI — all score fields optional."""
+
+    title: str
+    progress_status: str
+    module_score: Optional[float] = None
+    voice_score: Optional[float] = None
+    assessment_quiz_score: Optional[float] = None
+    mcq_score: Optional[float] = None
+    activity_score: Optional[float] = None
+    blocks_completed: int = 0
+    blocks_total: int = 0
+
+
+class RepHomeCoachingRequest(BaseModel):
+    """Raw performance context — AI decides focus module, DISC type, and difficulty."""
+
+    course_progress_percent: float = 0.0
+    practice_sessions_total: int = 0
+    gamification_avg_score: Optional[float] = None
+    modules_snapshot: list[RepHomeModuleSnapshot] = Field(default_factory=list)
+
+
+class RepHomeCoachingResponse(BaseModel):
+    """Full coaching plan — all fields including disc_type/difficulty are AI-decided."""
+
+    weak_module: str
+    disc_type: str        # driver | influencer | steady | conscientious
+    difficulty: str       # beginner | intermediate | advanced
+    reason: str
+    scenario_title: str
+    buyer_snapshot: str
+    coaching_summary: str
+    do_this_next: list[str] = Field(default_factory=list)
+    practice_script_starter: str
+    success_checks: list[str] = Field(default_factory=list)
+
+
 # --- Graduation ---
 
 

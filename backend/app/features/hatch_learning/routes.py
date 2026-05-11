@@ -2,6 +2,7 @@
 Hatch Learning Routes - Rep-facing endpoints for the Hatch learning flow
 """
 
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Optional
@@ -16,6 +17,7 @@ from app.database import get_db_session
 from app.features.auth.context import AuthContext, get_auth_context
 from app.features.auth.dependencies import get_current_user
 from app.features.auth.routes import get_token
+from app.features.hatch_ai.llm import openai_chat_json
 from app.features.hatch_courses.ai_content_generator import MODULE_PURPOSES
 from app.features.hatch_courses.context_builder import build_company_context
 from app.features.training.dto import TrainingSessionCreate
@@ -59,6 +61,8 @@ from .schemas import (
     ModulePracticeCompleteResponse,
     ProgressOverviewResponse,
     QuizResultResponse,
+    RepHomeCoachingRequest,
+    RepHomeCoachingResponse,
 )
 from .service import HatchLearningService
 
@@ -327,6 +331,256 @@ async def get_progress(user=Depends(get_current_user)):
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
+
+
+# ─── AI Coach ────────────────────────────────────────────────────────
+
+
+def _pick_best_score(m: "RepHomeModuleSnapshot") -> Optional[float]:
+    """Return the first non-None score signal from a module snapshot."""
+    for val in (m.module_score, m.voice_score, m.assessment_quiz_score, m.mcq_score, m.activity_score):
+        if val is not None:
+            return val
+    return None
+
+
+def _fallback_rep_home_coaching(payload: RepHomeCoachingRequest) -> RepHomeCoachingResponse:
+    """
+    Rule-based fallback used when OpenAI is unavailable or returns bad JSON.
+    Derives weak module and basic plan from raw scores without calling the AI.
+    """
+    # Find the completed module with the lowest score
+    completed_with_scores = [
+        m for m in payload.modules_snapshot
+        if m.progress_status == "completed" and _pick_best_score(m) is not None
+    ]
+
+    if completed_with_scores:
+        weakest = min(completed_with_scores, key=lambda m: _pick_best_score(m) or 0)
+        weak_module = weakest.title
+        avg = sum(_pick_best_score(m) or 0 for m in completed_with_scores) / len(completed_with_scores)
+    else:
+        weak_module = "Getting Started"
+        avg = payload.gamification_avg_score or 0
+
+    total_sessions = payload.practice_sessions_total
+
+    # Derive difficulty from avg score and session count
+    if total_sessions < 3 or avg < 45:
+        difficulty = "beginner"
+    elif avg < 75:
+        difficulty = "intermediate"
+    else:
+        difficulty = "advanced"
+
+    # Derive DISC type from module name keywords
+    name = weak_module.lower()
+    if any(k in name for k in ("closing", "pitch", "impact")):
+        disc_type = "driver"
+    elif any(k in name for k in ("rapport", "discovery", "follow")):
+        disc_type = "steady"
+    elif any(k in name for k in ("icp", "solution", "company")):
+        disc_type = "conscientious"
+    else:
+        disc_type = "steady" if total_sessions < 3 else "conscientious"
+
+    disc_label = disc_type.replace("_", " ").title()
+    diff_label = difficulty.title()
+
+    if total_sessions < 3:
+        reason = (
+            f"You're just getting started. A {diff_label} {disc_label} buyer will build "
+            "your confidence without overwhelming you."
+        )
+    elif avg < 45:
+        reason = (
+            f"Your score on {weak_module} needs work. "
+            f"A {disc_label} buyer will expose the same gaps in a low-pressure way."
+        )
+    elif avg < 75:
+        reason = (
+            f"You're making progress on {weak_module}. "
+            f"A {disc_label} buyer at {diff_label.lower()} difficulty will push your technique without overwhelming you."
+        )
+    else:
+        reason = (
+            f"Strong scores overall — time to stress-test {weak_module} "
+            f"against a demanding {disc_label} buyer at {diff_label.lower()} difficulty."
+        )
+
+    return RepHomeCoachingResponse(
+        weak_module=weak_module,
+        disc_type=disc_type,
+        difficulty=difficulty,
+        reason=reason,
+        scenario_title=f"{diff_label} · {disc_label} buyer — {weak_module}",
+        buyer_snapshot=(
+            f"Picture a {disc_label} buyer on the other end of the line — you'll want to match their tempo, "
+            f"respect how they process information, and stay clear under pressure while you sharpen {weak_module}."
+        ),
+        coaching_summary=(
+            f"I'm pointing you at {weak_module} because that's where you'll get the most lift right now. "
+            f"In this run, you'll rehearse with a {disc_label} buyer at {diff_label.lower()} difficulty: "
+            "keep discovery tight, tie what you hear to business impact, and land one crisp next step before you wrap."
+        ),
+        do_this_next=[
+            f"Open with why you're on the call and how it connects to {weak_module}",
+            "After each answer they give, ask one deeper follow-up before you pitch",
+            "When they push back, answer with proof or a story — not by talking louder",
+            "Before you hang up, agree on a next step with an owner and a timeframe",
+        ],
+        practice_script_starter=(
+            "Thanks for the time — I want to be respectful of your schedule. "
+            f"Can I ask how you're thinking about {weak_module} right now so we focus on what matters to you?"
+        ),
+        success_checks=[
+            "You mirrored their priorities in your recap",
+            "You addressed at least one objection without rushing",
+            "You left with a mutual action item",
+        ],
+    )
+
+
+@router.post("/rep-home/coaching-brief", response_model=RepHomeCoachingResponse)
+async def rep_home_coaching_brief(
+    payload: RepHomeCoachingRequest,
+    user=Depends(get_current_user),
+):
+    """
+    AI-powered coaching plan for the rep home modal.
+    The AI receives raw module scores and decides: weak_module, disc_type,
+    difficulty, reason, and all coaching copy. No pre-decided fields from frontend.
+    Falls back to rule-based logic if OpenAI is unavailable.
+    """
+    _ = user
+
+    api_key = getattr(settings, "OPENAI_API_KEY", None) or ""
+    if not api_key or str(api_key).strip() in ("", "your_openai_key_here"):
+        logger.warning("rep_home_coaching_brief: OpenAI not configured, using fallback")
+        return _fallback_rep_home_coaching(payload)
+
+    # ── Build module breakdown text ──────────────────────────────────
+    modules_lines: list[str] = []
+    for m in payload.modules_snapshot:
+        score = _pick_best_score(m)
+        score_str = f"{round(score)}/100" if score is not None else "no score yet"
+        progress_pct = (
+            f"{round((m.blocks_completed / m.blocks_total) * 100)}%"
+            if m.blocks_total and m.blocks_total > 0
+            else "n/a"
+        )
+        modules_lines.append(
+            f"- {m.title}: status={m.progress_status}, score={score_str}, progress={progress_pct}"
+        )
+
+    modules_text = "\n".join(modules_lines) if modules_lines else "No modules started yet."
+
+    overall_score_str = (
+        f"{round(payload.gamification_avg_score)}/100"
+        if payload.gamification_avg_score is not None
+        else "no score yet"
+    )
+
+    # ── System prompt ────────────────────────────────────────────────
+    system = """You are an expert sales coach AI for SalesNest Hatch, a B2B sales training platform.
+
+You analyze a sales rep's module scores, voice practice history, and course progress to select a targeted practice scenario and write a personalized coaching plan.
+
+You must respond with a valid JSON object and NOTHING else. No markdown, no code fences, no explanation outside the JSON.
+
+The JSON must have exactly these keys:
+{
+  "weak_module": "the module name the rep most needs to work on",
+  "disc_type": "driver | influencer | steady | conscientious",
+  "difficulty": "beginner | intermediate | advanced",
+  "reason": "2-3 sentences to YOU (the rep): why this module, DISC, and difficulty fit what their scores show — second person only",
+  "scenario_title": "short, vivid title for the practice (can be third person for the scenario name)",
+  "buyer_snapshot": "2-3 sentences to YOU: what this buyer will feel like on the call and what to watch for",
+  "coaching_summary": "3-5 sentences to YOU: concrete coaching on their weak area — speak as their coach",
+  "do_this_next": ["imperative steps for YOU, e.g. Open with...", "Ask...", "When they..."],
+  "practice_script_starter": "words YOU can say verbatim to open the call (first person as the rep)",
+  "success_checks": ["You'll know it went well when you...", "..."]
+}
+
+DISC type selection rules:
+- driver: rep needs to practice pressure situations, ROI conversations, or closing
+- influencer: rep needs to practice excitement-building or big-picture pitching
+- steady: rep needs to build confidence, rapport, or low-pressure discovery skills
+- conscientious: rep needs to handle skepticism, data questions, or detailed objections
+
+Difficulty selection rules:
+- beginner: fewer than 3 total sessions, OR overall avg score below 45, OR no completed modules
+- intermediate: overall avg score 45-74
+- advanced: overall avg score 75 or above
+
+Focus area selection rules:
+- Find the COMPLETED module with the lowest score — that is the weak_module
+- If no modules are completed yet, set weak_module to "Getting Started", disc_type to "steady", difficulty to "beginner"
+- Never use an in-progress or not_started module as the weak_module
+
+Voice (critical):
+- Write as the rep's personal coach speaking directly to them. Use "you" and "your" everywhere.
+- Never write "the rep" or third-person report language. Sound warm, clear, and action-oriented.
+- scenario_title can be punchy; reason, buyer_snapshot, and coaching_summary should feel like you're in their corner.
+
+Tone: direct, encouraging, specific. No filler phrases."""
+
+    # ── User prompt ──────────────────────────────────────────────────
+    user_prompt = (
+        f"Analyze this sales rep's training data and return a personalized coaching plan as JSON:\n\n"
+        f"COURSE PROGRESS: {payload.course_progress_percent:.0f}% complete\n"
+        f"TOTAL PRACTICE SESSIONS: {payload.practice_sessions_total}\n"
+        f"OVERALL GAMIFICATION AVG SCORE: {overall_score_str}\n\n"
+        f"MODULE BREAKDOWN:\n{modules_text}\n\n"
+        "Instructions:\n"
+        "1. Find the completed module with the lowest score — that is your weak_module\n"
+        "2. If no completed modules exist, use weak_module='Getting Started', disc_type='steady', difficulty='beginner'\n"
+        "3. Choose disc_type based on what skill gap that module represents\n"
+        "4. Set difficulty from the overall avg score and session count\n"
+        "5. Write a reason that references the actual score numbers\n"
+        "6. Make do_this_next and success_checks specific to the weak_module, not generic\n"
+        "7. Use second person (you/your) in reason, buyer_snapshot, coaching_summary, list items, and success_checks\n\n"
+        "Return only the JSON object."
+    )
+
+    # ── Call OpenAI via existing helper ─────────────────────────────
+    try:
+        raw = await openai_chat_json(
+            system,
+            user_prompt,
+            model=settings.DEFAULT_CHAT_MODEL,
+            temperature=0.35,
+            timeout=75.0,
+        )
+
+        # Validate and sanitise enum fields — guard against hallucinated values
+        valid_disc = {"driver", "influencer", "steady", "conscientious"}
+        valid_diff = {"beginner", "intermediate", "advanced"}
+
+        if raw.get("disc_type") not in valid_disc:
+            raw["disc_type"] = "conscientious"
+        if raw.get("difficulty") not in valid_diff:
+            raw["difficulty"] = "beginner"
+
+        # Ensure list fields are non-empty lists
+        for field in ("do_this_next", "success_checks"):
+            if not isinstance(raw.get(field), list) or len(raw[field]) == 0:
+                raw[field] = ["Review your recent session feedback and identify one specific gap to work on."]
+
+        # Ensure all required string fields are present
+        for field in ("weak_module", "reason", "scenario_title", "buyer_snapshot", "coaching_summary", "practice_script_starter"):
+            if not raw.get(field):
+                logger.warning("rep_home_coaching_brief: AI response missing field '%s', using fallback", field)
+                return _fallback_rep_home_coaching(payload)
+
+        return RepHomeCoachingResponse.model_validate(raw)
+
+    except ValueError as e:
+        logger.warning("rep_home_coaching_brief: bad AI response: %s", e)
+        return _fallback_rep_home_coaching(payload)
+    except Exception:
+        logger.exception("rep_home_coaching_brief: unexpected error, using fallback")
+        return _fallback_rep_home_coaching(payload)
 
 
 # --- Capstone (final voice exam; curriculum-informed customer roleplay) ---
@@ -794,8 +1048,6 @@ async def arena_start(module_id: UUID, user=Depends(get_current_user)):
     if state_dict and state_dict.get("status") == "active" and state_dict.get("session_history"):
         state = ArenaState(**merge_arena_state_dict(state_dict))
         progress_data = orchestrator.get_progress(state)
-        # Resume existing arena: generate a fresh scenario for the current stage/attempt
-        # using the same difficulty level. No extra feedback context on first resume.
         session = await orchestrator._generate_session(state)
         prospect_preview = {
             "name": state.prospect.get("name", ""),
@@ -857,13 +1109,9 @@ async def arena_get_session(module_id: UUID, user=Depends(get_current_user)):
     company_context = build_company_context(org_id) if org_id else ""
     orchestrator = ArenaOrchestrator(api_key=api_key, company_context=company_context)
     last_record = state.session_history[-1] if state.session_history else None
-    weaknesses = None
     feedback = None
     if last_record and last_record.get("grade"):
-        g = last_record["grade"]
-        weaknesses = g.get("weaknesses", [])
-        feedback = g.get("feedback_for_next_attempt", "")
-    # Generate next session, including coach feedback so scenario stays contextually aware.
+        feedback = last_record["grade"].get("feedback_for_next_attempt", "")
     session_payloads = await orchestrator._generate_session(state, feedback)
     progress_data = orchestrator.get_progress(state)
     return ArenaSessionResponse(

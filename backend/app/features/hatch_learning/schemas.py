@@ -238,8 +238,8 @@ class RepHomeCoachingResponse(BaseModel):
     """Full coaching plan — all fields including disc_type/difficulty are AI-decided."""
 
     weak_module: str
-    disc_type: str        # driver | influencer | steady | conscientious
-    difficulty: str       # beginner | intermediate | advanced
+    disc_type: str  # driver | influencer | steady | conscientious
+    difficulty: str  # beginner | intermediate | advanced
     reason: str
     scenario_title: str
     buyer_snapshot: str

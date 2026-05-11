@@ -338,7 +338,13 @@ async def get_progress(user=Depends(get_current_user)):
 
 def _pick_best_score(m: "RepHomeModuleSnapshot") -> Optional[float]:
     """Return the first non-None score signal from a module snapshot."""
-    for val in (m.module_score, m.voice_score, m.assessment_quiz_score, m.mcq_score, m.activity_score):
+    for val in (
+        m.module_score,
+        m.voice_score,
+        m.assessment_quiz_score,
+        m.mcq_score,
+        m.activity_score,
+    ):
         if val is not None:
             return val
     return None
@@ -351,14 +357,17 @@ def _fallback_rep_home_coaching(payload: RepHomeCoachingRequest) -> RepHomeCoach
     """
     # Find the completed module with the lowest score
     completed_with_scores = [
-        m for m in payload.modules_snapshot
+        m
+        for m in payload.modules_snapshot
         if m.progress_status == "completed" and _pick_best_score(m) is not None
     ]
 
     if completed_with_scores:
         weakest = min(completed_with_scores, key=lambda m: _pick_best_score(m) or 0)
         weak_module = weakest.title
-        avg = sum(_pick_best_score(m) or 0 for m in completed_with_scores) / len(completed_with_scores)
+        avg = sum(_pick_best_score(m) or 0 for m in completed_with_scores) / len(
+            completed_with_scores
+        )
     else:
         weak_module = "Getting Started"
         avg = payload.gamification_avg_score or 0
@@ -565,12 +574,23 @@ Tone: direct, encouraging, specific. No filler phrases."""
         # Ensure list fields are non-empty lists
         for field in ("do_this_next", "success_checks"):
             if not isinstance(raw.get(field), list) or len(raw[field]) == 0:
-                raw[field] = ["Review your recent session feedback and identify one specific gap to work on."]
+                raw[field] = [
+                    "Review your recent session feedback and identify one specific gap to work on."
+                ]
 
         # Ensure all required string fields are present
-        for field in ("weak_module", "reason", "scenario_title", "buyer_snapshot", "coaching_summary", "practice_script_starter"):
+        for field in (
+            "weak_module",
+            "reason",
+            "scenario_title",
+            "buyer_snapshot",
+            "coaching_summary",
+            "practice_script_starter",
+        ):
             if not raw.get(field):
-                logger.warning("rep_home_coaching_brief: AI response missing field '%s', using fallback", field)
+                logger.warning(
+                    "rep_home_coaching_brief: AI response missing field '%s', using fallback", field
+                )
                 return _fallback_rep_home_coaching(payload)
 
         return RepHomeCoachingResponse.model_validate(raw)

@@ -1137,32 +1137,52 @@ export default function HatchLearnAnalyticsPage() {
                 {skillInsights ? (
                   <div className="space-y-5">
                     <div>
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">Top strengths</p>
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--g)]">
+                        Top strengths
+                      </p>
                       <ul className="space-y-1.5">
                         {skillInsights.strengths.map((s) => (
-                          <li key={s.key} className="flex items-center justify-between rounded-lg bg-[color:var(--s2)] px-3 py-2">
+                          <li
+                            key={s.key}
+                            className="flex items-center justify-between rounded-lg border border-[color:var(--gb)] bg-[color:var(--gt)] px-3 py-2"
+                          >
                             <span className="text-[12px] text-[color:var(--t1)]">{s.label}</span>
                             <div className="flex items-center gap-2">
-                              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                                <div className="h-full rounded-full bg-[color:var(--blue)] opacity-70" style={{ width: `${s.score}%` }} />
+                              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-inset ring-[color:var(--gb)]">
+                                <div
+                                  className="h-full rounded-full bg-[color:var(--g)] shadow-[0_0_12px_-2px_color-mix(in_oklab,var(--g)_55%,transparent)]"
+                                  style={{ width: `${s.score}%` }}
+                                />
                               </div>
-                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-[color:var(--blue)]">{s.score}</span>
+                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-[color:var(--g)]">
+                                {s.score}
+                              </span>
                             </div>
                           </li>
                         ))}
                       </ul>
                     </div>
                     <div>
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">Growth areas</p>
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-400/95">
+                        Growth areas
+                      </p>
                       <ul className="space-y-1.5">
                         {skillInsights.growth.map((s) => (
-                          <li key={s.key} className="flex items-center justify-between rounded-lg bg-[color:var(--s2)] px-3 py-2">
+                          <li
+                            key={s.key}
+                            className="flex items-center justify-between rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2"
+                          >
                             <span className="text-[12px] text-[color:var(--t1)]">{s.label}</span>
                             <div className="flex items-center gap-2">
-                              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                                <div className="h-full rounded-full bg-[color:var(--blue)] opacity-60" style={{ width: `${s.score}%` }} />
+                              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-inset ring-amber-500/15">
+                                <div
+                                  className="h-full rounded-full bg-amber-500/85 shadow-[0_0_10px_-3px_rgba(245,158,11,0.45)]"
+                                  style={{ width: `${s.score}%` }}
+                                />
                               </div>
-                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-[color:var(--blue)]/90">{s.score}</span>
+                              <span className="w-6 text-right text-[12px] font-semibold tabular-nums text-amber-300/95">
+                                {s.score}
+                              </span>
                             </div>
                           </li>
                         ))}

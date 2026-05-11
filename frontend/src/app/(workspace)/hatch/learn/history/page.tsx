@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowLeft,
   Clock,
   FileText,
   Search,
   Sparkles,
   BarChart2,
+  BarChart3,
   Trophy,
   Layers,
   ChevronLeft,
@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ArrowUpDown,
   X,
+  GraduationCap,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authFetch } from '@/lib/api/authFetch';
@@ -27,6 +28,16 @@ import { HATCH_LEARN_LIST_PANEL_CLASS } from '@/components/hatch/hatchUiTokens';
 
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
 const LINE = 'border-[color:var(--line)]';
+
+/** Same KPI shell as Performance Report / leaderboard. */
+const KPI_TILE = cn(
+  'isolate flex min-h-[152px] min-w-0 flex-col overflow-hidden',
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
+  'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
+  'transition-[transform,border-color,box-shadow] duration-200',
+  'motion-safe:hover:-translate-y-px',
+  'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
+);
 
 /** Enough room for Transcript + Coaching + gap without clipping. */
 const HISTORY_GRID_COLS = '36px minmax(0,1fr) 100px 108px 84px minmax(248px,max-content)';
@@ -46,13 +57,6 @@ type SessionRecord = {
 
 type SortKey = 'date' | 'score' | 'duration' | 'title';
 type SortDir = 'asc' | 'desc';
-
-function scoreColor(score: number | null) {
-  if (score == null) return 'text-[color:var(--t2)]';
-  if (score >= 80) return 'text-emerald-500';
-  if (score >= 60) return 'text-[color:var(--blue)]';
-  return 'text-red-400';
-}
 
 function scoreBadgeClass(score: number | null) {
   if (score == null) return 'bg-[color:var(--s3)] text-[color:var(--t2)] border-[color:var(--line)]';
@@ -108,31 +112,6 @@ function toSessionRecord(row: Record<string, unknown>, index: number): SessionRe
       (typeof row.summary === 'string' && row.summary) ||
       '',
   };
-}
-
-/* ── STAT CARD ── */
-function StatCard({
-  label,
-  value,
-  valueClass,
-}: {
-  label: string;
-  value: string;
-  valueClass?: string;
-}) {
-  return (
-    <div className={cn('flex flex-col gap-1 border-l px-5 py-4 first:border-l-0', LINE)}>
-      <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-        {label}
-      </p>
-      <p className={cn(
-        'text-[22px] font-semibold tabular-nums leading-none tracking-tight',
-        valueClass ?? 'text-[color:var(--t1)]',
-      )}>
-        {value}
-      </p>
-    </div>
-  );
 }
 
 /* ── SORT BUTTON ── */
@@ -215,6 +194,58 @@ export default function HatchLearnHistoryPage() {
     : null;
   const bestScore = scored.length ? Math.max(...scored.map((s) => s.score || 0)) : null;
 
+  const historyKpi = useMemo(
+    () => [
+      {
+        name: 'Total sessions',
+        value: String(sessions.length),
+        change: sessions.length === 0 ? 'None yet' : 'Saved in history',
+        deltaClass: 'text-[color:var(--t2)]',
+        Icon: Layers,
+        iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+        href: '/hatch/learn',
+        cta: 'Course hub',
+      },
+      {
+        name: 'Average score',
+        value: avgScore == null ? '—' : String(avgScore),
+        change:
+          avgScore == null
+            ? 'Unscored runs'
+            : avgScore >= 80
+              ? 'Strong trend'
+              : avgScore >= 60
+                ? 'Solid'
+                : 'Keep practicing',
+        deltaClass:
+          avgScore == null
+            ? 'text-[color:var(--t2)]'
+            : avgScore >= 80
+              ? 'text-[color:var(--g)]'
+              : avgScore >= 60
+                ? 'text-[color:var(--blue)]'
+                : 'text-amber-200/90',
+        Icon: BarChart2,
+        iconShell:
+          'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+        href: '/hatch/learn/analytics',
+        cta: 'Analytics',
+      },
+      {
+        name: 'Personal best',
+        value: bestScore == null ? '—' : String(bestScore),
+        change: bestScore == null ? 'Set a scored run' : 'Top result so far',
+        deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
+        Icon: Trophy,
+        iconShell:
+          'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+        href: '/hatch/learn/leaderboard',
+        cta: 'Leaderboard',
+      },
+    ],
+    [sessions.length, avgScore, bestScore],
+  );
+
   function handleSort(key: SortKey) {
     if (key === sortKey) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     else { setSortKey(key); setSortDir('desc'); }
@@ -265,66 +296,119 @@ export default function HatchLearnHistoryPage() {
 
   if (loading)
     return (
-      <HatchLearnDashboardShell innerClassName="pb-16">
+      <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
         <HatchLearnHistorySkeleton />
       </HatchLearnDashboardShell>
     );
 
   return (
-    <HatchLearnDashboardShell innerClassName="pb-16">
-      <div className="w-full max-w-[min(100%,80rem)]">
-
+    <HatchLearnDashboardShell innerClassName="!px-10 pb-24">
+      <div className="sn-dashboard-readable w-full space-y-8">
         {pageError && (
-          <div className="mb-4 rounded-lg border border-red-400/20 bg-red-400/6 px-4 py-3 text-[13px] text-red-400">
+          <div className="rounded-lg border border-red-400/25 bg-red-500/5 px-4 py-3 text-[13px] leading-snug text-red-200">
             {pageError}
           </div>
         )}
 
-        {/* ── HEADER ── */}
-        <header className="mb-8">
-          <Link
-            href="/hatch/learn"
-            className="group mb-7 inline-flex items-center gap-2 text-[12.5px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-            Back to learn
-          </Link>
-
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-                Practice sessions
-              </h1>
-              <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                Scores, transcripts, and coaching across all your voice reps.
-              </p>
-            </div>
-
-            {/* Stat strip */}
-            <div className={cn('flex shrink-0 items-stretch rounded-xl border bg-[color:var(--s2)]', LINE)}>
-              <StatCard label="Sessions" value={String(sessions.length)} />
-              <StatCard
-                label="Avg score"
-                value={avgScore == null ? '—' : String(avgScore)}
-                valueClass={
-                  avgScore == null ? 'text-[color:var(--t2)]'
-                  : avgScore >= 80 ? 'text-emerald-500'
-                  : avgScore >= 60 ? 'text-[color:var(--blue)]'
-                  : 'text-red-400'
-                }
-              />
-              <StatCard
-                label="Best"
-                value={bestScore == null ? '—' : String(bestScore)}
-                valueClass={bestScore != null ? 'text-emerald-500' : undefined}
-              />
+        <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Training Hub</p>
+            <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+              Practice history
+            </h1>
+            <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
+              Scores, transcripts, and coaching for every voice session you’ve logged.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Link
+                href="/hatch/learn"
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+                  'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+                )}
+              >
+                <GraduationCap className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                Course
+                <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
+              </Link>
+              <Link
+                href="/hatch/learn/analytics"
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+                  'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+                )}
+              >
+                <BarChart3 className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                Analytics
+                <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
+              </Link>
+              <Link
+                href="/hatch/learn/leaderboard"
+                className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
+              >
+                Leaderboard
+              </Link>
             </div>
           </div>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
+            {sessions.length} session{sessions.length !== 1 ? 's' : ''} saved
+          </span>
         </header>
+
+        {sessions.length > 0 ? (
+        <section aria-label="Summary metrics">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+            {historyKpi.map((item) => {
+              const Icon = item.Icon;
+              return (
+                <article key={item.name} className={KPI_TILE}>
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                        {item.name}
+                      </dt>
+                      <div
+                        className={cn(
+                          'flex size-9 shrink-0 items-center justify-center rounded-xl',
+                          item.iconShell,
+                        )}
+                        aria-hidden
+                      >
+                        <Icon className="size-[18px]" strokeWidth={2} />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
+                        {item.value}
+                      </dd>
+                      <span
+                        className={cn(
+                          'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+                          item.deltaClass,
+                        )}
+                      >
+                        {item.change}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
+                    <Link
+                      href={item.href}
+                      className="flex items-center justify-end px-5 py-3 text-[13px] font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
+                    >
+                      {item.cta} →
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </dl>
+        </section>
+        ) : null}
 
         {/* ── EMPTY STATE ── */}
         {sessions.length === 0 && !pageError ? (
-          <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line)]', 'px-8 py-20 text-center')}>
+          <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line2)]', 'px-8 py-20 text-center')}>
             <div className={cn('mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border bg-[color:var(--s3)]', LINE)}>
               <Sparkles className="h-5 w-5 text-[color:var(--t2)]" />
             </div>
@@ -351,20 +435,28 @@ export default function HatchLearnHistoryPage() {
             </div>
           </div>
         ) : sessions.length > 0 ? (
-          <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line)]')}>
+          <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line2)]', 'overflow-hidden')}>
 
             {/* ── TOOLBAR ── */}
-            <div className={cn('flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center', LINE)}>
+            <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
+              <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">All sessions</h2>
+                  <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
+                    Filter by date, score band, or coaching readiness — then open transcript or debrief.
+                  </p>
+                </div>
+              </div>
+              <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-center', 'sm:gap-4')}>
               {/* Search */}
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" aria-hidden />
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search sessions…"
                   className={cn(
-                    'h-9 w-full rounded-lg border bg-[color:var(--s2)] pl-9 pr-8 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)] transition-colors focus:border-[color:var(--bb)]',
-                    LINE,
+                    'h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-8 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)] transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
                   )}
                 />
                 {query && (
@@ -383,8 +475,7 @@ export default function HatchLearnHistoryPage() {
                   value={dateRange}
                   onChange={(e) => setDateRange(e.target.value as typeof dateRange)}
                   className={cn(
-                    'h-9 cursor-pointer rounded-lg border bg-[color:var(--s2)] px-3 text-[12.5px] text-[color:var(--t1)] outline-none transition-colors focus:border-[color:var(--bb)]',
-                    LINE,
+                    'h-10 cursor-pointer rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12.5px] text-[color:var(--t1)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
                   )}
                 >
                   <option value="all">All time</option>
@@ -396,8 +487,7 @@ export default function HatchLearnHistoryPage() {
                   value={scoreBand}
                   onChange={(e) => setScoreBand(e.target.value as typeof scoreBand)}
                   className={cn(
-                    'h-9 cursor-pointer rounded-lg border bg-[color:var(--s2)] px-3 text-[12.5px] text-[color:var(--t1)] outline-none transition-colors focus:border-[color:var(--bb)]',
-                    LINE,
+                    'h-10 min-w-[140px] cursor-pointer rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12.5px] text-[color:var(--t1)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
                   )}
                 >
                   <option value="all">All scores</option>
@@ -411,10 +501,10 @@ export default function HatchLearnHistoryPage() {
                   type="button"
                   onClick={() => setFeedbackOnly((v) => !v)}
                   className={cn(
-                    'inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-medium transition-colors whitespace-nowrap',
+                    'inline-flex h-10 items-center gap-1.5 rounded-[10px] border px-3 text-[12.5px] font-medium transition-colors whitespace-nowrap',
                     feedbackOnly
-                      ? 'border-[color:var(--blue)]/30 bg-[color:var(--blue)]/8 text-[color:var(--blue)]'
-                      : cn('bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]', LINE),
+                      ? 'border-[color:var(--blue)]/35 bg-[color:var(--blue)]/12 text-[color:var(--blue)]'
+                      : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
                   )}
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -425,7 +515,7 @@ export default function HatchLearnHistoryPage() {
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-[12px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+                    className="inline-flex h-10 items-center gap-1 rounded-[10px] px-2.5 text-[12px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
                   >
                     <X className="h-3.5 w-3.5" />
                     Clear
@@ -434,19 +524,17 @@ export default function HatchLearnHistoryPage() {
               </div>
 
               {/* Count */}
-              <span className="shrink-0 whitespace-nowrap text-[12px] tabular-nums text-[color:var(--t2)]">
+              <span className="shrink-0 whitespace-nowrap text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
                 {filtered.length} result{filtered.length !== 1 ? 's' : ''}
               </span>
+              </div>
             </div>
 
             {/* ── TABLE ── (6 cols; actions min 248px so Coaching isn’t clipped) */}
             <div className="w-full overflow-x-auto">
               {/* Head */}
               <div
-                className={cn(
-                  'grid min-w-[720px] items-center gap-0 border-b bg-[color:var(--s2)]/35',
-                  LINE,
-                )}
+                className="grid min-w-[720px] items-center gap-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40"
                 style={{ gridTemplateColumns: HISTORY_GRID_COLS }}
               >
                 {/* # header — empty, just padding */}
@@ -611,7 +699,7 @@ export default function HatchLearnHistoryPage() {
 
             {/* ── PAGINATION ── */}
             {filtered.length > 0 && (
-              <div className={cn('flex items-center justify-between border-t px-4 py-3', LINE)}>
+              <div className="flex items-center justify-between border-t border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-3 sm:px-6">
                 <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
                   {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
                 </p>

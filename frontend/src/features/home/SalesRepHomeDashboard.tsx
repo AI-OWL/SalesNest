@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   MessageSquare,
+  Check,
   CheckCircle2,
   Lock,
   Clock,
@@ -25,7 +26,9 @@ import {
   TrendingUp,
   Play,
   Loader2,
+  GraduationCap,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -57,6 +60,23 @@ const REP_PANEL_CLASS = cn(
   WORKSPACE_CARD_CLASS,
   'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
 );
+
+/** Rep home AI coach nudge — grey slab only (no `--line2` hairline or inset white rim). */
+const REP_NUDGE_CARD_CLASS = cn(
+  'rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t1)]',
+  'shadow-[0_14px_40px_-28px_rgba(0,0,0,0.45)] dark:shadow-[0_14px_40px_-28px_rgba(0,0,0,0.6)]',
+);
+
+function repHomeSkillFocusCopy(weakModule: string | undefined | null): { label: string; title: string } {
+  const raw = (weakModule ?? '').trim();
+  if (!raw) {
+    return { label: 'Getting started', title: 'Complete a module first' };
+  }
+  if (/^getting\s*started$/i.test(raw)) {
+    return { label: 'Getting started', title: 'Build momentum on your first modules' };
+  }
+  return { label: 'Skill focus', title: raw };
+}
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
 
@@ -164,22 +184,22 @@ function AiCoachNudgeCard({
 }: {
   isLoading: boolean;
   hasActivity: boolean;
-  plan: RepHomeCoachingBriefResponse | null;
+  plan: RepHomeCoachingBriefResponse | null | undefined;
   onOpenPlan: () => void;
 }) {
   if (isLoading) {
     return (
-      <div className={cn(REP_PANEL_CLASS, 'flex min-h-[280px] flex-col p-6')}>
+      <div className={cn(REP_NUDGE_CARD_CLASS, 'flex min-h-[280px] flex-col p-6')}>
         <div className="mb-4 flex items-center gap-2">
-          <Skeleton className="h-7 w-7 rounded-lg bg-white/8" />
-          <Skeleton className="h-4 w-24 rounded bg-white/8" />
+          <Skeleton className="h-7 w-7 rounded-lg bg-[color:var(--t2)]/12" />
+          <Skeleton className="h-4 w-24 rounded bg-[color:var(--t2)]/12" />
         </div>
         <div className="flex flex-1 flex-col gap-3">
-          <Skeleton className="h-[4.5rem] w-full rounded-xl bg-white/8" />
-          <Skeleton className="h-9 w-full rounded-lg bg-white/8" />
-          <Skeleton className="min-h-[4rem] flex-1 w-full rounded-lg bg-white/8" />
+          <Skeleton className="h-[4.5rem] w-full rounded-xl bg-[color:var(--t2)]/10" />
+          <Skeleton className="h-9 w-full rounded-lg bg-[color:var(--t2)]/10" />
+          <Skeleton className="min-h-[4rem] flex-1 w-full rounded-lg bg-[color:var(--t2)]/10" />
         </div>
-        <Skeleton className="mt-4 h-4 w-2/3 rounded bg-white/8" />
+        <Skeleton className="mt-4 h-4 w-2/3 rounded bg-[color:var(--t2)]/10" />
       </div>
     );
   }
@@ -196,78 +216,86 @@ function AiCoachNudgeCard({
       : 'beginner';
     const disc = DISC_META[discKey];
     const diff = DIFFICULTY_META[diffKey];
+    const skillFocus = repHomeSkillFocusCopy(plan.weak_module);
 
   return (
       <button
         type="button"
         onClick={onOpenPlan}
         className={cn(
-          REP_PANEL_CLASS,
-          'flex min-h-[320px] w-full flex-col p-6 text-left transition-all hover:bg-[color:var(--s2)]/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+          REP_NUDGE_CARD_CLASS,
+          'flex min-h-[300px] w-full flex-col p-6 text-left transition-colors hover:bg-[color:var(--s3)]/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
         )}
         aria-label="Open your AI coaching plan"
       >
-      {/* Header */}
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div
               className="flex h-8 w-8 items-center justify-center rounded-lg"
               style={{ background: 'color-mix(in oklab, var(--blue) 20%, transparent)' }}
             >
-        <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
-      </div>
-        <div>
+              <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
+            </div>
+            <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                 Your AI coach
               </p>
-              <p className="text-[10.5px] text-[color:var(--t2)]">Picked for you from your scores</p>
-        </div>
+              <p className="text-[10.5px] text-[color:var(--t2)]">Suggested practice for you</p>
+            </div>
           </div>
           <ChevronRight className="h-5 w-5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-      </div>
-
-        {/* Focus area */}
-        <div
-          className="mb-3 rounded-xl border border-[color:var(--line2)] border-l-[3px] border-l-[color:var(--blue)] bg-[color:var(--s3)]/55 px-4 py-3.5"
-        >
-          <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
-            Your focus area
-          </p>
-          <p className="text-[15px] font-bold leading-snug tracking-tight text-[color:var(--t1)]">
-            {plan.weak_module}
-          </p>
         </div>
 
-        {/* Scenario pill row */}
-        <p className="mb-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
-          Suggested scenario
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold',
-            disc.bgColor, disc.color,
-          )}>
+        {/* Suggested scenario first — full analysis lives in the modal */}
+        <div className="mb-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/55 px-4 py-3.5">
+          <div className="mb-1.5 flex items-center gap-1.5">
+            <Target className="h-3.5 w-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
+            <p className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+              Suggested scenario
+            </p>
+          </div>
+          <p className="text-[16px] font-bold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+            {plan.scenario_title}
+          </p>
+          {plan.buyer_snapshot?.trim() ? (
+            <p className="mt-2 line-clamp-2 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+              {plan.buyer_snapshot}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold',
+              disc.bgColor,
+              disc.color,
+            )}
+          >
             <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
             {disc.label} buyer
           </span>
-          <span className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold',
-            diff.bgColor, diff.color,
-          )}>
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold',
+              diff.bgColor,
+              diff.color,
+            )}
+          >
             <span className={cn('h-1.5 w-1.5 rounded-full', diff.dotColor)} />
             {diff.label}
           </span>
-      </div>
+        </div>
 
-        <p className="mt-4 line-clamp-3 min-h-[3.75rem] text-[12.5px] leading-relaxed text-[color:var(--t2)]">
-          {plan.reason}
-        </p>
+        <div className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)]/45 px-3 py-2.5">
+          <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[color:var(--t2)]">{skillFocus.label}</p>
+          <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{skillFocus.title}</p>
+        </div>
 
-        <div className="mt-auto border-t border-[color:var(--line2)]/55 pt-4">
-          <p className="text-[12px] font-semibold text-[color:var(--blue)]">
-            Open your full coaching plan →
-          </p>
-      </div>
+        
+        <div className="mt-auto border-t border-[color:var(--line)] pt-4">
+          <p className="text-[12px] font-semibold text-[color:var(--blue)]">Full coaching plan →</p>
+        </div>
       </button>
     );
   }
@@ -279,10 +307,10 @@ function AiCoachNudgeCard({
       onClick={onOpenPlan}
       disabled={!hasActivity}
       className={cn(
-        REP_PANEL_CLASS,
-        'flex min-h-[280px] w-full flex-col p-6 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+        REP_NUDGE_CARD_CLASS,
+        'flex min-h-[280px] w-full flex-col p-6 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
         hasActivity
-          ? 'hover:bg-[color:var(--s2)]/75'
+          ? 'hover:bg-[color:var(--s3)]/35'
           : 'cursor-default opacity-60',
       )}
       aria-label="Open your AI coaching plan"
@@ -305,19 +333,19 @@ function AiCoachNudgeCard({
         {hasActivity && <ChevronRight className="h-5 w-5 shrink-0 text-[color:var(--t2)]" aria-hidden />}
       </div>
 
-      <div className="flex flex-1 flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/45 px-4 py-4">
+      <div className="flex flex-1 flex-col rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/50 px-4 py-4">
         <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
-          {hasActivity ? 'Ready when you are' : 'Almost there'}
+          {hasActivity ? 'Ready when you are' : 'Welcome — your coach is ready'}
         </p>
         <p className="mt-2 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
           {hasActivity
             ? 'I’ll read your module scores and line up the buyer type and difficulty that will stretch you in the right place — tap below when you want the full plan.'
-            : 'Finish your first module so I can see how you’re doing and suggest your next practice scenario.'}
+            : 'Complete your first module or a scored practice session so we can see how you perform and suggest your next scenario. Pick anything below to get started.'}
         </p>
       </div>
 
       {hasActivity && (
-        <div className="mt-auto border-t border-[color:var(--line2)]/55 pt-4">
+        <div className="mt-auto border-t border-[color:var(--line)] pt-4">
           <p className="text-[12px] font-semibold text-[color:var(--blue)]">
             Get your coaching plan →
           </p>
@@ -997,51 +1025,34 @@ function RepTrainingCalendarPanel() {
         </p>
       ) : (
         <>
-          {/* Week strip */}
-          <div className="grid grid-cols-7 gap-1.5">
+          {/* Week strip — single-layer cells: solid check when trained, calm ring + date otherwise */}
+          <div className="grid grid-cols-7 gap-2 sm:gap-2.5">
             {weekCells.map((cell) => (
               <div key={cell.key} className="flex flex-col items-center gap-1.5">
-                {/* Day label */}
-                <span className={cn(
-                  'text-[9.5px] font-bold uppercase tracking-wider',
-                  cell.isToday ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
-                )}>
+                <span
+                  className={cn(
+                    'text-[9.5px] font-semibold uppercase tracking-wider',
+                    cell.isToday ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
+                  )}
+                >
                   {cell.label}
                 </span>
 
-                {/* Circle */}
                 <div
                   className={cn(
-                    'relative flex h-9 w-9 items-center justify-center rounded-full transition-all duration-300',
-                    cell.trained
-                      ? 'ring-2 ring-[color:var(--blue)]'
-                      : 'ring-1 ring-white/10',
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-[transform,box-shadow,background-color,border-color,color] duration-200',
+                    cell.trained &&
+                      'bg-[color:var(--blue)] text-white shadow-[0_2px_10px_color-mix(in_oklab,var(--blue)_42%,transparent)]',
+                    !cell.trained &&
+                      'border bg-[color:var(--s2)]/35 text-[color:var(--t2)] border-[color:var(--line)]',
+                    !cell.trained && cell.isToday && 'border-[color:var(--blue)] text-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_35%,transparent)]',
                   )}
-                  style={cell.trained
-                    ? { background: 'color-mix(in oklab, var(--blue) 20%, var(--s3))' }
-                    : { background: 'color-mix(in oklab, var(--s3) 60%, transparent)' }
-                  }
+                  title={cell.trained ? 'Training logged' : `No training · ${cell.key}`}
                 >
                   {cell.trained ? (
-                    <div
-                      className="flex h-[26px] w-[26px] items-center justify-center rounded-full"
-                      style={{ background: 'var(--blue)' }}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" style={{ color: 'var(--s1)' }} strokeWidth={2.5} />
-                    </div>
+                    <Check className="h-[15px] w-[15px]" strokeWidth={2.75} aria-hidden />
                   ) : (
-                    <span className={cn(
-                      'text-[11px] font-semibold tabular-nums',
-                      cell.isToday ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
-                    )}>
-                      {cell.dayNum}
-                    </span>
-                  )}
-                  {cell.isToday && (
-                    <span
-                      className="pointer-events-none absolute -inset-[3px] rounded-full"
-                      style={{ border: '1px solid color-mix(in oklab, var(--blue) 50%, transparent)' }}
-                    />
+                    <span aria-hidden>{cell.dayNum}</span>
                   )}
                 </div>
               </div>
@@ -1097,17 +1108,19 @@ function buildCoachVoiceSessionPrompt(
 function RepHomeCoachPlanModal({
   open,
   onOpenChange,
-  proficiencyPercent,
-  summary,
-  allModules,
-  onPlanLoaded,
+  plan,
+  coachingIsLoading,
+  coachingIsError,
+  coachingError,
+  onRefetchCoaching,
 }: {
   open: boolean;
   onOpenChange: (next: boolean) => void;
-  proficiencyPercent: number;
-  summary: { total_sessions?: number; average_score?: number } | null | undefined;
-  allModules: ModuleSummary[];
-  onPlanLoaded: (plan: RepHomeCoachingBriefResponse) => void;
+  plan: RepHomeCoachingBriefResponse | null | undefined;
+  coachingIsLoading: boolean;
+  coachingIsError: boolean;
+  coachingError: Error | null;
+  onRefetchCoaching: () => void;
 }) {
   const router = useRouter();
   const { getToken } = useAuthStore();
@@ -1117,48 +1130,6 @@ function RepHomeCoachPlanModal({
   useEffect(() => {
     if (!open) setStartError(null);
   }, [open]);
-
-  const requestPayload = useMemo(() => ({
-    course_progress_percent: proficiencyPercent,
-    practice_sessions_total: summary?.total_sessions ?? 0,
-    gamification_avg_score: typeof summary?.average_score === 'number' ? summary.average_score : null,
-    modules_snapshot: allModules.map((m) => ({
-      title: m.title,
-      progress_status: m.progress_status,
-      module_score: typeof m.module_score === 'number' ? m.module_score : null,
-      voice_score: typeof m.voice_score === 'number' ? m.voice_score : null,
-      assessment_quiz_score: typeof m.assessment_quiz_score === 'number' ? m.assessment_quiz_score : null,
-      mcq_score: typeof m.mcq_score === 'number' ? m.mcq_score : null,
-      activity_score: typeof m.activity_score === 'number' ? m.activity_score : null,
-      blocks_completed: m.blocks_completed ?? 0,
-      blocks_total: m.blocks_total ?? 0,
-    })),
-  }), [proficiencyPercent, summary, allModules]);
-
-  const cacheKey = useMemo(
-    () => allModules.map((m) => `${m.title}:${m.progress_status}:${m.module_score ?? m.voice_score ?? 0}`).join('|'),
-    [allModules],
-  );
-
-  const coachingQuery = useQuery({
-    queryKey: ['rep-home-coaching-brief-v2', proficiencyPercent, summary?.total_sessions, summary?.average_score, cacheKey],
-    queryFn: async ({ signal }) => {
-      const res = await postRepHomeCoachingBrief(requestPayload, { signal, timeoutMs: 90_000 });
-      if (res.error || !res.data) throw new Error(res.error || 'Could not load coaching plan');
-      return res.data as RepHomeCoachingBriefResponse;
-    },
-    enabled: open,
-    staleTime: 5 * 60_000,
-    gcTime: 10 * 60_000,
-    retry: 1,
-  });
-
-  // Notify parent when plan loads so nudge card can show preview
-  useEffect(() => {
-    if (coachingQuery.data) onPlanLoaded(coachingQuery.data);
-  }, [coachingQuery.data, onPlanLoaded]);
-
-  const plan = coachingQuery.data;
 
   const validDiscTypes: DiscType[] = ['driver', 'influencer', 'steady', 'conscientious'];
   const validDiffLevels: DifficultyLevel[] = ['beginner', 'intermediate', 'advanced'];
@@ -1216,7 +1187,7 @@ function RepHomeCoachPlanModal({
         </DialogHeader>
 
         {/* ── Loading ── */}
-        {coachingQuery.isLoading && (
+        {open && coachingIsLoading && !plan && (
           <div className="flex flex-col items-center gap-5 px-8 py-14">
             <div
               className="flex h-14 w-14 items-center justify-center rounded-2xl"
@@ -1239,16 +1210,16 @@ function RepHomeCoachPlanModal({
         )}
 
         {/* ── Error ── */}
-        {coachingQuery.isError && (
+        {open && coachingIsError && (
           <div className="px-8 py-10">
             <div className="rounded-xl border border-red-400/25 bg-red-400/10 p-5 text-center">
               <p className="text-[14px] font-semibold text-red-200">I couldn’t pull up your plan</p>
               <p className="mt-2 text-[13px] leading-relaxed text-red-200/75">
-                {coachingQuery.error instanceof Error ? coachingQuery.error.message : 'Something went wrong on our side.'}
+                {coachingError?.message ?? 'Something went wrong on our side.'}
               </p>
               <button
                 type="button"
-                onClick={() => coachingQuery.refetch()}
+                onClick={() => onRefetchCoaching()}
                 className="mt-4 rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:opacity-90"
               >
                 Try again
@@ -1258,7 +1229,7 @@ function RepHomeCoachPlanModal({
         )}
 
         {/* ── Plan ── */}
-        {plan && (
+        {open && plan && (
           <div className="flex flex-col">
 
             {/* ── SCENARIO HERO ── */}
@@ -1300,9 +1271,9 @@ function RepHomeCoachPlanModal({
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)]/60 bg-[color:var(--s3)]/50 px-3 py-1.5 text-[12px] font-medium text-[color:var(--t2)]">
                   {disc.tagline}
-          </span>
-        </div>
-      </div>
+                </span>
+              </div>
+            </div>
 
             <div className="space-y-2 bg-[color:var(--s1)] px-2 pb-2 pt-2">
 
@@ -1312,8 +1283,8 @@ function RepHomeCoachPlanModal({
                   <TrendingUp className="h-4 w-4 shrink-0 text-[color:var(--blue)]" />
                   <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
                     Why I’m having you do this
-      </p>
-    </div>
+                  </p>
+                </div>
                 <p className="text-[14px] leading-[1.65] text-[color:var(--t2)]">
                   {plan.reason}
                 </p>
@@ -1323,7 +1294,7 @@ function RepHomeCoachPlanModal({
               <div className="rounded-xl bg-[color:var(--s2)]/25 px-6 py-5 sm:px-7">
                 <div className="mb-2.5 flex items-center gap-2">
                   <Sparkles className="h-4 w-4 shrink-0 text-[color:var(--blue)]" />
-                <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
                     My coaching for you
                   </p>
                 </div>
@@ -1568,8 +1539,6 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const [selectedModuleIdx, setSelectedModuleIdx] = useState<number | null>(null);
   const [modulePage, setModulePage] = useState(1);
   const [coachPlanOpen, setCoachPlanOpen] = useState(false);
-  // Cache the loaded plan so nudge card shows preview without re-fetching
-  const [cachedPlan, setCachedPlan] = useState<RepHomeCoachingBriefResponse | null>(null);
 
   const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
   useEffect(() => {
@@ -1631,14 +1600,65 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const hasActivity = completedCount > 0 || (summary?.total_sessions ?? 0) > 0;
   const isProgressLoading = !authInitialized || (Boolean(user?.id) && learnProgress === null);
 
+  const coachingRequestPayload = useMemo(
+    () => ({
+      course_progress_percent: proficiencyPercent,
+      practice_sessions_total: summary?.total_sessions ?? 0,
+      gamification_avg_score: typeof summary?.average_score === 'number' ? summary.average_score : null,
+      modules_snapshot: allModules.map((m) => ({
+        title: m.title,
+        progress_status: m.progress_status,
+        module_score: typeof m.module_score === 'number' ? m.module_score : null,
+        voice_score: typeof m.voice_score === 'number' ? m.voice_score : null,
+        assessment_quiz_score: typeof m.assessment_quiz_score === 'number' ? m.assessment_quiz_score : null,
+        mcq_score: typeof m.mcq_score === 'number' ? m.mcq_score : null,
+        activity_score: typeof m.activity_score === 'number' ? m.activity_score : null,
+        blocks_completed: m.blocks_completed ?? 0,
+        blocks_total: m.blocks_total ?? 0,
+      })),
+    }),
+    [proficiencyPercent, summary, allModules],
+  );
+
+  const coachingCacheKey = useMemo(
+    () => allModules.map((m) => `${m.title}:${m.progress_status}:${m.module_score ?? m.voice_score ?? 0}`).join('|'),
+    [allModules],
+  );
+
+  const coachingBriefQuery = useQuery({
+    queryKey: [
+      'rep-home-coaching-brief-v2',
+      proficiencyPercent,
+      summary?.total_sessions,
+      summary?.average_score,
+      coachingCacheKey,
+    ],
+    queryFn: async ({ signal }) => {
+      const res = await postRepHomeCoachingBrief(coachingRequestPayload, { signal, timeoutMs: 90_000 });
+      if (res.error || !res.data) throw new Error(res.error || 'Could not load coaching plan');
+      return res.data as RepHomeCoachingBriefResponse;
+    },
+    enabled: Boolean(user?.id && authInitialized && hasActivity),
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
+    retry: 1,
+  });
+
+  const coachingErrorForModal =
+    coachingBriefQuery.error instanceof Error
+      ? coachingBriefQuery.error
+      : coachingBriefQuery.error != null
+        ? new Error(String(coachingBriefQuery.error))
+        : null;
+
   if (!authInitialized)
     return <Skeleton className="h-[min(560px,70vh)] w-full rounded-xl bg-[color:var(--s2)]" />;
 
   const nudgeCard = (
     <AiCoachNudgeCard
-      isLoading={isProgressLoading}
+      isLoading={isProgressLoading || (hasActivity && coachingBriefQuery.isLoading)}
       hasActivity={hasActivity}
-      plan={cachedPlan}
+      plan={coachingBriefQuery.data}
       onOpenPlan={() => setCoachPlanOpen(true)}
     />
   );
@@ -1654,7 +1674,9 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
               {timeGreeting}{firstName ? `, ${firstName}` : ''}
             </h1>
             <p className="max-w-[min(100%,52ch)] text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Sharpen skills and close more deals.
+              {hasActivity
+                ? 'Sharpen skills and close more deals.'
+                : 'Start with a module or a quick practice run — we will highlight what to work on next as soon as we see your progress.'}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -1673,7 +1695,51 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-[min(100%,92rem)] flex-col gap-6 px-10 pb-10 pt-0 xl:flex-row xl:items-start xl:gap-8">
+      <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 pb-10 pt-0">
+        <div className="flex flex-col gap-6">
+          {!isProgressLoading && !hasActivity && (
+            <section
+              aria-label="Getting started"
+              className={cn(
+                'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--blue)]/8 px-5 py-5 sm:px-6',
+                'shadow-[0_8px_28px_-20px_rgba(0,0,0,0.45)]',
+              )}
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
+              <h2 className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+                You are set up — take your first step when you are ready
+              </h2>
+              <p className="mt-2 max-w-[min(100%,52ch)] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                Your path, leaderboard, and coaching tips light up as soon as you finish a lesson or complete a scored practice. There is no rush; choose what fits your day.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href="/hatch/learn"
+                  className={cn(
+                    'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)]',
+                    'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+                  )}
+                >
+                  <GraduationCap className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+                  Open Training Hub
+                  <ChevronRight className="h-3.5 w-3.5 text-[color:var(--t2)]" aria-hidden />
+                </Link>
+                <Link
+                  href="/training"
+                  className={cn(
+                    'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)]',
+                    'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+                  )}
+                >
+                  <Play className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
+                  Try practice
+                  <ChevronRight className="h-3.5 w-3.5 text-[color:var(--t2)]" aria-hidden />
+                </Link>
+              </div>
+            </section>
+          )}
+
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
         {/* MAIN COLUMN */}
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <div className="flex flex-col gap-4 xl:hidden">
@@ -1738,16 +1804,19 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
         <div className="hidden w-[min(100%,300px)] shrink-0 flex-col gap-4 xl:flex">
           {nudgeCard}
           <RepTrainingCalendarPanel />
-            </div>
+        </div>
           </div>
+        </div>
+      </div>
 
       <RepHomeCoachPlanModal
         open={coachPlanOpen}
         onOpenChange={setCoachPlanOpen}
-        proficiencyPercent={proficiencyPercent}
-        summary={summary}
-        allModules={allModules}
-        onPlanLoaded={setCachedPlan}
+        plan={coachingBriefQuery.data}
+        coachingIsLoading={coachingBriefQuery.isLoading}
+        coachingIsError={coachingBriefQuery.isError}
+        coachingError={coachingErrorForModal}
+        onRefetchCoaching={() => void coachingBriefQuery.refetch()}
       />
 
       {selectedModuleIdx !== null && (

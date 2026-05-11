@@ -9,7 +9,7 @@ import json
 import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import Response
@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func
 
 from app.database import get_db_session
+from app.features.analytics.training_insight_ai import run_insight_coach
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
@@ -916,6 +917,23 @@ async def analytics_golden_patterns(current_user=Depends(get_current_user)):
             }
         )
     return {"patterns": patterns}
+
+
+class InsightAiRequest(BaseModel):
+    kind: Literal["style_fit", "weak_spots", "strengths"]
+
+
+@router.post("/analytics/insight-ai")
+async def analytics_insight_ai(
+    body: InsightAiRequest,
+    current_user=Depends(get_current_user),
+):
+    """
+    OpenAI JSON readout for analytics insight modals (style fit, weak spots, strengths).
+    Same underlying aggregates as the GET analytics endpoints; cached ~30m per user/kind.
+    """
+    uid = str(current_user.id)
+    return await run_insight_coach(uid, body.kind)
 
 
 @router.get("/analytics/total-training-time")

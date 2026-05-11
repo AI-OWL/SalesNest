@@ -8,7 +8,6 @@ import {
   Award,
   BarChart3,
   CalendarDays,
-  Grid3x3,
   ChevronDown,
   ChevronRight,
   GraduationCap,
@@ -35,7 +34,6 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { SkillRadar, type SkillRadarData } from '@/components/analytics/SkillRadar';
-import { TrainingSessionHeatmap } from '@/components/analytics/TrainingSessionHeatmap';
 import { authFetch } from '@/lib/api/authFetch';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
@@ -1091,26 +1089,6 @@ export default function HatchLearnAnalyticsPage() {
                   );
                 })}
               </dl>
-            </section>
-
-            {/* ── Daily activity heatmap ───────────────────────────────────── */}
-            <section aria-label="Activity calendar" className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
-              <div className="mb-4 flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-emerald-300">
-                  <Grid3x3 className="size-[18px]" aria-hidden />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Activity calendar</h2>
-                  <p className="mt-1 text-[12px] text-[color:var(--t2)]">
-                    One square per day — how many simulations you completed. Weeks read left to right; intensity shows volume that day.
-                  </p>
-                </div>
-              </div>
-              <TrainingSessionHeatmap
-                sessions={allSessions}
-                timeframe={timeframe}
-                timeframeLabel={timeframeLabel}
-              />
             </section>
 
             {/* ── Practice cadence + score signal (single story) ──────────── */}

@@ -15,7 +15,7 @@ from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from app.models.profiles import Profile
-
+from app.features.hatch_admin.notification_service import notify_admin
 from .call_integration import HatchCallIntegration
 from .data import HatchLearningData
 from .experience import filter_modules_for_experience, get_profile_experience_level
@@ -582,6 +582,41 @@ class HatchLearningService:
 
             db.flush()
 
+            # Admin notification: rep is stuck on a milestone call (>=3 failed attempts)
+            if (
+                not passed
+                and progress.milestone_call_attempts >= 3
+                and enrollment.organization_id
+            ):
+                profile = (
+                    db.query(Profile).filter(Profile.id == enrollment.user_id).first()
+                )
+                rep_name = "Unknown"
+                if profile:
+                    if profile.full_name and str(profile.full_name).strip():
+                        rep_name = str(profile.full_name).strip()
+                    elif profile.email:
+                        rep_name = profile.email.split("@")[0]
+
+                reason = (
+                    f"{rep_name} has failed the milestone call for "
+                    f"\"{module.title}\" {progress.milestone_call_attempts} times. "
+                    "They may need coaching to move forward."
+                )
+
+                notify_admin(
+                    db=db,
+                    organization_id=enrollment.organization_id,
+                    event_type="attention_needed",
+                    rep_id=enrollment.user_id,
+                    rep_name=rep_name,
+                    course_id=enrollment.course_id,
+                    course_name=enrollment.course.title if enrollment.course else None,
+                    module_id=module.id,
+                    module_name=module.title,
+                    reason=reason,
+                )
+
             return CallCompleteResponse(
                 passed=passed,
                 score=final_score or 0,
@@ -798,6 +833,43 @@ class HatchLearningService:
             is_last = next_module is None
 
             db.flush()
+
+            # Admin notifications: rep finished an activity (and possibly the whole course)
+            if enrollment.organization_id:
+                profile = (
+                    db.query(Profile).filter(Profile.id == enrollment.user_id).first()
+                )
+                rep_name = "Unknown"
+                if profile:
+                    if profile.full_name and str(profile.full_name).strip():
+                        rep_name = str(profile.full_name).strip()
+                    elif profile.email:
+                        rep_name = profile.email.split("@")[0]
+
+                course_name = enrollment.course.title if enrollment.course else None
+
+                notify_admin(
+                    db=db,
+                    organization_id=enrollment.organization_id,
+                    event_type="activity_completed",
+                    rep_id=enrollment.user_id,
+                    rep_name=rep_name,
+                    course_id=enrollment.course_id,
+                    course_name=course_name,
+                    module_id=module.id,
+                    module_name=module.title,
+                )
+
+                if course_completed:
+                    notify_admin(
+                        db=db,
+                        organization_id=enrollment.organization_id,
+                        event_type="course_completed",
+                        rep_id=enrollment.user_id,
+                        rep_name=rep_name,
+                        course_id=enrollment.course_id,
+                        course_name=course_name,
+                    )
 
             return ModuleCompleteResponse(
                 module_id=module_id,

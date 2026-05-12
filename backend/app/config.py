@@ -107,6 +107,12 @@ class Settings(BaseSettings):
     # Post-call feedback / skip notifications (Resend)
     POST_CALL_NOTIFY_EMAIL: str = "info@salesnest.org"
 
+    # Shared secret required on /internal/jobs/* endpoints. When unset, the
+    # internal job endpoints refuse all requests (fail closed). Generate with
+    # `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set
+    # the same value here and in your cron caller's X-Internal-Job-Token header.
+    INTERNAL_JOB_TOKEN: str = ""
+
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod
     def validate_jwt_secret(cls, v: Optional[str], info) -> Optional[str]:

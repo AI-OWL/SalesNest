@@ -31,6 +31,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Shield,
+  ShieldAlert,
+  Clock,
   Bell,
   CheckCheck,
   Sparkles,
@@ -76,6 +78,11 @@ const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   system: { icon: Info, iconColor: 'text-muted-foreground' },
   update: { icon: Info, iconColor: 'text-muted-foreground' },
   security: { icon: Shield, iconColor: 'text-destructive' },
+  course_completed: { icon: Trophy, iconColor: 'text-level-gold' },
+  activity_completed: { icon: CheckCheck, iconColor: 'text-success' },
+  improper_activity: { icon: ShieldAlert, iconColor: 'text-destructive' },
+  attention_needed: { icon: AlertTriangle, iconColor: 'text-warning' },
+  training_time_deficit: { icon: Clock, iconColor: 'text-warning' },
 };
 
 const DEFAULT_TYPE_CONFIG = { icon: Bell, iconColor: 'text-muted-foreground' };

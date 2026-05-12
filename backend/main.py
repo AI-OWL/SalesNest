@@ -43,6 +43,7 @@ from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
 from app.features.hatch_admin import routes as hatch_admin_routes
+from app.features.hatch_admin.notification_routes import router as admin_notif_router
 from app.features.hatch_ai import routes as hatch_ai_routes
 from app.features.hatch_courses import routes as hatch_courses_routes
 from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
@@ -64,6 +65,7 @@ from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
+from app.jobs import routes as jobs_routes
 from training_hub.routes import router as training_hub_router
 from voice.compat_router import router as voice_compat_router
 
@@ -229,6 +231,7 @@ app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
 app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
 app.include_router(company_dna_routes.router, prefix="/api/company-dna", tags=["Company DNA"])
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
+app.include_router(admin_notif_router)
 app.include_router(
     company_intelligence_router,
     prefix="/api/hatch/admin",
@@ -264,6 +267,9 @@ app.include_router(
 )
 app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])
+app.include_router(
+    jobs_routes.router, prefix="/internal/jobs", tags=["Internal Jobs"]
+)
 app.include_router(client_compat_routes.router)
 
 # Human-parity voice agent — WebSocket at /api/voice/agent/ws/{session_id}

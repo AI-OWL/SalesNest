@@ -96,9 +96,7 @@ def run_weekly_training_deficit_check(
                         summary["orgs_flagged"] += 1
                 except Exception:
                     failed.append(str(org_id))
-                    logger.exception(
-                        "weekly_training_deficit_check failed for org=%s", org_id
-                    )
+                    logger.exception("weekly_training_deficit_check failed for org=%s", org_id)
 
             db.commit()
     except Exception:

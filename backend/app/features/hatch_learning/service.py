@@ -8,6 +8,7 @@ from typing import Optional
 from uuid import UUID
 
 from app.database import get_db_session
+from app.features.hatch_admin.notification_service import notify_admin
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
@@ -15,7 +16,7 @@ from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from app.models.profiles import Profile
-from app.features.hatch_admin.notification_service import notify_admin
+
 from .call_integration import HatchCallIntegration
 from .data import HatchLearningData
 from .experience import filter_modules_for_experience, get_profile_experience_level
@@ -583,14 +584,8 @@ class HatchLearningService:
             db.flush()
 
             # Admin notification: rep is stuck on a milestone call (>=3 failed attempts)
-            if (
-                not passed
-                and progress.milestone_call_attempts >= 3
-                and enrollment.organization_id
-            ):
-                profile = (
-                    db.query(Profile).filter(Profile.id == enrollment.user_id).first()
-                )
+            if not passed and progress.milestone_call_attempts >= 3 and enrollment.organization_id:
+                profile = db.query(Profile).filter(Profile.id == enrollment.user_id).first()
                 rep_name = "Unknown"
                 if profile:
                     if profile.full_name and str(profile.full_name).strip():
@@ -600,7 +595,7 @@ class HatchLearningService:
 
                 reason = (
                     f"{rep_name} has failed the milestone call for "
-                    f"\"{module.title}\" {progress.milestone_call_attempts} times. "
+                    f'"{module.title}" {progress.milestone_call_attempts} times. '
                     "They may need coaching to move forward."
                 )
 
@@ -836,9 +831,7 @@ class HatchLearningService:
 
             # Admin notifications: rep finished an activity (and possibly the whole course)
             if enrollment.organization_id:
-                profile = (
-                    db.query(Profile).filter(Profile.id == enrollment.user_id).first()
-                )
+                profile = db.query(Profile).filter(Profile.id == enrollment.user_id).first()
                 rep_name = "Unknown"
                 if profile:
                     if profile.full_name and str(profile.full_name).strip():

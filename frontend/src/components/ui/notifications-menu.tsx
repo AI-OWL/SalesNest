@@ -75,6 +75,7 @@ export function SalesNestInboxNotificationRow({
   const router = useRouter();
   const [openModal, setOpenModal] = React.useState(false);
   const isSecurity = typeIconClassName.includes('destructive');
+  const isWarning = typeIconClassName.includes('warning');
   const isRead = notification.is_read;
 
   const handleRowOpen = () => {
@@ -115,11 +116,18 @@ export function SalesNestInboxNotificationRow({
             <AvatarFallback
               className={cn(
                 'rounded-[12px] ring-1 ring-[color:var(--line2)]',
-                isSecurity ? 'bg-[color:var(--rt)]/25 text-[color:var(--r)]' : 'bg-[color:var(--s2)] text-[color:var(--t2)]',
+                isSecurity && 'bg-[color:var(--rt)]/25 text-[color:var(--r)]',
+                !isSecurity &&
+                  isWarning &&
+                  'bg-[hsl(var(--warning)_/_0.16)] text-[hsl(var(--warning))]',
+                !isSecurity && !isWarning && 'bg-[color:var(--s2)] text-[color:var(--t2)]',
               )}
             >
               <Icon
-                className={cn('size-[1.125rem] sm:size-5', isSecurity ? 'text-[color:var(--r)]' : 'text-[color:var(--t2)]')}
+                className={cn(
+                  'size-[1.125rem] sm:size-5',
+                  isSecurity ? 'text-[color:var(--r)]' : typeIconClassName || 'text-[color:var(--t2)]',
+                )}
                 aria-hidden
               />
             </AvatarFallback>
@@ -230,10 +238,19 @@ export function SalesNestInboxNotificationRow({
                 <AvatarFallback
                   className={cn(
                     'rounded-[10px] ring-1 ring-[color:var(--line2)]',
-                    isSecurity ? 'bg-[color:var(--rt)]/25 text-[color:var(--r)]' : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
+                    isSecurity && 'bg-[color:var(--rt)]/25 text-[color:var(--r)]',
+                    !isSecurity &&
+                      isWarning &&
+                      'bg-[hsl(var(--warning)_/_0.16)] text-[hsl(var(--warning))]',
+                    !isSecurity && !isWarning && 'bg-[color:var(--s3)] text-[color:var(--t2)]',
                   )}
                 >
-                  <Icon className={cn('size-4', isSecurity ? 'text-[color:var(--r)]' : 'text-[color:var(--t2)]')} />
+                  <Icon
+                    className={cn(
+                      'size-4',
+                      isSecurity ? 'text-[color:var(--r)]' : typeIconClassName || 'text-[color:var(--t2)]',
+                    )}
+                  />
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
@@ -316,6 +333,11 @@ const TYPE_LABELS: Record<string, string> = {
   system: 'Update',
   update: 'Update',
   security: 'Security',
+  course_completed: 'Course',
+  activity_completed: 'Activity',
+  improper_activity: 'Review',
+  attention_needed: 'Attention',
+  training_time_deficit: 'Training time',
 };
 
 function formatTypeLabel(type: string): string {

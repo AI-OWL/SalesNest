@@ -178,7 +178,6 @@ function NotificationsContent() {
   const [loading, setLoading] = useState(true);
   const [inboxTab, setInboxTab] = useState<InboxTab>('all');
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false); // kept for backend compatibility
   const [totalCount, setTotalCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [tabCounts, setTabCounts] = useState<Record<string, number>>({});
@@ -224,14 +223,12 @@ function NotificationsContent() {
         setTotalCount(0);
         setUnreadCount(0);
         setTabCounts({});
-        setHasMore(false);
       } else {
         setLoadError(null);
         setNotifications(data.notifications);
         setTotalCount(data.total ?? data.notifications.length);
         setUnreadCount(data.unread_count);
         if (data.counts) setTabCounts(data.counts);
-        setHasMore(data.has_more);
       }
 
       setLoading(false);
@@ -340,7 +337,7 @@ function NotificationsContent() {
               ) : null}
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Track rep progress, streak momentum, invite activity, and critical system alerts in one clean inbox.
+              Team and Hatch admin alerts: course progress, coaching flags, and training reminders in one place.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
@@ -368,9 +365,15 @@ function NotificationsContent() {
 
         <div className="flex flex-col gap-4 sm:gap-5">
           <section className="rounded-[12px] bg-[color:color-mix(in_oklab,var(--s2)_64%,var(--s3)_36%)] p-4 ring-1 ring-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] sm:p-5">
-            <div className="flex flex-col gap-2">
-            <Tabs value={inboxTab} onValueChange={(v) => setInboxTab(v as InboxTab)} className="w-full min-w-0 sm:flex-1">
-              <TabsList variant="line" className="h-auto w-full min-w-0 justify-start gap-2 bg-transparent p-0 sm:w-auto">
+            <Tabs
+              value={inboxTab}
+              onValueChange={(v) => setInboxTab(v as InboxTab)}
+              className="w-full min-w-0"
+            >
+              <TabsList
+                variant="line"
+                className="h-auto w-full min-w-0 flex-wrap justify-start gap-1 bg-transparent p-0 sm:gap-2"
+              >
                 {(
                   [
                     { id: 'all' as const, label: 'All' },
@@ -397,7 +400,6 @@ function NotificationsContent() {
                 })}
               </TabsList>
             </Tabs>
-            </div>
           </section>
 
           {loadError ? (
@@ -421,7 +423,7 @@ function NotificationsContent() {
                 {inboxTab === 'starred' ? 'No starred notifications yet' : "You're all caught up"}
               </p>
               <p className="max-w-sm text-[13px] text-[color:var(--t2)]">
-                New coaching outcomes, milestones, and updates will appear here.
+                When reps complete activities, need coaching, or fall behind on training time, alerts show up here.
               </p>
             </div>
           ) : (
@@ -448,19 +450,25 @@ function NotificationsContent() {
                 })}
               </ul>
 
-              <div ref={bottomRef} className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3 py-3 sm:px-4">
+              {totalPages > 1 ? (
+                <div
+                  ref={bottomRef}
+                  className="border-t border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s2)_55%,var(--s3)_45%)] px-3 py-3.5 sm:px-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-[12px] text-[color:var(--t3)]">
+                    <p className="text-[12px] tabular-nums text-[color:var(--t3)]">
                       Page {page} of {totalPages}
+                      <span className="text-[color:var(--line2)]"> · </span>
+                      <span className="text-[color:var(--t2)]">{totalCount} total</span>
                     </p>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => goToPage(page - 1)}
                         disabled={page <= 1}
                         className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
                       >
-                        <ChevronLeft className="size-3.5" />
+                        <ChevronLeft className="size-3.5" aria-hidden />
                         Prev
                       </button>
                       {visiblePages.map((p) => (
@@ -481,19 +489,17 @@ function NotificationsContent() {
                       <button
                         type="button"
                         onClick={() => goToPage(page + 1)}
-                        disabled={page >= totalPages || !hasMore}
+                        disabled={page >= totalPages}
                         className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         Next
-                        <ChevronRight className="size-3.5" />
+                        <ChevronRight className="size-3.5" aria-hidden />
                       </button>
                     </div>
                   </div>
-                  {totalPages === 1 ? (
-                    <p className="pt-2 text-center text-[11px] text-[color:var(--t3)]">All notifications fit on one page</p>
-                  ) : null}
                 </div>
-              </div>
+              ) : null}
+            </div>
           )}
         </div>
       </div>

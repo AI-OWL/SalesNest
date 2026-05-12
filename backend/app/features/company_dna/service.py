@@ -13,7 +13,10 @@ from uuid import UUID
 from sqlalchemy import func
 
 from app.database import get_db_session
-from app.features.company_dna.admin_brief import apply_admin_brief_if_needed, read_admin_brief_from_insights
+from app.features.company_dna.admin_brief import (
+    apply_admin_brief_if_needed,
+    read_admin_brief_from_insights,
+)
 from app.features.company_dna.schemas import (
     CompanyDnaPatch,
     CompanyDnaWire,
@@ -88,7 +91,9 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
         1
         for x in sf
         if isinstance(x, dict)
-        and (str(x.get("type") or "").lower() == "url" or str(x.get("source") or "").lower() == "web")
+        and (
+            str(x.get("type") or "").lower() == "url" or str(x.get("source") or "").lower() == "web"
+        )
     )
     docs = sum(
         1
@@ -98,8 +103,7 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
     crm = sum(
         1
         for x in sf
-        if isinstance(x, dict)
-        and str(x.get("source") or "").lower() in ("hubspot", "salesforce")
+        if isinstance(x, dict) and str(x.get("source") or "").lower() in ("hubspot", "salesforce")
     )
     pull_pts = 0
     if urls:
@@ -476,9 +480,7 @@ class CompanyDnaSalesnestService:
             if not pd:
                 merged_pd = excerpt
             elif canonical_url not in pd:
-                merged_pd = (
-                    pd + "\n\n— Web snapshot (" + label + "):\n" + excerpt[:4000]
-                ).strip()
+                merged_pd = (pd + "\n\n— Web snapshot (" + label + "):\n" + excerpt[:4000]).strip()
             else:
                 merged_pd = pd
             if len(merged_pd) > _pd_max:

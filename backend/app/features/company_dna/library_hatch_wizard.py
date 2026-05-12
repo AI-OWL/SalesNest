@@ -23,7 +23,9 @@ _MIN_USER_TURNS_BEFORE_SUFFICIENT = 8
 # When Company DNA / pasted context looks thin, collect more signal first.
 _MIN_USER_TURNS_WHEN_CONTEXT_THIN = 11
 
-_UI_KINDS = frozenset({"free_text", "single_select", "multi_select", "subtopics", "scale", "interstitial"})
+_UI_KINDS = frozenset(
+    {"free_text", "single_select", "multi_select", "subtopics", "scale", "interstitial"}
+)
 
 
 def _clip(s: str | None, n: int) -> str:
@@ -100,7 +102,11 @@ def _format_conversation(messages: List[Dict[str, str]]) -> str:
 
 
 def _user_turn_count(messages: List[Dict[str, str]]) -> int:
-    return sum(1 for m in messages if str(m.get("role") or "").lower() == "user" and str(m.get("content") or "").strip())
+    return sum(
+        1
+        for m in messages
+        if str(m.get("role") or "").lower() == "user" and str(m.get("content") or "").strip()
+    )
 
 
 def _dna_context_thin(wire: CompanyDnaWire, document_excerpt: str) -> bool:
@@ -244,7 +250,11 @@ def _coerce_options(raw: Any) -> List[LibraryHatchWizardOptionItem]:
         oid = str(x.get("id") or "").strip() or _slug_id(title, i)
         sub = str(x.get("subtitle") or x.get("sub") or x.get("description") or "").strip()[:240]
         rec = bool(x.get("recommended") or x.get("coach_pick") or x.get("highlight"))
-        out.append(LibraryHatchWizardOptionItem(id=oid[:80], title=title[:200], subtitle=sub, recommended=rec))
+        out.append(
+            LibraryHatchWizardOptionItem(
+                id=oid[:80], title=title[:200], subtitle=sub, recommended=rec
+            )
+        )
     return out
 
 
@@ -265,7 +275,9 @@ def _normalize_ui_kind(raw: Any, options: List[LibraryHatchWizardOptionItem], ma
     return k
 
 
-def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire) -> LibraryHatchWizardStepResponse:
+def _fallback_response(
+    req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire
+) -> LibraryHatchWizardStepResponse:
     msgs = [{"role": m.role, "content": m.content} for m in req.messages]
     n_user = _user_turn_count(msgs)
     doc = (req.document_excerpt or "").strip()
@@ -308,9 +320,15 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
                     subtitle="Price, timing, competitors",
                     recommended=True,
                 ),
-                LibraryHatchWizardOptionItem(id="disc", title="Discovery", subtitle="Pain, budget, process"),
-                LibraryHatchWizardOptionItem(id="story", title="Proof & stories", subtitle="ROI, case studies"),
-                LibraryHatchWizardOptionItem(id="proc", title="Process & compliance", subtitle="Talk tracks, rules"),
+                LibraryHatchWizardOptionItem(
+                    id="disc", title="Discovery", subtitle="Pain, budget, process"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="story", title="Proof & stories", subtitle="ROI, case studies"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="proc", title="Process & compliance", subtitle="Talk tracks, rules"
+                ),
             ],
             min_selections=1,
             max_selections=1,
@@ -334,10 +352,18 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
                     subtitle="First 30–90 days",
                     recommended=True,
                 ),
-                LibraryHatchWizardOptionItem(id="ramp", title="Ramping reps", subtitle="Building pipeline"),
-                LibraryHatchWizardOptionItem(id="ten", title="Tenured reps", subtitle="Sharpening edge"),
-                LibraryHatchWizardOptionItem(id="exist", title="Existing team refresh", subtitle="SKUs, process, compliance"),
-                LibraryHatchWizardOptionItem(id="mgr", title="Managers / coaches", subtitle="Cadence + inspection"),
+                LibraryHatchWizardOptionItem(
+                    id="ramp", title="Ramping reps", subtitle="Building pipeline"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="ten", title="Tenured reps", subtitle="Sharpening edge"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="exist", title="Existing team refresh", subtitle="SKUs, process, compliance"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="mgr", title="Managers / coaches", subtitle="Cadence + inspection"
+                ),
             ],
             min_selections=1,
             max_selections=1,
@@ -355,11 +381,21 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
             question="What is going wrong today?",
             ui_kind="multi_select",
             options=[
-                LibraryHatchWizardOptionItem(id="late", title="Late-stage surprises", subtitle="Ghosting, procurement"),
-                LibraryHatchWizardOptionItem(id="disc2", title="Weak discovery", subtitle="Not enough depth"),
-                LibraryHatchWizardOptionItem(id="talk", title="Inconsistent pitch", subtitle="Story vs product"),
-                LibraryHatchWizardOptionItem(id="eth", title="Compliance risk", subtitle="Claims, data, competitors"),
-                LibraryHatchWizardOptionItem(id="time", title="Follow-up gaps", subtitle="Handoffs, sequences"),
+                LibraryHatchWizardOptionItem(
+                    id="late", title="Late-stage surprises", subtitle="Ghosting, procurement"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="disc2", title="Weak discovery", subtitle="Not enough depth"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="talk", title="Inconsistent pitch", subtitle="Story vs product"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="eth", title="Compliance risk", subtitle="Claims, data, competitors"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="time", title="Follow-up gaps", subtitle="Handoffs, sequences"
+                ),
             ],
             min_selections=1,
             max_selections=3,
@@ -477,7 +513,9 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
                 LibraryHatchWizardOptionItem(id="m4", title="4", subtitle="", recommended=False),
                 LibraryHatchWizardOptionItem(id="m5", title="5–6", subtitle="", recommended=False),
                 LibraryHatchWizardOptionItem(id="m7", title="7+", subtitle="", recommended=False),
-                LibraryHatchWizardOptionItem(id="na", title="N / A", subtitle="One module only", recommended=False),
+                LibraryHatchWizardOptionItem(
+                    id="na", title="N / A", subtitle="One module only", recommended=False
+                ),
             ],
             min_selections=1,
             max_selections=1,
@@ -544,15 +582,33 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
             question="What goes in, and any guardrails?",
             ui_kind="multi_select",
             options=[
-                LibraryHatchWizardOptionItem(id="talk", title="Talk tracks", subtitle="Approved phrases"),
-                LibraryHatchWizardOptionItem(id="prod", title="Product facts", subtitle="SKUs, tiers"),
+                LibraryHatchWizardOptionItem(
+                    id="talk", title="Talk tracks", subtitle="Approved phrases"
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="prod", title="Product facts", subtitle="SKUs, tiers"
+                ),
                 LibraryHatchWizardOptionItem(id="cust", title="Customer stories", subtitle="Proof"),
-                LibraryHatchWizardOptionItem(id="proc", title="Process / framework", subtitle="Stages"),
+                LibraryHatchWizardOptionItem(
+                    id="proc", title="Process / framework", subtitle="Stages"
+                ),
                 LibraryHatchWizardOptionItem(id="tool", title="Tools", subtitle="CRM, calculators"),
                 LibraryHatchWizardOptionItem(id="mgr", title="For managers", subtitle="Coaching"),
-                LibraryHatchWizardOptionItem(id="tone", title="Conversational tone", subtitle="Light jargon", recommended=True),
-                LibraryHatchWizardOptionItem(id="cmp", title="No competitor names", subtitle="", recommended=False),
-                LibraryHatchWizardOptionItem(id="legal", title="Legal / compliance careful", subtitle="Claims", recommended=False),
+                LibraryHatchWizardOptionItem(
+                    id="tone",
+                    title="Conversational tone",
+                    subtitle="Light jargon",
+                    recommended=True,
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="cmp", title="No competitor names", subtitle="", recommended=False
+                ),
+                LibraryHatchWizardOptionItem(
+                    id="legal",
+                    title="Legal / compliance careful",
+                    subtitle="Claims",
+                    recommended=False,
+                ),
             ],
             min_selections=1,
             max_selections=5,
@@ -608,7 +664,9 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
     )
 
 
-def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire) -> LibraryHatchWizardStepResponse:
+def _coerce_step_response(
+    raw: Dict[str, Any], req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire
+) -> LibraryHatchWizardStepResponse:
     msgs = [{"role": m.role, "content": m.content} for m in req.messages]
     n_user = _user_turn_count(msgs)
 
@@ -639,11 +697,19 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
 
     options = _coerce_options(raw.get("options") or raw.get("choices"))
     try:
-        min_sel = int(raw.get("min_selections") if raw.get("min_selections") is not None else raw.get("min_select") or 1)
+        min_sel = int(
+            raw.get("min_selections")
+            if raw.get("min_selections") is not None
+            else raw.get("min_select") or 1
+        )
     except (TypeError, ValueError):
         min_sel = 1
     try:
-        max_sel = int(raw.get("max_selections") if raw.get("max_selections") is not None else raw.get("max_select") or 1)
+        max_sel = int(
+            raw.get("max_selections")
+            if raw.get("max_selections") is not None
+            else raw.get("max_select") or 1
+        )
     except (TypeError, ValueError):
         max_sel = 1
     min_sel = max(0, min(10, min_sel))
@@ -703,14 +769,19 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
     if hl_norm and qq_norm and (hl_norm == qq_norm or hl_norm in qq_norm or qq_norm in hl_norm):
         question = ""
     am_norm = assistant_message.strip().lower()
-    if assistant_message and headline and len(assistant_message) <= len(headline) + 16 and (
-        am_norm == hl_norm or (am_norm and hl_norm and am_norm in hl_norm)
+    if (
+        assistant_message
+        and headline
+        and len(assistant_message) <= len(headline) + 16
+        and (am_norm == hl_norm or (am_norm and hl_norm and am_norm in hl_norm))
     ):
         assistant_message = ""
 
     blob_all = f"{headline} {subline} {question}".lower()
-    if ui_kind == "scale" and re.search(r"\bmodule", blob_all) and re.search(
-        r"how many|module count|number of modules|\bcount\b", blob_all
+    if (
+        ui_kind == "scale"
+        and re.search(r"\bmodule", blob_all)
+        and re.search(r"how many|module count|number of modules|\bcount\b", blob_all)
     ):
         ui_kind = "single_select"
         sm = min(8, max(3, scale_max))
@@ -757,11 +828,16 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
             generation_brief = _merge_user_context(msgs, req.document_excerpt or "")
         generation_brief = _sanitize_generation_brief_text(generation_brief)
         generation_brief = generation_brief[:12000]
-        if not _generation_brief_has_required_outline(generation_brief) and n_user < _MAX_USER_TURNS:
+        if (
+            not _generation_brief_has_required_outline(generation_brief)
+            and n_user < _MAX_USER_TURNS
+        ):
             sufficient = False
             generation_brief = ""
             assistant_message = ""
-            if not headline or re.search(r"\bsummary\b|\bready for review\b", (headline + " " + subline).lower()):
+            if not headline or re.search(
+                r"\bsummary\b|\bready for review\b", (headline + " " + subline).lower()
+            ):
                 headline = "Program + module names for the outline"
             if not subline:
                 subline = "One reply with all naming lines so we can unlock review."
@@ -797,8 +873,7 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
             question="",
             placeholder="",
             suggested_replies=[],
-            assistant_message=assistant_message
-            or "Scroll down — edit the outline, then generate.",
+            assistant_message=assistant_message or "Scroll down — edit the outline, then generate.",
             generation_brief=generation_brief,
             headline="",
             subline="",
@@ -818,7 +893,8 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
     return LibraryHatchWizardStepResponse(
         sufficient=False,
         question=question[:1200],
-        placeholder=placeholder[:400] or ("Tap continue" if ui_kind == "interstitial" else "Your answer…"),
+        placeholder=placeholder[:400]
+        or ("Tap continue" if ui_kind == "interstitial" else "Your answer…"),
         suggested_replies=suggested,
         assistant_message=assistant_message[:600],
         generation_brief="",
@@ -832,7 +908,8 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
     )
 
 
-_SYSTEM = """You are the lead enablement architect for SalesNest — an onboarding and revenue readiness platform.
+_SYSTEM = (
+    """You are the lead enablement architect for SalesNest — an onboarding and revenue readiness platform.
 Managers use Hatch to ship fast, realistic training for new hires, ramping reps, tenured sellers, and leaders covering new products, ethics, talk tracks, and process.
 
 Context you receive:
@@ -842,7 +919,9 @@ Context you receive:
 4) DOCUMENT_EXCERPT — optional; mine it and avoid redundant questions.
 5) CONVERSATION — full Q&A so far.
 6) USER_TURN_COUNT — number of user answers so far.
-Hard cap: """ + str(_MAX_USER_TURNS) + """ user turns (the system forces completion after that).
+Hard cap: """
+    + str(_MAX_USER_TURNS)
+    + """ user turns (the system forces completion after that).
 
 **sufficient=true gating (critical):**
 - Do **not** set sufficient=true until the rep has **explicitly answered** (in their own words or chips) **all** of the following. If any are missing, ask a **dedicated** follow-up turn — do not skip by summarizing early.
@@ -853,8 +932,14 @@ Hard cap: """ + str(_MAX_USER_TURNS) + """ user turns (the system forces complet
   5) If module count ≥ 2: **each additional module’s working title** (one turn listing all titles is OK).
   6) If module count ≥ 2: **target minutes per module** — require a structured answer such as `Module A — 12 min; Module B — 18 min` (not only one number like "30 minutes" for the whole program). If the user only gave a single aggregate duration, ask one more turn until per-module minutes are captured or they confirm a single-module program.
   7) **Primary outcome** for the first module and **tone / must-include** guardrails when relevant.
-- Treat **""" + str(_MIN_USER_TURNS_BEFORE_SUFFICIENT) + """** user turns as the usual minimum before sufficient=true. If COMPANY_PROFILE is sparse (thin product/ICP, low DNA health %, few objections, or empty/short DOCUMENT_EXCERPT), keep asking until about **""" + str(_MIN_USER_TURNS_WHEN_CONTEXT_THIN) + """** user turns unless the user explicitly asks to generate now.
-- After USER_TURN_COUNT reaches """ + str(max(_MAX_USER_TURNS - 2, 1)) + """ or higher, bias strongly toward sufficient=true **only if** items 1–7 above are satisfied.
+- Treat **"""
+    + str(_MIN_USER_TURNS_BEFORE_SUFFICIENT)
+    + """** user turns as the usual minimum before sufficient=true. If COMPANY_PROFILE is sparse (thin product/ICP, low DNA health %, few objections, or empty/short DOCUMENT_EXCERPT), keep asking until about **"""
+    + str(_MIN_USER_TURNS_WHEN_CONTEXT_THIN)
+    + """** user turns unless the user explicitly asks to generate now.
+- After USER_TURN_COUNT reaches """
+    + str(max(_MAX_USER_TURNS - 2, 1))
+    + """ or higher, bias strongly toward sufficient=true **only if** items 1–7 above are satisfied.
 
 Turn order (unless already covered in CONVERSATION): purpose/context → rep segment → pain/skill → drill focus → **course / program title** → module count → **module 1 title** → (if count≥2) **module 2+ titles** → (if count≥2) **minutes per module** → outcome → must-include / tone → readiness to generate.
 
@@ -913,6 +998,7 @@ Voice: practical, brief, respectful. Avoid "lesson/learner" clichés; prefer "dr
 
 If sufficient=true: set ui_kind to "free_text", empty options, and fill generation_brief.
 """
+)
 
 
 async def run_library_hatch_wizard_step(

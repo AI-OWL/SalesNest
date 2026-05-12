@@ -23,11 +23,10 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Literal, Optional
 
-from sqlalchemy import Column, Boolean, DateTime, Enum, String, Text
-from sqlalchemy import func, text
+from sqlalchemy import Boolean, Column, DateTime, Enum, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Session
 
@@ -47,30 +46,32 @@ AdminNotifType = Literal[
 # ORM Model
 # ---------------------------------------------------------------------------
 
+
 class AdminNotification(Base):
     __tablename__ = "admin_notifications"
 
-    id              = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id = Column(UUID(as_uuid=True), nullable=False, index=True)
-    type            = Column(String, nullable=False)
-    title           = Column(Text, nullable=False)
-    body            = Column(Text, nullable=True)
-    action_url      = Column(Text, nullable=True)
-    action_label    = Column(Text, nullable=True)
-    rep_id          = Column(UUID(as_uuid=True), nullable=True, index=True)
-    rep_name        = Column(Text, nullable=True)
-    course_id       = Column(UUID(as_uuid=True), nullable=True)
-    course_name     = Column(Text, nullable=True)
-    module_id       = Column(UUID(as_uuid=True), nullable=True)
-    module_name     = Column(Text, nullable=True)
-    metadata_       = Column("metadata", JSONB, default=dict)
-    is_read         = Column(Boolean, default=False, nullable=False)
-    created_at      = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    type = Column(String, nullable=False)
+    title = Column(Text, nullable=False)
+    body = Column(Text, nullable=True)
+    action_url = Column(Text, nullable=True)
+    action_label = Column(Text, nullable=True)
+    rep_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    rep_name = Column(Text, nullable=True)
+    course_id = Column(UUID(as_uuid=True), nullable=True)
+    course_name = Column(Text, nullable=True)
+    module_id = Column(UUID(as_uuid=True), nullable=True)
+    module_name = Column(Text, nullable=True)
+    metadata_ = Column("metadata", JSONB, default=dict)
+    is_read = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
 # ---------------------------------------------------------------------------
 # Title / body templates
 # ---------------------------------------------------------------------------
+
 
 def _build_payload(
     event_type: AdminNotifType,
@@ -101,7 +102,7 @@ def _build_payload(
         course = course_name or "a course"
         return dict(
             title=f"{rep_name} completed an activity",
-            body=f"Finished \"{mod}\" in \"{course}\".",
+            body=f'Finished "{mod}" in "{course}".',
             action_url=rep_url,
             action_label="View progress",
         )
@@ -117,7 +118,7 @@ def _build_payload(
 
     if event_type == "attention_needed":
         detail = reason or f"{rep_name} may be stuck or not progressing as expected."
-        course_part = f" in \"{course_name}\"" if course_name else ""
+        course_part = f' in "{course_name}"' if course_name else ""
         return dict(
             title=f"{rep_name} needs attention{course_part}",
             body=detail,
@@ -146,6 +147,7 @@ def _build_payload(
 # Core write function
 # ---------------------------------------------------------------------------
 
+
 def notify_admin(
     db: Session,
     organization_id: Any,
@@ -168,7 +170,7 @@ def notify_admin(
     Call this inside an existing db session that is already flushed/committed,
     or pass a fresh session — it flushes but does NOT commit (caller owns the tx).
     """
-    rep_id_str    = str(rep_id) if rep_id else None
+    rep_id_str = str(rep_id) if rep_id else None
     course_id_str = str(course_id) if course_id else None
     module_id_str = str(module_id) if module_id else None
 
@@ -204,7 +206,9 @@ def notify_admin(
     db.flush()
     logger.info(
         "admin_notification created type=%s rep=%s org=%s",
-        event_type, rep_name, organization_id,
+        event_type,
+        rep_name,
+        organization_id,
     )
     return notif
 
@@ -213,18 +217,16 @@ def notify_admin(
 # Read helpers (used by the API route)
 # ---------------------------------------------------------------------------
 
+
 def get_admin_notifications(
     db: Session,
     organization_id: Any,
-    filter: str = "all",       # "all" | "unread" | "read"
+    filter: str = "all",  # "all" | "unread" | "read"
     page: int = 1,
     limit: int = 20,
 ) -> Dict[str, Any]:
     org_uuid = uuid.UUID(str(organization_id))
-    query = (
-        db.query(AdminNotification)
-        .filter(AdminNotification.organization_id == org_uuid)
-    )
+    query = db.query(AdminNotification).filter(AdminNotification.organization_id == org_uuid)
 
     if filter == "unread":
         query = query.filter(AdminNotification.is_read == False)
@@ -238,7 +240,8 @@ def get_admin_notifications(
             AdminNotification.organization_id == org_uuid,
             AdminNotification.is_read == False,
         )
-        .scalar() or 0
+        .scalar()
+        or 0
     )
 
     rows = (
@@ -320,6 +323,7 @@ def delete_notification(db: Session, organization_id: Any, notification_id: str)
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+
 def _serialize(n: AdminNotification) -> Dict[str, Any]:
     ts = n.created_at
     if ts and ts.tzinfo is None:
@@ -359,6 +363,7 @@ def _type_counts(db: Session, org_uuid: uuid.UUID) -> Dict[str, int]:
 # ---------------------------------------------------------------------------
 # Training time deficit check (call from a daily cron/APScheduler job)
 # ---------------------------------------------------------------------------
+
 
 def check_training_deficits(
     db: Session,
@@ -431,7 +436,5 @@ def check_training_deficits(
             )
             created.append(notif)
 
-    logger.info(
-        "training_deficit_check org=%s flagged=%d reps", organization_id, len(created)
-    )
+    logger.info("training_deficit_check org=%s flagged=%d reps", organization_id, len(created))
     return created

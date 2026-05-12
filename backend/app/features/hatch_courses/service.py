@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload, selectinload
 
 from app.database import get_db_session
+from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
@@ -21,8 +22,6 @@ from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clam
 from app.models.hatch_module_snapshots import HatchModuleSnapshot
 from app.models.hatch_modules import HatchModule
 from app.models.profiles import Profile
-
-from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
 
 logger = logging.getLogger(__name__)
 
@@ -150,8 +149,12 @@ class HatchCourseService:
     @staticmethod
     def _serialize_course_summary(course: HatchCourse) -> dict:
         """Lightweight serialization: module ids + titles for library / admin lists."""
-        mods = sorted(getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id)))
-        module_outline = [{"id": str(m.id), "title": (m.title or "Untitled module")[:255]} for m in mods]
+        mods = sorted(
+            getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id))
+        )
+        module_outline = [
+            {"id": str(m.id), "title": (m.title or "Untitled module")[:255]} for m in mods
+        ]
         desc = (course.description or "").strip()
         la = (getattr(course, "library_audience", None) or "").strip() or None
         return {
@@ -401,7 +404,11 @@ class HatchCourseService:
                 if value is not None and hasattr(module, key):
                     setattr(module, key, value)
             if meta_in is not None:
-                base = dict(module.module_metadata or {}) if isinstance(module.module_metadata, dict) else {}
+                base = (
+                    dict(module.module_metadata or {})
+                    if isinstance(module.module_metadata, dict)
+                    else {}
+                )
                 inc = meta_in if isinstance(meta_in, dict) else {}
                 combined = {**base, **inc}
                 if getattr(module, "archetype", None) != "arena":

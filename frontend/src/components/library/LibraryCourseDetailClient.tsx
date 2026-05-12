@@ -93,11 +93,10 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
     void load()
   }, [load])
 
-  const modules = data?.modules ?? []
-  const sortedMods = useMemo(
-    () => [...modules].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
-    [modules],
-  )
+  const sortedMods = useMemo(() => {
+    const mods = data?.modules ?? []
+    return [...mods].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+  }, [data?.modules])
 
   const totalBlocks = useMemo(
     () => sortedMods.reduce((n, m) => n + (m.content_blocks?.length ?? 0), 0),

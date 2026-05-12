@@ -17,7 +17,10 @@ from app.features.company_dna.library_course_jobs import (
     get_library_course_job,
     run_library_course_job,
 )
-from app.features.company_dna.library_hatch_wizard import extract_document_excerpt_bytes, run_library_hatch_wizard_step
+from app.features.company_dna.library_hatch_wizard import (
+    extract_document_excerpt_bytes,
+    run_library_hatch_wizard_step,
+)
 from app.features.company_dna.schemas import (
     AddTextBody,
     AddUrlBody,
@@ -49,6 +52,7 @@ def _normalize_company_dna_url(raw: str) -> str:
     if not p.netloc or "." not in p.netloc.split(":")[0]:
         raise ValueError("Enter a valid website URL (for example https://company.com).")
     return t.split("#")[0]
+
 
 router = APIRouter()
 _service = CompanyDnaSalesnestService()
@@ -151,7 +155,9 @@ async def library_hatch_wizard_step(
     return await run_library_hatch_wizard_step(wire, body)
 
 
-@router.post("/library-hatch-wizard/extract-document", response_model=LibraryHatchWizardExtractResponse)
+@router.post(
+    "/library-hatch-wizard/extract-document", response_model=LibraryHatchWizardExtractResponse
+)
 async def library_hatch_wizard_extract_document(
     file: UploadFile = File(...),
     auth: AuthContext = Depends(_require_manager()),
@@ -222,7 +228,9 @@ async def start_generate_library_course(
     if file is not None and file.filename:
         raw_bytes = await file.read()
         if raw_bytes and len(raw_bytes) > 6 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="File is too large for this flow (max 6MB).")
+            raise HTTPException(
+                status_code=413, detail="File is too large for this flow (max 6MB)."
+            )
         fname = file.filename
         ct = file.content_type or "application/octet-stream"
 

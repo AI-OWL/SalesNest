@@ -9,7 +9,12 @@ import json
 import logging
 from typing import Any, Dict, List
 
-from app.features.company_dna.schemas import CompanyDnaWire, LibraryCourseGenResponse, LibraryCourseLessonOutline, LibraryCourseModuleOutline
+from app.features.company_dna.schemas import (
+    CompanyDnaWire,
+    LibraryCourseGenResponse,
+    LibraryCourseLessonOutline,
+    LibraryCourseModuleOutline,
+)
 from app.features.hatch_admin.doc_extract import extract_text
 from app.features.hatch_ai.llm import openai_chat_json
 
@@ -79,14 +84,22 @@ def _normalize_module(raw: Dict[str, Any], idx: int) -> LibraryCourseModuleOutli
             lessons.append(_normalize_lesson(lr, i))
     if not lessons:
         lessons = [
-            LibraryCourseLessonOutline(title="Warm-up practice", type="voice_drill", duration_minutes=8, order=0),
-            LibraryCourseLessonOutline(title="Applied scenario", type="ai_scored", duration_minutes=12, order=1),
-            LibraryCourseLessonOutline(title="Read & reflect", type="reading", duration_minutes=6, order=2),
+            LibraryCourseLessonOutline(
+                title="Warm-up practice", type="voice_drill", duration_minutes=8, order=0
+            ),
+            LibraryCourseLessonOutline(
+                title="Applied scenario", type="ai_scored", duration_minutes=12, order=1
+            ),
+            LibraryCourseLessonOutline(
+                title="Read & reflect", type="reading", duration_minutes=6, order=2
+            ),
         ]
     return LibraryCourseModuleOutline(title=title[:200], description=desc, lessons=lessons)
 
 
-def _ensure_min_modules(course_title: str, modules: List[LibraryCourseModuleOutline]) -> List[LibraryCourseModuleOutline]:
+def _ensure_min_modules(
+    course_title: str, modules: List[LibraryCourseModuleOutline]
+) -> List[LibraryCourseModuleOutline]:
     if len(modules) >= 2:
         return modules
     ct = (course_title or "Program").strip()[:80] or "Program"
@@ -139,7 +152,9 @@ def _coerce_skeleton(parsed: Any) -> tuple[str, str, List[Dict[str, Any]]]:
         title = str(m.get("title") or "").strip()
         if not title:
             continue
-        skeleton.append({"title": title[:200], "description": str(m.get("description") or "").strip()[:2000]})
+        skeleton.append(
+            {"title": title[:200], "description": str(m.get("description") or "").strip()[:2000]}
+        )
     return ct, cd, skeleton
 
 
@@ -152,7 +167,10 @@ def _default_skeleton(wire: CompanyDnaWire, meta: Dict[str, Any], head: str) -> 
         "course_description": outcome or hint or f"Practice track tailored for {cn}.",
         "modules": [
             {"title": f"{cn}: foundations", "description": "Baseline discovery and talk tracks."},
-            {"title": f"{cn}: live scenarios", "description": "Voice drills grounded in your material."},
+            {
+                "title": f"{cn}: live scenarios",
+                "description": "Voice drills grounded in your material.",
+            },
         ],
     }
 
@@ -175,7 +193,11 @@ def _merge_skeleton_with_lessons(
             if isinstance(lr, list) and lr:
                 row["lessons"] = lr
         mods_out.append(row)
-    return {"course_title": course_title, "course_description": course_description, "modules": mods_out}
+    return {
+        "course_title": course_title,
+        "course_description": course_description,
+        "modules": mods_out,
+    }
 
 
 async def _llm_course_one_shot(
@@ -275,7 +297,11 @@ async def _llm_fill_lessons(
     system = """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
 Add lesson rows to each module; keep module order and titles exactly as given."""
     sk_compact = json.dumps(
-        {"course_title": course_title, "course_description": course_description, "modules": skeleton},
+        {
+            "course_title": course_title,
+            "course_description": course_description,
+            "modules": skeleton,
+        },
         ensure_ascii=False,
     )
     wb = (wizard_brief or "").strip()
@@ -332,7 +358,10 @@ async def generate_library_course_outline(
     if pt:
         user_parts.append("--- USER PASTED TEXT ---\n" + pt[:24000])
     if file_bytes and file_name:
-        extracted = extract_text(file_name, file_bytes, file_content_type or "application/octet-stream") or ""
+        extracted = (
+            extract_text(file_name, file_bytes, file_content_type or "application/octet-stream")
+            or ""
+        )
         extracted = extracted.strip()
         if extracted:
             user_parts.append(f"--- USER FILE ({file_name}) ---\n{extracted[:24000]}")

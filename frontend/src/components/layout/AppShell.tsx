@@ -33,6 +33,8 @@ import {
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
+const DNA_PREFETCH_ROLES = ['owner', 'admin', 'manager'] as const;
+
 export type AppShellProps = {
   children: React.ReactNode;
   /**
@@ -96,10 +98,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [user?.id, queryClient, role]);
 
-  const dnaPrefetchRoles = ['owner', 'admin', 'manager'] as const;
   useEffect(() => {
     if (!user?.id || !role) return;
-    if (!dnaPrefetchRoles.includes(role as (typeof dnaPrefetchRoles)[number])) return;
+    if (!DNA_PREFETCH_ROLES.includes(role as (typeof DNA_PREFETCH_ROLES)[number])) return;
     void (async () => {
       try {
         await queryClient.prefetchQuery({

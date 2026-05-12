@@ -188,7 +188,9 @@ class LibraryHatchWizardStepResponse(BaseModel):
     # Rich questionnaire UI (dark app; keep strings concise).
     headline: str = ""
     subline: str = ""
-    ui_kind: Literal["free_text", "single_select", "multi_select", "subtopics", "scale", "interstitial"] = "free_text"
+    ui_kind: Literal[
+        "free_text", "single_select", "multi_select", "subtopics", "scale", "interstitial"
+    ] = "free_text"
     options: List[LibraryHatchWizardOptionItem] = Field(default_factory=list)
     min_selections: int = Field(default=1, ge=0, le=10)
     max_selections: int = Field(default=1, ge=1, le=10)

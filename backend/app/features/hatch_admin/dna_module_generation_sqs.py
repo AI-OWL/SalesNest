@@ -38,6 +38,4 @@ def enqueue_dna_module_generation_message(
     region = (settings.AWS_REGION or "us-east-1").strip()
     client = boto3.client("sqs", region_name=region)
     client.send_message(QueueUrl=queue_url, MessageBody=json.dumps(body))
-    logger.info(
-        "Enqueued DNA module generation job_id=%s org=%s", job_id, organization_id
-    )
+    logger.info("Enqueued DNA module generation job_id=%s org=%s", job_id, organization_id)

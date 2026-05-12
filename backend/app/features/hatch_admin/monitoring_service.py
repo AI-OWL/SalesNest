@@ -102,7 +102,9 @@ def _append_rep_summary(
     )
 
 
-def _module_progress_summary(m: HatchModule, p: Optional[HatchModuleProgress]) -> ModuleProgressSummary:
+def _module_progress_summary(
+    m: HatchModule, p: Optional[HatchModuleProgress]
+) -> ModuleProgressSummary:
     blocks_total = len(m.content_blocks) if m.content_blocks else 0
     blocks_completed = len(p.content_blocks_completed) if p else 0
     meta = getattr(m, "module_metadata", None)

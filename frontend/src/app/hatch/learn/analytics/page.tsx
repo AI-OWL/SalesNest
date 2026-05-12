@@ -54,6 +54,8 @@ import {
 } from '@/components/ui/dialog';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { WorkspaceNotificationsIconLink } from '@/components/layout/WorkspaceNotificationsIconLink';
+import { WorkspaceSettingsIconLink } from '@/components/layout/WorkspaceSettingsIconLink';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
@@ -885,26 +887,30 @@ export default function HatchLearnAnalyticsPage() {
                   </Link>
                 </div>
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline"
-                    className="h-9 w-full min-w-[168px] justify-between rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s2)_50%)] sm:w-[180px]"
-                    aria-label="Timeframe">
-                    <span className="truncate">{TIMEFRAMES.find((t) => t.id === timeframe)?.label}</span>
-                    <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-[180px]">
-                  <DropdownMenuRadioGroup value={timeframe} onValueChange={(v) => setTimeframe(v as TimeframeId)}>
-                    {TIMEFRAMES.map((t) => (
-                      <DropdownMenuRadioItem key={t.id} value={t.id}
-                        className="data-[state=checked]:bg-[color:var(--blue)]/14 data-[state=checked]:text-[color:var(--blue)]">
-                        {t.label}
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
+                <WorkspaceNotificationsIconLink />
+                <WorkspaceSettingsIconLink />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="outline"
+                      className="h-9 w-full min-w-[168px] justify-between rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s2)_50%)] sm:w-[180px]"
+                      aria-label="Timeframe">
+                      <span className="truncate">{TIMEFRAMES.find((t) => t.id === timeframe)?.label}</span>
+                      <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[180px]">
+                    <DropdownMenuRadioGroup value={timeframe} onValueChange={(v) => setTimeframe(v as TimeframeId)}>
+                      {TIMEFRAMES.map((t) => (
+                        <DropdownMenuRadioItem key={t.id} value={t.id}
+                          className="data-[state=checked]:bg-[color:var(--blue)]/14 data-[state=checked]:text-[color:var(--blue)]">
+                          {t.label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </header>
 
             {isNewToAnalytics && (
@@ -1204,94 +1210,67 @@ export default function HatchLearnAnalyticsPage() {
               </div>
             </section>
 
-            {/* ── Coaching insights (open modals for detail) ───────────────── */}
-            <section aria-label="Coaching insights" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => setInsightModal('styleFit')}
-                className={cn(
-                  SURFACE,
-                  'group flex w-full flex-col gap-3 px-5 py-5 text-left transition-colors',
-                  'hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]/70',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
-                    <Users className="size-[18px]" aria-hidden />
-                  </div>
-                  <ChevronRight className="size-5 shrink-0 text-[color:var(--t2)] opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </div>
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Style fit (DISC)</h2>
-                  <p className="mt-1 text-[12px] leading-snug text-[color:var(--t2)]">
-                    How you score against Dominant, Influential, Steady, and Conscientious buyer styles in persona-based practice.
-                  </p>
-                </div>
-                <p className="text-[11px] font-semibold text-[color:var(--blue)]">
-                  {personaData?.personas?.length
-                    ? `${personaData.personas.length} style${personaData.personas.length !== 1 ? 's' : ''} · open for full breakdown`
-                    : 'Open — we’ll explain what unlocks this'}
+            {/* ── Coaching insights (compact bar → opens detail modals) ───────── */}
+            <section
+              aria-label="Coaching insights"
+              className={cn(
+                SURFACE,
+                'flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-2.5',
+              )}
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
+                <Activity
+                  className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)] sm:mt-0"
+                  aria-hidden
+                />
+                <p className="text-[12px] leading-snug text-[color:var(--t2)]">
+                  Coaching insights for DISC style fit, growth areas, and strengths — tap a topic to open the full breakdown.
                 </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setInsightModal('weakSpots')}
-                className={cn(
-                  SURFACE,
-                  'group flex w-full flex-col gap-3 px-5 py-5 text-left transition-colors',
-                  'hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]/70',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
-                )}
+              </div>
+              <nav
+                className="flex shrink-0 flex-wrap items-stretch gap-1 rounded-lg bg-[color:var(--s3)]/50 p-1 sm:flex-nowrap sm:gap-0 sm:rounded-md sm:bg-transparent sm:p-0"
+                aria-label="Coaching insight sections"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-500/12 text-red-400">
-                    <AlertTriangle className="size-[18px]" aria-hidden />
-                  </div>
-                  <ChevronRight className="size-5 shrink-0 text-[color:var(--t2)] opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </div>
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Weak spots</h2>
-                  <p className="mt-1 text-[12px] leading-snug text-[color:var(--t2)]">
-                    See where your practice scores dip and which objections keep showing up, so you know what to rehearse next.
-                  </p>
-                </div>
-                <p className="text-[11px] font-semibold text-[color:var(--blue)]">
-                  {frictionData?.objections?.length
-                    ? `${frictionData.objections.length} theme${frictionData.objections.length !== 1 ? 's' : ''} · open for detail`
-                    : 'Open — see how this fills in'}
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setInsightModal('strengths')}
-                className={cn(
-                  SURFACE,
-                  'group flex w-full flex-col gap-3 px-5 py-5 text-left transition-colors',
-                  'hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]/70',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-400/12 text-amber-300">
-                    <Sparkles className="size-[18px]" aria-hidden />
-                  </div>
-                  <ChevronRight className="size-5 shrink-0 text-[color:var(--t2)] opacity-60 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </div>
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Strengths</h2>
-                  <p className="mt-1 text-[12px] leading-snug text-[color:var(--t2)]">
-                    Your repeatable wins from scored debriefs — the habits and phrases worth doubling down on in real conversations.
-                  </p>
-                </div>
-                <p className="text-[11px] font-semibold text-[color:var(--blue)]">
-                  {goldenData?.patterns?.length
-                    ? `${goldenData.patterns.length} pattern${goldenData.patterns.length !== 1 ? 's' : ''} · open for detail`
-                    : 'Open — see how this fills in'}
-                </p>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setInsightModal('styleFit')}
+                  className={cn(
+                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-0 sm:py-2 sm:pl-3 sm:pr-4',
+                    insightModal === 'styleFit'
+                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
+                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
+                  )}
+                >
+                  <Users className="size-[17px] shrink-0 opacity-90" aria-hidden />
+                  <span className="whitespace-nowrap">Style fit (DISC)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInsightModal('weakSpots')}
+                  className={cn(
+                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
+                    insightModal === 'weakSpots'
+                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
+                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
+                  )}
+                >
+                  <AlertTriangle className="size-[17px] shrink-0 text-red-400/90" aria-hidden />
+                  <span className="whitespace-nowrap">Weak spots</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInsightModal('strengths')}
+                  className={cn(
+                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
+                    insightModal === 'strengths'
+                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
+                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
+                  )}
+                >
+                  <Sparkles className="size-[17px] shrink-0 text-amber-300/90" aria-hidden />
+                  <span className="whitespace-nowrap">Strengths</span>
+                </button>
+              </nav>
             </section>
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>

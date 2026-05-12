@@ -8,7 +8,6 @@ import {
   type CSSProperties,
 } from 'react';
 import {
-  Bell,
   X,
   ArrowRight,
   Zap,
@@ -55,6 +54,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { startPlaygroundSession } from '@/features/playground/api';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
+import { WorkspaceNotificationsIconLink } from '@/components/layout/WorkspaceNotificationsIconLink';
+import { WorkspaceSettingsIconLink } from '@/components/layout/WorkspaceSettingsIconLink';
 
 const REP_PANEL_CLASS = cn(
   WORKSPACE_CARD_CLASS,
@@ -1688,9 +1689,8 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
               <Flame className="h-3.5 w-3.5 text-orange-300" />
               <span className="tabular-nums">{summary?.streak_current ?? 0}d</span>
             </div>
-            <button type="button" onClick={() => router.push('/notifications')} className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] shadow-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]" aria-label="Notifications">
-              <Bell className="h-4 w-4" />
-            </button>
+            <WorkspaceNotificationsIconLink />
+            <WorkspaceSettingsIconLink />
           </div>
         </div>
       </header>

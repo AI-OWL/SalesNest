@@ -24,6 +24,8 @@ import { authFetch } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { WorkspaceNotificationsIconLink } from '@/components/layout/WorkspaceNotificationsIconLink';
+import { WorkspaceSettingsIconLink } from '@/components/layout/WorkspaceSettingsIconLink';
 import { HATCH_LEARN_LIST_PANEL_CLASS } from '@/components/hatch/hatchUiTokens';
 
 /** Subtle row / section rules — `--line` (5% white) reads grey, not bright. */
@@ -350,9 +352,13 @@ export default function HatchLearnHistoryPage() {
               </Link>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
-            {sessions.length} session{sessions.length !== 1 ? 's' : ''} saved
-          </span>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <WorkspaceNotificationsIconLink />
+            <WorkspaceSettingsIconLink />
+            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
+              {sessions.length} session{sessions.length !== 1 ? 's' : ''} saved
+            </span>
+          </div>
         </header>
 
         {sessions.length > 0 ? (

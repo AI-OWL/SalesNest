@@ -71,11 +71,7 @@ def _derive_speed_factor(
     except ValueError:
         pct = 100.0
     # Training WS: slightly higher bias so delivery does not sound sluggish / flat vs 0.94 elsewhere.
-    bias = (
-        0.97
-        if session is not None and getattr(session, "_compat_training_ws", False)
-        else 0.94
-    )
+    bias = 0.97 if session is not None and getattr(session, "_compat_training_ws", False) else 0.94
     speed = max(0.82, min(1.08, (pct / 100.0) * bias))
     # Apply ±variation
     speed += random.uniform(-variation, variation)

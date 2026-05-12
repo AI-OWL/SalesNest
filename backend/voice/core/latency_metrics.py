@@ -368,9 +368,7 @@ def log_turn_latency_breakdown(
     rows: List[Dict[str, Any]] = list(getattr(session, "_latency_tts_by_sentence", None) or [])
     pipeline = collect_pipeline_ms(session)
     wf_pre: Optional[Dict[str, Any]] = getattr(session, "_latency_waterfall", None)
-    deltas_pre: Dict[str, Any] = (
-        build_waterfall_deltas(wf_pre) if wf_pre else {}
-    )
+    deltas_pre: Dict[str, Any] = build_waterfall_deltas(wf_pre) if wf_pre else {}
     payload: Dict[str, Any] = {
         "schema": "turn_latency_v1",
         "session_id": str(session.session_id),

@@ -26,8 +26,8 @@ from voice.audio.echo_guard import should_drop_as_echo
 from voice.config import voice_settings
 from voice.core.latency_metrics import wf_mark_mic_chunk
 from voice.core.main_loop import handle_utterance
-from voice.core.stt_client import close_deepgram_client_for_session
 from voice.core.session import ConversationSession, State
+from voice.core.stt_client import close_deepgram_client_for_session
 from voice.core.vad_engine import VADEngine
 from voice.emotion.focus_playbooks import focus_playbook_suffix
 from voice.intelligence.silence_handler import SilenceHandler

@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronLeft, Loader2, Plus, Star } from 'lucide-react'
 import type { TrainingModule, LearningTrack } from '@/types/module'
 import { cn } from '@/lib/utils'
-import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep } from '@/lib/api/companyDna'
+import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep, postStartLibraryCourseJob } from '@/lib/api/companyDna'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
 import {
   HATCH_MAX_STEPS,
@@ -25,47 +25,13 @@ import {
   saveLibraryChatDraft,
   type LibraryChatDraftV1,
 } from '@/lib/library/libraryChatCreateDraft'
-import type { CompanyDnaWire, LibraryHatchWizardMessageWire, LibraryHatchWizardStepResponseWire } from '@/types/companyDna'
-
-type JobJson =
-  | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
-  | { status: 'complete'; module: TrainingModule }
-  | { status: 'failed'; error: string }
-
-function useModuleJobPoll(
-  jobId: string | null,
-  active: boolean,
-  onTick: (j: JobJson) => void,
-  onComplete: (m: TrainingModule) => void,
-  onFailed: () => void,
-) {
-  const onTickRef = useRef(onTick)
-  const onCompleteRef = useRef(onComplete)
-  const onFailedRef = useRef(onFailed)
-  onTickRef.current = onTick
-  onCompleteRef.current = onComplete
-  onFailedRef.current = onFailed
-
-  useEffect(() => {
-    if (!jobId || !active) return
-    let cancelled = false
-    const poll = async () => {
-      const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`)
-      if (!res.ok || cancelled) return
-      const j = (await res.json()) as JobJson
-      if (cancelled) return
-      onTickRef.current(j)
-      if (j.status === 'complete') onCompleteRef.current(j.module)
-      if (j.status === 'failed') onFailedRef.current()
-    }
-    void poll()
-    const id = window.setInterval(poll, 3000)
-    return () => {
-      cancelled = true
-      window.clearInterval(id)
-    }
-  }, [jobId, active])
-}
+import { ProgramOutlineEditModal } from '@/components/library/module-create/ProgramOutlineEditModal'
+import { ProgramOutlineOverviewCard } from '@/components/library/module-create/ProgramOutlineOverviewCard'
+import { LibraryHatchCourseJobReviewPanel } from '@/components/library/module-create/LibraryHatchCourseJobReviewPanel'
+import type { CompanyDnaWire, LibraryCourseJobStatusWire, LibraryHatchWizardMessageWire, LibraryHatchWizardStepResponseWire } from '@/types/companyDna'
+import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
+import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
+import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 
 type ChatBubble = { id: string; role: 'user' | 'assistant'; content: string }
 
@@ -398,10 +364,10 @@ function OptionChip({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'rounded-full border px-3.5 py-2 text-left text-[14px] leading-snug transition-[background-color,border-color,box-shadow] duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-45',
+        'rounded-full border-0 px-3.5 py-2 text-left text-[14px] leading-snug transition-[background-color,box-shadow] duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-45',
         selected
-          ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)] ring-1 ring-[color:var(--blue)]/25'
-          : 'border-transparent bg-[color:var(--s3)] text-[color:var(--t1)] hover:border-[color:var(--line)] hover:bg-[color:var(--s4)]',
+          ? 'bg-[color:var(--bt)] text-[color:var(--t1)] shadow-[inset_0_0_0_1px_rgba(79,142,247,0.5)]'
+          : 'bg-[color:var(--s3)]/80 text-[color:var(--t1)] hover:bg-[color:var(--s4)]',
         className,
       )}
     >
@@ -513,10 +479,12 @@ export type ModuleCreateChatExperienceProps = {
   onDirty: (dirty: boolean) => void
   pushToast: (text: string, kind: 'success' | 'info' | 'error' | 'building') => void
   onFinished: (module: TrainingModule, action: 'draft' | 'live' | 'edit') => void | Promise<void>
+  /** After a Hatch library job finishes — parent can prefetch course and deep-link to library courses tab. */
+  onFinishedCourse?: (courseId: string) => void | Promise<void>
 }
 
 export function ModuleCreateChatExperience({
-  tracks,
+  tracks: _tracks,
   resumeIntent = false,
   onResumeConsumed,
   onCancel,
@@ -525,6 +493,7 @@ export function ModuleCreateChatExperience({
   onDirty,
   pushToast,
   onFinished,
+  onFinishedCourse,
 }: ModuleCreateChatExperienceProps) {
   const uid = useId()
   const reviewAnchorRef = useRef<HTMLDivElement>(null)
@@ -552,12 +521,13 @@ export function ModuleCreateChatExperience({
   const [generating, setGenerating] = useState(false)
   const [sufficient, setSufficient] = useState(false)
   const [generationBrief, setGenerationBrief] = useState('')
-  const [jobId, setJobId] = useState<string | null>(null)
+  const [outlineModalOpen, setOutlineModalOpen] = useState(false)
+  const [outlineRegenBusy, setOutlineRegenBusy] = useState(false)
+  const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
+  const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
+  const [courseReviewId, setCourseReviewId] = useState<string | null>(null)
+  const [libraryAudienceTag, setLibraryAudienceTag] = useState<LibraryPrimaryAudienceTag>('mixed')
   const [jobFailed, setJobFailed] = useState(false)
-  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
-  const [generated, setGenerated] = useState<TrainingModule | null>(null)
-  const [titleEdit, setTitleEdit] = useState('')
-  const [trackId, setTrackId] = useState('')
   const [resumeBannerVisible, setResumeBannerVisible] = useState(false)
   const resumeAppliedRef = useRef(false)
   const [dnaAddModalOpen, setDnaAddModalOpen] = useState(false)
@@ -638,7 +608,7 @@ export function ModuleCreateChatExperience({
 
   useEffect(() => {
     if (surface === 'building') return
-    if (surface === 'review' && generated) return
+    if (surface === 'review' && courseReviewId) return
     const t = window.setTimeout(() => {
       const draft: LibraryChatDraftV1 = {
         v: 1,
@@ -672,7 +642,7 @@ export function ModuleCreateChatExperience({
     scaleValue,
     sufficient,
     generationBrief,
-    generated,
+    courseReviewId,
   ])
 
   useEffect(() => {
@@ -860,13 +830,8 @@ export function ModuleCreateChatExperience({
 
   const focusProgramOutline = useCallback(() => {
     reviewAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    window.requestAnimationFrame(() => {
-      const el = document.getElementById(`${uid}-outline`)
-      if (el instanceof HTMLTextAreaElement) {
-        el.focus({ preventScroll: true })
-      }
-    })
-  }, [uid])
+    window.requestAnimationFrame(() => setOutlineModalOpen(true))
+  }, [])
 
   useLayoutEffect(() => {
     if (surface !== 'ready') return
@@ -968,72 +933,120 @@ export function ModuleCreateChatExperience({
         ? `${excerptBase}${excerptBase ? '\n\n' : ''}--- Final note before generate ---\n${note}`.slice(0, 48000)
         : documentExcerpt
     setGenerating(true)
+    setJobFailed(false)
     try {
       const transcript = hatchMessages.map((m) => `${m.role}: ${m.content}`).join('\n\n')
       const userBlob = hatchMessages
         .filter((m) => m.role === 'user')
         .map((m) => m.content)
         .join('\n---\n')
-      const res = await fetch('/api/modules/generate-from-wizard', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workspace_id: 'local',
-          q3_length: moduleLength,
-          q1_who_and_goal: userBlob.slice(0, 500),
-          library_hatch_wizard_brief: generationBrief || userBlob,
-          wizard_transcript: transcript,
-          wizard_messages: hatchMessages,
-          document_excerpt: excerptWithNote,
-        }),
-      })
-      if (!res.ok) {
-        pushToast('Could not start build.', 'error')
+      const pastedParts = [excerptWithNote.trim(), transcript.slice(0, 12000)].filter(Boolean)
+      const fd = new FormData()
+      fd.set('pasted_text', pastedParts.join('\n\n').slice(0, 24000))
+      const brief = `${generationBrief || userBlob}\n\n--- Session playbook depth: ${moduleLength} ---`.slice(0, 12000)
+      fd.set('wizard_brief', brief)
+      fd.set('extract_goals', JSON.stringify([]))
+      const chip = LIBRARY_PRIMARY_AUDIENCE_CHIPS.find((c) => c.tag === libraryAudienceTag)
+      fd.set('audience', JSON.stringify(chip ? [chip.audienceForm] : ['Mixed audience']))
+      if (libraryAudienceTag !== 'mixed') {
+        fd.set('library_audience', libraryAudienceTag)
+      }
+      fd.set('outcome', extractOutcomeFromWizardBrief(generationBrief))
+      fd.set('format', 'mixed')
+      setCourseReviewId(null)
+      setLibraryCourseJobId(null)
+      setLibCourseProgress({ pct: 2, label: 'Starting job…' })
+      const started = await postStartLibraryCourseJob(fd)
+      if (started.error || !started.data?.job_id) {
+        pushToast(started.error || 'Could not start course generation.', 'error')
         return
       }
       setComposer('')
-      const { job_id } = (await res.json()) as { job_id: string }
-      setJobId(job_id)
+      setLibraryCourseJobId(started.data.job_id)
       setSurface('building')
     } finally {
       setGenerating(false)
     }
   }
 
-  useModuleJobPoll(
-    jobId,
-    surface === 'building' && Boolean(jobId) && !generated && !jobFailed,
-    useCallback((j: JobJson) => {
-      if (j.status === 'running' || j.status === 'queued') {
-        setProgress({ pct: j.progress_pct, cur: j.current_step })
+  const regenerateOutlineFromCoach = useCallback(async () => {
+    setOutlineRegenBusy(true)
+    try {
+      const nextMsgs: LibraryHatchWizardMessageWire[] = [
+        ...hatchMessages,
+        {
+          role: 'user',
+          content:
+            'Regenerate the generation_brief only. Keep the same training goals and audience unless obviously wrong; return sufficient=true with a full new bullet outline (program title, audience, module count, every module with minutes, three indented lessons under each, outcome, tone).',
+        },
+      ]
+      const r = await postLibraryHatchWizardStep({
+        messages: nextMsgs,
+        document_excerpt: documentExcerpt,
+        mode: 'goals',
+        module_length: moduleLength,
+      })
+      if (r.error || !r.data) {
+        pushToast(r.error ?? 'Coach could not refresh the outline.', 'error')
+        return
       }
+      const d = r.data
+      const gb = (d.generation_brief || '').trim()
+      if (d.sufficient && gb) {
+        setGenerationBrief(gb)
+        setHatchMessages([
+          ...nextMsgs,
+          { role: 'assistant', content: d.assistant_message || 'Updated your program outline.' },
+        ])
+        appendBubble('assistant', d.assistant_message || 'Updated your program outline.')
+        pushToast('Outline refreshed from coach.', 'success')
+        return
+      }
+      pushToast('Coach needs another message — follow the prompt below.', 'info')
+      setOutlineModalOpen(false)
+      setSurface('coach')
+      setSufficient(false)
+      setPendingUi(buildPendingUi(d))
+      setHatchMessages([...nextMsgs, { role: 'assistant', content: assistantContentForTranscript(d) }])
+      appendBubble('assistant', assistantContentForTranscript(d))
+    } finally {
+      setOutlineRegenBusy(false)
+    }
+  }, [
+    hatchMessages,
+    documentExcerpt,
+    moduleLength,
+    pushToast,
+    appendBubble,
+  ])
+
+  useLibraryCourseJobPoll(
+    libraryCourseJobId,
+    surface === 'building' && Boolean(libraryCourseJobId) && !courseReviewId && !jobFailed,
+    useCallback((j: LibraryCourseJobStatusWire) => {
+      setLibCourseProgress({ pct: j.progress_pct, label: j.step_label ?? undefined })
     }, []),
     useCallback(
-      (m) => {
+      (courseId, moduleCount) => {
+        setLibraryCourseJobId(null)
         clearLibraryChatDraft()
-        setGenerated(m)
-        setTitleEdit(m.title)
+        setCourseReviewId(courseId)
         setSurface('review')
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
+        pushToast(`Hatch course ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`, 'success')
       },
-      [],
+      [pushToast],
     ),
-    useCallback(() => {
-      setJobFailed(true)
-      pushToast('Something went wrong — please try again.', 'error')
-    }, [pushToast]),
+    useCallback(
+      (msg) => {
+        setLibraryCourseJobId(null)
+        setJobFailed(true)
+        setSurface('ready')
+        pushToast(msg || 'Course generation failed.', 'error')
+      },
+      [pushToast],
+    ),
   )
-
-  const patchStatus = async (status: 'draft' | 'live') => {
-    if (!generated) return
-    const res = await fetch(`/api/modules/${generated.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
-    })
-    if (!res.ok) return
-    clearLibraryChatDraft()
-    await onFinished((await res.json()) as TrainingModule, status)
-  }
 
   const p = pendingUi
   const showCoachCard = surface === 'coach' && p && !sufficient
@@ -1068,7 +1081,7 @@ export function ModuleCreateChatExperience({
         : footerInterstitial
           ? 'Quick checkpoint — tap Continue when you are ready.'
           : footerReady
-            ? 'Edit the outline in the box if needed, pick sprint vs standard, then Generate draft module.'
+            ? 'Use Edit outline for details, pick depth, then Generate (header shortcut scrolls there).'
             : footerCoach && p
               ? p.uiKind === 'free_text'
                 ? 'Type your answer below, or tap a suggested reply above.'
@@ -1109,7 +1122,7 @@ export function ModuleCreateChatExperience({
             AI coach
           </h1>
         </div>
-        <div className="hidden text-right sm:block">
+        <div className="flex flex-col items-end gap-2 text-right">
           <p className="text-[11px] font-medium tracking-[0.12em] text-[color:var(--t3)]">
             {surface === 'dna' || surface === 'planning'
               ? 'Setup'
@@ -1128,7 +1141,20 @@ export function ModuleCreateChatExperience({
               {bootstrapLoading ? 'Preparing questions…' : `Signals ${userTurns + 1} / ${HATCH_MAX_STEPS}`}
             </p>
           ) : surface === 'ready' ? (
-            <p className="text-[12px] font-medium text-[color:var(--t2)]">Review outline → Generate</p>
+            <div className="flex flex-col items-end gap-2">
+              <p className="max-w-[14rem] text-[11px] leading-snug text-[color:var(--t3)] sm:max-w-none sm:text-[12px] sm:text-[color:var(--t2)]">
+                Review audience and depth, then generate your Hatch course.
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById(`${uid}-generate-draft`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                }
+                className="rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white shadow-md transition-opacity hover:opacity-90"
+              >
+                Generate course
+              </button>
+            </div>
           ) : null}
         </div>
         <button
@@ -1191,18 +1217,18 @@ export function ModuleCreateChatExperience({
           ) : null}
 
           {surface === 'coach' && !sufficient ? (
-            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/90 px-4 py-3">
+            <div className="rounded-xl bg-[color:var(--s3)]/50 px-4 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">What happens next</p>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">{coachNextStepsCopy(userTurns)}</p>
             </div>
           ) : null}
 
           {surface === 'ready' ? (
-            <div className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)]/35 px-4 py-3">
+            <div className="rounded-xl bg-[color:var(--bt)]/22 px-4 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">You are on Review and generate</p>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                Scroll to the outline, fix program title and every module line, pick depth, then generate — or jump
-                straight to the editor with the button.
+                Scroll to the outline, tap <span className="font-medium text-[color:var(--t1)]">Edit outline</span> for the
+                full editor, pick depth, then generate — or jump straight to the editor with the button.
               </p>
               <button
                 type="button"
@@ -1262,7 +1288,7 @@ export function ModuleCreateChatExperience({
               </motion.div>
             ) : showCoachCard && p ? (
               <motion.div key={`coach-step-${hatchMessages.length}`} className="space-y-4" {...stepMotion}>
-                <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/50 px-4 py-3 sm:px-5 sm:py-4">
+                <div className="rounded-2xl bg-[color:var(--s2)]/40 px-4 py-3 sm:px-5 sm:py-4">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Your move</p>
                   <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
                     {p.uiKind === 'interstitial'
@@ -1367,70 +1393,86 @@ export function ModuleCreateChatExperience({
                 ) : null}
               </motion.div>
             ) : surface === 'ready' ? (
-              <motion.div key="ready" ref={reviewAnchorRef} className="space-y-5 scroll-mt-8 pt-6" {...stepMotion}>
+              <motion.div key="ready" ref={reviewAnchorRef} className="space-y-6 scroll-mt-8 pt-4" {...stepMotion}>
                 <AssistantTurn>
-                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Review program outline</p>
-                  <p className="mt-2 text-[15px] leading-relaxed text-[color:var(--t2)]">
-                    Check the whole program here: program title, each module title, and minutes per module. Edit anything
-                    that looks off, then pick playbook depth and generate your draft.
+                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Review before generate</p>
+                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+                    Scan the overview, then open <span className="font-medium text-[color:var(--t1)]">Edit outline</span> for
+                    the full editor, coach refresh, and raw bullets. When it looks right, pick depth and generate — your draft
+                    appears in the <span className="font-medium text-[color:var(--t1)]">library</span> for assign & analytics.
                   </p>
                 </AssistantTurn>
-                <div className="space-y-2">
-                  <label className="block text-[13px] font-medium text-[color:var(--t2)]" htmlFor={`${uid}-outline`}>
-                    Program outline (sent to the builder)
-                  </label>
-                  <textarea
-                    id={`${uid}-outline`}
-                    value={generationBrief}
-                    onChange={(e) => setGenerationBrief(e.target.value)}
-                    rows={14}
-                    spellCheck
-                    maxLength={8000}
-                    placeholder={
-                      '- Program title: …\n- Module count: …\n- Module 1 — … — … min\n- Module 2 — … — … min\n- Audience: …\n- Outcome: …'
-                    }
-                    className="box-border w-full resize-y rounded-xl bg-[color:var(--s2)] px-4 py-3 text-[14px] leading-relaxed text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)] placeholder:text-[color:var(--t3)] focus:ring-[color:var(--bb)]"
-                  />
-                  <p className="text-[12px] leading-snug text-[color:var(--t3)]">
-                    The coach filled this from your answers — treat it as the contract for what gets generated. You can
-                    still add a short note in the bar below before you run the build.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <p className="text-[13px] font-medium text-[color:var(--t2)]">Playbook depth</p>
-                  <div className="flex flex-wrap gap-2">
-                    {(
-                      [
-                        { id: 'short' as const, title: 'Sprint', sub: '~20 min' },
-                        { id: 'standard' as const, title: 'Standard', sub: '~40 min' },
-                        { id: 'deep' as const, title: 'Deep', sub: '60+ min' },
-                      ] as const
-                    ).map((opt) => (
-                      <OptionChip key={opt.id} selected={moduleLength === opt.id} onClick={() => setModuleLength(opt.id)}>
-                        <span className="font-medium">{opt.title}</span>
-                        <span className="ml-1.5 text-[13px] text-[color:var(--t3)]">{opt.sub}</span>
-                      </OptionChip>
-                    ))}
+
+                <ProgramOutlineOverviewCard brief={generationBrief} />
+
+                <div className="space-y-8">
+                  <section className="space-y-3">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Primary audience</p>
+                      <p className="mt-1 text-[12px] leading-snug text-[color:var(--t3)]">
+                        Shown on the library course card. Pick the closest match.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {LIBRARY_PRIMARY_AUDIENCE_CHIPS.map((c) => (
+                        <OptionChip key={c.tag} selected={libraryAudienceTag === c.tag} onClick={() => setLibraryAudienceTag(c.tag)}>
+                          {c.label}
+                        </OptionChip>
+                      ))}
+                    </div>
+                  </section>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setOutlineModalOpen(true)}
+                      className="rounded-full bg-[color:var(--s3)]/90 px-5 py-2.5 text-[14px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                    >
+                      Edit outline
+                    </button>
+                    <span className="text-[12px] text-[color:var(--t3)]">Opens full-screen editor · coach refine · raw text</span>
                   </div>
+
+                  <section className="space-y-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Playbook depth</p>
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        [
+                          { id: 'short' as const, title: 'Sprint', sub: '~20 min' },
+                          { id: 'standard' as const, title: 'Standard', sub: '~40 min' },
+                          { id: 'deep' as const, title: 'Deep', sub: '60+ min' },
+                        ] as const
+                      ).map((opt) => (
+                        <OptionChip key={opt.id} selected={moduleLength === opt.id} onClick={() => setModuleLength(opt.id)}>
+                          <span className="font-medium">{opt.title}</span>
+                          <span className="ml-1.5 text-[13px] text-[color:var(--t3)]">{opt.sub}</span>
+                        </OptionChip>
+                      ))}
+                    </div>
+                  </section>
                 </div>
+
                 <div className="pt-1">
                   <button
+                    id={`${uid}-generate-draft`}
                     type="button"
                     disabled={generating}
                     onClick={() => void startBuild()}
                     className="w-full rounded-full bg-[color:var(--blue)] px-5 py-3.5 text-[15px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                   >
-                    {generating ? 'Starting build…' : 'Generate draft module'}
+                    {generating ? 'Starting…' : 'Generate course'}
                   </button>
                 </div>
               </motion.div>
             ) : surface === 'building' ? (
               <motion.div key="building" className="py-10 text-center" {...stepMotion}>
                 <Loader2 className="mx-auto size-9 animate-spin text-[color:var(--blue)]" aria-hidden />
-                <p className="mt-4 text-[16px] font-medium text-[color:var(--t1)]">Drafting your module…</p>
-                <p className="mt-1 text-[14px] text-[color:var(--t3)]">Usually under a minute.</p>
+                <p className="mt-4 text-[16px] font-medium text-[color:var(--t1)]">Creating your Hatch course…</p>
+                <p className="mt-1 text-[14px] text-[color:var(--t3)]">
+                  {libCourseProgress.label ? libCourseProgress.label : 'Designing the outline, then saving draft modules on the server.'}
+                </p>
                 <div className="mx-auto mt-6 h-0.5 max-w-xs overflow-hidden rounded-full bg-[color:var(--s3)]">
-                  <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+                  <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${libCourseProgress.pct}%` }} />
                 </div>
                 <button
                   type="button"
@@ -1440,58 +1482,34 @@ export function ModuleCreateChatExperience({
                   Close — notify me when done
                 </button>
               </motion.div>
-            ) : surface === 'review' && generated ? (
-              <motion.div key="review" className="space-y-4 py-6" {...stepMotion}>
+            ) : surface === 'review' && courseReviewId ? (
+              <motion.div key="review" className="space-y-5 py-6" {...stepMotion}>
                 <AssistantTurn>
-                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Draft ready</p>
+                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Course saved</p>
+                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+                    Your multi-module Hatch course is in the workspace. Open the library <span className="font-medium text-[color:var(--t1)]">Courses</span> tab to see it with the audience badge, assign people from the course editor, and track progress in{' '}
+                    <span className="font-medium text-[color:var(--t1)]">Analytics</span>.
+                  </p>
                 </AssistantTurn>
-                <label className="block text-[13px] text-[color:var(--t3)]" htmlFor={`${uid}-title`}>
-                  Title
-                </label>
-                <input
-                  id={`${uid}-title`}
-                  value={titleEdit}
-                  onChange={(e) => setTitleEdit(e.target.value)}
-                  className="w-full rounded-xl bg-[color:var(--s2)] px-4 py-3 text-[15px] text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)] placeholder:text-[color:var(--t3)] focus:ring-[color:var(--bb)]"
+                <LibraryHatchCourseJobReviewPanel
+                  courseId={courseReviewId}
+                  onNavigateAway={() => void onFinishedCourse?.(courseReviewId)}
                 />
-                <label className="block text-[13px] text-[color:var(--t3)]">Track</label>
-                <select
-                  className="w-full rounded-xl bg-[color:var(--s2)] px-4 py-3 text-[15px] text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)] focus:ring-[color:var(--bb)]"
-                  value={trackId}
-                  onChange={(e) => setTrackId(e.target.value)}
-                >
-                  <option value="">No track</option>
-                  {tracks.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
                 <VoiceEnablementNote />
-                <div className="flex flex-wrap gap-2 pt-2">
+                <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
                     className="rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[14px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
                     onClick={() => {
-                      clearLibraryChatDraft()
-                      void onFinished(generated, 'edit')
+                      setCourseReviewId(null)
+                      setSurface('dna')
+                      setSufficient(false)
+                      setGenerationBrief('')
+                      setHatchMessages([])
+                      setBubbles([])
                     }}
                   >
-                    Open editor
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[14px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
-                    onClick={() => void patchStatus('draft')}
-                  >
-                    Save draft
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
-                    onClick={() => void patchStatus('live')}
-                  >
-                    Publish
+                    Start a new coach session
                   </button>
                 </div>
               </motion.div>
@@ -1661,7 +1679,7 @@ export function ModuleCreateChatExperience({
                 onClick={() => void startBuild()}
                 className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {generating ? 'Starting…' : 'Generate draft module'}
+                {generating ? 'Starting…' : 'Generate course'}
               </button>
             ) : footerCoach ? (
               <button
@@ -1691,6 +1709,15 @@ export function ModuleCreateChatExperience({
       />
 
       <input ref={fileRef} type="file" className="hidden" onChange={(e) => void handleAttach(e.target.files?.[0])} />
+
+      <ProgramOutlineEditModal
+        open={outlineModalOpen}
+        onOpenChange={setOutlineModalOpen}
+        brief={generationBrief}
+        onBriefChange={setGenerationBrief}
+        onRegenerateWithCoach={regenerateOutlineFromCoach}
+        regenBusy={outlineRegenBusy}
+      />
     </div>
   )
 }

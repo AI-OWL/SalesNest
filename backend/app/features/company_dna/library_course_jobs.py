@@ -74,6 +74,7 @@ async def run_library_course_job(
     audience: List[str],
     outcome: str,
     format_pref: str,
+    library_audience_override: Optional[str] = None,
 ) -> None:
     job = _LIBRARY_COURSE_JOBS.get(job_id)
     if not job:
@@ -104,11 +105,14 @@ async def run_library_course_job(
         _patch(progress_pct=55, current_step=3, step_label="Saving course to Hatch")
 
         def _persist() -> Dict[str, Any]:
+            la = (library_audience_override or "").strip()[:32] or None
+            if not la:
+                la = derive_library_audience_tag(audience)
             return persist_outline_to_hatch(
                 organization_id,
                 user_id,
                 outline,
-                library_audience=derive_library_audience_tag(audience),
+                library_audience=la,
             )
 
         result = await run_in_threadpool(_persist)

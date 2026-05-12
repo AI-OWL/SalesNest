@@ -744,3 +744,139 @@ class HatchAdminService:
                 "course_id": str(course.id),
                 "course_title": course.title,
             }
+
+    def enroll_profiles_in_hatch_course(
+        self,
+        organization_id: UUID,
+        course_id: UUID,
+        profile_ids: List[UUID],
+    ) -> Optional[dict]:
+        """
+        Admin: enroll org profiles in a specific Hatch course.
+
+        Creates `HatchEnrollment` rows keyed by (user_id/profile_id, course_id). Matches
+        `dev_self_enroll` semantics: other in-flight enrollments (enrolled/in_progress) on
+        *other* courses are marked graduated so the learner has one active Hatch path.
+        """
+        results: List[dict] = []
+        now = datetime.now(timezone.utc)
+
+        with get_db_session() as db:
+            course = (
+                db.query(HatchCourse)
+                .filter(
+                    HatchCourse.id == course_id,
+                    HatchCourse.organization_id == organization_id,
+                )
+                .first()
+            )
+            if not course:
+                return None
+            if getattr(course, "status", None) == "archived":
+                return {
+                    "error": "archived",
+                    "course_id": str(course.id),
+                    "course_title": course.title or "Course",
+                    "results": [],
+                }
+
+            cv = str(course.version)
+
+            for pid in profile_ids:
+                profile = (
+                    db.query(Profile)
+                    .filter(Profile.id == pid, Profile.organization_id == organization_id)
+                    .first()
+                )
+                if not profile:
+                    results.append(
+                        {
+                            "profile_id": str(pid),
+                            "outcome": "invalid_profile",
+                            "enrollment_id": None,
+                            "detail": "Profile not in organization",
+                        }
+                    )
+                    continue
+
+                rows = (
+                    db.query(HatchEnrollment)
+                    .filter(
+                        HatchEnrollment.user_id == profile.id,
+                        HatchEnrollment.course_id == course.id,
+                    )
+                    .order_by(HatchEnrollment.updated_at.desc())
+                    .all()
+                )
+
+                if any(r.status in ("enrolled", "in_progress") for r in rows):
+                    row = next(r for r in rows if r.status in ("enrolled", "in_progress"))
+                    results.append(
+                        {
+                            "profile_id": str(profile.id),
+                            "outcome": "already_active",
+                            "enrollment_id": str(row.id),
+                            "detail": "Already enrolled in this course",
+                        }
+                    )
+                    continue
+
+                if any(r.status == "completed" for r in rows):
+                    row = next(r for r in rows if r.status == "completed")
+                    results.append(
+                        {
+                            "profile_id": str(profile.id),
+                            "outcome": "already_completed",
+                            "enrollment_id": str(row.id),
+                            "detail": "Course already marked completed for this learner",
+                        }
+                    )
+                    continue
+
+                db.query(HatchEnrollment).filter(
+                    HatchEnrollment.user_id == profile.id,
+                    HatchEnrollment.course_id != course.id,
+                    HatchEnrollment.status.in_(["enrolled", "in_progress"]),
+                ).update({"status": "graduated", "updated_at": now}, synchronize_session=False)
+
+                graduated = [r for r in rows if r.status == "graduated"]
+                if graduated:
+                    row = graduated[0]
+                    row.status = "enrolled"
+                    row.course_version = cv
+                    row.updated_at = now
+                    row.graduated_at = None
+                    db.flush()
+                    results.append(
+                        {
+                            "profile_id": str(profile.id),
+                            "outcome": "reactivated",
+                            "enrollment_id": str(row.id),
+                            "detail": "Re-opened a previous enrollment on this course",
+                        }
+                    )
+                    continue
+
+                enrollment = HatchEnrollment(
+                    user_id=profile.id,
+                    organization_id=organization_id,
+                    course_id=course.id,
+                    course_version=cv,
+                    status="enrolled",
+                )
+                db.add(enrollment)
+                db.flush()
+                results.append(
+                    {
+                        "profile_id": str(profile.id),
+                        "outcome": "enrolled",
+                        "enrollment_id": str(enrollment.id),
+                        "detail": None,
+                    }
+                )
+
+            return {
+                "course_id": str(course.id),
+                "course_title": course.title or "Course",
+                "results": results,
+            }

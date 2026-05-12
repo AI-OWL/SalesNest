@@ -1,6 +1,35 @@
 import { authFetch } from '@/lib/api/authFetch'
 import type { LibraryCourse } from '@/types/module'
 
+/** Draft Hatch rows with no modules and a generic title (org churn) — hidden from default library catalog. */
+const UNTITLED_TITLE_RE = /^untitled( course)?$/i
+
+export function isUntitledPlaceholderTitle(title: string | undefined | null): boolean {
+  const t = (title ?? '').trim()
+  return t.length === 0 || UNTITLED_TITLE_RE.test(t)
+}
+
+export function isEmptyShellHatchCourse(course: LibraryCourse): boolean {
+  if (course.course_source !== 'hatch') return false
+  if (course.status !== 'draft') return false
+  if (course.module_ids.length > 0) return false
+  const outlineLen = course.hatch_module_outline?.length ?? 0
+  if (outlineLen > 0) return false
+  return isUntitledPlaceholderTitle(course.title)
+}
+
+/**
+ * Courses shown in KPI counts and the default Courses grid.
+ * Set `includeEmptyDraftShells` to surface every Hatch row (e.g. for cleanup).
+ */
+export function filterCatalogLibraryCourses(
+  courses: LibraryCourse[],
+  opts?: { includeEmptyDraftShells?: boolean },
+): LibraryCourse[] {
+  if (opts?.includeEmptyDraftShells) return courses
+  return courses.filter((c) => !isEmptyShellHatchCourse(c))
+}
+
 /** Row shape from `GET /api/hatch/courses/list` (includes module outline when backend is updated). */
 export type HatchCourseListRow = {
   id: string
@@ -54,4 +83,8 @@ export async function fetchHatchCoursesForLibrary(): Promise<LibraryCourse[]> {
   const res = await authFetch<unknown>(`/api/library/courses`)
   if (res.error || !res.data) return []
   return hatchCourseListRowsToLibraryCourses(res.data)
+}
+
+export function countHiddenEmptyDraftShells(courses: LibraryCourse[]): number {
+  return courses.filter((c) => isEmptyShellHatchCourse(c)).length
 }

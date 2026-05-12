@@ -7,7 +7,13 @@ import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/modul
 import { Button } from '@/components/ui/button'
 import { libraryModuleDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { authFetch } from '@/lib/api/authFetch'
-import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
+import {
+  countHiddenEmptyDraftShells,
+  fetchHatchCoursesForLibrary,
+  filterCatalogLibraryCourses,
+} from '@/lib/library/hatchCoursesForLibrary'
+import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
+import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -51,6 +57,8 @@ export function LibraryCoursesSection({
   const [audienceScope, setAudienceScope] = useState<
     'all' | 'new_hire' | 'experienced' | 'existing' | 'manager' | 'all_reps' | 'mixed' | 'none'
   >('all')
+  const [showEmptyShells, setShowEmptyShells] = useState(false)
+  const [enrollCourse, setEnrollCourse] = useState<LibraryCourse | null>(null)
 
   useEffect(() => {
     setCourses(initialCourses)
@@ -104,14 +112,21 @@ export function LibraryCoursesSection({
 
   const moduleTitle = (id: string) => modules.find((m) => m.id === id)?.title ?? id
 
+  const hiddenShellCount = useMemo(() => countHiddenEmptyDraftShells(courses), [courses])
+
+  const coursesForBrowse = useMemo(
+    () => (showEmptyShells ? courses : filterCatalogLibraryCourses(courses)),
+    [courses, showEmptyShells],
+  )
+
   const visibleCourses = useMemo(() => {
-    let list = [...courses]
+    let list = [...coursesForBrowse]
     if (statusScope === 'draft') list = list.filter((c) => c.status === 'draft')
     if (statusScope === 'published') list = list.filter((c) => c.status === 'published')
     if (audienceScope === 'none') list = list.filter((c) => !c.library_audience)
     else if (audienceScope !== 'all') list = list.filter((c) => c.library_audience === audienceScope)
     return list
-  }, [courses, statusScope, audienceScope])
+  }, [coursesForBrowse, statusScope, audienceScope])
 
   const STATUS_PILLS: { key: typeof statusScope; label: string }[] = [
     { key: 'all', label: 'All' },
@@ -154,7 +169,7 @@ export function LibraryCoursesSection({
       </div>
 
       {courses.length > 0 ? (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-4">
+        <div className="flex flex-col gap-3 rounded-2xl bg-[color:var(--s3)]/90 p-4 ring-1 ring-white/[0.06]">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Course status</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -164,10 +179,10 @@ export function LibraryCoursesSection({
                   <button
                     key={p.key}
                     type="button"
-                    className={`rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                    className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
                       on
-                        ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
-                        : 'border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:text-[color:var(--t1)]'
+                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]'
+                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:text-[color:var(--t1)]'
                     }`}
                     onClick={() => setStatusScope(p.key)}
                   >
@@ -186,10 +201,10 @@ export function LibraryCoursesSection({
                   <button
                     key={p.key}
                     type="button"
-                    className={`rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                    className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
                       on
-                        ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
-                        : 'border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:text-[color:var(--t1)]'
+                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]'
+                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:text-[color:var(--t1)]'
                     }`}
                     onClick={() => setAudienceScope(p.key)}
                   >
@@ -199,6 +214,22 @@ export function LibraryCoursesSection({
               })}
             </div>
           </div>
+          {hiddenShellCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line)]/80 pt-3">
+              <p className="text-[12px] leading-snug text-[color:var(--t2)]">
+                {showEmptyShells
+                  ? `Showing all courses including ${hiddenShellCount} empty draft shell${hiddenShellCount === 1 ? '' : 's'}.`
+                  : `${hiddenShellCount} empty “Untitled” draft${hiddenShellCount === 1 ? '' : 's'} with no modules are hidden so counts match real programs.`}
+              </p>
+              <button
+                type="button"
+                className="shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+                onClick={() => setShowEmptyShells((v) => !v)}
+              >
+                {showEmptyShells ? 'Hide shells' : 'Show shells'}
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -221,11 +252,23 @@ export function LibraryCoursesSection({
             Create your first course
           </Button>
         </div>
+      ) : coursesForBrowse.length === 0 && !showEmptyShells && hiddenShellCount > 0 ? (
+        <div className="rounded-2xl bg-[color:var(--s2)] px-6 py-10 text-center ring-1 ring-white/[0.06]">
+          <p className="text-[14px] font-semibold text-[color:var(--t1)]">Only empty draft shells in the database</p>
+          <p className="mx-auto mt-2 max-w-[48ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+            We hide draft Hatch courses that still use the default “Untitled” name and have zero modules — that is usually
+            abandoned wizard noise, not a real program. Your real course should appear once it has a title and modules.
+          </p>
+          <Button type="button" variant="outline" className="mt-5 rounded-xl" onClick={() => setShowEmptyShells(true)}>
+            Show {hiddenShellCount} hidden shell{hiddenShellCount === 1 ? '' : 's'}
+          </Button>
+        </div>
       ) : visibleCourses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-10 text-center">
           <p className="text-[14px] font-semibold text-[color:var(--t1)]">No courses match these filters</p>
           <p className="mx-auto mt-1 max-w-[44ch] text-[13px] text-[color:var(--t2)]">
-            Try another status or audience, or clear filters to see all {courses.length} course{courses.length === 1 ? '' : 's'}.
+            Try another status or audience, or clear filters to see all {coursesForBrowse.length} course
+            {coursesForBrowse.length === 1 ? '' : 's'} in this view.
           </p>
           <Button
             type="button"
@@ -240,18 +283,33 @@ export function LibraryCoursesSection({
           </Button>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visibleCourses.map((c) => {
             const isHatch = c.course_source === 'hatch'
-            const outline = c.hatch_module_outline
             const showMockAttach = !isHatch
+            const outline = c.hatch_module_outline
+            const modCount =
+              outline && outline.length > 0 ? outline.length : c.module_ids.length
+
+            if (isHatch) {
+              return (
+                <li key={c.id} className="min-w-0 list-none">
+                  <LibraryCourseGridCard
+                    course={c}
+                    moduleCount={modCount}
+                    onRequestAssign={() => setEnrollCourse(c)}
+                  />
+                </li>
+              )
+            }
+
             const audLabel = libraryAudienceLabel(c.library_audience)
             const audTag = c.library_audience?.trim()
 
             return (
               <li
                 key={c.id}
-                className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 sm:flex sm:items-start sm:justify-between sm:gap-4"
+                className="list-none rounded-2xl bg-[color:var(--s2)] p-4 ring-1 ring-white/[0.06] sm:flex sm:items-start sm:justify-between sm:gap-4"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -272,20 +330,7 @@ export function LibraryCoursesSection({
                     <Layers className="size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
                     {c.module_ids.length} module{c.module_ids.length === 1 ? '' : 's'}
                   </p>
-                  {outline && outline.length > 0 ? (
-                    <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-[12px] text-[color:var(--t2)]">
-                      {outline.map((m) => (
-                        <li key={m.id}>
-                          <Link
-                            href={libraryModuleEditorHref(m.id)}
-                            className="text-[color:var(--blue)] hover:underline"
-                          >
-                            {m.title}
-                          </Link>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : c.module_ids.length > 0 ? (
+                  {c.module_ids.length > 0 ? (
                     <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-[12px] text-[color:var(--t2)]">
                       {c.module_ids.map((mid) => (
                         <li key={mid}>
@@ -295,16 +340,6 @@ export function LibraryCoursesSection({
                         </li>
                       ))}
                     </ol>
-                  ) : null}
-                  {isHatch ? (
-                    <p className="mt-3">
-                      <Link
-                        href={`/hatch/admin/course/edit?courseId=${encodeURIComponent(c.id)}`}
-                        className="text-[12px] font-medium text-[color:var(--blue)] hover:underline"
-                      >
-                        Open in Hatch editor →
-                      </Link>
-                    </p>
                   ) : null}
                 </div>
                 <div className="mt-3 flex shrink-0 flex-col gap-2 sm:mt-0">
@@ -342,17 +377,24 @@ export function LibraryCoursesSection({
                         </div>
                       ) : null}
                     </>
-                  ) : (
-                    <Button type="button" variant="outline" size="sm" className="rounded-xl" asChild>
-                      <Link href={`/hatch/admin/course/edit?courseId=${encodeURIComponent(c.id)}`}>Manage modules</Link>
-                    </Button>
-                  )}
+                  ) : null}
                 </div>
               </li>
             )
           })}
         </ul>
       )}
+
+      {enrollCourse ? (
+        <HatchCourseEnrollModal
+          courseId={enrollCourse.id}
+          courseTitle={enrollCourse.title}
+          onClose={() => setEnrollCourse(null)}
+          onEnrolled={() => {
+            window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
+          }}
+        />
+      ) : null}
     </div>
   )
 }

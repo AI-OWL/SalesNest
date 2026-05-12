@@ -8,6 +8,7 @@ import { Check, FileText, Loader2, MessageSquareText, Plus, Star, Upload as Uplo
 import type { LearningTrack } from '@/types/module'
 import type { TrainingModule } from '@/types/module'
 import { cn } from '@/lib/utils'
+import { buildDnaExtraContextBundle, DNA_CONTEXT_MAX_FILES, extractTextFromContextFile } from '@/lib/library/extractDnaContextFile'
 import {
   ChatBubble,
   FlowInput,
@@ -28,13 +29,11 @@ import {
   DNA_SKILL_PRESETS,
   type DnaAttachmentItem,
 } from '@/components/library/module-create/dnaCreateModuleSpec'
-import { buildDnaExtraContextBundle, DNA_CONTEXT_MAX_FILES, extractTextFromContextFile } from '@/lib/library/extractDnaContextFile'
-import {
-  fetchLibraryCourseJob,
-  postLibraryHatchWizardExtractDocument,
-  postLibraryHatchWizardStep,
-  postStartLibraryCourseJob,
-} from '@/lib/api/companyDna'
+import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
+import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
+import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
+import { LibraryHatchCourseJobReviewPanel } from '@/components/library/module-create/LibraryHatchCourseJobReviewPanel'
+import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep, postStartLibraryCourseJob } from '@/lib/api/companyDna'
 import {
   HATCH_BRIEF_PREVIEW,
   HATCH_MAX_STEPS,
@@ -53,7 +52,6 @@ import type {
   LibraryHatchWizardOptionWire,
   LibraryHatchWizardStepResponseWire,
 } from '@/types/companyDna'
-import { useHatchCourseStore } from '@/store/hatchCourseStore'
 
 type JobJson =
   | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
@@ -95,46 +93,6 @@ function useJobPoll(
   }, [jobId, active])
 }
 
-function useLibraryCourseJobPoll(
-  jobId: string | null,
-  active: boolean,
-  onTick: (j: LibraryCourseJobStatusWire) => void,
-  onComplete: (courseId: string, moduleCount: number) => void,
-  onFailed: (message?: string) => void,
-) {
-  const onTickRef = useRef(onTick)
-  const onCompleteRef = useRef(onComplete)
-  const onFailedRef = useRef(onFailed)
-  onTickRef.current = onTick
-  onCompleteRef.current = onComplete
-  onFailedRef.current = onFailed
-
-  useEffect(() => {
-    if (!jobId || !active) return
-    let cancelled = false
-    const poll = async () => {
-      const r = await fetchLibraryCourseJob(jobId)
-      if (cancelled) return
-      if (r.error || !r.data) return
-      const j = r.data
-      onTickRef.current(j)
-      if (j.status === 'complete' && j.course_id) {
-        onCompleteRef.current(j.course_id, j.module_count ?? 0)
-        return
-      }
-      if (j.status === 'failed') {
-        onFailedRef.current(j.error ?? undefined)
-      }
-    }
-    void poll()
-    const id = window.setInterval(poll, 1400)
-    return () => {
-      cancelled = true
-      window.clearInterval(id)
-    }
-  }, [jobId, active])
-}
-
 const UPLOAD_GOALS = [
   'Key objections and responses',
   'Talking points and scripts',
@@ -147,19 +105,6 @@ const UPLOAD_GOALS = [
 ] as const
 
 const UPLOAD_AUDIENCE = ['New hires', 'Experienced reps', 'Existing reps', 'Managers', 'All reps'] as const
-
-function libraryAudienceReviewLabel(tag: string | null | undefined): string | null {
-  if (!tag) return null
-  const map: Record<string, string> = {
-    new_hire: 'New hires',
-    experienced: 'Experienced reps',
-    existing: 'Existing reps',
-    manager: 'Managers',
-    all_reps: 'All reps',
-    mixed: 'Mixed audience',
-  }
-  return map[tag] ?? tag.replace(/_/g, ' ')
-}
 
 export type FlowFinishAction = 'draft' | 'live' | 'edit'
 
@@ -629,7 +574,8 @@ export function WizardCreateFlow({
   onBuildingPhaseChange,
   onDirty,
   pushToast,
-  onFinished,
+  onFinished: _onFinished,
+  onFinishedCourse,
   tracks: _tracks,
 }: Base) {
   type Phase = 'pick' | 'doc' | 'dialogue' | 'building' | 'review'
@@ -650,10 +596,10 @@ export function WizardCreateFlow({
   const [sufficient, setSufficient] = useState(false)
   const [generationBrief, setGenerationBrief] = useState('')
   const [moduleLength, setModuleLength] = useState<'short' | 'standard' | 'deep'>('standard')
-  const [jobId, setJobId] = useState<string | null>(null)
-  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
-  const [generated, setGenerated] = useState<TrainingModule | null>(null)
-  const [titleEdit, setTitleEdit] = useState('')
+  const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
+  const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
+  const [courseReviewId, setCourseReviewId] = useState<string | null>(null)
+  const [libraryAudienceTag, setLibraryAudienceTag] = useState<LibraryPrimaryAudienceTag>('mixed')
   const [jobFailed, setJobFailed] = useState(false)
   const [showFullBrief, setShowFullBrief] = useState(false)
   const [prepNotes, setPrepNotes] = useState('')
@@ -737,23 +683,32 @@ export function WizardCreateFlow({
     setMessages([{ role: 'assistant', content: assistantContentForTranscript(d) }])
   }, [wizardMode, dialogueSession, documentExcerpt, moduleLength, prepNotes])
 
-  useJobPoll(
-    jobId,
-    phase === 'building' && Boolean(jobId) && !generated && !jobFailed,
-    useCallback((j: JobJson) => {
-      if (j.status === 'running' || j.status === 'queued') {
-        setProgress({ pct: j.progress_pct, cur: j.current_step })
-      }
+  useLibraryCourseJobPoll(
+    libraryCourseJobId,
+    phase === 'building' && Boolean(libraryCourseJobId) && !courseReviewId && !jobFailed,
+    useCallback((j: LibraryCourseJobStatusWire) => {
+      setLibCourseProgress({ pct: j.progress_pct, label: j.step_label ?? undefined })
     }, []),
-    useCallback((m) => {
-      setGenerated(m)
-      setTitleEdit(m.title)
-      setPhase('review')
-    }, []),
-    useCallback(() => {
-      setJobFailed(true)
-      pushToast('Something went wrong — please try again.', 'error')
-    }, [pushToast]),
+    useCallback(
+      (courseId, moduleCount) => {
+        setLibraryCourseJobId(null)
+        setCourseReviewId(courseId)
+        setPhase('review')
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
+        pushToast(`Hatch course ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`, 'success')
+      },
+      [pushToast],
+    ),
+    useCallback(
+      (msg) => {
+        setLibraryCourseJobId(null)
+        setPhase('dialogue')
+        setSufficient(true)
+        setJobFailed(true)
+        pushToast(msg || 'Course generation failed.', 'error')
+      },
+      [pushToast],
+    ),
   )
 
   const resetToPick = () => {
@@ -769,6 +724,11 @@ export function WizardCreateFlow({
     setSufficient(false)
     setGenerationBrief('')
     setPrepNotes('')
+    setLibraryCourseJobId(null)
+    setCourseReviewId(null)
+    setLibCourseProgress({ pct: 0, label: undefined })
+    setLibraryAudienceTag('mixed')
+    setJobFailed(false)
   }
 
   const goGoals = () => {
@@ -782,6 +742,11 @@ export function WizardCreateFlow({
     setSufficient(false)
     setGenerationBrief('')
     setPrepNotes('')
+    setLibraryCourseJobId(null)
+    setCourseReviewId(null)
+    setLibCourseProgress({ pct: 0, label: undefined })
+    setLibraryAudienceTag('mixed')
+    setJobFailed(false)
     setPhase('dialogue')
   }
 
@@ -940,37 +905,32 @@ export function WizardCreateFlow({
       .filter((m) => m.role === 'user')
       .map((m) => m.content)
       .join('\n---\n')
-    const res = await fetch('/api/modules/generate-from-wizard', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        workspace_id: 'local',
-        q3_length: moduleLength,
-        q1_who_and_goal: userBlob.slice(0, 500),
-        library_hatch_wizard_brief: generationBrief || userBlob,
-        wizard_transcript: transcript,
-        wizard_messages: messages,
-        document_excerpt: documentExcerpt,
-      }),
-    })
-    if (!res.ok) {
-      pushToast('Could not start build.', 'error')
+    const pastedParts = [documentExcerpt.trim(), transcript.slice(0, 12000)].filter(Boolean)
+    const fd = new FormData()
+    fd.set('pasted_text', pastedParts.join('\n\n').slice(0, 24000))
+    const brief = `${generationBrief || userBlob}\n\n--- Session playbook depth: ${moduleLength} ---`.slice(0, 12000)
+    fd.set('wizard_brief', brief)
+    fd.set('extract_goals', JSON.stringify([]))
+    const chip = LIBRARY_PRIMARY_AUDIENCE_CHIPS.find((c) => c.tag === libraryAudienceTag)
+    fd.set('audience', JSON.stringify(chip ? [chip.audienceForm] : ['Mixed audience']))
+    if (libraryAudienceTag !== 'mixed') {
+      fd.set('library_audience', libraryAudienceTag)
+    }
+    fd.set('outcome', extractOutcomeFromWizardBrief(generationBrief))
+    fd.set('format', 'mixed')
+    setCourseReviewId(null)
+    setLibraryCourseJobId(null)
+    setLibCourseProgress({ pct: 2, label: 'Starting job…' })
+    setPhase('building')
+    const started = await postStartLibraryCourseJob(fd)
+    if (started.error || !started.data?.job_id) {
+      pushToast(started.error || 'Could not start course generation.', 'error')
+      setPhase('dialogue')
+      setSufficient(true)
       return
     }
-    const { job_id } = (await res.json()) as { job_id: string }
-    setJobId(job_id)
-    setPhase('building')
-  }
-
-  const patchStatus = async (status: 'draft' | 'live') => {
-    if (!generated) return
-    const res = await fetch(`/api/modules/${generated.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
-    })
-    if (!res.ok) return
-    await onFinished((await res.json()) as TrainingModule, status)
+    setJobFailed(false)
+    setLibraryCourseJobId(started.data.job_id)
   }
 
   if (phase === 'pick') {
@@ -1478,6 +1438,19 @@ export function WizardCreateFlow({
                 </div>
               ) : null}
 
+              <SectionCard title="Who is this course for?" sub="Shown on the library course card. Pick one.">
+                <div className="flex flex-wrap gap-1.5">
+                  {LIBRARY_PRIMARY_AUDIENCE_CHIPS.map((c) => (
+                    <TagPill
+                      key={c.tag}
+                      label={c.label}
+                      selected={libraryAudienceTag === c.tag}
+                      onToggle={() => setLibraryAudienceTag(c.tag)}
+                    />
+                  ))}
+                </div>
+              </SectionCard>
+
               <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-4">
                 <p className="text-center text-[12px] font-medium text-[color:var(--t1)]">Playbook size</p>
                 <p className="mt-0.5 text-center text-[11px] text-[color:var(--t3)]">Pick one</p>
@@ -1539,15 +1512,20 @@ export function WizardCreateFlow({
       <div className="space-y-4">
         <div className="space-y-1">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Building</p>
-          <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Drafting your module…</h2>
-          <p className="text-[13px] text-[color:var(--t2)]">Usually under a minute. You can close this view and come back.</p>
+          <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Creating your Hatch course…</h2>
+          <p className="text-[13px] text-[color:var(--t2)]">
+            Designing the outline with AI, then saving draft modules. Usually under two minutes — you can close this view.
+          </p>
         </div>
         <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
           <div className="h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
-            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${libCourseProgress.pct}%` }} />
           </div>
+          {libCourseProgress.label ? (
+            <p className="mt-2 text-[11px] text-[color:var(--t3)]">{libCourseProgress.label}</p>
+          ) : null}
         </div>
-        <InfoBanner>You can close this window — we&apos;ll notify you when the module is ready.</InfoBanner>
+        <InfoBanner>You can close this window — the course is saved on the server when the job finishes.</InfoBanner>
         <div className="flex items-center justify-between gap-3">
           <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
             Close — notify me when done
@@ -1561,30 +1539,38 @@ export function WizardCreateFlow({
     )
   }
 
-  const mod = generated!
+  if (phase === 'review' && courseReviewId) {
+    return (
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Review</p>
+          <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Your course is in the library</h2>
+        </div>
+        <LibraryHatchCourseJobReviewPanel
+          courseId={courseReviewId}
+          onNavigateAway={() => void onFinishedCourse?.(courseReviewId)}
+        />
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <button
+            type="button"
+            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            onClick={() => {
+              resetToPick()
+            }}
+          >
+            Create another
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Review</p>
-        <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Your draft is ready</h2>
-      </div>
-      <FlowLabel>Title</FlowLabel>
-      <FlowInput value={titleEdit} onChange={(e) => setTitleEdit(e.target.value)} />
-      <div className="flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)]"
-          onClick={() => void onFinished(mod, 'edit')}
-        >
-          Edit in full editor
-        </button>
-        <button type="button" className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px]" onClick={() => void patchStatus('draft')}>
-          Save as draft
-        </button>
-        <button type="button" className="rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white" onClick={() => void patchStatus('live')}>
-          Publish →
-        </button>
-      </div>
+    <div className="space-y-4 rounded-lg border border-dashed border-[color:var(--line)] p-4 text-[13px] text-[color:var(--t3)]">
+      Something went wrong — go back and try again.
+      <button type="button" className="mt-2 block text-[color:var(--blue)] underline" onClick={resetToPick}>
+        Start over
+      </button>
     </div>
   )
 }
@@ -1617,14 +1603,6 @@ export function UploadCreateFlow({
   const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
   const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
   const inputRef = useRef<HTMLInputElement>(null)
-  const fetchHatchCourse = useHatchCourseStore((s) => s.fetchCourse)
-  const hatchCourseForReview = useHatchCourseStore((s) => s.course)
-  const hatchCourseLoading = useHatchCourseStore((s) => s.loading)
-
-  useEffect(() => {
-    if (!courseReviewId || step !== 4) return
-    void fetchHatchCourse(courseReviewId)
-  }, [courseReviewId, step, fetchHatchCourse])
 
   useEffect(() => {
     const building =
@@ -1742,6 +1720,17 @@ export function UploadCreateFlow({
     fd.set('pasted_text', paste)
     fd.set('extract_goals', JSON.stringify(goals))
     fd.set('audience', JSON.stringify(aud))
+    if (aud.length === 1) {
+      const uploadAudToTag: Record<string, string> = {
+        'New hires': 'new_hire',
+        'Experienced reps': 'experienced',
+        'Existing reps': 'existing',
+        'Managers': 'manager',
+        'All reps': 'all_reps',
+      }
+      const tag = uploadAudToTag[aud[0]]
+      if (tag) fd.set('library_audience', tag)
+    }
     fd.set('outcome', outcome)
     fd.set('format', format)
     const briefLines = [
@@ -1980,59 +1969,18 @@ export function UploadCreateFlow({
   }
 
   if (step === 4 && courseReviewId) {
-    const reviewCourse = hatchCourseForReview?.id === courseReviewId ? hatchCourseForReview : null
-    const sortedMods = reviewCourse?.modules
-      ? [...reviewCourse.modules].sort((a, b) => a.order_index - b.order_index)
-      : []
-    const aud = libraryAudienceReviewLabel(reviewCourse?.library_audience ?? null)
-    const editHref = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseReviewId)}`
-
     return (
       <>
         <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Review</p>
         <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review your course</h2>
         <StepBar labels={[...uploadStepLabels]} current={4} />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
-            Multi-module course
-          </span>
-          {aud ? (
-            <span className="inline-block rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)]">
-              {aud}
-            </span>
-          ) : null}
-        </div>
-        <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
-          Draft modules are on your Hatch course. Open the editor to rename modules, add blocks, publish, or assign reps.
-          When you are done here, return to the library — your course stays saved as a draft until you publish in Hatch.
-        </p>
-        {hatchCourseLoading && !reviewCourse ? (
-          <div className="mt-4 flex items-center gap-2 text-[13px] text-[color:var(--t2)]">
-            <Loader2 className="size-4 animate-spin" aria-hidden />
-            Loading course outline…
-          </div>
-        ) : null}
-        {reviewCourse ? (
-          <div className="mt-4 rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Outline</p>
-            <p className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">{reviewCourse.title}</p>
-            {reviewCourse.description ? (
-              <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{reviewCourse.description}</p>
-            ) : null}
-            {sortedMods.length > 0 ? (
-              <ol className="mt-3 list-decimal space-y-1 pl-4 text-[13px] text-[color:var(--t2)]">
-                {sortedMods.map((m) => (
-                  <li key={m.id}>
-                    <span className="text-[color:var(--t1)]">{m.title}</span>
-                    {m.description ? <span className="block text-[11px] text-[color:var(--t3)]">{m.description}</span> : null}
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="mt-2 text-[12px] text-[color:var(--t3)]">No modules listed yet — open Hatch to confirm structure.</p>
-            )}
-          </div>
-        ) : null}
+        <span className="mb-2 inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+          Multi-module course
+        </span>
+        <LibraryHatchCourseJobReviewPanel
+          courseId={courseReviewId}
+          onNavigateAway={() => void onFinishedCourse?.(courseReviewId)}
+        />
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <button
             type="button"
@@ -2047,20 +1995,6 @@ export function UploadCreateFlow({
           >
             Create another
           </button>
-          <Link
-            href="/library?tab=courses"
-            className="inline-flex items-center rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
-            onClick={() => void onFinishedCourse?.(courseReviewId)}
-          >
-            Library — courses
-          </Link>
-          <Link
-            href={editHref}
-            className="inline-flex items-center rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-95"
-            onClick={() => void onFinishedCourse?.(courseReviewId)}
-          >
-            Open in Hatch editor
-          </Link>
         </div>
       </>
     )

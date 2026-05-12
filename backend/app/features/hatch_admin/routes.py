@@ -53,6 +53,8 @@ from .schemas import (
     GenerateInsightsResponse,
     HatchConfigResponse,
     HatchConfigUpdate,
+    HatchCourseEnrollRequest,
+    HatchCourseEnrollResponse,
     UploadDocumentResponse,
 )
 from .service import HatchAdminService
@@ -490,6 +492,33 @@ async def get_dna_module_generation_job_status(
         modules_count=job.modules_count,
         error=job.error_detail,
     )
+
+
+@router.post("/courses/{course_id}/enroll", response_model=HatchCourseEnrollResponse)
+async def enroll_profiles_in_hatch_course(
+    course_id: str,
+    payload: HatchCourseEnrollRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """
+    Enroll organization profiles in a specific Hatch course.
+
+    Enrollments are stored in `hatch_enrollments` keyed by (user_id, course_id). Other
+    in-flight enrollments on different courses are marked graduated so the learner has
+    one active Hatch program (same semantics as dev self-enroll).
+    """
+    try:
+        cid = UUID(course_id)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail="Invalid course_id") from e
+
+    service = HatchAdminService()
+    out = service.enroll_profiles_in_hatch_course(auth.org_id, cid, list(payload.profile_ids))
+    if out is None:
+        raise HTTPException(status_code=404, detail="Course not found")
+    if out.get("error") == "archived":
+        raise HTTPException(status_code=400, detail="Cannot enroll in an archived Hatch course")
+    return out
 
 
 # --- Dev Tools ---

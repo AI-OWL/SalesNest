@@ -1004,6 +1004,7 @@ class HatchCourseService:
             "module_id": str(block.module_id),
             "block_type": block.block_type,
             "order_index": block.order_index,
+            "title": getattr(block, "title", None) or None,
             "content": block.content,
             "created_at": block.created_at.isoformat() if block.created_at else "",
             "updated_at": block.updated_at.isoformat() if block.updated_at else "",

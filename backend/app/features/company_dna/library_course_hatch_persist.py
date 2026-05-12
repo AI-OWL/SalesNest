@@ -18,11 +18,11 @@ def derive_library_audience_tag(audience: List[str]) -> Optional[str]:
     if not audience:
         return None
     blob = " ".join(str(x) for x in audience if str(x).strip()).lower()
-    if "new hire" in blob:
+    if "new hire" in blob or "onboarding" in blob or "ramp" in blob:
         return "new_hire"
     if "existing" in blob:
         return "existing"
-    if "experienced" in blob:
+    if "experienced" in blob or "tenured" in blob:
         return "experienced"
     if "manager" in blob:
         return "manager"

@@ -107,6 +107,7 @@ class ContentBlockResponse(BaseModel):
     module_id: str
     block_type: str
     order_index: int
+    title: Optional[str] = None
     content: Dict[str, Any]
     created_at: str
     updated_at: str

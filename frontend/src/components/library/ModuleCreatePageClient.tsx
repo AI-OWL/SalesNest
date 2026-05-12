@@ -250,6 +250,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         onDirty={setDirty}
         pushToast={pushToast}
         onFinished={onFinished}
+        onFinishedCourse={onFinishedCourse}
       />
     ) : flow === 'dna' ? (
       <DnaCreateFlow
@@ -273,6 +274,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         onDirty={setDirty}
         pushToast={pushToast}
         onFinished={onFinished}
+        onFinishedCourse={onFinishedCourse}
       />
     ) : (
       <UploadCreateFlow

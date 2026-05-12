@@ -381,7 +381,8 @@ export function Sidebar() {
         pathname === '/library' ||
         (pathname.startsWith('/library/') &&
           !pathname.startsWith('/library/create') &&
-          !pathname.startsWith('/library/new'));
+          !pathname.startsWith('/library/new') &&
+          !pathname.startsWith('/library/history'));
       return (
         onLibraryBrowse ||
         pathname.startsWith('/modules') ||
@@ -435,8 +436,11 @@ export function Sidebar() {
           icon: 'modulesLines' as const,
           badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
         },
+        ...(canCreateModules
+          ? [{ label: 'Generation history', href: '/library/history', icon: History }]
+          : []),
       ],
-    [workspaceHref, workspaceLabel, role, libraryModuleCount],
+    [workspaceHref, workspaceLabel, role, libraryModuleCount, canCreateModules],
   );
 
   if (hidePrimaryRailForImmersiveHatchLearn) {

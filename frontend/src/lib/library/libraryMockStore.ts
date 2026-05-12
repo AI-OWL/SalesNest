@@ -1,7 +1,21 @@
-import type { AssignedRep, LearningTrack, LibraryCourse, ModuleLesson, TrainingModule } from '@/types/module'
+import type { AssignedRep, LearningTrack, LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
+import { parseProgramTitleFromWizardBrief } from '@/lib/library/wizardBriefParse'
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T
+}
+
+function inferCategoryFromWizardBrief(brief: string): ModuleCategory {
+  const aud = brief.match(/^\s*-\s*Audience:\s*(.+)$/im)?.[1]?.toLowerCase() ?? ''
+  const blob = brief.toLowerCase()
+  const s = `${aud} ${blob}`
+  if (/new\s*hire|onboarding|onboard|ramp|intern|green/i.test(s)) return 'new_hire'
+  if (/enterprise|strategic|vp|cio/i.test(s)) return 'enterprise'
+  if (/objection|pushback/i.test(s)) return 'objections'
+  if (/clos(e|ing)/i.test(s)) return 'closing'
+  if (/coach|manager|leader/i.test(s)) return 'coaching'
+  if (/cold|prospect/i.test(s)) return 'cold_call'
+  return 'custom'
 }
 
 const now = new Date().toISOString()
@@ -121,6 +135,9 @@ export function libraryAddModule(m: TrainingModule): void {
   modulesState = [{ ...m, course_id: m.course_id ?? null }, ...modulesState]
   refreshTracks()
   syncModuleCourseIdsFromCourses()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('library-modules-changed'))
+  }
 }
 
 let idCounter = 100
@@ -184,13 +201,15 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
     type_label = 'AI · DNA'
   } else if (opts.source === 'wizard') {
     const brief = String(p.library_hatch_wizard_brief ?? p.q1_who_and_goal ?? p.q1 ?? '').trim()
+    const parsedTitle = parseProgramTitleFromWizardBrief(brief)
     const head = brief.slice(0, 88)
-    title = head ? `${head}${head.length >= 88 ? '…' : ''}` : 'Wizard-generated module'
+    title = parsedTitle || (head ? `${head}${head.length >= 88 ? '…' : ''}` : 'Wizard-generated module')
     const transcript = typeof p.wizard_transcript === 'string' ? p.wizard_transcript.trim() : ''
     if (transcript) {
       description = `${description} ${transcript.slice(0, 420)}${transcript.length > 420 ? '…' : ''}`
     }
-    type_label = 'AI · Hatch'
+    const cat = inferCategoryFromWizardBrief(brief)
+    type_label = cat === 'custom' ? 'AI · Hatch' : `AI · Hatch · ${cat.replace(/_/g, ' ')}`
   } else {
     type_label = 'AI · Upload'
     const fn = typeof p.file_name === 'string' ? p.file_name : ''
@@ -204,12 +223,15 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
   ]
 
   const now = new Date().toISOString()
+  const wizardBrief = String(p.library_hatch_wizard_brief ?? p.q1_who_and_goal ?? p.q1 ?? '')
+  const category: ModuleCategory =
+    opts.source === 'wizard' ? inferCategoryFromWizardBrief(wizardBrief) : 'custom'
   const m: TrainingModule = {
     id: newId('m'),
     title,
     description,
     type_label,
-    category: 'custom',
+    category,
     status: 'draft',
     lesson_count: lessons.length,
     estimated_minutes: lessons.reduce((a, l) => a + l.duration_minutes, 0),

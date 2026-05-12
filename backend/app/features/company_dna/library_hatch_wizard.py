@@ -191,6 +191,8 @@ def _generation_brief_has_required_outline(brief: str) -> bool:
         return False
     if "module 1" not in t:
         return False
+    if "lesson" not in t:
+        return False
     m = re.search(r"module count:\s*(\d+)", t)
     if m:
         try:
@@ -204,6 +206,51 @@ def _generation_brief_has_required_outline(brief: str) -> bool:
     return True
 
 
+_MODULE_CURRICULUM_LINE = re.compile(r"^-\s*Module\s+(\d+)\s+—", re.I)
+
+
+def _ensure_lesson_skeleton_in_brief(brief: str) -> str:
+    """Under each `- Module k — …` line, add 3 default lessons (theory → practice → voice) if missing."""
+    if not (brief or "").strip():
+        return brief
+    lines = brief.replace("\r\n", "\n").split("\n")
+    out: List[str] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        raw = lines[i]
+        stripped = raw.strip()
+        if _MODULE_CURRICULUM_LINE.match(stripped) and "module count" not in stripped.lower():
+            out.append(raw)
+            j = i + 1
+            found_lesson = False
+            while j < n:
+                nraw = lines[j]
+                nstrip = nraw.strip()
+                if not nstrip:
+                    j += 1
+                    continue
+                if _MODULE_CURRICULUM_LINE.match(nstrip):
+                    break
+                if nstrip.startswith("-") and not (nraw.startswith((" ", "\t"))):
+                    break
+                if "lesson" in nstrip.lower():
+                    found_lesson = True
+                    break
+                j += 1
+            if not found_lesson:
+                out.append(
+                    "  - Lesson 1 — Core theory — read, examples, quick checks (AI expands inside the module)"
+                )
+                out.append("  - Lesson 2 — Applied practice — scenarios and quizzes before the voice leg")
+                out.append("  - Lesson 3 — Voice coach checkpoint — short apply-what-you-learned drill")
+            i += 1
+            continue
+        out.append(raw)
+        i += 1
+    return "\n".join(out)
+
+
 def _fallback_final_brief(msgs: List[Dict[str, str]], doc: str) -> str:
     """Deterministic path after interstitial: structured bullets + transcript so Review UI is never empty."""
     raw = _merge_user_context(msgs, doc)
@@ -212,6 +259,9 @@ def _fallback_final_brief(msgs: List[Dict[str, str]], doc: str) -> str:
         "- Audience: (edit from your answers above)",
         "- Module count: 1",
         "- Module 1 — (edit module title) — (edit e.g. 20) min",
+        "  - Lesson 1 — Core theory — read, examples, quick checks (AI expands inside the module)",
+        "  - Lesson 2 — Applied practice — scenarios and quizzes before the voice leg",
+        "  - Lesson 3 — Voice coach checkpoint — short apply-what-you-learned drill",
         "- Outcome: (edit)",
         "- Tone / must-include: (edit)",
         "",
@@ -756,6 +806,7 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
         if not generation_brief:
             generation_brief = _merge_user_context(msgs, req.document_excerpt or "")
         generation_brief = _sanitize_generation_brief_text(generation_brief)
+        generation_brief = _ensure_lesson_skeleton_in_brief(generation_brief)
         generation_brief = generation_brief[:12000]
         if not _generation_brief_has_required_outline(generation_brief) and n_user < _MAX_USER_TURNS:
             sufficient = False
@@ -767,7 +818,8 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
                 subline = "One reply with all naming lines so we can unlock review."
             placeholder = (
                 "Example: Program title: Acme Ramp · Module count: 2 · "
-                "Module 1 — Discovery — 15 min · Module 2 — Closing — 20 min · Outcome: …"
+                "Module 1 — Discovery — 15 min (then 3 indented Lesson lines) · "
+                "Module 2 — Closing — 20 min (then 3 Lesson lines) · Outcome: …"
             )
             suggested = [
                 "Program: New hire playbook · 1 module · Mod 1 — First calls — 20 min",
@@ -864,23 +916,26 @@ Question style (critical):
 - **One focused ask per turn** — headline is the card title (~8–14 words). Subline adds **one** concrete hint (context, example, or what “good” looks like) in ~12–22 words — not a second full question.
 - **question** field: leave **empty string** when it would repeat the headline. Only use **question** when it adds a *different* constraint (≤18 words), e.g. a boundary or metric. Never paste four paraphrases of the same ask.
 - **assistant_message**: optional, max ~14 words, **must not** repeat headline or subline.
-- **Never** claim a "summary", "program details", or "ready for review" in headline/subline/assistant_message **unless** this same JSON sets **sufficient=true** with a real **generation_brief** that already lists Program title, module count, and Module 1 (and Module 2+ when count≥2). Otherwise ask the **next missing** naming or timing fact.
+- **Never** claim a "summary", "program details", or "ready for review" in headline/subline/assistant_message **unless** this same JSON sets **sufficient=true** with a real **generation_brief** that already lists Program title, module count, Module 1 (and Module 2+ when count≥2), and **indented Lesson rows under every module**. Otherwise ask the **next missing** naming or timing fact.
 - Prefer **specific** asks grounded in COMPANY_PROFILE (buyer, motion, objection, product) instead of generic “tell me more”.
 
 Return STRICT JSON:
 {
   "sufficient": boolean,
   "assistant_message": string (optional; max ~14 words; never repeat headline),
-  "generation_brief": string (only when sufficient=true): 8–12 SHORT lines of plain text, each starting with "- " (markdown bullets). No JSON arrays, no Python list syntax. Must include lines shaped like:
+  "generation_brief": string (only when sufficient=true): plain-text bullets. Each top-level line starts with "- ".
+    Required top-level lines:
     "- Program title: …"
     "- Audience: …"
     "- Module count: N"
-    "- Module 1 — <title> — <minutes> min"
-    (repeat "- Module k — …" for every module when N>1)
-    "- Outcome: …"
-    "- Tone / must-include: …"
-    "- Notes: …" (optional)
-  Keep total under ~1400 characters.
+    For **each** module k from 1..N include a line: "- Module k — <title> — <minutes> min"
+    **Immediately under each Module line**, add **3 indented child lines** (two leading spaces then "- ") for lessons:
+    "  - Lesson 1 — Core theory — …"
+    "  - Lesson 2 — Applied practice — …"
+    "  - Lesson 3 — Voice coach checkpoint — …"
+    Then "- Outcome: …", "- Tone / must-include: …", optional "- Notes: …".
+    Lessons map to generated **screens** inside the Hatch module (intro/read/quiz/activities) plus a **voice drill** leg; end-of-module voice can reinforce the last lesson.
+    Keep total reasonable (~3500 chars max); no JSON arrays.
 
   "headline": string (card title — ~8–14 words),
   "subline": string (optional — one helpful hint ~12–22 words, or empty),
@@ -909,7 +964,7 @@ UI rules:
 - scale: options [], min_selections=0, max_selections=1, scale_max 4-5. **Only** for subjective readiness / confidence (not for counting modules or discrete SKUs).
 - interstitial: options [], short headline + subline only (no long copy). question may be empty.
 
-Voice: practical, brief, respectful. Avoid "lesson/learner" clichés; prefer "drill", "playbook", "ramp".
+Voice: practical, brief, respectful. Use the word **Lesson** only for the three indented rows under each module; elsewhere prefer "drill", "playbook", "ramp" over fluffy learner jargon.
 
 If sufficient=true: set ui_kind to "free_text", empty options, and fill generation_brief.
 """

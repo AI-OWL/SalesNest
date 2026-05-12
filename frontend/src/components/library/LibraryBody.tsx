@@ -17,7 +17,7 @@ import { ImportModal } from '@/components/library/ImportModal'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
 import { LibraryCoursesSection } from '@/components/library/LibraryCoursesSection'
 import { libraryModuleDetailHref } from '@/lib/library/moduleEditorHref'
-import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
+import { fetchHatchCoursesForLibrary, filterCatalogLibraryCourses } from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
 
 type LibraryBodyProps = {
@@ -63,19 +63,21 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
 
   const counts = useMemo(() => {
     const nonArch = modules.filter((m) => m.status !== 'archived')
+    const catalogCourseCount = filterCatalogLibraryCourses(courses).length
     return {
-      all: nonArch.length,
+      /** “All modules” omits drafts so the grid matches published / in-review work only. */
+      all: nonArch.filter((m) => m.status !== 'draft').length,
       live: modules.filter((m) => m.status === 'live').length,
       drafts: modules.filter((m) => m.status === 'draft' || m.status === 'in_review').length,
-      courses: courses.length,
+      courses: catalogCourseCount,
     }
-  }, [modules, courses.length])
+  }, [modules, courses])
 
   const filteredModules = useMemo(() => {
     let list = [...modules]
 
     if (activeTab === 'all') {
-      list = list.filter((m) => m.status !== 'archived')
+      list = list.filter((m) => m.status !== 'archived' && m.status !== 'draft')
     } else if (activeTab === 'live') {
       list = list.filter((m) => m.status === 'live')
     } else if (activeTab === 'drafts') {

@@ -305,6 +305,26 @@ export async function devSelfEnroll(courseId?: string) {
   }>(`/api/hatch/admin/dev/self-enroll${query}`);
 }
 
+export type HatchCourseEnrollPersonResult = {
+  profile_id: string;
+  outcome: 'enrolled' | 'reactivated' | 'already_active' | 'already_completed' | 'invalid_profile';
+  enrollment_id?: string | null;
+  detail?: string | null;
+};
+
+export type HatchCourseEnrollResponse = {
+  course_id: string;
+  course_title: string;
+  results: HatchCourseEnrollPersonResult[];
+};
+
+/** Admin: enroll org profiles in a specific Hatch course (`hatch_enrollments` keyed by profile + course). */
+export async function postHatchCourseEnroll(courseId: string, profileIds: string[]) {
+  return api.post<HatchCourseEnrollResponse>(`/api/hatch/admin/courses/${encodeURIComponent(courseId)}/enroll`, {
+    profile_ids: profileIds,
+  });
+}
+
 export async function devResetFull(includeCompanyDna: boolean = false) {
   return api.post<{ success: boolean; message: string }>(
     `/api/hatch/admin/dev/reset-full?include_company_dna=${includeCompanyDna}`

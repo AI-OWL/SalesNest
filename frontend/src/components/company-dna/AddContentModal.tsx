@@ -25,7 +25,10 @@ const TXT_BODY = 'text-[color:color-mix(in_oklab,var(--t2)_32%,var(--t1)_68%)]'
 /** Fine print / captions — replaces `--t3`, which is too dim on `--s2` / `--s3`. */
 const TXT_MUTED = 'text-[color:color-mix(in_oklab,var(--t2)_46%,var(--t1)_54%)]'
 
-type AddContentTab = 'url' | 'file' | 'crm'
+export type AddContentTab = 'url' | 'file' | 'crm'
+export type AddContentFileSubview = 'upload' | 'paste'
+
+type FileSubview = AddContentFileSubview
 
 export type SavedWebSource = {
   id: string
@@ -34,8 +37,6 @@ export type SavedWebSource = {
   href?: string | null
   addedAt?: string | null
 }
-
-type FileSubview = 'upload' | 'paste'
 
 type Props = {
   open: boolean

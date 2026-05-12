@@ -180,6 +180,47 @@ def _purpose_chips(wire: CompanyDnaWire) -> List[str]:
     return out[:6]
 
 
+def _generation_brief_has_required_outline(brief: str) -> bool:
+    """Reject LLM hallucinated sufficient=true when the brief is not builder-ready."""
+    t = (brief or "").strip().lower()
+    if len(t) < 40:
+        return False
+    if "program title" not in t and "course title" not in t:
+        return False
+    if "module count" not in t:
+        return False
+    if "module 1" not in t:
+        return False
+    m = re.search(r"module count:\s*(\d+)", t)
+    if m:
+        try:
+            n = int(m.group(1))
+        except ValueError:
+            n = 1
+        if n >= 2 and "module 2" not in t:
+            return False
+        if n >= 2 and "min" not in t and "minute" not in t:
+            return False
+    return True
+
+
+def _fallback_final_brief(msgs: List[Dict[str, str]], doc: str) -> str:
+    """Deterministic path after interstitial: structured bullets + transcript so Review UI is never empty."""
+    raw = _merge_user_context(msgs, doc)
+    lines = [
+        "- Program title: (edit — exact name on the training menu)",
+        "- Audience: (edit from your answers above)",
+        "- Module count: 1",
+        "- Module 1 — (edit module title) — (edit e.g. 20) min",
+        "- Outcome: (edit)",
+        "- Tone / must-include: (edit)",
+        "",
+        "--- Session transcript ---",
+        raw[:7000],
+    ]
+    return _sanitize_generation_brief_text("\n".join(lines))[:12000]
+
+
 def _merge_user_context(messages: List[Dict[str, str]], document_excerpt: str) -> str:
     bits: List[str] = []
     doc = (document_excerpt or "").strip()
@@ -230,14 +271,14 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
     doc = (req.document_excerpt or "").strip()
 
     if n_user >= _MAX_USER_TURNS:
-        brief = _merge_user_context(msgs, doc)
+        brief = _fallback_final_brief(msgs, doc)
         return LibraryHatchWizardStepResponse(
             sufficient=True,
             question="",
             placeholder="",
             suggested_replies=[],
-            assistant_message="Thanks — drafting your module.",
-            generation_brief=_sanitize_generation_brief_text(_clip(brief, 8000)),
+            assistant_message="Scroll down — edit the outline, then generate.",
+            generation_brief=brief,
         )
 
     if n_user == 0 and not doc:
@@ -543,8 +584,8 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
     if n_user == 12:
         return LibraryHatchWizardStepResponse(
             sufficient=False,
-            headline="Ready to generate",
-            subline="Tap continue.",
+            headline="Ready for review",
+            subline="Tap Continue in the bar (or below), then scroll to edit the program outline.",
             question="",
             ui_kind="interstitial",
             options=[],
@@ -556,14 +597,14 @@ def _fallback_response(req: LibraryHatchWizardStepRequest, wire: CompanyDnaWire)
             generation_brief="",
         )
 
-    brief = _merge_user_context(msgs, doc)
+    brief = _fallback_final_brief(msgs, doc)
     return LibraryHatchWizardStepResponse(
         sufficient=True,
         question="",
         placeholder="",
         suggested_replies=[],
-        assistant_message="Great — generating your module.",
-        generation_brief=_sanitize_generation_brief_text(_clip(brief, 12000)),
+        assistant_message="Scroll down — edit the outline, then generate.",
+        generation_brief=brief,
     )
 
 
@@ -627,9 +668,17 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
     suggested = suggested[:6]
 
     if ui_kind == "free_text" and not suggested:
-        blob = f"{headline} {subline} {question}".lower()
+        blob = f"{headline} {subline} {question} {assistant_message}".lower()
         if "purpose" in blob or "why create" in blob or "intent" in blob:
             suggested = _purpose_chips(wire)[:6]
+        elif re.search(
+            r"\bsummary\b|\bready for review\b|\bprogram details\b|\boutlines?\b|\btraining program\b",
+            blob,
+        ):
+            suggested = [
+                "Program: Enablement sprint · 2 modules · Mod 1 — Discovery — 15 min; Mod 2 — Demo — 20 min",
+                "Program: New hire track · 1 module · Mod 1 — First week playbook — 25 min",
+            ]
         else:
             hint_keys = (
                 "title",
@@ -648,6 +697,55 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
 
     if not headline and question:
         headline = question[:200]
+
+    hl_norm = headline.strip().lower()
+    qq_norm = question.strip().lower()
+    if hl_norm and qq_norm and (hl_norm == qq_norm or hl_norm in qq_norm or qq_norm in hl_norm):
+        question = ""
+    am_norm = assistant_message.strip().lower()
+    if assistant_message and headline and len(assistant_message) <= len(headline) + 16 and (
+        am_norm == hl_norm or (am_norm and hl_norm and am_norm in hl_norm)
+    ):
+        assistant_message = ""
+
+    blob_all = f"{headline} {subline} {question}".lower()
+    if ui_kind == "scale" and re.search(r"\bmodule", blob_all) and re.search(
+        r"how many|module count|number of modules|\bcount\b", blob_all
+    ):
+        ui_kind = "single_select"
+        sm = min(8, max(3, scale_max))
+        options = [
+            LibraryHatchWizardOptionItem(
+                id=f"cnt{i+1}",
+                title=str(i + 1),
+                subtitle="1 module" if i == 0 else f"{i + 1} modules",
+                recommended=(i == 2),
+            )
+            for i in range(sm)
+        ]
+        min_sel, max_sel = 1, 1
+        suggested = []
+
+    if (
+        ui_kind == "free_text"
+        and suggested
+        and not options
+        and len(suggested) >= 2
+        and all(re.fullmatch(r"\d{1,2}\+?", str(s or "").strip()) for s in suggested)
+    ):
+        ui_kind = "single_select"
+        options = [
+            LibraryHatchWizardOptionItem(
+                id=f"nr{i}",
+                title=str((s or "").strip())[:12],
+                subtitle="",
+                recommended=False,
+            )
+            for i, s in enumerate(suggested[:8])
+        ]
+        suggested = []
+        min_sel, max_sel = 1, 1
+
     if ui_kind == "interstitial":
         if not headline:
             headline = "Quick alignment"
@@ -659,12 +757,48 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
             generation_brief = _merge_user_context(msgs, req.document_excerpt or "")
         generation_brief = _sanitize_generation_brief_text(generation_brief)
         generation_brief = generation_brief[:12000]
+        if not _generation_brief_has_required_outline(generation_brief) and n_user < _MAX_USER_TURNS:
+            sufficient = False
+            generation_brief = ""
+            assistant_message = ""
+            if not headline or re.search(r"\bsummary\b|\bready for review\b", (headline + " " + subline).lower()):
+                headline = "Program + module names for the outline"
+            if not subline:
+                subline = "One reply with all naming lines so we can unlock review."
+            placeholder = (
+                "Example: Program title: Acme Ramp · Module count: 2 · "
+                "Module 1 — Discovery — 15 min · Module 2 — Closing — 20 min · Outcome: …"
+            )
+            suggested = [
+                "Program: New hire playbook · 1 module · Mod 1 — First calls — 20 min",
+                "Program: Q2 launch · 3 modules · Mod 1 — Pitch — 12 min; Mod 2 — Objections — 15 min; Mod 3 — Close — 12 min",
+            ]
+            ui_kind = "free_text"
+            options = []
+            min_sel, max_sel = 1, 1
+            scale_max = 5
+            return LibraryHatchWizardStepResponse(
+                sufficient=False,
+                question="",
+                placeholder=placeholder[:400],
+                suggested_replies=suggested[:6],
+                assistant_message="",
+                generation_brief="",
+                headline=headline[:240],
+                subline=subline[:400],
+                ui_kind=ui_kind,  # type: ignore[arg-type]
+                options=options,
+                min_selections=min_sel,
+                max_selections=max_sel,
+                scale_max=scale_max,
+            )
         return LibraryHatchWizardStepResponse(
             sufficient=True,
             question="",
             placeholder="",
             suggested_replies=[],
-            assistant_message=assistant_message or "Thanks — generating next.",
+            assistant_message=assistant_message
+            or "Scroll down — edit the outline, then generate.",
             generation_brief=generation_brief,
             headline="",
             subline="",
@@ -675,7 +809,7 @@ def _coerce_step_response(raw: Dict[str, Any], req: LibraryHatchWizardStepReques
             scale_max=5,
         )
 
-    if not question and ui_kind != "interstitial":
+    if not headline and not question and ui_kind != "interstitial":
         return _fallback_response(req, wire)
 
     if ui_kind in ("single_select", "multi_select", "subtopics") and len(options) < 2:
@@ -711,25 +845,46 @@ Context you receive:
 Hard cap: """ + str(_MAX_USER_TURNS) + """ user turns (the system forces completion after that).
 
 **sufficient=true gating (critical):**
-- Do **not** set sufficient=true until you have: **purpose/context**, **rep segment**, **pain/skill signals**, **drill focus**, **course/track name**, **program shape**, **module count** (or N/A), **primary module title**, **extra module titles** when count > 1 (or N/A), **one clear outcome**, **must-include + tone/guardrails**, **time budget** (per module + overall).
-
-Turn order (follow unless conversation already covered a step): purpose & context (use COMPANY_PROFILE; do not ask users to restate DNA) → **rep segment** (new hire / ramping / tenured / existing refresh / managers) → pain/skill signals → drill focus → **course name** → one vs multi-part → rough module count → **first module title** → other module titles if multi (chips + type) → outcome → must-include + tone (multi when helpful) → **time budget** (durations + program length).
+- Do **not** set sufficient=true until the rep has **explicitly answered** (in their own words or chips) **all** of the following. If any are missing, ask a **dedicated** follow-up turn — do not skip by summarizing early.
+  1) **Program / course catalog title** — the exact name that should appear on the training menu (not only a topic phrase).
+  2) **Audience segment** (new hire / ramping / tenured / managers / etc.) when not already verbatim in CONVERSATION.
+  3) **Module count** (integer 1–8, or explicitly "single module only").
+  4) **First module working title** — always required, even if only one module.
+  5) If module count ≥ 2: **each additional module’s working title** (one turn listing all titles is OK).
+  6) If module count ≥ 2: **target minutes per module** — require a structured answer such as `Module A — 12 min; Module B — 18 min` (not only one number like "30 minutes" for the whole program). If the user only gave a single aggregate duration, ask one more turn until per-module minutes are captured or they confirm a single-module program.
+  7) **Primary outcome** for the first module and **tone / must-include** guardrails when relevant.
 - Treat **""" + str(_MIN_USER_TURNS_BEFORE_SUFFICIENT) + """** user turns as the usual minimum before sufficient=true. If COMPANY_PROFILE is sparse (thin product/ICP, low DNA health %, few objections, or empty/short DOCUMENT_EXCERPT), keep asking until about **""" + str(_MIN_USER_TURNS_WHEN_CONTEXT_THIN) + """** user turns unless the user explicitly asks to generate now.
-- After USER_TURN_COUNT reaches """ + str(max(_MAX_USER_TURNS - 2, 1)) + """ or higher, bias strongly toward sufficient=true unless a critical blocker is still unknown.
+- After USER_TURN_COUNT reaches """ + str(max(_MAX_USER_TURNS - 2, 1)) + """ or higher, bias strongly toward sufficient=true **only if** items 1–7 above are satisfied.
+
+Turn order (unless already covered in CONVERSATION): purpose/context → rep segment → pain/skill → drill focus → **course / program title** → module count → **module 1 title** → (if count≥2) **module 2+ titles** → (if count≥2) **minutes per module** → outcome → must-include / tone → readiness to generate.
 
 Spread questions across turns; use interstitial sparingly. For title or naming steps, use **free_text** plus **suggested_replies** (3–6 short chips) — chips are optional starters only.
 
-Question style (critical): **One simple ask per turn.** Keep **headline** under ~10 words, **subline** under ~14 words or empty, **question** under ~16 words. No compound or multi-part questions. Plain language — not a paragraph.
+Question style (critical):
+- **One focused ask per turn** — headline is the card title (~8–14 words). Subline adds **one** concrete hint (context, example, or what “good” looks like) in ~12–22 words — not a second full question.
+- **question** field: leave **empty string** when it would repeat the headline. Only use **question** when it adds a *different* constraint (≤18 words), e.g. a boundary or metric. Never paste four paraphrases of the same ask.
+- **assistant_message**: optional, max ~14 words, **must not** repeat headline or subline.
+- **Never** claim a "summary", "program details", or "ready for review" in headline/subline/assistant_message **unless** this same JSON sets **sufficient=true** with a real **generation_brief** that already lists Program title, module count, and Module 1 (and Module 2+ when count≥2). Otherwise ask the **next missing** naming or timing fact.
+- Prefer **specific** asks grounded in COMPANY_PROFILE (buyer, motion, objection, product) instead of generic “tell me more”.
 
 Return STRICT JSON:
 {
   "sufficient": boolean,
-  "assistant_message": string (optional; max ~8 words),
-  "generation_brief": string (only when sufficient=true): 6-10 SHORT lines of plain text, each line starting with "- " (markdown bullets). No JSON arrays, no Python list syntax, no wrapping the whole field in quotes. One idea per line; keep total under ~1200 characters. Must explicitly cover: purpose/context, rep segment, course/track name, program shape + module count, primary module title, extra module titles (or N/A), outcome, must-include + tone/guardrails, time budget, pain/drill signals when relevant.
+  "assistant_message": string (optional; max ~14 words; never repeat headline),
+  "generation_brief": string (only when sufficient=true): 8–12 SHORT lines of plain text, each starting with "- " (markdown bullets). No JSON arrays, no Python list syntax. Must include lines shaped like:
+    "- Program title: …"
+    "- Audience: …"
+    "- Module count: N"
+    "- Module 1 — <title> — <minutes> min"
+    (repeat "- Module k — …" for every module when N>1)
+    "- Outcome: …"
+    "- Tone / must-include: …"
+    "- Notes: …" (optional)
+  Keep total under ~1400 characters.
 
-  "headline": string (short card title — max ~10 words),
-  "subline": string (optional helper — max ~14 words, or empty),
-  "question": string (same ask as headline, plain — max ~16 words),
+  "headline": string (card title — ~8–14 words),
+  "subline": string (optional — one helpful hint ~12–22 words, or empty),
+  "question": string (usually **empty**; only if it adds new info beyond headline+subline, ≤18 words),
 
   "ui_kind": one of
     "free_text" | "single_select" | "multi_select" | "subtopics" | "scale" | "interstitial",
@@ -747,11 +902,11 @@ Return STRICT JSON:
 }
 
 UI rules:
-- free_text: options must be []. Always include 3-6 **suggested_replies** for naming/title/track/module-list steps (derive from COMPANY_PROFILE). User can ignore chips and type.
-- single_select: 3-5 options, max_selections=1, min_selections=1. Short titles; subtitles optional and brief.
+- free_text: options must be []. Always include 3-6 **suggested_replies** for naming/title/track/module-list steps (derive from COMPANY_PROFILE). User can ignore chips and type. For **counts 1–6**, use **single_select** with numeric option titles (not free_text numeric chips only).
+- single_select: 3-5 options, max_selections=1, min_selections=1. Short titles; subtitles optional and brief. **Use for module count** (titles "1".."5" or "1".."6" with short subtitles).
 - multi_select: 4-7 options, max_selections 2-4, min_selections 1. Subline: short, e.g. "Pick all that apply." when max>1.
 - subtopics: like single_select but exactly ONE option must have recommended=true. Short option titles.
-- scale: options [], min_selections=0, max_selections=1, scale_max 4-5. One short readiness question.
+- scale: options [], min_selections=0, max_selections=1, scale_max 4-5. **Only** for subjective readiness / confidence (not for counting modules or discrete SKUs).
 - interstitial: options [], short headline + subline only (no long copy). question may be empty.
 
 Voice: practical, brief, respectful. Avoid "lesson/learner" clichés; prefer "drill", "playbook", "ramp".

@@ -364,7 +364,55 @@ export interface HatchRepProgressRow {
   progress_percent: number;
   avg_score?: number;
   last_active_at?: string | null;
+  /** Modules with end-of-module voice enabled where the rep has not passed the drill yet */
+  voice_practice_pending?: number;
 }
+
+export interface HatchRepModuleProgressRow {
+  module_id: string;
+  module_title: string;
+  order_index: number;
+  status: string;
+  blocks_completed: number;
+  blocks_total: number;
+  milestone_call_passed?: boolean | null;
+  assessment_quiz_passed?: boolean | null;
+  time_spent_seconds: number;
+  end_of_module_voice_enabled?: boolean;
+  voice_practice_passed?: boolean | null;
+  voice_practice_attempts?: number;
+  voice_practice_last_score?: number | null;
+}
+
+export interface HatchRepDetailedProgressPayload {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  enrollment_id: string;
+  enrollment_status: string;
+  enrolled_at: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  graduated_at?: string | null;
+  modules: HatchRepModuleProgressRow[];
+  completed_modules: number;
+  total_modules: number;
+  progress_percent: number;
+  total_time_spent_seconds: number;
+}
+
+export type HatchTeamHeatmapCell = {
+  module_id: string;
+  module_title: string;
+  user_id: string;
+  rep_name: string;
+  score: number | null;
+  status: string;
+  end_of_module_voice_enabled?: boolean;
+  voice_practice_passed?: boolean | null;
+  voice_practice_attempts?: number;
+  voice_practice_last_score?: number | null;
+};
 
 export async function fetchHatchAdminProgress() {
   return api.get<{
@@ -376,21 +424,14 @@ export async function fetchHatchAdminProgress() {
 }
 
 export async function fetchRepDetailedProgress(userId: string) {
-  return api.get<Record<string, unknown>>(`/api/hatch/admin/progress/${userId}`);
+  return api.get<HatchRepDetailedProgressPayload>(`/api/hatch/admin/progress/${userId}`);
 }
 
 export async function fetchTeamAnalytics(rangeDays = 30) {
   return api.get<{
     completion_over_time: { date: string; completion_pct: number }[];
     score_distribution: { label: string; count: number }[];
-    heatmap: {
-      module_id: string;
-      module_title: string;
-      user_id: string;
-      rep_name: string;
-      score: number | null;
-      status: string;
-    }[];
+    heatmap: HatchTeamHeatmapCell[];
     modules_published: number;
   }>(`/api/hatch/admin/analytics/team?range_days=${rangeDays}`);
 }

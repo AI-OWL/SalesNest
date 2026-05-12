@@ -32,6 +32,8 @@ import {
   fetchRepDetailedProgress,
   postHatchRepAnalysis,
   type HatchRepProgressRow,
+  type HatchRepDetailedProgressPayload,
+  type HatchTeamHeatmapCell,
 } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
@@ -39,14 +41,7 @@ import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatch
 import { HatchDialogDetailSkeleton, HatchTeamProgressSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { SectionLabel } from '@/components/ui/section-label';
 
-type HeatCell = {
-  module_id: string;
-  module_title: string;
-  user_id: string;
-  rep_name: string;
-  score: number | null;
-  status: string;
-};
+type HeatCell = HatchTeamHeatmapCell;
 
 const BAR_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#15803d'];
 
@@ -87,7 +82,7 @@ export default function HatchTeamProgressPage() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
+  const [detail, setDetail] = useState<HatchRepDetailedProgressPayload | null>(null);
   const [analysis, setAnalysis] = useState<{
     strengths: string[];
     growth_areas: string[];
@@ -120,7 +115,7 @@ export default function HatchTeamProgressPage() {
       fetchRepDetailedProgress(userId),
       postHatchRepAnalysis(userId),
     ]);
-    if (d.data) setDetail(d.data as Record<string, unknown>);
+    if (d.data) setDetail(d.data);
     if (a.data) setAnalysis(a.data);
     setLoadingDetail(false);
   };
@@ -193,7 +188,7 @@ export default function HatchTeamProgressPage() {
 
   const radarData = useMemo(() => {
     if (!detail?.modules || !Array.isArray(detail.modules)) return [];
-    const mods = detail.modules as Record<string, unknown>[];
+    const mods = detail.modules;
     const axes = ['Product', 'Objections', 'Discovery', 'Closing', 'Compete'];
     return axes.map((axis, i) => {
       const chunk = mods.slice(
@@ -237,7 +232,7 @@ export default function HatchTeamProgressPage() {
     });
   };
 
-  const modulesList = detail?.modules as Record<string, unknown>[] | undefined;
+  const modulesList = detail?.modules;
 
   if (loading) {
     return <HatchTeamProgressSkeleton />;
@@ -334,6 +329,10 @@ export default function HatchTeamProgressPage() {
         <h2 className="text-sm font-semibold text-foreground mb-3">
           Module performance heatmap
         </h2>
+        <p className="text-xs text-muted-foreground mb-3 max-w-3xl">
+          Cell color reflects module status. Hover for score and end-of-module voice drill status (when enabled on the
+          module).
+        </p>
         {heatmapRows.modules.length === 0 || repColumns.length === 0 ? (
           <p className="text-sm text-muted-foreground py-6">No heatmap data yet.</p>
         ) : (
@@ -363,20 +362,37 @@ export default function HatchTeamProgressPage() {
                     {repColumns.map((c) => {
                       const cell = heatmapRows.matrix[mid]?.[c.id];
                       const st = cell?.status || 'not_started';
-                      const bg =
+                      const voiceOn = Boolean(cell?.end_of_module_voice_enabled);
+                      const voicePass = cell?.voice_practice_passed;
+                      const voicePending = voiceOn && voicePass !== true;
+                      let bg =
                         st === 'passed' ? 'bg-emerald-500/25'
                         : st === 'failed' ? 'bg-[var(--sn-red-soft)]'
                         : 'bg-muted/40';
+                      if (voicePending && st === 'passed') {
+                        bg = 'bg-amber-500/30';
+                      } else if (voicePending && st === 'in_progress') {
+                        bg = 'bg-amber-500/15';
+                      }
+                      const titleBits = [c.name, cell?.score != null ? `${Math.round(cell.score)}%` : st];
+                      if (voiceOn) {
+                        if (voicePass === true) {
+                          titleBits.push('Voice drill: passed');
+                        } else if (voicePass === false) {
+                          titleBits.push(
+                            `Voice drill: not passed (${cell?.voice_practice_attempts ?? 0} attempts${
+                              cell?.voice_practice_last_score != null
+                                ? `, last ${Math.round(cell.voice_practice_last_score)}%`
+                                : ''
+                            })`,
+                          );
+                        } else {
+                          titleBits.push('Voice drill: not started');
+                        }
+                      }
                       return (
                         <td key={c.id} className="p-1">
-                          <div
-                            className={cn('h-8 rounded-md', bg)}
-                            title={
-                              cell ?
-                                `${c.name} · ${cell.score != null ? `${Math.round(cell.score)}%` : st}`
-                              : '—'
-                            }
-                          />
+                          <div className={cn('h-8 rounded-md', bg)} title={cell ? titleBits.join(' · ') : '—'} />
                         </td>
                       );
                     })}
@@ -402,6 +418,7 @@ export default function HatchTeamProgressPage() {
                 <th className="text-left p-3">Rep</th>
                 <th className="text-left p-3">Progress</th>
                 <th className="text-left p-3">Modules</th>
+                <th className="text-left p-3">Voice gaps</th>
                 <th className="text-left p-3">Avg score</th>
                 <th className="text-left p-3">Last active</th>
                 <th className="text-left p-3">Badge</th>
@@ -433,6 +450,15 @@ export default function HatchTeamProgressPage() {
                     </td>
                     <td className="p-3 tabular-nums">
                       {r.completed_modules}/{r.total_modules}
+                    </td>
+                    <td className="p-3 tabular-nums text-muted-foreground">
+                      {r.voice_practice_pending != null && r.voice_practice_pending > 0 ? (
+                        <span className="font-medium text-amber-600 dark:text-amber-400">
+                          {r.voice_practice_pending}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td className="p-3 tabular-nums">{Math.round(r.avg_score ?? 0)}%</td>
                     <td className="p-3 text-muted-foreground text-xs">
@@ -542,21 +568,44 @@ export default function HatchTeamProgressPage() {
 
               {modulesList?.length ? (
                 <div>
-                  <p className="font-medium mb-2">Modules</p>
-                  <ul className="space-y-2 max-h-48 overflow-y-auto">
+                  <p className="font-medium mb-2">Modules & voice drills</p>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    End-of-module voice practice is configured per module in Hatch admin. Passing the drill is required
+                    before the rep can complete the module when that setting is on.
+                  </p>
+                  <ul className="space-y-2 max-h-64 overflow-y-auto">
                     {[...modulesList]
-                      .sort((a, b) =>
-                        String(a.module_title ?? '').localeCompare(String(b.module_title ?? '')),
-                      )
-                      .map((m, i) => (
-                        <li
-                          key={i}
-                          className="flex justify-between gap-2 border border-border/60 rounded-lg px-2 py-1.5"
-                        >
-                          <span className="truncate">{String(m.module_title)}</span>
-                          <span className="text-muted-foreground shrink-0">{String(m.status)}</span>
-                        </li>
-                      ))}
+                      .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+                      .map((m) => {
+                        const voiceOn = Boolean(m.end_of_module_voice_enabled);
+                        let voiceLabel = '—';
+                        if (voiceOn) {
+                          if (m.voice_practice_passed === true) voiceLabel = 'Voice: passed';
+                          else if (m.voice_practice_passed === false) {
+                            voiceLabel = `Voice: not passed (${m.voice_practice_attempts ?? 0} tries${
+                              m.voice_practice_last_score != null
+                                ? `, last ${Math.round(m.voice_practice_last_score)}%`
+                                : ''
+                            })`;
+                          } else {
+                            voiceLabel = 'Voice: not started';
+                          }
+                        } else {
+                          voiceLabel = 'Voice: off';
+                        }
+                        return (
+                          <li
+                            key={m.module_id}
+                            className="flex flex-col gap-0.5 border border-border/60 rounded-lg px-2 py-1.5"
+                          >
+                            <div className="flex justify-between gap-2">
+                              <span className="truncate font-medium">{m.module_title}</span>
+                              <span className="text-muted-foreground shrink-0 text-xs capitalize">{m.status}</span>
+                            </div>
+                            <span className="text-[11px] text-muted-foreground">{voiceLabel}</span>
+                          </li>
+                        );
+                      })}
                   </ul>
                 </div>
               ) : null}

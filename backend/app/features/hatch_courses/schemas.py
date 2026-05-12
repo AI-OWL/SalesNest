@@ -138,6 +138,10 @@ class ModuleCreate(BaseModel):
     has_assessment_quiz: bool = False
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
+    module_metadata: Optional[Dict[str, Any]] = None
+    block_flow: Optional[List[str]] = None
+    archetype: Optional[str] = None
+    status: Optional[Literal["draft", "ready", "published"]] = None
 
 
 class ModuleUpdate(BaseModel):
@@ -149,6 +153,9 @@ class ModuleUpdate(BaseModel):
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
     status: Optional[Literal["draft", "ready", "published"]] = None
+    module_metadata: Optional[Dict[str, Any]] = None
+    block_flow: Optional[List[str]] = None
+    archetype: Optional[str] = None
 
 
 class ModuleResponse(BaseModel):

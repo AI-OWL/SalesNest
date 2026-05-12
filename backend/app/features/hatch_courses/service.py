@@ -22,6 +22,8 @@ from app.models.hatch_module_snapshots import HatchModuleSnapshot
 from app.models.hatch_modules import HatchModule
 from app.models.profiles import Profile
 
+from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
+
 logger = logging.getLogger(__name__)
 
 
@@ -280,6 +282,14 @@ class HatchCourseService:
                     db.add(enrollment)
                     enrolled_count += 1
 
+            for module in course.modules:
+                if getattr(module, "archetype", None) == "arena":
+                    continue
+                module.module_metadata = ensure_end_of_module_voice_practice(
+                    getattr(module, "module_metadata", None) or {},
+                    module_title=module.title or "Module",
+                )
+
             self._log_audit(
                 db,
                 actor_profile_id=course.created_by,
@@ -342,7 +352,19 @@ class HatchCourseService:
                 for m in to_shift:
                     m.order_index = m.order_index + 1
 
-            module = HatchModule(course_id=course_id, **data)
+            row = dict(data)
+            title = str(row.get("title") or "Module").strip() or "Module"
+            archetype = row.get("archetype")
+            raw_meta = row.get("module_metadata")
+            if archetype != "arena":
+                row["module_metadata"] = ensure_end_of_module_voice_practice(
+                    raw_meta if isinstance(raw_meta, dict) else {},
+                    module_title=title,
+                )
+            else:
+                row["module_metadata"] = raw_meta if isinstance(raw_meta, dict) else {}
+
+            module = HatchModule(course_id=course_id, **row)
             db.add(module)
             db.flush()
 
@@ -373,9 +395,20 @@ class HatchCourseService:
             if not module or module.course_id != course_id:
                 raise ValueError("Module not found")
 
-            for key, value in data.items():
+            patch = dict(data)
+            meta_in = patch.pop("module_metadata", None)
+            for key, value in patch.items():
                 if value is not None and hasattr(module, key):
                     setattr(module, key, value)
+            if meta_in is not None:
+                base = dict(module.module_metadata or {}) if isinstance(module.module_metadata, dict) else {}
+                inc = meta_in if isinstance(meta_in, dict) else {}
+                combined = {**base, **inc}
+                if getattr(module, "archetype", None) != "arena":
+                    combined = ensure_end_of_module_voice_practice(
+                        combined, module_title=module.title or "Module"
+                    )
+                module.module_metadata = combined
             db.flush()
             return self._serialize_module(module)
 
@@ -809,6 +842,13 @@ class HatchCourseService:
                     block_flow = mod_data.get("content_types")
                     if block_flow is not None and not isinstance(block_flow, list):
                         block_flow = None
+                    archetype = mod_data.get("archetype")
+                    meta_shell: dict = {}
+                    if archetype != "arena":
+                        meta_shell = ensure_end_of_module_voice_practice(
+                            {},
+                            module_title=str(mod_data["title"])[:255],
+                        )
                     module = HatchModule(
                         course_id=course.id,
                         title=mod_data["title"],
@@ -818,8 +858,9 @@ class HatchCourseService:
                         has_milestone_call=mod_data.get("has_milestone_call", False),
                         has_assessment_quiz=mod_data.get("has_assessment_quiz", False),
                         block_flow=block_flow,
-                        archetype=mod_data.get("archetype"),
+                        archetype=archetype,
                         status="draft",
+                        module_metadata=meta_shell,
                     )
                     db.add(module)
 

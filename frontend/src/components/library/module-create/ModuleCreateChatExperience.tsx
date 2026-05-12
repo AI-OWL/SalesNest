@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { AddContentModal, extractSavedWebSources, type AddContentFileSubview, type AddContentTab } from '@/components/company-dna/AddContentModal'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUp, Check, ChevronLeft, Loader2, Plus, Star } from 'lucide-react'
@@ -11,12 +12,11 @@ import { cn } from '@/lib/utils'
 import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep } from '@/lib/api/companyDna'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
 import {
-  HATCH_BRIEF_PREVIEW,
   HATCH_MAX_STEPS,
   assistantContentForTranscript,
   buildPendingUi,
   buildUserTurnContent,
-  parseHatchBriefLines,
+  freeTextCoachAnswerReady,
   type HatchPendingUi,
 } from '@/lib/library/hatchWizardTurns'
 import {
@@ -130,7 +130,13 @@ function buildDnaGapActions(wire: CompanyDnaWire | undefined): DnaGapAction[] {
   return out.slice(0, 10)
 }
 
-function DnaGapShortcutList({ items }: { items: DnaGapAction[] }) {
+function DnaGapShortcutList({
+  items,
+  onAction,
+}: {
+  items: DnaGapAction[]
+  onAction: (a: DnaGapAction) => void
+}) {
   if (items.length === 0) return null
   return (
     <div className="mt-1 w-full max-w-[min(100%,52rem)] space-y-2">
@@ -142,15 +148,22 @@ function DnaGapShortcutList({ items }: { items: DnaGapAction[] }) {
             className="flex flex-col gap-2 rounded-xl bg-[color:var(--s3)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           >
             <span className="min-w-0 text-[14px] leading-snug text-[color:var(--t1)]">{a.text}</span>
-            <Link
-              href={a.href}
+            <button
+              type="button"
+              onClick={() => onAction(a)}
               className="inline-flex shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] px-4 py-2 text-[13px] font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] transition-colors hover:bg-[color:var(--s4)]"
             >
               {a.label}
-            </Link>
+            </button>
           </li>
         ))}
       </ul>
+      <p className="text-center text-[12px] leading-snug text-[color:var(--t3)]">
+        Prefer the full workspace?{' '}
+        <Link href="/companydna" className="font-medium text-[color:var(--blue)] underline-offset-2 hover:underline">
+          Open Company DNA
+        </Link>
+      </p>
     </div>
   )
 }
@@ -182,6 +195,41 @@ const stepMotion = {
   animate: { opacity: 1, y: 0 },
   exit: { opacity: 0, y: -8 },
   transition: { duration: 0.24, ease: stepEase },
+}
+
+function coachNextStepsCopy(userTurns: number): string {
+  const remaining = Math.max(0, HATCH_MAX_STEPS - userTurns)
+  if (remaining <= 2) {
+    return 'One or two coach signals left. Next screen is Review and generate: you will see the full program outline, edit any line, pick sprint vs standard depth, then create your draft module.'
+  }
+  if (userTurns >= 6) {
+    return 'Next: Review and generate — a dedicated step to check the whole program summary, fix titles or minutes, then generate your module draft.'
+  }
+  return 'Flow: finish coach signals, then Review and generate (edit outline + playbook size), then your draft opens in the library for further editing.'
+}
+
+function VoiceEnablementNote() {
+  return (
+    <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/60 px-4 py-3">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">After you publish</p>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+        End-of-module voice practice is turned on by default for new Hatch modules (you can disable it per module in
+        admin metadata). Owners track drill gaps and heatmaps below. Arena-style modules skip the extra gate so the
+        adaptive loop is not doubled up.
+      </p>
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[color:var(--t3)]">
+        <Link href="/hatch/team-progress" className="font-medium text-[color:var(--blue)] underline-offset-2 hover:underline">
+          Team overview & heatmap
+        </Link>
+        <Link href="/hatch/admin/progress" className="font-medium text-[color:var(--blue)] underline-offset-2 hover:underline">
+          Admin rep table
+        </Link>
+        <Link href="/help" className="font-medium text-[color:var(--blue)] underline-offset-2 hover:underline">
+          Help
+        </Link>
+      </p>
+    </div>
+  )
 }
 
 function DnaPipelineRail({ activeIndex }: { activeIndex: number }) {
@@ -479,6 +527,7 @@ export function ModuleCreateChatExperience({
   onFinished,
 }: ModuleCreateChatExperienceProps) {
   const uid = useId()
+  const reviewAnchorRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
   const bottomRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -503,7 +552,6 @@ export function ModuleCreateChatExperience({
   const [generating, setGenerating] = useState(false)
   const [sufficient, setSufficient] = useState(false)
   const [generationBrief, setGenerationBrief] = useState('')
-  const [showFullBrief, setShowFullBrief] = useState(false)
   const [jobId, setJobId] = useState<string | null>(null)
   const [jobFailed, setJobFailed] = useState(false)
   const [progress, setProgress] = useState({ pct: 0, cur: 1 })
@@ -512,6 +560,9 @@ export function ModuleCreateChatExperience({
   const [trackId, setTrackId] = useState('')
   const [resumeBannerVisible, setResumeBannerVisible] = useState(false)
   const resumeAppliedRef = useRef(false)
+  const [dnaAddModalOpen, setDnaAddModalOpen] = useState(false)
+  const [dnaAddTab, setDnaAddTab] = useState<AddContentTab>('file')
+  const [dnaAddFileSubview, setDnaAddFileSubview] = useState<AddContentFileSubview>('upload')
 
   const dnaQuery = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
@@ -522,7 +573,32 @@ export function ModuleCreateChatExperience({
 
   const wire = dnaQuery.data
   const userTurns = hatchMessages.filter((m) => m.role === 'user').length
-  const briefLines = parseHatchBriefLines(generationBrief)
+
+  const openDnaImproveModal = useCallback((a: DnaGapAction) => {
+    const h = a.href
+    if (h.includes('fill-gaps')) {
+      setDnaAddTab('file')
+      setDnaAddFileSubview('paste')
+    } else if (h.includes('sources')) {
+      setDnaAddTab('file')
+      setDnaAddFileSubview('upload')
+    } else {
+      setDnaAddTab('file')
+      setDnaAddFileSubview('upload')
+    }
+    setDnaAddModalOpen(true)
+  }, [])
+
+  const onDnaContentUpdated = useCallback(
+    (dna?: CompanyDnaWire) => {
+      void queryClient.invalidateQueries({ queryKey: companyDnaQueryKeys.workspace })
+      void queryClient.invalidateQueries({ queryKey: ['company-dna', 'sidebar'] })
+      if (dna) setDnaGapActions(buildDnaGapActions(dna))
+      else void queryClient.refetchQueries({ queryKey: companyDnaQueryKeys.workspace })
+      pushToast('Company DNA updated — your workspace profile and this coach use the latest data.', 'success')
+    },
+    [pushToast, queryClient],
+  )
   const progressPct = sufficient ? 100 : Math.min(94, 8 + (userTurns / HATCH_MAX_STEPS) * 86)
 
   const applyLoadedDraft = useCallback((d: LibraryChatDraftV1) => {
@@ -748,7 +824,7 @@ export function ModuleCreateChatExperience({
       setPendingUi(null)
       setHatchMessages([{ role: 'assistant', content: d.assistant_message || 'Ready from your context.' }])
       setSurface('ready')
-      appendBubble('assistant', d.assistant_message || 'We already have enough to generate — pick playbook size below.')
+      appendBubble('assistant', d.assistant_message || 'Review the outline below, then generate your draft.')
       return
     }
     setSufficient(false)
@@ -782,6 +858,24 @@ export function ModuleCreateChatExperience({
     setComposer('')
   }, [pendingUi?.headline, pendingUi?.uiKind, hatchMessages.length])
 
+  const focusProgramOutline = useCallback(() => {
+    reviewAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(`${uid}-outline`)
+      if (el instanceof HTMLTextAreaElement) {
+        el.focus({ preventScroll: true })
+      }
+    })
+  }, [uid])
+
+  useLayoutEffect(() => {
+    if (surface !== 'ready') return
+    const id = window.requestAnimationFrame(() => {
+      reviewAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [surface])
+
   const toggleOption = (id: string) => {
     if (!pendingUi) return
     if (pendingUi.uiKind === 'single_select' || pendingUi.uiKind === 'subtopics') {
@@ -805,7 +899,7 @@ export function ModuleCreateChatExperience({
       const p = pendingUi
       if (p.uiKind === 'interstitial') return true
       if (p.uiKind === 'scale') return scaleValue != null || composer.trim().length >= 4
-      if (p.uiKind === 'free_text') return composer.trim().length >= 4
+      if (p.uiKind === 'free_text') return freeTextCoachAnswerReady(p, composer)
       if (p.uiKind === 'multi_select') {
         if (composer.trim().length >= 4 && selectedOptionIds.length === 0) return true
         const ok =
@@ -846,7 +940,7 @@ export function ModuleCreateChatExperience({
       setSufficient(true)
       setPendingUi(null)
       setSurface('ready')
-      appendBubble('assistant', d.assistant_message || "You're set — choose playbook size and generate.")
+      appendBubble('assistant', d.assistant_message || 'Next: review the program outline below, then generate.')
       return
     }
     const p = buildPendingUi(d)
@@ -858,7 +952,7 @@ export function ModuleCreateChatExperience({
   const sendComposerFreeText = () => {
     const t = composer.trim()
     if (t.length < 2) return
-    if (surface === 'coach' && pendingUi?.uiKind === 'free_text' && t.length >= 4) {
+    if (surface === 'coach' && pendingUi?.uiKind === 'free_text' && freeTextCoachAnswerReady(pendingUi, t)) {
       void submitCoachTurn(t)
       return
     }
@@ -954,7 +1048,7 @@ export function ModuleCreateChatExperience({
   const showStickyFooter =
     footerDna || footerPlanning || footerCoachLoading || footerCoach || footerInterstitial || footerReady
   const composerFieldActive = Boolean(
-    showStickyFooter && !footerInterstitial && !footerCoachLoading && (footerDna || footerCoach || footerPlanning),
+    showStickyFooter && !footerInterstitial && (footerDna || footerCoach || footerPlanning || footerCoachLoading),
   )
   const composerRef = useAutosizeTextarea(composer, composerFieldActive)
 
@@ -968,13 +1062,13 @@ export function ModuleCreateChatExperience({
   const footerHint = footerPlanning
     ? 'Notes and uploads are added to this session before the first coach question.'
     : footerCoachLoading
-      ? 'Starting the coach — your answer box will be ready in a moment.'
+      ? 'Almost ready — your first coach question will appear above in a moment.'
       : footerDna
         ? 'Add notes in the bar if you want, then tap Continue.'
         : footerInterstitial
           ? 'Quick checkpoint — tap Continue when you are ready.'
           : footerReady
-            ? 'Pick duration, add an optional note, then Generate.'
+            ? 'Edit the outline in the box if needed, pick sprint vs standard, then Generate draft module.'
             : footerCoach && p
               ? p.uiKind === 'free_text'
                 ? 'Type your answer below, or tap a suggested reply above.'
@@ -1031,8 +1125,10 @@ export function ModuleCreateChatExperience({
           </p>
           {surface === 'coach' && !sufficient ? (
             <p className="text-[12px] font-medium text-[color:var(--t2)]">
-              {bootstrapLoading ? 'Preparing questions…' : `Question ${userTurns + 1} / ${HATCH_MAX_STEPS}`}
+              {bootstrapLoading ? 'Preparing questions…' : `Signals ${userTurns + 1} / ${HATCH_MAX_STEPS}`}
             </p>
+          ) : surface === 'ready' ? (
+            <p className="text-[12px] font-medium text-[color:var(--t2)]">Review outline → Generate</p>
           ) : null}
         </div>
         <button
@@ -1094,6 +1190,30 @@ export function ModuleCreateChatExperience({
             </div>
           ) : null}
 
+          {surface === 'coach' && !sufficient ? (
+            <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]/90 px-4 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">What happens next</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">{coachNextStepsCopy(userTurns)}</p>
+            </div>
+          ) : null}
+
+          {surface === 'ready' ? (
+            <div className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)]/35 px-4 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">You are on Review and generate</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                Scroll to the outline, fix program title and every module line, pick depth, then generate — or jump
+                straight to the editor with the button.
+              </p>
+              <button
+                type="button"
+                onClick={() => focusProgramOutline()}
+                className="mt-3 w-full rounded-full bg-[color:var(--blue)] px-4 py-3 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 sm:w-auto"
+              >
+                Review program outline
+              </button>
+            </div>
+          ) : null}
+
           {!dnaIntroDone ? (
             <div>
               <DnaPipelineRail activeIndex={dnaRailStep} />
@@ -1110,7 +1230,9 @@ export function ModuleCreateChatExperience({
             ),
           )}
 
-          {dnaIntroDone && surface === 'dna' && dnaGapActions.length > 0 ? <DnaGapShortcutList items={dnaGapActions} /> : null}
+          {dnaIntroDone && surface === 'dna' && dnaGapActions.length > 0 ? (
+            <DnaGapShortcutList items={dnaGapActions} onAction={openDnaImproveModal} />
+          ) : null}
 
           <AnimatePresence mode="wait" initial={false}>
             {surface === 'planning' ? (
@@ -1144,7 +1266,7 @@ export function ModuleCreateChatExperience({
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Your move</p>
                   <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
                     {p.uiKind === 'interstitial'
-                      ? 'Quick checkpoint — continue when you are ready.'
+                      ? 'Checkpoint — open the full outline next. Use the blue button below or Continue in the bar.'
                       : p.uiKind === 'multi_select'
                         ? `Select any answers that apply (up to ${p.maxSelections}${p.minSelections > 1 ? `, at least ${p.minSelections}` : ''}), or type below.`
                         : p.uiKind === 'scale'
@@ -1169,6 +1291,21 @@ export function ModuleCreateChatExperience({
                 ) : null}
                 {p.uiKind === 'interstitial' && p.question ? (
                   <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{p.question}</p>
+                ) : null}
+                {p.uiKind === 'interstitial' ? (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void submitCoachTurn()}
+                      className="w-full rounded-full bg-[color:var(--blue)] px-5 py-3 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+                    >
+                      Continue to review outline
+                    </button>
+                    <p className="mt-2 text-center text-[11px] text-[color:var(--t3)] sm:text-left">
+                      Same as Continue in the bar — opens the outline you can edit before generate.
+                    </p>
+                  </div>
                 ) : null}
 
                 {p.uiKind === 'single_select' || p.uiKind === 'subtopics' ? (
@@ -1230,43 +1367,61 @@ export function ModuleCreateChatExperience({
                 ) : null}
               </motion.div>
             ) : surface === 'ready' ? (
-              <motion.div key="ready" className="space-y-5 pt-6" {...stepMotion}>
+              <motion.div key="ready" ref={reviewAnchorRef} className="space-y-5 scroll-mt-8 pt-6" {...stepMotion}>
                 <AssistantTurn>
-                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Almost there</p>
-                  <p className="mt-2 text-[15px] text-[color:var(--t2)]">Pick playbook size, then generate from the bar below.</p>
+                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Review program outline</p>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[color:var(--t2)]">
+                    Check the whole program here: program title, each module title, and minutes per module. Edit anything
+                    that looks off, then pick playbook depth and generate your draft.
+                  </p>
                 </AssistantTurn>
-                {briefLines.length > 0 ? (
-                  <ul className="space-y-2 pl-1">
-                    {(showFullBrief ? briefLines : briefLines.slice(0, HATCH_BRIEF_PREVIEW)).map((line, i) => (
-                      <li key={`${i}-${line.slice(0, 24)}`} className="flex gap-2.5 text-[15px] leading-snug text-[color:var(--t2)]">
-                        <span className="mt-2 size-1 shrink-0 rounded-full bg-[color:var(--t3)]" aria-hidden />
-                        <span>{line.length > 140 ? `${line.slice(0, 140)}…` : line}</span>
-                      </li>
+                <div className="space-y-2">
+                  <label className="block text-[13px] font-medium text-[color:var(--t2)]" htmlFor={`${uid}-outline`}>
+                    Program outline (sent to the builder)
+                  </label>
+                  <textarea
+                    id={`${uid}-outline`}
+                    value={generationBrief}
+                    onChange={(e) => setGenerationBrief(e.target.value)}
+                    rows={14}
+                    spellCheck
+                    maxLength={8000}
+                    placeholder={
+                      '- Program title: …\n- Module count: …\n- Module 1 — … — … min\n- Module 2 — … — … min\n- Audience: …\n- Outcome: …'
+                    }
+                    className="box-border w-full resize-y rounded-xl bg-[color:var(--s2)] px-4 py-3 text-[14px] leading-relaxed text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)] placeholder:text-[color:var(--t3)] focus:ring-[color:var(--bb)]"
+                  />
+                  <p className="text-[12px] leading-snug text-[color:var(--t3)]">
+                    The coach filled this from your answers — treat it as the contract for what gets generated. You can
+                    still add a short note in the bar below before you run the build.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-[13px] font-medium text-[color:var(--t2)]">Playbook depth</p>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { id: 'short' as const, title: 'Sprint', sub: '~20 min' },
+                        { id: 'standard' as const, title: 'Standard', sub: '~40 min' },
+                        { id: 'deep' as const, title: 'Deep', sub: '60+ min' },
+                      ] as const
+                    ).map((opt) => (
+                      <OptionChip key={opt.id} selected={moduleLength === opt.id} onClick={() => setModuleLength(opt.id)}>
+                        <span className="font-medium">{opt.title}</span>
+                        <span className="ml-1.5 text-[13px] text-[color:var(--t3)]">{opt.sub}</span>
+                      </OptionChip>
                     ))}
-                  </ul>
-                ) : null}
-                {briefLines.length > HATCH_BRIEF_PREVIEW ? (
+                  </div>
+                </div>
+                <div className="pt-1">
                   <button
                     type="button"
-                    className="text-[13px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
-                    onClick={() => setShowFullBrief((v) => !v)}
+                    disabled={generating}
+                    onClick={() => void startBuild()}
+                    className="w-full rounded-full bg-[color:var(--blue)] px-5 py-3.5 text-[15px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                   >
-                    {showFullBrief ? 'Show less' : 'Show more'}
+                    {generating ? 'Starting build…' : 'Generate draft module'}
                   </button>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      { id: 'short' as const, title: 'Sprint', sub: '~20 min' },
-                      { id: 'standard' as const, title: 'Standard', sub: '~40 min' },
-                      { id: 'deep' as const, title: 'Deep', sub: '60+ min' },
-                    ] as const
-                  ).map((opt) => (
-                    <OptionChip key={opt.id} selected={moduleLength === opt.id} onClick={() => setModuleLength(opt.id)}>
-                      <span className="font-medium">{opt.title}</span>
-                      <span className="ml-1.5 text-[13px] text-[color:var(--t3)]">{opt.sub}</span>
-                    </OptionChip>
-                  ))}
                 </div>
               </motion.div>
             ) : surface === 'building' ? (
@@ -1312,6 +1467,7 @@ export function ModuleCreateChatExperience({
                     </option>
                   ))}
                 </select>
+                <VoiceEnablementNote />
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button
                     type="button"
@@ -1380,30 +1536,56 @@ export function ModuleCreateChatExperience({
               </button>
             )}
 
-            {footerPlanning ? (
+            {footerPlanning || footerCoachLoading ? (
               <div className="relative mb-0.5 flex min-h-[48px] flex-1 items-end rounded-xl bg-[color:var(--s3)] px-3 py-2">
+                {footerCoachLoading ? (
+                  <span
+                    className="pointer-events-none absolute right-3 top-2.5 flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--t3)]"
+                    aria-live="polite"
+                  >
+                    <Loader2 className="size-3.5 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
+                  </span>
+                ) : null}
                 <textarea
                   ref={composerRef}
-                  id={`${uid}-planning-composer`}
+                  id={footerPlanning ? `${uid}-planning-composer` : `${uid}-composer`}
                   value={composer}
-                  onChange={(e) => setComposer(e.target.value)}
+                  onChange={(e) => {
+                    if (footerCoachLoading) return
+                    setComposer(e.target.value)
+                  }}
+                  readOnly={footerCoachLoading}
+                  tabIndex={footerCoachLoading ? -1 : 0}
                   onKeyDown={(e) => {
+                    if (footerCoachLoading) return
+                    if (footerPlanning) {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault()
+                        if (!bootstrapLoading) void continuePlanningFromComposer()
+                      }
+                      return
+                    }
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault()
-                      if (!bootstrapLoading) void continuePlanningFromComposer()
+                      if (footerDna) return
+                      if (footerCoach && p?.uiKind === 'free_text') void sendComposerFreeText()
+                      else if (footerCoach) void submitCoachTurn()
                     }
                   }}
                   rows={1}
                   spellCheck
                   maxLength={8000}
-                  placeholder="Optional: goals, audience, links, paste context… (Continue or a chip above)"
-                  className="box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-[15px] leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]"
+                  placeholder={
+                    footerCoachLoading
+                      ? 'Connecting to coach…'
+                      : 'Optional: goals, audience, links, paste context… (Continue or a chip above)'
+                  }
+                  aria-busy={footerCoachLoading}
+                  className={cn(
+                    'box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-[15px] leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]',
+                    footerCoachLoading && 'cursor-wait pr-9 text-[color:var(--t2)]',
+                  )}
                 />
-              </div>
-            ) : footerCoachLoading ? (
-              <div className="mb-0.5 flex min-h-[48px] flex-1 items-center gap-2.5 rounded-xl bg-[color:var(--s3)] px-4 py-3 text-[14px] text-[color:var(--t2)]">
-                <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
-                Opening coach…
               </div>
             ) : footerInterstitial ? (
               <button
@@ -1479,7 +1661,7 @@ export function ModuleCreateChatExperience({
                 onClick={() => void startBuild()}
                 className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {generating ? 'Starting…' : 'Generate'}
+                {generating ? 'Starting…' : 'Generate draft module'}
               </button>
             ) : footerCoach ? (
               <button
@@ -1498,6 +1680,15 @@ export function ModuleCreateChatExperience({
         ) : null}
 
       </div>
+
+      <AddContentModal
+        open={dnaAddModalOpen}
+        onClose={() => setDnaAddModalOpen(false)}
+        onUpdated={onDnaContentUpdated}
+        initialTab={dnaAddTab}
+        initialFileSubview={dnaAddFileSubview}
+        savedWebSources={extractSavedWebSources(wire?.source_files ?? [])}
+      />
 
       <input ref={fileRef} type="file" className="hidden" onChange={(e) => void handleAttach(e.target.files?.[0])} />
     </div>

@@ -61,6 +61,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import {
   User, Shield, Users, Bell, Palette, Bot, Lock,
   ChevronRight, Check, X, Loader2,
@@ -354,11 +355,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
   if (!loaded) {
     return (
       <SectionLayout title="My Profile">
-        <div className="space-y-4">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-xl" />
-          ))}
-        </div>
+        <RouteMorphLoading label="Loading profile" variant="embedded" />
       </SectionLayout>
     );
   }
@@ -1492,7 +1489,7 @@ export default function SettingsPage() {
       <AppShell>
         <Suspense fallback={
           <div className="flex items-center justify-center h-screen">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+            <Loader2 className="w-8 h-8 animate-spin text-[color:var(--blue)]" />
           </div>
         }>
           <SettingsContent />

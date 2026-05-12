@@ -52,17 +52,26 @@ export function ReadCard({ screen, onComplete, showSectionTag = true }: ReadCard
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: "flex-start",
         padding: "32px 24px 100px",
-        maxWidth: 620,
+        maxWidth: 760,
         margin: "0 auto",
         width: "100%",
       }}
     >
-      <article style={{ width: "100%" }}>
+      <article
+        style={{
+          width: "100%",
+          border: "1px solid var(--line2)",
+          background: "var(--s1)",
+          borderRadius: 18,
+          padding: "24px 22px",
+          boxShadow: "0 16px 38px hsl(var(--foreground)/0.08)",
+        }}
+      >
         <header
           style={{
-            borderBottom: "1px solid hsl(var(--border))",
+            borderBottom: "1px solid var(--line2)",
             paddingBottom: 20,
             marginBottom: 28,
           }}
@@ -100,7 +109,7 @@ export function ReadCard({ screen, onComplete, showSectionTag = true }: ReadCard
               width: 56,
               height: 3,
               marginTop: 14,
-              background: "hsl(var(--border))",
+              background: "var(--blue)",
             }}
           />
         </header>
@@ -131,7 +140,15 @@ function Block({ block }: { block: ReadBlock }) {
 
   if (block.type === "paragraph" && block.content) {
     return (
-      <p style={{ marginBottom: gap }}>
+      <p
+        style={{
+          marginBottom: gap,
+          border: "1px solid var(--line2)",
+          background: "var(--s2)",
+          borderRadius: 12,
+          padding: "14px 16px",
+        }}
+      >
         {block.content}
       </p>
     );
@@ -152,15 +169,7 @@ function Block({ block }: { block: ReadBlock }) {
         >
           Key points
         </p>
-        <ul
-          style={{
-            paddingLeft: 0,
-            listStyle: "none",
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-          }}
-        >
+        <ul style={{ paddingLeft: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 12 }}>
           {block.steps.map((step, j) => (
             <li
               key={j}
@@ -171,8 +180,11 @@ function Block({ block }: { block: ReadBlock }) {
                 fontSize: "0.9375rem",
                 lineHeight: 1.7,
                 color: "hsl(var(--foreground) / 0.92)",
-                borderLeft: "2px solid hsl(var(--border))",
-                paddingLeft: 16,
+                border: "1px solid var(--line2)",
+                borderLeft: "3px solid var(--blue)",
+                background: "var(--s2)",
+                borderRadius: 12,
+                padding: "12px 14px",
               }}
             >
               <span
@@ -232,7 +244,9 @@ function TacticalCard({ variant, text }: { variant: "avoid" | "prefer"; text: st
         padding: "16px 18px",
         fontSize: "0.875rem",
         lineHeight: 1.65,
-        background: "hsl(var(--card))",
+        background: "var(--s2)",
+        border: "1px solid var(--line2)",
+        borderRadius: 12,
         borderLeft: `3px solid ${isAvoid ? "hsl(var(--destructive))" : "hsl(var(--success))"}`,
       }}
     >
@@ -261,9 +275,10 @@ function DirectiveBlock({ ruleLabel, content }: { ruleLabel?: string; content: s
       style={{
         marginTop: 32,
         padding: "20px 24px 20px 22px",
-        background: "hsl(var(--muted) / 0.35)",
-        borderTop: "1px solid hsl(var(--border))",
-        borderLeft: "4px solid hsl(var(--border))",
+        background: "color-mix(in oklab, var(--blue) 8%, var(--s2))",
+        border: "1px solid var(--line2)",
+        borderLeft: "4px solid var(--blue)",
+        borderRadius: 12,
       }}
     >
       <p

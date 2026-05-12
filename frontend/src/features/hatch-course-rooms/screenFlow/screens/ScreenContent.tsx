@@ -34,6 +34,8 @@ export interface ScreenContentProps {
   onStepComplete: (passed?: boolean) => void;
   /** When user gets a wrong answer / fails an action — footer turns red with "Wrong". */
   onWrong?: () => void;
+  /** Optional per-action success signal (used for transient footer celebration). */
+  onCorrect?: () => void;
   /** When user clicks "Enter Building" on intro, advance to first block. */
   onEnterBuilding?: () => void;
   /** When on complete screen, called when user clicks continue (footer or in-screen). */
@@ -51,6 +53,7 @@ export function ScreenContent({
   screen,
   onStepComplete,
   onWrong,
+  onCorrect,
   onEnterBuilding,
   onContinue,
   moduleId,
@@ -99,7 +102,7 @@ export function ScreenContent({
         />
       );
     case "activity_pitch_judge":
-      return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} />;
+      return <PitchJudge screen={screen} onComplete={onStepComplete} onWrong={onWrong} onCorrect={onCorrect} />;
     case "activity_prospect_newspaper":
       return <ProspectNewspaper screen={screen} onComplete={onStepComplete} />;
     case "activity_signal_decoder":

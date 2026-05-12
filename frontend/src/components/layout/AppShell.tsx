@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { cn } from '@/lib/utils';
@@ -16,10 +16,10 @@ import { Sidebar } from './Sidebar';
 import { GlobalChromeActions } from './GlobalChromeActions';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
+import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { StreakEndingModal } from '@/components/gamification/StreakEndingModal';
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { getTrainingDashboard } from '@/features/training/api';
@@ -32,6 +32,7 @@ import {
   RECENT_TRAINING_SESSIONS_STALE_MS,
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
+
 export type AppShellProps = {
   children: React.ReactNode;
   /**
@@ -44,24 +45,19 @@ export type AppShellProps = {
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
-  /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (see next.config rewrites for `/companydna`). */
   const hideFloatingNotificationFab =
     Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
     Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
-    /** Inline next to date-range (workspace dashboard, analytics hub, hatch admin root). */
     pathname === '/workspace' ||
     pathname === '/dashboard' ||
     pathname === '/analytics' ||
     pathname === '/hatch/admin' ||
     pathname === '/leaderboard' ||
-    /** All library routes (including `/library/create` Hatch) — sticky DNA strip + fixed FAB otherwise overlap. */
-    pathname.startsWith('/library');
-  /** Operator module library: no learner gamification overlays (Section 15). */
+    Boolean(pathname?.startsWith('/library'));
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const { user, role } = useAuthStore();
   const queryClient = useQueryClient();
-  const { initialize, initialized, summary } = useGamificationStore();
-  const [streakModalOpen, setStreakModalOpen] = useState(false);
+  const { initialize, initialized } = useGamificationStore();
   const initRef = useRef(false);
 
   useEffect(() => {
@@ -100,10 +96,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [user?.id, queryClient, role]);
 
-  const dnaPrefetchRoles = ['owner', 'admin', 'manager'];
+  const dnaPrefetchRoles = ['owner', 'admin', 'manager'] as const;
   useEffect(() => {
     if (!user?.id || !role) return;
-    if (!dnaPrefetchRoles.includes(role)) return;
+    if (!dnaPrefetchRoles.includes(role as (typeof dnaPrefetchRoles)[number])) return;
     void (async () => {
       try {
         await queryClient.prefetchQuery({
@@ -122,35 +118,26 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     })();
   }, [user?.id, role, queryClient]);
 
-  /** Single scroll column (no global page footer). DNA resume strip lives here so it stays visible while scrolling long pages (e.g. workspace). */
+  /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
   const mainInner = (
-    <div
-      className={cn(
-        'flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom,0px)] sn-v3-scrollbar',
-        enterpriseFrame ? 'bg-[var(--bg)] text-[color:var(--t1)]' : 'bg-background text-foreground',
-      )}
-    >
-      <CompanyDnaResumeStrip />
-      {children}
-    </div>
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
   );
 
   return (
     <div
       className={cn(
-        // Viewport-height shell so the main column owns one vertical scroll surface.
-        'flex min-h-0 h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-[var(--bg)]',
-        enterpriseFrame && 'sn-app-shell sn-inner-app',
+        'flex min-w-0 bg-[var(--bg)]',
+        enterpriseFrame && 'sn-app-shell sn-inner-app h-[100dvh] max-h-[100dvh] min-h-0 overflow-hidden',
+        !enterpriseFrame && 'min-h-screen',
       )}
     >
       <Sidebar />
       <SettingsModal />
+      {!suppressLearnerChrome ? <StreakAtRiskReminder /> : null}
       <main
         className={cn(
           'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
-          enterpriseFrame
-            ? 'bg-[var(--bg)] text-[var(--t1)]'
-            : 'bg-background text-foreground',
+          enterpriseFrame ? 'bg-[var(--bg)] text-[var(--t1)]' : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
           !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
@@ -170,16 +157,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
             </div>
           </div>
         ) : null}
+        <CompanyDnaResumeStrip />
         {mainInner}
       </main>
-      {initialized && summary && !suppressLearnerChrome && (
-        <StreakEndingModal
-          streakEndsAt={summary.streak_ends_at ?? null}
-          streakCurrent={summary.streak_current ?? 0}
-          open={streakModalOpen}
-          onOpenChange={setStreakModalOpen}
-        />
-      )}
     </div>
   );
 }

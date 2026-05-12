@@ -103,7 +103,7 @@ function UserEmotionCard({ emotion }: UserEmotionCardProps) {
     icon: '💬',
   };
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-border bg-muted/30 p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-3">
       <div className="flex items-center justify-between gap-1">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
           You
@@ -215,7 +215,7 @@ export function LiveEmotionPanel({
 
   if (!userEmotion && !personaEmotion) {
     return (
-      <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-muted/20 px-4 py-3">
+      <div className="flex flex-col gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
         <span className="text-[11px] text-muted-foreground">
           Emotional radar — listening…
         </span>
@@ -224,7 +224,7 @@ export function LiveEmotionPanel({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3">
       <div className="mb-0.5 flex items-center justify-between">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
           Emotional Radar

@@ -49,9 +49,11 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const primaryVar = getComputedStyle(document.documentElement).getPropertyValue("--hatch-flow-accent").trim();
-    const wireColor = primaryVar ? `hsl(${primaryVar})` : "hsl(210, 70%, 55%)";
-    const wireShadow = primaryVar ? `hsl(${primaryVar} / 0.6)` : "hsla(210, 70%, 55%, 0.6)";
+    const blueVar = getComputedStyle(document.documentElement).getPropertyValue("--blue").trim();
+    const wireColor = blueVar || "#3b82f6";
+    const wireShadow = blueVar
+      ? `color-mix(in oklab, ${blueVar} 60%, transparent)`
+      : "hsla(210, 70%, 55%, 0.6)";
 
     const arenaRect = arena.getBoundingClientRect();
 
@@ -120,7 +122,7 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
         width: "100%",
       }}
     >
-      {/* Wire arena — no card; larger match items, no borders on container */}
+      {/* Wire arena */}
       <div
         ref={arenaRef}
         style={{
@@ -129,6 +131,9 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
           position: "relative",
           userSelect: "none",
           padding: 28,
+          background: "var(--s1)",
+          border: "1px solid var(--line2)",
+          borderRadius: 18,
         }}
       >
         {/* canvas — bezier wire lines */}
@@ -189,9 +194,9 @@ export function SignalWireDecoder({ screen, onComplete }: SignalWireDecoderProps
             style={{
               marginTop: 16,
               padding: "10px 14px",
-              background: "hsl(var(--hatch-flow-accent) / 0.08)",
-              border: "1px solid hsl(var(--border-strong))",
-              borderLeft: "3px solid hsl(var(--hatch-flow-accent))",
+              background: "color-mix(in oklab, var(--blue) 10%, var(--s1))",
+              border: "1px solid var(--line2)",
+              borderLeft: "3px solid var(--blue)",
               borderRadius: 8,
               fontFamily: fontApp,
               fontSize: "0.76rem",
@@ -232,12 +237,12 @@ const LeftNode = forwardRef<
   { text: string; isActive: boolean; isMatched: boolean; isWrong?: boolean; onClick: () => void; }
 >(function LeftNode({ text, isActive, isMatched, isWrong, onClick }, ref) {
 
-  const bg          = isMatched ? "hsl(var(--hatch-flow-accent) / 0.08)" : isActive ? "hsl(var(--destructive) / 0.08)" : "hsl(var(--muted) / 0.5)";
-  const borderColor = isMatched ? "transparent" : isActive ? "hsl(var(--destructive) / 0.4)" : "transparent";
+  const bg          = isMatched ? "color-mix(in oklab, var(--blue) 10%, var(--s1))" : isActive ? "color-mix(in oklab, var(--blue) 12%, var(--s1))" : "hsl(var(--muted) / 0.5)";
+  const borderColor = isMatched ? "color-mix(in oklab, var(--blue) 50%, var(--line2))" : isActive ? "var(--blue)" : "var(--line2)";
   const color       = isMatched ? "hsl(var(--foreground))" : isActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
-  const dotBg       = isMatched ? "hsl(var(--hatch-flow-accent))" : isActive ? "hsl(var(--destructive))" : "hsl(var(--muted))";
-  const dotBorder   = isMatched ? "hsl(var(--hatch-flow-accent))" : isActive ? "hsl(var(--destructive))" : "hsl(var(--border))";
-  const dotGlow     = isMatched ? "0 0 8px hsl(var(--hatch-flow-accent) / 0.5)" : isActive ? "0 0 8px hsl(var(--destructive) / 0.5)" : "none";
+  const dotBg       = isMatched ? "var(--blue)" : isActive ? "var(--blue)" : "hsl(var(--muted))";
+  const dotBorder   = isMatched ? "var(--blue)" : isActive ? "var(--blue)" : "var(--line2)";
+  const dotGlow     = isMatched ? "0 0 8px color-mix(in oklab, var(--blue) 50%, transparent)" : isActive ? "0 0 8px color-mix(in oklab, var(--blue) 50%, transparent)" : "none";
 
   return (
     <motion.div
@@ -247,7 +252,7 @@ const LeftNode = forwardRef<
       transition={isWrong ? { duration: 0.3 } : undefined}
       style={{
         background: bg,
-        border: borderColor !== "transparent" ? `1px solid ${borderColor}` : "none",
+        border: `1px solid ${borderColor}`,
         padding: "16px 26px 16px 18px",
         fontSize: "0.95rem",
         lineHeight: 1.5,
@@ -264,7 +269,7 @@ const LeftNode = forwardRef<
       onMouseEnter={(e) => {
         if (isMatched || isActive) return;
         Object.assign((e.currentTarget as HTMLElement).style, {
-          borderColor: "hsl(var(--border-strong))",
+          borderColor: "var(--blue)",
           color: "hsl(var(--foreground))",
           background: "hsl(var(--muted) / 0.8)",
         });
@@ -272,7 +277,7 @@ const LeftNode = forwardRef<
       onMouseLeave={(e) => {
         if (isMatched || isActive) return;
         Object.assign((e.currentTarget as HTMLElement).style, {
-          borderColor: "hsl(var(--border))",
+          borderColor: "var(--line2)",
           color: "hsl(var(--muted-foreground))",
           background: "hsl(var(--muted))",
         });
@@ -303,12 +308,12 @@ const RightNode = forwardRef<
   { text: string; isMatched: boolean; isWrong?: boolean; onClick: () => void; }
 >(function RightNode({ text, isMatched, isWrong, onClick }, ref) {
 
-  const bg          = isMatched ? "hsl(var(--hatch-flow-accent) / 0.08)" : "hsl(var(--muted) / 0.5)";
-  const borderColor = isMatched ? "transparent" : "transparent";
+  const bg          = isMatched ? "color-mix(in oklab, var(--blue) 10%, var(--s1))" : "hsl(var(--muted) / 0.5)";
+  const borderColor = isMatched ? "color-mix(in oklab, var(--blue) 50%, var(--line2))" : "var(--line2)";
   const color       = isMatched ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
-  const dotBg       = isMatched ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--muted))";
-  const dotBorder   = isMatched ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--border))";
-  const dotGlow     = isMatched ? "0 0 8px hsl(var(--hatch-flow-accent) / 0.5)" : "none";
+  const dotBg       = isMatched ? "var(--blue)" : "hsl(var(--muted))";
+  const dotBorder   = isMatched ? "var(--blue)" : "var(--line2)";
+  const dotGlow     = isMatched ? "0 0 8px color-mix(in oklab, var(--blue) 50%, transparent)" : "none";
 
   return (
     <motion.div
@@ -318,7 +323,7 @@ const RightNode = forwardRef<
       transition={isWrong ? { duration: 0.3 } : undefined}
       style={{
         background: bg,
-        border: borderColor !== "transparent" ? `1px solid ${borderColor}` : "none",
+        border: `1px solid ${borderColor}`,
         padding: "16px 18px 16px 26px",
         fontSize: "0.95rem",
         lineHeight: 1.5,
@@ -335,7 +340,7 @@ const RightNode = forwardRef<
       onMouseEnter={(e) => {
         if (isMatched) return;
         Object.assign((e.currentTarget as HTMLElement).style, {
-          borderColor: "hsl(var(--border-strong))",
+          borderColor: "var(--blue)",
           color: "hsl(var(--foreground))",
           background: "hsl(var(--muted) / 0.8)",
         });
@@ -343,7 +348,7 @@ const RightNode = forwardRef<
       onMouseLeave={(e) => {
         if (isMatched) return;
         Object.assign((e.currentTarget as HTMLElement).style, {
-          borderColor: "hsl(var(--border))",
+          borderColor: "var(--line2)",
           color: "hsl(var(--muted-foreground))",
           background: "hsl(var(--muted))",
         });

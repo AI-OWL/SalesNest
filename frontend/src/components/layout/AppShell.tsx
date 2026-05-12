@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Sidebar } from './Sidebar';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
+import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
@@ -93,6 +94,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     >
       <Sidebar />
       <SettingsModal />
+      <StreakAtRiskReminder />
       <main
         className={cn(
           'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',

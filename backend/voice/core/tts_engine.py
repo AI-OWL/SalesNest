@@ -58,7 +58,9 @@ async def preload_coqui_model() -> None:
 # ── Speed factor helper ────────────────────────────────────────────────────────
 
 
-def _derive_speed_factor(voice_params: dict, variation: float = 0.0) -> float:
+def _derive_speed_factor(
+    voice_params: dict, variation: float = 0.0, session: Optional[Any] = None
+) -> float:
     """
     Convert SSML-style speech_rate string (e.g. '115%') to OpenAI speed float (0.85-1.15).
     variation: ±fraction for per-sentence randomisation.
@@ -68,8 +70,9 @@ def _derive_speed_factor(voice_params: dict, variation: float = 0.0) -> float:
         pct = float(rate_str.replace("%", "").strip())
     except ValueError:
         pct = 100.0
-    # Slightly slower bias → less rushed / robotic on phone
-    speed = max(0.82, min(1.08, (pct / 100.0) * 0.94))
+    # Training WS: slightly higher bias so delivery does not sound sluggish / flat vs 0.94 elsewhere.
+    bias = 0.97 if session is not None and getattr(session, "_compat_training_ws", False) else 0.94
+    speed = max(0.82, min(1.08, (pct / 100.0) * bias))
     # Apply ±variation
     speed += random.uniform(-variation, variation)
     return round(max(0.75, min(1.25, speed)), 3)
@@ -93,13 +96,17 @@ async def _stream_openai_tts(
 
     client = get_async_openai_client()
     voice_name = session.voice_params.get("openai_voice") or voice_settings.TTS_OPENAI_DEFAULT_VOICE
-    speed = _derive_speed_factor(session.voice_params, variation)
+    speed = _derive_speed_factor(session.voice_params, variation, session)
 
     t0 = time.monotonic()
     first_chunk_logged = False
     chars = len(text)
 
     model = (voice_settings.TTS_OPENAI_MODEL or "tts-1-hd").strip()
+    if getattr(session, "_compat_training_ws", False):
+        tm = str(getattr(voice_settings, "TTS_TRAINING_OPENAI_MODEL", "") or "").strip()
+        if tm:
+            model = tm
     inst = (getattr(voice_settings, "TTS_NATURAL_INSTRUCTIONS", None) or "").strip()
     use_mini = model.lower().startswith("gpt-4o") and bool(inst)
 
@@ -112,7 +119,7 @@ async def _stream_openai_tts(
             response_format="pcm",
             **extra,
         ) as resp:
-            async for chunk in resp.iter_bytes(chunk_size=8192):
+            async for chunk in resp.iter_bytes(chunk_size=4096):
                 if session.state in (State.BARGE_IN, State.ENDED):
                     return
                 try:

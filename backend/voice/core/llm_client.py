@@ -250,11 +250,30 @@ def _maybe_cap_training_system_messages(
         was_chars=len(content),
         max_chars=max_c,
     )
-    out[0] = {
-        **out[0],
-        "content": content[:max_c]
-        + "\n\n[Instructions truncated for voice latency. Stay in character; keep replies concise.]",
-    }
+    # Keep tail with ROLE LOCK (appended after persona prompt in compat_router) so the model
+    # still sees "you are the customer" even when the middle is huge.
+    role_marker = "## ROLE LOCK"
+    role_idx = content.find(role_marker)
+    tail = ""
+    if role_idx != -1:
+        tail = content[role_idx:].strip()
+    reserve = min(len(tail) + 120, max(900, max_c // 2)) if tail else 120
+    head_budget = max(400, max_c - reserve)
+    head = content[:head_budget].rstrip()
+    if tail:
+        bridge = "\n\n[…scenario/playbook detail omitted for voice latency — stay in character; short lines.]\n\n"
+        merged = head + bridge + tail
+        if len(merged) > max_c:
+            over = len(merged) - max_c
+            merged = head[: max(0, len(head) - over - 20)].rstrip() + bridge + tail
+        if len(merged) > max_c:
+            merged = merged[:max_c]
+    else:
+        merged = (
+            head
+            + "\n\n[Instructions truncated for voice latency. Stay in character; keep replies concise.]"
+        )[:max_c]
+    out[0] = {**out[0], "content": merged}
     return out
 
 

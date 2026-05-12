@@ -396,19 +396,31 @@ async def _handle_utterance_ingest(
     # Training: global English (`en`) tends to generalize better across accents than a locale
     # like en-US; production sessions keep the configured locale.
     _stt_lang = "en" if getattr(session, "_compat_training_ws", False) else session.stt_language
-    stt = DeepgramSTTClient(
-        api_key=voice_settings.DEEPGRAM_API_KEY,
-        language=_stt_lang,
-        sample_rate=16_000,
-    )
+    reuse: DeepgramSTTClient | None = getattr(session, "_deepgram_stt_reuse", None)
+    if reuse is not None and (
+        getattr(reuse, "language", None) != _stt_lang
+        or int(getattr(reuse, "sample_rate", 0) or 0) != 16_000
+    ):
+        try:
+            await reuse.close()
+        except Exception:
+            pass
+        session._deepgram_stt_reuse = None  # type: ignore[attr-defined]
+        reuse = None
+    if reuse is None:
+        reuse = DeepgramSTTClient(
+            api_key=voice_settings.DEEPGRAM_API_KEY,
+            language=_stt_lang,
+            sample_rate=16_000,
+        )
+        session._deepgram_stt_reuse = reuse  # type: ignore[attr-defined]
+    stt = reuse
     _stt0 = time.monotonic()
     try:
         result: STTResult = await stt.transcribe(audio_np, session_id=str(session.session_id))
     except STTException:
         await error_recovery.handle_stt_failure(session)
         return None
-    finally:
-        await stt.close()
 
     if getattr(session, "_voice_handle_perf_t0", None) is not None:
         _voice_timing_log(

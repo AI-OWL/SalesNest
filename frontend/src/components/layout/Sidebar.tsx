@@ -382,10 +382,8 @@ export function Sidebar() {
     ];
   }, [workspaceHref, workspaceLabel, role]);
 
-  const accountMenu = useMemo(
-    () => [{ label: 'Settings', href: '/settings', icon: Settings }] as const,
-    [],
-  );
+  /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
+  const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);
 
   const filteredPrimary = filterByQuery(primaryMenu);
   const filteredAccount = filterByQuery(accountMenu);

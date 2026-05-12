@@ -25,6 +25,8 @@ import { api } from '@/lib/api/authFetch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { WorkspaceNotificationsIconLink } from '@/components/layout/WorkspaceNotificationsIconLink';
+import { WorkspaceSettingsIconLink } from '@/components/layout/WorkspaceSettingsIconLink';
 import {
   HATCH_COMMAND_SOLID_TILE_CLASS,
   HATCH_LEARN_LIST_PANEL_CLASS,
@@ -491,9 +493,13 @@ export default function HatchLeaderboardPage() {
               </Link>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
-            {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} in cohort
-          </span>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <WorkspaceNotificationsIconLink />
+            <WorkspaceSettingsIconLink />
+            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
+              {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} in cohort
+            </span>
+          </div>
         </header>
 
         {isEmptyCohort && (

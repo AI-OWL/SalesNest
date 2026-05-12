@@ -8,10 +8,10 @@ function backendBase(): string {
 }
 
 /**
- * Forward authenticated notification requests to the Python API (`client_compat` inbox).
+ * Forward an authenticated request to the Python API (Bearer from the incoming request).
  * Server should use `API_URL` (Docker internal) when set; falls back to `NEXT_PUBLIC_API_URL`.
  */
-export async function proxyNotificationRequest(
+export async function proxyBackendAuthRequest(
   req: NextRequest,
   path: string,
   init?: { method?: string; body?: BodyInit | null },
@@ -46,3 +46,6 @@ export async function proxyNotificationRequest(
   const ct = r.headers.get('content-type') || 'application/json'
   return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
 }
+
+/** @deprecated Use {@link proxyBackendAuthRequest} — kept for notification route imports. */
+export const proxyNotificationRequest = proxyBackendAuthRequest

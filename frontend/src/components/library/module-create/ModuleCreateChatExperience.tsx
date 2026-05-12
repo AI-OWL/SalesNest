@@ -1,0 +1,1505 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowUp, Check, ChevronLeft, Loader2, Plus, Star } from 'lucide-react'
+import type { TrainingModule, LearningTrack } from '@/types/module'
+import { cn } from '@/lib/utils'
+import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep } from '@/lib/api/companyDna'
+import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
+import {
+  HATCH_BRIEF_PREVIEW,
+  HATCH_MAX_STEPS,
+  assistantContentForTranscript,
+  buildPendingUi,
+  buildUserTurnContent,
+  parseHatchBriefLines,
+  type HatchPendingUi,
+} from '@/lib/library/hatchWizardTurns'
+import {
+  clearLibraryChatDraft,
+  loadLibraryChatDraft,
+  saveLibraryChatDraft,
+  type LibraryChatDraftV1,
+} from '@/lib/library/libraryChatCreateDraft'
+import type { CompanyDnaWire, LibraryHatchWizardMessageWire, LibraryHatchWizardStepResponseWire } from '@/types/companyDna'
+
+type JobJson =
+  | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
+  | { status: 'complete'; module: TrainingModule }
+  | { status: 'failed'; error: string }
+
+function useModuleJobPoll(
+  jobId: string | null,
+  active: boolean,
+  onTick: (j: JobJson) => void,
+  onComplete: (m: TrainingModule) => void,
+  onFailed: () => void,
+) {
+  const onTickRef = useRef(onTick)
+  const onCompleteRef = useRef(onComplete)
+  const onFailedRef = useRef(onFailed)
+  onTickRef.current = onTick
+  onCompleteRef.current = onComplete
+  onFailedRef.current = onFailed
+
+  useEffect(() => {
+    if (!jobId || !active) return
+    let cancelled = false
+    const poll = async () => {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`)
+      if (!res.ok || cancelled) return
+      const j = (await res.json()) as JobJson
+      if (cancelled) return
+      onTickRef.current(j)
+      if (j.status === 'complete') onCompleteRef.current(j.module)
+      if (j.status === 'failed') onFailedRef.current()
+    }
+    void poll()
+    const id = window.setInterval(poll, 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [jobId, active])
+}
+
+type ChatBubble = { id: string; role: 'user' | 'assistant'; content: string }
+
+function mergeDocExcerpt(prev: string, fileName: string, excerpt: string) {
+  const head = `\n\n--- Reference: ${fileName} ---\n`
+  return `${prev}${head}${excerpt}`.slice(0, 48000)
+}
+
+type DnaGapAction = { key: string; text: string; href: string; label: string }
+
+const DNA_APP_PATH = '/company-dna'
+const dnaHref = (hash: string) => `${DNA_APP_PATH}${hash}`
+
+/** One row per gap with a deep link into Company DNA (hashes handled on that page). */
+function buildDnaGapActions(wire: CompanyDnaWire | undefined): DnaGapAction[] {
+  const fillGaps = dnaHref('#company-dna-fill-gaps')
+  const sources = dnaHref('#company-dna-sources')
+
+  if (!wire) {
+    return [
+      {
+        key: 'no-wire',
+        text: 'Company DNA has not been loaded yet — open your profile to add data, or attach notes in the bar below.',
+        href: fillGaps,
+        label: 'Open Company DNA',
+      },
+    ]
+  }
+
+  const out: DnaGapAction[] = []
+  const seen = new Set<string>()
+  const add = (key: string, text: string, href: string, label: string) => {
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push({ key, text, href, label })
+  }
+
+  const admin = (wire.admin_gaps ?? []).filter(Boolean).slice(0, 6)
+  admin.forEach((g, i) => {
+    add(`admin-${i}-${g.slice(0, 24)}`, g, fillGaps, 'Open gap checklist')
+  })
+
+  if (!(wire.product_description || '').trim()) {
+    add('product', 'Product / offer description is thin or empty.', sources, 'Add sources')
+  }
+  if (!(wire.icp?.description || '').trim()) {
+    add('icp', 'Ideal customer profile could use more detail.', sources, 'Add sources')
+  }
+  if (!wire.objections?.length) {
+    add('objections', 'No objections captured yet — ramp reps benefit from real pushback.', sources, 'Add sources')
+  }
+  if (!wire.value_propositions?.filter(Boolean).length) {
+    add('value', 'Value propositions are missing or sparse.', sources, 'Add sources')
+  }
+  if (!wire.competitors?.length) {
+    add('competitors', 'Competitive set is empty or thin — add battlecards or competitor notes.', sources, 'Add sources')
+  }
+  if (!(wire.pricing_context || '').trim()) {
+    add('pricing', 'Pricing context is thin — add a page or doc if reps negotiate price.', sources, 'Add sources')
+  }
+
+  return out.slice(0, 10)
+}
+
+function DnaGapShortcutList({ items }: { items: DnaGapAction[] }) {
+  if (items.length === 0) return null
+  return (
+    <div className="mt-1 w-full max-w-[min(100%,52rem)] space-y-2">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Improve Company DNA</p>
+      <ul className="space-y-2">
+        {items.map((a) => (
+          <li
+            key={a.key}
+            className="flex flex-col gap-2 rounded-xl bg-[color:var(--s3)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+          >
+            <span className="min-w-0 text-[14px] leading-snug text-[color:var(--t1)]">{a.text}</span>
+            <Link
+              href={a.href}
+              className="inline-flex shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] px-4 py-2 text-[13px] font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] transition-colors hover:bg-[color:var(--s4)]"
+            >
+              {a.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function pulledDnaSummary(wire: CompanyDnaWire): string[] {
+  const lines: string[] = []
+  lines.push(`${wire.company_name || 'Your workspace'}`)
+  const o = wire.health_scores?.overall
+  if (typeof o === 'number') lines.push(`DNA health: ${Math.round(o)}%`)
+  if ((wire.product_description || '').trim()) lines.push('Product / offer')
+  if ((wire.icp?.description || '').trim()) lines.push('ICP & buyers')
+  if (wire.value_propositions?.filter(Boolean).length) lines.push('Value props')
+  if (wire.objections?.length) lines.push(`Objections (${wire.objections.length})`)
+  if (wire.competitors?.length) lines.push(`Competitors (${wire.competitors.length})`)
+  if ((wire.pricing_context || '').trim()) lines.push('Pricing notes')
+  return lines.slice(0, 6)
+}
+
+const DNA_PIPELINE_LABELS = [
+  'Connecting to your workspace',
+  'Loading Company DNA profile',
+  'Mapping product, ICP, and proof points',
+  'Checking coverage gaps for this coach',
+] as const
+
+const stepEase = [0.22, 1, 0.36, 1] as const
+const stepMotion = {
+  initial: { opacity: 0, y: 12 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -8 },
+  transition: { duration: 0.24, ease: stepEase },
+}
+
+function DnaPipelineRail({ activeIndex }: { activeIndex: number }) {
+  return (
+    <div className="pl-0">
+      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[color:var(--t3)]">Pulling context</p>
+      <p className="mt-2 max-w-[min(100%,52rem)] text-[13px] leading-relaxed text-[color:var(--t2)]">
+        Loading your workspace and Company DNA so the coach can ask focused questions. Nothing is published yet—your
+        module appears in <span className="font-medium text-[color:var(--t1)]">Course library</span> only after you
+        finish and save.
+      </p>
+      <ul className="mt-4 space-y-2.5">
+        {DNA_PIPELINE_LABELS.map((label, i) => {
+          const done = i < activeIndex
+          const current = i === activeIndex
+          return (
+            <li key={label} className="flex items-start gap-2.5">
+              <span
+                className={cn(
+                  'mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full text-[10px]',
+                  done
+                    ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
+                    : current
+                      ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                      : 'bg-[color:var(--s3)] text-[color:var(--t3)]',
+                )}
+              >
+                {done ? <Check className="size-3" strokeWidth={2.5} aria-hidden /> : current ? <Loader2 className="size-3 animate-spin" aria-hidden /> : null}
+              </span>
+              <p className={cn('text-[14px] leading-snug', done ? 'text-[color:var(--t2)]' : current ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>{label}</p>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+function renderInlineBold(text: string): ReactNode {
+  if (!text.includes('**')) return text
+  const parts = text.split(/\*\*/)
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <strong key={i} className="font-semibold text-[color:var(--t1)]">
+        {part}
+      </strong>
+    ) : (
+      <span key={i}>{part}</span>
+    ),
+  )
+}
+
+function isSectionHeadingLine(t: string): boolean {
+  if (t.length > 120 || t.length < 4) return false
+  if (!t.endsWith(':')) return false
+  if (/https?:\/\//i.test(t)) return false
+  return true
+}
+
+function AssistantTurn({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex justify-start">
+      <div className="w-full max-w-[min(100%,52rem)] pr-2 sm:pr-4">
+        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Coach</p>
+        <div className="text-[15px] leading-[1.65] tracking-[-0.01em] text-[color:var(--t1)] [&_strong]:font-semibold [&_strong]:text-[color:var(--t1)]">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+/** Structured coach copy: section lines ending in `:`, bullet groups (`•` / `- `), optional `**bold**`. */
+function AssistantProse({ text }: { text: string }) {
+  const lines = text.split('\n')
+  const blocks: ReactNode[] = []
+  let i = 0
+  let k = 0
+  const key = () => {
+    k += 1
+    return `ap-${k}`
+  }
+
+  while (i < lines.length) {
+    const t = lines[i].trim()
+    if (!t) {
+      i += 1
+      while (i < lines.length && !lines[i].trim()) i += 1
+      blocks.push(<div key={key()} className="h-2 shrink-0" aria-hidden />)
+      continue
+    }
+
+    if (t.startsWith('•') || t.startsWith('- ')) {
+      const items: string[] = []
+      while (i < lines.length) {
+        const lt = lines[i].trim()
+        if (!lt) break
+        if (lt.startsWith('•')) items.push(lt.replace(/^•\s*/, ''))
+        else if (lt.startsWith('- ')) items.push(lt.slice(2).trim())
+        else break
+        i += 1
+      }
+      blocks.push(
+        <ul key={key()} className="my-1 list-none space-y-2.5 py-0.5">
+          {items.map((item, j) => (
+            <li key={j} className="flex gap-3 text-[15px] leading-[1.55] text-[color:var(--t1)]">
+              <span className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
+              <span className="min-w-0">{renderInlineBold(item)}</span>
+            </li>
+          ))}
+        </ul>,
+      )
+      continue
+    }
+
+    if (isSectionHeadingLine(t)) {
+      blocks.push(
+        <p key={key()} className="mb-1 mt-4 text-[14px] font-semibold leading-snug text-[color:var(--t1)] first:mt-0">
+          {renderInlineBold(t)}
+        </p>,
+      )
+      i += 1
+      continue
+    }
+
+    blocks.push(
+      <p key={key()} className="text-[15px] leading-[1.65] text-[color:var(--t1)]">
+        {renderInlineBold(t)}
+      </p>,
+    )
+    i += 1
+  }
+
+  return (
+    <AssistantTurn>
+      <div className="space-y-1">{blocks}</div>
+    </AssistantTurn>
+  )
+}
+
+function UserTurn({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-end gap-1.5">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">You</p>
+      <div className="max-w-[min(92%,36rem)] rounded-2xl bg-[color:var(--s3)] px-4 py-2.5 text-[15px] leading-[1.55] tracking-[-0.01em] text-[color:var(--t1)]">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function OptionChip({
+  selected,
+  children,
+  onClick,
+  disabled,
+  className,
+}: {
+  selected?: boolean
+  children: ReactNode
+  onClick: () => void
+  disabled?: boolean
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        'rounded-full border px-3.5 py-2 text-left text-[14px] leading-snug transition-[background-color,border-color,box-shadow] duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-45',
+        selected
+          ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)] ring-1 ring-[color:var(--blue)]/25'
+          : 'border-transparent bg-[color:var(--s3)] text-[color:var(--t1)] hover:border-[color:var(--line)] hover:bg-[color:var(--s4)]',
+        className,
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+const COMPOSER_MIN_H = 44
+const COMPOSER_MAX_H = 200
+
+/** Full-width column; horizontal padding only (no max-width rail). */
+const COACH_GUTTER_X = 'px-4 sm:px-6 lg:px-8'
+
+/** ChatGPT-style height from content; cap with scroll for very long pastes. */
+function useAutosizeTextarea(value: string, active: boolean) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+
+  const syncHeight = useCallback(() => {
+    if (!active) return
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    const sh = el.scrollHeight
+    const h = Math.min(Math.max(sh, COMPOSER_MIN_H), COMPOSER_MAX_H)
+    el.style.height = `${h}px`
+    el.style.overflowY = sh > COMPOSER_MAX_H ? 'auto' : 'hidden'
+  }, [active])
+
+  useLayoutEffect(() => {
+    syncHeight()
+  }, [value, syncHeight])
+
+  useEffect(() => {
+    if (!active) return
+    const onResize = () => syncHeight()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [active, syncHeight])
+
+  return ref
+}
+
+/** Parse "10 min", "45 minutes", "1 hr" in planning notes → module_length + transcript label. */
+function inferDurationFromPlanningNote(note: string): { len: 'short' | 'standard' | 'deep'; choiceLabel: string } | null {
+  const raw = note.trim()
+  if (!raw) return null
+  const t = raw.toLowerCase()
+
+  let minutes: number | null = null
+
+  const hrMatch = t.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?)\b/)
+  if (hrMatch) {
+    minutes = Math.round(parseFloat(hrMatch[1]) * 60)
+  }
+
+  if (minutes == null) {
+    const minMatch = t.match(/(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?|mins?)\b/)
+    if (minMatch) {
+      minutes = Math.round(parseFloat(minMatch[1]))
+    }
+  }
+
+  if (minutes == null) {
+    const compact = t.match(/\b(\d{1,3})\s*m\b/)
+    if (compact) {
+      const v = parseInt(compact[1], 10)
+      if (v > 0 && v <= 240) minutes = v
+    }
+  }
+
+  if (minutes == null || minutes < 1 || minutes > 480) return null
+
+  let len: 'short' | 'standard' | 'deep'
+  let bucket: string
+  if (minutes <= 28) {
+    len = 'short'
+    bucket = 'focused sprint'
+  } else if (minutes <= 52) {
+    len = 'standard'
+    bucket = 'playbook'
+  } else {
+    len = 'deep'
+    bucket = 'deep enablement'
+  }
+
+  const display = minutes % 60 === 0 && minutes >= 60 ? `${minutes / 60} hr${minutes === 60 ? '' : 's'}` : `${minutes} min`
+
+  return {
+    len,
+    choiceLabel: `Continue — target ~${display} (${bucket})`,
+  }
+}
+
+const PLANNING = [
+  { id: 'short', label: 'One focused module (~20 min)', len: 'short' as const },
+  { id: 'standard', label: 'Standard playbook (~40 min)', len: 'standard' as const },
+  { id: 'deep', label: 'Deep enablement (60+ min)', len: 'deep' as const },
+  { id: 'flex', label: 'Not sure — recommend as we go', len: 'standard' as const },
+] as const
+
+export type ModuleCreateChatExperienceProps = {
+  tracks: LearningTrack[]
+  resumeIntent?: boolean
+  onResumeConsumed?: () => void
+  onCancel: () => void
+  onCloseWhileBuilding: () => void
+  onBuildingPhaseChange: (building: boolean) => void
+  onDirty: (dirty: boolean) => void
+  pushToast: (text: string, kind: 'success' | 'info' | 'error' | 'building') => void
+  onFinished: (module: TrainingModule, action: 'draft' | 'live' | 'edit') => void | Promise<void>
+}
+
+export function ModuleCreateChatExperience({
+  tracks,
+  resumeIntent = false,
+  onResumeConsumed,
+  onCancel,
+  onCloseWhileBuilding,
+  onBuildingPhaseChange,
+  onDirty,
+  pushToast,
+  onFinished,
+}: ModuleCreateChatExperienceProps) {
+  const uid = useId()
+  const queryClient = useQueryClient()
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const dnaIntroPostedRef = useRef(false)
+
+  const [bubbles, setBubbles] = useState<ChatBubble[]>([])
+  const [dnaRailStep, setDnaRailStep] = useState(0)
+  const [surface, setSurface] = useState<'dna' | 'planning' | 'coach' | 'ready' | 'building' | 'review'>('dna')
+  const [dnaIntroDone, setDnaIntroDone] = useState(false)
+  const [dnaGapActions, setDnaGapActions] = useState<DnaGapAction[]>([])
+  const [documentExcerpt, setDocumentExcerpt] = useState('')
+  const [extracting, setExtracting] = useState(false)
+  const [composer, setComposer] = useState('')
+  const [moduleLength, setModuleLength] = useState<'short' | 'standard' | 'deep'>('standard')
+
+  const [hatchMessages, setHatchMessages] = useState<LibraryHatchWizardMessageWire[]>([])
+  const [pendingUi, setPendingUi] = useState<HatchPendingUi | null>(null)
+  const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([])
+  const [scaleValue, setScaleValue] = useState<number | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [bootstrapLoading, setBootstrapLoading] = useState(false)
+  const [generating, setGenerating] = useState(false)
+  const [sufficient, setSufficient] = useState(false)
+  const [generationBrief, setGenerationBrief] = useState('')
+  const [showFullBrief, setShowFullBrief] = useState(false)
+  const [jobId, setJobId] = useState<string | null>(null)
+  const [jobFailed, setJobFailed] = useState(false)
+  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
+  const [generated, setGenerated] = useState<TrainingModule | null>(null)
+  const [titleEdit, setTitleEdit] = useState('')
+  const [trackId, setTrackId] = useState('')
+  const [resumeBannerVisible, setResumeBannerVisible] = useState(false)
+  const resumeAppliedRef = useRef(false)
+
+  const dnaQuery = useQuery({
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
+    retry: 1,
+  })
+
+  const wire = dnaQuery.data
+  const userTurns = hatchMessages.filter((m) => m.role === 'user').length
+  const briefLines = parseHatchBriefLines(generationBrief)
+  const progressPct = sufficient ? 100 : Math.min(94, 8 + (userTurns / HATCH_MAX_STEPS) * 86)
+
+  const applyLoadedDraft = useCallback((d: LibraryChatDraftV1) => {
+    dnaIntroPostedRef.current = d.dnaIntroDone
+    setSurface(d.surface)
+    setDnaIntroDone(d.dnaIntroDone)
+    setDnaRailStep(d.dnaRailStep)
+    setBubbles(d.bubbles.map((b) => ({ ...b, id: b.id || crypto.randomUUID() })))
+    setHatchMessages(d.hatchMessages)
+    setDocumentExcerpt(d.documentExcerpt)
+    setModuleLength(d.moduleLength)
+    setPendingUi(d.pendingUi)
+    setSelectedOptionIds(d.selectedOptionIds)
+    setScaleValue(d.scaleValue)
+    setSufficient(d.sufficient)
+    setGenerationBrief(d.generationBrief)
+    if (d.surface !== 'dna' && wire) setDnaGapActions(buildDnaGapActions(wire))
+    setResumeBannerVisible(false)
+  }, [wire])
+
+  useLayoutEffect(() => {
+    if (!resumeIntent) return
+    if (resumeAppliedRef.current) return
+    resumeAppliedRef.current = true
+    const d = loadLibraryChatDraft()
+    if (d) applyLoadedDraft(d)
+    onResumeConsumed?.()
+  }, [resumeIntent, applyLoadedDraft, onResumeConsumed])
+
+  useLayoutEffect(() => {
+    if (resumeIntent) return
+    const d = loadLibraryChatDraft()
+    if (!d || d.surface === 'building') return
+    const meaningful = d.hatchMessages.length > 0 || d.surface !== 'dna' || d.bubbles.length > 1
+    if (meaningful) setResumeBannerVisible(true)
+  }, [resumeIntent])
+
+  useEffect(() => {
+    if (surface === 'building') return
+    if (surface === 'review' && generated) return
+    const t = window.setTimeout(() => {
+      const draft: LibraryChatDraftV1 = {
+        v: 1,
+        savedAt: new Date().toISOString(),
+        surface,
+        dnaIntroDone,
+        dnaRailStep,
+        bubbles,
+        hatchMessages,
+        documentExcerpt,
+        moduleLength,
+        pendingUi,
+        selectedOptionIds,
+        scaleValue,
+        sufficient,
+        generationBrief,
+      }
+      saveLibraryChatDraft(draft)
+    }, 750)
+    return () => window.clearTimeout(t)
+  }, [
+    surface,
+    dnaIntroDone,
+    dnaRailStep,
+    bubbles,
+    hatchMessages,
+    documentExcerpt,
+    moduleLength,
+    pendingUi,
+    selectedOptionIds,
+    scaleValue,
+    sufficient,
+    generationBrief,
+    generated,
+  ])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [bubbles, surface, pendingUi, submitting, bootstrapLoading, dnaRailStep, dnaIntroDone, dnaGapActions.length])
+
+  useEffect(() => {
+    onBuildingPhaseChange(surface === 'building')
+  }, [surface, onBuildingPhaseChange])
+
+  useEffect(() => {
+    const dirty =
+      surface !== 'dna' ||
+      documentExcerpt.length > 0 ||
+      composer.trim().length > 0 ||
+      hatchMessages.length > 0
+    onDirty(dirty)
+  }, [surface, documentExcerpt, composer, hatchMessages.length, onDirty])
+
+  useEffect(() => {
+    if (surface !== 'dna' || !dnaIntroDone) return
+    setDnaGapActions(buildDnaGapActions(wire))
+  }, [wire, surface, dnaIntroDone])
+
+  useEffect(() => {
+    if (dnaIntroDone) return
+    if (dnaRailStep >= DNA_PIPELINE_LABELS.length) return
+
+    const t = window.setTimeout(
+      () => {
+        setDnaRailStep((s) => Math.min(s + 1, DNA_PIPELINE_LABELS.length))
+      },
+      dnaRailStep === 0 ? 200 : dnaQuery.isFetching ? 700 : 520,
+    )
+    return () => window.clearTimeout(t)
+  }, [dnaIntroDone, dnaRailStep, dnaQuery.isFetching])
+
+  useEffect(() => {
+    if (dnaIntroDone || dnaIntroPostedRef.current) return
+    if (dnaRailStep < DNA_PIPELINE_LABELS.length) return
+    if (dnaQuery.isPending) return
+    if (!dnaQuery.isError && !wire) return
+
+    const gapActions = buildDnaGapActions(wire)
+    setDnaGapActions(gapActions)
+
+    const summaryLines = dnaQuery.isError
+      ? ['Company DNA did not load. Notes and files below still apply for this session.']
+      : pulledDnaSummary(wire!)
+
+    const gapsLead =
+      gapActions.length > 0
+        ? 'A few DNA fields are light — use a shortcut below if you want to fill them. Optional notes in the bar, then **Continue**.'
+        : '**Continue** when you are ready (optional file or notes below).'
+
+    const assistantCopy = [
+      '**Company DNA** we will use:',
+      summaryLines.map((l) => `• ${l}`).join('\n'),
+      '',
+      gapsLead,
+    ].join('\n')
+
+    dnaIntroPostedRef.current = true
+    setBubbles((b) => [...b, { id: crypto.randomUUID(), role: 'assistant', content: assistantCopy }])
+    setDnaIntroDone(true)
+  }, [dnaIntroDone, dnaRailStep, dnaQuery.isPending, dnaQuery.isError, wire])
+
+  const appendBubble = useCallback((role: 'user' | 'assistant', content: string) => {
+    setBubbles((b) => [...b, { id: crypto.randomUUID(), role, content }])
+  }, [])
+
+  const handleAttach = async (file: File | undefined) => {
+    if (!file) return
+    setExtracting(true)
+    const r = await postLibraryHatchWizardExtractDocument(file)
+    setExtracting(false)
+    if (r.error || !r.data?.excerpt) {
+      pushToast(r.error ?? 'Could not read that file.', 'error')
+      return
+    }
+    setDocumentExcerpt((prev) => mergeDocExcerpt(prev, r.data!.file_name || file.name, r.data!.excerpt))
+    appendBubble('user', `Attached file: ${r.data!.file_name || file.name}`)
+    pushToast('Document text added to this session.', 'info')
+    if (fileRef.current) fileRef.current.value = ''
+  }
+
+  const addContextFromComposer = () => {
+    const t = composer.trim()
+    if (t.length < 12) {
+      pushToast('Add at least a sentence so we can attach it as context.', 'info')
+      return
+    }
+    const block = `--- Pasted context ---\n${t}`.slice(0, 12000)
+    setDocumentExcerpt((prev) => `${prev ? `${prev}\n\n` : ''}${block}`.slice(0, 48000))
+    appendBubble('user', t.length > 200 ? `${t.slice(0, 200)}…` : t)
+    setComposer('')
+    void queryClient.invalidateQueries({ queryKey: companyDnaQueryKeys.workspace })
+    pushToast('Added to this session. Saved Company DNA is unchanged.', 'success')
+  }
+
+  const goPlanning = () => {
+    appendBubble('user', 'Continue — context looks good for now.')
+    setSurface('planning')
+    setBubbles((b) => [
+      ...b,
+      {
+        id: crypto.randomUUID(),
+        role: 'assistant',
+        content:
+          '**How long should this module run?** Tap a chip, or type a length (e.g. **10 min**) and **Continue** — we match sprint vs playbook vs deep from what you type.',
+      },
+    ])
+  }
+
+  const finalizePlanning = async (len: 'short' | 'standard' | 'deep', choiceLabel: string, note: string) => {
+    setComposer('')
+
+    const noteT = note.trim()
+    const display =
+      noteT && noteT !== choiceLabel.trim() ? `${choiceLabel}\n\n${noteT}` : (choiceLabel || noteT)
+    if (display) appendBubble('user', display.slice(0, 4000))
+
+    const planningNote = `--- Session planning ---\n${choiceLabel}\n`
+    const mergeBlock = noteT && noteT !== choiceLabel.trim() ? `\n\n--- Planning notes ---\n${noteT}` : ''
+    const mergedBase = `${documentExcerpt.trim()}${mergeBlock}`.slice(0, 48000)
+    const excerpt = `${planningNote}${mergedBase}`.slice(0, 48000)
+
+    setModuleLength(len)
+    setDocumentExcerpt(excerpt)
+    setSurface('coach')
+    setBootstrapLoading(true)
+    const r = await postLibraryHatchWizardStep({
+      messages: [],
+      document_excerpt: excerpt,
+      mode: 'goals',
+      module_length: len,
+    })
+    setBootstrapLoading(false)
+    if (r.error || !r.data) {
+      pushToast(r.error ?? 'Coach could not start. Try again.', 'error')
+      setSurface('planning')
+      if (note.trim()) setComposer(note)
+      return
+    }
+    const d = r.data
+    if (d.sufficient) {
+      setSufficient(true)
+      setGenerationBrief(d.generation_brief || '')
+      setPendingUi(null)
+      setHatchMessages([{ role: 'assistant', content: d.assistant_message || 'Ready from your context.' }])
+      setSurface('ready')
+      appendBubble('assistant', d.assistant_message || 'We already have enough to generate — pick playbook size below.')
+      return
+    }
+    setSufficient(false)
+    const p = buildPendingUi(d)
+    appendBubble('assistant', assistantContentForTranscript(d))
+    setPendingUi(p)
+    setHatchMessages([{ role: 'assistant', content: assistantContentForTranscript(d) }])
+  }
+
+  const continuePlanningFromComposer = () => {
+    const note = composer.trim()
+    if (!note) {
+      void finalizePlanning('standard', 'Continue — standard playbook (~40 min)', '')
+      return
+    }
+    const inferred = inferDurationFromPlanningNote(note)
+    if (inferred) {
+      void finalizePlanning(inferred.len, inferred.choiceLabel, note)
+    } else {
+      void finalizePlanning('standard', note, note)
+    }
+  }
+
+  useEffect(() => {
+    setSelectedOptionIds([])
+    setScaleValue(null)
+  }, [hatchMessages.length, pendingUi?.headline, pendingUi?.uiKind])
+
+  useEffect(() => {
+    if (!pendingUi) return
+    setComposer('')
+  }, [pendingUi?.headline, pendingUi?.uiKind, hatchMessages.length])
+
+  const toggleOption = (id: string) => {
+    if (!pendingUi) return
+    if (pendingUi.uiKind === 'single_select' || pendingUi.uiKind === 'subtopics') {
+      setSelectedOptionIds((prev) => (prev[0] === id ? [] : [id]))
+      return
+    }
+    if (pendingUi.uiKind === 'multi_select') {
+      setSelectedOptionIds((prev) => {
+        if (prev.includes(id)) return prev.filter((x) => x !== id)
+        if (prev.length >= pendingUi.maxSelections) return prev
+        return [...prev, id]
+      })
+    }
+  }
+
+  const canContinueCoach =
+    Boolean(pendingUi) &&
+    !submitting &&
+    (() => {
+      if (!pendingUi) return false
+      const p = pendingUi
+      if (p.uiKind === 'interstitial') return true
+      if (p.uiKind === 'scale') return scaleValue != null || composer.trim().length >= 4
+      if (p.uiKind === 'free_text') return composer.trim().length >= 4
+      if (p.uiKind === 'multi_select') {
+        if (composer.trim().length >= 4 && selectedOptionIds.length === 0) return true
+        const ok =
+          selectedOptionIds.length >= p.minSelections && selectedOptionIds.length <= p.maxSelections
+        if (composer.trim().length >= 4 && !ok) return true
+        return ok
+      }
+      if (p.uiKind === 'single_select' || p.uiKind === 'subtopics') {
+        return selectedOptionIds.length === 1 || composer.trim().length >= 4
+      }
+      return false
+    })()
+
+  const submitCoachTurn = async (draftOverride?: string) => {
+    if (!pendingUi) return
+    const draft = draftOverride ?? composer.trim()
+    const body = buildUserTurnContent(pendingUi, selectedOptionIds, scaleValue, draft)
+    if (!body) return
+    setSubmitting(true)
+    const nextMsgs: LibraryHatchWizardMessageWire[] = [...hatchMessages, { role: 'user', content: body }]
+    appendBubble('user', body)
+    const r = await postLibraryHatchWizardStep({
+      messages: nextMsgs,
+      document_excerpt: documentExcerpt,
+      mode: 'goals',
+      module_length: moduleLength,
+    })
+    setSubmitting(false)
+    if (r.error || !r.data) {
+      pushToast(r.error ?? 'Something went wrong.', 'error')
+      return
+    }
+    setComposer('')
+    const d = r.data
+    if (d.sufficient) {
+      setHatchMessages([...nextMsgs, { role: 'assistant', content: d.assistant_message || 'Great — ready to generate.' }])
+      setGenerationBrief(d.generation_brief || '')
+      setSufficient(true)
+      setPendingUi(null)
+      setSurface('ready')
+      appendBubble('assistant', d.assistant_message || "You're set — choose playbook size and generate.")
+      return
+    }
+    const p = buildPendingUi(d)
+    appendBubble('assistant', assistantContentForTranscript(d))
+    setPendingUi(p)
+    setHatchMessages([...nextMsgs, { role: 'assistant', content: assistantContentForTranscript(d) }])
+  }
+
+  const sendComposerFreeText = () => {
+    const t = composer.trim()
+    if (t.length < 2) return
+    if (surface === 'coach' && pendingUi?.uiKind === 'free_text' && t.length >= 4) {
+      void submitCoachTurn(t)
+      return
+    }
+    appendBubble('user', t)
+    setComposer('')
+  }
+
+  const startBuild = async () => {
+    const note = composer.trim()
+    const excerptBase = documentExcerpt.trim()
+    const excerptWithNote =
+      note.length > 0
+        ? `${excerptBase}${excerptBase ? '\n\n' : ''}--- Final note before generate ---\n${note}`.slice(0, 48000)
+        : documentExcerpt
+    setGenerating(true)
+    try {
+      const transcript = hatchMessages.map((m) => `${m.role}: ${m.content}`).join('\n\n')
+      const userBlob = hatchMessages
+        .filter((m) => m.role === 'user')
+        .map((m) => m.content)
+        .join('\n---\n')
+      const res = await fetch('/api/modules/generate-from-wizard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          workspace_id: 'local',
+          q3_length: moduleLength,
+          q1_who_and_goal: userBlob.slice(0, 500),
+          library_hatch_wizard_brief: generationBrief || userBlob,
+          wizard_transcript: transcript,
+          wizard_messages: hatchMessages,
+          document_excerpt: excerptWithNote,
+        }),
+      })
+      if (!res.ok) {
+        pushToast('Could not start build.', 'error')
+        return
+      }
+      setComposer('')
+      const { job_id } = (await res.json()) as { job_id: string }
+      setJobId(job_id)
+      setSurface('building')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  useModuleJobPoll(
+    jobId,
+    surface === 'building' && Boolean(jobId) && !generated && !jobFailed,
+    useCallback((j: JobJson) => {
+      if (j.status === 'running' || j.status === 'queued') {
+        setProgress({ pct: j.progress_pct, cur: j.current_step })
+      }
+    }, []),
+    useCallback(
+      (m) => {
+        clearLibraryChatDraft()
+        setGenerated(m)
+        setTitleEdit(m.title)
+        setSurface('review')
+      },
+      [],
+    ),
+    useCallback(() => {
+      setJobFailed(true)
+      pushToast('Something went wrong — please try again.', 'error')
+    }, [pushToast]),
+  )
+
+  const patchStatus = async (status: 'draft' | 'live') => {
+    if (!generated) return
+    const res = await fetch(`/api/modules/${generated.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
+    })
+    if (!res.ok) return
+    clearLibraryChatDraft()
+    await onFinished((await res.json()) as TrainingModule, status)
+  }
+
+  const p = pendingUi
+  const showCoachCard = surface === 'coach' && p && !sufficient
+  const selectKind = p && (p.uiKind === 'single_select' || p.uiKind === 'subtopics' || p.uiKind === 'multi_select')
+
+  const footerDna = surface === 'dna' && dnaIntroDone
+  const footerPlanning = surface === 'planning'
+  const footerCoachLoading = surface === 'coach' && bootstrapLoading
+  const footerCoach = showCoachCard && p.uiKind !== 'interstitial'
+  const footerInterstitial = showCoachCard && p.uiKind === 'interstitial'
+  const footerReady = surface === 'ready'
+  const showStickyFooter =
+    footerDna || footerPlanning || footerCoachLoading || footerCoach || footerInterstitial || footerReady
+  const composerFieldActive = Boolean(
+    showStickyFooter && !footerInterstitial && !footerCoachLoading && (footerDna || footerCoach || footerPlanning),
+  )
+  const composerRef = useAutosizeTextarea(composer, composerFieldActive)
+
+  const coachPlaceholder =
+    p?.uiKind === 'free_text'
+      ? p.placeholder || 'Message the coach…'
+      : p?.uiKind === 'scale'
+        ? 'Optional note with your stars…'
+        : 'Type a different answer…'
+
+  const footerHint = footerPlanning
+    ? 'Notes and uploads are added to this session before the first coach question.'
+    : footerCoachLoading
+      ? 'Starting the coach — your answer box will be ready in a moment.'
+      : footerDna
+        ? 'Add notes in the bar if you want, then tap Continue.'
+        : footerInterstitial
+          ? 'Quick checkpoint — tap Continue when you are ready.'
+          : footerReady
+            ? 'Pick duration, add an optional note, then Generate.'
+            : footerCoach && p
+              ? p.uiKind === 'free_text'
+                ? 'Type your answer below, or tap a suggested reply above.'
+                : p.uiKind === 'scale'
+                  ? 'Set stars (optional), add a note, then send.'
+                  : p.uiKind === 'multi_select'
+                    ? 'Select one or more chips, or type your own answer below, then send.'
+                    : 'Pick a chip or type a different answer below, then send.'
+              : ''
+
+  return (
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-transparent">
+      <header className={cn('flex w-full shrink-0 items-center gap-3 py-3 sm:py-3.5', COACH_GUTTER_X)}>
+        <button
+          type="button"
+          aria-label="Back to course library"
+          title="Leave this flow — unsaved answers may prompt you to confirm"
+          onClick={onCancel}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+        >
+          <ChevronLeft className="size-5" aria-hidden />
+        </button>
+        <div className="min-w-0 flex-1">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="text-[color:var(--blue)] underline-offset-2 hover:underline"
+            >
+              Course library
+            </button>
+            <span className="text-[color:var(--t3)]" aria-hidden>
+              /
+            </span>
+            <span className="text-[color:var(--t3)]">New module</span>
+          </nav>
+          <h1 className="mt-0.5 truncate text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[18px]">
+            AI coach
+          </h1>
+        </div>
+        <div className="hidden text-right sm:block">
+          <p className="text-[11px] font-medium tracking-[0.12em] text-[color:var(--t3)]">
+            {surface === 'dna' || surface === 'planning'
+              ? 'Setup'
+              : surface === 'coach'
+                ? bootstrapLoading
+                  ? 'Starting'
+                  : 'Signals'
+                : surface === 'ready'
+                  ? 'Ready'
+                  : surface === 'building'
+                    ? 'Building'
+                    : 'Review'}
+          </p>
+          {surface === 'coach' && !sufficient ? (
+            <p className="text-[12px] font-medium text-[color:var(--t2)]">
+              {bootstrapLoading ? 'Preparing questions…' : `Question ${userTurns + 1} / ${HATCH_MAX_STEPS}`}
+            </p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="shrink-0 rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]"
+        >
+          Cancel
+        </button>
+      </header>
+
+      {resumeBannerVisible ? (
+        <div
+          className={cn(
+            'shrink-0 border-b border-[color:var(--line)] bg-[color:var(--bt)] py-3 text-[color:var(--t1)]',
+            COACH_GUTTER_X,
+          )}
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="max-w-[56ch] text-[13px] leading-snug">
+              You have a <span className="font-semibold">saved coach session</span> on this device. Continue where you left
+              off, or discard it.
+            </p>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button
+                type="button"
+                className="rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-95"
+                onClick={() => {
+                  const d = loadLibraryChatDraft()
+                  if (d) applyLoadedDraft(d)
+                }}
+              >
+                Continue
+              </button>
+              <button
+                type="button"
+                className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                onClick={() => {
+                  clearLibraryChatDraft()
+                  setResumeBannerVisible(false)
+                }}
+              >
+                Discard saved session
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+        <div className={cn('min-h-0 w-full flex-1 overflow-y-auto py-5 sm:py-6', COACH_GUTTER_X, 'pb-6')}>
+          <div className="flex w-full flex-col gap-6">
+          {surface !== 'building' && surface !== 'review' ? (
+            <div className="h-0.5 overflow-hidden rounded-full bg-[color:var(--t3)]/20">
+              <div
+                className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500 ease-out"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          ) : null}
+
+          {!dnaIntroDone ? (
+            <div>
+              <DnaPipelineRail activeIndex={dnaRailStep} />
+            </div>
+          ) : null}
+
+          {bubbles.map((m) =>
+              m.role === 'user' ? (
+                <UserTurn key={m.id}>
+                  <p className="whitespace-pre-wrap">{m.content}</p>
+                </UserTurn>
+              ) : (
+                <AssistantProse key={m.id} text={m.content} />
+            ),
+          )}
+
+          {dnaIntroDone && surface === 'dna' && dnaGapActions.length > 0 ? <DnaGapShortcutList items={dnaGapActions} /> : null}
+
+          <AnimatePresence mode="wait" initial={false}>
+            {surface === 'planning' ? (
+              <motion.div key="planning" className="space-y-3" {...stepMotion}>
+                <div className="flex items-center justify-end">
+                  <button
+                    type="button"
+                    className="text-[13px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+                    disabled={bootstrapLoading}
+                    onClick={() => void finalizePlanning('standard', 'Skip — default depth', composer.trim())}
+                  >
+                    Skip
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {PLANNING.map((opt) => (
+                    <OptionChip
+                      key={opt.id}
+                      disabled={bootstrapLoading}
+                      onClick={() => void finalizePlanning(opt.len, opt.label, composer.trim())}
+                      className="max-w-full sm:max-w-[calc(50%-0.25rem)]"
+                    >
+                      {opt.label}
+                    </OptionChip>
+                  ))}
+                </div>
+              </motion.div>
+            ) : showCoachCard && p ? (
+              <motion.div key={`coach-step-${hatchMessages.length}`} className="space-y-4" {...stepMotion}>
+                <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/50 px-4 py-3 sm:px-5 sm:py-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Your move</p>
+                  <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
+                    {p.uiKind === 'interstitial'
+                      ? 'Quick checkpoint — continue when you are ready.'
+                      : p.uiKind === 'multi_select'
+                        ? `Select any answers that apply (up to ${p.maxSelections}${p.minSelections > 1 ? `, at least ${p.minSelections}` : ''}), or type below.`
+                        : p.uiKind === 'scale'
+                          ? 'Set stars and/or add a short note, then Continue.'
+                          : p.uiKind === 'free_text'
+                            ? 'Answer in your own words, or tap a quick reply.'
+                            : 'Pick the closest option, or type a different answer below.'}
+                  </p>
+                </div>
+
+                {p.uiKind === 'free_text' && p.suggestedReplies.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {p.suggestedReplies.map((s) => (
+                      <OptionChip key={s} onClick={() => void submitCoachTurn(s)} disabled={submitting}>
+                        {s}
+                      </OptionChip>
+                    ))}
+                  </div>
+                ) : null}
+                {p.uiKind === 'free_text' && p.subline ? (
+                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{p.subline}</p>
+                ) : null}
+                {p.uiKind === 'interstitial' && p.question ? (
+                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{p.question}</p>
+                ) : null}
+
+                {p.uiKind === 'single_select' || p.uiKind === 'subtopics' ? (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {p.options.map((opt) => {
+                      const sel = selectedOptionIds.includes(opt.id)
+                      return (
+                        <OptionChip key={opt.id} selected={sel} onClick={() => toggleOption(opt.id)} disabled={submitting} className="sm:max-w-[calc(50%-0.25rem)]">
+                          <span className="block font-medium">{opt.title}</span>
+                          {opt.subtitle ? <span className="mt-0.5 block text-[13px] font-normal text-[color:var(--t3)]">{opt.subtitle}</span> : null}
+                        </OptionChip>
+                      )
+                    })}
+                  </div>
+                ) : null}
+
+                {p.uiKind === 'multi_select' ? (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {p.options.map((opt) => {
+                      const sel = selectedOptionIds.includes(opt.id)
+                      return (
+                        <OptionChip
+                          key={opt.id}
+                          selected={sel}
+                          onClick={() => toggleOption(opt.id)}
+                          disabled={submitting}
+                          className="text-left sm:max-w-[calc(50%-0.25rem)]"
+                        >
+                          <span className="flex w-full flex-col items-start gap-0.5">
+                            <span className="inline-flex items-center gap-2 font-medium">
+                              {sel ? <Check className="size-3.5 shrink-0 text-[color:var(--g)]" aria-hidden /> : null}
+                              {opt.title}
+                            </span>
+                            {opt.subtitle ? (
+                              <span className="text-[13px] font-normal text-[color:var(--t3)]">{opt.subtitle}</span>
+                            ) : null}
+                          </span>
+                        </OptionChip>
+                      )
+                    })}
+                  </div>
+                ) : null}
+
+                {p.uiKind === 'scale' ? (
+                  <div className="flex flex-wrap justify-center gap-1.5 py-1 sm:justify-start">
+                    {Array.from({ length: p.scaleMax }, (_, i) => i + 1).map((n) => {
+                      const active = scaleValue != null && n <= scaleValue
+                      return (
+                        <button key={n} type="button" aria-label={`${n} of ${p.scaleMax}`} onClick={() => setScaleValue(n)} className="p-1.5 transition-transform hover:scale-105">
+                          <Star
+                            className={cn('size-9 sm:size-10', active ? 'fill-[color:var(--a)] text-[color:var(--a)]' : 'text-[color:var(--t3)]')}
+                            strokeWidth={active ? 0 : 1.2}
+                            aria-hidden
+                          />
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : null}
+              </motion.div>
+            ) : surface === 'ready' ? (
+              <motion.div key="ready" className="space-y-5 pt-6" {...stepMotion}>
+                <AssistantTurn>
+                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Almost there</p>
+                  <p className="mt-2 text-[15px] text-[color:var(--t2)]">Pick playbook size, then generate from the bar below.</p>
+                </AssistantTurn>
+                {briefLines.length > 0 ? (
+                  <ul className="space-y-2 pl-1">
+                    {(showFullBrief ? briefLines : briefLines.slice(0, HATCH_BRIEF_PREVIEW)).map((line, i) => (
+                      <li key={`${i}-${line.slice(0, 24)}`} className="flex gap-2.5 text-[15px] leading-snug text-[color:var(--t2)]">
+                        <span className="mt-2 size-1 shrink-0 rounded-full bg-[color:var(--t3)]" aria-hidden />
+                        <span>{line.length > 140 ? `${line.slice(0, 140)}…` : line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {briefLines.length > HATCH_BRIEF_PREVIEW ? (
+                  <button
+                    type="button"
+                    className="text-[13px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+                    onClick={() => setShowFullBrief((v) => !v)}
+                  >
+                    {showFullBrief ? 'Show less' : 'Show more'}
+                  </button>
+                ) : null}
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { id: 'short' as const, title: 'Sprint', sub: '~20 min' },
+                      { id: 'standard' as const, title: 'Standard', sub: '~40 min' },
+                      { id: 'deep' as const, title: 'Deep', sub: '60+ min' },
+                    ] as const
+                  ).map((opt) => (
+                    <OptionChip key={opt.id} selected={moduleLength === opt.id} onClick={() => setModuleLength(opt.id)}>
+                      <span className="font-medium">{opt.title}</span>
+                      <span className="ml-1.5 text-[13px] text-[color:var(--t3)]">{opt.sub}</span>
+                    </OptionChip>
+                  ))}
+                </div>
+              </motion.div>
+            ) : surface === 'building' ? (
+              <motion.div key="building" className="py-10 text-center" {...stepMotion}>
+                <Loader2 className="mx-auto size-9 animate-spin text-[color:var(--blue)]" aria-hidden />
+                <p className="mt-4 text-[16px] font-medium text-[color:var(--t1)]">Drafting your module…</p>
+                <p className="mt-1 text-[14px] text-[color:var(--t3)]">Usually under a minute.</p>
+                <div className="mx-auto mt-6 h-0.5 max-w-xs overflow-hidden rounded-full bg-[color:var(--s3)]">
+                  <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+                </div>
+                <button
+                  type="button"
+                  className="mt-6 text-[14px] text-[color:var(--t3)] underline-offset-2 transition-colors hover:text-[color:var(--t2)]"
+                  onClick={onCloseWhileBuilding}
+                >
+                  Close — notify me when done
+                </button>
+              </motion.div>
+            ) : surface === 'review' && generated ? (
+              <motion.div key="review" className="space-y-4 py-6" {...stepMotion}>
+                <AssistantTurn>
+                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Draft ready</p>
+                </AssistantTurn>
+                <label className="block text-[13px] text-[color:var(--t3)]" htmlFor={`${uid}-title`}>
+                  Title
+                </label>
+                <input
+                  id={`${uid}-title`}
+                  value={titleEdit}
+                  onChange={(e) => setTitleEdit(e.target.value)}
+                  className="w-full rounded-xl bg-[color:var(--s2)] px-4 py-3 text-[15px] text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)] placeholder:text-[color:var(--t3)] focus:ring-[color:var(--bb)]"
+                />
+                <label className="block text-[13px] text-[color:var(--t3)]">Track</label>
+                <select
+                  className="w-full rounded-xl bg-[color:var(--s2)] px-4 py-3 text-[15px] text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)] focus:ring-[color:var(--bb)]"
+                  value={trackId}
+                  onChange={(e) => setTrackId(e.target.value)}
+                >
+                  <option value="">No track</option>
+                  {tracks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <button
+                    type="button"
+                    className="rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[14px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                    onClick={() => {
+                      clearLibraryChatDraft()
+                      void onFinished(generated, 'edit')
+                    }}
+                  >
+                    Open editor
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[14px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                    onClick={() => void patchStatus('draft')}
+                  >
+                    Save draft
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+                    onClick={() => void patchStatus('live')}
+                  >
+                    Publish
+                  </button>
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+
+          <div ref={bottomRef} className="h-px shrink-0" aria-hidden />
+          </div>
+        </div>
+
+        {showStickyFooter ? (
+        <footer className="w-full shrink-0 bg-[color:var(--s2)] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className={cn('w-full', COACH_GUTTER_X)}>
+            <p className="mb-1.5 text-center text-[11px] leading-snug text-[color:var(--t3)]">
+              Coach uses your session context and Company DNA. It can make mistakes — verify anything business-critical.
+            </p>
+            {footerHint ? (
+              <p className="mb-2 text-[12px] leading-snug text-[color:var(--t2)]">{footerHint}</p>
+            ) : null}
+            <div className="flex w-full items-end gap-2">
+            {footerInterstitial ? (
+              <span className="w-2 shrink-0" aria-hidden />
+            ) : footerPlanning || footerCoachLoading ? (
+              <button
+                type="button"
+                className="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
+                aria-label="Attach file"
+                disabled={footerCoachLoading || extracting}
+                onClick={() => fileRef.current?.click()}
+              >
+                <Plus className="size-5" aria-hidden />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-full text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
+                aria-label="Attach file"
+                disabled={extracting}
+                onClick={() => fileRef.current?.click()}
+              >
+                <Plus className="size-5" aria-hidden />
+              </button>
+            )}
+
+            {footerPlanning ? (
+              <div className="relative mb-0.5 flex min-h-[48px] flex-1 items-end rounded-xl bg-[color:var(--s3)] px-3 py-2">
+                <textarea
+                  ref={composerRef}
+                  id={`${uid}-planning-composer`}
+                  value={composer}
+                  onChange={(e) => setComposer(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      if (!bootstrapLoading) void continuePlanningFromComposer()
+                    }
+                  }}
+                  rows={1}
+                  spellCheck
+                  maxLength={8000}
+                  placeholder="Optional: goals, audience, links, paste context… (Continue or a chip above)"
+                  className="box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-[15px] leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]"
+                />
+              </div>
+            ) : footerCoachLoading ? (
+              <div className="mb-0.5 flex min-h-[48px] flex-1 items-center gap-2.5 rounded-xl bg-[color:var(--s3)] px-4 py-3 text-[14px] text-[color:var(--t2)]">
+                <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
+                Opening coach…
+              </div>
+            ) : footerInterstitial ? (
+              <button
+                type="button"
+                disabled={!canContinueCoach || submitting}
+                onClick={() => void submitCoachTurn()}
+                className="mb-0.5 min-h-[48px] flex-1 rounded-full bg-[color:var(--blue)] py-3 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              >
+                {submitting ? 'Sending…' : 'Continue'}
+              </button>
+            ) : (
+              <div className="relative mb-0.5 flex min-h-[48px] flex-1 items-end rounded-xl bg-[color:var(--s3)] px-3 py-2">
+                <textarea
+                  ref={composerRef}
+                  id={`${uid}-composer`}
+                  value={composer}
+                  onChange={(e) => setComposer(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (footerReady) return
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      if (footerDna) return
+                      if (footerCoach && p?.uiKind === 'free_text') void sendComposerFreeText()
+                      else if (footerCoach) void submitCoachTurn()
+                    }
+                  }}
+                  rows={1}
+                  spellCheck
+                  maxLength={8000}
+                  placeholder={
+                    footerDna
+                      ? 'Optional: paste talk tracks, SKUs, policy notes…'
+                      : footerReady
+                        ? 'Optional note for this build (tone, exclusions, must-haves)…'
+                        : coachPlaceholder
+                  }
+                  className="box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-[15px] leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]"
+                />
+              </div>
+            )}
+
+            {footerDna ? (
+              <div className="mb-0.5 flex shrink-0 flex-col items-end gap-1.5">
+                <button
+                  type="button"
+                  disabled={composer.trim().length < 12 || extracting}
+                  onClick={addContextFromComposer}
+                  className="rounded-full px-3 py-1.5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-30"
+                >
+                  Add text
+                </button>
+                <button
+                  type="button"
+                  onClick={goPlanning}
+                  className="mb-0.5 rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90"
+                >
+                  Continue
+                </button>
+              </div>
+            ) : footerPlanning ? (
+              <button
+                type="button"
+                disabled={bootstrapLoading}
+                onClick={() => void continuePlanningFromComposer()}
+                className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Continue
+              </button>
+            ) : footerInterstitial || footerCoachLoading ? null : footerReady ? (
+              <button
+                type="button"
+                disabled={generating}
+                onClick={() => void startBuild()}
+                className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {generating ? 'Starting…' : 'Generate'}
+              </button>
+            ) : footerCoach ? (
+              <button
+                type="button"
+                disabled={!canContinueCoach || submitting}
+                onClick={() => void submitCoachTurn()}
+                className="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)] text-white shadow-md transition-opacity disabled:cursor-not-allowed disabled:opacity-35"
+                aria-label="Send"
+              >
+                {submitting ? <Loader2 className="size-5 animate-spin text-white/80" aria-hidden /> : <ArrowUp className="size-5" aria-hidden />}
+              </button>
+            ) : null}
+            </div>
+          </div>
+        </footer>
+        ) : null}
+
+      </div>
+
+      <input ref={fileRef} type="file" className="hidden" onChange={(e) => void handleAttach(e.target.files?.[0])} />
+    </div>
+  )
+}

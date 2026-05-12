@@ -324,7 +324,7 @@ export function WorkspaceAttentionPanel({
         )}
       </div>
 
-      <footer className="flex shrink-0 flex-col gap-3 border-t border-[color:var(--line)] px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex shrink-0 flex-col gap-3 border-t border-[color:var(--line)] px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
         <p className={cn('m-0 max-w-none text-[11px] leading-snug sm:max-w-[21rem]', muted)}>
           Roster and ranks stay on Team; timelines and mixes stay under Analytics history.
         </p>
@@ -351,7 +351,7 @@ export function WorkspaceAttentionPanel({
             View full history
           </Link>
         </div>
-      </footer>
+      </div>
     </motion.div>
   );
 }

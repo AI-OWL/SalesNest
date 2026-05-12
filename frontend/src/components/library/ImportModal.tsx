@@ -122,7 +122,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
             </div>
           ) : null}
         </div>
-        <footer className="flex gap-2 border-t px-[18px] py-3" style={{ borderColor: 'var(--line)' }}>
+        <div className="flex gap-2 border-t px-[18px] py-3" style={{ borderColor: 'var(--line)' }}>
           <button
             type="button"
             className="flex-1 border bg-transparent font-medium"
@@ -140,7 +140,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
           >
             {loading ? <Loader2 className="mx-auto size-4 animate-spin" aria-hidden /> : 'Import'}
           </button>
-        </footer>
+        </div>
       </div>
     </div>
   )

@@ -6,7 +6,14 @@ import { usePathname } from 'next/navigation';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { cn } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  companyDnaQueryKeys,
+  companyDnaStaleMs,
+  loadCompanyDnaWire,
+  loadModuleSuggestions,
+} from '@/lib/companyDnaQuery';
 import { Sidebar } from './Sidebar';
+import { GlobalChromeActions } from './GlobalChromeActions';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { useAuthStore } from '@/store/authStore';
@@ -25,10 +32,6 @@ import {
   RECENT_TRAINING_SESSIONS_STALE_MS,
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
-import { ConditionalAppLegalDisclaimer } from '@/components/layout/ConditionalAppLegalDisclaimer';
-import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
-import { pathnameUsesAppShellDashboardFooter } from '@/components/layout/pathnameUsesAppShellDashboardFooter';
-
 export type AppShellProps = {
   children: React.ReactNode;
   /**
@@ -41,6 +44,18 @@ export type AppShellProps = {
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
+  /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (see next.config rewrites for `/companydna`). */
+  const hideFloatingNotificationFab =
+    Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
+    Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
+    /** Inline next to date-range (workspace dashboard, analytics hub, hatch admin root). */
+    pathname === '/workspace' ||
+    pathname === '/dashboard' ||
+    pathname === '/analytics' ||
+    pathname === '/hatch/admin' ||
+    pathname === '/leaderboard' ||
+    /** All library routes (including `/library/create` Hatch) — sticky DNA strip + fixed FAB otherwise overlap. */
+    pathname.startsWith('/library');
   /** Operator module library: no learner gamification overlays (Section 15). */
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const { user, role } = useAuthStore();
@@ -85,9 +100,29 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [user?.id, queryClient, role]);
 
-  const shellShowsDashboardFooterRail = pathname ? pathnameUsesAppShellDashboardFooter(pathname) : false;
+  const dnaPrefetchRoles = ['owner', 'admin', 'manager'];
+  useEffect(() => {
+    if (!user?.id || !role) return;
+    if (!dnaPrefetchRoles.includes(role)) return;
+    void (async () => {
+      try {
+        await queryClient.prefetchQuery({
+          queryKey: companyDnaQueryKeys.workspace,
+          queryFn: loadCompanyDnaWire,
+          staleTime: companyDnaStaleMs,
+        });
+        await queryClient.prefetchQuery({
+          queryKey: companyDnaQueryKeys.suggestions,
+          queryFn: loadModuleSuggestions,
+          staleTime: companyDnaStaleMs,
+        });
+      } catch {
+        /* strip/page handle missing DNA or suggestions */
+      }
+    })();
+  }, [user?.id, role, queryClient]);
 
-  /** Single scroll column: footer follows page content — visible only after scrolling to the bottom. */
+  /** Single scroll column (no global page footer). DNA resume strip lives here so it stays visible while scrolling long pages (e.g. workspace). */
   const mainInner = (
     <div
       className={cn(
@@ -95,16 +130,15 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         enterpriseFrame ? 'bg-[var(--bg)] text-[color:var(--t1)]' : 'bg-background text-foreground',
       )}
     >
+      <CompanyDnaResumeStrip />
       {children}
-      {shellShowsDashboardFooterRail ? <DashboardAppFooter /> : null}
-      {!shellShowsDashboardFooterRail ? <ConditionalAppLegalDisclaimer /> : null}
     </div>
   );
 
   return (
     <div
       className={cn(
-        // Viewport-height shell so the main column owns one vertical scroll surface (footer at end of content).
+        // Viewport-height shell so the main column owns one vertical scroll surface.
         'flex min-h-0 h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-[var(--bg)]',
         enterpriseFrame && 'sn-app-shell sn-inner-app',
       )}
@@ -113,7 +147,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       <SettingsModal />
       <main
         className={cn(
-          'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
+          'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
           enterpriseFrame
             ? 'bg-[var(--bg)] text-[var(--t1)]'
             : 'bg-background text-foreground',
@@ -121,7 +155,21 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        <CompanyDnaResumeStrip sticky={!enterpriseFrame} />
+        {!hideFloatingNotificationFab ? (
+          <div
+            className={cn(
+              'pointer-events-none fixed z-[65]',
+              'right-[max(12px,env(safe-area-inset-right,0px))] sm:right-[max(16px,env(safe-area-inset-right,0px))] md:right-[max(20px,env(safe-area-inset-right,0px))]',
+              immersiveHatchLearn
+                ? 'top-[max(8px,calc(env(safe-area-inset-top,0px)+8px))]'
+                : 'top-[calc(env(safe-area-inset-top,0px)+4px)] md:top-[max(10px,calc(6px+env(safe-area-inset-top,0px)))]',
+            )}
+          >
+            <div className="pointer-events-auto">
+              <GlobalChromeActions />
+            </div>
+          </div>
+        ) : null}
         {mainInner}
       </main>
       {initialized && summary && !suppressLearnerChrome && (

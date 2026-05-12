@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/lib/utils'
 import {
@@ -1032,6 +1033,7 @@ export default function LeaderboardPage() {
                 }
                 backHref="/workspace"
                 backLabel="Back to workspace"
+                actions={<GlobalChromeActions />}
               />
               <div className="space-y-8 px-7 pb-20 sm:px-8">
 

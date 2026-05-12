@@ -33,10 +33,11 @@ class CompetitorItem(BaseModel):
 class SourceFileItem(BaseModel):
     id: str
     name: str
-    type: Literal["pdf", "doc", "call", "text"]
-    source: Literal["upload", "hubspot", "salesforce"] = "upload"
+    type: Literal["pdf", "doc", "call", "text", "url"]
+    source: Literal["upload", "hubspot", "salesforce", "web"] = "upload"
     page_count: int = 0
     added_at: Optional[datetime] = None
+    url: Optional[str] = None  # canonical href for type=url / source=web rows
 
     model_config = {"extra": "ignore"}
 
@@ -74,6 +75,10 @@ class CompanyDnaWire(BaseModel):
     # Module library: show banner when DNA newer than module generation
     dna_built_at: Optional[datetime] = None
     stale_draft_hint: bool = False
+    # Admin dashboard (LLM + heuristics, fingerprint-cached in ai_insights)
+    admin_tagline: Optional[str] = None
+    admin_highlights: List[str] = Field(default_factory=list)
+    admin_gaps: List[str] = Field(default_factory=list)
 
 
 class CompanyDnaPatch(BaseModel):
@@ -107,12 +112,94 @@ class AddTextBody(BaseModel):
     label: Optional[str] = Field(None, max_length=200)
 
 
+class AddUrlBody(BaseModel):
+    url: str = Field(..., min_length=8, max_length=2000)
+
+
 class ModuleSuggestion(BaseModel):
     title: str
     reason: str
     category: str
     ready: bool
     blocker: Optional[str] = None
+
+
+class LibraryCourseLessonOutline(BaseModel):
+    title: str = ""
+    type: Literal["voice_drill", "ai_scored", "reading"] = "voice_drill"
+    duration_minutes: int = Field(default=8, ge=3, le=45)
+    order: int = 0
+
+
+class LibraryCourseModuleOutline(BaseModel):
+    title: str
+    description: str = ""
+    lessons: List[LibraryCourseLessonOutline] = Field(default_factory=list)
+
+
+class LibraryCourseGenResponse(BaseModel):
+    course_title: str
+    course_description: str = ""
+    modules: List[LibraryCourseModuleOutline] = Field(default_factory=list)
+
+
+class LibraryCourseJobStartResponse(BaseModel):
+    job_id: str
+
+
+class LibraryCourseJobStatusResponse(BaseModel):
+    status: Literal["queued", "running", "complete", "failed"]
+    progress_pct: int = 0
+    current_step: int = 0
+    step_label: Optional[str] = None
+    error: Optional[str] = None
+    course_id: Optional[str] = None
+    module_count: Optional[int] = None
+
+
+class LibraryHatchWizardMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=32000)
+
+
+class LibraryHatchWizardStepRequest(BaseModel):
+    messages: List[LibraryHatchWizardMessage] = Field(default_factory=list, max_length=48)
+    document_excerpt: str = Field(default="", max_length=50000)
+    mode: Literal["goals", "document"] = "goals"
+    module_length: Literal["short", "standard", "deep"] = "standard"
+
+
+class LibraryHatchWizardOptionItem(BaseModel):
+    """One selectable row in Hatch (single / multi / subtopics)."""
+
+    id: str = ""
+    title: str = ""
+    subtitle: str = ""
+    recommended: bool = False
+
+
+class LibraryHatchWizardStepResponse(BaseModel):
+    sufficient: bool
+    question: str = ""
+    placeholder: str = ""
+    suggested_replies: List[str] = Field(default_factory=list)
+    assistant_message: str = ""
+    generation_brief: str = ""
+    # Rich questionnaire UI (dark app; keep strings concise).
+    headline: str = ""
+    subline: str = ""
+    ui_kind: Literal["free_text", "single_select", "multi_select", "subtopics", "scale", "interstitial"] = "free_text"
+    options: List[LibraryHatchWizardOptionItem] = Field(default_factory=list)
+    min_selections: int = Field(default=1, ge=0, le=10)
+    max_selections: int = Field(default=1, ge=1, le=10)
+    scale_max: int = Field(default=5, ge=3, le=10)
+
+
+class LibraryHatchWizardExtractResponse(BaseModel):
+    excerpt: str = ""
+    char_count: int = 0
+    file_name: str = ""
+    truncated: bool = False
 
 
 class SectionUpdateBody(BaseModel):
@@ -159,7 +246,8 @@ def _coerce_source_files(raw: Any) -> list:
                 continue
             try:
                 item = SourceFileItem.model_validate(x)
-                d = item.model_dump()
+                # JSON-serializable for JSONB (datetime → ISO strings)
+                d = item.model_dump(mode="json")
                 if d.get("added_at") is None:
                     d["added_at"] = datetime.now(timezone.utc).isoformat()
                 out.append(d)

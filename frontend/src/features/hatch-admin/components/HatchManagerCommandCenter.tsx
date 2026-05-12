@@ -14,6 +14,7 @@ import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourse
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { WorkspaceDashboard } from '@/components/workspace/WorkspaceDashboard';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
@@ -149,7 +150,29 @@ export function HatchManagerCommandCenter({
                     Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
                     the path you designed.
                   </p>
-                  <div className="mt-4 flex items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5 sm:hidden">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 sm:hidden">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5">
+                      {RANGE_OPTIONS.map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => onRangeDaysChange(d)}
+                          className={cn(
+                            'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
+                            rangeDays === d
+                              ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                              : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                          )}
+                        >
+                          {d}d
+                        </button>
+                      ))}
+                    </div>
+                    <GlobalChromeActions />
+                  </div>
+                </div>
+                <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                  <div className="flex items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5">
                     {RANGE_OPTIONS.map((d) => (
                       <button
                         key={d}
@@ -166,23 +189,7 @@ export function HatchManagerCommandCenter({
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="hidden shrink-0 items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5 sm:flex">
-                  {RANGE_OPTIONS.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => onRangeDaysChange(d)}
-                      className={cn(
-                        'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
-                        rangeDays === d
-                          ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-                          : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
-                      )}
-                    >
-                      {d}d
-                    </button>
-                  ))}
+                  <GlobalChromeActions />
                 </div>
               </div>
             </header>

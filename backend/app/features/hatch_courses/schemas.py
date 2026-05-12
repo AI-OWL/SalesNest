@@ -189,11 +189,13 @@ class ModuleReorderRequest(BaseModel):
 class CourseCreate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
+    library_audience: Optional[str] = Field(None, max_length=32)
 
 
 class CourseUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     description: Optional[str] = None
+    library_audience: Optional[str] = Field(None, max_length=32)
 
 
 class CourseResponse(BaseModel):
@@ -201,6 +203,7 @@ class CourseResponse(BaseModel):
     organization_id: str
     title: str
     description: Optional[str] = None
+    library_audience: Optional[str] = None
     status: str
     version: int
     created_by: str

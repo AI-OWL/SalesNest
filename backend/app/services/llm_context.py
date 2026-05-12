@@ -60,9 +60,23 @@ def build_dna_context(workspace_id: str) -> str:
         vp_str = ", ".join(str(v) for v in vps[:12])
 
         product = dna.product_description or dna.company_description or ""
+        if len(product) > 4500:
+            product = product[:4500] + "\n…[truncated]"
+
+        ins = dna.ai_insights if isinstance(dna.ai_insights, dict) else {}
+        hl = ins.get("admin_highlights")
+        exec_block = ""
+        if isinstance(hl, list) and hl:
+            lines = "\n".join(f"- {str(x)[:220]}" for x in hl[:6] if str(x).strip())
+            if lines:
+                exec_block = "ADMIN SUMMARY (keep modules aligned with this):\n" + lines + "\n\n"
+        tag = str(ins.get("admin_tagline") or "").strip()
+        if tag:
+            exec_block = f"ONE-LINE POSITIONING: {tag[:300]}\n\n" + exec_block
+
         icp_desc = (icp.get("description") or "").strip() or (dna.icp_description or "")
 
-        return f"""
+        return f"""{exec_block}
 COMPANY PROFILE:
 Company: {dna.company_name} — {dna.industry or 'Industry not set'}
 Product: {product}
@@ -98,6 +112,9 @@ def get_company_dna_for_modules(organization_id: UUID) -> Optional[dict]:
             return None
         hs = recalculate_health_scores(dna)
         icp = dna.icp_profile if isinstance(dna.icp_profile, dict) else {}
+        ins = dna.ai_insights if isinstance(dna.ai_insights, dict) else {}
+        hl = ins.get("admin_highlights") if isinstance(ins.get("admin_highlights"), list) else []
+        admin_highlights = [str(x) for x in hl[:8] if str(x).strip()]
         return {
             "company_name": dna.company_name,
             "industry": dna.industry,
@@ -111,4 +128,6 @@ def get_company_dna_for_modules(organization_id: UUID) -> Optional[dict]:
             "pricing_context": dna.pricing_context,
             "call_recordings_summary": dna.call_summary or "",
             "health_scores": hs,
+            "admin_tagline": str(ins.get("admin_tagline") or "").strip() or None,
+            "admin_highlights": admin_highlights,
         }

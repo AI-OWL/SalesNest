@@ -243,7 +243,7 @@ export function AuthPage() {
               <p className="text-sm font-medium leading-snug text-[#F2F2F7] lg:text-base">
                 &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
               </p>
-              <footer className="font-mono text-[11px] font-semibold text-[#8E8E9A]"><span className="text-[#4F8EF7]">Enablement lead</span> · GTM org</footer>
+              <p className="font-mono text-[11px] font-semibold text-[#8E8E9A]"><span className="text-[#4F8EF7]">Enablement lead</span> · GTM org</p>
             </blockquote>
           </div>
         </div>

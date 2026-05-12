@@ -1,7 +1,6 @@
 'use client'
 
 import { Nav } from '@/components/nav/Nav'
-import { Footer } from '@/components/Footer'
 import { ObsidianMarketingChrome } from '@/components/cosmos/ObsidianMarketingChrome'
 import { HelpCenterContent } from '@/components/help/HelpCenterContent'
 
@@ -11,7 +10,6 @@ export default function HelpCenterPage() {
       <ObsidianMarketingChrome />
       <Nav />
       <HelpCenterContent />
-      <Footer />
     </div>
   )
 }

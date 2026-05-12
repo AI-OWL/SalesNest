@@ -9,7 +9,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import func
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.database import get_db_session
 from app.models.audit_logs import AuditLog
@@ -36,12 +36,15 @@ class HatchCourseService:
         created_by: UUID,
         title: str = "Untitled Course",
         description: str = None,
+        library_audience: Optional[str] = None,
     ) -> dict:
         with get_db_session() as db:
+            la = (library_audience or "").strip()[:32] or None
             course = HatchCourse(
                 organization_id=organization_id,
                 title=title,
                 description=description,
+                library_audience=la,
                 status="draft",
                 version=1,
                 created_by=created_by,
@@ -135,6 +138,7 @@ class HatchCourseService:
         with get_db_session() as db:
             courses = (
                 db.query(HatchCourse)
+                .options(selectinload(HatchCourse.modules))
                 .filter(HatchCourse.organization_id == organization_id)
                 .order_by(HatchCourse.created_at.desc())
                 .all()
@@ -143,10 +147,18 @@ class HatchCourseService:
 
     @staticmethod
     def _serialize_course_summary(course: HatchCourse) -> dict:
-        """Lightweight serialization without nested modules."""
+        """Lightweight serialization: module ids + titles for library / admin lists."""
+        mods = sorted(getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id)))
+        module_outline = [{"id": str(m.id), "title": (m.title or "Untitled module")[:255]} for m in mods]
+        desc = (course.description or "").strip()
+        la = (getattr(course, "library_audience", None) or "").strip() or None
         return {
             "id": str(course.id),
             "title": course.title,
+            "description": desc[:2000] if desc else "",
+            "library_audience": la,
+            "module_ids": [x["id"] for x in module_outline],
+            "modules": module_outline,
             "status": course.status,
             "version": course.version,
             "created_at": course.created_at.isoformat() if course.created_at else "",
@@ -902,6 +914,7 @@ class HatchCourseService:
             "organization_id": str(course.organization_id),
             "title": course.title,
             "description": course.description,
+            "library_audience": getattr(course, "library_audience", None) or None,
             "status": course.status,
             "version": course.version,
             "created_by": str(course.created_by) if course.created_by else "",

@@ -36,12 +36,12 @@ export function AppLegalDisclaimer({
     >
       <div
         className={cn(
-          'mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col justify-center text-center',
+          'mx-auto flex min-h-0 w-full max-w-4xl flex-col justify-center px-1 text-center',
           contentWrapperClassName
         )}
       >
-        <p className="m-0 line-clamp-2 text-[10px] leading-snug text-[color:var(--t3)]">
-          <span className="font-semibold text-[color:var(--t2)]">Training notice.</span>{' '}
+        <p className="m-0 text-[11px] leading-relaxed text-[color:color-mix(in_oklab,var(--t2)_42%,var(--t1)_58%)] sm:text-[12px]">
+          <span className="font-semibold text-[color:color-mix(in_oklab,var(--t2)_22%,var(--t1)_78%)]">Training notice.</span>{' '}
           SalesNest uses artificial intelligence and simulated conversations. Feedback and scores may be
           incomplete, approximate, or inaccurate. Nothing here is legal, financial, tax, medical, or other
           professional advice. The product is for practice and skill development only. You are responsible

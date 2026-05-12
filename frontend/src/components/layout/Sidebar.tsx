@@ -2,12 +2,10 @@
 
 import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
 import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Bell,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -283,6 +281,9 @@ export function Sidebar() {
 
   const effectiveCollapsed = isMobile ? false : collapsed;
 
+  const isLibraryCreateRoute =
+    Boolean(pathname?.startsWith('/library/create')) || Boolean(pathname?.startsWith('/library/new'));
+
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -375,8 +376,14 @@ export function Sidebar() {
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/library') {
+      /** Browse + detail routes only — `/library/create` is “New in library”, not the grid. */
+      const onLibraryBrowse =
+        pathname === '/library' ||
+        (pathname.startsWith('/library/') &&
+          !pathname.startsWith('/library/create') &&
+          !pathname.startsWith('/library/new'));
       return (
-        pathname.startsWith('/library') ||
+        onLibraryBrowse ||
         pathname.startsWith('/modules') ||
         pathname.startsWith('/lab') ||
         pathname.startsWith('/hatch/admin/course') ||
@@ -398,8 +405,6 @@ export function Sidebar() {
 
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
-
-  const { data: unreadNotifications = 0 } = useNotificationsUnreadCountQuery(Boolean(user));
 
   const { data: dnaSidebar } = useQuery({
     queryKey: ['company-dna', 'sidebar'],
@@ -425,22 +430,13 @@ export function Sidebar() {
           ? [{ label: 'Company DNA', href: '/companydna', icon: 'dnaHelix' as const }]
           : []),
         {
-          label: 'Module',
+          label: 'Course library',
           href: '/library',
           icon: 'modulesLines' as const,
           badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
         },
       ],
     [workspaceHref, workspaceLabel, role, libraryModuleCount],
-  );
-
-  const accountMenu = useMemo(
-    () =>
-      [
-        { label: 'Notifications', href: '/notifications', icon: Bell },
-        { label: 'Settings', href: '/settings', icon: Settings },
-      ] as const,
-    [],
   );
 
   if (hidePrimaryRailForImmersiveHatchLearn) {
@@ -452,7 +448,6 @@ export function Sidebar() {
     navQueryNorm ? items.filter((item) => item.label.toLowerCase().includes(navQueryNorm)) : items;
 
   const filteredPrimary = filterByQuery(primaryMenu);
-  const filteredAccount = filterByQuery(accountMenu);
   const filteredManagerItems = filterByQuery(MANAGER_ITEMS);
   const filteredLearnNavItems = filterByQuery(learnNavItems);
   const filteredProgramAdminNavItems = filterByQuery(programAdminNavItems);
@@ -578,15 +573,25 @@ export function Sidebar() {
               href="/library/create"
               prefetch
               onClick={() => (isMobile ? closeMobileMenu() : undefined)}
-              title={effectiveCollapsed ? 'New Module' : undefined}
-              aria-label={effectiveCollapsed ? 'New Module' : undefined}
+              title={
+                effectiveCollapsed
+                  ? isLibraryCreateRoute
+                    ? 'New in library (you are here)'
+                    : 'New in library'
+                  : isLibraryCreateRoute
+                    ? 'Continue creating — you are in the new-module flow'
+                    : undefined
+              }
+              aria-label={effectiveCollapsed ? 'New in library' : undefined}
+              aria-current={isLibraryCreateRoute ? 'page' : undefined}
               className={cn(
                 'sn-focus-ring flex w-full items-center justify-center rounded-[9px] border border-transparent bg-[color:var(--blue)] px-3 py-2 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[color:color-mix(in_oklab,var(--blue)_86%,black)]',
                 effectiveCollapsed ? 'h-9 px-0' : 'gap-2',
+                isLibraryCreateRoute && 'ring-2 ring-[color:color-mix(in_oklab,white_35%,transparent)] ring-offset-2 ring-offset-[var(--s1)]',
               )}
             >
               <Plus className="h-4 w-4 shrink-0" aria-hidden />
-              <span className={cn(effectiveCollapsed && 'sr-only')}>New Module</span>
+              <span className={cn(effectiveCollapsed && 'sr-only')}>New in library</span>
             </Link>
           </div>
         ) : null}
@@ -666,24 +671,6 @@ export function Sidebar() {
             </>
           ) : null}
 
-          {filteredAccount.map((item) => (
-            <SidebarNavLink
-              key={item.href}
-              href={item.href}
-              label={item.label}
-              icon={item.icon}
-              active={isActiveHref(item.href)}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-              badge={item.href === '/notifications' && unreadNotifications > 0 ? unreadNotifications : undefined}
-              badgeVariant={item.href === '/notifications' ? 'alert' : undefined}
-              collapsedTitleDetail={
-                item.href === '/notifications' && unreadNotifications > 0
-                  ? `${unreadNotifications} unread`
-                  : undefined
-              }
-            />
-          ))}
         </nav>
 
         <div className="sn-sidebar__user-footer">

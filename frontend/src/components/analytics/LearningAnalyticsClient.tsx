@@ -47,6 +47,7 @@ import {
   type HatchRepProgressRow,
 } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 
 async function loadEnhancedDashboard(): Promise<EnhancedDashboardData> {
   const res = await getEnhancedDashboard();
@@ -478,12 +479,15 @@ export default function LearningAnalyticsClient() {
                   <button type="button" onClick={exportWorkbook} className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">
                     <Download className="size-3.5" /> Export workbook
                   </button>
-                  <div className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
-                    {RANGES.map((r) => (
-                      <button key={r.id} type="button" onClick={() => setRangeDays(r.id)} className={cn('rounded-[8px] px-3 py-1.5 text-[12px] font-semibold', rangeDays === r.id ? 'bg-[color:var(--blue)] text-white' : 'text-[color:var(--t2)]')}>
-                        {r.label}
-                      </button>
-                    ))}
+                  <div className="inline-flex items-center gap-2">
+                    <div className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
+                      {RANGES.map((r) => (
+                        <button key={r.id} type="button" onClick={() => setRangeDays(r.id)} className={cn('rounded-[8px] px-3 py-1.5 text-[12px] font-semibold', rangeDays === r.id ? 'bg-[color:var(--blue)] text-white' : 'text-[color:var(--t2)]')}>
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                    <GlobalChromeActions />
                   </div>
                 </div>
               </div>

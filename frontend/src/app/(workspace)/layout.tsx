@@ -17,7 +17,9 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
     pathname.startsWith('/company-dna') ||
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/workspace') ||
-    pathname.startsWith('/lab')
+    pathname.startsWith('/lab') ||
+    /** Align with standalone enterprise pages (e.g. `/analytics`) — same tokens. */
+    pathname.startsWith('/hatch/admin')
   )
 }
 

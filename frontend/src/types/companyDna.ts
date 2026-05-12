@@ -1,7 +1,7 @@
 export type ObjectionFrequency = 'very_common' | 'common' | 'occasional'
 
-export type SourceFileType = 'pdf' | 'doc' | 'call' | 'text'
-export type SourceFileOrigin = 'upload' | 'hubspot' | 'salesforce'
+export type SourceFileType = 'pdf' | 'doc' | 'call' | 'text' | 'url'
+export type SourceFileOrigin = 'upload' | 'hubspot' | 'salesforce' | 'web'
 
 export interface IcpProfile {
   description: string
@@ -31,6 +31,9 @@ export interface SourceFileItem {
   source: SourceFileOrigin
   page_count: number
   added_at?: string | null
+  /** Present for scraped website rows */
+  url?: string | null
+  source_url?: string | null
 }
 
 /** Matches backend `recalculate_health_scores`: overall weights product·objections·icp at 22% each, competitors 18%, pricing 16%. */
@@ -64,6 +67,10 @@ export interface CompanyDnaWire {
   created_at: string
   dna_built_at?: string | null
   stale_draft_hint?: boolean
+  /** LLM / heuristic admin card copy (fingerprint-cached server-side). */
+  admin_tagline?: string | null
+  admin_highlights?: string[]
+  admin_gaps?: string[]
 }
 
 export interface ModuleSuggestion {
@@ -72,4 +79,81 @@ export interface ModuleSuggestion {
   category: string
   ready: boolean
   blocker?: string | null
+}
+
+/** Response from POST /api/company-dna/generate-library-course */
+export interface LibraryCourseLessonOutlineWire {
+  title: string
+  type: 'voice_drill' | 'ai_scored' | 'reading'
+  duration_minutes: number
+  order: number
+}
+
+export interface LibraryCourseModuleOutlineWire {
+  title: string
+  description: string
+  lessons: LibraryCourseLessonOutlineWire[]
+}
+
+export interface LibraryCourseGenResponseWire {
+  course_title: string
+  course_description: string
+  modules: LibraryCourseModuleOutlineWire[]
+}
+
+/** Poll GET /api/company-dna/generate-library-course/jobs/{job_id} */
+export interface LibraryCourseJobStatusWire {
+  status: 'queued' | 'running' | 'complete' | 'failed'
+  progress_pct: number
+  current_step: number
+  step_label?: string | null
+  error?: string | null
+  course_id?: string | null
+  module_count?: number | null
+}
+
+export type LibraryHatchWizardModeWire = 'goals' | 'document'
+
+export interface LibraryHatchWizardMessageWire {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface LibraryHatchWizardStepRequestWire {
+  messages: LibraryHatchWizardMessageWire[]
+  document_excerpt?: string
+  mode: LibraryHatchWizardModeWire
+  module_length: 'short' | 'standard' | 'deep'
+}
+
+export type HatchUiKindWire = 'free_text' | 'single_select' | 'multi_select' | 'subtopics' | 'scale' | 'interstitial'
+
+export interface LibraryHatchWizardOptionWire {
+  id: string
+  title: string
+  subtitle: string
+  recommended: boolean
+}
+
+export interface LibraryHatchWizardStepResponseWire {
+  sufficient: boolean
+  question: string
+  placeholder: string
+  suggested_replies: string[]
+  assistant_message: string
+  generation_brief: string
+  headline?: string
+  subline?: string
+  ui_kind?: HatchUiKindWire
+  options?: LibraryHatchWizardOptionWire[]
+  min_selections?: number
+  max_selections?: number
+  scale_max?: number
+}
+
+export interface LibraryHatchWizardExtractResponseWire {
+  excerpt: string
+  char_count: number
+  file_name: string
+  truncated: boolean
 }

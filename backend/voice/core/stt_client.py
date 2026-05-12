@@ -82,8 +82,11 @@ class DeepgramSTTClient:
         if self._session is None or self._session.closed:
             import aiohttp
 
+            # Reuse TLS + DNS to Deepgram across utterances (avoids cold-handshake ms each turn).
+            connector = aiohttp.TCPConnector(limit=32, ttl_dns_cache=300, enable_cleanup_closed=True)
             self._session = aiohttp.ClientSession(
-                headers={"Authorization": f"Token {self.api_key}"}
+                headers={"Authorization": f"Token {self.api_key}"},
+                connector=connector,
             )
         return self._session
 
@@ -181,13 +184,14 @@ class DeepgramSTTClient:
         dg_model = (self._dg_model or "nova-2-general").strip()
         dg_lang = self._deepgram_language_query()
         # Stable query string order for logs and parity with Deepgram examples.
+        smart_fmt = "true" if getattr(voice_settings, "DEEPGRAM_BATCH_SMART_FORMAT", False) else "false"
         params: List[Tuple[str, str]] = [
             ("encoding", "linear16"),
             ("sample_rate", "16000"),
             ("channels", "1"),
             ("model", dg_model),
             ("language", dg_lang),
-            ("smart_format", "true"),
+            ("smart_format", smart_fmt),
             ("punctuate", "true"),
         ]
 
@@ -300,6 +304,15 @@ class DeepgramSTTClient:
             duration_ms=duration_ms,
             model=dg_model,
         )
+        if http_ttfb_ms is not None and int(http_ttfb_ms) > 2000:
+            log.warning(
+                "stt.deepgram_slow_response",
+                http_ttfb_ms=int(http_ttfb_ms),
+                pcm_bytes=len(pcm_bytes),
+                audio_ms=duration_ms,
+                model=dg_model,
+                hint="Often upload+API queue or network; reuse HTTP session per voice session helps.",
+            )
         return STTResult(
             transcript,
             confidence,
@@ -348,6 +361,21 @@ class DeepgramSTTClient:
     async def close(self) -> None:
         if self._session and not self._session.closed:
             await self._session.close()
+
+
+async def close_deepgram_client_for_session(session: Any) -> None:
+    """Close STT HTTP client stored on the voice session (call from WS finally)."""
+    cli: Optional[DeepgramSTTClient] = getattr(session, "_deepgram_stt_reuse", None)
+    if cli is None:
+        return
+    try:
+        await cli.close()
+    except Exception:
+        pass
+    try:
+        delattr(session, "_deepgram_stt_reuse")
+    except Exception:
+        setattr(session, "_deepgram_stt_reuse", None)
 
 
 def _write_wav(buf: io.BytesIO, pcm: bytes, sample_rate: int) -> None:

@@ -26,6 +26,7 @@ from voice.audio.echo_guard import should_drop_as_echo
 from voice.config import voice_settings
 from voice.core.latency_metrics import wf_mark_mic_chunk
 from voice.core.main_loop import handle_utterance
+from voice.core.stt_client import close_deepgram_client_for_session
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
 from voice.emotion.focus_playbooks import focus_playbook_suffix
@@ -170,7 +171,7 @@ async def voice_agent_websocket(
 
     attach_frustration_engine(session, session_metadata=prep.get("session_metadata") or {})
     # Shorter model replies + sentence cap in main_loop — reduces run-on monologue.
-    session._llm_max_tokens_override = 115  # type: ignore[attr-defined]
+    session._llm_max_tokens_override = 110  # type: ignore[attr-defined]
     session.idle_close_sec = float(voice_settings.TRAINING_COMPAT_IDLE_CLOSE_SEC)
     session.silence_handler = SilenceHandler(session)
 
@@ -268,7 +269,7 @@ async def voice_agent_websocket(
         )
     session.history = ConversationHistory(
         system_prompt=system_prompt,
-        window=voice_settings.LLM_HISTORY_WINDOW,
+        window=max(2, int(getattr(voice_settings, "TRAINING_LLM_HISTORY_WINDOW", 5) or 5)),
     )
 
     await register_session(session)
@@ -517,6 +518,10 @@ async def voice_agent_websocket(
         if opening_task and not opening_task.done():
             opening_task.cancel()
         await session.cancel_bot_speech()
+        try:
+            await close_deepgram_client_for_session(session)
+        except Exception:
+            pass
 
         summary_base = session.to_summary() if hasattr(session, "to_summary") else {}
         duration_wall_sec = int(round(float(summary_base.get("duration_sec", 0) or 0)))

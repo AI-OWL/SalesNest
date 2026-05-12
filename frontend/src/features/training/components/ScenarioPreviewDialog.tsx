@@ -46,7 +46,7 @@ export function ScenarioPreviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName="bg-black/50 backdrop-blur-sm"
-        className="max-h-[min(90vh,720px)] overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_22px_54px_-28px_rgba(0,0,0,0.72)] sm:max-w-lg"
+        className="max-h-[min(90vh,800px)] max-w-[min(calc(100vw-1.5rem),720px)] overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_22px_54px_-28px_rgba(0,0,0,0.72)] sm:max-w-3xl"
       >
         <DialogHeader className="space-y-1 text-left">
           <div className="flex items-start justify-between gap-3">

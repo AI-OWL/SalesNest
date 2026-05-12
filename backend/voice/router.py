@@ -31,6 +31,7 @@ from fastapi.responses import HTMLResponse
 from voice.config import voice_settings
 from voice.core.latency_metrics import wf_mark_mic_chunk
 from voice.core.main_loop import handle_utterance
+from voice.core.stt_client import close_deepgram_client_for_session
 from voice.core.session import ConversationSession, State
 from voice.core.vad_engine import VADEngine
 from voice.intelligence.silence_handler import SilenceHandler
@@ -233,6 +234,10 @@ async def voice_websocket(
         silence_handler.stop()
         opening_task.cancel()
         await session.cancel_bot_speech()
+        try:
+            await close_deepgram_client_for_session(session)
+        except Exception:
+            pass
         await remove_session(session_id)
         log.info(
             "session.end",

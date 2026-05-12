@@ -2,8 +2,9 @@
 
 import type { LucideIcon } from 'lucide-react';
 import { Activity, GraduationCap, PieChart, Users } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
+import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 
 export type KpiRange = '7d' | '30d' | '90d';
 
@@ -19,19 +20,6 @@ export interface KPIData {
     graduated: number | null;
   };
 }
-
-const MOCK_KPI: KPIData = {
-  enrolled: 24,
-  avg_completion: 67,
-  sessions_week: 148,
-  graduated: 9,
-  deltas: {
-    enrolled: 6,
-    completion: 12,
-    sessions: 31,
-    graduated: 3,
-  },
-};
 
 type CardDef = {
   label: string;
@@ -82,44 +70,6 @@ const CARDS: CardDef[] = [
     headerIconShellClassName: 'bg-yellow-500/10 text-yellow-200 ring-yellow-400/35',
   },
 ];
-
-function normalizePayload(raw: unknown): KPIData | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const o = raw as Record<string, unknown>;
-  const deltas = (o.deltas && typeof o.deltas === 'object' ? o.deltas : {}) as Record<string, unknown>;
-  const enrolled = Number(o.enrolled);
-  const avg_completion = Number(o.avg_completion);
-  const sessions_week = Number(o.sessions_week);
-  const graduated = Number(o.graduated);
-  if ([enrolled, avg_completion, sessions_week, graduated].some((n) => Number.isNaN(n))) return null;
-  const numOrNull = (v: unknown): number | null => {
-    if (v === null || v === undefined) return null;
-    const n = Number(v);
-    return Number.isNaN(n) ? null : n;
-  };
-  return {
-    enrolled,
-    avg_completion,
-    sessions_week,
-    graduated,
-    deltas: {
-      enrolled: numOrNull(deltas.enrolled),
-      completion: numOrNull(deltas.completion),
-      sessions: numOrNull(deltas.sessions),
-      graduated: numOrNull(deltas.graduated),
-    },
-  };
-}
-
-function mergeWithMock(data: KPIData): KPIData {
-  const stub =
-    data.enrolled === 0 &&
-    data.avg_completion === 0 &&
-    data.sessions_week === 0 &&
-    data.graduated === 0;
-  if (stub) return MOCK_KPI;
-  return data;
-}
 
 function formatDelta(
   n: number | null | undefined,
@@ -173,32 +123,37 @@ function formatKpiPriorDisplay(
 
 export type KPICardsProps = {
   range: KpiRange;
+  dashboard: EnhancedDashboardData;
+  cc: CommandCenterResponse;
+  teamAnalytics: TeamAnalyticsLite;
 };
 
-export function KPICards({ range }: KPICardsProps) {
-  const { data, isFetching } = useQuery({
-    queryKey: ['workspace-kpi', range],
-    queryFn: async (): Promise<KPIData> => {
-      try {
-        const r = await fetch(`/api/workspace/kpi?range=${range}`, { credentials: 'include' });
-        if (!r.ok) return MOCK_KPI;
-        const parsed = normalizePayload(await r.json());
-        if (!parsed) return MOCK_KPI;
-        return mergeWithMock(parsed);
-      } catch {
-        return MOCK_KPI;
-      }
-    },
-    staleTime: 60_000,
-    placeholderData: MOCK_KPI,
-  });
+function deriveCompletionDelta(teamAnalytics: TeamAnalyticsLite): number | null {
+  const series = teamAnalytics?.completion_over_time ?? [];
+  if (series.length < 2) return null;
+  const first = series[0]?.completion_pct;
+  const last = series[series.length - 1]?.completion_pct;
+  if (typeof first !== 'number' || typeof last !== 'number') return null;
+  return Math.round((last - first) * 10) / 10;
+}
 
-  const kpi = data ?? MOCK_KPI;
+export function KPICards({ range, dashboard, cc, teamAnalytics }: KPICardsProps) {
+  const kpi: KPIData = {
+    enrolled: Math.max(0, cc.metrics.active_reps || dashboard.team_stats.in_progress || 0),
+    avg_completion: Math.max(0, Math.round(dashboard.team_stats.avg_progress_percent || cc.metrics.sim_mastery_pct || 0)),
+    sessions_week: Math.max(0, cc.sessions_this_week || 0),
+    graduated: Math.max(0, dashboard.team_stats.graduated || 0),
+    deltas: {
+      enrolled: cc.metrics.active_reps_delta ?? null,
+      completion: deriveCompletionDelta(teamAnalytics),
+      sessions: null,
+      graduated: null,
+    },
+  };
 
   return (
     <section
       aria-label="Key metrics"
-      aria-busy={isFetching}
       className="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
     >
       {CARDS.map((card, index) => {

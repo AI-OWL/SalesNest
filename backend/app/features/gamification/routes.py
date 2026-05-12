@@ -216,13 +216,14 @@ async def get_team_leaderboard(
     auth: AuthContext = Depends(get_auth_context),
 ):
     """
-    Team-scoped standings for sales reps in the viewer's organization (rank 1..N within the team).
-    Only organization owners (and admins) may access. Excludes the owner from the board.
+    Team-scoped standings for sales reps in the viewer's organization (invite / team join markers).
+    Only owner, admin, or manager roles may access; roster is filtered to auth.org_id (never cross-org).
+    Owners/admins/managers are not listed on the board — only matching sales reps.
     """
-    if auth.role not in ("owner", "admin"):
+    if auth.role not in ("owner", "admin", "manager"):
         raise HTTPException(
             status_code=403,
-            detail="Team leaderboard is only available for organization owners",
+            detail="Team leaderboard is only available for organization admins and managers",
         )
     if not auth.org_id:
         return []
@@ -563,10 +564,11 @@ async def leaderboard_rep_coach_insight(
     body: RepCoachInsightRequest,
     auth: AuthContext = Depends(get_auth_context),
 ):
-    """Owner/admin coaching view for a rep: objections, playbook, strengths, and how to help."""
-    if auth.role not in ("owner", "admin"):
+    """Org coach view for a rep: objections, playbook, strengths, how to help (owner/admin/manager)."""
+    if auth.role not in ("owner", "admin", "manager"):
         raise HTTPException(
-            status_code=403, detail="Team coaching insights are only for organization owners"
+            status_code=403,
+            detail="Team coaching insights are only for organization admins and managers",
         )
 
     target_id = str(body.target_user_id).strip()

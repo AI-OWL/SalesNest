@@ -9,6 +9,11 @@ interface InvitationTableProps {
   onRevoke: (id: string) => void;
 }
 
+function roleLabel(role: string): string {
+  if (role === 'salesrep' || role === 'rep') return 'Sales Rep';
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     pending: 'bg-warning/10 text-warning border-warning/30',
@@ -55,7 +60,7 @@ export function InvitationTable({ invitations, onRevoke }: InvitationTableProps)
           {invitations.map((inv) => (
             <tr key={inv.id} className="border-b border-border/50">
               <td className="py-2 px-3">{inv.email}</td>
-              <td className="py-2 px-3 capitalize">{inv.role}</td>
+              <td className="py-2 px-3">{roleLabel(inv.role)}</td>
               <td className="py-2 px-3">
                 <StatusBadge status={inv.status} />
               </td>

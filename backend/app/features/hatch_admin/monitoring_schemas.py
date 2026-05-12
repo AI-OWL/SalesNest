@@ -19,6 +19,11 @@ class ModuleProgressSummary(BaseModel):
     milestone_call_passed: Optional[bool] = None
     assessment_quiz_passed: Optional[bool] = None
     time_spent_seconds: int = 0
+    # End-of-module voice practice (module_metadata.end_of_module_practice + progress.module_practice)
+    end_of_module_voice_enabled: bool = False
+    voice_practice_passed: Optional[bool] = None
+    voice_practice_attempts: int = 0
+    voice_practice_last_score: Optional[float] = None
 
 
 class RepProgressSummary(BaseModel):
@@ -33,6 +38,8 @@ class RepProgressSummary(BaseModel):
     # Average of milestone / assessment scores where present (0 if none)
     avg_score: float = 0.0
     last_active_at: Optional[datetime] = None
+    # Modules with end-of-module voice enabled where the rep has not yet passed the drill
+    voice_practice_pending: int = 0
 
 
 class RepDetailedProgress(BaseModel):
@@ -76,6 +83,10 @@ class HeatmapCell(BaseModel):
     rep_name: str
     score: Optional[float] = None
     status: str  # passed | failed | not_started
+    end_of_module_voice_enabled: bool = False
+    voice_practice_passed: Optional[bool] = None
+    voice_practice_attempts: int = 0
+    voice_practice_last_score: Optional[float] = None
 
 
 class TeamAnalyticsResponse(BaseModel):

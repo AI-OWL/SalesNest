@@ -3,9 +3,11 @@ import {
   User,
   Shield,
   Users,
-  Bot,
   Lock,
   HelpCircle,
+  Bot,
+  Bell,
+  Palette,
 } from 'lucide-react';
 
 export type TabId =
@@ -14,10 +16,10 @@ export type TabId =
   | 'team'
   | 'notifications'
   | 'appearance'
-  | 'assistant'
   | 'privacy'
   | 'pricing'
-  | 'help';
+  | 'help'
+  | 'assistant';
 
 export type SettingsMenuRow =
   | { kind: 'tab'; id: TabId; label: string; icon: LucideIcon; badge?: string | null }
@@ -37,9 +39,13 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
   },
   {
     rows: [
+      { kind: 'tab', id: 'notifications', label: 'Notifications', icon: Bell },
+      { kind: 'tab', id: 'appearance', label: 'Appearance', icon: Palette },
       { kind: 'tab', id: 'assistant', label: 'AI assistant', icon: Bot },
-      { kind: 'tab', id: 'privacy', label: 'Privacy & data', icon: Lock },
     ],
+  },
+  {
+    rows: [{ kind: 'tab', id: 'privacy', label: 'Privacy & data', icon: Lock }],
   },
   {
     rows: [{ kind: 'tab', id: 'help', label: 'Get help', icon: HelpCircle }],
@@ -60,10 +66,10 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'team',
   'notifications',
   'appearance',
-  'assistant',
   'privacy',
   'pricing',
   'help',
+  'assistant',
 ];
 
 /** Map query param to a valid tab; legacy `audit` / `integrations` → profile. */

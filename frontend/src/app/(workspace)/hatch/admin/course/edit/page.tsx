@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
@@ -9,14 +10,19 @@ import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
 import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
-export default function CourseEditWithAiPage() {
+function CourseEditWithAiInner() {
   const router = useRouter();
-  const { course, loading, fetchCourseWithFallback, fetchCourse } =
-    useHatchCourseStore();
+  const searchParams = useSearchParams();
+  const courseIdParam = searchParams.get('courseId')?.trim() || null;
+  const { course, loading, fetchCourseWithFallback, fetchCourse } = useHatchCourseStore();
 
   useEffect(() => {
-    fetchCourseWithFallback();
-  }, [fetchCourseWithFallback]);
+    if (courseIdParam) {
+      void fetchCourse(courseIdParam);
+      return;
+    }
+    void fetchCourseWithFallback();
+  }, [courseIdParam, fetchCourse, fetchCourseWithFallback]);
 
   if (loading) {
     return (
@@ -48,8 +54,14 @@ export default function CourseEditWithAiPage() {
         title="Edit with AI"
         description="Review structure and apply AI-suggested updates to your Hatch course."
         backHref="/library"
-        backLabel="Back to course"
+        backLabel="Back to library"
       />
+      <p className="-mt-2 mb-4 text-sm text-muted-foreground">
+        <Link href="/hatch/admin/team" className="font-medium text-primary underline-offset-4 hover:underline">
+          Assign teammates
+        </Link>{' '}
+        from Team admin when you are ready.
+      </p>
 
       {/* Split Layout */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -110,5 +122,19 @@ export default function CourseEditWithAiPage() {
         />
       </div>
     </div>
+  );
+}
+
+export default function CourseEditWithAiPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-10">
+          <HatchFullPageSkeleton page="AI-assisted editor" detail="loading program content for editing" />
+        </div>
+      }
+    >
+      <CourseEditWithAiInner />
+    </Suspense>
   );
 }

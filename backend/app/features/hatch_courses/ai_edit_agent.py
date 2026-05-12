@@ -26,6 +26,7 @@ from app.models.hatch_modules import HatchModule
 
 from .block_registry import build_block_catalog_prompt
 from .context_builder import build_company_context
+from .module_voice_defaults import ensure_end_of_module_voice_practice
 
 logger = logging.getLogger(__name__)
 
@@ -955,6 +956,10 @@ After making changes, provide a brief summary of what you changed."""
                     has_milestone_call=func_args.get("has_milestone_call", False),
                     has_assessment_quiz=func_args.get("has_assessment_quiz", False),
                     status="draft",
+                    module_metadata=ensure_end_of_module_voice_practice(
+                        {},
+                        module_title=str(func_args["title"])[:255],
+                    ),
                 )
                 db.add(module)
                 db.flush()

@@ -1,11 +1,12 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import { RangeSegmentedControl, type RangeSegmentOption } from '@/components/ui/range-segmented-control';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 
-const RANGE_OPTIONS = [
-  { key: '7d' as const, days: 7, label: '7D' },
-  { key: '30d' as const, days: 30, label: '30D' },
-  { key: '90d' as const, days: 90, label: '90D' },
+const RANGE_OPTIONS: readonly RangeSegmentOption[] = [
+  { key: '7d', value: 7, label: '7D' },
+  { key: '30d', value: 30, label: '30D' },
+  { key: '90d', value: 90, label: '90D' },
 ];
 
 export type WorkspacePageHeaderProps = {
@@ -44,31 +45,15 @@ export function WorkspacePageHeader({
           ) : null}
         </p>
       </div>
-      <div
-        className="flex shrink-0 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1 shadow-sm"
-        role="group"
-        aria-label="Dashboard time range"
-      >
-        {RANGE_OPTIONS.map((opt) => {
-          const active = rangeDays === opt.days;
-          return (
-            <button
-              key={opt.key}
-              type="button"
-              aria-pressed={active}
-              aria-label={`${opt.days} day window`}
-              onClick={() => onRangeDaysChange(opt.days)}
-              className={cn(
-                'min-h-9 min-w-[3.25rem] cursor-pointer rounded-md px-3 py-2 text-[12px] font-semibold tabular-nums tracking-tight transition-[background-color,color,box-shadow] duration-150 ease-out',
-                active
-                  ? 'bg-[color:var(--bt)] text-[color:var(--blue)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                  : 'bg-transparent text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-              )}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
+      <div className="flex shrink-0 items-center gap-2">
+        <RangeSegmentedControl
+          value={rangeDays}
+          options={RANGE_OPTIONS}
+          onChange={onRangeDaysChange}
+          ariaLabel="Dashboard time range"
+          className="shrink-0"
+        />
+        <GlobalChromeActions />
       </div>
     </header>
   );

@@ -1,13 +1,14 @@
-'use client';
+import { Suspense } from 'react';
+import { getLibraryPageData } from '@/lib/library/getLibraryPageData';
+import { LibraryPageGate } from '@/components/library/LibraryPageGate';
 
-import { ModuleLibraryPage } from '@/features/module-library/ModuleLibraryPage';
-import { SalesRepLibraryPage } from '@/features/module-library/SalesRepLibraryPage';
-import { useAuthStore } from '@/store/authStore';
+export const dynamic = 'force-dynamic';
 
-export default function LibraryPage() {
-  const role = useAuthStore((s) => s.role);
-  if (role === 'salesrep') {
-    return <SalesRepLibraryPage />;
-  }
-  return <ModuleLibraryPage />;
+export default async function LibraryPage() {
+  const { modules, tracks, courses } = await getLibraryPageData();
+  return (
+    <Suspense fallback={<div className="min-h-[50vh] bg-[color:var(--bg)]" aria-hidden />}>
+      <LibraryPageGate initialModules={modules} initialTracks={tracks} initialCourses={courses} />
+    </Suspense>
+  );
 }

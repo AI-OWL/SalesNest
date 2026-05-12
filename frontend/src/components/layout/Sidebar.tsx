@@ -266,6 +266,8 @@ export function Sidebar() {
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
+  const libraryModuleCount = useHatchAdminStore((s) => s.enhancedDashboard?.course_summary?.module_count ?? 0);
+  const canCreateModules = role === 'owner' || role === 'admin' || role === 'manager';
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
@@ -312,8 +314,14 @@ export function Sidebar() {
       return pathname.startsWith('/team') || pathname.startsWith('/sessions');
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/library') {
+      const onLibraryBrowse =
+        pathname === '/library' ||
+        (pathname.startsWith('/library/') &&
+          !pathname.startsWith('/library/create') &&
+          !pathname.startsWith('/library/new') &&
+          !pathname.startsWith('/library/history'));
       return (
-        pathname.startsWith('/library') ||
+        onLibraryBrowse ||
         pathname.startsWith('/modules') ||
         pathname.startsWith('/lab') ||
         pathname.startsWith('/hatch/admin/course') ||
@@ -356,15 +364,21 @@ export function Sidebar() {
       : false;
 
   const primaryMenu = useMemo(() => {
-    // 1. Your sleek, focused view for Sales Reps
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+        { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
+        {
+          label: 'Course library',
+          href: '/library',
+          icon: 'modulesLines' as const,
+          badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
+        },
+        ...(canCreateModules ? [{ label: 'Generation history', href: '/library/history', icon: History }] : []),
       ];
     }
 
-    // 2. The expanded workspace view for Owners, Admins, and Managers
     return [
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
@@ -374,13 +388,14 @@ export function Sidebar() {
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),
       {
-        label: 'Library',
+        label: 'Course library',
         href: '/library',
         icon: 'modulesLines' as const,
+        badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
       },
-      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase }, // Preserved from your branch
+      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
     ];
-  }, [workspaceHref, workspaceLabel, role]);
+  }, [workspaceHref, workspaceLabel, role, libraryModuleCount, canCreateModules]);
 
   /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
   const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);

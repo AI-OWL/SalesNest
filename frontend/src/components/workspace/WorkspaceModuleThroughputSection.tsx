@@ -50,13 +50,36 @@ export function WorkspaceModuleThroughputSection({
             'hover:bg-[color:var(--s4)]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
           )}
-          aria-label="Open Library for full module list, editing, and analysis"
+          aria-label="Open Module for full module list, editing, and analysis"
         >
-          View modules in Library
+          View modules in Module
           <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t2)] transition-colors duration-150 group-hover/cta:text-[color:var(--t1)]" strokeWidth={2} aria-hidden />
         </Link>
       </div>
-      <ModulePerformanceTable bare modules={moduleRows} />
+      {moduleRows?.length ? (
+        <ModulePerformanceTable bare modules={moduleRows} />
+      ) : (
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">No module throughput data yet</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            Throughput appears after reps are assigned and begin modules. Publish a module and start sessions to unlock this view.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <Link
+              href="/library/create"
+              className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+            >
+              Create module
+            </Link>
+            <Link
+              href="/hatch/admin/invite"
+              className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)]"
+            >
+              Invite team
+            </Link>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

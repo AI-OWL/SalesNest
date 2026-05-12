@@ -24,6 +24,24 @@ export interface AssignedRep {
   completion_pct: number
 }
 
+/** A course bundles multiple modules (matches Hatch `course` → `modules`). */
+export interface LibraryCourse {
+  id: string
+  title: string
+  description: string
+  /** Training module ids in display order */
+  module_ids: string[]
+  status: 'draft' | 'published' | 'archived'
+  created_at: string
+  updated_at: string
+  /** `hatch` when loaded from Hatch API; omit for legacy mock rows. */
+  course_source?: 'hatch' | 'mock'
+  /** Hatch module id + title for list UI (ids may not match lab `TrainingModule` rows). */
+  hatch_module_outline?: { id: string; title: string }[]
+  /** Hatch `library_audience` tag (e.g. new_hire, experienced) for library cards and filters. */
+  library_audience?: string | null
+}
+
 export interface TrainingModule {
   id: string
   title: string
@@ -38,6 +56,8 @@ export interface TrainingModule {
   created_by: string
   created_at: string
   updated_at: string
+  /** When set, this module belongs to a {@link LibraryCourse}. */
+  course_id?: string | null
   track_id?: string
   /** ISO timestamp when module was generated from Company DNA (library mock / future API). */
   built_from_dna_at?: string

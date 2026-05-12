@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
 import { AppLegalDisclaimer } from '@/components/layout/AppLegalDisclaimer';
+import { pathnameUsesAppShellDashboardFooter } from '@/components/layout/pathnameUsesAppShellDashboardFooter';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 
@@ -18,6 +19,9 @@ function hatchPathShowsLegalFooter(pathname: string): boolean {
 export function ConditionalAppLegalDisclaimer() {
   const pathname = usePathname() ?? '';
   const { role } = useAuthStore();
+
+  if (pathnameUsesAppShellDashboardFooter(pathname)) return null;
+
   const hideHatchFooter = pathname.startsWith('/hatch') && !hatchPathShowsLegalFooter(pathname);
 
   // Sales reps should always get the same global home footer

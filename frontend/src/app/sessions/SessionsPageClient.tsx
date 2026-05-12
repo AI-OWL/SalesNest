@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import type { SessionsPageData } from '@/lib/types/sessions';
 import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
 import type { SessionTabId } from '@/components/sessions/sessionFilters';
@@ -59,65 +58,62 @@ export default function SessionsPageClient({
     <ProtectedRoute>
       <AppShell enterpriseFrame>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg)]">
-          <div className="sn-scrollbar-none flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--bg)]">
-            <PageHeader
-              overline={listContext === 'team' ? 'Team' : 'Sessions'}
-              title={
-                listContext === 'team'
-                  ? 'Team practice & coaching'
-                  : 'Practice history & analysis'
-              }
-              description={
-                listContext === 'team'
-                  ? 'Who practiced, how they did, and what needs attention — scan team metrics, then open any row for AI coaching detail.'
-                  : 'Which reps practiced, how they did, and what needs your attention — scan metrics, then open any row for AI coaching detail.'
-              }
-              backHref="/workspace"
-              backLabel="Back to workspace"
-              actions={
-                <>
-                  <button
-                    type="button"
-                    className="btn-ghost hidden text-[11px] font-medium sm:inline-flex"
-                    onClick={() => exportRef.current()}
-                  >
-                    Export CSV
-                  </button>
-                  <button type="button" className="btn-primary text-[11px] font-semibold" onClick={() => router.push('/training')}>
-                    Start session
-                  </button>
-                </>
-              }
+          <PageHeader
+            overline={listContext === 'team' ? 'Team' : 'Sessions'}
+            title={
+              listContext === 'team'
+                ? 'Team practice & coaching'
+                : 'Practice history & analysis'
+            }
+            description={
+              listContext === 'team'
+                ? 'Who practiced, how they did, and what needs attention — scan team metrics, then open any row for AI coaching detail.'
+                : 'Which reps practiced, how they did, and what needs your attention — scan metrics, then open any row for AI coaching detail.'
+            }
+            backHref="/workspace"
+            backLabel="Back to workspace"
+            actions={
+              <>
+                <button
+                  type="button"
+                  className="btn-ghost hidden text-[11px] font-medium sm:inline-flex"
+                  onClick={() => exportRef.current()}
+                >
+                  Export CSV
+                </button>
+                <button type="button" className="btn-primary text-[11px] font-semibold" onClick={() => router.push('/training')}>
+                  Start session
+                </button>
+              </>
+            }
+          />
+          <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7">
+            <SessionsMetrics metrics={data.metrics} onViewNeedsSessions={() => setFilterTab('needs')} />
+
+            <button
+              type="button"
+              className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
+              style={{
+                fontSize: '11px',
+                fontWeight: 500,
+                letterSpacing: '-0.01em',
+                color: 'var(--t2)',
+                borderRadius: 'var(--r-sm)',
+                padding: '6px 12px',
+              }}
+              onClick={() => exportRef.current()}
+            >
+              Export CSV
+            </button>
+
+            <SessionTable
+              sessions={data.sessions}
+              filterTab={filterTab}
+              onFilterTabChange={setFilterTab}
+              registerExport={bindExport}
+              listContext={listContext}
             />
-            <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7">
-              <SessionsMetrics metrics={data.metrics} onViewNeedsSessions={() => setFilterTab('needs')} />
-
-              <button
-                type="button"
-                className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 500,
-                  letterSpacing: '-0.01em',
-                  color: 'var(--t2)',
-                  borderRadius: 'var(--r-sm)',
-                  padding: '6px 12px',
-                }}
-                onClick={() => exportRef.current()}
-              >
-                Export CSV
-              </button>
-
-              <SessionTable
-                sessions={data.sessions}
-                filterTab={filterTab}
-                onFilterTabChange={setFilterTab}
-                registerExport={bindExport}
-                listContext={listContext}
-              />
-            </div>
           </div>
-          <DashboardAppFooter />
         </div>
       </AppShell>
     </ProtectedRoute>

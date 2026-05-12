@@ -109,5 +109,6 @@
   --bg-surface: var(--s1);
 
   /* Bottom bar: sidebar profile strip + in-app / global legal footers share this outer height. */
-  --sn-app-footer-rail-height: 65px;
+  /* Minimum footer band height; rail grows with multi-line legal copy */
+  --sn-app-footer-rail-height: 72px;
 }

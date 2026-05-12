@@ -119,9 +119,9 @@
   --sn-sidebar-expanded: 228px;
   --sn-border-subtle: rgba(30, 41, 59, 0.55);
 
-  /** Route / shell loading — emerald (aligns with success / practice brand), not indigo `--signal` */
-  --sn-loading-accent: #10b981;
-  --sn-loading-accent-mid: rgba(16, 185, 129, 0.82);
+  /** Route / shell loading — use brand primary accent. */
+  --sn-loading-accent: hsl(var(--primary));
+  --sn-loading-accent-mid: hsl(var(--primary) / 0.82);
 }
 
 .sn-v3-canvas {

@@ -3,7 +3,7 @@ Authentication API Routes
 """
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from jose import JWTError, jwt
@@ -13,10 +13,25 @@ from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
 from app.models import Lead, Profile
 
-from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest
+from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest, UpdateMeProfileBody
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+_VALID_TRAINING_DIFFICULTY = frozenset({"beginner", "intermediate", "advanced"})
+
+
+def _default_training_difficulty_for_client(
+    onboarding_data: Any, top_level_fallback: Any = None
+) -> Optional[str]:
+    od = onboarding_data if isinstance(onboarding_data, dict) else {}
+    raw = od.get("default_training_difficulty") or od.get("default_difficulty")
+    if isinstance(raw, str) and raw in _VALID_TRAINING_DIFFICULTY:
+        return raw
+    tl = top_level_fallback
+    if isinstance(tl, str) and tl in _VALID_TRAINING_DIFFICULTY:
+        return tl
+    return None
 
 
 class JWTUser:
@@ -93,6 +108,9 @@ def profile_to_client_dict(p) -> dict:
     a trigger-inserted row before the API updates role/org.
     """
     if isinstance(p, dict):
+        dd = _default_training_difficulty_for_client(
+            p.get("onboarding_data"), p.get("default_difficulty")
+        )
         return {
             "id": p.get("id", ""),
             "email": p.get("email", ""),
@@ -106,7 +124,10 @@ def profile_to_client_dict(p) -> dict:
             "hatch_required": p.get("hatch_required", False),
             "created_at": p.get("created_at"),
             "updated_at": p.get("updated_at"),
+            **({"default_difficulty": dd} if dd is not None else {}),
         }
+    od = getattr(p, "onboarding_data", None)
+    dd = _default_training_difficulty_for_client(od, None)
     # ORM object path — caller must ensure session is still open
     return {
         "id": str(p.id),
@@ -121,6 +142,7 @@ def profile_to_client_dict(p) -> dict:
         "hatch_required": p.hatch_required,
         "created_at": p.created_at.isoformat() if p.created_at else None,
         "updated_at": p.updated_at.isoformat() if p.updated_at else None,
+        **({"default_difficulty": dd} if dd is not None else {}),
     }
 
 
@@ -325,6 +347,72 @@ async def get_me(user=Depends(get_current_user)):
         "id": user.id,
         "email": user.email,
         "profile": profile_to_client_dict(profile_data) if profile_data else None,
+    }
+
+
+@router.patch("/me/profile")
+async def patch_me_profile(body: UpdateMeProfileBody, user=Depends(get_current_user)):
+    """
+    Update the signed-in user's `profiles` row (SQLAlchemy source of truth).
+    Mirrors onboarding fields under `onboarding_data` JSONB and optionally
+    syncs display name into Supabase auth metadata when admin is configured.
+    """
+    user_id = str(user.id)
+    full_name = body.full_name
+
+    profile_data_after: Optional[dict] = None
+    try:
+        with get_db_session() as db:
+            row = db.query(Profile).filter(Profile.id == user_id).first()
+            if row is None:
+                row = Profile(
+                    id=user_id,
+                    email=(user.email or "")[:255],
+                    full_name=full_name[:500],
+                    role="salesrep",
+                    organization_id=None,
+                )
+                db.add(row)
+            else:
+                row.full_name = full_name[:500]
+
+            od: dict[str, Any] = (
+                dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
+            )
+            od["job_title"] = body.job_title[:255]
+            od["phone"] = body.phone[:128]
+            od["timezone"] = body.timezone[:128]
+            od["language"] = body.language[:32] if body.language else "en"
+            od["default_training_difficulty"] = body.default_difficulty
+
+            row.onboarding_data = od
+            if user.email:
+                row.email = user.email[:255]
+
+            db.commit()
+
+        with get_db_session() as db:
+            refreshed = db.query(Profile).filter(Profile.id == user_id).first()
+            if refreshed is not None:
+                profile_data_after = _profile_to_dict_inside_session(refreshed)
+    except Exception as e:
+        logger.error(f"[Auth] patch_me_profile failed for {user_id}: {e}")
+        raise HTTPException(status_code=400, detail="Could not update profile")
+
+    supabase_admin = get_supabase_admin()
+    if supabase_admin:
+        try:
+            supabase_admin.auth.admin.update_user_by_id(
+                user_id,
+                {"user_metadata": {"full_name": full_name}},
+            )
+        except Exception as e:
+            logger.warning(f"[Auth] patch_me_profile: auth metadata sync failed for {user_id}: {e}")
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "profile": profile_to_client_dict(profile_data_after) if profile_data_after else None,
     }
 
 

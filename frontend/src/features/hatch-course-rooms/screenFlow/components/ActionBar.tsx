@@ -38,7 +38,9 @@ export function ActionBar({
   const showFail = failFlash && !successFlash;
 
   return (
-    <footer
+    <div
+      role="toolbar"
+      aria-label="Lesson actions"
       className={cn(
         /* fixed only — do not add relative; it overrides fixed and breaks lesson layout vs hatch-lesson-main */
         "fixed bottom-0 left-0 right-0 z-[100] flex flex-wrap items-center justify-end gap-2 sm:gap-3",
@@ -121,6 +123,6 @@ export function ActionBar({
       >
         {continueLabel} →
       </Button>
-    </footer>
+    </div>
   );
 }

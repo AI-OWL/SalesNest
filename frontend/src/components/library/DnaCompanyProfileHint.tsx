@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowUpRight, Layers, MessageSquareWarning, Target } from 'lucide-react'
 import type { CompanyDnaWire } from '@/types/companyDna'
-import { fetchCompanyDna } from '@/lib/api/companyDna'
+import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
 import { cn } from '@/lib/utils'
 
 const DNA_HREF = '/companydna'
@@ -53,13 +53,9 @@ function topObjections(dna: CompanyDnaWire, limit = 2): string[] {
 
 export function DnaCompanyProfileHint({ className }: { className?: string }) {
   const { data: dna, isPending, isError } = useQuery({
-    queryKey: ['company-dna', 'page'],
-    queryFn: async () => {
-      const r = await fetchCompanyDna()
-      if (r.error || !r.data) return null
-      return r.data
-    },
-    staleTime: 30_000,
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
   })
 
   const updatedShort =

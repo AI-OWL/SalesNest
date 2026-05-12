@@ -2,7 +2,9 @@
 Authentication Data Transfer Objects (DTOs)
 """
 
-from pydantic import BaseModel, EmailStr
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class SignUpRequest(BaseModel):
@@ -39,3 +41,22 @@ class ConvertAnonRequest(BaseModel):
 class UserDTO(BaseModel):
     id: str
     email: str
+
+
+DifficultyLevel = Literal["beginner", "intermediate", "advanced"]
+
+
+class UpdateMeProfileBody(BaseModel):
+    """Normalized profile patch from Settings — persisted on SQLAlchemy `profiles`."""
+
+    full_name: str = Field(..., min_length=1, max_length=500)
+    job_title: str = Field(default="", max_length=255)
+    phone: str = Field(default="", max_length=128)
+    timezone: str = Field(default="", max_length=128)
+    language: str = Field(default="en", max_length=32)
+    default_difficulty: DifficultyLevel = "intermediate"
+
+    @field_validator("full_name", "job_title", "phone", "timezone", "language", mode="before")
+    @classmethod
+    def _strip(cls, v: object) -> object:
+        return v.strip() if isinstance(v, str) else v

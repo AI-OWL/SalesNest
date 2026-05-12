@@ -31,19 +31,29 @@ export const HATCH_BENTO_TILE_CLASS =
 /**
  * Command center — **flat** tiles (no glass gradient, no inset glow).
  * Use for Sessions KPIs, flat lists, and surfaces that should match owner “solid slab” chrome.
+ * Borders use `--line` / `--line2` from tokens — never raw `white/8`, which reads as harsh rims on dark UI.
  */
 export const HATCH_COMMAND_SOLID_TILE_CLASS = cn(
-  'rounded-2xl border border-border/85 bg-card text-foreground shadow-sm',
-  'dark:border-white/[0.08] dark:shadow-none',
+  'rounded-2xl border border-[color:var(--line2)] bg-card text-foreground shadow-sm',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s3)]/55 dark:shadow-none',
+);
+
+/**
+ * Inset tiles — **no border**; slightly lifted surface for grids nested inside {@link HATCH_COMMAND_FLAT_PANEL_CLASS}
+ * (avoids double frames / “nested white boxes” in dark mode).
+ */
+export const HATCH_COMMAND_INSET_TILE_CLASS = cn(
+  'rounded-2xl bg-[color:var(--s3)]/40 text-foreground',
+  'dark:bg-[color:var(--s3)]/35',
 );
 
 /**
  * Flat shell for large panels (e.g. sessions table) — `bg-card`, no gradient wash (uses `--card` in dark).
  */
-/** Flat panels — token borders only (avoid `border-white/8` hairlines on dark canvas). */
+/** Flat panels — single soft edge via `--line` (softer than `--line2` on outer shells). */
 export const HATCH_COMMAND_FLAT_PANEL_CLASS = cn(
-  'rounded-2xl border border-[color:var(--line2)] bg-card text-foreground shadow-sm',
-  'dark:border-[color:var(--line2)] dark:bg-[color:var(--s2)] dark:shadow-none',
+  'rounded-2xl border border-[color:var(--line)] bg-card text-foreground shadow-sm',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s2)] dark:shadow-none',
 );
 
 /**

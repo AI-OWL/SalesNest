@@ -35,8 +35,17 @@ export type ContentBlockType =
   | 'read_personality_types' | 'note_icp_verify' | 'note_personality_adapt';
 
 export interface CourseSummary {
-  id: string; title: string; status: string;
-  version: number; created_at: string; updated_at: string;
+  id: string
+  title: string
+  status: string
+  version: number
+  created_at: string
+  updated_at: string
+  description?: string
+  module_ids?: string[]
+  /** Lightweight module rows from `GET /api/hatch/courses/list`. */
+  modules?: { id: string; title: string }[]
+  library_audience?: string | null
 }
 
 export interface ContentBlock {
@@ -61,6 +70,7 @@ export interface Course {
   description: string | null; status: string; version: number;
   created_by: string; published_at: string | null;
   modules: Module[]; created_at: string; updated_at: string;
+  library_audience?: string | null;
 }
 
 export interface WizardQuestion {

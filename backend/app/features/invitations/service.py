@@ -21,11 +21,18 @@ logger = logging.getLogger(__name__)
 # Plan limits for team members (including owner)
 PLAN_LIMITS = {
     "free": 10,
-    "pro": 5,
+    "pro": 25,
     "enterprise": 50,
 }
 
 INVITE_EXPIRY_DAYS = 7
+ROLE_ALIASES = {
+    "rep": "salesrep",
+    "salesrep": "salesrep",
+    "manager": "manager",
+    "admin": "admin",
+    "owner": "owner",
+}
 
 
 def _now_utc() -> datetime:
@@ -43,6 +50,11 @@ def _is_expired(expires_at: Optional[datetime]) -> bool:
 
 def generate_invite_token() -> str:
     return secrets.token_urlsafe(32)
+
+
+def normalize_invite_role(role: Optional[str]) -> str:
+    normalized = (role or "salesrep").strip().lower()
+    return ROLE_ALIASES.get(normalized, "salesrep")
 
 
 def _find_org_member_by_invite_email(
@@ -143,11 +155,13 @@ def create_email_invitation(
         )
         .first()
     )
+    role_normalized = normalize_invite_role(role)
+
     if existing:
         existing.invite_token = generate_invite_token()
         existing.email = email_norm
         existing.invited_by_id = invited_by_id
-        existing.role = role
+        existing.role = role_normalized
         existing.hatch_required = hatch_required
         existing.expires_at = _now_utc() + timedelta(days=INVITE_EXPIRY_DAYS)
         db.flush()
@@ -157,7 +171,7 @@ def create_email_invitation(
             organization_id=org_id,
             invited_by_id=invited_by_id,
             email=email_norm,
-            role=role,
+            role=role_normalized,
             status="pending",
             invite_token=generate_invite_token(),
             invite_type="email",
@@ -170,15 +184,17 @@ def create_email_invitation(
     inviter = db.query(Profile).filter(Profile.id == invited_by_id).first()
     org = db.query(Organization).filter(Organization.id == org_id).first()
     invite_url = f"{settings.FRONTEND_URL}/invite/{invitation.invite_token}"
-    send_invite_email(
+    email_error = send_invite_email(
         to_email=email_norm,
         inviter_name=inviter.full_name if inviter else "Unknown",
         org_name=org.name if org else "Unknown",
         invite_url=invite_url,
-        role=role,
+        role=role_normalized,
         expiry_days=INVITE_EXPIRY_DAYS,
         hatch_required=hatch_required,
     )
+    if email_error:
+        raise ValueError(f"Email delivery failed: {email_error}")
 
     return invitation
 
@@ -202,7 +218,7 @@ def create_invite_link(
         organization_id=org_id,
         created_by_id=created_by_id,
         token=token,
-        role=role,
+        role=normalize_invite_role(role),
         max_uses=max_uses,
         hatch_required=hatch_required,
         expires_at=expires_at,
@@ -287,7 +303,7 @@ def accept_invitation(
 
     match_email = (jwt_email or profile.email or "").strip().lower()
     hatch_required = validation.get("hatch_required", False)
-    role = validation.get("role", "rep")
+    role = normalize_invite_role(validation.get("role", "salesrep"))
 
     if validation["type"] == "email":
         invitation = db.query(TeamInvitation).filter(TeamInvitation.invite_token == token).first()
@@ -318,7 +334,7 @@ def accept_invitation(
                 "profile_id": profile.id,
                 "organization_id": invitation.organization_id,
                 "role": role,
-                "requires_personal_setup": role == "rep",
+                "requires_personal_setup": role == "salesrep",
                 "requires_hatch": hatch_required,
                 "message": "Invitation accepted successfully",
             }
@@ -331,6 +347,8 @@ def accept_invitation(
         profile.organization_id = org_id
         profile.role = role
         profile.hatch_required = hatch_required
+        profile.account_type = profile.account_type or "team"
+        profile.onboarding_path = profile.onboarding_path or "team"
 
         db.flush()
 
@@ -339,7 +357,7 @@ def accept_invitation(
             "profile_id": profile.id,
             "organization_id": org_id,
             "role": role,
-            "requires_personal_setup": role == "rep",
+            "requires_personal_setup": role == "salesrep",
             "requires_hatch": hatch_required,
             "message": "Invitation accepted successfully",
         }
@@ -351,13 +369,13 @@ def accept_invitation(
     if profile.organization_id:
         if link.organization_id != profile.organization_id:
             return {"success": False, "message": "Already in an organization"}
-        link_role = link.role or "rep"
+        link_role = normalize_invite_role(link.role or "salesrep")
         return {
             "success": True,
             "profile_id": profile.id,
             "organization_id": profile.organization_id,
             "role": link_role,
-            "requires_personal_setup": link_role == "rep",
+            "requires_personal_setup": link_role == "salesrep",
             "requires_hatch": link.hatch_required,
             "message": "Already a member",
         }
@@ -368,6 +386,8 @@ def accept_invitation(
     profile.organization_id = org_id
     profile.role = role
     profile.hatch_required = hatch_required
+    profile.account_type = profile.account_type or "team"
+    profile.onboarding_path = profile.onboarding_path or "team"
 
     db.flush()
 
@@ -376,7 +396,7 @@ def accept_invitation(
         "profile_id": profile.id,
         "organization_id": org_id,
         "role": role,
-        "requires_personal_setup": role == "rep",
+        "requires_personal_setup": role == "salesrep",
         "requires_hatch": hatch_required,
         "message": "Invitation accepted successfully",
     }
@@ -384,8 +404,17 @@ def accept_invitation(
 
 def check_paywall(db: Session, organization_id: UUID) -> dict:
     """Check subscription limits for team invitations."""
-    # Count current team members
+    # Count current active team members
     member_count = db.query(Profile).filter(Profile.organization_id == organization_id).count()
+    pending_count = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.organization_id == organization_id,
+            TeamInvitation.status == "pending",
+            TeamInvitation.invite_type == "email",
+        )
+        .count()
+    )
 
     # Find org owner's subscription
     owner = (
@@ -406,18 +435,26 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
             plan_type = subscription.plan_type or "free"
             status = subscription.status or "active"
 
-    limit = PLAN_LIMITS.get(plan_type, 1)
-    requires_payment = member_count >= limit
+    limit = PLAN_LIMITS.get(plan_type, 10)
+    org = db.query(Organization).filter(Organization.id == organization_id).first()
+    if org and org.team_size and org.team_size > 0:
+        limit = org.team_size
+
+    projected_count = member_count + pending_count
+    requires_payment = projected_count >= limit
 
     message = ""
     if requires_payment:
-        message = f"Your {plan_type} plan allows {limit} team member(s). Upgrade to add more."
+        message = (
+            f"Your seat limit is {limit}. Active members: {member_count}, pending invites: {pending_count}. "
+            "Revoke pending invites or increase team size to add more."
+        )
 
     return {
         "requires_payment": requires_payment,
         "current_plan": plan_type,
         "subscription_status": status,
-        "team_member_count": member_count,
+        "team_member_count": projected_count,
         "team_member_limit": limit,
         "message": message,
     }

@@ -293,7 +293,7 @@ export default function TrainingStructurePage() {
         </div>
       </section>
 
-      <footer
+      <div
         className={cn(
           'mx-auto mt-8 flex max-w-5xl flex-col items-stretch gap-3 sm:flex-row sm:items-center',
           paths.isSetup ? 'sm:justify-end' : 'sm:justify-between',
@@ -308,7 +308,7 @@ export default function TrainingStructurePage() {
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           {saving ? 'Saving…' : 'Continue'}
         </Button>
-      </footer>
+      </div>
     </div>
   );
 }

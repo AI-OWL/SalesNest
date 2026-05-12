@@ -2,27 +2,35 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   Boxes,
   Check,
+  ChevronDown,
   ChevronLeft,
+  ChevronRight,
   FileText,
   Layers,
   LayoutList,
   Link2,
-  Lock,
   Plug,
-  Plus,
   Upload,
 } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
-import { fetchCompanyDna, fetchModuleSuggestions, postRegenerateDna, fetchDnaJob } from '@/lib/api/companyDna'
+import { postRegenerateDna, fetchDnaJob } from '@/lib/api/companyDna'
+import {
+  companyDnaQueryKeys,
+  companyDnaStaleMs,
+  loadCompanyDnaWire,
+  loadModuleSuggestions,
+} from '@/lib/companyDnaQuery'
 import type { HealthScores, ModuleSuggestion, SourceFileType } from '@/types/companyDna'
 import { AddContentModal, extractSavedWebSources } from '@/components/company-dna/AddContentModal'
+import { DnaProfileReviewModal } from '@/components/company-dna/DnaProfileReviewModal'
+import { CompanyDnaHowItWorks } from '@/components/company-dna/CompanyDnaHowItWorks'
 import {
   Dialog,
   DialogClose,
@@ -32,6 +40,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import {
+  CompanyDnaDashboardShell,
+  type ModuleProgressInfo,
+} from '@/components/company-dna/dashboard/CompanyDnaDashboardShell'
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 
 type DnaSourceTab = 'url' | 'file' | 'crm'
 
@@ -61,7 +74,7 @@ function moduleSuggestionGateLabel(blocker: string | undefined | null): string {
   return 'Improve DNA coverage to unlock builds.'
 }
 
-/** Single-row health strip — each cell opens a simple detail popover. */
+/** Profile pillars — full-width first row on large screens; each cell opens a detail popover. */
 const HEALTH_STRIP: { key: keyof HealthScores; label: string; help: string; tip: string }[] = [
   {
     key: 'overall',
@@ -100,20 +113,6 @@ const HEALTH_STRIP: { key: keyof HealthScores; label: string; help: string; tip:
     tip: 'Add a public pricing page or internal talk-track document.',
   },
 ]
-
-/** Short, jargon-free hint under the main profile score bar. */
-function moduleReadinessHint(ready: number, total: number): string {
-  if (total <= 0) {
-    return 'Suggested practice modules will appear here as your profile fills in.'
-  }
-  if (ready >= total) {
-    return `${ready} suggested module${total === 1 ? '' : 's'} ready to create.`
-  }
-  if (ready === 0) {
-    return `${total} module idea${total === 1 ? '' : 's'} waiting — raise your score to unlock builds.`
-  }
-  return `${ready} of ${total} suggested modules ready to create.`
-}
 
 /** URL / document / CRM counts for Action Hub checklist (mirrors SourceFilesSection heuristics). */
 function countSourceKinds(files: Record<string, unknown>[]) {
@@ -158,10 +157,30 @@ function sortSourcesNewestFirst(files: Record<string, unknown>[]): Record<string
   })
 }
 
+export type SourceLibraryFilter = 'all' | 'url' | 'document' | 'crm'
+
+/** Split DNA `source_files` the same way as checklist counts / Add modal heuristics. */
+export function filterSourcesByKind(
+  files: Record<string, unknown>[],
+  kind: Exclude<SourceLibraryFilter, 'all'>,
+): Record<string, unknown>[] {
+  return files.filter((raw) => {
+    const f = raw as { type?: string; source?: string; url?: string; source_url?: string }
+    const type = String(f.type ?? '').toLowerCase()
+    const source = String(f.source ?? '').toLowerCase()
+    const isUrl = type === 'url' || source === 'web' || Boolean(f.url || f.source_url)
+    const isDoc = type === 'pdf' || type === 'doc' || type === 'docx'
+    const isCrm = source === 'hubspot' || source === 'salesforce' || type === 'call'
+    if (kind === 'url') return isUrl
+    if (kind === 'document') return isDoc
+    return isCrm
+  })
+}
+
 function humanSourcePipeline(source: string | undefined): string | null {
   const s = String(source ?? '').toLowerCase()
   if (!s || s === 'upload' || s === 'manual') return 'Upload'
-  if (s === 'web') return 'Website'
+  if (s === 'web') return 'Website scrape'
   if (s === 'hubspot') return 'HubSpot'
   if (s === 'salesforce') return 'Salesforce'
   return s ? s.slice(0, 1).toUpperCase() + s.slice(1, 24) : null
@@ -172,11 +191,55 @@ type LibraryDialogProps = {
   onOpenChange: (open: boolean) => void
   files: Record<string, unknown>[]
   onAddSource: () => void
+  /** When set, only rows for that datasource kind (counts match Action Hub cards). */
+  filter?: SourceLibraryFilter
+  /** Footer primary — depends on which catalogue is open */
+  addSourceLabel?: string
+}
+
+const LIBRARY_HEADINGS: Record<
+  SourceLibraryFilter,
+  { title: string; empty: string; suffix: (n: number, total: number) => string }
+> = {
+  all: {
+    title: 'Documents & links',
+    empty: 'No sources saved yet — add a website, upload a file, or connect CRM.',
+    suffix: (n, total) =>
+      `Browse every saved file, URL, or CRM-connected item (${n}${total !== n ? ` of ${total}` : ''} shown).`,
+  },
+  url: {
+    title: 'Website URLs',
+    empty: 'No website URLs yet — use Add source → Websites to scrape a public page.',
+    suffix: (n, total) =>
+      `Pages we’ve scraped for positioning and language (${n}${total !== n ? ` of ${total} sources` : ''}).`,
+  },
+  document: {
+    title: 'Uploaded documents',
+    empty: 'No documents yet — upload PDF or Word files from Add source.',
+    suffix: (n, total) =>
+      `Files used for objections, pricing notes, and talk tracks (${n}${total !== n ? ` of ${total}` : ''}).`,
+  },
+  crm: {
+    title: 'CRM & integrations',
+    empty: 'Nothing synced yet — connect HubSpot or Salesforce under Settings → Integrations.',
+    suffix: (n, total) =>
+      `Connected CRM rows and call-derived context (${n}${total !== n ? ` of ${total}` : ''}).`,
+  },
 }
 
 /** Full scrollable catalogue of uploaded / linked DNA sources — theme-aligned, no staged client files. */
-function SourceFilesLibraryDialog({ open, onOpenChange, files, onAddSource }: LibraryDialogProps) {
-  const rows = useMemo(() => sortSourcesNewestFirst(files), [files])
+function SourceFilesLibraryDialog({
+  open,
+  onOpenChange,
+  files,
+  onAddSource,
+  filter = 'all',
+  addSourceLabel = 'Add source',
+}: LibraryDialogProps) {
+  const totalAll = files.length
+  const filtered = filter === 'all' ? files : filterSourcesByKind(files, filter)
+  const rows = useMemo(() => sortSourcesNewestFirst(filtered), [filtered])
+  const headingMeta = LIBRARY_HEADINGS[filter]
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -189,21 +252,30 @@ function SourceFilesLibraryDialog({ open, onOpenChange, files, onAddSource }: Li
       >
         <DialogHeader className="space-y-1 border-b border-[color:var(--line)] px-5 pb-4 pt-5 text-left">
           <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] [font-family:var(--font-inter),system-ui,sans-serif]">
-            Documents & links
+            {headingMeta.title}
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)] [font-family:var(--font-inter),system-ui,sans-serif]">
-            Browse every saved file, URL note, or CRM-connected item SalesNest keeps for your profile refreshes ({rows.length} total).
+          <DialogDescription className="text-[13px] leading-relaxed text-slate-400 [font-family:var(--font-inter),system-ui,sans-serif]">
+            {headingMeta.suffix(rows.length, totalAll)}
           </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[min(52vh,480px)] overflow-auto border-b border-[color:var(--line)] sm:max-h-[min(58vh,520px)]">
+          {rows.length === 0 ? (
+            <p className="px-5 py-10 text-center text-[13px] leading-relaxed text-slate-400">{headingMeta.empty}</p>
+          ) : (
           <table className="w-full min-w-[320px] border-collapse text-left text-[13px]">
-            <thead className="sticky top-0 z-[1] border-b border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t3)] shadow-[inset_0_-1px_0_0_var(--line)]">
-              <tr className="uppercase tracking-wide">
-                <th className="hidden w-[92px] px-4 py-2.5 text-[10px] font-semibold sm:table-cell">Kind</th>
-                <th className="min-w-[40%] px-4 py-2.5 text-[10px] font-semibold">Name</th>
-                <th className="hidden min-w-[20%] px-4 py-2.5 text-[10px] font-semibold md:table-cell">From</th>
-                <th className="hidden w-[112px] px-4 py-2.5 text-[10px] font-semibold lg:table-cell">Added</th>
+            <thead className="sticky top-0 z-[1] border-b border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s3)_85%,var(--s2)_15%)] shadow-[inset_0_-1px_0_0_var(--line)]">
+              <tr className="uppercase tracking-[0.06em]">
+                <th className="hidden w-[92px] px-4 py-3 text-[11px] font-semibold text-slate-300 sm:table-cell">
+                  Kind
+                </th>
+                <th className="min-w-[40%] px-4 py-3 text-[11px] font-semibold text-slate-300">Name</th>
+                <th className="hidden min-w-[20%] px-4 py-3 text-[11px] font-semibold text-slate-300 md:table-cell">
+                  From
+                </th>
+                <th className="hidden w-[112px] px-4 py-3 text-[11px] font-semibold text-slate-300 lg:table-cell">
+                  Added
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -215,7 +287,7 @@ function SourceFilesLibraryDialog({ open, onOpenChange, files, onAddSource }: Li
                   page_count?: number
                   added_at?: string | null
                 }
-                const meta = fileTypeMeta(fi.type)
+                const rowBadge = fileTypeMeta(fi.type)
                 const t = String(fi.type ?? '').toLowerCase()
                 const defaultDetail =
                   t === 'call' ? 'CRM recording' : t === 'text' ? 'Note' : (t === 'url' ? 'Website link' : 'Document')
@@ -235,36 +307,41 @@ function SourceFilesLibraryDialog({ open, onOpenChange, files, onAddSource }: Li
                     <td className="hidden align-top px-4 py-3 sm:table-cell">
                       <span
                         className="inline-flex shrink-0 items-center justify-center rounded-md px-2 py-1 text-[10px] font-semibold leading-none"
-                        style={meta.badgeStyle}
+                        style={rowBadge.badgeStyle}
                       >
-                        {meta.label}
+                        {rowBadge.label}
                       </span>
                     </td>
                     <td className="min-w-0 align-top px-4 py-3">
                       <p className="break-words font-medium text-[color:var(--t1)]" title={fi.name || 'Untitled'}>
                         {fi.name || 'Untitled source'}
                       </p>
-                      <p className="mt-1 text-[11px] text-[color:var(--t2)] md:hidden">{detailParts.join(' · ')}</p>
-                      <p className="mt-1 text-[11px] text-[color:var(--t3)] lg:hidden">
+                      <p className="mt-1 text-[12px] text-slate-400 md:hidden">{detailParts.join(' · ')}</p>
+                      <p className="mt-1 text-[12px] text-slate-400 lg:hidden">
                         {origin ? `${origin} · ` : ''}
                         Added {formatSourceDate(fi.added_at)}
                       </p>
                     </td>
-                    <td className="hidden align-top px-4 py-3 text-[color:var(--t2)] md:table-cell">
-                      <span>{origin ?? '—'}</span>
-                      <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{detailParts.join(' · ')}</p>
+                    <td className="hidden align-top px-4 py-3 text-slate-300 md:table-cell">
+                      <span className="font-medium">{origin ?? '—'}</span>
+                      <p className="mt-1 text-[12px] text-slate-400">{detailParts.join(' · ')}</p>
                     </td>
-                    <td className="hidden align-top px-4 py-3 tabular-nums text-[color:var(--t2)] lg:table-cell">{formatSourceDate(fi.added_at)}</td>
+                    <td className="hidden align-top px-4 py-3 tabular-nums text-slate-400 lg:table-cell">
+                      {formatSourceDate(fi.added_at)}
+                    </td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <p className="text-[11px] text-[color:var(--t3)]">
-            Showing all {rows.length} source{rows.length === 1 ? '' : 's'} · Scroll to browse
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:color-mix(in_oklab,var(--line)_50%,transparent)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s1))] px-5 py-4">
+          <p className="text-[12px] font-medium text-slate-400">
+            {rows.length === 0
+              ? 'Nothing to show for this filter.'
+              : `Showing ${rows.length} row${rows.length === 1 ? '' : 's'} · scroll the list above if needed`}
           </p>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <DialogClose asChild>
@@ -283,7 +360,7 @@ function SourceFilesLibraryDialog({ open, onOpenChange, files, onAddSource }: Li
                 onAddSource()
               }}
             >
-              Add source
+              {addSourceLabel}
             </button>
           </div>
         </div>
@@ -298,6 +375,11 @@ function fileTypeMeta(t: string | undefined): { label: string; badgeStyle: CSSPr
     return {
       label: u === 'pdf' ? 'PDF' : 'Doc',
       badgeStyle: { background: 'rgba(48,209,88,0.10)', color: '#30D158' },
+    }
+  if (u === 'url')
+    return {
+      label: 'URL',
+      badgeStyle: { background: 'rgba(79,142,247,0.12)', color: '#4F8EF7' },
     }
   if (u === 'call')
     return {
@@ -372,7 +454,7 @@ function PillarScoreDetailDialog({
           className="rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
           onClick={() => onAddSource(sourceTabForPillar)}
         >
-          {sourceTabForPillar === 'file' ? 'Upload document' : 'Add website link'}
+          {sourceTabForPillar === 'file' ? 'Upload or paste' : 'Add website link'}
         </button>
       </div>
     </DialogContent>
@@ -381,39 +463,51 @@ function PillarScoreDetailDialog({
 
 export function CompanyDnaPageClient() {
   const router = useRouter()
+  const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
   const workspaceBackHref = defaultAppHomeForRole(role)
   const qc = useQueryClient()
   const [addOpen, setAddOpen] = useState(false)
   const [addTab, setAddTab] = useState<DnaSourceTab>('url')
+  const [addFileSubview, setAddFileSubview] = useState<'upload' | 'paste'>('upload')
   const [regenOpen, setRegenOpen] = useState(false)
   const [regenBusy, setRegenBusy] = useState(false)
+  const [profileReviewOpen, setProfileReviewOpen] = useState(false)
   const [regenMsg, setRegenMsg] = useState<string | null>(null)
   const [pillarModalKey, setPillarModalKey] = useState<keyof HealthScores | null>(null)
+  const healthChecklistRef = useRef<HTMLDetailsElement>(null)
 
-  const { data: dna, isPending } = useQuery({
-    queryKey: ['company-dna', 'page'],
-    queryFn: async () => {
-      const r = await fetchCompanyDna()
-      if (r.error || !r.data) throw new Error(r.error || 'Could not load DNA')
-      return r.data
-    },
-    staleTime: 0,
+  const {
+    data: dna,
+    isPending,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
+    placeholderData: (prev) => prev,
     refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   })
 
   const { data: suggestions = [] } = useQuery({
-    queryKey: ['company-dna', 'suggestions'],
+    queryKey: companyDnaQueryKeys.suggestions,
     queryFn: async () => {
-      const r = await fetchModuleSuggestions()
-      if (r.error || !r.data) return [] as ModuleSuggestion[]
-      return r.data
+      try {
+        return await loadModuleSuggestions()
+      } catch {
+        return [] as ModuleSuggestion[]
+      }
     },
     enabled: Boolean(dna),
+    staleTime: companyDnaStaleMs,
+    refetchOnWindowFocus: true,
   })
 
   const refresh = useCallback(() => {
-    void qc.invalidateQueries({ queryKey: ['company-dna'] })
+    void qc.invalidateQueries({ queryKey: companyDnaQueryKeys.all })
   }, [qc])
 
   const files = useMemo(() => {
@@ -424,8 +518,9 @@ export function CompanyDnaPageClient() {
   const savedWebSources = useMemo(() => extractSavedWebSources(files), [files])
   const sourceKinds = useMemo(() => countSourceKinds(files), [files])
 
-  const openSourceModal = (tab: DnaSourceTab = 'url') => {
+  const openSourceModal = (tab: DnaSourceTab = 'url', opts?: { fileSubview?: 'upload' | 'paste' }) => {
     setAddTab(tab)
+    setAddFileSubview(opts?.fileSubview ?? 'upload')
     setAddOpen(true)
   }
 
@@ -461,10 +556,129 @@ export function CompanyDnaPageClient() {
     }
   }, [refresh])
 
-  if (isPending || !dna) {
+  useEffect(() => {
+    if (!dna) return
+    const scrollToId = (id: string) => {
+      queueMicrotask(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+    const syncHash = () => {
+      if (typeof window === 'undefined') return
+      const h = window.location.hash
+      if (h === '#company-dna-profile-checklist') {
+        const el = healthChecklistRef.current
+        if (el) {
+          el.open = true
+          queueMicrotask(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+        }
+        return
+      }
+      if (h === '#company-dna-sources') {
+        scrollToId('company-dna-sources')
+        return
+      }
+      if (h === '#company-dna-suggested-modules') {
+        scrollToId('company-dna-suggested-modules')
+      }
+    }
+    syncHash()
+    window.addEventListener('hashchange', syncHash)
+    return () => window.removeEventListener('hashchange', syncHash)
+  }, [dna])
+
+  if (isPending && !dna) {
     return (
-      <div className="flex flex-1 items-center justify-center py-24">
-        <div className="size-9 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
+      <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+        <div className="mx-auto w-full max-w-[1400px] px-6 pb-8 pt-6 sm:px-8 sm:pt-8">
+          <CompanyDnaDashboardShell
+            dna={null}
+            isLoading
+            showBack={pathname !== '/companydna' && pathname !== '/company-dna'}
+            onBack={() => router.push(workspaceBackHref)}
+            moduleProgress={null}
+            onRefresh={refresh}
+            openSourceModal={openSourceModal}
+            onOpenRegenerate={() => setRegenOpen(true)}
+            onOpenProfileReview={() => setProfileReviewOpen(true)}
+          />
+          <div className="mt-8 space-y-4" aria-hidden>
+            <div className="h-48 animate-pulse rounded-2xl bg-[color:var(--s2)]" />
+            <div className="h-64 animate-pulse rounded-2xl bg-[color:var(--s2)]" />
+          </div>
+        </div>
+        <AddContentModal
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          onUpdated={() => {
+            setAddOpen(false)
+            refresh()
+          }}
+          initialTab={addTab}
+          initialFileSubview={addFileSubview}
+          savedWebSources={[]}
+        />
+      </div>
+    )
+  }
+
+  if (isError || !dna) {
+    const msg = error instanceof Error && error.message ? error.message : 'Could not load Company DNA.'
+    return (
+      <div className="relative sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+        <div className="pointer-events-none fixed right-[max(12px,env(safe-area-inset-right,0px))] z-[65] sm:right-[max(16px,env(safe-area-inset-right,0px))] md:right-[max(20px,env(safe-area-inset-right,0px))] top-[calc(env(safe-area-inset-top,0px)+4px)] md:top-[max(10px,calc(6px+env(safe-area-inset-top,0px)))]">
+          <div className="pointer-events-auto">
+            <GlobalChromeActions />
+          </div>
+        </div>
+        <div className="mx-auto w-full max-w-[1100px] px-6 pb-8 pt-8 sm:px-8">
+          <section className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-6 shadow-[0_10px_28px_-18px_rgba(0,0,0,0.65)] sm:p-8">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">Company DNA</p>
+            <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.04em] text-[color:var(--t1)] sm:text-[34px]">
+              Start your company profile
+            </h1>
+            <p className="mt-3 max-w-[66ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+              No generated Company DNA yet. Add a website, upload one product or ICP document, then regenerate to build a live
+              profile from backend data.
+            </p>
+            <div className="mt-5 rounded-xl border border-[color:color-mix(in_oklab,var(--line2)_32%,transparent)] bg-[color:var(--s1)]/65 p-4">
+              <p className="text-[12px] font-medium text-[color:var(--t1)]">What to do next</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] text-[color:var(--t2)]">
+                <li>Add your primary website URL.</li>
+                <li>Upload at least one source file (pitch deck, ICP notes, objections, or call transcript).</li>
+                <li>Run regenerate and wait for the profile score to appear.</li>
+              </ol>
+            </div>
+            <p className="mt-4 text-[12px] text-[color:var(--t3)]">{msg}</p>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="rounded-lg bg-[color:var(--blue)] px-4 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                onClick={() => setAddOpen(true)}
+              >
+                Add sources
+              </button>
+              <button
+                type="button"
+                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                onClick={() => void qc.invalidateQueries({ queryKey: companyDnaQueryKeys.all })}
+              >
+                Retry sync
+              </button>
+            </div>
+          </section>
+        </div>
+        <AddContentModal
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          onUpdated={() => {
+            setAddOpen(false)
+            refresh()
+          }}
+          initialTab={addTab}
+          initialFileSubview={addFileSubview}
+          savedWebSources={[]}
+        />
       </div>
     )
   }
@@ -472,262 +686,105 @@ export function CompanyDnaPageClient() {
   const hs = dna.health_scores
 
   const overallHealth = Math.min(100, Math.max(0, Math.round(Number(hs.overall) || 0)))
-  const healthStripBadge = healthBadge(Number(hs.overall) || 0)
   const suggestionReady = suggestions.filter((s) => s.ready).length
   const suggestionTotal = suggestions.length
-  const readinessLine = moduleReadinessHint(suggestionReady, suggestionTotal)
-  const heroSummary =
-    (dna.product_description || '').trim() ||
-    (dna.value_propositions?.[0] || '').trim() ||
-    'Your company profile powers every AI-generated module. Add product narrative, buyers, and proof so training stays on-brand.'
+  const adminHighlights = Array.isArray(dna.admin_highlights) ? dna.admin_highlights.filter(Boolean) : []
+  const adminGaps = Array.isArray(dna.admin_gaps) ? dna.admin_gaps.filter(Boolean) : []
 
-  const heroStatusLabel =
-    healthStripBadge.t === 'Strong' ? 'Strong' : healthStripBadge.t === 'Missing' ? 'Missing' : 'Incomplete'
-  const heroStatusAmber = healthStripBadge.t !== 'Strong'
-
-  const productPct = Math.min(100, Math.max(0, Math.round(Number(hs.product) || 0)))
-  const icpPctHub = Math.min(100, Math.max(0, Math.round(Number(hs.icp) || 0)))
   const needMoreSourcesForHint = Math.max(0, 2 - sourceKinds.total)
-  const scoreMicroCopy =
-    suggestionReady > 0
-      ? `${suggestionReady} module idea(s) ready — use the library below to create.`
-      : needMoreSourcesForHint > 0
-        ? `Add ${needMoreSourcesForHint} more source${needMoreSourcesForHint === 1 ? '' : 's'} to unlock your first module idea.`
-        : overallHealth < 40
-          ? 'Raise your company profile score above 40% to unlock module builds.'
-          : readinessLine
 
-  const checklistWebsite = sourceKinds.urls >= 1
-  const checklistProductIcp = productPct >= 45 && icpPctHub >= 30
-  const checklistEvidence = sourceKinds.docs >= 1 || sourceKinds.crm >= 1
-
-  const firstLockedSuggestion = suggestions.find((s) => !s.ready)
-  const lockedPreviewTitle = firstLockedSuggestion?.title ?? 'Module idea (locked)'
-  const lockedPreviewSub =
-    firstLockedSuggestion?.reason ??
-    (suggestions.length === 0 ? 'Add sources so we can propose tailored practice modules.' : 'Complete the gates above to enable this build.')
-
-  const statusBadgeExplanation =
-    healthStripBadge.t === 'Strong'
-      ? 'Most areas look solid for realistic practice.'
-      : healthStripBadge.t === 'Needs more'
-        ? 'Your profile works, but filling gaps will sharpen modules.'
-        : healthStripBadge.t === 'Gap'
-          ? 'Several areas still need detail before practice feels tailored.'
-          : 'Key areas still need information — see the checklist below.'
+  const moduleProgress: ModuleProgressInfo = {
+    overallScore: overallHealth,
+    threshold: 40,
+    sourceTotal: sourceKinds.total,
+    needSourcesForIdeas: needMoreSourcesForHint,
+    suggestionReady,
+    suggestionTotal,
+  }
 
   const anySuggestionReady = suggestions.some((s) => s.ready)
+
+  const showHeaderBack = pathname !== '/companydna' && pathname !== '/company-dna'
 
   return (
     <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
       <div className="mx-auto w-full max-w-[1400px] px-6 pb-8 pt-6 sm:px-8 sm:pt-8">
-        <header className="mb-7 border-b border-[color:var(--line)] pb-6 sm:mb-8 sm:pb-7">
-          <div className="mb-5 flex flex-wrap items-center gap-3 sm:mb-6">
-            <button
-              type="button"
-              aria-label="Back to home"
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]"
-              onClick={() => router.push(workspaceBackHref)}
-            >
-              <ChevronLeft className="size-[15px]" strokeWidth={2} aria-hidden />
-            </button>
-            <Link
-              href="/companydna"
-              className="font-mono text-[11px] tabular-nums text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
-              translate="no"
-            >
-              /companydna
-            </Link>
-          </div>
+        <div className="mb-7 sm:mb-8">
+          <CompanyDnaDashboardShell
+            dna={dna}
+            isLoading={false}
+            showBack={showHeaderBack}
+            onBack={() => router.push(workspaceBackHref)}
+            moduleProgress={moduleProgress}
+            onRefresh={refresh}
+            openSourceModal={openSourceModal}
+            onOpenRegenerate={() => setRegenOpen(true)}
+            onOpenProfileReview={() => setProfileReviewOpen(true)}
+          />
+        </div>
 
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-6 xl:gap-10">
-              {/* Column 1 — Identity */}
-              <div className="min-w-0 lg:col-span-4">
-                <div className="flex flex-wrap items-center gap-2 sm:pt-1">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">Company DNA</span>
+        {(adminHighlights.length > 0 || adminGaps.length > 0) && (
+          <details className="mb-7 rounded-lg bg-[color:color-mix(in_oklab,var(--t1)_4%,var(--s2))] sm:mb-8 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="cursor-pointer list-none px-4 py-3 text-[13px] font-semibold text-[color:var(--t2)] marker:content-none">
+              Optional detail — highlights from your sources
+            </summary>
+            <div className="border-t border-[color:var(--line)] px-4 pb-4 pt-3" aria-label="Admin insights from your sources">
+              {adminHighlights.length > 0 ? (
+                <ul className="list-disc space-y-1.5 pl-4 text-[12px] leading-snug text-[color:var(--t2)] marker:text-[color:var(--blue)]">
+                  {adminHighlights.slice(0, 6).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[12px] text-[color:var(--t3)]">Add or refresh sources to generate bullet highlights.</p>
+              )}
+              {adminGaps.length > 0 ? (
+                <div className="mt-3 border-t border-[color:var(--line)] pt-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Suggested next steps</p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] leading-snug text-[color:var(--t3)]">
+                    {adminGaps.slice(0, 3).map((g) => (
+                      <li key={g}>{g}</li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.04em] text-[color:var(--t1)] sm:text-[34px]">
-                    {dna.company_name}
-                  </h1>
-                  <span
-                    className={cn(
-                      'inline-flex cursor-default items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
-                      heroStatusAmber
-                        ? 'border-[color:var(--ab)] bg-[color:var(--at)] text-[color:var(--t1)]'
-                        : 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]',
-                    )}
-                    title={statusBadgeExplanation}
-                  >
-                    {heroStatusLabel}
-                  </span>
-                </div>
-                <p className="mt-3 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">{heroSummary}</p>
-              </div>
+              ) : null}
+            </div>
+          </details>
+        )}
 
-              {/* Column 2 — Company profile score + locked preview */}
-              <div className="flex min-w-0 flex-col lg:col-span-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)] sm:pt-1">Company profile score</p>
-                <div className="mt-1 flex items-end justify-between gap-3">
-                  <p className="text-[40px] font-semibold tabular-nums leading-none tracking-[-0.05em] text-[color:var(--t1)] sm:text-[44px]">
-                    {overallHealth}
-                    <span className="text-[22px] font-semibold text-[color:var(--t2)] sm:text-[24px]">%</span>
-                  </p>
-                  <p className="pb-1 text-right text-[11px] tabular-nums text-[color:var(--t3)]">{formatUpdatedDays(dna.last_updated_at)}</p>
-                </div>
-                <div className="mt-4 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
-                  <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overallHealth}%` }} />
-                </div>
-                <p className="mt-2.5 text-[12px] leading-snug text-[color:var(--t2)]">{scoreMicroCopy}</p>
+        <div className="flex flex-col gap-8">
+          {regenMsg ? (
+            <div className="rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-[14px] py-3 text-[12px] leading-[1.4] text-[color:var(--t2)]">
+              {regenMsg}
+            </div>
+          ) : null}
 
-                <div
-                  className="mt-6 flex flex-col rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-3.5"
-                  role="region"
-                  aria-label="Locked module preview"
-                >
-                  <div className="flex items-start gap-2">
-                    <Lock className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" strokeWidth={2} aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Locked preview</p>
-                      <p className="mt-1 text-[13px] font-medium leading-snug text-[color:var(--t2)]">{lockedPreviewTitle}</p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[color:var(--t3)]">{lockedPreviewSub}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Column 3 — Action hub */}
-              <aside className="flex min-w-0 flex-col lg:col-span-4">
-                <div className="mt-6 space-y-2">
-                  <button
-                    type="button"
-                    className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
-                    onClick={() => openSourceModal('url')}
-                  >
-                    <Plus className="size-4" strokeWidth={2.5} aria-hidden />
-                    Add source
-                  </button>
-                  <p className="text-center text-[10px] leading-relaxed text-[color:var(--t3)]">Website · PDF · CRM sync</p>
-                  <button
-                    type="button"
-                    className="flex w-full min-h-[40px] items-center justify-center rounded-xl border border-[color:var(--line2)] bg-transparent px-4 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
-                    onClick={() => setRegenOpen(true)}
-                  >
-                    Refresh
-                  </button>
-                </div>
-              </aside>
-          </div>
-        </header>
-
-        {regenMsg ? (
-          <div className="mb-3 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-[14px] py-3 text-[12px] leading-[1.4] text-[color:var(--t2)]">
-            {regenMsg}
-          </div>
-        ) : null}
-
-        <section
-          id="company-dna-profile-checklist"
-          aria-labelledby="company-dna-checklist-heading"
-          className="mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none"
-        >
-          <h2 id="company-dna-checklist-heading" className="sr-only">
-            Training profile checklist by area
-          </h2>
-          <div className="grid min-w-0 grid-cols-2 divide-y divide-[color:var(--line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6">
-            {HEALTH_STRIP.map(({ key, label, help, tip }) => {
-              const n = typeof hs[key] === 'number' ? Math.min(100, Math.max(0, hs[key])) : 0
-              const b = healthBadge(n)
-              const numColor = n === 0 ? 'var(--t3)' : healthScoreColor(n)
-              const isStrong = n >= 80
-              const isSelected = pillarModalKey === key
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-label={`${label}: ${n}%. Open details.`}
-                  aria-pressed={isSelected}
-                  onClick={() => setPillarModalKey(key)}
-                  className={cn(
-                    'group min-w-0 w-full px-4 py-4 text-left transition-[background-color,color,box-shadow] duration-150 sm:px-5 sm:py-5',
-                    'outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
-                    // Match sidebar `.sn-ni.on`: --bt tint, --t1 text (selected = user opened this pillar).
-                    isSelected &&
-                      'bg-[color:var(--bt)] text-[color:var(--t1)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--blue)_22%,transparent)]',
-                    !isSelected && 'text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
-                  )}
-                >
-                  <p
-                    className={cn(
-                      'text-[10px] font-semibold uppercase tracking-[0.12em]',
-                      isSelected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]',
-                    )}
-                  >
-                    {label}
-                  </p>
-                  <span
-                    className={cn(
-                      'mt-2.5 block text-[22px] font-semibold tabular-nums leading-none tracking-[-0.04em]',
-                      (isStrong || isSelected) && 'text-[color:var(--blue)]',
-                    )}
-                    style={isStrong || isSelected ? undefined : { color: numColor }}
-                  >
-                    {n}%
-                  </span>
-                  <span
-                    className={cn(
-                      'mt-2.5 inline-flex w-fit rounded-full border border-transparent px-2.5 py-0.5 text-[10px] font-semibold leading-tight',
-                      isStrong && 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))]',
-                    )}
-                    style={{ color: b.c, background: b.bg }}
-                  >
-                    {b.t}
-                  </span>
-                  <div className="mt-3.5 h-[3px] w-full overflow-hidden rounded-full bg-[color:var(--s4)] ring-1 ring-inset ring-black/5 dark:ring-white/5">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-500 ease-out"
-                      style={{
-                        width: `${n}%`,
-                        background: n === 0 ? 'transparent' : n >= 80 ? 'var(--blue)' : healthScoreColor(n),
-                      }}
-                    />
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-
-          <Dialog
-            open={pillarModalKey !== null}
-            onOpenChange={(next) => {
-              if (!next) setPillarModalKey(null)
-            }}
+          <div
+            id="company-dna-sources"
+            className="scroll-mt-6 flex flex-col gap-8 lg:flex-row lg:items-stretch lg:gap-10 xl:gap-12"
           >
-            {pillarModalKey ? (
-              <PillarScoreDetailDialog
-                pillarKey={pillarModalKey}
-                hs={hs}
-                onAddSource={(tab) => {
-                  setPillarModalKey(null)
-                  openSourceModal(tab)
-                }}
+            <div className="flex min-h-0 w-full flex-1 flex-col">
+              <SourceFilesSection
+                files={files}
+                onAddUrl={() => openSourceModal('url')}
+                onAddFile={() => openSourceModal('file')}
+                onConnectCrm={() => router.push('/settings/integrations')}
+                stretchWithSiblingColumn
               />
-            ) : null}
-          </Dialog>
-        </section>
+            </div>
 
-        <SourceFilesSection
-          files={files}
-          onAddUrl={() => openSourceModal('url')}
-          onAddFile={() => openSourceModal('file')}
-          onConnectCrm={() => router.push('/settings/integrations')}
-        />
+            <aside className="flex min-h-0 w-full shrink-0 flex-col lg:w-[min(100%,20rem)] xl:w-[22rem]">
+              <div className="flex h-full min-h-0 w-full flex-1 flex-col items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-8 sm:px-7 sm:py-10">
+                <CompanyDnaHowItWorks />
+              </div>
+            </aside>
+          </div>
 
-        <section
-          className="mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none"
-          aria-label="Module suggestions"
-        >
+          <section
+            id="company-dna-suggested-modules"
+            className="scroll-mt-6 mb-7 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none"
+            aria-label="Suggested course modules from Company DNA"
+          >
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[color:var(--line)] px-5 py-4 sm:px-6 sm:py-5">
             <div className="flex min-w-0 gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]">
@@ -735,17 +792,21 @@ export function CompanyDnaPageClient() {
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
-                  Module library
+                  Course builder
                 </p>
                 <h2 className="mt-1 text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-lg">
-                  Suggested practice modules
+                  Suggested modules for your courses
                 </h2>
                 <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  Courses bundle multiple modules; each row below is one module idea. Finish the gated steps so ideas turn
+                  into “Ready”, then create them in the library.
+                </p>
+                <p className="mt-2 text-[12px] font-medium leading-relaxed text-[color:var(--t2)]">
                   {suggestionTotal > 0
                     ? suggestionReady > 0
-                      ? `${suggestionReady} ready to create · ${suggestionTotal} idea${suggestionTotal === 1 ? '' : 's'} in total`
-                      : `${suggestionTotal} idea${suggestionTotal === 1 ? '' : 's'} — complete the steps on each row to turn them on`
-                    : 'Ideas for tailored drills will show up here as your profile improves.'}
+                      ? `${suggestionReady} ready to add to a course · ${suggestionTotal} idea${suggestionTotal === 1 ? '' : 's'} total`
+                      : `${suggestionTotal} idea${suggestionTotal === 1 ? '' : 's'} — complete the blocker on each row to unlock it`
+                    : 'Add sources and fill your profile so we can suggest modules matched to your playbook.'}
                 </p>
               </div>
             </div>
@@ -813,7 +874,7 @@ export function CompanyDnaPageClient() {
                     <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
                       {s.ready ? (
                         <Link
-                          href="/library/create"
+                          href="/library/create?method=upload"
                           className="inline-flex items-center justify-center rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[11px] font-semibold text-white hover:opacity-95"
                         >
                           Create module
@@ -843,14 +904,130 @@ export function CompanyDnaPageClient() {
           </div>
         </section>
 
+        <details
+          ref={healthChecklistRef}
+          id="company-dna-profile-checklist"
+          className="group overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none [&_summary::-webkit-details-marker]:hidden"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 sm:px-5 marker:content-none">
+            <div className="min-w-0 text-left">
+              <p className="text-[13px] font-semibold text-[color:var(--t1)]">Health scores by area</p>
+              <p className="mt-0.5 text-[12px] leading-snug text-[color:var(--t2)]">
+                Overall {overallHealth}% — expand for pillar breakdown and quick adds
+              </p>
+            </div>
+            <ChevronDown
+              className="size-5 shrink-0 text-[color:var(--t3)] transition group-open:rotate-180"
+              aria-hidden
+            />
+          </summary>
+          <div className="border-t border-[color:var(--line)] pb-3">
+            <h2 id="company-dna-checklist-heading" className="sr-only">
+              Training profile checklist by area
+            </h2>
+            <div className="grid min-w-0 grid-cols-2 divide-y divide-[color:var(--line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:grid-cols-6">
+              {HEALTH_STRIP.map(({ key, label }) => {
+                const n = typeof hs[key] === 'number' ? Math.min(100, Math.max(0, hs[key])) : 0
+                const b = healthBadge(n)
+                const numColor = n === 0 ? 'var(--t3)' : healthScoreColor(n)
+                const isStrong = n >= 80
+                const isSelected = pillarModalKey === key
+
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={`${label}: ${n}%. Open details.`}
+                    aria-pressed={isSelected}
+                    onClick={() => setPillarModalKey(key)}
+                    className={cn(
+                      'group min-w-0 w-full px-3 py-4 text-left transition-[background-color,color,box-shadow] duration-150 sm:px-4 sm:py-5 lg:px-3 lg:py-5',
+                      'outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
+                      isSelected &&
+                        'bg-[color:var(--bt)] text-[color:var(--t1)] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--blue)_22%,transparent)]',
+                      !isSelected && 'text-[color:var(--t2)] hover:bg-[color:var(--s2)]',
+                    )}
+                  >
+                    <p
+                      className={cn(
+                        'text-[10px] font-semibold uppercase tracking-[0.12em]',
+                        isSelected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]',
+                      )}
+                    >
+                      {label}
+                    </p>
+                    <span
+                      className={cn(
+                        'mt-2 block text-[18px] font-semibold tabular-nums leading-none tracking-[-0.04em] sm:text-[22px]',
+                        (isStrong || isSelected) && 'text-[color:var(--blue)]',
+                      )}
+                      style={isStrong || isSelected ? undefined : { color: numColor }}
+                    >
+                      {n}%
+                    </span>
+                    <span
+                      className={cn(
+                        'mt-2 inline-flex max-w-full w-fit truncate rounded-full border border-transparent px-2 py-0.5 text-[9px] font-semibold leading-tight sm:text-[10px]',
+                        isStrong && 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))]',
+                      )}
+                      style={{ color: b.c, background: b.bg }}
+                    >
+                      {b.t}
+                    </span>
+                    <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-[color:var(--s4)] ring-1 ring-inset ring-black/5 dark:ring-white/5 sm:mt-3.5">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-500 ease-out"
+                        style={{
+                          width: `${n}%`,
+                          background: n === 0 ? 'transparent' : n >= 80 ? 'var(--blue)' : healthScoreColor(n),
+                        }}
+                      />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            <Dialog
+              open={pillarModalKey !== null}
+              onOpenChange={(next) => {
+                if (!next) setPillarModalKey(null)
+              }}
+            >
+              {pillarModalKey ? (
+                <PillarScoreDetailDialog
+                  pillarKey={pillarModalKey}
+                  hs={hs}
+                  onAddSource={(tab) => {
+                    setPillarModalKey(null)
+                    openSourceModal(tab)
+                  }}
+                />
+              ) : null}
+            </Dialog>
+          </div>
+        </details>
+        </div>
+
       </div>
 
       <AddContentModal
         open={addOpen}
         initialTab={addTab}
+        initialFileSubview={addFileSubview}
         onClose={() => setAddOpen(false)}
         savedWebSources={savedWebSources}
         onUpdated={() => void refresh()}
+      />
+
+      <DnaProfileReviewModal
+        open={profileReviewOpen}
+        onOpenChange={setProfileReviewOpen}
+        dna={dna}
+        onAddSources={() => {
+          setProfileReviewOpen(false)
+          openSourceModal('url')
+        }}
       />
 
       {regenOpen ? (
@@ -880,17 +1057,34 @@ function SourceFilesSection({
   onAddUrl,
   onAddFile,
   onConnectCrm,
+  stretchWithSiblingColumn,
 }: {
   files: Record<string, unknown>[]
   onAddUrl: () => void
   onAddFile: () => void
   onConnectCrm: () => void
+  /** When paired beside “How it works”, stretch to match sibling column height. */
+  stretchWithSiblingColumn?: boolean
 }) {
   const [libraryOpen, setLibraryOpen] = useState(false)
-  const previewLimit = 6
+  const [libraryFilter, setLibraryFilter] = useState<SourceLibraryFilter>('all')
+
+  const openLibrary = (filter: SourceLibraryFilter) => {
+    setLibraryFilter(filter)
+    setLibraryOpen(true)
+  }
+  const UPLOADS_PAGE_SIZE = 6
+  const [uploadsPage, setUploadsPage] = useState(0)
+  const [uploadsOpen, setUploadsOpen] = useState(true)
   const sortedForPreview = useMemo(() => sortSourcesNewestFirst(files), [files])
-  const visibleFiles = sortedForPreview.slice(0, previewLimit)
-  const hiddenCount = Math.max(0, files.length - visibleFiles.length)
+  const uploadsTotalPages = Math.max(1, Math.ceil(sortedForPreview.length / UPLOADS_PAGE_SIZE))
+  const uploadsSafePage = Math.min(uploadsPage, uploadsTotalPages - 1)
+  const uploadsStart = uploadsSafePage * UPLOADS_PAGE_SIZE
+  const visibleFiles = sortedForPreview.slice(uploadsStart, uploadsStart + UPLOADS_PAGE_SIZE)
+
+  useEffect(() => {
+    setUploadsPage((p) => Math.min(p, Math.max(0, uploadsTotalPages - 1)))
+  }, [files.length, uploadsTotalPages])
   const documentCount = files.filter((f) => {
     const type = String((f as { type?: string }).type || '').toLowerCase()
     return type === 'pdf' || type === 'doc' || type === 'docx'
@@ -909,7 +1103,12 @@ function SourceFilesSection({
   }).length
 
   return (
-    <section className="mb-7 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6">
+    <section
+      className={cn(
+        'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-5 sm:px-6 sm:py-6',
+        stretchWithSiblingColumn ? 'mb-0 flex h-full min-h-0 flex-col' : 'mb-7',
+      )}
+    >
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">Your sources</p>
@@ -937,7 +1136,8 @@ function SourceFilesSection({
           count={urlCount}
           countLabel="URLs"
           actionLabel="Add URL"
-          onClick={onAddUrl}
+          onOpenList={() => openLibrary('url')}
+          onPrimaryAction={onAddUrl}
         />
         <SourcePathCard
           icon={<FileText className="size-4" aria-hidden />}
@@ -946,7 +1146,8 @@ function SourceFilesSection({
           count={documentCount}
           countLabel="Files"
           actionLabel="Upload"
-          onClick={onAddFile}
+          onOpenList={() => openLibrary('document')}
+          onPrimaryAction={onAddFile}
         />
         <SourcePathCard
           icon={<Plug className="size-4" aria-hidden />}
@@ -955,100 +1156,156 @@ function SourceFilesSection({
           count={crmCount}
           countLabel="Synced"
           actionLabel="Connect CRM"
-          onClick={onConnectCrm}
+          onOpenList={() => openLibrary('crm')}
+          onPrimaryAction={onConnectCrm}
         />
       </div>
 
+      <div className={cn(stretchWithSiblingColumn && 'flex min-h-0 flex-1 flex-col')}>
       {files.length > 0 ? (
         <>
           <SourceFilesLibraryDialog
             open={libraryOpen}
             onOpenChange={setLibraryOpen}
             files={files}
-            onAddSource={onAddUrl}
+            filter={libraryFilter}
+            onAddSource={() => {
+              if (libraryFilter === 'document') onAddFile()
+              else if (libraryFilter === 'crm') onConnectCrm()
+              else onAddUrl()
+            }}
+            addSourceLabel={
+              libraryFilter === 'document'
+                ? 'Upload document'
+                : libraryFilter === 'crm'
+                  ? 'Open integrations'
+                  : 'Add source'
+            }
           />
 
-          <div className="border-t border-[color:var(--line)] pt-5">
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-              <div className="min-w-0 space-y-1">
+          <details
+            open={uploadsOpen}
+            onToggle={(e) => setUploadsOpen(e.currentTarget.open)}
+            className={cn(
+              'group border-t border-[color:var(--line)] pt-5 [&_summary::-webkit-details-marker]:hidden',
+              stretchWithSiblingColumn && 'flex min-h-0 flex-1 flex-col',
+            )}
+          >
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-3 marker:content-none">
+              <div className="min-w-0">
                 <p className="text-[12px] font-semibold text-[color:var(--t1)]">Latest uploads</p>
-                <p className="text-[11px] text-[color:var(--t3)]">
-                  Showing newest {Math.min(previewLimit, files.length)} of {files.length}
+                <p className="mt-1 text-[12px] text-slate-400">
+                  {files.length === 0
+                    ? 'No files yet'
+                    : uploadsTotalPages > 1
+                      ? `Newest first · Page ${uploadsSafePage + 1} of ${uploadsTotalPages} · ${files.length} total`
+                      : `${files.length} saved source${files.length === 1 ? '' : 's'} · newest first`}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <ChevronDown
+                className="mt-0.5 size-5 shrink-0 text-slate-500 transition group-open:rotate-180"
+                aria-hidden
+              />
+            </summary>
+
+            <div className={cn('mt-4', stretchWithSiblingColumn && 'flex min-h-0 flex-1 flex-col')}>
+              <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setLibraryOpen(true)}
+                  onClick={() => openLibrary('all')}
                   title="Opens a full catalogue of every saved document and link."
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2 text-[12px] font-semibold text-[color:var(--t1)] shadow-none transition-[transform,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)] active:translate-y-0"
                 >
                   <LayoutList className="size-[15px] opacity-80" strokeWidth={2} aria-hidden />
                   View complete library
-                  <span className="tabular-nums text-[color:var(--t3)]">{files.length}</span>
+                  <span className="tabular-nums text-slate-400">{files.length}</span>
                 </button>
               </div>
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleFiles.map((f, i) => {
-              const fi = f as {
-                name?: string
-                type?: SourceFileType | string
-                page_count?: number
-                added_at?: string | null
-                source?: string
-              }
-              const meta = fileTypeMeta(fi.type)
-              const type = String(fi.type || '').toLowerCase()
-              const defaultDetail = type === 'call' ? 'CRM recording' : type === 'text' ? 'Text note' : type === 'url' ? 'Website link' : 'Document'
-              const origin = humanSourcePipeline(fi.source ?? undefined)
 
-              const rowKey = `${fi.name || 'source'}-${String(fi.added_at ?? '')}-${i}`
-              return (
-                <button
-                  key={rowKey}
-                  type="button"
-                  onClick={() => setLibraryOpen(true)}
-                  className="flex min-w-0 items-start gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3.5 py-3 text-left transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] hover:shadow-[0_12px_32px_-20px_rgba(0,0,0,0.5)] active:translate-y-0"
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleFiles.map((f, i) => {
+                  const fi = f as {
+                    name?: string
+                    type?: SourceFileType | string
+                    page_count?: number
+                    added_at?: string | null
+                    source?: string
+                  }
+                  const meta = fileTypeMeta(fi.type)
+                  const type = String(fi.type || '').toLowerCase()
+                  const defaultDetail =
+                    type === 'call' ? 'CRM recording' : type === 'text' ? 'Text note' : type === 'url' ? 'Website link' : 'Document'
+                  const origin = humanSourcePipeline(fi.source ?? undefined)
+
+                  const rowKey = `${fi.name || 'source'}-${String(fi.added_at ?? '')}-${uploadsStart + i}`
+                  return (
+                    <button
+                      key={rowKey}
+                      type="button"
+                      onClick={() => openLibrary('all')}
+                      className="flex min-w-0 items-start gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3.5 py-3 text-left transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] hover:shadow-[0_12px_32px_-20px_rgba(0,0,0,0.5)] active:translate-y-0"
+                    >
+                      <span
+                        className="mt-0.5 inline-flex w-11 shrink-0 items-center justify-center rounded-md px-2 py-1 text-[10px] font-semibold leading-none"
+                        style={meta.badgeStyle}
+                      >
+                        {meta.label}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                          {fi.name || 'Untitled source'}
+                        </p>
+                        <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                          {origin ? `${origin} · ` : ''}
+                          {fi.page_count ? `${fi.page_count} page${fi.page_count === 1 ? '' : 's'}` : defaultDetail}
+                          {' · '}
+                          {formatSourceDate(fi.added_at)}
+                        </p>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {uploadsTotalPages > 1 ? (
+                <nav
+                  className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[color:color-mix(in_oklab,var(--line)_50%,transparent)] pt-4"
+                  aria-label="Upload list pages"
                 >
-                  <span
-                    className="mt-0.5 inline-flex w-11 shrink-0 items-center justify-center rounded-md px-2 py-1 text-[10px] font-semibold leading-none"
-                    style={meta.badgeStyle}
+                  <button
+                    type="button"
+                    disabled={uploadsSafePage <= 0}
+                    onClick={() => setUploadsPage((p) => Math.max(0, p - 1))}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition hover:border-[color:var(--bb)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    {meta.label}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{fi.name || 'Untitled source'}</p>
-                    <p className="mt-1 text-[11px] text-[color:var(--t3)]">
-                      {origin ? `${origin} · ` : ''}
-                      {fi.page_count ? `${fi.page_count} page${fi.page_count === 1 ? '' : 's'}` : defaultDetail}
-                      {' · '}
-                      {formatSourceDate(fi.added_at)}
-                    </p>
-                  </div>
-                </button>
-              )
-            })}
-              {hiddenCount > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setLibraryOpen(true)}
-                  className="flex min-h-[92px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/80 px-3 py-4 text-center text-[color:var(--t2)] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:var(--bt)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]"
-                  aria-label={`View all ${hiddenCount} more saved sources`}
-                >
-                  <span className="text-[12px] font-semibold text-[color:var(--blue)]">+{hiddenCount} more</span>
-                  <span className="text-[11px] leading-snug">Open full catalogue</span>
-                  <LayoutList className="mt-0.5 size-4 opacity-60" aria-hidden />
-                </button>
+                    <ChevronLeft className="size-4" aria-hidden />
+                    Previous
+                  </button>
+                  <p className="text-[12px] tabular-nums text-slate-400">
+                    Page {uploadsSafePage + 1} of {uploadsTotalPages}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={uploadsSafePage >= uploadsTotalPages - 1}
+                    onClick={() => setUploadsPage((p) => Math.min(uploadsTotalPages - 1, p + 1))}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition hover:border-[color:var(--bb)] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                    <ChevronRight className="size-4" aria-hidden />
+                  </button>
+                </nav>
               ) : null}
             </div>
-          </div>
+          </details>
         </>
       ) : (
         <button
           type="button"
           onClick={onAddUrl}
-          className="flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-5 text-center transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
+          className={cn(
+            'flex min-h-[112px] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-5 text-center transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]',
+            stretchWithSiblingColumn && 'min-h-[10rem] flex-1 sm:min-h-[12rem]',
+          )}
         >
           <Upload className="size-5 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
           <span className="text-[13px] font-semibold text-[color:var(--t1)]">Start with your website</span>
@@ -1057,6 +1314,7 @@ function SourceFilesSection({
           </span>
         </button>
       )}
+      </div>
     </section>
   )
 }
@@ -1068,7 +1326,8 @@ function SourcePathCard({
   count,
   countLabel,
   actionLabel,
-  onClick,
+  onOpenList,
+  onPrimaryAction,
 }: {
   icon: ReactNode
   title: string
@@ -1076,27 +1335,39 @@ function SourcePathCard({
   count: number
   countLabel: string
   actionLabel: string
-  onClick: () => void
+  /** Opens the filtered catalogue for this datasource type (count badge). */
+  onOpenList: () => void
+  /** Primary CTA at the bottom of the card. */
+  onPrimaryAction: () => void
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group min-w-0 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-4 text-left transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
-    >
+    <div className="group flex min-w-0 flex-col rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-4 text-left transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]">
       <div className="mb-3 flex items-start justify-between gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--blue)]">
           {icon}
         </span>
-        <span className="rounded-md bg-[color:var(--s2)] px-2 py-1 text-[10px] font-semibold text-[color:var(--t2)]">
+        <button
+          type="button"
+          title={`View ${count} saved ${countLabel.toLowerCase()}`}
+          className="rounded-md bg-[color:var(--s2)] px-2 py-1 text-[10px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            onOpenList()
+          }}
+        >
           <span className="tabular-nums text-[color:var(--t1)]">{count}</span> {countLabel}
-        </span>
+        </button>
       </div>
       <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
       <p className="mt-1.5 min-h-[36px] text-[11px] leading-relaxed text-[color:var(--t2)]">{description}</p>
-      <span className="mt-3 inline-flex text-[11px] font-semibold text-[color:var(--blue)] group-hover:underline">
+      <button
+        type="button"
+        className="mt-3 inline-flex w-fit text-left text-[11px] font-semibold text-[color:var(--blue)] group-hover:underline"
+        onClick={onPrimaryAction}
+      >
         {actionLabel}
-      </span>
-    </button>
+      </button>
+    </div>
   )
 }

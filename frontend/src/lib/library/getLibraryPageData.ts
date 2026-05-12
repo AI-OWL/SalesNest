@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { isLocalMode } from '@/lib/auth/authMode'
 import { createServerSupabase } from '@/lib/supabase/server'
 import { libraryGetModules, libraryGetTracks } from '@/lib/library/libraryMockStore'
+import type { LibraryCourse } from '@/types/module'
 
 function normalizeRole(r: string | null | undefined): string {
   return String(r || 'salesrep').toLowerCase()
@@ -40,5 +41,7 @@ export async function getLibraryPageData() {
   return {
     modules: libraryGetModules(),
     tracks: libraryGetTracks(),
+    /** Hatch-backed courses load on the client via {@link fetchHatchCoursesForLibrary}. */
+    courses: [] as LibraryCourse[],
   }
 }

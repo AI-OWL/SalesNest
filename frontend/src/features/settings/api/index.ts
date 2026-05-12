@@ -73,11 +73,3 @@ export const getAppearance = () =>
 
 export const updateAppearance = (appearance: Record<string, unknown>) =>
   api.patch('/api/settings/appearance', appearance);
-
-// ── Assistant ─────────────────────────────────────────────────────────────────
-
-export const getAssistantSettings = () =>
-  api.get<{ assistant: Record<string, unknown> }>('/api/settings/assistant');
-
-export const updateAssistantSettings = (assistant: Record<string, unknown>) =>
-  api.patch('/api/settings/assistant', assistant);

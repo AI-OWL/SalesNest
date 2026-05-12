@@ -65,6 +65,8 @@ async def get_auth_context(user=Depends(get_current_user)) -> AuthContext:
         role = profile.role.lower() if profile.role else "salesrep"
         if role == "superadmin":
             role = "owner"
+        if role == "rep":
+            role = "salesrep"
 
         return AuthContext(
             user_id=UUID(str(profile.id)),

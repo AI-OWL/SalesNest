@@ -1,115 +1,30 @@
-import type { AssignedRep, LearningTrack, ModuleLesson, TrainingModule } from '@/types/module'
+import type { AssignedRep, LearningTrack, LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
+import { parseProgramTitleFromWizardBrief } from '@/lib/library/wizardBriefParse'
 
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T
 }
 
+function inferCategoryFromWizardBrief(brief: string): ModuleCategory {
+  const aud = brief.match(/^\s*-\s*Audience:\s*(.+)$/im)?.[1]?.toLowerCase() ?? ''
+  const blob = brief.toLowerCase()
+  const s = `${aud} ${blob}`
+  if (/new\s*hire|onboarding|onboard|ramp|intern|green/i.test(s)) return 'new_hire'
+  if (/enterprise|strategic|vp|cio/i.test(s)) return 'enterprise'
+  if (/objection|pushback/i.test(s)) return 'objections'
+  if (/clos(e|ing)/i.test(s)) return 'closing'
+  if (/coach|manager|leader/i.test(s)) return 'coaching'
+  if (/cold|prospect/i.test(s)) return 'cold_call'
+  return 'custom'
+}
+
 const now = new Date().toISOString()
 
-const seedReps: AssignedRep[] = [
-  { id: 'r1', name: 'Alex Rivera', initials: 'AR', completion_pct: 72 },
-  { id: 'r2', name: 'Jordan Lee', initials: 'JL', completion_pct: 41 },
-  { id: 'r3', name: 'Sam Patel', initials: 'SP', completion_pct: 88 },
-  { id: 'r4', name: 'Taylor Kim', initials: 'TK', completion_pct: 15 },
-]
+const seedReps: AssignedRep[] = []
 
-const lessonsA: ModuleLesson[] = [
-  { id: 'l1', title: 'Opener', type: 'voice_drill', duration_minutes: 8, order: 0 },
-  { id: 'l2', title: 'Qualification', type: 'ai_scored', duration_minutes: 12, order: 1 },
-]
+const lessonsA: ModuleLesson[] = []
 
-const seedModules: TrainingModule[] = [
-  {
-    id: 'm_ent_live',
-    title: 'Enterprise discovery',
-    description: 'Multi-stakeholder discovery structure for complex buying committees.',
-    type_label: 'AI · Guided',
-    category: 'enterprise',
-    status: 'live',
-    lesson_count: 2,
-    estimated_minutes: 45,
-    lessons: clone(lessonsA),
-    assigned_reps: [seedReps[0]!, seedReps[1]!, seedReps[2]!],
-    created_by: 'Enablement',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_cold_draft',
-    title: 'Cold call opener lab',
-    description: 'Warm intro, pattern interrupt, and permission-based transitions.',
-    type_label: 'Custom · Manual',
-    category: 'cold_call',
-    status: 'draft',
-    lesson_count: 4,
-    estimated_minutes: 28,
-    lessons: [],
-    assigned_reps: [],
-    created_by: 'Manager',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_obj_review',
-    title: 'Objection clinic: pricing',
-    description: 'Reframe, validate, and isolate pricing objections without discounting reflex.',
-    type_label: 'Custom · Manual',
-    category: 'objections',
-    status: 'in_review',
-    lesson_count: 3,
-    estimated_minutes: 22,
-    lessons: [],
-    assigned_reps: [seedReps[3]!],
-    created_by: 'RevOps',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_close_live',
-    title: 'Closing: trial close ladder',
-    description: 'Micro-commitments through discovery to proposal without pressure.',
-    type_label: 'AI · Wizard',
-    category: 'closing',
-    status: 'live',
-    lesson_count: 5,
-    estimated_minutes: 36,
-    lessons: [],
-    assigned_reps: [seedReps[0]!],
-    created_by: 'Enablement',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_nh_draft',
-    title: 'Week-one ramp basics',
-    description: 'Product story, ICP, and first-call checklist for new hires.',
-    type_label: 'Custom · Manual',
-    category: 'new_hire',
-    status: 'draft',
-    lesson_count: 6,
-    estimated_minutes: 55,
-    lessons: [],
-    assigned_reps: [],
-    created_by: 'Onboarding',
-    created_at: now,
-    updated_at: now,
-  },
-  {
-    id: 'm_arch',
-    title: 'Legacy pitch (deprecated)',
-    description: 'Archived module kept for audit trail.',
-    type_label: 'Custom · Manual',
-    category: 'custom',
-    status: 'archived',
-    lesson_count: 1,
-    estimated_minutes: 10,
-    lessons: [],
-    assigned_reps: [],
-    created_by: 'Admin',
-    created_at: now,
-    updated_at: now,
-  },
-]
+const seedModules: TrainingModule[] = []
 
 function buildTracks(mods: TrainingModule[]): LearningTrack[] {
   const t1Mods = mods.filter((m) => ['m_ent_live', 'm_obj_review', 'm_close_live'].includes(m.id))
@@ -131,6 +46,7 @@ function buildTracks(mods: TrainingModule[]): LearningTrack[] {
   }
   const a1 = avgRep(t1Mods)
   const a2 = avgRep(t2Mods)
+  if (!mods.length) return []
   return [
     {
       id: 't1',
@@ -139,7 +55,7 @@ function buildTracks(mods: TrainingModule[]): LearningTrack[] {
       category: 'enterprise',
       modules: clone(t1Mods),
       assigned_rep_count: a1.assigned_rep_count,
-      avg_completion_pct: a1.avg_completion_pct || 62,
+      avg_completion_pct: a1.avg_completion_pct || 0,
     },
     {
       id: 't2',
@@ -148,7 +64,7 @@ function buildTracks(mods: TrainingModule[]): LearningTrack[] {
       category: 'new_hire',
       modules: clone(t2Mods),
       assigned_rep_count: a2.assigned_rep_count,
-      avg_completion_pct: a2.avg_completion_pct || 38,
+      avg_completion_pct: a2.avg_completion_pct || 0,
     },
   ]
 }
@@ -156,12 +72,28 @@ function buildTracks(mods: TrainingModule[]): LearningTrack[] {
 let modulesState = clone(seedModules)
 let tracksState = buildTracks(modulesState)
 
+const seedCourses: LibraryCourse[] = []
+let coursesState = clone(seedCourses)
+
 function refreshTracks() {
   tracksState = buildTracks(modulesState)
 }
 
+function syncModuleCourseIdsFromCourses() {
+  modulesState = modulesState.map((m) => {
+    const host = coursesState.find((c) => c.module_ids.includes(m.id))
+    return { ...m, course_id: host?.id ?? null }
+  })
+}
+
 export function libraryGetModules(): TrainingModule[] {
+  syncModuleCourseIdsFromCourses()
   return clone(modulesState)
+}
+
+export function libraryGetCourses(): LibraryCourse[] {
+  syncModuleCourseIdsFromCourses()
+  return clone(coursesState)
 }
 
 export function libraryGetTracks(): LearningTrack[] {
@@ -181,20 +113,31 @@ export function librarySetModule(id: string, patch: Partial<TrainingModule>): Tr
     updated_at: new Date().toISOString(),
   }
   refreshTracks()
+  syncModuleCourseIdsFromCourses()
   return clone(modulesState[i]!)
 }
 
 export function libraryDeleteModule(id: string): boolean {
+  coursesState = coursesState.map((c) => ({
+    ...c,
+    module_ids: c.module_ids.filter((mid) => mid !== id),
+    updated_at: new Date().toISOString(),
+  }))
   const n = modulesState.filter((m) => m.id !== id)
   if (n.length === modulesState.length) return false
   modulesState = n
   refreshTracks()
+  syncModuleCourseIdsFromCourses()
   return true
 }
 
 export function libraryAddModule(m: TrainingModule): void {
-  modulesState = [m, ...modulesState]
+  modulesState = [{ ...m, course_id: m.course_id ?? null }, ...modulesState]
   refreshTracks()
+  syncModuleCourseIdsFromCourses()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('library-modules-changed'))
+  }
 }
 
 let idCounter = 100
@@ -212,6 +155,7 @@ export function libraryDuplicateModule(id: string): TrainingModule | null {
     title: `${src.title} (copy)`,
     status: 'draft',
     assigned_reps: [],
+    course_id: null,
     updated_at: new Date().toISOString(),
     created_at: new Date().toISOString(),
   }
@@ -256,9 +200,16 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
     }
     type_label = 'AI · DNA'
   } else if (opts.source === 'wizard') {
-    const q1 = String(p.q1_who_and_goal ?? p.q1 ?? '').trim().slice(0, 88)
-    title = q1 ? `${q1}${q1.length >= 88 ? '…' : ''}` : 'Wizard-generated module'
-    type_label = 'AI · Wizard'
+    const brief = String(p.library_hatch_wizard_brief ?? p.q1_who_and_goal ?? p.q1 ?? '').trim()
+    const parsedTitle = parseProgramTitleFromWizardBrief(brief)
+    const head = brief.slice(0, 88)
+    title = parsedTitle || (head ? `${head}${head.length >= 88 ? '…' : ''}` : 'Wizard-generated module')
+    const transcript = typeof p.wizard_transcript === 'string' ? p.wizard_transcript.trim() : ''
+    if (transcript) {
+      description = `${description} ${transcript.slice(0, 420)}${transcript.length > 420 ? '…' : ''}`
+    }
+    const cat = inferCategoryFromWizardBrief(brief)
+    type_label = cat === 'custom' ? 'AI · Hatch' : `AI · Hatch · ${cat.replace(/_/g, ' ')}`
   } else {
     type_label = 'AI · Upload'
     const fn = typeof p.file_name === 'string' ? p.file_name : ''
@@ -272,12 +223,15 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
   ]
 
   const now = new Date().toISOString()
+  const wizardBrief = String(p.library_hatch_wizard_brief ?? p.q1_who_and_goal ?? p.q1 ?? '')
+  const category: ModuleCategory =
+    opts.source === 'wizard' ? inferCategoryFromWizardBrief(wizardBrief) : 'custom'
   const m: TrainingModule = {
     id: newId('m'),
     title,
     description,
     type_label,
-    category: 'custom',
+    category,
     status: 'draft',
     lesson_count: lessons.length,
     estimated_minutes: lessons.reduce((a, l) => a + l.duration_minutes, 0),
@@ -327,4 +281,144 @@ export function libraryAssignModule(id: string, repIds: string[]): TrainingModul
 export function libraryImportModules(imported: TrainingModule[]) {
   modulesState = [...imported.map((m) => ({ ...m, id: m.id || newId('m') })), ...modulesState]
   refreshTracks()
+  syncModuleCourseIdsFromCourses()
+}
+
+export function libraryCreateCourse(body: { title?: string; description?: string }): LibraryCourse {
+  const now = new Date().toISOString()
+  const c: LibraryCourse = {
+    id: newId('course'),
+    title: body.title?.trim() || 'Untitled course',
+    description: body.description?.trim() || '',
+    module_ids: [],
+    status: 'draft',
+    created_at: now,
+    updated_at: now,
+  }
+  coursesState = [c, ...coursesState]
+  syncModuleCourseIdsFromCourses()
+  return clone(c)
+}
+
+const LESSON_TYPES: ModuleLesson['type'][] = ['voice_drill', 'ai_scored', 'reading']
+
+function normalizeLessonType(raw: string | undefined): ModuleLesson['type'] {
+  const t = String(raw || '').trim()
+  return LESSON_TYPES.includes(t as ModuleLesson['type']) ? (t as ModuleLesson['type']) : 'voice_drill'
+}
+
+/** Persist an AI outline as one library course plus ordered draft modules (mock store). */
+export function libraryCreateCourseFromOutline(body: {
+  course_title: string
+  course_description?: string
+  modules: {
+    title: string
+    description?: string
+    lessons: { title: string; type?: string; duration_minutes?: number; order?: number }[]
+  }[]
+}): { course: LibraryCourse; modules: TrainingModule[] } {
+  const now = new Date().toISOString()
+  const courseId = newId('course')
+  const created: TrainingModule[] = []
+
+  for (const om of body.modules) {
+    const lessons: ModuleLesson[] = (om.lessons || []).map((l, i) => ({
+      id: newId('l'),
+      title: (l.title || `Lesson ${i + 1}`).trim().slice(0, 200),
+      type: normalizeLessonType(l.type),
+      duration_minutes: Math.min(45, Math.max(3, Number(l.duration_minutes) || 8)),
+      order: typeof l.order === 'number' ? l.order : i,
+    }))
+    if (lessons.length === 0) {
+      lessons.push(
+        { id: newId('l'), title: 'Practice warm-up', type: 'voice_drill', duration_minutes: 8, order: 0 },
+        { id: newId('l'), title: 'Applied scenario', type: 'ai_scored', duration_minutes: 12, order: 1 },
+      )
+    }
+    const est = lessons.reduce((a, x) => a + x.duration_minutes, 0)
+    const m: TrainingModule = {
+      id: newId('m'),
+      title: (om.title || 'Module').trim().slice(0, 200),
+      description: (om.description || '').trim().slice(0, 2000),
+      type_label: 'AI · Course',
+      category: 'custom',
+      status: 'draft',
+      lesson_count: lessons.length,
+      estimated_minutes: est,
+      lessons,
+      assigned_reps: [],
+      created_by: 'AI',
+      created_at: now,
+      updated_at: now,
+      course_id: courseId,
+    }
+    created.push(m)
+  }
+
+  modulesState = [...created, ...modulesState]
+  refreshTracks()
+
+  const c: LibraryCourse = {
+    id: courseId,
+    title: (body.course_title || 'Generated course').trim().slice(0, 240),
+    description: (body.course_description || '').trim().slice(0, 2000),
+    module_ids: created.map((m) => m.id),
+    status: 'draft',
+    created_at: now,
+    updated_at: now,
+  }
+  coursesState = [c, ...coursesState]
+  syncModuleCourseIdsFromCourses()
+  return { course: clone(c), modules: clone(created) }
+}
+
+export function libraryUpdateCourse(
+  id: string,
+  patch: Partial<Pick<LibraryCourse, 'title' | 'description' | 'status'>>,
+): LibraryCourse | null {
+  const i = coursesState.findIndex((c) => c.id === id)
+  if (i < 0) return null
+  coursesState[i] = {
+    ...coursesState[i]!,
+    ...patch,
+    updated_at: new Date().toISOString(),
+  }
+  syncModuleCourseIdsFromCourses()
+  return clone(coursesState[i]!)
+}
+
+export function libraryDeleteCourse(id: string): boolean {
+  const c = coursesState.find((x) => x.id === id)
+  if (!c) return false
+  for (const mid of c.module_ids) {
+    const idx = modulesState.findIndex((m) => m.id === mid)
+    if (idx >= 0) {
+      modulesState[idx] = { ...modulesState[idx]!, course_id: null, updated_at: new Date().toISOString() }
+    }
+  }
+  coursesState = coursesState.filter((x) => x.id !== id)
+  refreshTracks()
+  syncModuleCourseIdsFromCourses()
+  return true
+}
+
+export function libraryAttachModuleToCourse(courseId: string, moduleId: string): { course: LibraryCourse | null; module: TrainingModule | null } {
+  if (!coursesState.some((c) => c.id === courseId) || !modulesState.some((m) => m.id === moduleId)) {
+    return { course: null, module: null }
+  }
+  const now = new Date().toISOString()
+  coursesState = coursesState.map((c) => {
+    const without = c.module_ids.filter((mid) => mid !== moduleId)
+    if (c.id === courseId) {
+      return { ...c, module_ids: [...without, moduleId], updated_at: now }
+    }
+    return c.module_ids.includes(moduleId) ? { ...c, module_ids: without, updated_at: now } : c
+  })
+  syncModuleCourseIdsFromCourses()
+  const course = coursesState.find((c) => c.id === courseId) ?? null
+  const attachedModule = modulesState.find((m) => m.id === moduleId) ?? null
+  return {
+    course: course ? clone(course) : null,
+    module: attachedModule ? clone(attachedModule) : null,
+  }
 }

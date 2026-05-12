@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type TabId } from '@/components/settings/settings-menu-config';
@@ -12,16 +12,16 @@ import {
 } from '@/config/us-timezones';
 import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
-import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { PricingPlansContent } from '@/components/billing/PricingPlansContent';
 import { useAuthStore, isLocalMode } from '@/store/authStore';
-import { supabase } from '@/lib/supabase/client';
 import { api } from '@/lib/api/authFetch';
+import { looksLikeEmail } from '@/lib/utils/display';
 import {
   formatInvitationSendFailures,
   type SendInvitationsResponse,
 } from '@/features/invitations/api';
+import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { NOTIFICATION_PREFS_UPDATED_EVENT } from '@/lib/notifications/inboxEvents';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -60,6 +60,20 @@ interface TeamMember {
   is_current_user: boolean;
 }
 
+function SettingsPrimaryButton({ className, style, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="outline"
+      className={cn(
+        'rounded-lg border-[color:var(--bb)] bg-[color:var(--blue)] font-semibold text-white shadow-sm transition-opacity hover:bg-[color:var(--blue)] hover:opacity-[0.92] disabled:opacity-40',
+        className,
+      )}
+      style={{ ...style }}
+      {...props}
+    />
+  );
+}
+
 // ── Toast ────────────────────────────────────────────────────────────────────
 
 function useToast() {
@@ -74,13 +88,18 @@ function useToast() {
 function Toast({ toast }: { toast: { message: string; type: 'success' | 'error' } | null }) {
   if (!toast) return null;
   return (
-    <div className={cn(
-      'fixed bottom-6 right-6 z-[100] flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold shadow-xl transition-all duration-300',
-      toast.type === 'success'
-        ? 'bg-success text-success-foreground'
-        : 'bg-destructive text-destructive-foreground'
-    )}>
-      {toast.type === 'success' ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
+    <div
+      className={cn(
+        'fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300',
+        toast.type === 'error' && 'bg-destructive text-destructive-foreground',
+      )}
+      style={
+        toast.type === 'success'
+          ? { background: 'var(--blue)', border: '1px solid var(--bb)' }
+          : undefined
+      }
+    >
+      {toast.type === 'success' ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
       {toast.message}
     </div>
   );
@@ -224,9 +243,15 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
           ? (p.onboarding_data as Record<string, unknown>)
           : {};
 
-      setFullName(
-        (typeof p?.full_name === 'string' && p.full_name) || user.user_metadata?.full_name || ''
-      );
+      const emailLower = (user.email || '').toLowerCase();
+      let nameFromDb = typeof p?.full_name === 'string' ? p.full_name.trim() : '';
+      const metaFn =
+        typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '';
+      if (nameFromDb && (nameFromDb.toLowerCase() === emailLower || looksLikeEmail(nameFromDb))) {
+        nameFromDb = '';
+      }
+      const metaOk = metaFn && metaFn.toLowerCase() !== emailLower && !looksLikeEmail(metaFn) ? metaFn : '';
+      setFullName(nameFromDb || metaOk || '');
       setJobTitle(typeof od.job_title === 'string' ? od.job_title : '');
       setPhone(typeof od.phone === 'string' ? od.phone : '');
       setTimezone(
@@ -237,7 +262,13 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
       );
       setLanguage(typeof od.language === 'string' ? od.language : 'en');
 
-      const d = p?.default_difficulty;
+      const fromOdDifficulty =
+        typeof od.default_training_difficulty === 'string'
+          ? od.default_training_difficulty
+          : typeof od.default_difficulty === 'string'
+            ? od.default_difficulty
+            : undefined;
+      const d = (p?.default_difficulty as string | undefined) ?? fromOdDifficulty;
       if (d === 'beginner' || d === 'intermediate' || d === 'advanced') {
         setDefaultDifficulty(d);
       } else {
@@ -269,50 +300,19 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
 
     setSaving(true);
 
-    const current = useAuthStore.getState().profile;
-    const prevOd =
-      current?.onboarding_data &&
-      typeof current.onboarding_data === 'object' &&
-      !Array.isArray(current.onboarding_data)
-        ? { ...(current.onboarding_data as Record<string, unknown>) }
-        : {};
-
-    const onboarding_data = {
-      ...prevOd,
+    const { error } = await api.patch<{ profile?: Record<string, unknown> }>('/api/auth/me/profile', {
+      full_name: fullName.trim(),
       job_title: jobTitle.trim(),
       phone: phone.trim(),
       timezone: timezone.trim(),
       language,
-    };
-
-    const { data: updatedRow, error: profileError } = await supabase
-      .from('profiles')
-      .update({
-        full_name: fullName.trim(),
-        email: user.email ?? current?.email ?? null,
-        default_difficulty: defaultDifficulty,
-        onboarding_data,
-      })
-      .eq('id', user.id)
-      .select('id')
-      .maybeSingle();
-
-    if (profileError) {
-      setSaving(false);
-      showToast(profileError.message || 'Could not save profile', 'error');
-      return;
-    }
-    if (!updatedRow) {
-      setSaving(false);
-      showToast('No profile row found for your account. Contact support or try signing in again.', 'error');
-      return;
-    }
-
-    const { error: authMetaError } = await supabase.auth.updateUser({
-      data: { full_name: fullName.trim() },
+      default_difficulty: defaultDifficulty,
     });
-    if (authMetaError && process.env.NODE_ENV === 'development') {
-      console.warn('[ProfileSection] auth.updateUser metadata:', authMetaError);
+
+    if (error) {
+      setSaving(false);
+      showToast(error, 'error');
+      return;
     }
 
     await fetchProfile();
@@ -358,7 +358,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
                   className="w-20 h-20 rounded-full object-cover border-2 border-border"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-full bg-primary/10 border-2 border-border flex items-center justify-center text-primary font-bold text-2xl">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-[color:var(--bt)] text-2xl font-bold text-[color:var(--blue)]">
                   {initials}
                 </div>
               )}
@@ -477,8 +477,8 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
                 <AlertTriangle className="w-3 h-3" /> Unsaved changes
               </span>
             )}
-            <Button
-              onClick={handleSave}
+            <SettingsPrimaryButton
+              onClick={() => void handleSave()}
               disabled={saving || !hasChanges}
               className="ml-auto"
             >
@@ -487,7 +487,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
               ) : (
                 <><Check className="w-4 h-4 mr-2" />Save Profile</>
               )}
-            </Button>
+            </SettingsPrimaryButton>
           </div>
         </CardContent>
       </Card>
@@ -518,7 +518,13 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
 
   const strength = pwStrength(newPw);
   const strengthLabels = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-  const strengthColors = ['', 'bg-destructive', 'bg-warning', 'bg-primary', 'bg-success'];
+  const strengthColors = [
+    '',
+    'bg-destructive',
+    'bg-warning',
+    'bg-[color:var(--blue)]',
+    'bg-[color:var(--blue)]',
+  ];
 
   const handlePasswordChange = async () => {
     if (newPw !== confirmPw) { showToast('Passwords do not match', 'error'); return; }
@@ -548,13 +554,15 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-3 p-3 bg-muted rounded-xl">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="w-4 h-4 text-primary" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[color:var(--bt)]">
+              <User className="h-4 w-4 text-[color:var(--blue)]" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-foreground truncate">{user?.email}</p>
             </div>
-            <Badge variant="secondary" className="ml-auto">Verified</Badge>
+            <Badge variant="outline" className="ml-auto border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]">
+              Verified
+            </Badge>
           </div>
         </CardContent>
       </Card>
@@ -622,12 +630,12 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
               <p className="text-xs text-destructive">Passwords do not match</p>
             )}
           </div>
-          <Button
-            onClick={handlePasswordChange}
+          <SettingsPrimaryButton
+            onClick={() => void handlePasswordChange()}
             disabled={savingPw || !currentPw || !newPw || !confirmPw}
           >
             {savingPw ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Updating...</> : 'Update Password'}
-          </Button>
+          </SettingsPrimaryButton>
         </CardContent>
       </Card>
 
@@ -829,7 +837,8 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
 
   const roleColor = (role: string) => {
     if (role === 'owner') return 'text-level-gold border-level-gold/30 bg-level-gold/10';
-    if (role === 'admin') return 'text-primary border-primary/30 bg-primary/10';
+    if (role === 'admin')
+      return 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]';
     if (role === 'manager') return 'text-accent border-accent/30 bg-accent/10';
     return 'text-muted-foreground border-border bg-muted';
   };
@@ -847,9 +856,9 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
             <CardDescription>{members.length} member{members.length !== 1 ? 's' : ''}</CardDescription>
           </div>
           {canManage && (
-            <Button size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()}>
-              <UserPlus className="w-4 h-4 mr-1" /> Invite
-            </Button>
+            <SettingsPrimaryButton size="sm" onClick={() => document.getElementById('invite-email-input')?.focus()}>
+              <UserPlus className="mr-1 h-4 w-4" /> Invite
+            </SettingsPrimaryButton>
           )}
         </CardHeader>
         <CardContent>
@@ -865,7 +874,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
             <div className="space-y-2">
               {members.map((member) => (
                 <div key={member.id} className="flex items-center gap-3 p-3 rounded-xl border border-border hover:bg-muted/50 transition-colors">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-sm font-bold text-[color:var(--blue)]">
                     {member.full_name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -881,7 +890,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                     {member.role === 'owner' && <Crown className="w-3 h-3 inline mr-1" />}
                     {member.role}
                   </span>
-                  <div className="w-2 h-2 rounded-full bg-success shrink-0" title="Active" />
+                  <div className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--blue)] opacity-80" title="Active" />
 
                   {canManage && !member.is_current_user && member.role !== 'owner' && (
                     <div className="relative">
@@ -901,7 +910,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                                 onClick={() => changeMemberRole(member.id, r)}
                                 className={cn(
                                   'w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors text-left',
-                                  member.role === r && 'text-primary bg-primary/5'
+                                  member.role === r && 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                                 )}
                               >
                                 {member.role === r && <Check className="w-3 h-3 shrink-0" />}
@@ -986,13 +995,16 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
               </label>
             </div>
 
-            <Button onClick={sendInvitations} disabled={sending || (emailChips.length === 0 && !emailInput.trim())}>
+            <SettingsPrimaryButton
+              onClick={() => void sendInvitations()}
+              disabled={sending || (emailChips.length === 0 && !emailInput.trim())}
+            >
               {sending ? (
                 <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Sending...</>
               ) : (
                 <><Send className="w-4 h-4 mr-2" />Send {emailChips.length > 0 ? `${emailChips.length} Invite${emailChips.length > 1 ? 's' : ''}` : 'Invite'}</>
               )}
-            </Button>
+            </SettingsPrimaryButton>
           </CardContent>
         </Card>
       )}
@@ -1002,7 +1014,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
         <Card className={settingsSurfaceCard}>
           <CardHeader>
             <CardTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-primary shrink-0" /> Shareable Invite Link
+              <Link2 className="h-4 w-4 shrink-0 text-[color:var(--blue)]" /> Shareable Invite Link
             </CardTitle>
             <CardDescription>Generate a link anyone can use to join your team</CardDescription>
           </CardHeader>
@@ -1064,7 +1076,7 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                   onClick={copyLink}
                   className="p-1.5 rounded-lg hover:bg-card transition-colors text-muted-foreground hover:text-foreground"
                 >
-                  {copied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
+                  {copied ? <Check className="h-4 w-4 text-[color:var(--blue)]" /> : <Copy className="h-4 w-4" />}
                 </button>
               </div>
             )}
@@ -1171,9 +1183,14 @@ function TeamSection({ showToast }: { showToast: (msg: string, type?: 'success' 
                         {link.use_count}{link.max_uses ? ` / ${link.max_uses}` : ''}
                       </td>
                       <td className="py-2.5 px-3">
-                        <span className={cn('text-xs font-semibold px-2 py-0.5 rounded-full border',
-                          link.active ? 'text-success border-success/30 bg-success/10' : 'text-muted-foreground border-border bg-muted'
-                        )}>
+                        <span
+                          className={cn(
+                            'rounded-full border px-2 py-0.5 text-xs font-semibold',
+                            link.active
+                              ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                              : 'border-border bg-muted text-muted-foreground',
+                          )}
+                        >
                           {link.active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
@@ -1391,10 +1408,9 @@ export function SettingsSectionView({
   switch (tab) {
     case "profile":       return <ProfileSection {...sectionProps} />;
     case "security":      return <SecuritySection {...sectionProps} />;
-    case "team":          return <TeamSection {...sectionProps} />;
+    case "team":          return <TeamInvitesWorkspace showHeader={false} />;
     case "notifications": return <NotificationsSection {...sectionProps} />;
     case "appearance":    return <SettingsAppearanceSection {...sectionProps} />;
-    case "assistant":     return <SettingsAssistantSection {...sectionProps} />;
     case "privacy":       return <SettingsPrivacySection {...sectionProps} />;
     case "pricing":       return <PricingPlansContent />;
     case "help":          return <HelpCenterContent embedded />;

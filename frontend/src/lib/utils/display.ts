@@ -6,7 +6,8 @@ export type DisplayNameInput = {
   email: string;
 };
 
-function looksLikeEmail(value: string): boolean {
+/** True for strings that look like an email (avoid showing raw emails in UI copy). */
+export function looksLikeEmail(value: string): boolean {
   return value.includes('@') && /\S+@\S+\.\S+/.test(value);
 }
 

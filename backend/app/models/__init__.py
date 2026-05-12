@@ -16,6 +16,7 @@ from .hatch_course_conversations import HatchCourseConversation
 from .hatch_courses import HatchCourse
 from .hatch_enrollments import HatchEnrollment
 from .hatch_module_content_blocks import HatchModuleContentBlock
+from .hatch_module_generation_job import HatchModuleGenerationJob
 from .hatch_module_progress import HatchModuleProgress
 from .hatch_module_snapshots import HatchModuleSnapshot
 from .hatch_modules import HatchModule
@@ -80,6 +81,7 @@ __all__ = [
     "CompanyDna",
     "HatchConfig",
     "HatchCourse",
+    "HatchModuleGenerationJob",
     "HatchCourseConversation",
     "HatchModule",
     "HatchModuleContentBlock",

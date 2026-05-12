@@ -170,7 +170,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
             })}
           </ul>
         </div>
-        <footer className="flex gap-2 border-t border-[color:var(--sn-border)] px-[18px] py-3">
+        <div className="flex gap-2 border-t border-[color:var(--sn-border)] px-[18px] py-3">
           <button
             type="button"
             className="flex-1 rounded-lg border border-[color:var(--sn-border-md)] bg-transparent py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-[color:var(--sn-bg-hover)] hover:text-foreground"
@@ -186,7 +186,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
           >
             {loading ? <Loader2 className="mx-auto size-4 animate-spin" aria-hidden /> : assignLabel}
           </button>
-        </footer>
+        </div>
       </div>
     </div>,
     document.body,

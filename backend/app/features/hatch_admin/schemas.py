@@ -265,6 +265,30 @@ class CoursePreviewResponse(BaseModel):
         from_attributes = True
 
 
+# --- Hatch course enrollment (admin) ---
+
+
+class HatchCourseEnrollRequest(BaseModel):
+    """Assign org members to a specific Hatch course (creates/updates hatch_enrollments rows)."""
+
+    profile_ids: List[UUID] = Field(..., min_length=1, max_length=200)
+
+
+class HatchCourseEnrollPersonResult(BaseModel):
+    profile_id: str
+    outcome: Literal[
+        "enrolled", "reactivated", "already_active", "already_completed", "invalid_profile"
+    ]
+    enrollment_id: Optional[str] = None
+    detail: Optional[str] = None
+
+
+class HatchCourseEnrollResponse(BaseModel):
+    course_id: str
+    course_title: str
+    results: List[HatchCourseEnrollPersonResult]
+
+
 # --- Enhanced Dashboard ---
 
 
@@ -293,3 +317,13 @@ class EnhancedDashboardResponse(BaseModel):
     setup_completed: bool
     team_stats: TeamStats
     course_summary: CourseSummary
+
+
+class DnaModuleGenerationJobStatusResponse(BaseModel):
+    """Poll this after POST /course/generate-modules returns 202."""
+
+    job_id: str
+    status: str  # queued | processing | succeeded | failed
+    course_id: Optional[str] = None
+    modules_count: Optional[int] = None
+    error: Optional[str] = None

@@ -1,6 +1,7 @@
 'use client'
 
-import { Sparkles, UploadCloud, Wand2 } from 'lucide-react'
+import Link from 'next/link'
+import { Lock, Sparkles, UploadCloud, Wand2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -16,6 +17,9 @@ type NewModuleMethodModalProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSelectMethod: (method: NewModuleMethod) => void
+  dnaFromProfilePathLocked: boolean
+  dnaLoading?: boolean
+  dnaOverallPercent?: number | null
 }
 
 const optionBase = cn(
@@ -24,7 +28,14 @@ const optionBase = cn(
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab\,var(--blue)_30%\,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
 )
 
-export function NewModuleMethodModal({ open, onOpenChange, onSelectMethod }: NewModuleMethodModalProps) {
+export function NewModuleMethodModal({
+  open,
+  onOpenChange,
+  onSelectMethod,
+  dnaFromProfilePathLocked,
+  dnaLoading,
+  dnaOverallPercent,
+}: NewModuleMethodModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -58,18 +69,48 @@ export function NewModuleMethodModal({ open, onOpenChange, onSelectMethod }: New
             className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5 lg:gap-6"
             aria-label="Module creation methods"
           >
-            <button type="button" className={optionBase} onClick={() => onSelectMethod('dna')}>
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">
-                <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
-              </span>
-              <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">
-                From company DNA
-              </span>
-              <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
-                Uses your company profile — audience and skills so lessons match how your team sells.
-              </span>
-              <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
-            </button>
+            {dnaFromProfilePathLocked ? (
+              <div
+                className={cn(optionBase, 'cursor-not-allowed opacity-[0.72]')}
+                aria-disabled
+                aria-label="From company DNA — unavailable until profile health reaches 40 percent"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#8E97A3]">
+                  {dnaLoading ? (
+                    <Sparkles className="size-5 opacity-50" strokeWidth={1.75} aria-hidden />
+                  ) : (
+                    <Lock className="size-5" strokeWidth={1.75} aria-hidden />
+                  )}
+                </span>
+                <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">
+                  From company DNA
+                </span>
+                <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
+                  {dnaLoading
+                    ? 'Checking your Company DNA health…'
+                    : `Requires overall DNA health ≥ 40%.${typeof dnaOverallPercent === 'number' ? ` Yours is ${dnaOverallPercent}%.` : ''} Use Hatch or Upload, or `}
+                  {!dnaLoading ? (
+                    <Link href="/companydna" className="font-medium text-[#3772FF] underline decoration-[#3772FF]/35 underline-offset-2">
+                      open Company DNA
+                    </Link>
+                  ) : null}
+                  {!dnaLoading ? '.' : null}
+                </span>
+              </div>
+            ) : (
+              <button type="button" className={optionBase} onClick={() => onSelectMethod('dna')}>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">
+                  <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
+                </span>
+                <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">
+                  From company DNA
+                </span>
+                <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
+                  Uses your company profile — audience and skills so lessons match how your team sells.
+                </span>
+                <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
+              </button>
+            )}
 
             <button type="button" className={optionBase} onClick={() => onSelectMethod('wizard')}>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">

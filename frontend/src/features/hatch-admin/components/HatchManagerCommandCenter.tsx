@@ -13,8 +13,8 @@ import { OnboardingVelocityChart } from '@/features/hatch-admin/components/Onboa
 import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourseCreate';
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
-import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { WorkspaceDashboard } from '@/components/workspace/WorkspaceDashboard';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
@@ -103,11 +103,6 @@ export function HatchManagerCommandCenter({
   const isEnterprise = layoutVariant === 'enterprise';
   const softCommandPanel = HATCH_COMMAND_LIGHT_PANEL_CLASS;
 
-  const enterpriseBelowLeaderboard = useMemo(
-    () => <DashboardAppFooter className="px-0" />,
-    [],
-  );
-
   return (
     <div
       className={cn(
@@ -116,18 +111,19 @@ export function HatchManagerCommandCenter({
       )}
     >
       {isEnterprise ? (
-        <WorkspaceDashboard
-          dashboard={dashboard}
-          displayFirstName={displayFirstName}
-          industryLine={industryLine}
-          rangeDays={rangeDays}
-          onRangeDaysChange={onRangeDaysChange}
-          cc={cc}
-          teamAnalytics={teamAnalytics}
-          setupBanner={setupBanner}
-          compactToLog
-          belowLeaderboard={enterpriseBelowLeaderboard}
-        />
+        <>
+          <WorkspaceDashboard
+            dashboard={dashboard}
+            displayFirstName={displayFirstName}
+            industryLine={industryLine}
+            rangeDays={rangeDays}
+            onRangeDaysChange={onRangeDaysChange}
+            cc={cc}
+            teamAnalytics={teamAnalytics}
+            setupBanner={setupBanner}
+            compactToLog
+          />
+        </>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-smooth no-scrollbar bg-[var(--bg-page)]">
           <div className="mx-auto w-full max-w-[1400px] space-y-8 bg-transparent px-6 py-8 sm:px-8">
@@ -154,7 +150,29 @@ export function HatchManagerCommandCenter({
                     Onboarding velocity, completion, and readiness in one surface—tighten modules so each cohort finishes
                     the path you designed.
                   </p>
-                  <div className="mt-4 flex items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5 sm:hidden">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 sm:hidden">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5">
+                      {RANGE_OPTIONS.map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => onRangeDaysChange(d)}
+                          className={cn(
+                            'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
+                            rangeDays === d
+                              ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                              : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                          )}
+                        >
+                          {d}d
+                        </button>
+                      ))}
+                    </div>
+                    <GlobalChromeActions />
+                  </div>
+                </div>
+                <div className="hidden shrink-0 items-center gap-2 sm:flex">
+                  <div className="flex items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5">
                     {RANGE_OPTIONS.map((d) => (
                       <button
                         key={d}
@@ -171,23 +189,7 @@ export function HatchManagerCommandCenter({
                       </button>
                     ))}
                   </div>
-                </div>
-                <div className="hidden shrink-0 items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5 sm:flex">
-                  {RANGE_OPTIONS.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => onRangeDaysChange(d)}
-                      className={cn(
-                        'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
-                        rangeDays === d
-                          ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-                          : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
-                      )}
-                    >
-                      {d}d
-                    </button>
-                  ))}
+                  <GlobalChromeActions />
                 </div>
               </div>
             </header>
@@ -211,13 +213,13 @@ export function HatchManagerCommandCenter({
 
           {!isEnterprise ? (
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-emerald-400/65')}>
+            <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-[color:var(--blue)]/65')}>
               <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-600 dark:text-zinc-400">
                 In training courses
               </p>
               <div className="mt-1 flex items-end gap-2">
                 {activeDelta != null && activeDelta > 0 ? (
-                  <span className="mb-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">+{activeDelta}</span>
+                  <span className="mb-1 text-xs font-bold text-[color:var(--blue)]">+{activeDelta}</span>
                 ) : null}
                 <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white dark:drop-shadow-sm">
                   {cc.metrics.active_reps}
@@ -244,7 +246,7 @@ export function HatchManagerCommandCenter({
               </p>
               <div className="mt-1 flex items-end gap-2">
                 {simHigh ? (
-                  <span className="mb-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">Strong</span>
+                  <span className="mb-1 text-xs font-bold text-[color:var(--blue)]">Strong</span>
                 ) : null}
                 <p className="text-3xl font-bold tabular-nums tracking-tight text-zinc-950 dark:text-white dark:drop-shadow-sm">
                   {cc.metrics.sim_mastery_pct}%
@@ -343,7 +345,7 @@ export function HatchManagerCommandCenter({
                               <div className="mt-2 rounded-xl border border-white/[0.07] bg-zinc-900/50 p-3 text-[11px] shadow-inner">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <span className="font-bold uppercase text-zinc-200">{ev.rep_name}</span>
-                                  <span className="font-bold text-emerald-400">{ev.score}</span>
+                                  <span className="font-bold text-[color:var(--blue)]">{ev.score}</span>
                                 </div>
                                 <p className="mt-1 italic text-zinc-500">&ldquo;{ev.quote}&rdquo;</p>
                               </div>
@@ -355,17 +357,17 @@ export function HatchManagerCommandCenter({
                         return (
                           <div key={`${ev.type}-${idx}`} className="flex gap-3">
                             <div className="flex flex-col items-center gap-1">
-                              <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.45)]" aria-hidden />
-                              {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-emerald-500/30 via-emerald-500/10 to-transparent" /> : null}
+                              <span className="h-2 w-2 rounded-full bg-[color:var(--blue)] shadow-[0_0_8px_color-mix(in_oklab,var(--blue)_45%,transparent)]" aria-hidden />
+                              {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-[color:var(--blue)]/30 via-[color:var(--blue)]/10 to-transparent" /> : null}
                             </div>
                             <div className="min-w-0 flex-1 pb-6">
                               <p className="text-[11px] text-zinc-400">
                                 <strong className="text-zinc-200">{ev.name}</strong> certified · {ev.time}
                               </p>
-                              <div className="mt-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 text-[11px]">
+                              <div className="mt-2 rounded-xl border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/[0.06] p-3 text-[11px]">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-bold text-emerald-400">Certified</span>
-                                  <span className="text-emerald-300/90">{ev.track}</span>
+                                  <span className="font-bold text-[color:var(--blue)]">Certified</span>
+                                  <span className="text-[color:var(--blue)]/90">{ev.track}</span>
                                 </div>
                                 <p className="mt-1 text-zinc-500">{ev.note}</p>
                               </div>
@@ -424,7 +426,7 @@ export function HatchManagerCommandCenter({
                   Developing
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-sm bg-[#30D158]" />
+                  <span className="h-3 w-3 rounded-sm bg-[color:var(--blue)]" />
                   Mastery
                 </div>
               </div>

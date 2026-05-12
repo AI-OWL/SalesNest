@@ -29,6 +29,9 @@ export interface LabModule {
   createdBy: string;
   publishedAt: string | null;
   coverColor: string;
+  /** From Hatch module — used for history / practice filters */
+  hasMilestoneCall?: boolean;
+  hasAssessmentQuiz?: boolean;
   /** Optional — last session scores for expanded row */
   recentSessionScores?: { repName: string; score: number }[];
 }

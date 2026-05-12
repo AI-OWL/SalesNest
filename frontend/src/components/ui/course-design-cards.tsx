@@ -27,6 +27,8 @@ export type CourseDesignCardData = {
   id: string;
   title: string;
   description: string;
+  /** Cohort headcount (drafts typically 0). */
+  repCount: number;
   /** 0–100 progress for the bar. */
   progress: number;
   /** Small admin context line (e.g. reps + tertiary). */
@@ -101,6 +103,7 @@ function mapCohortModelToCourseCard(m: CohortCardModel, reps: RepDetail[], index
     id: m.id,
     title: m.title,
     description: m.subtitle,
+    repCount: m.repCount,
     progress: Math.min(100, Math.max(0, Math.round(Number(m.completionPct) || 0))),
     metaLine,
     members: membersForCard(reps, id, index),
@@ -201,6 +204,7 @@ export type CourseDesignCardsRowProps = {
  * Course-style track row (solid surfaces, no glass) — pairs with `buildWorkspaceCourseDesignCards`.
  */
 export function CourseDesignCardsRow({ items, className }: CourseDesignCardsRowProps) {
+  const hasRepGroupingData = items.some((d) => d.id !== 'drafts' && d.repCount > 0);
   return (
     <section aria-label="Program cohorts and drafts" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
@@ -212,11 +216,34 @@ export function CourseDesignCardsRow({ items, className }: CourseDesignCardsRowP
           By practice depth · rep averages per group, plus Library drafts.
         </p>
       </header>
-      <div className="grid grid-cols-1 gap-4 [grid-auto-rows:1fr] sm:grid-cols-2 lg:grid-cols-4">
-        {items.map((d) => (
-          <CourseDesignCard key={d.id} data={d} />
-        ))}
-      </div>
+      {hasRepGroupingData ? (
+        <div className="grid grid-cols-1 gap-4 [grid-auto-rows:1fr] sm:grid-cols-2 lg:grid-cols-4">
+          {items.map((d) => (
+            <CourseDesignCard key={d.id} data={d} />
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">No rep grouping data yet</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            This section updates after reps begin practice sessions. Invite reps and assign modules to start seeing cohort depth.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <Link
+              href="/hatch/admin/invite"
+              className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+            >
+              Invite reps
+            </Link>
+            <Link
+              href="/library"
+              className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)]"
+            >
+              Assign modules
+            </Link>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

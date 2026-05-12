@@ -2,26 +2,57 @@
 
 from __future__ import annotations
 
+import json
 import logging
-from typing import Any, List
+from typing import List
+from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.features.auth import AuthContext, require_minimum_role_ctx
 from app.features.auth.rbac import UserRole
+from app.features.company_dna.library_course_jobs import (
+    create_library_course_job,
+    get_library_course_job,
+    run_library_course_job,
+)
+from app.features.company_dna.library_hatch_wizard import (
+    extract_document_excerpt_bytes,
+    run_library_hatch_wizard_step,
+)
 from app.features.company_dna.schemas import (
     AddTextBody,
+    AddUrlBody,
     AnalyzeFileResponse,
     CompanyDnaPatch,
     CompanyDnaWire,
+    LibraryCourseJobStartResponse,
+    LibraryCourseJobStatusResponse,
+    LibraryHatchWizardExtractResponse,
+    LibraryHatchWizardStepRequest,
+    LibraryHatchWizardStepResponse,
     ModuleSuggestion,
     RegenerateJobResponse,
     SectionUpdateBody,
 )
 from app.features.company_dna.service import _REGEN_JOBS, CompanyDnaSalesnestService
+from app.features.intelligence.search.scraper import WebScraper
 
 logger = logging.getLogger(__name__)
+
+
+def _normalize_company_dna_url(raw: str) -> str:
+    t = (raw or "").strip()
+    if not t:
+        raise ValueError("URL is required")
+    if not t.startswith(("http://", "https://")):
+        t = "https://" + t
+    p = urlparse(t)
+    if not p.netloc or "." not in p.netloc.split(":")[0]:
+        raise ValueError("Enter a valid website URL (for example https://company.com).")
+    return t.split("#")[0]
+
 
 router = APIRouter()
 _service = CompanyDnaSalesnestService()
@@ -87,12 +118,166 @@ async def add_text(body: AddTextBody, auth: AuthContext = Depends(_require_manag
     return await run_in_threadpool(_service.add_text, auth.org_id, body.text, body.label)
 
 
+@router.post("/add-url", response_model=CompanyDnaWire)
+async def add_company_url(body: AddUrlBody, auth: AuthContext = Depends(_require_manager())):
+    """Scrape a public page and merge extracted copy into Company DNA (same stack as intelligence WebScraper)."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    try:
+        canonical = _normalize_company_dna_url(body.url)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+    scraper = WebScraper()
+    raw_text = await scraper.fetch_page(canonical)
+    if not raw_text or not str(raw_text).strip():
+        raise HTTPException(status_code=422, detail="Could not read any text from that page.")
+    if str(raw_text).strip().startswith("Error:"):
+        raise HTTPException(status_code=422, detail=str(raw_text).strip())
+
+    try:
+        return await run_in_threadpool(
+            _service.merge_website_scrape, auth.org_id, canonical, raw_text
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.post("/library-hatch-wizard/step", response_model=LibraryHatchWizardStepResponse)
+async def library_hatch_wizard_step(
+    body: LibraryHatchWizardStepRequest,
+    auth: AuthContext = Depends(_require_manager()),
+):
+    """LLM-driven follow-up questions for library Hatch (uses partial Company DNA + optional document text)."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    return await run_library_hatch_wizard_step(wire, body)
+
+
+@router.post(
+    "/library-hatch-wizard/extract-document", response_model=LibraryHatchWizardExtractResponse
+)
+async def library_hatch_wizard_extract_document(
+    file: UploadFile = File(...),
+    auth: AuthContext = Depends(_require_manager()),
+):
+    """Extract plain text from an uploaded document for Hatch Q&A (same extractor as library course gen)."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Empty file")
+    if len(raw) > 6 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File is too large for this flow (max 6MB).")
+    name = file.filename or "upload.bin"
+    ct = file.content_type or "application/octet-stream"
+
+    excerpt, truncated = await run_in_threadpool(extract_document_excerpt_bytes, name, raw, ct)
+    excerpt = excerpt or ""
+    return LibraryHatchWizardExtractResponse(
+        excerpt=excerpt,
+        char_count=len(excerpt),
+        file_name=name,
+        truncated=truncated,
+    )
+
+
 @router.get("/module-suggestions", response_model=List[ModuleSuggestion])
 async def module_suggestions(auth: AuthContext = Depends(_require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     raw = await run_in_threadpool(_service.module_suggestions, auth.org_id)
     return [ModuleSuggestion.model_validate(x) for x in raw]
+
+
+@router.post("/generate-library-course/start", response_model=LibraryCourseJobStartResponse)
+async def start_generate_library_course(
+    background_tasks: BackgroundTasks,
+    pasted_text: str = Form(""),
+    wizard_brief: str = Form(""),
+    extract_goals: str = Form("[]"),
+    audience: str = Form("[]"),
+    outcome: str = Form(""),
+    format: str = Form("mixed"),
+    library_audience: str = Form(""),
+    file: UploadFile | None = File(None),
+    auth: AuthContext = Depends(_require_manager()),
+):
+    """Queue outline + Hatch draft course creation (poll GET …/jobs/{job_id})."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    try:
+        goals = json.loads(extract_goals or "[]")
+    except json.JSONDecodeError:
+        goals = []
+    try:
+        aud = json.loads(audience or "[]")
+    except json.JSONDecodeError:
+        aud = []
+    if not isinstance(goals, list):
+        goals = []
+    if not isinstance(aud, list):
+        aud = []
+    goals_s = [str(x) for x in goals if str(x).strip()][:12]
+    aud_s = [str(x) for x in aud if str(x).strip()][:4]
+
+    raw_bytes: bytes | None = None
+    fname: str | None = None
+    ct: str | None = None
+    if file is not None and file.filename:
+        raw_bytes = await file.read()
+        if raw_bytes and len(raw_bytes) > 6 * 1024 * 1024:
+            raise HTTPException(
+                status_code=413, detail="File is too large for this flow (max 6MB)."
+            )
+        fname = file.filename
+        ct = file.content_type or "application/octet-stream"
+
+    job_id = create_library_course_job(auth.org_id, auth.user_id)
+    background_tasks.add_task(
+        run_library_course_job,
+        job_id,
+        auth.org_id,
+        auth.user_id,
+        pasted_text=pasted_text or "",
+        wizard_brief=wizard_brief or "",
+        file_name=fname,
+        file_bytes=raw_bytes,
+        file_content_type=ct,
+        extract_goals=goals_s,
+        audience=aud_s,
+        outcome=outcome or "",
+        format_pref=format or "mixed",
+        library_audience_override=(library_audience or "").strip() or None,
+    )
+    return LibraryCourseJobStartResponse(job_id=job_id)
+
+
+@router.get(
+    "/generate-library-course/jobs/{job_id}",
+    response_model=LibraryCourseJobStatusResponse,
+)
+async def library_course_job_status(job_id: str, auth: AuthContext = Depends(_require_manager())):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    job = get_library_course_job(job_id, auth.org_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    raw_status = str(job.get("status") or "queued")
+    if raw_status not in ("queued", "running", "complete", "failed"):
+        raw_status = "failed" if job.get("error") else "queued"
+    return LibraryCourseJobStatusResponse.model_validate(
+        {
+            "status": raw_status,
+            "progress_pct": int(job.get("progress_pct") or 0),
+            "current_step": int(job.get("current_step") or 0),
+            "step_label": job.get("step_label"),
+            "error": job.get("error"),
+            "course_id": job.get("course_id"),
+            "module_count": job.get("module_count"),
+        }
+    )
 
 
 @router.post("/section/{section_key}", response_model=CompanyDnaWire)

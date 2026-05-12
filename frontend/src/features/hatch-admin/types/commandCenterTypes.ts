@@ -114,6 +114,10 @@ export type TeamAnalyticsLite = {
     rep_name: string;
     score: number | null;
     status: string;
+    end_of_module_voice_enabled?: boolean;
+    voice_practice_passed?: boolean | null;
+    voice_practice_attempts?: number;
+    voice_practice_last_score?: number | null;
   }[];
   modules_published: number;
 } | null;

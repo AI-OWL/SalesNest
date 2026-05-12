@@ -1,72 +1,68 @@
 'use client'
 
-import { Layers, PenLine, Radio, Route } from 'lucide-react'
-import { WORKSPACE_CARD_CLASS, WORKSPACE_ICON_WELL_CLASS } from '@/components/hatch/hatchUiTokens'
-import { cn } from '@/lib/utils'
+import { BookOpen, Layers, PenLine, Radio, Route } from 'lucide-react'
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 
 type LibraryStatsStripProps = {
-  counts: { all: number; live: number; drafts: number }
+  counts: { all: number; live: number; drafts: number; courses: number }
   trackCount: number
 }
-
-const ACCENT = {
-  catalog: 'var(--blue)',
-  live: 'var(--g)',
-  progress: 'var(--a)',
-  tracks: 'var(--sn-purple)',
-} as const
 
 export function LibraryStatsStrip({ counts, trackCount }: LibraryStatsStripProps) {
   const items = [
     {
-      label: 'In catalog',
-      value: counts.all,
-      hint: 'active modules',
+      title: 'In catalog',
+      valueDisplay: counts.all.toLocaleString(),
+      priorDisplay: 'Active modules',
       icon: Layers,
-      accent: ACCENT.catalog,
+      iconClass: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
     },
     {
-      label: 'Live',
-      value: counts.live,
-      hint: 'published',
+      title: 'Live',
+      valueDisplay: counts.live.toLocaleString(),
+      priorDisplay: 'Published',
       icon: Radio,
-      accent: ACCENT.live,
+      iconClass: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]',
     },
     {
-      label: 'In progress',
-      value: counts.drafts,
-      hint: 'draft & review',
+      title: 'In progress',
+      valueDisplay: counts.drafts.toLocaleString(),
+      priorDisplay: 'Draft & review',
       icon: PenLine,
-      accent: ACCENT.progress,
+      iconClass: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
     },
     {
-      label: 'Tracks',
-      value: trackCount,
-      hint: 'learning paths',
+      title: 'Courses',
+      valueDisplay: counts.courses.toLocaleString(),
+      priorDisplay: 'Programs (multi-module)',
+      icon: BookOpen,
+      iconClass: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25',
+    },
+    {
+      title: 'Tracks',
+      valueDisplay: trackCount.toLocaleString(),
+      priorDisplay: 'Learning paths',
       icon: Route,
-      accent: ACCENT.tracks,
+      iconClass: 'bg-violet-500/10 text-violet-300 ring-violet-500/25',
     },
   ] as const
 
   return (
-    <div className="grid grid-cols-2 gap-3 px-7 py-5 lg:grid-cols-4 lg:gap-4">
-      {items.map(({ label, value, hint, icon: Icon, accent }) => (
-        <div
-          key={label}
-          className={cn(WORKSPACE_CARD_CLASS, 'flex min-w-0 items-center gap-3.5 px-4 py-3.5')}
-        >
-          <div className={cn(WORKSPACE_ICON_WELL_CLASS, 'size-10 shrink-0')} style={{ color: accent }}>
-            <Icon className="size-[18px]" aria-hidden />
-          </div>
-          <div className="min-w-0">
-            <p style={{ color: accent }} className="text-[11px] font-semibold uppercase tracking-[0.08em]">
-              {label}
-            </p>
-            <p className="mt-1 text-[22px] font-bold tabular-nums leading-none tracking-tight text-[color:var(--t1)]">{value}</p>
-            <p className="mt-1 truncate text-[13px] leading-snug text-[color:var(--t1)]/[0.58]">{hint}</p>
-          </div>
-        </div>
+    <section aria-label="Module KPIs" className="grid grid-cols-1 gap-3 px-7 py-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
+      {items.map((item, index) => (
+        <WorkspaceKpiStatisticCard
+          key={item.title}
+          title={item.title}
+          valueDisplay={item.valueDisplay}
+          deltaDisplay="—"
+          tone="neutral"
+          comparisonLead="scope"
+          priorDisplay={item.priorDisplay}
+          motionDelayMs={index * 55}
+          headerIcon={item.icon}
+          headerIconShellClassName={item.iconClass}
+        />
       ))}
-    </div>
+    </section>
   )
 }

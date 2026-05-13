@@ -3,17 +3,20 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
+import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
 import { cn } from '@/lib/utils';
 import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
-import { PathSelector } from './components/PathSelector';
+import { onboardingBlockThemeVars } from '@/app/onboarding/onboardingBlockTheme';
+import { PathSelector, type OnboardingPathChoice } from './components/PathSelector';
+import { OnboardingTopProgress } from './components/OnboardingTopProgress';
 import type { OnboardingPath } from '@/types/onboarding';
 
 export default function OnboardingPage() {
   const router = useRouter();
   const { user, profile, initialized, initialize, signInAnonymously } = useAuthStore();
-  const { setPath } = useOnboardingStore();
+  const { setPath, setTeamSize } = useOnboardingStore();
   const [isChecking, setIsChecking] = useState(true);
 
   useEffect(() => {
@@ -31,6 +34,17 @@ export default function OnboardingPage() {
       return;
     }
 
+    if (
+      user &&
+      !user.is_anonymous &&
+      profile &&
+      !profile.onboarding_completed &&
+      isFirstTimeCompanyDnaOnboardingUser(profile, user)
+    ) {
+      router.replace('/onboarding/company-dna');
+      return;
+    }
+
     // No user at all → sign in anonymously (invisible)
     if (!user) {
       signInAnonymously().then(() => {
@@ -43,8 +57,10 @@ export default function OnboardingPage() {
     setIsChecking(false);
   }, [initialized, user, profile, router, signInAnonymously]);
 
-  async function handlePathSelect(path: OnboardingPath) {
+  async function handlePathSelect(choice: OnboardingPathChoice) {
+    const path: OnboardingPath = choice.path;
     setPath(path);
+    if (choice.path === 'team') setTeamSize(choice.teamSize);
 
     // Only call backend for non-anonymous users
     if (user && !user.is_anonymous) {
@@ -55,9 +71,7 @@ export default function OnboardingPage() {
       }
     }
 
-    if (path === 'individual') {
-      router.push('/onboarding/individual');
-    } else if (path === 'team') {
+    if (choice.path === 'team') {
       router.push('/onboarding/team');
     } else {
       router.push('/lp/request-demo?source=onboarding');
@@ -66,41 +80,52 @@ export default function OnboardingPage() {
 
   if (!initialized || isChecking) {
     return (
-      <div className="flex-1 flex items-center justify-center">
+      <div
+        className="flex flex-1 items-center justify-center bg-[color:var(--bg)] text-[color:var(--t2)]"
+        style={onboardingBlockThemeVars}
+      >
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500 mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading...</p>
+          <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-2 border-[color:var(--line)] border-t-[color:var(--onb-blue)]" />
+          <p className="text-sm text-[color:var(--t2)]">Loading…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <>
-      <div className="relative flex flex-1 flex-col overflow-x-hidden">
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_60%_at_50%_-15%,hsl(var(--primary)/0.11),transparent_55%)]"
-          aria-hidden
-        />
-        <div
-          className={cn(
-            'relative flex flex-1 flex-col pb-10 pt-6 md:pb-14 md:pt-8',
-            onboardingShellRowClass({ reserveRail: false })
-          )}
-        >
+    <div
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]"
+      style={onboardingBlockThemeVars}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_50%_-18%,rgba(59,130,246,0.07),transparent_58%)]"
+        aria-hidden
+      />
+      <div className="fixed inset-x-0 top-0 z-20 border-b border-[color:var(--line)] bg-[color:var(--bg)]/94 px-4 pb-2 pt-[max(0.4rem,env(safe-area-inset-top))] backdrop-blur-md">
+        <OnboardingTopProgress currentStep={1} label="Welcome" />
+      </div>
+      <div
+        className={cn(
+          'relative flex min-h-0 flex-1 flex-col pt-[max(3.25rem,calc(env(safe-area-inset-top)+2.75rem))] sm:pt-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))]',
+          onboardingShellRowClass({ reserveRail: false })
+        )}
+      >
+        <div className="mx-auto flex w-full max-w-lg min-h-0 flex-1 flex-col justify-center">
           <PathSelector onSelect={handlePathSelect} />
         </div>
+        <footer className="mx-auto w-full max-w-lg shrink-0 border-t border-[color:var(--line)] px-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-center sm:pt-4">
+          <p className="text-xs leading-normal text-[color:var(--t2)] sm:text-sm">
+            Already have an account?{' '}
+            <button
+              type="button"
+              onClick={() => router.push('/auth/login')}
+              className="font-medium text-[color:var(--onb-blue)] underline decoration-[color:color-mix(in_oklab,var(--onb-blue)_45%,transparent)] underline-offset-2 transition-colors hover:text-[#60a5fa]"
+            >
+              Sign in
+            </button>
+          </p>
+        </footer>
       </div>
-      <p className="pb-8 text-center text-xs text-[#8E8E9A]">
-        Already have an account?{' '}
-        <button
-          type="button"
-          onClick={() => router.push('/auth/login')}
-          className="font-medium text-[#4F8EF7] underline underline-offset-4 transition-colors hover:text-[#3D7DE0]"
-        >
-          Sign in
-        </button>
-      </p>
-    </>
+    </div>
   );
 }

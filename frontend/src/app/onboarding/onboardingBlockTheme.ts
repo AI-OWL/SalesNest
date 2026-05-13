@@ -1,0 +1,85 @@
+import type { CSSProperties } from 'react';
+import { cn } from '@/lib/utils';
+
+/**
+ * Visual baseline for the onboarding path (welcome + team blocks).
+ * Parent sets `style={onboardingBlockThemeVars}` so children can use `var(--bg)`, `var(--s1)`, etc.
+ */
+export const onboardingBlockThemeVars = {
+  '--bg': '#000000',
+  '--s1': '#1a1a1a',
+  '--s2': '#161616',
+  '--s3': '#111111',
+  '--s4': '#27272a',
+  '--line': 'rgba(255, 255, 255, 0.06)',
+  '--line2': 'rgba(255, 255, 255, 0.1)',
+  '--t1': '#ffffff',
+  '--t2': '#9ca3af',
+  '--t3': '#6b7280',
+  '--onb-blue': '#3b82f6',
+  '--onb-blue-soft': 'rgba(59, 130, 246, 0.14)',
+  '--onb-primary-cta': '#2d4369',
+  '--onb-primary-cta-hover': '#354f7f',
+} as CSSProperties;
+
+/** Rounded block / card (matches welcome path cards). */
+export const onbCardShell =
+  'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]';
+
+/** Taller path-style cards with vertical rhythm. */
+export const onbPathCardShell = cn(
+  onbCardShell,
+  'flex min-h-[232px] flex-col justify-between gap-5 p-6 sm:min-h-[272px] sm:p-7',
+);
+
+/** Field label — sentence case, clearly above inputs (not placeholder-sized). */
+export const onbFieldLabel =
+  'text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]';
+
+/** One-line hint under a label — readable on dark backgrounds. */
+export const onbFieldHelp = 'text-[13px] leading-snug text-[color:var(--t2)]';
+
+/** Small caps section label (e.g. TEAM SIZE). */
+export const onbCapsLabel =
+  'text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]';
+
+/** Text inputs / textareas — elevated “well” vs card surface (`--s2`). */
+export function onbInputCls(hasError: boolean) {
+  return cn(
+    'w-full min-h-[48px] rounded-[10px] border bg-[color:var(--s4)] px-3.5 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
+    'shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]',
+    'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)]',
+    'outline-none transition-[border-color,box-shadow] duration-150',
+    'focus:border-[color:color-mix(in_oklab,var(--onb-blue)_50%,var(--line2)_50%)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)]',
+    hasError
+      ? 'border-red-500/55'
+      : 'border-[color:var(--line2)] hover:border-[color:color-mix(in_oklab,var(--t3)_18%,var(--line2)_82%)]',
+  );
+}
+
+/** Select / dropdown — matches input well styling. */
+export function onbSelectCls() {
+  return cn(
+    'w-full min-h-[48px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] px-3.5 py-3 text-[15px] text-[color:var(--t1)]',
+    'shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]',
+    'outline-none transition-[border-color,box-shadow] duration-150 [color-scheme:dark]',
+    'hover:border-[color:color-mix(in_oklab,var(--t3)_18%,var(--line2)_82%)]',
+    'focus:border-[color:color-mix(in_oklab,var(--onb-blue)_55%,var(--line2)_45%)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)]',
+  );
+}
+
+/** Primary CTA (steel blue — welcome path). */
+export const onbPrimaryCta =
+  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-primary-cta)] text-sm font-semibold text-white shadow-none transition-colors hover:bg-[color:var(--onb-primary-cta-hover)] disabled:opacity-40 sm:text-[15px]';
+
+/** Accent CTA (blue — forward steps, matches progress bar). */
+export const onbAccentPrimaryCta =
+  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:h-[52px] sm:text-base';
+
+/** Secondary / enterprise-style CTA. */
+export const onbSecondaryCta =
+  'h-12 w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] text-sm font-semibold text-[color:var(--t1)] shadow-none transition-colors hover:border-[color:var(--line2)] hover:bg-[color:var(--s4)] sm:text-[15px]';
+
+/** Icon tile in path cards. */
+export const onbIconTile =
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t2)] sm:h-12 sm:w-12';

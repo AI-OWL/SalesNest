@@ -826,7 +826,7 @@ export function ModuleCreateChatExperience({
   useEffect(() => {
     if (!pendingUi) return
     setComposer('')
-  }, [pendingUi?.headline, pendingUi?.uiKind, hatchMessages.length])
+  }, [pendingUi, hatchMessages.length])
 
   const focusProgramOutline = useCallback(() => {
     reviewAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })

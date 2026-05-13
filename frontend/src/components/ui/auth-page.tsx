@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
+import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
@@ -158,12 +159,6 @@ export function AuthPage() {
   }, [initialized, initialize])
 
   React.useEffect(() => {
-    if (searchParams.get('tab') === 'create') {
-      router.replace('/onboarding')
-    }
-  }, [searchParams, router])
-
-  React.useEffect(() => {
     if (isLocalMode) return
     const configured =
       process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '').trim() ||
@@ -206,8 +201,16 @@ export function AuthPage() {
       } catch {
         // ignore
       }
-      const roleHome = defaultAppHomeForRole(useAuthStore.getState().role)
-      router.push(redirectTo || roleHome)
+      const st = useAuthStore.getState()
+      const roleHome = defaultAppHomeForRole(st.role)
+      const incomplete = !st.profile?.onboarding_completed
+      const pilotDna =
+        st.profile &&
+        !st.profile.onboarding_completed &&
+        isFirstTimeCompanyDnaOnboardingUser(st.profile, st.user)
+      const next =
+        redirectTo || (pilotDna ? '/onboarding/company-dna' : incomplete ? '/onboarding' : roleHome)
+      router.replace(next)
     }
   }
 
@@ -365,13 +368,6 @@ export function AuthPage() {
                   {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Sign in'}
                 </Button>
               </form>
-
-              <p className="text-center text-[10px] text-[#8E8E9A]">
-                New here?{' '}
-                <Link href="/onboarding" className="font-medium text-[#4F8EF7] hover:text-[#3D7DE0] hover:underline">
-                  Start onboarding
-                </Link>
-              </p>
 
               <p className="text-center text-[10px] leading-snug text-[#505058]">
                 By continuing you agree to our{' '}

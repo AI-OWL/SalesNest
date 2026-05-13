@@ -381,6 +381,14 @@ def accept_invitation(
         }
 
     org_id = link.organization_id
+    paywall = check_paywall(db, org_id)
+    if paywall["requires_payment"]:
+        return {
+            "success": False,
+            "message": paywall.get("message")
+            or "This workspace has reached its seat limit. Ask an admin to upgrade or revoke invites.",
+        }
+
     link.use_count += 1
 
     profile.organization_id = org_id
@@ -435,10 +443,11 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
             plan_type = subscription.plan_type or "free"
             status = subscription.status or "active"
 
-    limit = PLAN_LIMITS.get(plan_type, 10)
+    plan_limit = PLAN_LIMITS.get(plan_type, 10)
+    limit = plan_limit
     org = db.query(Organization).filter(Organization.id == organization_id).first()
     if org and org.team_size and org.team_size > 0:
-        limit = org.team_size
+        limit = min(plan_limit, int(org.team_size))
 
     projected_count = member_count + pending_count
     requires_payment = projected_count >= limit
@@ -446,8 +455,9 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
     message = ""
     if requires_payment:
         message = (
-            f"Your seat limit is {limit}. Active members: {member_count}, pending invites: {pending_count}. "
-            "Revoke pending invites or increase team size to add more."
+            f"Your seat limit is {limit} (plan and workspace size). "
+            f"Active members: {member_count}, pending invites: {pending_count}. "
+            "Revoke pending invites or upgrade your plan to add more."
         )
 
     return {

@@ -184,8 +184,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       let row: Record<string, unknown> | null = null;
       if (meRes.ok) {
-        const body = (await meRes.json()) as { profile?: Record<string, unknown> | null };
+        const body = (await meRes.json()) as {
+          profile?: Record<string, unknown> | null;
+          email?: string | null;
+        };
         row = body.profile ? { ...body.profile } : null;
+        const authEmail = typeof body.email === 'string' ? body.email.trim() : '';
+        if (row && authEmail) {
+          const rowEmail = typeof row.email === 'string' ? String(row.email).trim() : '';
+          if (!rowEmail) {
+            row = { ...row, email: authEmail };
+          }
+        }
         log.info('profile_loaded', { userId: user.id, role: row?.role });
       } else {
         log.warn('fetch_me_http', { status: meRes.status });

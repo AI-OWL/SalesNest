@@ -57,6 +57,30 @@ export interface CompleteTeamPayload {
   hatch_enabled: boolean;
   /** Optional; seeds org settings + DNA deep enrichment */
   company_website?: string;
+  /** Extended Block 1 identity (stage, markets, URLs, notes) — stored on profile onboarding_data */
+  company_identity?: Record<string, unknown>;
+  /** Block 2 — product, pricing, cycle, competitors (JSON on profile / org context) */
+  what_you_sell_block?: Record<string, unknown>;
+  /** Block 3 — ICP, personas, pains, objections, triggers (JSON) */
+  icp_block?: Record<string, unknown>;
+}
+
+export interface TeamOnboardingDraftPayload {
+  company_identity?: Record<string, unknown>;
+  what_you_sell_block?: Record<string, unknown>;
+  icp_block?: Record<string, unknown>;
+  enrichment?: Record<string, unknown>;
+}
+
+export async function saveTeamOnboardingDraft(payload: TeamOnboardingDraftPayload): Promise<{ success: boolean }> {
+  const { data, error } = await api.post<{ success: boolean }>(
+    '/api/onboarding/team/draft',
+    payload,
+    { timeoutMs: 60_000 },
+  );
+  if (error) throw new Error(error);
+  if (!data?.success) throw new Error('Could not save draft');
+  return data;
 }
 
 export type TeamOnboardingCompleteResponse = {

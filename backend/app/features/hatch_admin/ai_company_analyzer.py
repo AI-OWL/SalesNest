@@ -1,19 +1,16 @@
 """
 Company Analyzer - Uses OpenAI to infer company profile from minimal inputs.
 
-Follows the same pattern as ai_insights.py:
-- Uses httpx.AsyncClient for OpenAI API calls
-- Uses gpt-5-mini with JSON response format
-- Returns structured data
+Uses the shared ``openai_chat_json`` helper (``settings.ENRICHMENT_MODEL``, JSON mode,
+temperature) — same contract as other Hatch AI paths. Do not pass o-series-only
+parameters (e.g. ``reasoning_effort``) unless the configured model supports them.
 """
 
-import json
 import logging
 from typing import Optional
 
-import httpx
-
 from app.config import settings
+from app.features.hatch_ai.llm import openai_chat_json
 from app.features.intelligence.cache import get_cache
 from app.features.intelligence.search.scraper import get_scraper
 
@@ -153,51 +150,43 @@ Return a JSON object with this exact structure:
     "prospect_company_size_range": "The likely target company size range (e.g., '51-200', '201-1000', '1001-5000')",
     "sales_methodology": "Primary framework: one of MEDDIC, Challenger Sale, SPIN Selling, Sandler, Solution Selling. If the team clearly blends multiple approaches (common for B2B), use the single word Custom followed by a dash and a short sentence (e.g. 'Custom — SPIN-style discovery plus MEDDIC qualification for enterprise').",
     "common_objections": ["Objection 1", "Objection 2", "Objection 3", "Objection 4", "Objection 5"],
-    "core_value_proposition": "A refined, concise value proposition for {company_name}"
+    "core_value_proposition": "A refined, concise value proposition for {company_name}",
+    "analyst_snapshot": "2-4 sentences: how the company positions in market, what they optimize for, and how a senior analyst would describe their motion.",
+    "competitive_context": "2-4 sentences: likely competitors or alternatives, differentiation, and win/loss themes inferred from context.",
+    "market_signals": "2-4 sentences: products, recent themes, categories they play in, and where public signals point (stay grounded in provided text).",
+    "org_culture_ethics": "1-3 sentences: inferred values, trust/safety themes, or employer brand signals only if supported by context; otherwise say what is unknown.",
+    "gaps_and_risks": "2-4 sentences: execution gaps, lagging areas, or buyer objections the sales org should expect — realistic, not alarmist."
 }}
 
-Generate 3-5 prospect roles and 4-6 common objections. Make them specific to this company's market."""
+Generate 3-5 prospect roles and 4-6 common objections. Make them specific to this company's market.
+Keep analyst_snapshot, competitive_context, market_signals, org_culture_ethics, and gaps_and_risks concise and readable on a SaaS onboarding screen (no bullet dumps inside strings)."""
 
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                response = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {self.api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": settings.ENRICHMENT_MODEL,
-                        "messages": [
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        "response_format": {"type": "json_object"},
-                        "reasoning_effort": "minimal",
-                    },
-                )
-                if response.status_code != 200:
-                    error_body = response.text
-                    logger.error(f"OpenAI API error {response.status_code}: {error_body}")
-                    response.raise_for_status()
-                data = response.json()
-                content = data["choices"][0]["message"]["content"]
-                result = json.loads(content)
-
-                # Ensure expected keys exist with defaults
-                return {
-                    "industry": result.get("industry", "Technology"),
-                    "company_description": result.get("company_description", ""),
-                    "icp_description": result.get("icp_description", ""),
-                    "prospect_roles": result.get("prospect_roles", []),
-                    "prospect_company_size_range": result.get(
-                        "prospect_company_size_range", "51-200"
-                    ),
-                    "sales_methodology": result.get("sales_methodology", "Solution Selling"),
-                    "common_objections": result.get("common_objections", []),
-                    "core_value_proposition": result.get("core_value_proposition", ""),
-                }
-
+            result = await openai_chat_json(
+                system_prompt,
+                user_prompt,
+                model=settings.ENRICHMENT_MODEL,
+                temperature=0.35,
+                timeout=60.0,
+            )
         except Exception as e:
             logger.error(f"OpenAI company analysis failed: {e}")
             raise
+
+        return {
+            "industry": result.get("industry", "Technology"),
+            "company_description": result.get("company_description", ""),
+            "icp_description": result.get("icp_description", ""),
+            "prospect_roles": result.get("prospect_roles", []),
+            "prospect_company_size_range": result.get(
+                "prospect_company_size_range", "51-200"
+            ),
+            "sales_methodology": result.get("sales_methodology", "Solution Selling"),
+            "common_objections": result.get("common_objections", []),
+            "core_value_proposition": result.get("core_value_proposition", ""),
+            "analyst_snapshot": (result.get("analyst_snapshot") or "")[:2000],
+            "competitive_context": (result.get("competitive_context") or "")[:2000],
+            "market_signals": (result.get("market_signals") or "")[:2000],
+            "org_culture_ethics": (result.get("org_culture_ethics") or "")[:1200],
+            "gaps_and_risks": (result.get("gaps_and_risks") or "")[:2000],
+        }

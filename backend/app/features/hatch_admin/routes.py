@@ -2,7 +2,6 @@
 Hatch Admin Routes - Endpoints for configuring Hatch onboarding programs
 """
 
-import io
 import logging
 from datetime import datetime, timezone
 from uuid import UUID
@@ -246,40 +245,41 @@ async def extract_document(
     file: UploadFile,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Extract text from an uploaded PDF or text file. Max 10MB."""
+    """Extract text from an uploaded PDF or DOCX (same engine as Company DNA upload). Max 10MB."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided")
 
-    # Check file size (10MB limit)
     contents = await file.read()
     if len(contents) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File too large. Max 10MB.")
 
     filename_lower = file.filename.lower()
+    ext = "." + file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file type. Upload PDF or DOCX.",
+        )
+
+    content_type = file.content_type or ""
+    if content_type and content_type not in ALLOWED_CONTENT_TYPES:
+        content_type = "application/octet-stream"
 
     try:
-        if filename_lower.endswith(".pdf"):
-            import pypdf
-
-            reader = pypdf.PdfReader(io.BytesIO(contents))
-            text = "\n".join(page.extract_text() or "" for page in reader.pages)
-            source_type = "pdf"
-        elif filename_lower.endswith((".txt", ".md", ".csv")):
-            text = contents.decode("utf-8", errors="replace")
-            source_type = "text"
-        else:
-            raise HTTPException(
-                status_code=400,
-                detail="Unsupported file type. Upload PDF, TXT, MD, or CSV.",
-            )
-    except HTTPException:
-        raise
+        text = extract_text(file.filename, contents, content_type)
     except Exception as e:
         logger.error(f"Document extraction failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to extract text: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to extract text: {str(e)}") from e
 
-    # Truncate to 30k chars to match schema limit
+    if not text or not text.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Could not extract text from this file. Try a different PDF or DOCX.",
+        )
+
     text = text.strip()[:30000]
+    source_type = "pdf" if filename_lower.endswith(".pdf") else "docx"
 
     return ExtractDocumentResponse(
         text=text,

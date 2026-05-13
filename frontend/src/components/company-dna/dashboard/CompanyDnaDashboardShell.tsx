@@ -10,6 +10,7 @@ import { CriticalGapsCard } from '@/components/company-dna/dashboard/organisms/C
 import type { GapSourceAction } from '@/components/company-dna/dashboard/molecules/CriticalGapRow'
 import { CompanyInfoDashboardCard } from '@/components/company-dna/dashboard/organisms/CompanyInfoDashboardCard'
 import { CompanyDnaInnerToolbar } from '@/components/company-dna/dashboard/organisms/CompanyDnaInnerToolbar'
+import { CompanyDnaAdminGapsStrip } from '@/components/company-dna/CompanyDnaAdminGapsStrip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +47,8 @@ export type CompanyDnaDashboardShellProps = {
   onOpenRegenerate: () => void
   /** Optional: opens profile review modal (phase 2 UX). */
   onOpenProfileReview?: () => void
+  /** When true, banner copy reflects onboarding-first DNA (playbook on page). */
+  playbookReady?: boolean
 }
 
 function ModulePathPanel({
@@ -207,6 +210,7 @@ export function CompanyDnaDashboardShell({
   openSourceModal,
   onOpenRegenerate,
   onOpenProfileReview,
+  playbookReady,
 }: CompanyDnaDashboardShellProps) {
   const router = useRouter()
   const view: CompanyProfileView | null = dna ? buildCompanyProfileView(dna) : null
@@ -234,6 +238,7 @@ export function CompanyDnaDashboardShell({
     companyName: '—',
     industry: null,
     profileOverview: '',
+    intelSummary: '',
     keywords: [],
     primarySource: { label: '—', url: null, kind: 'none' },
     validation: [],
@@ -267,10 +272,20 @@ export function CompanyDnaDashboardShell({
 
       <CompanyDnaInnerToolbar companyName={dna?.company_name} />
 
+      {!isLoading && dna ? (
+        <CompanyDnaAdminGapsStrip
+          gaps={dna.admin_gaps ?? []}
+          onAddUrl={() => openSourceModal('url')}
+          onAddFile={() => openSourceModal('file', { fileSubview: 'upload' })}
+        />
+      ) : null}
+
       {!isLoading && dna && onOpenProfileReview ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-3 py-2.5 sm:px-4">
           <p className="min-w-0 flex-1 text-[12px] leading-snug text-[color:var(--t2)]">
-            Quick check: review what we pulled from your sources (company, ICP, product) before building more modules.
+            {playbookReady
+              ? 'Your onboarding answers are saved in the playbook below. Review profile checks structured fields; add a website or PDF anytime to raise evidence scores.'
+              : 'Quick check: review what we pulled from your sources (company, ICP, product) before building more modules.'}
           </p>
           <button
             type="button"

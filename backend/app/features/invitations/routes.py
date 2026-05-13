@@ -134,12 +134,22 @@ async def create_invite_link(
     if paywall["requires_payment"]:
         raise HTTPException(status_code=403, detail=paywall["message"])
 
+    available_slots = max(paywall["team_member_limit"] - paywall["team_member_count"], 0)
+    max_uses = payload.max_uses
+    if max_uses is not None:
+        max_uses = min(max(0, max_uses), available_slots)
+        if max_uses < 1:
+            raise HTTPException(
+                status_code=403,
+                detail="No remaining seats for invite links. Revoke pending invites or upgrade.",
+            )
+
     link = service.create_invite_link(
         db=db,
         org_id=auth.org_id,
         created_by_id=auth.user_id,
         role=requested_role,
-        max_uses=payload.max_uses,
+        max_uses=max_uses,
         expires_in_days=payload.expires_in_days,
         hatch_required=payload.hatch_required,
     )

@@ -33,6 +33,12 @@ class AnalyzeCompanyResponse(BaseModel):
     core_value_proposition: str
     website_scraped: bool
     sources_used: List[str]
+    # Analyst-style narrative blocks (grounded in provided context; may infer cautiously).
+    analyst_snapshot: str = ""
+    competitive_context: str = ""
+    market_signals: str = ""
+    org_culture_ethics: str = ""
+    gaps_and_risks: str = ""
 
 
 class ExtractDocumentResponse(BaseModel):

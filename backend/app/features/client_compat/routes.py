@@ -1027,3 +1027,96 @@ async def analytics_growth_timeline(current_user=Depends(get_current_user)):
 @router.get("/meeting-status-check")
 async def meeting_status_check(current_user=Depends(get_current_user)):
     return {"status": "ok", "meetings": []}
+
+
+# ── Module Assignment ──────────────────────────────────────────────────────────
+
+ASSIGNMENTS_KEY = "module_assignments"
+
+
+class ModuleAssignPayload(BaseModel):
+    rep_ids: List[str] = Field(default_factory=list)
+    module_title: str = Field(default="")
+    module_id: str = Field(default="")
+
+
+def _inject_assignment_notification(
+    db: Any,
+    rep_profile: Any,
+    module_title: str,
+    module_id: str,
+    assigner_name: str,
+    assigned_at: datetime,
+) -> None:
+    """Write a course-assignment notification entry into the rep's profile inbox."""
+    od = rep_profile.onboarding_data if isinstance(rep_profile.onboarding_data, dict) else {}
+    inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+    pushed: List[Dict[str, Any]] = list(inbox.get("pushed_items") or [])
+    nid = f"module_assigned_{module_id}_{int(assigned_at.timestamp())}"
+    if not any(p.get("id") == nid for p in pushed):
+        pushed.append(
+            {
+                "id": nid,
+                "type": "module_assigned",
+                "title": f'New course assigned: "{module_title}"',
+                "body": f"{assigner_name} assigned you a new training course. Open the Library to start.",
+                "created_at": assigned_at.isoformat(),
+                "action_url": "/library",
+                "action_label": "View course",
+            }
+        )
+    inbox = {**inbox, "pushed_items": pushed[-50:]}
+    rep_profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
+
+
+@router.patch("/modules/{module_id}/assign")
+async def assign_module(
+    module_id: str,
+    payload: ModuleAssignPayload,
+    current_user=Depends(get_current_user),
+):
+    """Assign a module to one or more reps and push a notification to each rep's inbox."""
+    assigner_uid = str(current_user.id)
+    rep_ids = [str(r) for r in (payload.rep_ids or []) if str(r).strip()]
+    now = datetime.now(timezone.utc)
+
+    with get_db_session() as db:
+        assigner = db.query(Profile).filter(Profile.id == assigner_uid).first()
+        assigner_name = (assigner.full_name if assigner else None) or "Your manager"
+
+        # Record assignment on assigner's org settings for history
+        if assigner and assigner.organization_id:
+            org_profile = (
+                db.query(Profile)
+                .filter(
+                    Profile.organization_id == assigner.organization_id,
+                    Profile.role.in_(["owner", "admin"]),
+                )
+                .first()
+            )
+            _ = org_profile  # future: persist to a dedicated table
+
+        # Inject notification for each assigned rep
+        notified = 0
+        for rid in rep_ids[:50]:
+            rep = db.query(Profile).filter(Profile.id == rid).first()
+            if not rep:
+                continue
+            _inject_assignment_notification(
+                db,
+                rep,
+                module_title=payload.module_title or "Course",
+                module_id=module_id,
+                assigner_name=assigner_name,
+                assigned_at=now,
+            )
+            notified += 1
+
+        db.commit()
+
+    return {
+        "ok": True,
+        "module_id": module_id,
+        "assigned_count": notified,
+        "rep_ids": rep_ids,
+    }

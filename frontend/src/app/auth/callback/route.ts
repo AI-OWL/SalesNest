@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
     redirect.startsWith('/') &&
     !redirect.startsWith('//')
       ? redirect
-      : '/home';
+      : '/auth/post-login';
   const destination = safeRedirect;
   const res = NextResponse.redirect(`${origin}${destination}`);
   cookiesToSet.forEach((c) => res.cookies.set(c.name, c.value, (c.options as object) ?? {}));

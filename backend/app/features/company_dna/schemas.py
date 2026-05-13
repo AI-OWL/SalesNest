@@ -79,6 +79,9 @@ class CompanyDnaWire(BaseModel):
     admin_tagline: Optional[str] = None
     admin_highlights: List[str] = Field(default_factory=list)
     admin_gaps: List[str] = Field(default_factory=list)
+    # Structured narrative from team onboarding (markdown-ish); also in ai_insights backup
+    company_playbook: Optional[str] = None
+    sales_methodology: Optional[str] = None
 
 
 class CompanyDnaPatch(BaseModel):

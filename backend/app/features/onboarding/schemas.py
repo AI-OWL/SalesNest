@@ -72,6 +72,68 @@ class CompleteTeamOnboardingPayload(BaseModel):
     company_website: Optional[str] = Field(
         default=None, description="Optional public website; seeds DNA enrichment"
     )
+    company_identity: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Extended company profile from onboarding (stage, geography, URLs, etc.)",
+    )
+    what_you_sell_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 2 — product pitch, pricing, ACV, cycle, competitors (JSON)",
+    )
+    icp_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 3 — ICP, personas, pains, objections, triggers (JSON)",
+    )
+    great_looks_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Top performers, metrics, ramp gaps, win/loss stories (JSON)",
+    )
+    culture_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Communication style, values, pride, off-limits (JSON)",
+    )
+    onboarding_closing_notes: Optional[str] = Field(
+        default=None,
+        max_length=8000,
+        description="Optional last-minute notes after final review (included in DNA seed, trimmed server-side)",
+    )
+
+
+class TeamOnboardingDraftPayload(BaseModel):
+    """Persist team onboarding blocks on the profile before complete-team (draft JSON)."""
+
+    company_identity: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 1 snapshot (merged with prior draft when sent)",
+    )
+    what_you_sell_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 2 — product / GTM context",
+    )
+    icp_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 3 — buyer / ICP context",
+    )
+    great_looks_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 4 — performance culture, metrics, stories",
+    )
+    culture_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 5 — voice, values, compliance boundaries",
+    )
+    enrichment: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Document excerpts + AI analyzer output from Block 1 continue",
+    )
+    flow_progress: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="UI position: main step and embedded wizard indices (merged shallowly into draft)",
+    )
+
+
+class TeamOnboardingDraftResponse(BaseModel):
+    success: bool
 
 
 class TeamOnboardingResponse(BaseModel):

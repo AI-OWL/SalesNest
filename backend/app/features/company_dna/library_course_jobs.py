@@ -75,6 +75,8 @@ async def run_library_course_job(
     outcome: str,
     format_pref: str,
     library_audience_override: Optional[str] = None,
+    audience_type: str = "",
+    team: str = "",
 ) -> None:
     job = _LIBRARY_COURSE_JOBS.get(job_id)
     if not job:
@@ -100,6 +102,8 @@ async def run_library_course_job(
             audience=audience,
             outcome=outcome or "",
             format_pref=format_pref or "mixed",
+            audience_type=audience_type or "",
+            team=team or "",
         )
 
         _patch(progress_pct=55, current_step=3, step_label="Saving course to Hatch")

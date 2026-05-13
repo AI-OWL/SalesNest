@@ -7,6 +7,8 @@ export const MOCK_COMPANY_PROFILE_VIEW: CompanyProfileView = {
   industry: 'B2B SaaS',
   profileOverview:
     'Acme Labs sells AI-assisted sales coaching to mid-market revenue teams. Positioning emphasizes faster ramp and measurable lift in win rates. Public materials highlight integrations with major CRMs and SOC2 readiness.',
+  intelSummary:
+    'Acme Labs sells AI-assisted sales coaching to mid-market revenue teams. Positioning emphasizes faster ramp and measurable lift in win rates. Public materials highlight integrations with major CRMs and SOC2 readiness.',
   keywords: ['Sales coaching', 'AI enablement', 'CRM', 'Mid-market', 'Ramp time', 'Win rate', 'SOC2'],
   primarySource: {
     label: 'Corporate website',

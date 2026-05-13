@@ -370,12 +370,14 @@ export function Sidebar() {
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
         { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
         {
-          label: 'Course library',
+          label: 'Library',
           href: '/library',
           icon: 'modulesLines' as const,
           badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
         },
-        ...(canCreateModules ? [{ label: 'Generation history', href: '/library/history', icon: History }] : []),
+        ...(canCreateModules
+          ? [{ label: 'History', href: '/library/history', icon: History }]
+          : []),
       ];
     }
 
@@ -388,7 +390,7 @@ export function Sidebar() {
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),
       {
-        label: 'Course library',
+        label: 'Library',
         href: '/library',
         icon: 'modulesLines' as const,
         badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,

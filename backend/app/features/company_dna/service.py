@@ -17,6 +17,7 @@ from app.features.company_dna.admin_brief import (
     apply_admin_brief_if_needed,
     read_admin_brief_from_insights,
 )
+from app.features.company_dna.onboarding_bootstrap import rehydrate_structured_dna_from_saved_blocks
 from app.features.company_dna.schemas import (
     CompanyDnaPatch,
     CompanyDnaWire,
@@ -114,11 +115,19 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
         pull_pts += 34
     pull_pts += min(18, len(sf) * 4)
     pull = int(min(100, pull_pts))
+    bundle_len = len((dna.company_description or "").strip()) + len(
+        (dna.product_description or "").strip()
+    )
+    if urls == 0 and docs == 0 and crm == 0 and bundle_len > 1200:
+        pull = max(pull, 52)
+    elif urls == 0 and docs == 0 and crm == 0 and bundle_len > 400:
+        pull = max(pull, 40)
     product = int(min(100, round(product * 0.5 + pull * 0.5)))
 
     obs = dna.objections_profile or []
-    if isinstance(obs, list):
-        objections = min(int(len(obs) / 5 * 100), 100)
+    if isinstance(obs, list) and obs:
+        n = len(obs)
+        objections = min(100, max(18, n * 22))
     else:
         objections = 0
 
@@ -227,6 +236,12 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
 
     admin_tagline, admin_highlights, admin_gaps = read_admin_brief_from_insights(dna.ai_insights)
 
+    playbook = (dna.company_description or "").strip()
+    if not playbook and dna.ai_insights and isinstance(dna.ai_insights, dict):
+        bundle = dna.ai_insights.get("team_onboarding_bundle")
+        if isinstance(bundle, str) and bundle.strip():
+            playbook = bundle.strip()
+
     return CompanyDnaWire(
         id=dna.id,
         workspace_id=dna.organization_id,
@@ -251,6 +266,8 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
         admin_tagline=admin_tagline,
         admin_highlights=admin_highlights,
         admin_gaps=admin_gaps,
+        company_playbook=playbook[:32000] if playbook else None,
+        sales_methodology=(dna.sales_methodology or "").strip() or None,
     )
 
 
@@ -261,6 +278,7 @@ class CompanyDnaSalesnestService:
         with get_db_session() as db:
             row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if row:
+                rehydrate_structured_dna_from_saved_blocks(row)
                 hs = recalculate_health_scores(row)
                 row.health_scores = hs
                 row.updated_at = _utcnow()

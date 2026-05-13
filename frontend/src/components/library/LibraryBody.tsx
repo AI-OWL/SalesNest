@@ -228,7 +228,7 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
         <PageHeader
           className="border-b border-[color:var(--line)] bg-transparent"
           relaxedTitleSpacing
-          overline="Course library"
+          overline="Library"
           title="Build courses, add modules & assign training"
           description="Create courses for onboarding or programs, attach multiple modules to each course, pull context from Company DNA when it’s ready, and track how reps progress — all in one place."
           backHref="/workspace"

@@ -417,8 +417,5 @@ export function libraryAttachModuleToCourse(courseId: string, moduleId: string):
   syncModuleCourseIdsFromCourses()
   const course = coursesState.find((c) => c.id === courseId) ?? null
   const attachedModule = modulesState.find((m) => m.id === moduleId) ?? null
-  return {
-    course: course ? clone(course) : null,
-    module: attachedModule ? clone(attachedModule) : null,
-  }
+  return { course: course ? clone(course) : null, module: attachedModule ? clone(attachedModule) : null }
 }

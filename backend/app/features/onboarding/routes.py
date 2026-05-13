@@ -33,6 +33,8 @@ from .schemas import (
     OnboardingCoachHintsResponse,
     OnboardingPathSelection,
     OnboardingStatusResponse,
+    TeamOnboardingDraftPayload,
+    TeamOnboardingDraftResponse,
     TeamOnboardingResponse,
 )
 
@@ -269,6 +271,19 @@ def complete_individual(
         except Exception as e:  # noqa: BLE001
             logger.warning("Failed to schedule deep DNA enrichment: %s", e)
     return result
+
+
+@router.post("/team/draft", response_model=TeamOnboardingDraftResponse)
+def save_team_onboarding_draft(
+    payload: TeamOnboardingDraftPayload,
+    user=Depends(get_current_user),
+):
+    """Persist Block 1/2 + enrichment on the profile before the org is created."""
+    user_id = str(user.id)
+    try:
+        return engine.save_team_onboarding_draft(user_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.post("/complete-team", response_model=TeamOnboardingResponse)

@@ -5,7 +5,7 @@ OnboardingEngine - Business logic for onboarding branching system
 import logging
 import secrets
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.database import get_db_session
 from app.features.user.industry_resolution import resolve_industry_to_context
@@ -20,6 +20,7 @@ from .schemas import (
     CompleteOnboardingPayload,
     CompleteTeamOnboardingPayload,
     SendInvitationsPayload,
+    TeamOnboardingDraftPayload,
 )
 
 logger = logging.getLogger(__name__)
@@ -177,7 +178,7 @@ class OnboardingEngine:
             profile.onboarding_path = "team"
             profile.account_type = "team"
             profile.onboarding_completed = True
-            profile.onboarding_data = {
+            onboarding_blob: dict = {
                 "team_size": payload.team_size,
                 "connection_method": payload.connection_method,
                 "hatch_enabled": payload.hatch_enabled,
@@ -185,6 +186,24 @@ class OnboardingEngine:
                 "industry_label": team_ind_label,
                 "industry_locked": True,
             }
+            if payload.company_identity is not None:
+                onboarding_blob["company_identity"] = payload.company_identity
+            if payload.what_you_sell_block is not None:
+                onboarding_blob["what_you_sell_block"] = payload.what_you_sell_block
+            if payload.icp_block is not None:
+                onboarding_blob["icp_block"] = payload.icp_block
+            if payload.great_looks_block is not None:
+                onboarding_blob["great_looks_block"] = payload.great_looks_block
+            if payload.culture_block is not None:
+                onboarding_blob["culture_block"] = payload.culture_block
+            cn = (
+                str(payload.onboarding_closing_notes or "").strip()
+                if payload.onboarding_closing_notes
+                else ""
+            )
+            if cn:
+                onboarding_blob["onboarding_closing_notes"] = cn[:8000]
+            profile.onboarding_data = onboarding_blob
             db.flush()
 
             # Reassign any CRM connections saved under the placeholder org during
@@ -194,6 +213,27 @@ class OnboardingEngine:
             # under the placeholder org (a0000000-...) because the real org doesn't
             # exist yet. Without this fix, the connection is orphaned.
             _reassign_placeholder_crm_connections(db, organization.id)
+
+            try:
+                from app.features.company_dna.onboarding_bootstrap import (
+                    bootstrap_company_dna_from_team_onboarding,
+                )
+
+                bootstrap_company_dna_from_team_onboarding(
+                    db,
+                    organization.id,
+                    organization_name=payload.organization_name,
+                    industry=payload.industry,
+                    what_selling=payload.what_selling,
+                    company_identity=payload.company_identity,
+                    what_you_sell_block=payload.what_you_sell_block,
+                    icp_block=payload.icp_block,
+                    great_looks_block=payload.great_looks_block,
+                    culture_block=payload.culture_block,
+                    closing_notes=payload.onboarding_closing_notes,
+                )
+            except Exception:
+                logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
 
             redirect_to = "/hatch/dashboard" if payload.hatch_enabled else "/home"
 
@@ -205,6 +245,42 @@ class OnboardingEngine:
                 "organization_id": str(organization.id),
                 "redirect_to": redirect_to,
             }
+
+    def save_team_onboarding_draft(self, user_id: str, payload: TeamOnboardingDraftPayload) -> dict:
+        """Merge Block 1/2 + enrichment into profile.onboarding_data before org creation."""
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
+            if profile.onboarding_completed:
+                raise ValueError("Onboarding already completed")
+
+            bucket: dict = dict(profile.onboarding_data or {})
+            team_draft: dict = dict(bucket.get("team_onboarding_draft") or {})
+            if payload.company_identity is not None:
+                team_draft["company_identity"] = payload.company_identity
+            if payload.what_you_sell_block is not None:
+                team_draft["what_you_sell_block"] = payload.what_you_sell_block
+            if payload.icp_block is not None:
+                team_draft["icp_block"] = payload.icp_block
+            if payload.great_looks_block is not None:
+                team_draft["great_looks_block"] = payload.great_looks_block
+            if payload.culture_block is not None:
+                team_draft["culture_block"] = payload.culture_block
+            if payload.enrichment is not None:
+                team_draft["enrichment"] = payload.enrichment
+            if payload.flow_progress is not None:
+                prev_fp = team_draft.get("flow_progress")
+                prev_dict = dict(prev_fp) if isinstance(prev_fp, dict) else {}
+                merged_fp = {**prev_dict, **payload.flow_progress}
+                team_draft["flow_progress"] = merged_fp
+
+            team_draft["updated_at"] = datetime.now(timezone.utc).isoformat()
+            bucket["team_onboarding_draft"] = team_draft
+            profile.onboarding_data = bucket
+            db.flush()
+
+        return {"success": True}
 
     def complete_legacy(self, user_id: str, payload: CompleteOnboardingPayload) -> dict:
         """Backward-compatible legacy onboarding completion."""

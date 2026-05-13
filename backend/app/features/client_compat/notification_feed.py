@@ -125,6 +125,35 @@ def build_notifications(
 
     items: List[Dict[str, Any]] = []
 
+    # Inject "pushed" notifications (e.g. module assignments) stored directly on the profile inbox.
+    if profile:
+        od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
+        inbox_raw = od.get(INBOX_KEY) if isinstance(od.get(INBOX_KEY), dict) else {}
+        pushed = inbox_raw.get("pushed_items") if isinstance(inbox_raw, dict) else None
+        if isinstance(pushed, list):
+            for p in pushed:
+                if not isinstance(p, dict):
+                    continue
+                nid = str(p.get("id") or "")
+                if not nid or nid in dismissed:
+                    continue
+                try:
+                    created = datetime.fromisoformat(str(p.get("created_at") or ""))
+                except (ValueError, TypeError):
+                    created = datetime.now(timezone.utc)
+                items.append(
+                    _serialize(
+                        nid,
+                        str(p.get("type") or "module_assigned"),
+                        str(p.get("title") or "New assignment"),
+                        p.get("body") or None,
+                        created,
+                        read_ids,
+                        action_url=p.get("action_url"),
+                        action_label=p.get("action_label"),
+                    )
+                )
+
     gam = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
     streak = int(gam.streak_current or 0) if gam else 0
     longest = int(gam.streak_longest or 0) if gam else 0

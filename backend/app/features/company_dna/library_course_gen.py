@@ -340,6 +340,52 @@ Rules:
     return parsed
 
 
+_AUDIENCE_TYPE_HINTS: Dict[str, str] = {
+    "new_hire": (
+        "The learner is a BRAND NEW HIRE who is new to both the company AND the role. "
+        "The course MUST include: (1) company overview & culture, (2) how we sell / our sales methodology, "
+        "(3) product & offer deep-dive, (4) ICP and who we sell to, (5) common objections with responses, "
+        "(6) team norms and communication style. "
+        "Assume zero prior knowledge of this company. Keep language welcoming and foundational."
+    ),
+    "experienced_new_hire": (
+        "The learner is an EXPERIENCED SALES REP who is new to THIS company but already knows the role. "
+        "SKIP generic sales basics. Focus on: (1) what makes this company different, "
+        "(2) our specific product, pricing, and ICP, (3) our objection-handling playbook, "
+        "(4) how our team operates and communicates, (5) competitive landscape and our differentiators. "
+        "Assume strong sales fundamentals — go straight to company-specific content."
+    ),
+    "existing_employee": (
+        "The learner is an EXISTING EMPLOYEE already familiar with the company culture, team, and core process. "
+        "DO NOT repeat onboarding basics they already know. Focus on: "
+        "(1) new skills, product updates, or territory/role changes, "
+        "(2) advanced techniques and closing strategies, "
+        "(3) refreshing knowledge in specific gap areas identified. "
+        "Assume they know how the team works — target growth and upskilling only."
+    ),
+}
+
+_TEAM_HINTS: Dict[str, str] = {
+    "sales": "Tailor all scenarios, language, and examples to a SALES TEAM context (pipeline, deals, quotas, prospects).",
+    "tech": "Tailor all scenarios, language, and examples to a TECHNICAL / SOLUTIONS ENGINEERING team (demos, technical discovery, integrations).",
+    "customer_success": "Tailor all scenarios to CUSTOMER SUCCESS (onboarding, renewals, expansion, churn risk).",
+    "marketing": "Tailor all scenarios to a MARKETING / DEMAND GEN team (messaging, positioning, campaigns, content).",
+}
+
+
+def _audience_guidance_block(audience_type: str, team: str) -> str:
+    lines: List[str] = []
+    hint = _AUDIENCE_TYPE_HINTS.get(audience_type.lower().strip(), "")
+    if hint:
+        lines.append(f"AUDIENCE TYPE: {hint}")
+    team_hint = _TEAM_HINTS.get(team.lower().strip().replace(" ", "_").replace("-", "_"), "")
+    if team_hint:
+        lines.append(f"TEAM CONTEXT: {team_hint}")
+    if lines:
+        return "\n".join(lines)
+    return ""
+
+
 async def generate_library_course_outline(
     wire: CompanyDnaWire,
     *,
@@ -352,6 +398,8 @@ async def generate_library_course_outline(
     audience: List[str],
     outcome: str,
     format_pref: str,
+    audience_type: str = "",
+    team: str = "",
 ) -> LibraryCourseGenResponse:
     user_parts: List[str] = []
     pt = (pasted_text or "").strip()
@@ -380,6 +428,13 @@ async def generate_library_course_outline(
         )
 
     dna_block = _dna_context_block(wire)
+    audience_block = _audience_guidance_block(audience_type, team)
+    if audience_block:
+        dna_block = audience_block + "\n\n" + dna_block
+    if audience_type:
+        meta["audience_type"] = audience_type.strip()[:32]
+    if team:
+        meta["team"] = team.strip()[:32]
 
     try:
         fast = await _llm_course_one_shot(dna_block, bundle, meta, wb)

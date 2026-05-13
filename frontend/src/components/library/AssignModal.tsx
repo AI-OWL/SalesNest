@@ -80,7 +80,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
     } finally {
       setLoading(false)
     }
-  }, [module.id, onAssigned, selectedRepIds])
+  }, [module.id, module.title, onAssigned, selectedRepIds])
 
   if (!mounted) return null
 

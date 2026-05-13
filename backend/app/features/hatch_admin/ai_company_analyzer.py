@@ -178,9 +178,7 @@ Keep analyst_snapshot, competitive_context, market_signals, org_culture_ethics, 
             "company_description": result.get("company_description", ""),
             "icp_description": result.get("icp_description", ""),
             "prospect_roles": result.get("prospect_roles", []),
-            "prospect_company_size_range": result.get(
-                "prospect_company_size_range", "51-200"
-            ),
+            "prospect_company_size_range": result.get("prospect_company_size_range", "51-200"),
             "sales_methodology": result.get("sales_methodology", "Solution Selling"),
             "common_objections": result.get("common_objections", []),
             "core_value_proposition": result.get("core_value_proposition", ""),

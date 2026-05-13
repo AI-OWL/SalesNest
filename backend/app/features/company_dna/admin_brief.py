@@ -105,7 +105,9 @@ def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
                 "Profile text is on file from onboarding — add a website or PDF when you want evidence-based scoring.",
             )
         else:
-            highlights.append("Add at least one source so SalesNest can distill admin-ready highlights.")
+            highlights.append(
+                "Add at least one source so SalesNest can distill admin-ready highlights."
+            )
 
     gaps: List[str] = []
     if not text and not sf:

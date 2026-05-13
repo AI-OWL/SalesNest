@@ -115,7 +115,9 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
         pull_pts += 34
     pull_pts += min(18, len(sf) * 4)
     pull = int(min(100, pull_pts))
-    bundle_len = len((dna.company_description or "").strip()) + len((dna.product_description or "").strip())
+    bundle_len = len((dna.company_description or "").strip()) + len(
+        (dna.product_description or "").strip()
+    )
     if urls == 0 and docs == 0 and crm == 0 and bundle_len > 1200:
         pull = max(pull, 52)
     elif urls == 0 and docs == 0 and crm == 0 and bundle_len > 400:

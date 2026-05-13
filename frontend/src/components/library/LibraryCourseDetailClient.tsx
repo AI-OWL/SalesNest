@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, ChevronRight, ExternalLink, Loader2, UserPlus } from 'lucide-react'
+import { ChevronDown, ChevronRight, ExternalLink, UserPlus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { authFetch } from '@/lib/api/authFetch'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
+import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
+import { cn } from '@/lib/utils'
 
 type HatchBlock = {
   id: string
@@ -61,6 +63,83 @@ function blockIconLabel(blockType: string): string {
   if (t.includes('quiz') || t.includes('assessment')) return 'Quiz'
   if (t.includes('voice') || t.includes('drill')) return 'Practice'
   return 'Lesson'
+}
+
+const btnPrimary =
+  'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.14)_inset] transition-colors hover:bg-[color:var(--blue-h)]'
+const btnSecondary =
+  'inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.14)] bg-[color:var(--s3)] px-4 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.22)] hover:bg-[color:var(--s4)]'
+
+/** Mirrors the loaded course layout — shimmer skeletons instead of a bare spinner. */
+function LibraryCourseDetailSkeleton() {
+  const bar = (className: string) => <div className={cn('sn-sk', className)} aria-hidden />
+
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]"
+      aria-busy="true"
+      aria-live="polite"
+      aria-label="Loading course"
+    >
+      <div className={cn('border-b border-[color:rgba(255,255,255,0.08)] bg-[color:var(--s1)]', WORKSPACE_CONTENT_MAX, 'mx-auto w-full')}>
+        <div className="flex flex-col gap-6 px-5 pb-8 pt-6 sm:px-8 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
+          <div className="flex min-w-0 flex-1 items-start gap-4">
+            {bar('mt-0.5 size-10 shrink-0 rounded-xl')}
+            <div className="min-w-0 flex-1 space-y-4">
+              {bar('h-2.5 w-14')}
+              {bar('h-8 w-[min(100%,22rem)] rounded-lg')}
+              <div className="space-y-2.5 pt-0.5">
+                {bar('h-4 w-full max-w-2xl')}
+                {bar('h-4 w-[92%] max-w-xl')}
+                {bar('h-4 w-[70%] max-w-lg')}
+              </div>
+            </div>
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap lg:w-auto lg:justify-end">
+            {bar('h-10 w-full rounded-[var(--r-lg)] sm:w-[11.5rem]')}
+            {bar('h-10 w-full rounded-[var(--r-lg)] sm:w-32')}
+            {bar('h-10 w-full rounded-[var(--r-lg)] sm:w-[9.5rem]')}
+          </div>
+        </div>
+      </div>
+
+      <div className={cn('mx-auto w-full flex-1 px-5 py-8 sm:px-8', WORKSPACE_CONTENT_MAX)}>
+        <div className="overflow-hidden rounded-[var(--r-xl)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <div className="flex flex-col gap-3 border-b border-[color:rgba(255,255,255,0.08)] bg-[color:var(--s3)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="space-y-2.5">
+              {bar('h-5 w-44')}
+              {bar('h-3.5 w-56')}
+            </div>
+            {bar('h-9 w-36 self-start rounded-lg sm:self-auto')}
+          </div>
+          <div className="space-y-2 p-3 sm:p-4">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="overflow-hidden rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.08)] bg-[color:var(--s3)] p-3 sm:p-4"
+              >
+                <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
+                  {bar('size-9 rounded-[var(--r-md)]')}
+                  <div className="min-w-0 space-y-2">
+                    {bar(
+                      i === 0
+                        ? 'h-4 w-[min(100%,18rem)]'
+                        : i === 1
+                          ? 'h-4 w-[min(100%,16rem)]'
+                          : 'h-4 w-[min(100%,20rem)]',
+                    )}
+                    {bar('h-3 w-28')}
+                  </div>
+                  {bar('h-8 w-11 rounded-md')}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="mt-6 text-center text-[12px] font-medium text-[color:var(--t2)]">Fetching course outline…</p>
+      </div>
+    </div>
+  )
 }
 
 type LibraryCourseDetailClientProps = {
@@ -123,18 +202,13 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
   const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
 
   if (loading) {
-    return (
-      <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[color:var(--bg)] px-7 py-16 text-[color:var(--t2)]">
-        <Loader2 className="size-8 animate-spin text-[color:var(--blue)]" aria-hidden />
-        <p className="text-[13px]">Loading course…</p>
-      </div>
-    )
+    return <LibraryCourseDetailSkeleton />
   }
 
   if (err || !data) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-4 bg-[color:var(--bg)] px-7 py-16">
-        <p className="text-center text-[14px] font-medium text-[color:var(--t1)]">{err ?? 'Course not found'}</p>
+        <p className="text-center text-[15px] font-medium text-[color:var(--t1)]">{err ?? 'Course not found'}</p>
         <Link href="/library?tab=courses" className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline">
           ← Back to library courses
         </Link>
@@ -144,141 +218,164 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[color:var(--bg)]">
-      <PageHeader
-        className="border-b border-[color:var(--line)] bg-transparent"
-        relaxedTitleSpacing
-        overline="Course"
-        title={data.title || 'Untitled course'}
-        description={
-          data.description?.trim()
-            ? data.description
-            : 'Review structure, lessons inside each module, and jump to Hatch to edit blocks or invite reps.'
-        }
-        backHref="/library?tab=courses"
-        backLabel="Back to library"
-        actions={
-          <>
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-95"
-              onClick={() => setEnrollOpen(true)}
-            >
-              <UserPlus className="size-3.5" aria-hidden />
-              Assign learners
-            </button>
-            <Link
-              href="/hatch/admin/invite"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] ring-1 ring-white/[0.08] hover:bg-[color:var(--bt)]"
-            >
-              Email invites
-            </Link>
-            <Link
-              href={hatchEdit}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] ring-1 ring-white/[0.08] hover:bg-[color:var(--bt)]"
-            >
-              <ExternalLink className="size-3.5" aria-hidden />
-              Edit in Hatch
-            </Link>
-          </>
-        }
-      />
+      <div className={cn('border-b border-[color:rgba(255,255,255,0.08)] bg-[color:var(--s1)]', WORKSPACE_CONTENT_MAX, 'mx-auto w-full')}>
+        <PageHeader
+          layout="stacked"
+          className="border-0 bg-transparent"
+          relaxedTitleSpacing
+          overline="Course"
+          title={data.title || 'Untitled course'}
+          description={
+            data.description?.trim()
+              ? data.description
+              : 'Review structure and lessons, assign people, or open Hatch to edit content.'
+          }
+          backHref="/library?tab=courses"
+          backLabel="Back to library"
+          actions={
+            <>
+              <button type="button" className={btnPrimary} onClick={() => setEnrollOpen(true)}>
+                <UserPlus className="size-4 shrink-0" aria-hidden />
+                Assign learners
+              </button>
+              <Link href="/hatch/admin/invite" className={btnSecondary}>
+                Email invites
+              </Link>
+              <Link href={hatchEdit} className={btnSecondary}>
+                <ExternalLink className="size-4 shrink-0 opacity-80" aria-hidden />
+                Edit in Hatch
+              </Link>
+            </>
+          }
+        />
+      </div>
 
-      <div className="mx-auto w-full max-w-3xl flex-1 px-7 py-8">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--line)] pb-4">
-          <div>
-            <h2 className="text-lg font-semibold text-[color:var(--t1)]">Course content</h2>
-            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-              {sortedMods.length} module{sortedMods.length === 1 ? '' : 's'} · {totalBlocks} lesson
-              {totalBlocks === 1 ? '' : 's'}
-              {data.updated_at ? ` · Updated ${new Date(data.updated_at).toLocaleDateString()}` : ''}
-            </p>
+      <div className={cn('mx-auto w-full flex-1 px-5 py-8 sm:px-8', WORKSPACE_CONTENT_MAX)}>
+        <section
+          className="overflow-hidden rounded-[var(--r-xl)] border border-[color:rgba(255,255,255,0.12)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+          aria-labelledby="course-content-heading"
+        >
+          <div className="flex flex-col gap-4 border-b border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div>
+              <h2 id="course-content-heading" className="text-[16px] font-semibold text-[color:var(--t1)]">
+                Course content
+              </h2>
+              <p className="mt-1 text-[13px] text-[color:var(--t1)]/70">
+                {sortedMods.length} module{sortedMods.length === 1 ? '' : 's'} · {totalBlocks} lesson
+                {totalBlocks === 1 ? '' : 's'}
+                {data.updated_at ? ` · Updated ${new Date(data.updated_at).toLocaleDateString()}` : ''}
+              </p>
+            </div>
+            {sortedMods.length > 0 ? (
+              <button
+                type="button"
+                className="self-start rounded-[var(--r-lg)] px-3 py-2 text-left text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)] sm:self-auto"
+                onClick={() => (allOpen ? collapseAll() : expandAll())}
+              >
+                {allOpen ? 'Collapse all' : 'Expand all modules'}
+              </button>
+            ) : null}
           </div>
-          {sortedMods.length > 0 ? (
-            <button
-              type="button"
-              className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
-              onClick={() => (allOpen ? collapseAll() : expandAll())}
-            >
-              {allOpen ? 'Collapse all' : 'Expand all modules'}
-            </button>
-          ) : null}
-        </div>
 
-        {sortedMods.length === 0 ? (
-          <div className="mt-8 rounded-2xl bg-[color:var(--s2)] px-6 py-10 text-center ring-1 ring-white/[0.06]">
-            <p className="text-[14px] font-medium text-[color:var(--t1)]">No modules yet</p>
-            <p className="mx-auto mt-2 max-w-[42ch] text-[13px] text-[color:var(--t2)]">
-              Add modules in the Hatch course editor. When you return here, the outline updates automatically.
-            </p>
-            <Link
-              href={hatchEdit}
-              className="mt-5 inline-flex text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
-            >
-              Open Hatch editor →
-            </Link>
-          </div>
-        ) : (
-          <ul className="mt-4 flex flex-col gap-1">
-            {sortedMods.map((mod) => {
-              const open = openIds.has(mod.id)
-              const blocks = [...(mod.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index)
-              return (
-                <li key={mod.id} className="overflow-hidden rounded-xl bg-[color:var(--s2)] ring-1 ring-white/[0.06]">
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 px-4 py-3.5 text-left transition-colors hover:bg-[color:var(--s3)]"
-                    onClick={() => toggle(mod.id)}
-                    aria-expanded={open}
-                  >
-                    {open ? (
-                      <ChevronDown className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                    ) : (
-                      <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-semibold text-[color:var(--t1)]">{mod.title}</span>
-                      <span className="mt-0.5 block text-[12px] text-[color:var(--t2)]">
-                        {blocks.length} lesson{blocks.length === 1 ? '' : 's'} · {mod.status}
-                      </span>
-                    </span>
-                    <Link
-                      href={libraryModuleEditorHref(mod.id)}
-                      className="relative z-[1] shrink-0 rounded-lg px-2 py-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
-                      onClick={(e) => e.stopPropagation()}
+          <div className="p-3 sm:p-4">
+            {sortedMods.length === 0 ? (
+              <div className="rounded-[var(--r-lg)] border border-dashed border-[color:rgba(255,255,255,0.12)] bg-[color:var(--s1)] px-5 py-10 text-center">
+                <p className="text-[15px] font-semibold text-[color:var(--t1)]">No modules yet</p>
+                <p className="mx-auto mt-2 max-w-[40ch] text-[14px] leading-relaxed text-[color:var(--t1)]/75">
+                  Add modules in the Hatch course editor. When you return here, the outline updates automatically.
+                </p>
+                <Link
+                  href={hatchEdit}
+                  className="mt-5 inline-flex text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+                >
+                  Open Hatch editor →
+                </Link>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {sortedMods.map((mod) => {
+                  const open = openIds.has(mod.id)
+                  const blocks = [...(mod.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index)
+                  return (
+                    <li
+                      key={mod.id}
+                      className="overflow-hidden rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)]"
                     >
-                      Edit
-                    </Link>
-                  </button>
-                  {open ? (
-                    <ul className="border-t border-[color:var(--line)]/80 bg-[color:var(--bg)]/40 px-3 py-2">
-                      {blocks.length === 0 ? (
-                        <li className="px-3 py-2 text-[12px] text-[color:var(--t3)]">No lessons in this module yet.</li>
-                      ) : (
-                        blocks.map((b) => (
-                          <li
-                            key={b.id}
-                            className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-[13px] hover:bg-[color:var(--s3)]/80"
-                          >
-                            <span className="mt-0.5 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
-                              {blockIconLabel(b.block_type)}
-                            </span>
-                            <span className="min-w-0 flex-1 text-[color:var(--t1)]">{blockDisplayTitle(b)}</span>
-                            <Link
-                              href={libraryModuleEditorHref(mod.id)}
-                              className="shrink-0 text-[12px] font-medium text-[color:var(--blue)] hover:underline"
-                            >
-                              Open
-                            </Link>
-                          </li>
-                        ))
-                      )}
-                    </ul>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        )}
+                      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
+                        <button
+                          type="button"
+                          className="flex size-9 shrink-0 items-center justify-center rounded-[var(--r-md)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                          onClick={() => toggle(mod.id)}
+                          aria-expanded={open}
+                          aria-controls={`module-panel-${mod.id}`}
+                          aria-label={open ? `Collapse ${mod.title}` : `Expand ${mod.title}`}
+                        >
+                          {open ? (
+                            <ChevronDown className="size-4" aria-hidden />
+                          ) : (
+                            <ChevronRight className="size-4" aria-hidden />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          className="min-w-0 text-left"
+                          onClick={() => toggle(mod.id)}
+                          aria-expanded={open}
+                        >
+                          <span className="block text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+                            {mod.title}
+                          </span>
+                          <span className="mt-0.5 block text-[12px] text-[color:var(--t1)]/65">
+                            {blocks.length} lesson{blocks.length === 1 ? '' : 's'} · {mod.status}
+                          </span>
+                        </button>
+                        <Link
+                          href={libraryModuleEditorHref(mod.id)}
+                          className="shrink-0 rounded-[var(--r-md)] px-2.5 py-1.5 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          Edit
+                        </Link>
+                      </div>
+                      {open ? (
+                        <div
+                          id={`module-panel-${mod.id}`}
+                          className="border-t border-[color:rgba(255,255,255,0.08)] bg-[color:var(--s2)] px-2 py-2 sm:px-3"
+                        >
+                          {blocks.length === 0 ? (
+                            <p className="rounded-[var(--r-md)] px-3 py-4 text-center text-[13px] leading-relaxed text-[color:var(--t1)]/72">
+                              No lessons in this module yet. Open Hatch to add blocks.
+                            </p>
+                          ) : (
+                            <ul className="space-y-0.5">
+                              {blocks.map((b) => (
+                                <li
+                                  key={b.id}
+                                  className="flex items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 transition-colors hover:bg-[color:var(--s3)]"
+                                >
+                                  <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t1)]/55">
+                                    {blockIconLabel(b.block_type)}
+                                  </span>
+                                  <span className="min-w-0 flex-1 text-[14px] text-[color:var(--t1)]">{blockDisplayTitle(b)}</span>
+                                  <Link
+                                    href={libraryModuleEditorHref(mod.id)}
+                                    className="shrink-0 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+                                  >
+                                    Open
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
       </div>
 
       {enrollOpen ? (

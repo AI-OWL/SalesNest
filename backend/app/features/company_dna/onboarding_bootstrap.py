@@ -239,7 +239,9 @@ def bootstrap_company_dna_from_team_onboarding(
     row.company_name = (organization_name or row.company_name or "Company")[:255]
     row.industry = (industry or row.industry or "")[:255] or None
     row.product_description = (
-        (what_selling or row.product_description or "")[:16000] if what_selling else row.product_description
+        (what_selling or row.product_description or "")[:16000]
+        if what_selling
+        else row.product_description
     )
 
     icp = dict(row.icp_profile or {}) if isinstance(row.icp_profile, dict) else {}
@@ -282,7 +284,11 @@ def bootstrap_company_dna_from_team_onboarding(
         narrative_parts.append(f"## Final session notes\n{cn[:4000]}")
     bundle = "\n\n\n".join(p for p in narrative_parts if p).strip()
 
-    wn = _s(great_looks_block.get("top_performer_description")) if isinstance(great_looks_block, dict) else ""
+    wn = (
+        _s(great_looks_block.get("top_performer_description"))
+        if isinstance(great_looks_block, dict)
+        else ""
+    )
     kult = ""
     if isinstance(culture_block, dict):
         styles = culture_block.get("communication_styles")
@@ -301,7 +307,11 @@ def bootstrap_company_dna_from_team_onboarding(
             row.winning_patterns = "\n".join(wp)[:30000]
 
     if kult:
-        extras = _s(culture_block.get("communication_style_custom")) if isinstance(culture_block, dict) else ""
+        extras = (
+            _s(culture_block.get("communication_style_custom"))
+            if isinstance(culture_block, dict)
+            else ""
+        )
         row.sales_methodology = (
             f"Communication style: {kult}" + (f"\nNotes: {extras[:1200]}" if extras else "")
         )[:10000]

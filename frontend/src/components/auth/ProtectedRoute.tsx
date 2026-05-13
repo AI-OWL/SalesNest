@@ -73,7 +73,7 @@ export function ProtectedRoute({
       return;
     }
     router.replace("/onboarding");
-  }, [authState, profile, user, router]);
+  }, [authState, profile, user, router, role]);
 
   /* Hatch gate: redirect reps with hatch_required to learning flow */
   useEffect(() => {

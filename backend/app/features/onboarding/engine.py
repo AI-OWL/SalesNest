@@ -196,7 +196,11 @@ class OnboardingEngine:
                 onboarding_blob["great_looks_block"] = payload.great_looks_block
             if payload.culture_block is not None:
                 onboarding_blob["culture_block"] = payload.culture_block
-            cn = str(payload.onboarding_closing_notes or "").strip() if payload.onboarding_closing_notes else ""
+            cn = (
+                str(payload.onboarding_closing_notes or "").strip()
+                if payload.onboarding_closing_notes
+                else ""
+            )
             if cn:
                 onboarding_blob["onboarding_closing_notes"] = cn[:8000]
             profile.onboarding_data = onboarding_blob

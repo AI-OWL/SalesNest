@@ -1058,7 +1058,7 @@ def _inject_assignment_notification(
             {
                 "id": nid,
                 "type": "module_assigned",
-                "title": f"New course assigned: \"{module_title}\"",
+                "title": f'New course assigned: "{module_title}"',
                 "body": f"{assigner_name} assigned you a new training course. Open the Library to start.",
                 "created_at": assigned_at.isoformat(),
                 "action_url": "/library",

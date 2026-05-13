@@ -30,15 +30,18 @@ from app.config import settings  # noqa: E402
 from app.database import get_db_session, get_supabase_admin  # noqa: E402
 from app.models.profiles import Profile  # noqa: E402
 
-
 DEFAULT_EMAIL = "dna-onboarding-admin@aiowl.org"
 DEFAULT_PASSWORD = "TestDnaOnboarding2026!"
 DEFAULT_FULL_NAME = "DNA Onboarding Test (Admin)"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Create onboarding test user (Supabase + profiles row).")
-    parser.add_argument("--email", default=DEFAULT_EMAIL, help="Auth email (also stored on profile)")
+    parser = argparse.ArgumentParser(
+        description="Create onboarding test user (Supabase + profiles row)."
+    )
+    parser.add_argument(
+        "--email", default=DEFAULT_EMAIL, help="Auth email (also stored on profile)"
+    )
     parser.add_argument("--password", default=DEFAULT_PASSWORD, help="Initial password")
     parser.add_argument(
         "--role",
@@ -50,12 +53,18 @@ def main() -> int:
     args = parser.parse_args()
 
     if settings.DB_MODE == "local":
-        print("DB_MODE=local: create users via your local auth flow; this script needs Supabase admin.", file=sys.stderr)
+        print(
+            "DB_MODE=local: create users via your local auth flow; this script needs Supabase admin.",
+            file=sys.stderr,
+        )
         return 2
 
     supabase_admin = get_supabase_admin()
     if not supabase_admin:
-        print("Supabase admin client not configured (SUPABASE_SERVICE_ROLE_KEY / client).", file=sys.stderr)
+        print(
+            "Supabase admin client not configured (SUPABASE_SERVICE_ROLE_KEY / client).",
+            file=sys.stderr,
+        )
         return 2
 
     email = args.email.strip().lower()
@@ -75,7 +84,10 @@ def main() -> int:
     except Exception as e:
         err = str(e).lower()
         if "already" in err or "registered" in err or "duplicate" in err:
-            print(f"Auth user already exists for {email}. Pick another --email or delete the user in Supabase.", file=sys.stderr)
+            print(
+                f"Auth user already exists for {email}. Pick another --email or delete the user in Supabase.",
+                file=sys.stderr,
+            )
             return 1
         print(f"Supabase create_user failed: {e}", file=sys.stderr)
         return 1
@@ -102,7 +114,10 @@ def main() -> int:
                 # Leave organization_id as-is if a trigger already set it; new users are typically None.
             db.commit()
     except Exception as e:
-        print(f"Profile DB write failed (user {user_id} may exist in Auth without profile): {e}", file=sys.stderr)
+        print(
+            f"Profile DB write failed (user {user_id} may exist in Auth without profile): {e}",
+            file=sys.stderr,
+        )
         return 1
 
     print("Created onboarding test user")

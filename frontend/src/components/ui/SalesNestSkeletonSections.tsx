@@ -1,5 +1,3 @@
-'use client';
-
 import { cn } from '@/lib/utils';
 import { HATCH_METRIC_KPI_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import { SkBar, SkCard, SkCircle, SkRect, SkText, LoadingStatus } from '@/components/ui/SalesNestSkeleton';

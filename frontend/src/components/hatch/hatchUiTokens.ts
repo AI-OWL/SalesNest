@@ -110,6 +110,61 @@ export const WORKSPACE_CARD_CLASS = cn(
   'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm',
 );
 
+/**
+ * Elevated shell for Hatch Learn list UIs (practice history table, leaderboard table block).
+ * Matches rep workspace card depth.
+ */
+export const HATCH_LEARN_LIST_PANEL_CLASS = cn(
+  WORKSPACE_CARD_CLASS,
+  'rounded-2xl overflow-hidden',
+  'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
+);
+
+/** Shared table header band — practice history column header + leaderboard `<thead>`. */
+export const HATCH_LEARN_TABLE_HEADER_BAND_CLASS = cn(
+  'border-b-2 border-[color:var(--line2)] bg-[color:var(--s2)]/50',
+);
+
+/** Cell padding for header and body rows (learn tables). */
+export const HATCH_LEARN_TABLE_CELL_PAD_CLASS = 'px-5 py-3';
+
+export const HATCH_LEARN_TABLE_HEAD_TEXT_CLASS =
+  'text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]';
+
+export const HATCH_LEARN_TABLE_THEAD_STICKY_CLASS = cn(
+  'sticky top-0 z-10',
+  HATCH_LEARN_TABLE_HEADER_BAND_CLASS,
+);
+
+/**
+ * Body row surface: zebra striping + clear divider. Use `emphasis` for “you” / selected cohort row.
+ * `placeholder` = empty padded rows (history fixed-height pages).
+ */
+export function hatchLearnTableBodyRowClass(
+  rowIndex: number,
+  opts?: { emphasis?: boolean; placeholder?: boolean },
+) {
+  const { emphasis, placeholder } = opts ?? {};
+  if (placeholder) {
+    return cn(
+      'border-b border-[color:var(--line2)]',
+      rowIndex % 2 === 0 ? 'bg-[color:var(--s1)]/15' : 'bg-[color:var(--s2)]/22',
+    );
+  }
+  if (emphasis) {
+    return cn(
+      'border-b border-[color:var(--line2)] transition-colors',
+      'bg-[color:var(--blue)]/14 hover:bg-[color:var(--blue)]/20',
+    );
+  }
+  return cn(
+    'border-b border-[color:var(--line2)] transition-colors',
+    rowIndex % 2 === 0
+      ? 'bg-[color:var(--s1)]/22 hover:bg-[color:var(--s2)]/45'
+      : 'bg-[color:var(--s2)]/28 hover:bg-[color:var(--s2)]/50',
+  );
+}
+
 /** Icon tile — matches PathCards / command center shortcuts. */
 export const WORKSPACE_ICON_WELL_CLASS = cn(
   'inline-flex shrink-0 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--blue)]',

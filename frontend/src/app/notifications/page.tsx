@@ -14,6 +14,7 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
+import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,11 +26,11 @@ import {
   AlertTriangle,
   Star,
   BarChart2,
-  Info,
   UserPlus,
   Search,
   ChevronLeft,
   ChevronRight,
+  Info,
   Shield,
   Bell,
   CheckCheck,
@@ -42,6 +43,7 @@ import {
   setNotificationsUnreadCountCache,
   notificationsUnreadCountQueryKey,
 } from '@/hooks/useUnreadNotificationCount';
+import { useAuthStore } from '@/store/authStore';
 
 interface Notification {
   id: string;
@@ -103,6 +105,119 @@ function absoluteTime(isoString: string): string {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+const MOCK_NOTIFICATIONS: Notification[] = [
+  {
+    id: 'm1',
+    type: 'streak',
+    title: '🔥 Day 7 Streak — Keep it going!',
+    body: "You've practiced for 7 days in a row. Your 2x streak multiplier is active.",
+    action_url: '/training',
+    action_label: 'Make a Call',
+    is_read: false,
+    created_at: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'm2',
+    type: 'achievement',
+    title: 'Badge Unlocked: Week Warrior 🏅',
+    body: 'You maintained a 7-day practice streak. Incredible consistency!',
+    action_url: '/achievements',
+    action_label: 'View Badges',
+    is_read: false,
+    created_at: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
+  },
+  {
+    id: 'm3',
+    type: 'points',
+    title: '+150 points — Perfect Communication',
+    body: 'You scored 97% on your last call. Outstanding performance!',
+    is_read: false,
+    created_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+  },
+  {
+    id: 'm4',
+    type: 'leaderboard',
+    title: 'You moved up to #12 on the leaderboard ▲5',
+    body: 'Keep making calls to climb higher this week.',
+    action_url: '/leaderboard',
+    action_label: 'View Leaderboard',
+    is_read: true,
+    created_at: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
+  },
+  {
+    id: 'm5',
+    type: 'team',
+    title: 'Jane Smith accepted your invitation',
+    body: 'Your team now has 4 members.',
+    action_url: '/settings?tab=team',
+    action_label: 'View Team',
+    is_read: true,
+    created_at: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
+  },
+  {
+    id: 'm6',
+    type: 'research',
+    title: 'Persona research complete: Elon Musk',
+    body: 'OCEAN profile and voice parameters are ready for practice.',
+    action_url: '/training',
+    action_label: 'View Persona',
+    is_read: true,
+    created_at: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(),
+  },
+  {
+    id: 'm7',
+    type: 'streak_risk',
+    title: '⚠️ Your streak ends in 2 hours',
+    body: 'Complete any action before midnight to keep your 23-day streak.',
+    action_url: '/training',
+    action_label: 'Make a Call',
+    is_read: true,
+    created_at: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
+  },
+  {
+    id: 'm8',
+    type: 'system',
+    title: 'SalesNest AI v2.0 is here',
+    body: 'New voice modulation, OCEAN-based personas, and real-time sentiment tracking are live.',
+    action_url: '/home',
+    action_label: "See What's New",
+    is_read: true,
+    created_at: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
+  },
+  {
+    id: 'm9',
+    type: 'security',
+    title: 'New sign-in from Austin, TX',
+    body: "A new device signed into your account. If this wasn't you, secure your account.",
+    action_url: '/settings?tab=security',
+    action_label: 'Review Sessions',
+    is_read: true,
+    created_at: new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(),
+  },
+];
+
+const SALES_REP_ALLOWED_TYPES = new Set([
+  'achievement',
+  'badge',
+  'streak',
+  'streak_risk',
+  'streak_milestone',
+  'points',
+  'call_completed',
+  'call_score_ready',
+  'perfect_call',
+  'persona_ready',
+  'leaderboard',
+  'research',
+]);
+
+function filterNotificationsForRole(list: Notification[], role?: string | null) {
+  if (role === 'salesrep') {
+    return list.filter((n) => SALES_REP_ALLOWED_TYPES.has(String(n.type || '').toLowerCase()));
+  }
+  return list;
 }
 
 function SkeletonItem() {
@@ -176,17 +291,22 @@ function NotificationsContent() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [tabCounts, setTabCounts] = useState<Record<string, number>>({});
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [useMock, setUseMock] = useState(false);
   const [starredIds, setStarredIds] = useState<Set<string>>(() => loadStarredNotificationIds());
   const bottomRef = useRef<HTMLDivElement>(null);
+  const role = useAuthStore((s) => s.role);
 
   const apiFilter = useMemo(() => computeApiFilter(inboxTab), [inboxTab]);
 
   const displayList = useMemo(() => {
     let list = notifications;
+    if (useMock) {
+      if (inboxTab === 'unread') list = list.filter((n) => !n.is_read);
+      if (inboxTab === 'read') list = list.filter((n) => n.is_read);
+    }
     if (inboxTab === 'starred') list = list.filter((n) => starredIds.has(n.id));
     return list;
-  }, [notifications, inboxTab, starredIds]);
+  }, [notifications, inboxTab, starredIds, useMock]);
 
   const syncUnreadBadge = useCallback(
     (n: number) => {
@@ -212,24 +332,30 @@ function NotificationsContent() {
       }>(`/api/notifications?page=${pg}&limit=20&filter=${filter}`);
 
       if (error || !data) {
-        setLoadError(error ?? 'Failed to load notifications');
-        setNotifications([]);
-        setTotalCount(0);
-        setUnreadCount(0);
-        setTabCounts({});
+        setUseMock(true);
+        const filteredMock = filterNotificationsForRole(MOCK_NOTIFICATIONS, role);
+        setNotifications(filteredMock);
+        setTotalCount(filteredMock.length);
+        const unreadList = filteredMock.filter((n) => !n.is_read);
+        setUnreadCount(unreadList.length);
+        setTabCounts({
+          all: filteredMock.length,
+          unread: unreadList.length,
+        });
         setHasMore(false);
       } else {
-        setLoadError(null);
-        setNotifications(data.notifications);
-        setTotalCount(data.total ?? data.notifications.length);
-        setUnreadCount(data.unread_count);
+        setUseMock(false);
+        const filteredLive = filterNotificationsForRole(data.notifications, role);
+        setNotifications(filteredLive);
+        setTotalCount(filteredLive.length);
+        setUnreadCount(filteredLive.filter((n) => !n.is_read).length);
         if (data.counts) setTabCounts(data.counts);
         setHasMore(data.has_more);
       }
 
       setLoading(false);
     },
-    [],
+    [role],
   );
 
   useEffect(() => {
@@ -243,7 +369,9 @@ function NotificationsContent() {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     setUnreadCount(0);
     syncUnreadBadge(0);
-    await api.post('/api/notifications/read-all');
+    if (!useMock) {
+      await api.post('/api/notifications/read-all');
+    }
     setUndoToast({
       message: 'Marked all as read.',
       onUndo: () => {
@@ -261,7 +389,7 @@ function NotificationsContent() {
   const markRead = async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
     setUnreadCount((c) => Math.max(0, c - 1));
-    await api.post(`/api/notifications/${id}/read`);
+    if (!useMock) await api.post(`/api/notifications/${id}/read`);
     void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
   };
 
@@ -269,7 +397,7 @@ function NotificationsContent() {
     const n = notifications.find((x) => x.id === id);
     setNotifications((prev) => prev.filter((x) => x.id !== id));
     if (n && !n.is_read) setUnreadCount((c) => Math.max(0, c - 1));
-    await api.delete(`/api/notifications/${id}`);
+    if (!useMock) await api.delete(`/api/notifications/${id}`);
     void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
   };
 
@@ -291,6 +419,13 @@ function NotificationsContent() {
   };
 
   const inboxBadge = (tab: InboxTab) => {
+    if (useMock) {
+      const base = filterNotificationsForRole(MOCK_NOTIFICATIONS, role);
+      if (tab === 'all') return base.length;
+      if (tab === 'unread') return base.filter((n) => !n.is_read).length;
+      if (tab === 'read') return base.filter((n) => n.is_read).length;
+      return base.filter((n) => starredIds.has(n.id)).length;
+    }
     if (tab === 'unread') return tabCounts.unread ?? unreadCount;
     if (tab === 'all') return tabCounts.all ?? unreadCount;
     if (tab === 'read') return notifications.filter((n) => n.is_read).length;
@@ -299,8 +434,9 @@ function NotificationsContent() {
 
   const activeUnreadInView = list.filter((n) => !n.is_read).length;
   const totalPages = useMemo(() => {
+    if (useMock) return 1;
     return Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
-  }, [PAGE_SIZE, list.length, totalCount]);
+  }, [list.length, totalCount, useMock]);
 
   const visiblePages = useMemo(() => {
     const windowSize = 5;
@@ -393,9 +529,15 @@ function NotificationsContent() {
             </div>
           </section>
 
-          {loadError ? (
-            <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 text-[13px] text-[color:var(--t2)]">
-              Unable to load notifications right now. Please retry in a moment.
+          {useMock ? (
+            <div
+              className={cn(
+                'flex items-start gap-3 rounded-[12px] border border-dashed border-[color:color-mix(in_oklab,white_14%,var(--line2))]',
+                'bg-[color:var(--s1)] px-4 py-3 text-[13px] leading-snug text-[color:var(--t2)]',
+              )}
+            >
+              <Info className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+              <span>Sample notifications — connect backend notifications to load your team’s real inbox. Stars are saved in this browser.</span>
             </div>
           ) : null}
 
@@ -441,7 +583,8 @@ function NotificationsContent() {
                 })}
               </ul>
 
-              <div ref={bottomRef} className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3 py-3 sm:px-4">
+              {!useMock ? (
+                <div ref={bottomRef} className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3 py-3 sm:px-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-[12px] text-[color:var(--t3)]">
                       Page {page} of {totalPages}
@@ -486,10 +629,13 @@ function NotificationsContent() {
                     <p className="pt-2 text-center text-[11px] text-[color:var(--t3)]">All notifications fit on one page</p>
                   ) : null}
                 </div>
-              </div>
+              ) : null}
+            </div>
           )}
         </div>
       </div>
+
+     
 
       {undoToast ? (
         <UndoToast message={undoToast.message} onUndo={undoToast.onUndo} onDismiss={() => setUndoToast(null)} />

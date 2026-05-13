@@ -30,9 +30,7 @@ def _touch_job(job_id: UUID, **fields) -> None:
     """Update job row."""
     with get_db_session() as db:
         job = (
-            db.query(HatchModuleGenerationJob)
-            .filter(HatchModuleGenerationJob.id == job_id)
-            .first()
+            db.query(HatchModuleGenerationJob).filter(HatchModuleGenerationJob.id == job_id).first()
         )
         if not job:
             return
@@ -62,9 +60,7 @@ def process_dna_generation_payload(payload: dict) -> None:
 
     with get_db_session() as db:
         job = (
-            db.query(HatchModuleGenerationJob)
-            .filter(HatchModuleGenerationJob.id == job_id)
-            .first()
+            db.query(HatchModuleGenerationJob).filter(HatchModuleGenerationJob.id == job_id).first()
         )
         if not job:
             logger.warning("Job not found in DB, skipping: %s", job_id)

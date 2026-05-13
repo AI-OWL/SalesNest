@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
@@ -18,7 +17,7 @@ export function ProtectedRoute({
   loadingFallback,
 }: ProtectedRouteProps) {
   const router = useRouter();
-  const { user, session, profile, loading, initialized, initialize } = useAuthStore();
+  const { user, session, profile, loading, initialized, initialize, role } = useAuthStore();
   const [authState, setAuthState] = useState<AuthState>("loading");
 
   /* Initialize auth store */
@@ -38,7 +37,6 @@ export function ProtectedRoute({
       setAuthState("loading");
       return;
     }
-
     if (user && session && !user.is_anonymous) {
       setAuthState("authenticated");
     } else {
@@ -59,10 +57,16 @@ export function ProtectedRoute({
    * flag and the store updates — this effect must re-run and stop redirecting.
    * While `profile === null`, the user row is not loaded yet; do not send them
    * to /onboarding (avoids a race with the first Supabase read).
+   *
+   * Sales reps (role === 'salesrep') never complete onboarding — they are
+   * invited into an existing org and should go straight to /home. Exempting
+   * them here prevents the redirect loop caused by onboarding_completed: false.
    */
   useEffect(() => {
     if (authState !== "authenticated") return;
     if (profile === null) return;
+    // Sales reps skip onboarding entirely — never redirect them to /onboarding
+    if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
     if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
       router.replace("/onboarding/company-dna");
@@ -90,7 +94,6 @@ export function ProtectedRoute({
   /* Show loading until we have a profile object (at least one fetch) for gated routes */
   if (authState === "loading" || (authState === "authenticated" && profile === null)) {
     if (loadingFallback) return <>{loadingFallback}</>;
-
     return <RouteMorphLoading label="Verifying your session" />;
   }
 

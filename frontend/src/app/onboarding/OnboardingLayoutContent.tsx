@@ -1,6 +1,6 @@
 'use client';
-
-import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { OnboardingLogoutControl } from '@/app/onboarding/components/OnboardingLogoutControl';
 
@@ -9,6 +9,9 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   const pathname = usePathname() ?? '';
   const isTeamFullScreen = pathname === '/onboarding/team';
   const isPathPickerLanding = pathname === '/onboarding';
+
+  // Don't flash onboarding UI for sales reps while redirect fires
+  if (initialized && role === 'salesrep') return null;
 
   return (
     <div

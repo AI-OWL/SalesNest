@@ -10,6 +10,42 @@ import { ModuleAssessment } from "./screens/ModuleAssessment";
 import { ModuleAssessmentReport } from "./screens/ModuleAssessmentReport";
 import type { ModuleAssessmentReportScreen, ModuleFlowConfig, Screen } from "./screenFlowTypes";
 
+const FLOW_PROGRESS_KEY_PREFIX = "hatch-module-flow-index-";
+
+function flowProgressKey(moduleId: string): string {
+  return `${FLOW_PROGRESS_KEY_PREFIX}${moduleId}`;
+}
+
+function loadSavedFlowIndex(moduleId: string): number {
+  if (typeof window === "undefined") return 0;
+  try {
+    const raw = localStorage.getItem(flowProgressKey(moduleId));
+    if (!raw) return 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveFlowIndex(moduleId: string, index: number): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(flowProgressKey(moduleId), String(Math.max(0, Math.floor(index))));
+  } catch {
+    // ignore
+  }
+}
+
+function clearSavedFlowIndex(moduleId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(flowProgressKey(moduleId));
+  } catch {
+    // ignore
+  }
+}
+
 export interface ScreenFlowRendererProps {
   flow: ModuleFlowConfig;
   onBack: () => void;
@@ -21,7 +57,7 @@ export function ScreenFlowRenderer({
   onBack,
   onCompleteModule,
 }: ScreenFlowRendererProps) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => loadSavedFlowIndex(flow.moduleId));
   const [stepComplete, setStepComplete] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [failFlash, setFailFlash] = useState(false);
@@ -30,6 +66,16 @@ export function ScreenFlowRenderer({
 
   const screens = flow.screens;
   const total = screens.length;
+  useEffect(() => {
+    if (total <= 0) return;
+    setCurrentIndex((prev) => Math.min(Math.max(prev, 0), total - 1));
+  }, [total, flow.moduleId]);
+
+  useEffect(() => {
+    if (total <= 0) return;
+    saveFlowIndex(flow.moduleId, Math.min(currentIndex, total - 1));
+  }, [flow.moduleId, currentIndex, total]);
+
   const screen = screens[currentIndex];
   const isCompleteScreen = screen?.type === "complete";
   const isReadScreen = screen?.type === "read";
@@ -90,6 +136,11 @@ export function ScreenFlowRenderer({
     setSuccessFlash(false);
   }, []);
 
+  const handleCorrect = useCallback(() => {
+    setSuccessFlash(true);
+    setFailFlash(false);
+  }, []);
+
   const handleAssessmentCallFinished = useCallback((sessionId: string) => {
     setModuleAssessmentSessionId(sessionId.trim());
     setSuccessFlash(false);
@@ -104,13 +155,14 @@ export function ScreenFlowRenderer({
     const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
     if (currentIndex >= total - 1) {
       if (leavingReport) setModuleAssessmentSessionId(null);
+      clearSavedFlowIndex(flow.moduleId);
       onCompleteModule();
       return;
     }
     if (leavingReport) setModuleAssessmentSessionId(null);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
-  }, [currentIndex, total, onCompleteModule, screens]);
+  }, [currentIndex, total, onCompleteModule, screens, flow.moduleId]); // <-- Added flow.moduleId here
 
   // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
   // When stepComplete is true, keep green footer until the user clicks Continue.
@@ -150,7 +202,7 @@ export function ScreenFlowRenderer({
   // Arena intro: full-screen only (no nav, no footer), with arena building and Enter CTA
   if (isArenaIntroScreen && screen && screen.type === "arena_intro") {
     return (
-      <div className="fixed inset-0 z-30 flex flex-col h-[100dvh] w-full bg-background overflow-hidden">
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
         <button
           type="button"
           onClick={onBack}
@@ -175,7 +227,7 @@ export function ScreenFlowRenderer({
   // Module voice assessment: full-screen immersive briefing + call launch (no lesson chrome)
   if (isModuleAssessmentScreen && screen && screen.type === "module_assessment") {
     return (
-      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-background">
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
         <button
           type="button"
           onClick={onBack}
@@ -199,7 +251,7 @@ export function ScreenFlowRenderer({
 
   if (isModuleAssessmentReportScreen && screen && screen.type === "module_assessment_report") {
     return (
-      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-background">
+      <div className="fixed inset-0 z-30 flex h-[100dvh] w-full flex-col overflow-hidden bg-[color:var(--bg)]">
         <button
           type="button"
           onClick={onBack}
@@ -271,6 +323,7 @@ export function ScreenFlowRenderer({
                 screen={screen}
                 onStepComplete={handleStepComplete}
                 onWrong={handleWrong}
+                onCorrect={handleCorrect}
                 onEnterBuilding={isIntroScreen ? handleContinue : undefined}
                 onContinue={
                   isCompleteScreen ||

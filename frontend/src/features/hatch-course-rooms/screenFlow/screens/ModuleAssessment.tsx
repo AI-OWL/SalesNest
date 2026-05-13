@@ -222,32 +222,32 @@ function ModuleAssessmentInner({
           </h1>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/90 px-4 py-3 shadow-sm backdrop-blur-sm">
+        <div className="flex items-center gap-3 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 px-4 py-3 shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)] backdrop-blur-sm">
           <div
             className={cn(
-              "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border/60",
-              "bg-muted/80 text-sm font-black text-foreground",
+              "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)]",
+              "bg-[color:var(--s2)] text-sm font-black text-[color:var(--t1)]",
             )}
           >
             {prospectInitials(prospectName)}
           </div>
           <div className="min-w-0 flex-1 text-left">
             <div className="truncate text-[15px] font-bold text-foreground">{prospectName}</div>
-            <div className="truncate text-xs text-muted-foreground">{prospectRole}</div>
+            <div className="truncate text-xs text-[color:var(--t2)]">{prospectRole}</div>
           </div>
-          <span className="shrink-0 rounded-full border border-border/50 bg-muted/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
             {durationLabel}
           </span>
         </div>
 
         <div
-          className="rounded-2xl border border-border/50 bg-card/90 p-4 text-left shadow-sm backdrop-blur-sm sm:p-5"
+          className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 p-4 text-left shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)] backdrop-blur-sm sm:p-5"
           style={{ borderLeftWidth: 4, borderLeftColor: "hsl(var(--destructive) / 0.85)" }}
         >
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+          <p className="text-[10px] font-black uppercase tracking-widest text-[color:var(--t2)]">
             Situation
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-foreground/90">{scenarioBrief}</p>
+          <p className="mt-2 text-sm leading-relaxed text-[color:var(--t1)]/90">{scenarioBrief}</p>
         </div>
 
         {error && (

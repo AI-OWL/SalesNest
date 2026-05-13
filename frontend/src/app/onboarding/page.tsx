@@ -28,7 +28,13 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (!initialized) return;
 
-    // Real user with completed onboarding → go to dashboard
+    // Sales reps never belong in onboarding — send to /home immediately
+    if (user && !user.is_anonymous && role === 'salesrep') {
+      router.replace('/home');
+      return;
+    }
+
+    // Real user with completed onboarding → go to their home
     if (user && !user.is_anonymous && profile?.onboarding_completed) {
       router.replace('/home');
       return;
@@ -55,7 +61,7 @@ export default function OnboardingPage() {
 
     // User exists (anonymous or real-incomplete) → show path selector
     setIsChecking(false);
-  }, [initialized, user, profile, router, signInAnonymously]);
+  }, [initialized, user, profile, role, router, signInAnonymously]);
 
   async function handlePathSelect(choice: OnboardingPathChoice) {
     const path: OnboardingPath = choice.path;

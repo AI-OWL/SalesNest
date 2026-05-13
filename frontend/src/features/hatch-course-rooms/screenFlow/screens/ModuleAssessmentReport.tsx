@@ -42,7 +42,7 @@ type ChatMsg = { role: "coach" | "you"; text: string };
 
 const coachMarkdownComponents: Partial<Components> = {
   h2: ({ children }) => (
-    <h2 className="mb-2 mt-7 scroll-mt-4 border-b border-border/40 pb-2 text-left text-[11px] font-black uppercase tracking-[0.16em] text-[var(--sn-red)] first:mt-0">
+    <h2 className="mb-2 mt-7 scroll-mt-4 border-b border-[color:var(--line2)] pb-2 text-left text-[11px] font-black uppercase tracking-[0.16em] text-[color:var(--blue)] first:mt-0">
       {children}
     </h2>
   ),
@@ -53,10 +53,10 @@ const coachMarkdownComponents: Partial<Components> = {
     <p className="mb-3 text-[13px] leading-relaxed text-foreground/90 last:mb-0">{children}</p>
   ),
   ul: ({ children }) => (
-    <ul className="mb-3 space-y-2.5 border-l-2 border-[var(--sn-red)]/35 py-0.5 pl-4 last:mb-0">{children}</ul>
+    <ul className="mb-3 space-y-2.5 border-l-2 border-[color:var(--blue)]/40 py-0.5 pl-4 last:mb-0">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-3 list-decimal space-y-2 pl-5 text-[13px] leading-relaxed text-foreground/90 marker:font-semibold marker:text-[var(--sn-red)] last:mb-0">
+    <ol className="mb-3 list-decimal space-y-2 pl-5 text-[13px] leading-relaxed text-foreground/90 marker:font-semibold marker:text-[color:var(--blue)] last:mb-0">
       {children}
     </ol>
   ),
@@ -200,7 +200,12 @@ function ModuleAssessmentReportInner({
         <ReportAmbientBg />
         <div className="relative z-10 mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center sm:px-6">
           <p className="text-sm text-muted-foreground">No assessment session found.</p>
-          <Button type="button" variant="outline" className="mt-8" onClick={() => finish()}>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-8 border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
+            onClick={() => finish()}
+          >
             Continue anyway →
           </Button>
         </div>
@@ -219,7 +224,12 @@ function ModuleAssessmentReportInner({
         <ReportAmbientBg />
         <div className="relative z-10 mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center sm:px-6">
           <p className="text-sm text-muted-foreground">Could not resolve module for mentor debrief.</p>
-          <Button type="button" variant="outline" className="mt-8" onClick={() => finish()}>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-8 border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
+            onClick={() => finish()}
+          >
             Continue →
           </Button>
         </div>
@@ -237,12 +247,12 @@ function ModuleAssessmentReportInner({
       >
         <ReportAmbientBg />
         <div className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 py-12 text-center sm:px-6">
-          <span className="inline-flex items-center rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[var(--sn-red)]">
+          <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[color:var(--blue)]">
             AI mentor debrief
           </span>
           <h1 className="mt-4 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>
-          <div className="mt-10 flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border/60 bg-card/90 p-8 shadow-sm backdrop-blur-sm">
-            <Loader2 className="h-10 w-10 animate-spin text-[var(--sn-red)]" />
+          <div className="mt-10 flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 p-8 shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)] backdrop-blur-sm">
+            <Loader2 className="h-10 w-10 animate-spin text-[color:var(--blue)]" />
             <p className="text-sm font-semibold text-foreground">Your coach is reviewing this call…</p>
             <p className="text-xs text-muted-foreground">Grounded in your live transcript.</p>
           </div>
@@ -262,7 +272,12 @@ function ModuleAssessmentReportInner({
         <ReportAmbientBg />
         <div className="relative z-10 mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center sm:px-6">
           <p className="text-sm text-destructive">{chatError ?? "Something went wrong."}</p>
-          <Button type="button" variant="outline" className="mt-6" onClick={() => void loadOpener()}>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-6 border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
+            onClick={() => void loadOpener()}
+          >
             Try again
           </Button>
           <Button type="button" variant="ghost" className="mt-3" onClick={() => finish()}>
@@ -281,22 +296,23 @@ function ModuleAssessmentReportInner({
       style={{ fontFamily: fontApp }}
     >
       <ReportAmbientBg />
-      <div className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mb-4 shrink-0 text-center sm:text-left">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[var(--sn-red)]">
-            <Sparkles className="h-3 w-3" aria-hidden />
-            AI mentor debrief
-          </span>
-          <h1 className="mt-3 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Ask follow-ups about this call — your coach uses the transcript and scenario context.
-          </p>
-        </div>
+      <div className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col px-4 py-6 sm:px-6 sm:py-8">
+        <div className="flex h-[min(78vh,760px)] min-h-[560px] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 shadow-[0_24px_56px_-34px_rgba(0,0,0,0.7)] backdrop-blur-sm">
+          <div className="shrink-0 border-b border-[color:var(--line2)] px-4 py-4 sm:px-6">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[color:var(--blue)]">
+              <Sparkles className="h-3 w-3" aria-hidden />
+              AI mentor debrief
+            </span>
+            <h1 className="mt-3 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Ask follow-ups about this call — your coach uses the transcript and scenario context.
+            </p>
+          </div>
 
-        <div
-          ref={chatScrollRef}
-          className="sn-scrollbar-none mb-4 min-h-0 flex-1 space-y-5 overflow-y-auto pr-1"
-        >
+          <div
+            ref={chatScrollRef}
+            className="sn-scrollbar-none min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6"
+          >
           {chatMessages.map((msg, i) => (
             <motion.div
               key={i}
@@ -305,8 +321,8 @@ function ModuleAssessmentReportInner({
               className={cn(
                 "rounded-2xl border shadow-sm",
                 msg.role === "coach"
-                  ? "w-full border-[var(--sn-red-border)]/45 bg-gradient-to-b from-card/95 to-[var(--sn-red-soft)]/25 px-4 py-4 sm:px-6 sm:py-5"
-                  : "ml-auto max-w-[92%] border-border/60 bg-muted/55 px-4 py-3 text-sm leading-relaxed text-foreground",
+                  ? "w-full border-[color:var(--line2)] bg-gradient-to-b from-[color:var(--s1)]/95 to-[color:var(--s2)]/75 px-4 py-4 sm:px-6 sm:py-5"
+                  : "ml-auto max-w-[92%] border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sm leading-relaxed text-[color:var(--t1)]",
               )}
             >
               {msg.role === "coach" ? (
@@ -317,58 +333,61 @@ function ModuleAssessmentReportInner({
             </motion.div>
           ))}
           {mentorTyping && (
-            <div className="flex gap-1 rounded-xl border border-border/50 bg-muted/30 px-4 py-3 w-24">
-              <span className="animate-bounce text-muted-foreground">.</span>
-              <span className="animate-bounce text-muted-foreground [animation-delay:0.2s]">.</span>
-              <span className="animate-bounce text-muted-foreground [animation-delay:0.4s]">.</span>
+            <div className="flex w-24 gap-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
+              <span className="animate-bounce text-[color:var(--t2)]">.</span>
+              <span className="animate-bounce text-[color:var(--t2)] [animation-delay:0.2s]">.</span>
+              <span className="animate-bounce text-[color:var(--t2)] [animation-delay:0.4s]">.</span>
             </div>
           )}
-        </div>
+          </div>
 
-        {chatError ? <p className="mb-2 text-center text-xs text-destructive sm:text-left">{chatError}</p> : null}
+          <div className="shrink-0 border-t border-[color:var(--line2)] px-4 py-4 sm:px-6">
+            {chatError ? <p className="mb-2 text-center text-xs text-destructive sm:text-left">{chatError}</p> : null}
 
-        <div className="mb-3 flex flex-wrap gap-2">
-          {quickQuestions.map((q) => (
-            <button
-              key={q}
+            <div className="mb-3 flex flex-wrap gap-2">
+              {quickQuestions.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={mentorTyping || phase !== "ready"}
+                  onClick={() => void sendMessage(q)}
+                  className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-xs font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] disabled:opacity-50"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+
+            <div className="mb-4 flex gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-2">
+              <Input
+                value={inputVal}
+                onChange={(e) => setInputVal(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && void sendMessage(inputVal)}
+                placeholder="Ask the mentor about this call…"
+                disabled={mentorTyping || phase !== "ready"}
+                className="border-0 bg-transparent shadow-none focus-visible:ring-0"
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={mentorTyping || phase !== "ready" || !inputVal.trim()}
+                className="shrink-0 bg-[color:var(--blue)] font-bold text-white hover:bg-[color:var(--blue-h)]"
+                onClick={() => void sendMessage(inputVal)}
+              >
+                Send
+              </Button>
+            </div>
+
+            <Button
               type="button"
-              disabled={mentorTyping || phase !== "ready"}
-              onClick={() => void sendMessage(q)}
-              className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+              size="lg"
+              className="h-12 w-full shrink-0 rounded-2xl bg-[color:var(--blue)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(59,130,246,0.5)] hover:bg-[color:var(--blue-h)]"
+              onClick={() => finish()}
             >
-              {q}
-            </button>
-          ))}
+              Continue to complete module →
+            </Button>
+          </div>
         </div>
-
-        <div className="mb-4 flex gap-2 rounded-xl border border-border/60 bg-card/80 p-2 backdrop-blur-sm">
-          <Input
-            value={inputVal}
-            onChange={(e) => setInputVal(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void sendMessage(inputVal)}
-            placeholder="Ask the mentor about this call…"
-            disabled={mentorTyping || phase !== "ready"}
-            className="border-0 bg-transparent shadow-none focus-visible:ring-0"
-          />
-          <Button
-            type="button"
-            size="sm"
-            disabled={mentorTyping || phase !== "ready" || !inputVal.trim()}
-            className="shrink-0 bg-[var(--sn-red)] font-bold text-white hover:bg-[var(--sn-red-hover)]"
-            onClick={() => void sendMessage(inputVal)}
-          >
-            Send
-          </Button>
-        </div>
-
-        <Button
-          type="button"
-          size="lg"
-          className="h-12 w-full shrink-0 rounded-2xl bg-[var(--sn-red)] text-base font-black tracking-wide text-white shadow-[0_12px_32px_-10px_rgba(45,212,191,0.5)] hover:bg-[var(--sn-red-hover)]"
-          onClick={() => finish()}
-        >
-          Continue to complete module →
-        </Button>
       </div>
     </motion.div>
   );

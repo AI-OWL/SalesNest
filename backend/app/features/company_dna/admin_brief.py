@@ -46,14 +46,18 @@ def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
         first = text.split("\n")[0].strip()
         tagline = _clip(first, _MAX_TAGLINE)
     else:
-        tagline = f"{name} — connect a website, upload a doc, or sync CRM to summarize your profile."
+        tagline = (
+            f"{name} — connect a website, upload a doc, or sync CRM to summarize your profile."
+        )
 
     sf = _coerce_source_files(dna.source_files)
     urls = sum(
         1
         for x in sf
         if isinstance(x, dict)
-        and (str(x.get("type") or "").lower() == "url" or str(x.get("source") or "").lower() == "web")
+        and (
+            str(x.get("type") or "").lower() == "url" or str(x.get("source") or "").lower() == "web"
+        )
     )
     docs = sum(
         1
@@ -63,8 +67,7 @@ def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
     crm = sum(
         1
         for x in sf
-        if isinstance(x, dict)
-        and str(x.get("source") or "").lower() in ("hubspot", "salesforce")
+        if isinstance(x, dict) and str(x.get("source") or "").lower() in ("hubspot", "salesforce")
     )
 
     highlights: List[str] = []
@@ -76,13 +79,17 @@ def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
         highlights.append("CRM-connected context is available for buyer realism.")
     icp = _coerce_icp(dna.icp_profile)
     if (icp.get("description") or "").strip():
-        highlights.append("Ideal customer notes are captured — discovery drills can stay on-message.")
+        highlights.append(
+            "Ideal customer notes are captured — discovery drills can stay on-message."
+        )
     vps = dna.value_propositions if isinstance(dna.value_propositions, list) else []
     if vps and str(vps[0]).strip():
         highlights.append("Value propositions are defined for rep coaching.")
 
     if not highlights:
-        highlights.append("Add at least one source so SalesNest can distill admin-ready highlights.")
+        highlights.append(
+            "Add at least one source so SalesNest can distill admin-ready highlights."
+        )
 
     gaps: List[str] = []
     if not text and not sf:
@@ -134,7 +141,9 @@ def _build_user_payload(dna: CompanyDna) -> str:
             "value_props": vp_lines or None,
             "icp_description": (icp.get("description") or "")[:1200],
             "buyer_role": (icp.get("buyer_role") or "")[:200],
-            "pain_points": icp.get("pain_points") if isinstance(icp.get("pain_points"), list) else [],
+            "pain_points": (
+                icp.get("pain_points") if isinstance(icp.get("pain_points"), list) else []
+            ),
             "pricing_context": (dna.pricing_context or "")[:800],
             "sources": source_summary,
         },

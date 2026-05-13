@@ -19,8 +19,8 @@ function TypingDots() {
             width: 7,
             height: 7,
             borderRadius: "50%",
-            background: "hsl(var(--hatch-flow-accent))",
-            boxShadow: "0 1px 2px hsl(var(--hatch-flow-accent) / 0.4)",
+            background: "var(--blue)",
+            boxShadow: "0 1px 2px color-mix(in oklab, var(--blue) 40%, transparent)",
           }}
         />
       ))}
@@ -163,12 +163,12 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
         <div style={{
           width: "100%",
           maxWidth: 560,
-          background: "hsl(var(--card))",
-          border: "1px solid hsl(var(--border))",
-          borderRadius: 12,
+          background: "var(--s1)",
+          border: "1px solid var(--line2)",
+          borderRadius: 14,
           padding: "20px 24px",
           marginBottom: 24,
-          boxShadow: "0 2px 12px hsl(var(--foreground) / 0.06)",
+          boxShadow: "0 8px 26px hsl(var(--foreground) / 0.07)",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
             <h2 style={{ fontFamily: fontApp, fontWeight: 800, fontSize: "1.2rem", color: "hsl(var(--foreground))", margin: 0 }}>
@@ -188,14 +188,16 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
             overflow: "hidden",
             display: "flex",
             flexDirection: "row",
+            border: "1px solid var(--line2)",
+            background: "var(--s2)",
           }}>
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${progressPct}%` }}
               transition={{ duration: 0.35, ease: "easeOut" }}
-              style={{ height: "100%", background: "hsl(var(--hatch-flow-accent))", borderRadius: 2, minWidth: 0 }}
+              style={{ height: "100%", background: "var(--blue)", borderRadius: 2, minWidth: 0 }}
             />
-            <div style={{ flex: 1, height: "100%", background: "hsl(var(--destructive) / 0.5)", borderRadius: 2 }} />
+            <div style={{ flex: 1, height: "100%", background: "var(--line2)", borderRadius: 2 }} />
           </div>
         </div>
 
@@ -215,8 +217,8 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  background: "hsl(var(--card))",
-                  border: "1px solid hsl(var(--hatch-flow-accent) / 0.5)",
+                  background: "var(--s1)",
+                  border: "1px solid var(--line2)",
                   borderRadius: 10,
                   padding: "14px 18px",
                   fontFamily: fontApp,
@@ -231,9 +233,9 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                 whileHover={canStart ? { scale: 1.02 } : {}}
                 whileTap={canStart ? { scale: 0.98 } : {}}
                 style={{
-                  background: "hsl(var(--muted))",
-                  color: "hsl(var(--foreground))",
-                  border: "1px solid hsl(var(--border))",
+                  background: canStart ? "var(--blue)" : "var(--s2)",
+                  color: canStart ? "white" : "hsl(var(--muted-foreground))",
+                  border: "1px solid var(--line2)",
                   borderRadius: 10,
                   padding: "14px 20px",
                   fontFamily: fontApp,
@@ -247,7 +249,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
               </motion.button>
             </div>
             {featureHint && (
-              <p style={{ marginTop: 10, fontFamily: fontApp, fontSize: "0.8rem", color: "hsl(var(--destructive))" }}>{featureHint}</p>
+              <p style={{ marginTop: 10, fontFamily: fontApp, fontSize: "0.8rem", color: "hsl(var(--warning))" }}>{featureHint}</p>
             )}
           </div>
         )}
@@ -295,8 +297,8 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                                       style={{
                                         flex: 1,
                                         minWidth: 0,
-                                        background: "hsl(var(--card))",
-                                        border: "1px solid hsl(var(--hatch-flow-accent) / 0.5)",
+                                        background: "var(--s1)",
+                                        border: "1px solid var(--line2)",
                                         borderRadius: 10,
                                         padding: "12px 16px",
                                         fontFamily: fontApp,
@@ -311,9 +313,9 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                                       whileHover={canReply ? { scale: 1.02 } : {}}
                                       whileTap={canReply ? { scale: 0.98 } : {}}
                                       style={{
-                                        background: "hsl(var(--muted))",
-                                        color: "hsl(var(--foreground))",
-                                        border: "1px solid hsl(var(--border))",
+                                        background: canReply ? "var(--blue)" : "var(--s2)",
+                                        color: canReply ? "white" : "hsl(var(--muted-foreground))",
+                                        border: "1px solid var(--line2)",
                                         borderRadius: 10,
                                         padding: "12px 18px",
                                         fontFamily: fontApp,
@@ -330,7 +332,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                               }
                             />
                             {isCurrent && !answered && replyHint && (
-                              <p style={{ marginTop: 8, fontFamily: fontApp, fontSize: "0.78rem", color: "hsl(var(--destructive))" }}>{replyHint}</p>
+                              <p style={{ marginTop: 8, fontFamily: fontApp, fontSize: "0.78rem", color: "hsl(var(--warning))" }}>{replyHint}</p>
                             )}
                           </>
                         )}
@@ -422,9 +424,9 @@ function SoWhatCoachBubble({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28 }}
       style={{
-        background: "hsl(var(--card))",
-        border: "1px solid hsl(var(--border))",
-        borderRadius: 12,
+        background: "var(--s1)",
+        border: "1px solid var(--line2)",
+        borderRadius: 14,
         padding: "14px 18px",
         boxShadow: "0 2px 10px hsl(var(--foreground) / 0.04)",
         display: "flex",
@@ -438,15 +440,15 @@ function SoWhatCoachBubble({
           width: 36,
           height: 36,
           borderRadius: "50%",
-          border: "2px solid hsl(var(--destructive) / 0.6)",
-          background: "hsl(var(--destructive) / 0.1)",
+          border: "2px solid color-mix(in oklab, var(--blue) 48%, transparent)",
+          background: "color-mix(in oklab, var(--blue) 12%, var(--s1))",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
         }}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--foreground))" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="10" />
           <circle cx="12" cy="12" r="6" />
           <circle cx="12" cy="12" r="2" />
@@ -460,8 +462,8 @@ function SoWhatCoachBubble({
           <span
             style={{
               display: "inline-block",
-              background: "hsl(var(--destructive) / 0.85)",
-              color: "hsl(var(--destructive-foreground))",
+              background: "var(--blue)",
+              color: "white",
               fontSize: "0.6rem",
               fontWeight: 700,
               letterSpacing: "0.08em",
@@ -495,8 +497,8 @@ function ChatBubble({ type, text = "" }: { type: "user"; text?: string }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
       style={{
-        background: "hsl(var(--card))",
-        border: "1px solid hsl(var(--destructive) / 0.5)",
+        background: "color-mix(in oklab, var(--blue) 8%, var(--s1))",
+        border: "1px solid color-mix(in oklab, var(--blue) 40%, transparent)",
         padding: "12px 16px",
         borderRadius: 12,
         fontFamily: fontApp,

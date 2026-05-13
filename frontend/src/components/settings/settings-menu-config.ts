@@ -5,6 +5,9 @@ import {
   Users,
   Lock,
   HelpCircle,
+  Bot,
+  Bell,
+  Palette,
 } from 'lucide-react';
 
 export type TabId =
@@ -15,7 +18,8 @@ export type TabId =
   | 'appearance'
   | 'privacy'
   | 'pricing'
-  | 'help';
+  | 'help'
+  | 'assistant';
 
 export type SettingsMenuRow =
   | { kind: 'tab'; id: TabId; label: string; icon: LucideIcon; badge?: string | null }
@@ -31,6 +35,13 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'profile', label: 'My profile', icon: User },
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
+    ],
+  },
+  {
+    rows: [
+      { kind: 'tab', id: 'notifications', label: 'Notifications', icon: Bell },
+      { kind: 'tab', id: 'appearance', label: 'Appearance', icon: Palette },
+      { kind: 'tab', id: 'assistant', label: 'AI assistant', icon: Bot },
     ],
   },
   {
@@ -58,12 +69,13 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'privacy',
   'pricing',
   'help',
+  'assistant',
 ];
 
-/** Map query param to a valid tab; legacy `audit` / `integrations` / `assistant` → profile. */
+/** Map query param to a valid tab; legacy `audit` / `integrations` → profile. */
 export function normalizeSettingsTabQuery(tab: string | null | undefined): TabId {
   const v = tab?.trim() || 'profile';
-  if (v === 'audit' || v === 'integrations' || v === 'assistant') return 'profile';
+  if (v === 'audit' || v === 'integrations') return 'profile';
   if (VALID_SETTINGS_TAB_QUERY.includes(v as TabId)) return v as TabId;
   return 'profile';
 }

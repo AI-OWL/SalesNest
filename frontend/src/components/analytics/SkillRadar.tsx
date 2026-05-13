@@ -31,14 +31,14 @@ export interface SkillRadarData {
 }
 
 const AXES = [
-  { key: 'empathy',            label: 'Empathy',            color: '#EC4899' },
-  { key: 'confidence',         label: 'Confidence',         color: '#22C55E' },
-  { key: 'objection_handling', label: 'Objection Handling', color: '#EF4444' },
-  { key: 'clarity',            label: 'Clarity',            color: '#3B82F6' },
-  { key: 'pacing',             label: 'Pacing',             color: '#F59E0B' },
-  { key: 'active_listening',   label: 'Active Listening',   color: '#0D9488' },
-  { key: 'closing',            label: 'Closing',            color: '#F97316' },
-  { key: 'rapport',            label: 'Rapport',            color: '#06B6D4' },
+  { key: 'empathy',            label: 'Empathy',            color: '#93C5FD' },
+  { key: 'confidence',         label: 'Confidence',         color: '#60A5FA' },
+  { key: 'objection_handling', label: 'Objection Handling', color: '#3B82F6' },
+  { key: 'clarity',            label: 'Clarity',            color: '#2563EB' },
+  { key: 'pacing',             label: 'Pacing',             color: '#1D4ED8' },
+  { key: 'active_listening',   label: 'Active Listening',   color: '#1E40AF' },
+  { key: 'closing',            label: 'Closing',            color: '#1E3A8A' },
+  { key: 'rapport',            label: 'Rapport',            color: '#0F172A' },
 ]
 
 function buildRadarData(current: SkillSnapshot, previous?: SkillSnapshot | null) {
@@ -141,8 +141,8 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
             <Radar
               name="Current"
               dataKey="current"
-              stroke="hsl(var(--primary))"
-              fill="hsl(var(--primary) / 0.14)"
+              stroke="var(--blue)"
+              fill="color-mix(in oklab, var(--blue) 16%, transparent)"
               strokeWidth={compact ? 1.5 : 2}
             />
             <Tooltip content={<CustomTooltip />} />

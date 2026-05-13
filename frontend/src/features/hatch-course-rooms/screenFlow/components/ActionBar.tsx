@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -48,10 +48,10 @@ export function ActionBar({
         "border-t shadow-[0_-2px_12px_hsl(var(--foreground)/0.04)]",
         "transition-colors duration-300",
         showFail
-          ? "bg-[hsl(var(--destructive)/0.12)] border-[hsl(var(--destructive)/0.35)]"
+          ? "bg-[color:var(--s1)] border-[hsl(var(--destructive)/0.35)]"
           : successFlash
-          ? "bg-[hsl(var(--success)/0.12)] border-[hsl(var(--success)/0.35)]"
-          : "bg-background border-border/80",
+          ? "bg-[color:var(--s1)] border-[hsl(var(--success)/0.45)]"
+          : "bg-[color:var(--s1)] border-[color:var(--line2)]",
         className
       )}
     >
@@ -66,8 +66,9 @@ export function ActionBar({
           initial={{ opacity: 0, x: -6 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.2 }}
-          className="mr-auto max-w-[min(100%,14rem)] truncate text-sm font-bold text-[hsl(var(--success))] sm:max-w-[40%]"
+          className="mr-auto inline-flex max-w-[min(100%,18rem)] items-center gap-1.5 truncate text-sm font-bold text-[hsl(var(--success))] sm:max-w-[45%]"
         >
+          <Sparkles className="h-4 w-4 shrink-0" />
           Correct — Continue
         </motion.span>
       )}
@@ -114,7 +115,7 @@ export function ActionBar({
             : showFail
             ? "bg-[hsl(var(--destructive))] text-[hsl(var(--destructive-foreground))] hover:opacity-90"
             : successFlash
-            ? "bg-[hsl(var(--success))] text-[hsl(var(--success-foreground))] hover:opacity-90"
+            ? "bg-[hsl(var(--success))] text-[hsl(var(--success-foreground))] hover:brightness-95 shadow-[0_0_0_1px_hsl(var(--success)/0.32),0_8px_22px_hsl(var(--success)/0.28)]"
             : isCyan
             ? "bg-hatchFlow-accent text-hatchFlow-foreground hover:bg-hatchFlow-accent/90"
             : "bg-hatchFlow-accent text-hatchFlow-foreground hover:bg-hatchFlow-accent/90"

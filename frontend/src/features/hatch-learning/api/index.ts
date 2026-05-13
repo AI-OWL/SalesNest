@@ -33,6 +33,10 @@ export interface ModuleSummary {
   blocks_completed: number;
   blocks_total: number;
   assessment_quiz_score?: number | null;
+  mcq_score?: number | null;
+  activity_score?: number | null;
+  voice_score?: number | null;
+  module_score?: number | null;
   last_touched_at?: string | null;
 }
 
@@ -125,6 +129,8 @@ export interface ProgressOverview {
   total_modules: number;
   progress_percent: number;
   total_time_spent_seconds: number;
+  assigned_by?: string | null;
+  due_date?: string | null;
 }
 
 export interface GraduateResult {
@@ -141,6 +147,46 @@ export interface DevResetResult {
 export interface BlockCompleteResult {
   block_id: string;
   is_completed: boolean;
+}
+
+/* ─── AI COACH TYPES (v2 — AI decides everything) ───────────────────
+ *
+ * The frontend no longer pre-decides disc_type / difficulty / weak_module.
+ * Raw module scores are sent to the backend; the AI model decides all of it
+ * and returns a complete CoachingPlan including its own disc/difficulty pick.
+ */
+
+export interface RepHomeCoachingModuleSnapshot {
+  title: string;
+  progress_status: string;
+  module_score: number | null;
+  voice_score: number | null;
+  assessment_quiz_score: number | null;
+  mcq_score: number | null;
+  activity_score: number | null;
+  blocks_completed: number;
+  blocks_total: number;
+}
+
+export interface RepHomeCoachingBriefRequest {
+  course_progress_percent: number;
+  practice_sessions_total: number;
+  gamification_avg_score: number | null;
+  modules_snapshot: RepHomeCoachingModuleSnapshot[];
+}
+
+/* Full plan — AI decides weak_module, disc_type, difficulty, and writes all copy */
+export interface RepHomeCoachingBriefResponse {
+  weak_module: string;
+  disc_type: 'driver' | 'influencer' | 'steady' | 'conscientious';
+  difficulty: 'beginner' | 'intermediate' | 'advanced';
+  reason: string;
+  scenario_title: string;
+  buyer_snapshot: string;
+  coaching_summary: string;
+  do_this_next: string[];
+  practice_script_starter: string;
+  success_checks: string[];
 }
 
 // --- API Functions ---
@@ -238,6 +284,20 @@ export async function completeModuleApi(moduleId: string) {
 
 export async function getProgress() {
   return api.get<ProgressOverview>('/api/hatch/learn/progress');
+}
+
+export async function postRepHomeCoachingBrief(
+  body: RepHomeCoachingBriefRequest,
+  options?: { signal?: AbortSignal; timeoutMs?: number }
+) {
+  return api.post<RepHomeCoachingBriefResponse>(
+    '/api/hatch/learn/rep-home/coaching-brief',
+    body,
+    {
+      signal: options?.signal,
+      timeoutMs: options?.timeoutMs ?? 90_000,
+    }
+  );
 }
 
 export async function graduate() {
@@ -343,7 +403,6 @@ export async function arenaMentorChat(moduleId: string, question: string) {
   );
 }
 
-/** Post–module assessment: opening debrief uses empty `question`. */
 export async function moduleAssessmentMentorChat(
   moduleId: string,
   sessionId: string,

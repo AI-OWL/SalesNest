@@ -1173,11 +1173,13 @@ class PlaygroundService:
         return []
 
     def _practice_user_display_name(self, user_id: UUID) -> Optional[str]:
+        # Read scalar inside the session to avoid DetachedInstanceError
+        # when SQLAlchemy expires ORM instances on session close.
         with get_db_session() as db:
-            p = db.query(Profile).filter(Profile.id == user_id).first()
-        if not p or not p.full_name:
+            full_name = db.query(Profile.full_name).filter(Profile.id == user_id).scalar()
+        if not full_name:
             return None
-        name = str(p.full_name).strip()
+        name = str(full_name).strip()
         return name or None
 
     async def get_or_generate_scenarios(

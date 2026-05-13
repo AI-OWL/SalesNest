@@ -7,14 +7,14 @@ import type { IntroScreen } from "../screenFlowTypes";
 export interface IntroCardProps {
   screen: IntroScreen;
   onComplete: () => void;
-  /** Called when user clicks Enter Building — use to advance to first block. */
+  /** Called when user clicks Enter Module — use to advance to first block. */
   onEnterBuilding?: () => void;
   /** When true (default), show the module label pill (e.g. INTRO). Admin preview can hide it. */
   showModuleLabelBadge?: boolean;
 }
 
 /**
- * IntroCard — "Enter the Building" module intro. Uses global design tokens.
+ * IntroCard — "Enter Module" intro. Uses global design tokens.
  */
 type ObjectiveItem = { num: string; text: string; tag: string };
 
@@ -33,21 +33,30 @@ export function IntroCard({
   const missionTitle = p.missionTitle ?? p.title ?? "What you'll learn";
   const objectives: ObjectiveItem[] = p.objectives ?? (p.whatYoullDo?.map((text, i) => ({ num: String(i + 1), text, tag: "" })) ?? []);
   const reward = p.reward ?? { icon: "🎯", label: "Reward", text: "Complete to unlock next module" };
-  const accentColor = p.accentColor ?? "red";
+  const accentColor = p.accentColor ?? "cyan";
   const buildingSvg = p.buildingSvg;
-
-  const isRed = (accentColor ?? "red") !== "cyan";
+  const isBlue = accentColor === "cyan";
 
   useEffect(() => {
     onComplete();
   }, [onComplete]);
 
-  const accent = isRed ? "hsl(var(--destructive))" : "hsl(var(--hatch-flow-accent))";
-  const accentGlow = isRed ? "hsl(var(--destructive) / 0.4)" : "hsl(var(--hatch-flow-accent) / 0.4)";
-  const accentBg = isRed ? "hsl(var(--destructive) / 0.1)" : "hsl(var(--hatch-flow-accent) / 0.08)";
-  const accentBorder = isRed ? "hsl(var(--destructive) / 0.3)" : "hsl(var(--hatch-flow-accent) / 0.3)";
-  const rewardBg = isRed ? "hsl(var(--destructive) / 0.07)" : "hsl(var(--hatch-flow-accent) / 0.06)";
-  const rewardBorder = isRed ? "hsl(var(--destructive) / 0.2)" : "hsl(var(--hatch-flow-accent) / 0.2)";
+  const accent = isBlue ? "var(--blue)" : "hsl(var(--hatch-flow-accent))";
+  const accentGlow = isBlue
+    ? "color-mix(in oklab, var(--blue) 45%, transparent)"
+    : "hsl(var(--hatch-flow-accent) / 0.4)";
+  const accentBg = isBlue
+    ? "color-mix(in oklab, var(--blue) 10%, transparent)"
+    : "hsl(var(--hatch-flow-accent) / 0.08)";
+  const accentBorder = isBlue
+    ? "color-mix(in oklab, var(--blue) 35%, transparent)"
+    : "hsl(var(--hatch-flow-accent) / 0.3)";
+  const rewardBg = isBlue
+    ? "color-mix(in oklab, var(--blue) 8%, transparent)"
+    : "hsl(var(--hatch-flow-accent) / 0.06)";
+  const rewardBorder = isBlue
+    ? "color-mix(in oklab, var(--blue) 30%, transparent)"
+    : "hsl(var(--hatch-flow-accent) / 0.2)";
   const fontApp = "var(--font-app)";
 
   return (
@@ -69,7 +78,7 @@ export function IntroCard({
       className="max-sm:!grid-cols-1 max-sm:!grid-rows-[auto_1fr]"
     >
 
-      {/* Left panel — building + entry CTA (fills grid cell) */}
+      {/* Left panel — module icon + entry CTA (fills grid cell) */}
       <div
         style={{
           position: "relative",
@@ -103,7 +112,7 @@ export function IntroCard({
 
         {/* Module label pill removed for both admin and learner views to reduce visual noise */}
 
-        {/* Building — custom SVG from payload or default icon */}
+        {/* Module icon — custom SVG from payload or default book icon */}
         <motion.div
           initial={{ opacity: 0, y: 60 }}
           animate={{ opacity: 1, y: 0 }}
@@ -118,7 +127,7 @@ export function IntroCard({
             justifyContent: "center",
           }}
         >
-          {buildingSvg ?? <DefaultBuildingIcon accent={accent} />}
+          {buildingSvg ?? <DefaultBookIcon accent={accent} />}
         </motion.div>
 
         {/* Entry title */}
@@ -170,7 +179,7 @@ export function IntroCard({
           {subtitle}
         </motion.p>
 
-        {/* Enter Building button — .bi-enter-btn */}
+        {/* Enter Module button — .bi-enter-btn */}
         <motion.button
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -190,7 +199,7 @@ export function IntroCard({
             letterSpacing: "0.12em",
             textTransform: "uppercase",
             background: accent,
-            color: isRed ? "hsl(var(--destructive-foreground))" : "hsl(var(--hatch-flow-accent-foreground))",
+            color: "white",
             border: "none",
             padding: "13px 36px",
             cursor: "pointer",
@@ -203,7 +212,7 @@ export function IntroCard({
             transition: "all 0.15s",
           }}
         >
-          ▶ Enter Building
+          ▶ Enter Module
         </motion.button>
       </div>
 
@@ -236,7 +245,7 @@ export function IntroCard({
             gap: 8,
           }}
         >
-          <span style={{ color: "hsl(var(--destructive))", opacity: 0.6 }}>●</span>
+          <span style={{ color: "var(--blue)", opacity: 0.7 }}>●</span>
           {floorLabel}
         </motion.div>
 
@@ -336,32 +345,37 @@ interface ObjectiveRowProps {
 }
 
 
-/** Default building icon — clear office/tower silhouette so it reads as "building" above Enter Building. */
-function DefaultBuildingIcon({ accent }: { accent: string }) {
+/** Default module icon — open book silhouette for intro. */
+function DefaultBookIcon({ accent }: { accent: string }) {
   return (
     <svg
-      width="100"
-      height="110"
-      viewBox="0 0 100 110"
+      width="124"
+      height="92"
+      viewBox="0 0 124 92"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden
       style={{ maxWidth: "100%", height: "auto" }}
     >
-      {/* Main tower: rectangular high-rise with flat roof */}
-      <rect x="28" y="18" width="44" height="92" rx="2" fill={accent} fillOpacity="0.2" stroke={accent} strokeWidth="2" />
-      {/* Roof / top cap */}
-      <rect x="26" y="14" width="48" height="6" rx="1" fill={accent} fillOpacity="0.5" stroke={accent} strokeWidth="1.5" />
-      {/* Ground / base */}
-      <rect x="24" y="106" width="52" height="4" rx="1" fill={accent} fillOpacity="0.4" />
-      {/* Door at bottom center */}
-      <rect x="42" y="78" width="16" height="28" rx="2" fill={accent} fillOpacity="0.6" />
-      {/* Window grid: 2 columns, 4 rows — inside tower */}
-      {[32, 54].map((x) =>
-        [24, 38, 52, 66].map((y) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width="12" height="10" rx="1" fill={accent} fillOpacity="0.45" />
-        ))
-      )}
+      <path
+        d="M12 16 C28 8, 44 8, 60 16 V80 C44 72, 28 72, 12 80 Z"
+        fill={accent}
+        fillOpacity="0.14"
+        stroke={accent}
+        strokeWidth="2"
+      />
+      <path
+        d="M112 16 C96 8, 80 8, 64 16 V80 C80 72, 96 72, 112 80 Z"
+        fill={accent}
+        fillOpacity="0.14"
+        stroke={accent}
+        strokeWidth="2"
+      />
+      <path d="M62 14 V82" stroke={accent} strokeOpacity="0.7" strokeWidth="2" />
+      <path d="M18 24 C31 18, 43 18, 56 24" stroke={accent} strokeOpacity="0.55" strokeWidth="1.6" />
+      <path d="M18 34 C31 28, 43 28, 56 34" stroke={accent} strokeOpacity="0.45" strokeWidth="1.4" />
+      <path d="M68 24 C81 18, 93 18, 106 24" stroke={accent} strokeOpacity="0.55" strokeWidth="1.6" />
+      <path d="M68 34 C81 28, 93 28, 106 34" stroke={accent} strokeOpacity="0.45" strokeWidth="1.4" />
     </svg>
   );
 }

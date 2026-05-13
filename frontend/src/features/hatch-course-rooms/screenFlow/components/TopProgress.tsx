@@ -36,7 +36,7 @@ export function TopProgress({
   return (
     <header
       className={cn(
-        "flex flex-col shrink-0 border-b border-border bg-card shadow-soft",
+        "flex flex-col shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s1)] shadow-soft",
         minimal && "py-3",
         className
       )}
@@ -50,7 +50,7 @@ export function TopProgress({
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-2 text-sm font-semibold text-muted-foreground hover:text-hatchFlow-accent transition-colors rounded-lg px-2 py-1.5 -ml-1 hover:bg-muted/50"
+          className="flex items-center gap-2 rounded-lg px-2 py-1.5 -ml-1 text-sm font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
         >
           <ArrowLeft className="w-4 h-4" />
           {backLabel ?? (minimal ? "Exit arena" : "Back to map")}
@@ -86,9 +86,9 @@ export function TopProgress({
         </div>
       </div>
       {!minimal && (
-        <div className="h-1 bg-muted/50 overflow-hidden">
+        <div className="h-1 overflow-hidden bg-[color:var(--s2)]">
           <div
-            className="h-full bg-hatchFlow-accent transition-all duration-300 ease-out"
+            className="h-full bg-[color:var(--blue)] transition-all duration-300 ease-out"
             style={{ width: `${progressPct}%` }}
           />
         </div>

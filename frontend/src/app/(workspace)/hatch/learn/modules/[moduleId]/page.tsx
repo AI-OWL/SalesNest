@@ -38,13 +38,16 @@ export default function ModuleLearningPage() {
   }, [fetchCourse]);
 
   useEffect(() => {
-    if (moduleId) {
+    const isCurrentModuleReady =
+      currentModule?.id === moduleId &&
+      Array.isArray(currentModule.blocks);
+    if (moduleId && !isCurrentModuleReady) {
       fetchModule(moduleId);
     }
-  }, [moduleId, fetchModule]);
+  }, [moduleId, fetchModule, currentModule]);
 
   const handleBack = useCallback(() => {
-    router.push('/hatch/learn/training');
+    router.push('/hatch/learn');
   }, [router]);
 
   const handleCompleteModule = useCallback(async () => {
@@ -55,17 +58,15 @@ export default function ModuleLearningPage() {
       return;
     }
     setJustCompletedModuleId(moduleId);
-    if (nextModuleId) {
-      router.push(`/hatch/learn/modules/${nextModuleId}`);
+    const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
+    if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
+      router.push(`/hatch/learn/modules/${resolvedNextModuleId}`);
+    } else if (out.courseCompleted) {
+      router.push('/hatch/learn/complete');
     } else {
-      router.push('/hatch/learn/training');
+      router.push('/hatch/learn');
     }
   }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router]);
-
-  const handleViewSkillTree = useCallback(() => {
-    setJustCompletedModuleId(moduleId);
-    router.push('/hatch/learn/training');
-  }, [moduleId, setJustCompletedModuleId, router]);
 
   if (moduleLoading) {
     return <HatchLearnModuleRoomSkeleton />;
@@ -106,7 +107,6 @@ export default function ModuleLearningPage() {
         module={currentModule}
         onBack={handleBack}
         onCompleteModule={handleCompleteModule}
-        onViewSkillTree={handleViewSkillTree}
         onRefreshModule={() => fetchModule(moduleId)}
       />
     </div>

@@ -282,7 +282,9 @@ class HatchCourseEnrollRequest(BaseModel):
 
 class HatchCourseEnrollPersonResult(BaseModel):
     profile_id: str
-    outcome: Literal["enrolled", "reactivated", "already_active", "already_completed", "invalid_profile"]
+    outcome: Literal[
+        "enrolled", "reactivated", "already_active", "already_completed", "invalid_profile"
+    ]
     enrollment_id: Optional[str] = None
     detail: Optional[str] = None
 

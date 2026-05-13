@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@/store/authStore';
+import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
@@ -12,7 +13,7 @@ import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 
 export type HatchDashboardVariant = 'legacy' | 'enterprise';
 
-export function HatchDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
+function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
   const { user, profile } = useAuthStore();
   const {
     dashboard,
@@ -106,6 +107,22 @@ export function HatchDashboardContent({ variant }: { variant: HatchDashboardVari
       />
     </HatchLeadLibraryPageChrome>
   );
+}
+
+export function HatchDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
+  const { role } = useAuthStore();
+  if (role === 'salesrep') {
+    return (
+      <HatchLeadLibraryPageChrome
+        className="flex min-h-0 min-w-0 flex-1 flex-col"
+        contentClassName="min-h-0"
+        flat={variant === 'enterprise'}
+      >
+        <SalesRepHomeDashboard layout="hatch" />
+      </HatchLeadLibraryPageChrome>
+    );
+  }
+  return <HatchManagerDashboardContent variant={variant} />;
 }
 
 export default function HatchDashboard() {

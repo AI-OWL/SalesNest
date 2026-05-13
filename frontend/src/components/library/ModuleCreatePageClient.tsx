@@ -14,6 +14,7 @@ import {
   WizardCreateFlow,
 } from '@/components/library/module-create/ModuleCreateFlows'
 import { ModuleCreateChatExperience } from '@/components/library/module-create/ModuleCreateChatExperience'
+import { CourseCreationWizard } from '@/components/library/module-create/CourseCreationWizard'
 import { cn } from '@/lib/utils'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
@@ -26,7 +27,7 @@ type ModuleCreatePageClientProps = {
   initialTracks: LearningTrack[]
 }
 
-type Flow = 'dna' | 'wizard' | 'upload' | 'chat'
+type Flow = 'dna' | 'wizard' | 'upload' | 'chat' | 'course-wizard'
 
 function ToastStack({
   items,
@@ -82,7 +83,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
   const searchParams = useSearchParams()
   const pageId = useId()
   const [tracks] = useState<LearningTrack[]>(initialTracks)
-  const [flow, setFlow] = useState<Flow>('chat')
+  const [flow, setFlow] = useState<Flow>('course-wizard')
   const [dnaAudienceFromCohort, setDnaAudienceFromCohort] = useState<'new_hire' | 'experienced' | 'manager' | null>(
     null,
   )
@@ -163,11 +164,17 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
       return
     }
 
-    setFlow('chat')
-    setDirty(false)
-    if (searchParams.get('view') === 'chat') {
+    // Check if a specific method other than default is requested
+    const view = searchParams.get('view')
+    if (view === 'chat') {
+      setFlow('chat')
+      setDirty(false)
       router.replace('/library/create', { scroll: false })
+      return
     }
+    // Default: course wizard
+    setFlow('course-wizard')
+    setDirty(false)
   }, [dnaAudienceFromCohort, dnaFromProfilePathLocked, dnaLoading, pushToast, router, searchParams])
 
   const exitToLibrary = useCallback(() => {
@@ -234,11 +241,14 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
 
   const flowKey = `${flow}`
   const isChat = flow === 'chat'
+  const isCourseWizard = flow === 'course-wizard'
 
   const resumeFromQuery = searchParams.get('resume') === '1'
 
   const body =
-    flow === 'chat' ? (
+    flow === 'course-wizard' ? (
+      <CourseCreationWizard key={flowKey} onClose={exitToLibrary} />
+    ) : flow === 'chat' ? (
       <ModuleCreateChatExperience
         key={flowKey}
         tracks={tracks}
@@ -310,10 +320,14 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
     <div
       className={cn(
         'sn-library-create sn-scrollbar-none flex min-h-0 flex-1 flex-col overflow-y-auto font-[family-name:var(--font-inter),system-ui,sans-serif] text-foreground',
-        isDnaFlow ? 'bg-[#141417]' : isChat ? 'bg-[color:var(--s1)]' : 'bg-[color:var(--bg)]',
+        isCourseWizard ? 'bg-[#0E0F12]' : isDnaFlow ? 'bg-[#141417]' : isChat ? 'bg-[color:var(--s1)]' : 'bg-[color:var(--bg)]',
       )}
     >
-      {!isChat ? (
+      {isCourseWizard ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {body}
+        </div>
+      ) : !isChat ? (
         <header
           className={cn(
             'px-5 py-7 sm:px-8 sm:py-9 md:py-10',
@@ -377,11 +391,11 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         </header>
       ) : null}
 
-      {isChat ? (
+      {!isCourseWizard && isChat ? (
         <div className="flex min-h-0 w-full flex-1 flex-col px-0 pb-0 pt-0 sm:px-0">
           {body}
         </div>
-      ) : (
+      ) : !isCourseWizard ? (
         <div
           className={cn(
             'px-5 pb-10 sm:px-8 sm:pb-12 md:px-10 md:pb-14',
@@ -404,7 +418,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
             {body}
           </div>
         </div>
-      )}
+      ) : null}
 
       {abandonOpen ? (
         <div className="fixed inset-0 z-[105] flex items-center justify-center bg-black/60 p-4">

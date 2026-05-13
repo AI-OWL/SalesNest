@@ -149,14 +149,21 @@ export function buildCompanyProfileView(dna: CompanyDnaWire): CompanyProfileView
 
   const overview =
     (dna.admin_tagline || '').trim() ||
+    (Array.isArray(dna.admin_highlights) && dna.admin_highlights[0]
+      ? String(dna.admin_highlights[0]).trim().slice(0, 280)
+      : '') ||
     (dna.product_description || '').trim().slice(0, 900) ||
     'Add websites, documents, or CRM connections to build a concise profile for AI modules.'
+
+  const intelSummary =
+    overview.length > 160 ? `${overview.slice(0, 157).trimEnd()}…` : overview
 
   return {
     score: overall,
     companyName: dna.company_name || 'Your workspace',
     industry: dna.industry ?? null,
     profileOverview: overview,
+    intelSummary,
     keywords: keywordsFromDna(dna),
     primarySource: src,
     validation: buildValidation(dna, hs, src),

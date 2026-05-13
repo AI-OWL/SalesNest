@@ -47,6 +47,7 @@ export type AppShellProps = {
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
+  /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (`/companydna`). */
   const hideFloatingNotificationFab =
     Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
     Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||

@@ -36,6 +36,7 @@ import {
   completeTeamOnboarding,
   selectOnboardingPath,
   teamCompleteRedirectPath,
+  withCompanyDnaReadyQuery,
 } from '@/lib/onboardingComplete';
 import { analyzeCompany, type AnalyzeCompanyResult } from '@/features/hatch-admin/api/companyAnalyzer';
 import {
@@ -435,7 +436,7 @@ export function CompanyDnaOnboardingWizard() {
     setBusy(true);
     try {
       await generateInsights().catch(() => {});
-      router.replace('/company-dna');
+      router.replace(withCompanyDnaReadyQuery('/companydna'));
     } finally {
       setBusy(false);
     }

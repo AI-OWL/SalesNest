@@ -177,7 +177,7 @@ export function CompanyDnaDashboardOverview({
           <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {companyName.trim() ? companyName : 'Your workspace'}
           </h1>
-          <p className="max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
+          <p className="max-w-2xl text-pretty text-sm leading-relaxed text-muted-foreground line-clamp-4 sm:text-base">
             {companyDescription.trim()
               ? companyDescription
               : 'Teach the platform your product story, buyer, and objections so practice and coaching stay on‑message.'}

@@ -12,6 +12,7 @@ import {
 } from '@/features/onboarding/teamOnboardingDocAttach';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
 import { MAX_ONBOARDING_TEXT_WORDS, countWords, wordsOverLimit } from '@/features/onboarding/onbWordLimit';
+import { OnboardingMultiSelectOptions } from '@/components/ui/onboarding-multi-select-options';
 
 export const COMMUNICATION_STYLE_OPTIONS = [
   { id: 'formal', label: 'Formal' },
@@ -20,11 +21,64 @@ export const COMMUNICATION_STYLE_OPTIONS = [
   { id: 'relationship_first', label: 'Relationship-first' },
 ] as const;
 
+const VOICE_STYLE_ID_SET = new Set<string>(COMMUNICATION_STYLE_OPTIONS.map((o) => o.id));
+
 export type CommunicationStyleId = (typeof COMMUNICATION_STYLE_OPTIONS)[number]['id'] | '';
 
-function styleLabel(id: CommunicationStyleId): string {
-  if (!id) return '—';
-  return COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id;
+/** Human-readable summary for review + legacy `communication_style` string. */
+export function formatVoiceReviewDisplay(ids: string[], custom: string): string {
+  const uniq = [...new Set(ids.filter((id) => VOICE_STYLE_ID_SET.has(id)))];
+  const labels = uniq.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
+  const c = custom.trim();
+  if (!labels.length && !c) return '—';
+  if (labels.length && c) return `${labels.join(', ')}\n\nNotes: ${c}`;
+  if (labels.length) return labels.join(', ');
+  return c;
+}
+
+export function buildVoiceStylePersistence(ids: string[], custom: string) {
+  const uniq = [...new Set(ids.filter((id) => VOICE_STYLE_ID_SET.has(id)))];
+  const c = custom.trim();
+  const labels = uniq.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
+  let communication_style = '';
+  if (labels.length && c) communication_style = `${labels.join(', ')} — ${c}`;
+  else if (labels.length) communication_style = labels.join(', ');
+  else communication_style = c;
+  return {
+    communication_style: communication_style,
+    communication_styles: uniq,
+    ...(c ? { communication_style_custom: c } : {}),
+  };
+}
+
+/** Restore multi-select + custom from server draft (supports legacy single-value `communication_style`). */
+export function parseVoiceStylesFromDraft(cu: Record<string, unknown> | null): { ids: string[]; custom: string } {
+  if (!cu) return { ids: [], custom: '' };
+  const customKnown = typeof cu.communication_style_custom === 'string' ? cu.communication_style_custom : '';
+  const rawArr = cu.communication_styles;
+  if (Array.isArray(rawArr)) {
+    const ids = rawArr.filter((x): x is string => typeof x === 'string' && VOICE_STYLE_ID_SET.has(x));
+    if (ids.length > 0) return { ids, custom: customKnown };
+  }
+  const legacy = String(cu.communication_style ?? '').trim();
+  if (!legacy) return { ids: [], custom: customKnown };
+  const parts = legacy.split(/[,;|]/).map((t) => t.trim()).filter(Boolean);
+  const ids: string[] = [];
+  for (const tok of parts) {
+    const slug = tok.toLowerCase().replace(/\s+/g, '_');
+    const byId = COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === slug);
+    if (byId) {
+      ids.push(byId.id);
+      continue;
+    }
+    const byLabel = COMMUNICATION_STYLE_OPTIONS.find((o) => o.label.toLowerCase() === tok.toLowerCase());
+    if (byLabel) ids.push(byLabel.id);
+  }
+  const dedup = [...new Set(ids)];
+  if (dedup.length > 0) return { ids: dedup, custom: customKnown };
+  const single = COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === legacy);
+  if (single) return { ids: [single.id], custom: customKnown };
+  return { ids: [], custom: customKnown || legacy };
 }
 
 const WIZARD_STEPS = [
@@ -57,16 +111,19 @@ const NAV_DOT_COUNT = QUESTION_COUNT + 1;
 function isStepValid(
   idx: number,
   p: {
-    communicationStyle: CommunicationStyleId;
+    voiceStyleIds: string[];
+    voiceStyleCustom: string;
     coreValues: string;
     dayOnePride: string;
     offLimits: string;
   },
 ): boolean {
   const over = (s: string) => wordsOverLimit(s) > 0;
+  const voiceOk =
+    p.voiceStyleIds.length > 0 || p.voiceStyleCustom.trim().length >= 8;
   switch (idx) {
     case 0:
-      return !!p.communicationStyle;
+      return voiceOk;
     case 1:
       return p.coreValues.trim().length >= 20 && !over(p.coreValues);
     case 2:
@@ -79,8 +136,10 @@ function isStepValid(
 }
 
 export interface TeamCultureStepProps {
-  communicationStyle: CommunicationStyleId;
-  onCommunicationStyleChange: (v: CommunicationStyleId) => void;
+  voiceStyleIds: string[];
+  onVoiceStyleIdsChange: (ids: string[]) => void;
+  voiceStyleCustom: string;
+  onVoiceStyleCustomChange: (v: string) => void;
   coreValues: string;
   onCoreValuesChange: (v: string) => void;
   dayOnePride: string;
@@ -101,8 +160,10 @@ export interface TeamCultureStepProps {
 }
 
 export function TeamCultureStep({
-  communicationStyle,
-  onCommunicationStyleChange,
+  voiceStyleIds,
+  onVoiceStyleIdsChange,
+  voiceStyleCustom,
+  onVoiceStyleCustomChange,
   coreValues,
   onCoreValuesChange,
   dayOnePride,
@@ -139,7 +200,7 @@ export function TeamCultureStep({
 
   const [maxReachedStep, setMaxReachedStep] = useState(0);
 
-  const payload = { communicationStyle, coreValues, dayOnePride, offLimits };
+  const payload = { voiceStyleIds, voiceStyleCustom, coreValues, dayOnePride, offLimits };
 
   useEffect(() => {
     setMaxReachedStep((m) => Math.max(m, wizardIndex));
@@ -197,11 +258,6 @@ export function TeamCultureStep({
     );
   };
 
-  const embChipInactive =
-    'rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)]/90 px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--line)] hover:bg-[color:var(--s4)]/80';
-  const embChipActive =
-    'rounded-full border border-[color:color-mix(in_oklab,var(--onb-blue)_42%,var(--line2)_58%)] bg-[color:var(--s4)] px-3 py-2 text-[13px] font-semibold text-[color:var(--t1)]';
-
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-4 sm:px-6">
       <TeamOnboardingHiddenDocInput inputRef={fileInputRef} onAddFiles={onAddDocFiles} />
@@ -243,8 +299,8 @@ export function TeamCultureStep({
         ))}
       </div>
 
-      <div className="flex w-full max-w-full flex-none flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="sn-scrollbar-none max-h-[min(100%,calc(100dvh-15.5rem))] overflow-y-auto overscroll-contain p-4 sm:p-5">
+      <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {!isReview && meta ? (
           <>
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -266,18 +322,17 @@ export function TeamCultureStep({
 
           <div className="mt-4 sm:mt-5">
             {wizardIndex === 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {COMMUNICATION_STYLE_OPTIONS.map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => onCommunicationStyleChange(o.id as CommunicationStyleId)}
-                    className={cn(communicationStyle === o.id ? embChipActive : embChipInactive)}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
+              <OnboardingMultiSelectOptions
+                options={[...COMMUNICATION_STYLE_OPTIONS]}
+                value={voiceStyleIds}
+                onChange={onVoiceStyleIdsChange}
+                disabled={busy}
+                customLabel="Your own words (optional)"
+                customPlaceholder="Blend traits, channels, or tone rules — e.g. “Slack-first, no hype adjectives…”"
+                customValue={voiceStyleCustom}
+                onCustomChange={onVoiceStyleCustomChange}
+                customHint="Pick any traits that apply. Add nuance here if your voice is a mix or does not fit the list."
+              />
             ) : null}
             {wizardIndex === 1 ? (
               <div className="relative">
@@ -329,28 +384,33 @@ export function TeamCultureStep({
                 Review culture &amp; communication
               </h2>
               <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
-                Tap a row to edit before you connect tools.
+                Each card shows the question and your answer. Tap edit on a card to change it before you connect tools.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:gap-3.5">
                 <TeamBlockReviewRow
-                  sectionLabel="Voice"
-                  valueDisplay={styleLabel(communicationStyle)}
+                  sectionLabel={WIZARD_STEPS[0].microLabel}
+                  questionTitle={WIZARD_STEPS[0].title}
+                  valueDisplay={formatVoiceReviewDisplay(voiceStyleIds, voiceStyleCustom)}
                   onEdit={() => setWizardIndex(0)}
+                  valueClassName="whitespace-pre-wrap break-words"
                 />
                 <TeamBlockReviewRow
-                  sectionLabel="Values"
+                  sectionLabel={WIZARD_STEPS[1].microLabel}
+                  questionTitle={WIZARD_STEPS[1].title}
                   valueDisplay={coreValues}
                   onEdit={() => setWizardIndex(1)}
                   valueClassName="whitespace-pre-wrap break-words"
                 />
                 <TeamBlockReviewRow
-                  sectionLabel="Day one"
+                  sectionLabel={WIZARD_STEPS[2].microLabel}
+                  questionTitle={WIZARD_STEPS[2].title}
                   valueDisplay={dayOnePride}
                   onEdit={() => setWizardIndex(2)}
                   valueClassName="whitespace-pre-wrap break-words"
                 />
                 <TeamBlockReviewRow
-                  sectionLabel="Off-limits"
+                  sectionLabel={WIZARD_STEPS[3].microLabel}
+                  questionTitle={WIZARD_STEPS[3].title}
                   valueDisplay={offLimits}
                   onEdit={() => setWizardIndex(3)}
                   valueClassName="whitespace-pre-wrap break-words"
@@ -362,7 +422,7 @@ export function TeamCultureStep({
           <TeamOnboardingDocChips docFiles={docFiles} onRemoveDoc={onRemoveDocFile} docUploadError={docUploadError} />
         </div>
 
-        <div className="shrink-0 bg-[color:var(--s2)] px-4 pb-3 pt-3 sm:px-5 sm:pb-4 sm:pt-4">
+        <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           {!canSubmit && !busy && isReview && submitDisabledHint ? (
             <p className="mb-2 text-[11px] leading-snug text-[color:var(--t3)]" role="status">
               {submitDisabledHint}

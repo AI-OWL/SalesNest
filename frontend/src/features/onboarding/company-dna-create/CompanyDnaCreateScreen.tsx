@@ -13,7 +13,6 @@ import {
   FilePlus,
   Loader2,
   Paperclip,
-  Pencil,
   Upload,
   X,
 } from 'lucide-react';
@@ -31,6 +30,7 @@ import { DnaAnalysisOrb } from './DnaAnalysisOrb';
 import { DnaCreateKnowledgeModal } from './DnaCreateKnowledgeModal';
 import { DnaThreeDotStepper } from './DnaThreeDotStepper';
 import { analyzeCompany } from '@/features/hatch-admin/api/companyAnalyzer';
+import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
 
 export type IndustryOption = { id: string; label: string };
 
@@ -395,49 +395,6 @@ const embPrimarySoftBtn =
   'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[color:var(--color-primary-border)] bg-[color:var(--color-primary-ghost)] px-3 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--color-primary)]/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/35 disabled:cursor-not-allowed disabled:opacity-45';
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
-
-/** One review block: large readable value + instant edit to that wizard step. */
-function ReviewSummaryItem({
-  stepIndex,
-  valueDisplay,
-  onEditStep,
-}: {
-  stepIndex: number;
-  valueDisplay: string;
-  onEditStep: (step: number) => void;
-}) {
-  const meta = EMBEDDED_WIZARD_STEPS[stepIndex];
-  const section = meta?.label ?? 'Section';
-  const text = valueDisplay.trim() || '—';
-
-  return (
-    <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--s3)] px-4 py-4 ring-1 ring-[color:rgba(255,255,255,0.07)] sm:gap-4 sm:px-5 sm:py-[1.125rem]">
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
-          {section}
-        </p>
-        <p
-          className={cn(
-            'mt-2 text-[15px] font-medium leading-snug text-[color:var(--t1)] sm:text-[16px] sm:leading-relaxed',
-            stepIndex === 4 && 'whitespace-pre-wrap break-words',
-            stepIndex === 5 && 'break-all',
-          )}
-        >
-          {text}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={() => onEditStep(stepIndex)}
-        className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[color:var(--t2)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/40"
-        aria-label={`Edit ${section}`}
-        title={`Edit ${section}`}
-      >
-        <Pencil className="h-[18px] w-[18px]" aria-hidden strokeWidth={2} />
-      </button>
-    </div>
-  );
-}
 
 /**
  * Always-visible "Additional context" textarea that appears below the main answer
@@ -1314,24 +1271,33 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                 Review your company profile
               </h2>
               <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[color:var(--t2)] sm:text-[16px]">
-                Check each section below. Tap the pencil to jump back and change an answer before we generate your company DNA.
+                Each card shows the question and your answer. Tap edit on a card to jump back and change it before we
+                generate your company DNA.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:gap-3.5">
-                {reviewSummaryItems.map(({ stepIndex, value }) => (
-                  <ReviewSummaryItem
-                    key={stepIndex}
-                    stepIndex={stepIndex}
-                    valueDisplay={value}
-                    onEditStep={(step) => setWizardIndexResolved(step)}
-                  />
-                ))}
+                {reviewSummaryItems.map(({ stepIndex, value }) => {
+                  const meta = EMBEDDED_WIZARD_STEPS[stepIndex];
+                  return (
+                    <TeamBlockReviewRow
+                      key={stepIndex}
+                      sectionLabel={meta?.label ?? 'Section'}
+                      questionTitle={meta?.title}
+                      valueDisplay={value}
+                      onEdit={() => setWizardIndexResolved(stepIndex)}
+                      valueClassName={cn(
+                        stepIndex === 4 && 'whitespace-pre-wrap break-words',
+                        stepIndex === 5 && 'break-all',
+                      )}
+                    />
+                  );
+                })}
               </div>
             </div>
           )}
             </div>
 
-            <div className="shrink-0 bg-[color:var(--s2)] px-4 pb-4 pt-4 sm:px-5 sm:pb-5 sm:pt-5">
+            <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-5 sm:pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]">
               {wizardIndex < WIZARD_REVIEW_INDEX ? (
                 <div className="flex items-center justify-between gap-3">
                   <button

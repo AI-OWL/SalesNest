@@ -92,6 +92,11 @@ class CompleteTeamOnboardingPayload(BaseModel):
         default=None,
         description="Communication style, values, pride, off-limits (JSON)",
     )
+    onboarding_closing_notes: Optional[str] = Field(
+        default=None,
+        max_length=8000,
+        description="Optional last-minute notes after final review (included in DNA seed, trimmed server-side)",
+    )
 
 
 class TeamOnboardingDraftPayload(BaseModel):

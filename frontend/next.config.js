@@ -42,15 +42,6 @@ const nextConfig = {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   },
-  /** Browser URL stays `/companydna`; page is served from `app/(workspace)/company-dna/` (shared shell in `(workspace)/layout`). */
-  async rewrites() {
-    return {
-      beforeFiles: [
-        { source: '/companydna', destination: '/company-dna' },
-        { source: '/companydna/:path*', destination: '/company-dna/:path*' },
-      ],
-    }
-  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'avatars.slack-edge.com', pathname: '/**' },

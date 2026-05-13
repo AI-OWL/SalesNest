@@ -184,8 +184,8 @@ export function GenerationHistoryPageClient() {
         <PageHeader
           className="border-b border-[color:var(--line)] bg-transparent"
           relaxedTitleSpacing
-          overline="Course library"
-          title="Generation history"
+          overline="Library"
+          title="History"
           description="Everything your workspace has generated or shaped recently — modules, Hatch courses, and high-signal activity. Filter by type or jump back to create more."
           backHref="/library"
           backLabel="Back to library"

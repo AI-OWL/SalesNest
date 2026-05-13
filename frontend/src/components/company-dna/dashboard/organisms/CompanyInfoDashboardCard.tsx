@@ -26,10 +26,13 @@ export function CompanyInfoDashboardCard({
 }: CompanyInfoDashboardCardProps) {
   const [intelOpen, setIntelOpen] = useState(false)
   const src = profile.primarySource
+  const intel = (profile.intelSummary ?? '').trim()
   const summary =
-    src.kind === 'none'
-      ? `${profile.companyName} — add a primary source when ready`
-      : `${profile.companyName} · ${src.label}`
+    src.kind === 'none' && intel
+      ? `${profile.companyName} — ${intel}`
+      : src.kind === 'none'
+        ? `${profile.companyName} — add a primary source when ready`
+        : `${profile.companyName} · ${src.label}`
 
   return (
     <>

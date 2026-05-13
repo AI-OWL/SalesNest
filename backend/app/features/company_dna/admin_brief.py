@@ -41,6 +41,7 @@ def _clip(s: str, n: int) -> str:
 
 def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
     text = (dna.product_description or dna.company_description or "").strip()
+    cd = (dna.company_description or "").strip()
     name = (dna.company_name or "Your company").strip()
     if text:
         first = text.split("\n")[0].strip()
@@ -77,6 +78,18 @@ def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
         highlights.append(f"{docs} document(s) on file for objections, pricing, or talk tracks.")
     if crm:
         highlights.append("CRM-connected context is available for buyer realism.")
+
+    txt_len = len(text)
+    if txt_len > 500:
+        highlights.insert(
+            0,
+            "Your team onboarding answers are saved as the primary company narrative.",
+        )
+    if len(cd) > 600:
+        highlights.append(
+            "Structured setup (identity, offer, ICP, culture) is grouped in your playbook below.",
+        )
+
     icp = _coerce_icp(dna.icp_profile)
     if (icp.get("description") or "").strip():
         highlights.append(
@@ -87,9 +100,12 @@ def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
         highlights.append("Value propositions are defined for rep coaching.")
 
     if not highlights:
-        highlights.append(
-            "Add at least one source so SalesNest can distill admin-ready highlights."
-        )
+        if text or cd:
+            highlights.append(
+                "Profile text is on file from onboarding — add a website or PDF when you want evidence-based scoring.",
+            )
+        else:
+            highlights.append("Add at least one source so SalesNest can distill admin-ready highlights.")
 
     gaps: List[str] = []
     if not text and not sf:
@@ -100,7 +116,7 @@ def _heuristic_brief(dna: CompanyDna) -> Tuple[str, List[str], List[str]]:
     if len(obs) < 3:
         gaps.append("Few objections captured — add calls or objection lists for stronger drills.")
 
-    return tagline, highlights[:5], gaps[:3]
+    return tagline, highlights[:6], gaps[:3]
 
 
 def _clean_str_list(raw: Any, limit: int) -> List[str]:

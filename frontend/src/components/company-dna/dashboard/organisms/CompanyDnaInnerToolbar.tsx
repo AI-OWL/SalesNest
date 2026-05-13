@@ -1,10 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
-import { LayoutGrid, Menu, Search, X } from 'lucide-react'
-import { useAuthStore } from '@/store/authStore'
+import { LayoutGrid, Menu, X } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -13,7 +11,6 @@ import {
   DialogClose,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 
 const NAV = [
   { href: '/workspace', label: 'Workspace' },
@@ -23,23 +20,13 @@ const NAV = [
   { href: '/library', label: 'Module library' },
 ]
 
-function initialsFromEmail(email: string | undefined): string {
-  if (!email) return 'SN'
-  const part = email.split('@')[0] || 'SN'
-  return part.slice(0, 2).toUpperCase()
-}
-
 export type CompanyDnaInnerToolbarProps = {
   className?: string
   companyName?: string
 }
 
 export function CompanyDnaInnerToolbar({ className, companyName }: CompanyDnaInnerToolbarProps) {
-  const user = useAuthStore((s) => s.user)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const avatarUrl =
-    (user?.user_metadata as { avatar_url?: string } | undefined)?.avatar_url ||
-    (user?.user_metadata as { picture?: string } | undefined)?.picture
 
   return (
     <>
@@ -52,7 +39,7 @@ export function CompanyDnaInnerToolbar({ className, companyName }: CompanyDnaInn
 
       <header
         className={cn(
-          'mb-6 flex flex-col gap-4 border-b border-[color:var(--line)] pb-5 sm:flex-row sm:items-center sm:justify-between',
+          'mb-6 border-b border-[color:var(--line)] pb-5',
           className,
         )}
       >
@@ -72,44 +59,6 @@ export function CompanyDnaInnerToolbar({ className, companyName }: CompanyDnaInn
             {companyName ? (
               <p className="truncate text-[13px] text-slate-400">{companyName}</p>
             ) : null}
-          </div>
-        </div>
-
-        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-nowrap">
-          <div className="relative hidden min-w-0 flex-1 md:block md:max-w-[280px] lg:max-w-[360px]">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500"
-              aria-hidden
-            />
-            <label htmlFor="company-dna-search" className="sr-only">
-              Search workspace
-            </label>
-            <input
-              id="company-dna-search"
-              type="search"
-              placeholder="Search workspace…"
-              className="h-11 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-2 pl-10 pr-3 text-[13px] text-[color:var(--t1)] placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/40"
-            />
-          </div>
-          <GlobalChromeActions />
-          <div
-            className="relative size-11 shrink-0 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]"
-            title={user?.email ?? 'Account'}
-          >
-            {avatarUrl ? (
-              <Image
-                src={avatarUrl}
-                alt=""
-                width={44}
-                height={44}
-                className="size-full object-cover"
-                unoptimized
-              />
-            ) : (
-              <span className="flex size-full items-center justify-center text-[12px] font-bold text-[color:var(--t1)]">
-                {initialsFromEmail(user?.email)}
-              </span>
-            )}
           </div>
         </div>
       </header>

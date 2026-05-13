@@ -71,6 +71,9 @@ export interface CompanyDnaWire {
   admin_tagline?: string | null
   admin_highlights?: string[]
   admin_gaps?: string[]
+  /** Markdown-ish narrative from team onboarding (structured sections). */
+  company_playbook?: string | null
+  sales_methodology?: string | null
 }
 
 export interface ModuleSuggestion {

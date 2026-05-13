@@ -15,7 +15,7 @@ import type { OnboardingPath } from '@/types/onboarding';
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, profile, initialized, initialize, signInAnonymously } = useAuthStore();
+  const { user, profile, role, initialized, initialize, signInAnonymously } = useAuthStore();
   const { setPath, setTeamSize } = useOnboardingStore();
   const [isChecking, setIsChecking] = useState(true);
 

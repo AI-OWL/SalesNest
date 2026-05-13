@@ -1,12 +1,13 @@
 'use client';
-import { useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/store/authStore';
 import { OnboardingLogoutControl } from '@/app/onboarding/components/OnboardingLogoutControl';
 
 /** Path picker: fill viewport column without page scroll; nested flows unchanged. */
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
+  const { initialized, role } = useAuthStore();
   const isTeamFullScreen = pathname === '/onboarding/team';
   const isPathPickerLanding = pathname === '/onboarding';
 

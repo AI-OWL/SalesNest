@@ -57,7 +57,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Competition',
     title: 'Who are your top competitors?',
-    hint: 'Who you lose to most — fuels battlecard-style drills.',
+    hint: 'Names only — one per line or comma-separated (e.g. Acme, Beta). Used for Company DNA competitor coverage.',
   },
 ] as const;
 
@@ -268,8 +268,8 @@ export function TeamWhatYouSellStep({
         ))}
       </div>
 
-      <div className="flex w-full max-w-full flex-none flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-        <div className="sn-scrollbar-none max-h-[min(100%,calc(100dvh-15.5rem))] overflow-y-auto overscroll-contain p-4 sm:p-5">
+      <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {!isReview && meta ? (
           <>
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -392,7 +392,7 @@ export function TeamWhatYouSellStep({
                   value={competitors}
                   onChange={(e) => onCompetitorsChange(e.target.value)}
                   className={cn(onbQuizInputCls(), 'min-h-[130px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder={'1. …\n2. …\n3. …'}
+                  placeholder={'One per line, or comma-separated (e.g. Acme, Beta, In-house build).'}
                 />
                 <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
               </div>
@@ -408,13 +408,15 @@ export function TeamWhatYouSellStep({
                 Review what you sell
               </h2>
               <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
-                Tap a section to edit, or continue when everything looks right.
+                Each card shows the question and your answer. Tap edit on a card to change it, or continue when
+                everything looks right.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:gap-3.5">
                 {WIZARD_STEPS.map((step, i) => (
                   <TeamBlockReviewRow
                     key={step.microLabel}
                     sectionLabel={step.microLabel}
+                    questionTitle={step.title}
                     valueDisplay={
                       i === 0 ? oneLinePitch
                         : i === 1 ? coreProduct
@@ -441,7 +443,7 @@ export function TeamWhatYouSellStep({
           />
         </div>
 
-        <div className="shrink-0 bg-[color:var(--s2)] px-4 pb-3 pt-3 sm:px-5 sm:pb-4 sm:pt-4">
+        <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           {!canSubmit && !busy && isReview && submitDisabledHint ? (
             <p className="mb-2 text-[11px] leading-snug text-[color:var(--t3)]" role="status">
               {submitDisabledHint}

@@ -201,6 +201,8 @@ async def start_generate_library_course(
     outcome: str = Form(""),
     format: str = Form("mixed"),
     library_audience: str = Form(""),
+    audience_type: str = Form(""),
+    team: str = Form(""),
     file: UploadFile | None = File(None),
     auth: AuthContext = Depends(_require_manager()),
 ):
@@ -250,6 +252,8 @@ async def start_generate_library_course(
         outcome=outcome or "",
         format_pref=format or "mixed",
         library_audience_override=(library_audience or "").strip() or None,
+        audience_type=(audience_type or "").strip(),
+        team=(team or "").strip(),
     )
     return LibraryCourseJobStartResponse(job_id=job_id)
 

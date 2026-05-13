@@ -11,4 +11,4 @@ export function libraryModuleEditHref(moduleId: string): string {
 /** Hatch admin — full block editor (needs a Hatch draft/active course). */
 export function libraryModuleEditorHref(moduleId: string): string {
   return `/hatch/admin/course/modules/${moduleId}`
-}
+} 

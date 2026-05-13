@@ -42,5 +42,7 @@ export interface CompanyProfileView {
   /** Short coach lines (e.g. from admin brief) — kept out of the main gap list for clarity. */
   coachTips: string[]
   healthScores: HealthScores
+  /** One-line preview when there is no URL/doc "primary source" yet. */
+  intelSummary?: string
   lastUpdatedAt: string
 }

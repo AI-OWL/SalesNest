@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   Boxes,
   Check,
@@ -31,6 +31,7 @@ import type { HealthScores, ModuleSuggestion, SourceFileType } from '@/types/com
 import { AddContentModal, extractSavedWebSources } from '@/components/company-dna/AddContentModal'
 import { DnaProfileReviewModal } from '@/components/company-dna/DnaProfileReviewModal'
 import { CompanyDnaHowItWorks } from '@/components/company-dna/CompanyDnaHowItWorks'
+import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
 import {
   Dialog,
   DialogClose,
@@ -47,6 +48,70 @@ import {
 import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 
 type DnaSourceTab = 'url' | 'file' | 'crm'
+
+type DnaPageToastKind = 'success' | 'info' | 'error'
+
+function CompanyDnaToastStack({
+  items,
+  onDismiss,
+}: {
+  items: { id: string; kind: DnaPageToastKind; text: string }[]
+  onDismiss: (id: string) => void
+}) {
+  return (
+    <div className="pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] right-[max(1.5rem,env(safe-area-inset-right,0px))] z-[120] flex flex-col gap-2">
+      {items.map((t) => (
+        <div
+          key={t.id}
+          role="status"
+          className="pointer-events-auto flex max-w-[min(380px,calc(100vw-2rem))] items-start gap-2.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] leading-snug text-[color:var(--t1)] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.75)]"
+        >
+          <span
+            className={
+              t.kind === 'success'
+                ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#30D158]'
+                : t.kind === 'error'
+                  ? 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF453A]'
+                  : 'mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[color:var(--blue)]'
+            }
+            aria-hidden
+          />
+          <p className="min-w-0 flex-1">{t.text}</p>
+          <button
+            type="button"
+            className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t3)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            onClick={() => onDismiss(t.id)}
+          >
+            Dismiss
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function CompanyDnaSourcesSectionSkeleton() {
+  return (
+    <div
+      className="flex flex-col gap-8 lg:flex-row lg:items-stretch lg:gap-10 xl:gap-12"
+      aria-hidden
+    >
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-4">
+        <div className="h-5 w-44 animate-pulse rounded-md bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s2))]" />
+        <div className="h-12 animate-pulse rounded-xl bg-[color:color-mix(in_oklab,var(--t1)_6%,var(--s2))]" />
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="h-[4.5rem] animate-pulse rounded-xl border border-[color:color-mix(in_oklab,var(--line)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--t1)_4%,var(--s2))]"
+          />
+        ))}
+      </div>
+      <aside className="flex w-full shrink-0 flex-col lg:w-[min(100%,20rem)] xl:w-[22rem]">
+        <div className="min-h-[14rem] flex-1 animate-pulse rounded-2xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_5%,var(--s2))]" />
+      </aside>
+    </div>
+  )
+}
 
 /** Frosted overlay: light tint + strong blur (not an opaque black scrim). */
 const DNA_PAGE_MODAL_OVERLAY =
@@ -476,6 +541,20 @@ export function CompanyDnaPageClient() {
   const [regenMsg, setRegenMsg] = useState<string | null>(null)
   const [pillarModalKey, setPillarModalKey] = useState<keyof HealthScores | null>(null)
   const healthChecklistRef = useRef<HTMLDetailsElement>(null)
+  const searchParams = useSearchParams()
+  const [dnaToasts, setDnaToasts] = useState<{ id: string; kind: DnaPageToastKind; text: string }[]>([])
+
+  const pushDnaToast = useCallback((text: string, kind: DnaPageToastKind = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    setDnaToasts((prev) => [...prev, { id, kind, text }])
+    window.setTimeout(() => {
+      setDnaToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 6500)
+  }, [])
+
+  const dismissDnaToast = useCallback((id: string) => {
+    setDnaToasts((prev) => prev.filter((t) => t.id !== id))
+  }, [])
 
   const {
     data: dna,
@@ -557,6 +636,29 @@ export function CompanyDnaPageClient() {
   }, [refresh])
 
   useEffect(() => {
+    if (searchParams.get('dna_ready') !== '1') return
+    if (!dna) return
+    const ts = searchParams.get('dna_ts') || '0'
+    const ackKey = `sn_dna_ready_ack_${ts}`
+    let showToast = true
+    try {
+      if (sessionStorage.getItem(ackKey) === '1') showToast = false
+      else sessionStorage.setItem(ackKey, '1')
+    } catch {
+      /* ignore */
+    }
+    if (showToast) {
+      pushDnaToast('DNA is ready—open Company DNA to refine.', 'success')
+    }
+    const qs = new URLSearchParams(searchParams.toString())
+    qs.delete('dna_ready')
+    qs.delete('dna_ts')
+    const nextQs = qs.toString()
+    const hash = typeof window !== 'undefined' ? window.location.hash : ''
+    router.replace(`${pathname}${nextQs ? `?${nextQs}` : ''}${hash}`, { scroll: false })
+  }, [dna, pathname, pushDnaToast, router, searchParams])
+
+  useEffect(() => {
     if (!dna) return
     const scrollToId = (id: string) => {
       queueMicrotask(() => {
@@ -588,9 +690,15 @@ export function CompanyDnaPageClient() {
   }, [dna])
 
   if (isPending && !dna) {
+    const fromOnboarding = searchParams.get('dna_ready') === '1'
     return (
       <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
         <div className="mx-auto w-full max-w-[1400px] px-6 pb-8 pt-6 sm:px-8 sm:pt-8">
+          {fromOnboarding ? (
+            <p className="mb-4 text-[13px] leading-snug text-[color:var(--t2)]" role="status" aria-live="polite">
+              Loading your Company DNA…
+            </p>
+          ) : null}
           <CompanyDnaDashboardShell
             dna={null}
             isLoading
@@ -602,9 +710,9 @@ export function CompanyDnaPageClient() {
             onOpenRegenerate={() => setRegenOpen(true)}
             onOpenProfileReview={() => setProfileReviewOpen(true)}
           />
-          <div className="mt-8 space-y-4" aria-hidden>
-            <div className="h-48 animate-pulse rounded-2xl bg-[color:var(--s2)]" />
-            <div className="h-64 animate-pulse rounded-2xl bg-[color:var(--s2)]" />
+          <div className="mt-8 flex flex-col gap-8" aria-busy="true" aria-label="Loading Company DNA content">
+            <CompanyDnaSourcesSectionSkeleton />
+            <div className="h-40 animate-pulse rounded-2xl bg-[color:color-mix(in_oklab,var(--t1)_5%,var(--s2))]" />
           </div>
         </div>
         <AddContentModal
@@ -618,6 +726,7 @@ export function CompanyDnaPageClient() {
           initialFileSubview={addFileSubview}
           savedWebSources={[]}
         />
+        <CompanyDnaToastStack items={dnaToasts} onDismiss={dismissDnaToast} />
       </div>
     )
   }
@@ -679,6 +788,7 @@ export function CompanyDnaPageClient() {
           initialFileSubview={addFileSubview}
           savedWebSources={[]}
         />
+        <CompanyDnaToastStack items={dnaToasts} onDismiss={dismissDnaToast} />
       </div>
     )
   }
@@ -720,8 +830,16 @@ export function CompanyDnaPageClient() {
             openSourceModal={openSourceModal}
             onOpenRegenerate={() => setRegenOpen(true)}
             onOpenProfileReview={() => setProfileReviewOpen(true)}
+            playbookReady={Boolean(dna.company_playbook?.trim())}
           />
         </div>
+
+        <CompanyDnaPlaybookPanel
+          playbook={dna.company_playbook}
+          salesMethodology={dna.sales_methodology}
+          onAddUrl={() => openSourceModal('url')}
+          onAddFile={() => openSourceModal('file', { fileSubview: 'upload' })}
+        />
 
         {(adminHighlights.length > 0 || adminGaps.length > 0) && (
           <details className="mb-7 rounded-lg bg-[color:color-mix(in_oklab,var(--t1)_4%,var(--s2))] sm:mb-8 [&_summary::-webkit-details-marker]:hidden">
@@ -1048,6 +1166,7 @@ export function CompanyDnaPageClient() {
           </div>
         </div>
       ) : null}
+      <CompanyDnaToastStack items={dnaToasts} onDismiss={dismissDnaToast} />
     </div>
   )
 }

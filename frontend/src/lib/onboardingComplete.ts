@@ -67,6 +67,8 @@ export interface CompleteTeamPayload {
   great_looks_block?: Record<string, unknown>;
   /** Voice, values, guardrails (JSON) */
   culture_block?: Record<string, unknown>;
+  /** Optional notes captured after final review */
+  onboarding_closing_notes?: string;
 }
 
 /** Persisted on profile under onboarding_data.team_onboarding_draft.flow_progress */
@@ -160,6 +162,46 @@ export function teamCompleteRedirectPath(data: TeamOnboardingCompleteResponse): 
     return data.redirect_to;
   }
   return '/hatch/dashboard';
+}
+
+/**
+ * When redirecting to Company DNA after onboarding, append query flags so the
+ * dashboard can show a one-shot success toast (deduped via `dna_ts`).
+ */
+export function withCompanyDnaReadyQuery(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed.startsWith('/')) return trimmed;
+
+  let pathname = trimmed;
+  let search = '';
+  let hash = '';
+  const qIdx = trimmed.indexOf('?');
+  const hIdx = trimmed.indexOf('#');
+  if (qIdx !== -1) {
+    pathname = trimmed.slice(0, qIdx);
+    if (hIdx !== -1 && hIdx > qIdx) {
+      search = trimmed.slice(qIdx + 1, hIdx);
+      hash = trimmed.slice(hIdx);
+    } else {
+      search = trimmed.slice(qIdx + 1);
+    }
+  } else if (hIdx !== -1) {
+    pathname = trimmed.slice(0, hIdx);
+    hash = trimmed.slice(hIdx);
+  }
+
+  const isCompanyDna =
+    pathname === '/companydna' ||
+    pathname === '/company-dna' ||
+    pathname.startsWith('/companydna/') ||
+    pathname.startsWith('/company-dna/');
+  if (!isCompanyDna) return trimmed;
+
+  const params = new URLSearchParams(search);
+  params.set('dna_ready', '1');
+  params.set('dna_ts', String(Date.now()));
+  const qs = params.toString();
+  return `${pathname}?${qs}${hash}`;
 }
 
 export async function getOnboardingStatus() {

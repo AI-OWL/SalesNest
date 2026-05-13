@@ -196,6 +196,9 @@ class OnboardingEngine:
                 onboarding_blob["great_looks_block"] = payload.great_looks_block
             if payload.culture_block is not None:
                 onboarding_blob["culture_block"] = payload.culture_block
+            cn = str(payload.onboarding_closing_notes or "").strip() if payload.onboarding_closing_notes else ""
+            if cn:
+                onboarding_blob["onboarding_closing_notes"] = cn[:8000]
             profile.onboarding_data = onboarding_blob
             db.flush()
 
@@ -223,6 +226,7 @@ class OnboardingEngine:
                     icp_block=payload.icp_block,
                     great_looks_block=payload.great_looks_block,
                     culture_block=payload.culture_block,
+                    closing_notes=payload.onboarding_closing_notes,
                 )
             except Exception:
                 logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)

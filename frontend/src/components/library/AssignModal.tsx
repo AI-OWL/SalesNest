@@ -71,7 +71,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
       const res = await fetch(`/api/modules/${module.id}/assign`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rep_ids: selectedRepIds }),
+        body: JSON.stringify({ rep_ids: selectedRepIds, module_title: module.title }),
       })
       if (res.ok) {
         const updated = (await res.json()) as TrainingModule

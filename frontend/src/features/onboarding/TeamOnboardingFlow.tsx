@@ -27,6 +27,7 @@ import {
   saveTeamOnboardingDraft,
   selectOnboardingPath,
   teamCompleteRedirectPath,
+  withCompanyDnaReadyQuery,
   type TeamOnboardingFlowProgress,
 } from '@/lib/onboardingComplete';
 import {
@@ -56,13 +57,24 @@ import {
 } from '@/lib/onboardingTeamSize';
 import type { CRMProvider } from '@/types';
 
-import { TeamWhatYouSellStep } from '@/features/onboarding/TeamWhatYouSellStep';
+import { TeamWhatYouSellStep, PRICING_MODEL_OPTIONS } from '@/features/onboarding/TeamWhatYouSellStep';
 import { TeamIcpStep } from '@/features/onboarding/TeamIcpStep';
 import type { PricingModelValue } from '@/features/onboarding/TeamWhatYouSellStep';
 import { TeamGreatLooksStep } from '@/features/onboarding/TeamGreatLooksStep';
-import { TeamCultureStep, type CommunicationStyleId } from '@/features/onboarding/TeamCultureStep';
+import {
+  TeamCultureStep,
+  COMMUNICATION_STYLE_OPTIONS,
+  parseVoiceStylesFromDraft,
+  buildVoiceStylePersistence,
+  formatVoiceReviewDisplay,
+} from '@/features/onboarding/TeamCultureStep';
 import { TeamOnboardingFinalReview, type ReviewSection } from '@/features/onboarding/TeamOnboardingFinalReview';
 import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
+
+function pricingModelDisplay(pm: PricingModelValue | ''): string {
+  if (!pm) return '—';
+  return PRICING_MODEL_OPTIONS.find((o) => o.value === pm)?.label ?? pm;
+}
 
 const PERSONAL_EMAIL_DOMAINS = new Set(
   [
@@ -156,6 +168,47 @@ function icpBlockToNarrative(b: Record<string, unknown>): string {
   return lines.join('\n\n');
 }
 
+/** Non-empty fields only — used on complete-team so pricing/competitors/objections always persist when captured. */
+function compactWhatYouSellBlockForPayload(input: {
+  oneLinePitch: string;
+  coreProduct: string;
+  keyFeatures: string;
+  pricingModel: PricingModelValue | '';
+  acvRange: string;
+  salesCycle: string;
+  competitors: string;
+}): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {};
+  const t = (s: string) => s.trim();
+  if (t(input.oneLinePitch)) out.one_line_pitch = t(input.oneLinePitch);
+  if (t(input.coreProduct)) out.core_product_service = t(input.coreProduct);
+  if (t(input.keyFeatures)) out.key_features_or_differentiators = t(input.keyFeatures);
+  if (input.pricingModel) out.pricing_model = input.pricingModel;
+  if (t(input.acvRange)) out.acv_deal_size = t(input.acvRange);
+  if (t(input.salesCycle)) out.sales_cycle_length = t(input.salesCycle);
+  if (t(input.competitors)) out.top_competitors = t(input.competitors);
+  return Object.keys(out).length ? out : undefined;
+}
+
+function compactIcpBlockForPayload(input: {
+  summary: string;
+  buyer: string;
+  secondary: string;
+  pains: string;
+  objections: string;
+  triggers: string;
+}): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {};
+  const t = (s: string) => s.trim();
+  if (t(input.summary)) out.ideal_customer_profile = t(input.summary);
+  if (t(input.buyer)) out.primary_buyer_persona = t(input.buyer);
+  if (t(input.secondary)) out.secondary_personas = t(input.secondary);
+  if (t(input.pains)) out.pain_points = t(input.pains);
+  if (t(input.objections)) out.common_objections = t(input.objections);
+  if (t(input.triggers)) out.trigger_events = t(input.triggers);
+  return Object.keys(out).length ? out : undefined;
+}
+
 function greatLooksBlockToNarrative(b: Record<string, unknown>): string {
   const a = String(b.top_performer_description ?? '').trim();
   const m = String(b.key_metrics ?? '').trim();
@@ -173,12 +226,29 @@ function greatLooksBlockToNarrative(b: Record<string, unknown>): string {
 }
 
 function cultureBlockToNarrative(b: Record<string, unknown>): string {
-  const style = String(b.communication_style ?? '').trim();
+  const custom = String(b.communication_style_custom ?? '').trim();
+  const rawStyles = Array.isArray(b.communication_styles)
+    ? b.communication_styles.filter((x): x is string => typeof x === 'string')
+    : [];
+  const legacyStyle = String(b.communication_style ?? '').trim();
+  let styleBody = '';
+  if (rawStyles.length > 0) {
+    const labels = rawStyles.map(
+      (id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id,
+    );
+    styleBody = labels.join(', ');
+    if (custom) styleBody += `\n\nNotes: ${custom}`;
+  } else if (legacyStyle) {
+    styleBody = legacyStyle;
+    if (custom && !legacyStyle.includes(custom)) styleBody += `\n\nNotes: ${custom}`;
+  } else if (custom) {
+    styleBody = custom;
+  }
   const v = String(b.core_values ?? '').trim();
   const d = String(b.day_one_pride ?? '').trim();
   const o = String(b.off_limits ?? '').trim();
   const lines = [
-    style && `Communication style: ${style}`,
+    styleBody && `Communication style:\n${styleBody}`,
     v && `Core values:\n${v}`,
     d && `Day-one pride:\n${d}`,
     o && `Off-limits:\n${o}`,
@@ -394,7 +464,8 @@ export function TeamOnboardingFlow() {
   const [greatWizardIndex, setGreatWizardIndex] = useState(0);
   const [block4Busy, setBlock4Busy] = useState(false);
 
-  const [cultureCommunicationStyle, setCultureCommunicationStyle] = useState<CommunicationStyleId>('');
+  const [cultureVoiceStyleIds, setCultureVoiceStyleIds] = useState<string[]>([]);
+  const [cultureVoiceStyleCustom, setCultureVoiceStyleCustom] = useState('');
   const [cultureCoreValues, setCultureCoreValues] = useState('');
   const [cultureDayOnePride, setCultureDayOnePride] = useState('');
   const [cultureOffLimits, setCultureOffLimits] = useState('');
@@ -560,9 +631,9 @@ export function TeamOnboardingFlow() {
     }
     const cu = isRecord(draft.culture_block) ? draft.culture_block : null;
     if (cu) {
-      if (typeof cu.communication_style === 'string') {
-        setCultureCommunicationStyle(cu.communication_style as CommunicationStyleId);
-      }
+      const voice = parseVoiceStylesFromDraft(cu);
+      setCultureVoiceStyleIds(voice.ids);
+      setCultureVoiceStyleCustom(voice.custom);
       if (typeof cu.core_values === 'string') setCultureCoreValues(cu.core_values);
       if (typeof cu.day_one_pride === 'string') setCultureDayOnePride(cu.day_one_pride);
       if (typeof cu.off_limits === 'string') setCultureOffLimits(cu.off_limits);
@@ -679,7 +750,7 @@ export function TeamOnboardingFlow() {
           loss_story_example: greatLossStory.trim(),
         },
         culture_block: {
-          communication_style: cultureCommunicationStyle,
+          ...buildVoiceStylePersistence(cultureVoiceStyleIds, cultureVoiceStyleCustom),
           core_values: cultureCoreValues.trim(),
           day_one_pride: cultureDayOnePride.trim(),
           off_limits: cultureOffLimits.trim(),
@@ -706,7 +777,8 @@ export function TeamOnboardingFlow() {
     greatNewHireFailure,
     greatWinStory,
     greatLossStory,
-    cultureCommunicationStyle,
+    cultureVoiceStyleIds,
+    cultureVoiceStyleCustom,
     cultureCoreValues,
     cultureDayOnePride,
     cultureOffLimits,
@@ -873,7 +945,11 @@ export function TeamOnboardingFlow() {
     if (block5Busy) return { canSubmit: false as const, hint: null as string | null };
     const wo = (s: string) => wordsOverLimit(s) > 0;
     const checks: Array<{ ok: boolean; hint: string }> = [
-      { ok: !!cultureCommunicationStyle, hint: 'Choose a communication style.' },
+      {
+        ok:
+          cultureVoiceStyleIds.length > 0 || cultureVoiceStyleCustom.trim().length >= 8,
+        hint: 'Pick one or more voice traits, and/or describe your style in your own words (8+ characters).',
+      },
       { ok: cultureCoreValues.trim().length >= 20 && !wo(cultureCoreValues), hint: 'Add core values (max 400 words).' },
       { ok: cultureDayOnePride.trim().length >= 20 && !wo(cultureDayOnePride), hint: 'Describe day-one pride (max 400 words).' },
       { ok: cultureOffLimits.trim().length >= 15 && !wo(cultureOffLimits), hint: 'Add off-limits / guardrails (max 400 words).' },
@@ -882,7 +958,8 @@ export function TeamOnboardingFlow() {
     return { canSubmit: !failed, hint: failed?.hint ?? null };
   }, [
     block5Busy,
-    cultureCommunicationStyle,
+    cultureVoiceStyleIds,
+    cultureVoiceStyleCustom,
     cultureCoreValues,
     cultureDayOnePride,
     cultureOffLimits,
@@ -917,35 +994,345 @@ export function TeamOnboardingFlow() {
       loss_story_example: greatLossStory.trim(),
     };
     const cuObj: Record<string, unknown> = {
-      communication_style: cultureCommunicationStyle,
+      ...buildVoiceStylePersistence(cultureVoiceStyleIds, cultureVoiceStyleCustom),
       core_values: cultureCoreValues.trim(),
       day_one_pride: cultureDayOnePride.trim(),
       off_limits: cultureOffLimits.trim(),
     };
-    const companySummary = [
-      `Company: ${organizationName.trim() || '—'}`,
-      `Industry: ${rawLabel || '—'}`,
-      `Website: ${teamCompanyWebsite.trim() || '—'}`,
-      `Sub-vertical: ${industrySubvertical.trim() || '—'}`,
-      `Stage: ${companyStage === 'Other' ? companyStageOther.trim() : companyStage || '—'}`,
-      `Markets: ${geography.trim() || '—'}`,
-      `Headcount: ${headcountTotal.trim() || '—'} · Onboarding team size: ${onboardingTeamCount.trim() || '—'}`,
-      teamExtraNotes.trim() ? `Notes:\n${teamExtraNotes.trim()}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+
+    const stageDisplay =
+      companyStage === 'Other' ? (companyStageOther.trim() || 'Other') : companyStage || '—';
+
     return [
-      { id: 'company', title: 'Company profile', body: companySummary },
-      { id: 'sell', title: 'What you sell', body: whatYouSellBlockToNarrative(sellObj) || '—' },
-      { id: 'icp', title: 'How they sell', body: icpBlockToNarrative(icpObj) || '—' },
-      { id: 'great', title: 'What "Great" Looks Like', body: greatLooksBlockToNarrative(glObj) || '—' },
-      { id: 'culture', title: 'Culture & Communication', body: cultureBlockToNarrative(cuObj) || '—' },
+      {
+        id: 'company',
+        title: 'Company profile',
+        rows: [
+          {
+            id: 'org',
+            label: 'Organization',
+            value: organizationName.trim() || '—',
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(0);
+            },
+          },
+          {
+            id: 'ind',
+            label: 'Industry',
+            value: rawLabel || '—',
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(1);
+            },
+          },
+          {
+            id: 'sub',
+            label: 'Sub-vertical',
+            value: industrySubvertical.trim() || '—',
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(2);
+            },
+          },
+          {
+            id: 'stage',
+            label: 'Stage',
+            value: stageDisplay,
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(3);
+            },
+          },
+          {
+            id: 'web',
+            label: 'Website',
+            value: teamCompanyWebsite.trim() || '—',
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(5);
+            },
+          },
+          {
+            id: 'mkt',
+            label: 'Markets',
+            value: geography.trim() || '—',
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(6);
+            },
+          },
+          {
+            id: 'hc',
+            label: 'Headcount & onboarding size',
+            value: `${headcountTotal.trim() || '—'} · ${onboardingTeamCount.trim() || '—'}`,
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(6);
+            },
+          },
+          {
+            id: 'notes',
+            label: 'Context notes',
+            value: teamExtraNotes.trim() || '—',
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(7);
+            },
+          },
+        ],
+      },
+      {
+        id: 'sell',
+        title: 'What you sell',
+        rows: [
+          {
+            id: 'pitch',
+            label: 'One-line pitch',
+            value: whatSellingLocal.trim() || '—',
+            onEdit: () => {
+              setStep(1);
+              setSellWizardIndex(0);
+            },
+          },
+          {
+            id: 'core',
+            label: 'Core product / service',
+            value: sellCoreProduct.trim() || '—',
+            onEdit: () => {
+              setStep(1);
+              setSellWizardIndex(1);
+            },
+          },
+          {
+            id: 'feat',
+            label: 'Differentiators',
+            value: sellKeyFeatures.trim() || '—',
+            onEdit: () => {
+              setStep(1);
+              setSellWizardIndex(2);
+            },
+          },
+          {
+            id: 'price',
+            label: 'Pricing model',
+            value: pricingModelDisplay(sellPricingModel),
+            onEdit: () => {
+              setStep(1);
+              setSellWizardIndex(3);
+            },
+          },
+          {
+            id: 'acv',
+            label: 'ACV / deal size',
+            value: sellAcvRange.trim() || '—',
+            onEdit: () => {
+              setStep(1);
+              setSellWizardIndex(4);
+            },
+          },
+          {
+            id: 'cyc',
+            label: 'Sales cycle',
+            value: sellSalesCycle.trim() || '—',
+            onEdit: () => {
+              setStep(1);
+              setSellWizardIndex(5);
+            },
+          },
+          {
+            id: 'comp',
+            label: 'Competitors',
+            value: sellCompetitors.trim() || '—',
+            onEdit: () => {
+              setStep(1);
+              setSellWizardIndex(6);
+            },
+          },
+        ],
+      },
+      {
+        id: 'icp',
+        title: 'How they sell (ICP & buyers)',
+        rows: [
+          {
+            id: 'icp1',
+            label: 'Ideal customer profile',
+            value: icpSummary.trim() || '—',
+            onEdit: () => {
+              setStep(2);
+              setIcpWizardIndex(0);
+            },
+          },
+          {
+            id: 'buy',
+            label: 'Primary buyer',
+            value: icpPrimaryBuyer.trim() || '—',
+            onEdit: () => {
+              setStep(2);
+              setIcpWizardIndex(1);
+            },
+          },
+          {
+            id: 'sec',
+            label: 'Other personas',
+            value: icpSecondaryPersonas.trim() || '—',
+            onEdit: () => {
+              setStep(2);
+              setIcpWizardIndex(2);
+            },
+          },
+          {
+            id: 'pain',
+            label: 'Pain points',
+            value: icpPainPoints.trim() || '—',
+            onEdit: () => {
+              setStep(2);
+              setIcpWizardIndex(3);
+            },
+          },
+          {
+            id: 'obj',
+            label: 'Objections',
+            value: icpObjections.trim() || '—',
+            onEdit: () => {
+              setStep(2);
+              setIcpWizardIndex(4);
+            },
+          },
+          {
+            id: 'trig',
+            label: 'Trigger events',
+            value: icpTriggerEvents.trim() || '—',
+            onEdit: () => {
+              setStep(2);
+              setIcpWizardIndex(5);
+            },
+          },
+        ],
+      },
+      {
+        id: 'great',
+        title: 'What "Great" Looks Like',
+        rows: [
+          {
+            id: 'tp',
+            label: 'Top performers',
+            value: greatTopPerformer.trim() || '—',
+            onEdit: () => {
+              setStep(3);
+              setGreatWizardIndex(0);
+            },
+          },
+          {
+            id: 'km',
+            label: 'Key metrics',
+            value: greatKeyMetrics.trim() || '—',
+            onEdit: () => {
+              setStep(3);
+              setGreatWizardIndex(1);
+            },
+          },
+          {
+            id: 'ramp',
+            label: 'Ramp & failure',
+            value: greatNewHireFailure.trim() || '—',
+            onEdit: () => {
+              setStep(3);
+              setGreatWizardIndex(2);
+            },
+          },
+          {
+            id: 'win',
+            label: 'Win story',
+            value: greatWinStory.trim() || '—',
+            onEdit: () => {
+              setStep(3);
+              setGreatWizardIndex(3);
+            },
+          },
+          {
+            id: 'loss',
+            label: 'Loss story',
+            value: greatLossStory.trim() || '—',
+            onEdit: () => {
+              setStep(3);
+              setGreatWizardIndex(4);
+            },
+          },
+        ],
+      },
+      {
+        id: 'culture',
+        title: 'Culture & Communication',
+        rows: [
+          {
+            id: 'voice',
+            label: 'Voice & tone',
+            value: formatVoiceReviewDisplay(cultureVoiceStyleIds, cultureVoiceStyleCustom),
+            onEdit: () => {
+              setStep(4);
+              setCultureWizardIndex(0);
+            },
+          },
+          {
+            id: 'val',
+            label: 'Core values',
+            value: cultureCoreValues.trim() || '—',
+            onEdit: () => {
+              setStep(4);
+              setCultureWizardIndex(1);
+            },
+          },
+          {
+            id: 'd1',
+            label: 'Day-one pride',
+            value: cultureDayOnePride.trim() || '—',
+            onEdit: () => {
+              setStep(4);
+              setCultureWizardIndex(2);
+            },
+          },
+          {
+            id: 'off',
+            label: 'Off-limits / guardrails',
+            value: cultureOffLimits.trim() || '—',
+            onEdit: () => {
+              setStep(4);
+              setCultureWizardIndex(3);
+            },
+          },
+        ],
+      },
       {
         id: 'integrations',
         title: 'Integrations',
-        body: `${crmTouched ? 'You connected a CRM or data source during onboarding.' : 'No CRM connected in this session — add one anytime from settings.'}\n${
-          docTouched && docFile ? `Document attached: ${docFile.name}` : ''
-        }`,
+        rows: [
+          {
+            id: 'crm',
+            label: 'CRM',
+            value: crmTouched ? 'Connected during this session' : 'Not connected',
+            onEdit: () => setStep(5),
+          },
+          {
+            id: 'qdoc',
+            label: 'Quick document (this step)',
+            value: docTouched && docFile ? docFile.name : 'None',
+            onEdit: () => setStep(5),
+          },
+          {
+            id: 'src',
+            label: 'Documents attached in onboarding',
+            value: teamSourceDocs.length
+              ? teamSourceDocs.map((d) => d.file.name).join(', ')
+              : 'None',
+            onEdit: () => {
+              setStep(0);
+              setCompanyWizardIndex(7);
+            },
+          },
+        ],
+        body: undefined,
       },
     ];
   }, [
@@ -977,13 +1364,15 @@ export function TeamOnboardingFlow() {
     greatNewHireFailure,
     greatWinStory,
     greatLossStory,
-    cultureCommunicationStyle,
+    cultureVoiceStyleIds,
+    cultureVoiceStyleCustom,
     cultureCoreValues,
     cultureDayOnePride,
     cultureOffLimits,
     crmTouched,
     docTouched,
     docFile,
+    teamSourceDocs,
   ]);
 
   const syncOnboardingDefaults = () => {
@@ -1488,7 +1877,7 @@ export function TeamOnboardingFlow() {
       return;
     }
     const culture_block: Record<string, unknown> = {
-      communication_style: cultureCommunicationStyle,
+      ...buildVoiceStylePersistence(cultureVoiceStyleIds, cultureVoiceStyleCustom),
       core_values: cultureCoreValues.trim(),
       day_one_pride: cultureDayOnePride.trim(),
       off_limits: cultureOffLimits.trim(),
@@ -1550,7 +1939,10 @@ export function TeamOnboardingFlow() {
     }
   };
 
-  const runFinish = async (fromSkip: boolean) => {
+  const runFinish = async (
+    fromSkip: boolean,
+    opts?: { closingNotes?: string; closingFile?: File | null },
+  ) => {
     console.log('[runFinish] called', {
       fromSkip,
       crmTouched,
@@ -1590,37 +1982,33 @@ export function TeamOnboardingFlow() {
       let ws = (latest.whatSelling || whatSellingLocal).trim() || 'Product or service (to be refined)';
       const notes = teamExtraNotes.trim();
       if (notes) ws = `${ws}\n\n---\nContext:\n${notes}`;
+      const closing = (opts?.closingNotes ?? '').trim();
+      if (closing) ws = `${ws}\n\n---\nFinal session notes\n${closing}`;
       if (teamLinkedUrls.length) {
         const urlLines = teamLinkedUrls.map((u) => withUrlHost(u).trim()).filter(Boolean).join('\n');
         ws = `${ws}\n\n---\nRelated URLs:\n${urlLines}`;
       }
 
-      const what_you_sell_block: Record<string, unknown> | undefined =
-        sellCoreProduct.trim().length >= 20 && sellPricingModel
-          ? {
-              one_line_pitch: whatSellingLocal.trim(),
-              core_product_service: sellCoreProduct.trim(),
-              key_features_or_differentiators: sellKeyFeatures.trim(),
-              pricing_model: sellPricingModel,
-              acv_deal_size: sellAcvRange.trim(),
-              sales_cycle_length: sellSalesCycle.trim(),
-              top_competitors: sellCompetitors.trim(),
-            }
-          : undefined;
+      const what_you_sell_block = compactWhatYouSellBlockForPayload({
+        oneLinePitch: whatSellingLocal,
+        coreProduct: sellCoreProduct,
+        keyFeatures: sellKeyFeatures,
+        pricingModel: sellPricingModel,
+        acvRange: sellAcvRange,
+        salesCycle: sellSalesCycle,
+        competitors: sellCompetitors,
+      });
       if (what_you_sell_block) {
         ws = `${ws}\n\n---\nWhat you sell (detail)\n${whatYouSellBlockToNarrative(what_you_sell_block)}`;
       }
-      const icp_block: Record<string, unknown> | undefined =
-        icpSummary.trim().length >= 20 && icpPrimaryBuyer.trim().length >= 15
-          ? {
-              ideal_customer_profile: icpSummary.trim(),
-              primary_buyer_persona: icpPrimaryBuyer.trim(),
-              secondary_personas: icpSecondaryPersonas.trim(),
-              pain_points: icpPainPoints.trim(),
-              common_objections: icpObjections.trim(),
-              trigger_events: icpTriggerEvents.trim(),
-            }
-          : undefined;
+      const icp_block = compactIcpBlockForPayload({
+        summary: icpSummary,
+        buyer: icpPrimaryBuyer,
+        secondary: icpSecondaryPersonas,
+        pains: icpPainPoints,
+        objections: icpObjections,
+        triggers: icpTriggerEvents,
+      });
       if (icp_block) {
         ws = `${ws}\n\n---\nBuyers & ICP\n${icpBlockToNarrative(icp_block)}`;
       }
@@ -1633,12 +2021,24 @@ export function TeamOnboardingFlow() {
       };
       ws = `${ws}\n\n---\nWhat "great" looks like\n${greatLooksBlockToNarrative(great_looks_block)}`;
       const culture_block: Record<string, unknown> = {
-        communication_style: cultureCommunicationStyle,
+        ...buildVoiceStylePersistence(cultureVoiceStyleIds, cultureVoiceStyleCustom),
         core_values: cultureCoreValues.trim(),
         day_one_pride: cultureDayOnePride.trim(),
         off_limits: cultureOffLimits.trim(),
       };
       ws = `${ws}\n\n---\nCulture & communication\n${cultureBlockToNarrative(culture_block)}`;
+
+      const addendaLines = finalReviewAddenda
+        .map((a, i) => {
+          const t = a.trim();
+          if (!t) return '';
+          const title = finalReviewSections[i]?.title ?? `Section ${i + 1}`;
+          return `${title}:\n${t}`;
+        })
+        .filter(Boolean);
+      if (addendaLines.length) {
+        ws = `${ws}\n\n---\nReview clarifications\n${addendaLines.join('\n\n')}`;
+      }
 
       const ind = (latest.industry || '').trim() || rawLabel;
       const size =
@@ -1693,6 +2093,9 @@ export function TeamOnboardingFlow() {
         company_identity,
         ...(what_you_sell_block ? { what_you_sell_block } : {}),
         ...(icp_block ? { icp_block } : {}),
+        great_looks_block,
+        culture_block,
+        ...(closing ? { onboarding_closing_notes: closing.slice(0, 8000) } : {}),
       };
 
       console.log('[runFinish] calling completeTeamOnboarding with payload', payload);
@@ -1727,9 +2130,15 @@ export function TeamOnboardingFlow() {
             if (upErr) console.warn('Document upload after onboarding', upErr);
           });
         }
+        const cf = opts?.closingFile;
+        if (cf) {
+          void uploadCompanyDocument(cf).then(({ error: upErr }) => {
+            if (upErr) console.warn('Closing document upload after onboarding', upErr);
+          });
+        }
       }
 
-      await redirectAfterTeamFinish('api-settled-ok', finishPath);
+      await redirectAfterTeamFinish('api-settled-ok', withCompanyDnaReadyQuery(finishPath));
     } catch (outer) {
       console.error('[runFinish] top-level error', outer);
       router.push('/hatch/dashboard');
@@ -2026,8 +2435,10 @@ export function TeamOnboardingFlow() {
                 </Alert>
               ) : null}
               <TeamCultureStep
-                communicationStyle={cultureCommunicationStyle}
-                onCommunicationStyleChange={setCultureCommunicationStyle}
+                voiceStyleIds={cultureVoiceStyleIds}
+                onVoiceStyleIdsChange={setCultureVoiceStyleIds}
+                voiceStyleCustom={cultureVoiceStyleCustom}
+                onVoiceStyleCustomChange={setCultureVoiceStyleCustom}
                 coreValues={cultureCoreValues}
                 onCoreValuesChange={setCultureCoreValues}
                 dayOnePride={cultureDayOnePride}
@@ -2158,7 +2569,7 @@ export function TeamOnboardingFlow() {
           )}
 
           {step === 6 && (
-            <div className={cn('flex w-full flex-1 flex-col', stepAnim)} key="p6-final-review">
+            <div className={cn('flex min-h-0 w-full flex-1 flex-col overflow-hidden', stepAnim)} key="p6-final-review">
               <TeamOnboardingFinalReview
                 sections={finalReviewSections}
                 addenda={finalReviewAddenda}
@@ -2173,9 +2584,9 @@ export function TeamOnboardingFlow() {
                   setSubmitError(null);
                   goBack();
                 }}
-                onFinish={() => {
+                onFinish={(opts) => {
                   setSubmitError(null);
-                  void runFinish(false);
+                  void runFinish(false, opts);
                 }}
                 busy={finishingTeamSetup}
               />

@@ -71,7 +71,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
       const res = await fetch(`/api/modules/${module.id}/assign`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rep_ids: selectedRepIds }),
+        body: JSON.stringify({ rep_ids: selectedRepIds, module_title: module.title }),
       })
       if (res.ok) {
         const updated = (await res.json()) as TrainingModule
@@ -80,7 +80,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
     } finally {
       setLoading(false)
     }
-  }, [module.id, onAssigned, selectedRepIds])
+  }, [module.id, module.title, onAssigned, selectedRepIds])
 
   if (!mounted) return null
 
@@ -170,7 +170,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
             })}
           </ul>
         </div>
-        <footer className="flex gap-2 border-t border-[color:var(--sn-border)] px-[18px] py-3">
+        <div className="flex gap-2 border-t border-[color:var(--sn-border)] px-[18px] py-3">
           <button
             type="button"
             className="flex-1 rounded-lg border border-[color:var(--sn-border-md)] bg-transparent py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-[color:var(--sn-bg-hover)] hover:text-foreground"
@@ -186,7 +186,7 @@ export function AssignModal({ module, onClose, onAssigned }: AssignModalProps) {
           >
             {loading ? <Loader2 className="mx-auto size-4 animate-spin" aria-hidden /> : assignLabel}
           </button>
-        </footer>
+        </div>
       </div>
     </div>,
     document.body,

@@ -613,8 +613,11 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
         onClose={() => setCreateOpen(false)}
         onSelectPath={async (path) => {
           setCreateOpen(false);
-          const method =
-            path === CreationPath.DNA ? 'dna' : path === CreationPath.HATCH ? 'wizard' : 'upload';
+          if (path === CreationPath.HATCH) {
+            router.push('/library/create');
+            return;
+          }
+          const method = path === CreationPath.DNA ? 'dna' : 'upload';
           router.push(`/library/create?method=${method}`);
         }}
       />

@@ -166,6 +166,24 @@ def build_hatch_leaderboard(
     with get_db_session() as db:
         data = HatchLearningData(db)
         viewer_enr = data.get_active_enrollment(user_id)
+
+        # Leaderboard is course-scoped. If the "active" enrollment points at an unpublished course,
+        # fall back to the most recent enrollment whose course is published.
+        if not viewer_enr or not viewer_enr.course or viewer_enr.course.status != "published":
+            viewer_enr = (
+                db.query(HatchEnrollment)
+                .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
+                .filter(
+                    HatchEnrollment.user_id == user_id,
+                    HatchEnrollment.status.in_(
+                        ["in_progress", "enrolled", "completed", "graduated"]
+                    ),
+                    HatchCourse.status == "published",
+                )
+                .options(joinedload(HatchEnrollment.course))
+                .order_by(HatchEnrollment.updated_at.desc(), HatchEnrollment.created_at.desc())
+                .first()
+            )
         if not viewer_enr:
             return None
         course = viewer_enr.course

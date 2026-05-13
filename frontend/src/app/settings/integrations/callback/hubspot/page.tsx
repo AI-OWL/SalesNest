@@ -83,7 +83,7 @@ function HubSpotCallbackHandler() {
 
   return (
     <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-emerald-500 mx-auto mb-4" />
+      <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-[color:var(--blue)] mx-auto mb-4" />
       <p className="text-muted-foreground">Connecting to HubSpot...</p>
     </div>
   );
@@ -95,7 +95,7 @@ export default function HubSpotCallbackPage() {
       <Suspense
         fallback={
           <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-emerald-500 mx-auto mb-4" />
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-muted-foreground/30 border-t-[color:var(--blue)] mx-auto mb-4" />
             <p className="text-muted-foreground">Loading...</p>
           </div>
         }

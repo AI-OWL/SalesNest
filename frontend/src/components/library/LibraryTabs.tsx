@@ -2,10 +2,10 @@
 
 import { cn } from '@/lib/utils'
 
-export type LibraryMainTab = 'all' | 'live' | 'drafts' | 'tracks' | 'archived'
+export type LibraryMainTab = 'all' | 'live' | 'drafts' | 'courses' | 'tracks' | 'archived'
 
 type LibraryTabsProps = {
-  counts: { all: number; live: number; drafts: number }
+  counts: { all: number; live: number; drafts: number; courses: number }
   activeTab: LibraryMainTab
   onTabChange: (t: LibraryMainTab) => void
 }
@@ -14,6 +14,7 @@ const TABS: { key: LibraryMainTab; label: string; showCount: boolean }[] = [
   { key: 'all', label: 'All modules', showCount: true },
   { key: 'live', label: 'Live', showCount: true },
   { key: 'drafts', label: 'Drafts', showCount: true },
+  { key: 'courses', label: 'Courses', showCount: true },
   { key: 'tracks', label: 'Tracks', showCount: false },
   { key: 'archived', label: 'Archived', showCount: false },
 ]
@@ -23,11 +24,12 @@ export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps
     if (key === 'all') return counts.all
     if (key === 'live') return counts.live
     if (key === 'drafts') return counts.drafts
+    if (key === 'courses') return counts.courses
     return 0
   }
 
   return (
-    <div className="border-b border-[color:var(--line)] px-7" role="tablist" aria-label="Library views">
+    <div className="border-b border-[color:var(--line)] px-7" role="tablist" aria-label="Module views">
       <div className="-mb-px flex min-h-[48px] flex-wrap gap-1 sm:gap-2">
         {TABS.map((t) => {
           const active = activeTab === t.key

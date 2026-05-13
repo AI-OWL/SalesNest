@@ -1,0 +1,51 @@
+import { NextRequest, NextResponse } from 'next/server'
+
+function backendBase(): string {
+  return (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000').replace(
+    /\/$/,
+    '',
+  )
+}
+
+/**
+ * Forward an authenticated request to the Python API (Bearer from the incoming request).
+ * Server should use `API_URL` (Docker internal) when set; falls back to `NEXT_PUBLIC_API_URL`.
+ */
+export async function proxyBackendAuthRequest(
+  req: NextRequest,
+  path: string,
+  init?: { method?: string; body?: BodyInit | null },
+): Promise<NextResponse> {
+  const auth = req.headers.get('authorization')
+  if (!auth) {
+    return NextResponse.json({ detail: 'Not authenticated' }, { status: 401 })
+  }
+
+  const method = (init?.method ?? req.method).toUpperCase()
+  const base = backendBase()
+  const u = new URL(req.url)
+  const target = `${base}${path.startsWith('/') ? path : `/${path}`}${u.search}`
+
+  const headers: Record<string, string> = { Authorization: auth }
+
+  let body: BodyInit | undefined
+  if (!['GET', 'HEAD', 'DELETE'].includes(method)) {
+    const contentType = req.headers.get('content-type')
+    if (contentType) headers['Content-Type'] = contentType
+    body = init?.body !== undefined ? (init.body ?? undefined) : await req.text()
+  }
+
+  const r = await fetch(target, {
+    method,
+    headers,
+    ...(body !== undefined ? { body } : {}),
+    cache: 'no-store',
+  })
+
+  const text = await r.text()
+  const ct = r.headers.get('content-type') || 'application/json'
+  return new NextResponse(text, { status: r.status, headers: { 'content-type': ct } })
+}
+
+/** @deprecated Use {@link proxyBackendAuthRequest} — kept for notification route imports. */
+export const proxyNotificationRequest = proxyBackendAuthRequest

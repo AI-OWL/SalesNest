@@ -57,6 +57,55 @@ export interface CompleteTeamPayload {
   hatch_enabled: boolean;
   /** Optional; seeds org settings + DNA deep enrichment */
   company_website?: string;
+  /** Extended Block 1 identity (stage, markets, URLs, notes) — stored on profile onboarding_data */
+  company_identity?: Record<string, unknown>;
+  /** Block 2 — product, pricing, cycle, competitors (JSON on profile / org context) */
+  what_you_sell_block?: Record<string, unknown>;
+  /** Block 3 — ICP, personas, pains, objections, triggers (JSON) */
+  icp_block?: Record<string, unknown>;
+  /** Performance culture — top reps, metrics, ramp, stories (JSON) */
+  great_looks_block?: Record<string, unknown>;
+  /** Voice, values, guardrails (JSON) */
+  culture_block?: Record<string, unknown>;
+  /** Optional notes captured after final review */
+  onboarding_closing_notes?: string;
+}
+
+/** Persisted on profile under onboarding_data.team_onboarding_draft.flow_progress */
+export interface TeamOnboardingFlowProgress {
+  /** 0 profile · 1 sell · 2 ICP · 3 great · 4 culture · 5 integrations · 6 final review */
+  team_flow_step: number;
+  /** Embedded company DNA wizard: 0–7 questions, 8 review */
+  company_wizard_index?: number;
+  /** Block 2 wizard: 0–6 questions, 7 review */
+  sell_wizard_index?: number;
+  /** Block 3 wizard: 0–5 questions, 6 review */
+  icp_wizard_index?: number;
+  /** Block 4 wizard */
+  great_wizard_index?: number;
+  /** Block 5 wizard */
+  culture_wizard_index?: number;
+}
+
+export interface TeamOnboardingDraftPayload {
+  company_identity?: Record<string, unknown>;
+  what_you_sell_block?: Record<string, unknown>;
+  icp_block?: Record<string, unknown>;
+  great_looks_block?: Record<string, unknown>;
+  culture_block?: Record<string, unknown>;
+  enrichment?: Record<string, unknown>;
+  flow_progress?: TeamOnboardingFlowProgress;
+}
+
+export async function saveTeamOnboardingDraft(payload: TeamOnboardingDraftPayload): Promise<{ success: boolean }> {
+  const { data, error } = await api.post<{ success: boolean }>(
+    '/api/onboarding/team/draft',
+    payload,
+    { timeoutMs: 60_000 },
+  );
+  if (error) throw new Error(error);
+  if (!data?.success) throw new Error('Could not save draft');
+  return data;
 }
 
 export type TeamOnboardingCompleteResponse = {
@@ -113,6 +162,46 @@ export function teamCompleteRedirectPath(data: TeamOnboardingCompleteResponse): 
     return data.redirect_to;
   }
   return '/hatch/dashboard';
+}
+
+/**
+ * When redirecting to Company DNA after onboarding, append query flags so the
+ * dashboard can show a one-shot success toast (deduped via `dna_ts`).
+ */
+export function withCompanyDnaReadyQuery(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed.startsWith('/')) return trimmed;
+
+  let pathname = trimmed;
+  let search = '';
+  let hash = '';
+  const qIdx = trimmed.indexOf('?');
+  const hIdx = trimmed.indexOf('#');
+  if (qIdx !== -1) {
+    pathname = trimmed.slice(0, qIdx);
+    if (hIdx !== -1 && hIdx > qIdx) {
+      search = trimmed.slice(qIdx + 1, hIdx);
+      hash = trimmed.slice(hIdx);
+    } else {
+      search = trimmed.slice(qIdx + 1);
+    }
+  } else if (hIdx !== -1) {
+    pathname = trimmed.slice(0, hIdx);
+    hash = trimmed.slice(hIdx);
+  }
+
+  const isCompanyDna =
+    pathname === '/companydna' ||
+    pathname === '/company-dna' ||
+    pathname.startsWith('/companydna/') ||
+    pathname.startsWith('/company-dna/');
+  if (!isCompanyDna) return trimmed;
+
+  const params = new URLSearchParams(search);
+  params.set('dna_ready', '1');
+  params.set('dna_ts', String(Date.now()));
+  const qs = params.toString();
+  return `${pathname}?${qs}${hash}`;
 }
 
 export async function getOnboardingStatus() {

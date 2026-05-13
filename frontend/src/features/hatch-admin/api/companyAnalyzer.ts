@@ -30,6 +30,11 @@ export interface AnalyzeCompanyResult {
   core_value_proposition: string;
   website_scraped: boolean;
   sources_used: string[];
+  analyst_snapshot?: string;
+  competitive_context?: string;
+  market_signals?: string;
+  org_culture_ethics?: string;
+  gaps_and_risks?: string;
 }
 
 export interface ExtractDocumentResult {

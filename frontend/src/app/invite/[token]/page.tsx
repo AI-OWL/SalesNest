@@ -22,6 +22,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   max_uses_reached: 'This invite link has reached its maximum uses.',
 };
 
+function roleLabel(role: string | null | undefined): string {
+  const normalized = (role || '').toLowerCase();
+  if (normalized === 'rep' || normalized === 'salesrep') return 'Sales Rep';
+  if (!normalized) return 'Team Member';
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
 function inviteTokenFromParams(tokenParam: string | string[] | undefined): string {
   if (typeof tokenParam === 'string') {
     return decodeURIComponent(tokenParam.trim());
@@ -152,7 +159,11 @@ export default function InviteLandingPage() {
   };
 
   const handleLoginRedirect = () => {
-    router.push(`/auth/login?redirect=/invite/${token}`);
+    const redirect = encodeURIComponent(`/invite/${token}`);
+    const message = validation?.email
+      ? encodeURIComponent(`Sign in with ${validation.email} to accept your invitation.`)
+      : '';
+    router.push(`/auth/login?redirect=${redirect}${message ? `&message=${message}` : ''}`);
   };
 
   if (loading) {
@@ -292,7 +303,7 @@ export default function InviteLandingPage() {
             {validation.organization_name}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            Role: <span className="capitalize">{validation.role}</span>
+            Role: <span>{roleLabel(validation.role)}</span>
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -324,7 +335,8 @@ export default function InviteLandingPage() {
           {!isLoggedIn && (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground text-center">
-                Sign in or create an account to accept this invitation.
+                Sign in with your invited email to accept this invitation. If this is your first time, use
+                “Forgot password” to set your password.
               </p>
               <Button
                 variant="gradient"

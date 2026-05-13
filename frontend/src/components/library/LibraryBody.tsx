@@ -1,9 +1,11 @@
 'use client'
 
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import type { ModuleCategory, ModuleStatus, TrainingModule, LearningTrack } from '@/types/module'
+import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import type { LibraryCourse, ModuleCategory, ModuleStatus, TrainingModule, LearningTrack } from '@/types/module'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import { LibraryTabs, type LibraryMainTab } from '@/components/library/LibraryTabs'
 import { FilterRow, type LibrarySort } from '@/components/library/FilterRow'
 import { CreateNewModuleCard, ModuleGrid } from '@/components/library/ModuleGrid'
@@ -12,13 +14,16 @@ import { TracksSection } from '@/components/library/TracksSection'
 import { AssignModal } from '@/components/library/AssignModal'
 import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
 import { ImportModal } from '@/components/library/ImportModal'
-import { NewModuleMethodModal, type NewModuleMethod } from '@/components/library/NewModuleMethodModal'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
+import { LibraryCoursesSection } from '@/components/library/LibraryCoursesSection'
 import { libraryModuleDetailHref } from '@/lib/library/moduleEditorHref'
+import { fetchHatchCoursesForLibrary, filterCatalogLibraryCourses } from '@/lib/library/hatchCoursesForLibrary'
+import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
 
 type LibraryBodyProps = {
   initialModules: TrainingModule[]
   initialTracks: LearningTrack[]
+  initialCourses: LibraryCourse[]
 }
 
 const STATUS_SORT: Record<ModuleStatus, number> = {
@@ -30,45 +35,56 @@ const STATUS_SORT: Record<ModuleStatus, number> = {
 
 const MODULE_PAGE_SIZE = 6
 
-export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps) {
+export function LibraryBody({ initialModules, initialTracks, initialCourses }: LibraryBodyProps) {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
   const [tracks, setTracks] = useState<LearningTrack[]>(initialTracks)
+  const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
+  const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
   const [activeTab, setActiveTab] = useState<LibraryMainTab>('all')
   const [activeFilter, setActiveFilter] = useState<string>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortOrder, setSortOrder] = useState<LibrarySort>('recent')
   const [assignModalModule, setAssignModalModule] = useState<TrainingModule | null>(null)
   const [importModalOpen, setImportModalOpen] = useState(false)
-  const [newModuleModalOpen, setNewModuleModalOpen] = useState(false)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [modulePage, setModulePage] = useState(1)
   const moduleBrowseRef = useRef<HTMLDivElement>(null)
   const prevModulePageRef = useRef<number | null>(null)
-  const filterScrollGen = useRef(0)
+  /** Avoid scroll-on-mount (incl. React Strict Mode double effect): only scroll when filters truly change. */
+  const filterScrollDepsPrev = useRef<{
+    activeTab: LibraryMainTab
+    activeFilter: string
+    searchQuery: string
+    sortOrder: LibrarySort
+  } | null>(null)
 
   const counts = useMemo(() => {
     const nonArch = modules.filter((m) => m.status !== 'archived')
+    const catalogCourseCount = filterCatalogLibraryCourses(courses).length
     return {
-      all: nonArch.length,
+      /** “All modules” omits drafts so the grid matches published / in-review work only. */
+      all: nonArch.filter((m) => m.status !== 'draft').length,
       live: modules.filter((m) => m.status === 'live').length,
       drafts: modules.filter((m) => m.status === 'draft' || m.status === 'in_review').length,
+      courses: catalogCourseCount,
     }
-  }, [modules])
+  }, [modules, courses])
 
   const filteredModules = useMemo(() => {
     let list = [...modules]
 
     if (activeTab === 'all') {
-      list = list.filter((m) => m.status !== 'archived')
+      list = list.filter((m) => m.status !== 'archived' && m.status !== 'draft')
     } else if (activeTab === 'live') {
       list = list.filter((m) => m.status === 'live')
     } else if (activeTab === 'drafts') {
       list = list.filter((m) => m.status === 'draft' || m.status === 'in_review')
     } else if (activeTab === 'archived') {
       list = list.filter((m) => m.status === 'archived')
-    } else if (activeTab === 'tracks') {
+    } else if (activeTab === 'tracks' || activeTab === 'courses') {
       list = []
     }
 
@@ -99,8 +115,21 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
   }, [filteredModules, modulePageSafe])
 
   useEffect(() => {
+    const sync = () => setResumeCoachVisible(hasResumableLibraryChatDraft())
+    sync()
+    window.addEventListener('focus', sync)
+    window.addEventListener('library-chat-draft-changed', sync)
+    return () => {
+      window.removeEventListener('focus', sync)
+      window.removeEventListener('library-chat-draft-changed', sync)
+    }
+  }, [])
+
+  useEffect(() => {
     const status = searchParams.get('status')
     if (status === 'drafts') setActiveTab('drafts')
+    const tab = searchParams.get('tab')
+    if (tab === 'courses') setActiveTab('courses')
   }, [searchParams])
 
   useEffect(() => {
@@ -122,8 +151,18 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
   }, [modulePageSafe])
 
   useEffect(() => {
-    filterScrollGen.current += 1
-    if (filterScrollGen.current === 1) return
+    const curr = { activeTab, activeFilter, searchQuery, sortOrder }
+    const prev = filterScrollDepsPrev.current
+    filterScrollDepsPrev.current = curr
+    if (prev === null) return
+    if (
+      prev.activeTab === curr.activeTab &&
+      prev.activeFilter === curr.activeFilter &&
+      prev.searchQuery === curr.searchQuery &&
+      prev.sortOrder === curr.sortOrder
+    ) {
+      return
+    }
     moduleBrowseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [activeTab, activeFilter, searchQuery, sortOrder])
 
@@ -131,6 +170,41 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
     const res = await fetch('/api/tracks')
     if (res.ok) setTracks((await res.json()) as LearningTrack[])
   }, [])
+
+  const refreshModulesFromApi = useCallback(async () => {
+    const res = await fetch('/api/modules', { credentials: 'include' })
+    if (res.ok) setModules((await res.json()) as TrainingModule[])
+  }, [])
+
+  const refreshCoursesFromApi = useCallback(async () => {
+    const next = await fetchHatchCoursesForLibrary()
+    setCourses(next)
+  }, [])
+
+  useEffect(() => {
+    void refreshCoursesFromApi()
+  }, [refreshCoursesFromApi])
+
+  useEffect(() => {
+    const onModulesChanged = () => {
+      void refreshModulesFromApi()
+      void refreshCoursesFromApi()
+    }
+    window.addEventListener('library-modules-changed', onModulesChanged)
+    return () => window.removeEventListener('library-modules-changed', onModulesChanged)
+  }, [refreshModulesFromApi, refreshCoursesFromApi])
+
+  const handleTabChange = useCallback(
+    (t: LibraryMainTab) => {
+      setActiveTab(t)
+      const sp = new URLSearchParams(searchParams.toString())
+      if (t === 'courses') sp.set('tab', 'courses')
+      else sp.delete('tab')
+      const q = sp.toString()
+      router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false })
+    },
+    [pathname, router, searchParams],
+  )
 
   const onModuleUpdate = useCallback(
     (m: TrainingModule) => {
@@ -154,9 +228,9 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
         <PageHeader
           className="border-b border-[color:var(--line)] bg-transparent"
           relaxedTitleSpacing
-          overline="Module library"
-          title="Build, manage & assign training content"
-          description="Create modules from your company DNA, assign them to reps, and track completion across your team — all in one place."
+          overline="Library"
+          title="Build courses, add modules & assign training"
+          description="Create courses for onboarding or programs, attach multiple modules to each course, pull context from Company DNA when it’s ready, and track how reps progress — all in one place."
           backHref="/workspace"
           backLabel="Back to workspace"
           actions={
@@ -167,10 +241,11 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
               <button
                 type="button"
                 className="btn-primary text-[12px] font-semibold"
-                onClick={() => setNewModuleModalOpen(true)}
+                onClick={() => router.push('/library/create')}
               >
                 + New module
               </button>
+              <GlobalChromeActions />
             </>
           }
         />
@@ -178,9 +253,32 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
         <div className="flex flex-col gap-6 sm:gap-7">
           <LibraryStatsStrip counts={counts} trackCount={tracks.length} />
 
-          <LibraryTabs counts={counts} activeTab={activeTab} onTabChange={setActiveTab} />
+          {resumeCoachVisible ? (
+            <div className="px-7 pt-1">
+              <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-[13px] leading-snug text-[color:var(--t1)]">
+                  <span className="font-semibold">Coach in progress</span> — continue your new-module session where you left off.
+                </p>
+                <Link
+                  href="/library/create?resume=1"
+                  className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-95"
+                >
+                  Continue →
+                </Link>
+              </div>
+            </div>
+          ) : null}
 
-          {activeTab !== 'tracks' ? (
+          <LibraryTabs counts={counts} activeTab={activeTab} onTabChange={handleTabChange} />
+
+          {activeTab === 'courses' ? (
+            <LibraryCoursesSection
+              initialCourses={courses}
+              modules={modules}
+              tracks={tracks}
+              onCoursesChange={setCourses}
+            />
+          ) : activeTab !== 'tracks' ? (
             <div className="flex flex-col gap-6">
               <FilterRow
                 search={searchQuery}
@@ -197,12 +295,12 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
                     onAssign={setAssignModalModule}
                     onEdit={(id) => router.push(libraryModuleDetailHref(id))}
                     onDelete={setDeleteConfirmId}
-                    onCreateNew={() => setNewModuleModalOpen(true)}
+                    onCreateNew={() => router.push('/library/create')}
                     onModuleUpdate={onModuleUpdate}
                     onModuleAdd={onModuleAdd}
                     trailingSlot={
                       filteredModules.length > 0 ? (
-                        <CreateNewModuleCard onClick={() => setNewModuleModalOpen(true)} />
+                        <CreateNewModuleCard onClick={() => router.push('/library/create')} />
                       ) : undefined
                     }
                   />
@@ -246,14 +344,6 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
         />
       ) : null}
 
-      <NewModuleMethodModal
-        open={newModuleModalOpen}
-        onOpenChange={setNewModuleModalOpen}
-        onSelectMethod={(method: NewModuleMethod) => {
-          setNewModuleModalOpen(false)
-          router.push(`/library/create?method=${method}`)
-        }}
-      />
       {deleteConfirmId ? (
         <DeleteConfirmModal
           moduleId={deleteConfirmId}
@@ -262,6 +352,7 @@ export function LibraryBody({ initialModules, initialTracks }: LibraryBodyProps)
             setModules((prev) => prev.filter((m) => m.id !== deleteConfirmId))
             setDeleteConfirmId(null)
             void refreshTracks()
+            window.dispatchEvent(new CustomEvent('library-modules-changed'))
           }}
         />
       ) : null}

@@ -1,0 +1,99 @@
+'use client'
+
+import { useEffect } from 'react'
+import Link from 'next/link'
+import { Loader2 } from 'lucide-react'
+import { useHatchCourseStore } from '@/store/hatchCourseStore'
+import { libraryAudienceReviewLabel } from '@/lib/library/libraryAudienceLabels'
+
+type LibraryHatchCourseJobReviewPanelProps = {
+  courseId: string
+  /** Fires when user follows a primary navigation link (library prefetch / parent state). */
+  onNavigateAway?: () => void | Promise<void>
+}
+
+export function LibraryHatchCourseJobReviewPanel({ courseId, onNavigateAway }: LibraryHatchCourseJobReviewPanelProps) {
+  const fetchHatchCourse = useHatchCourseStore((s) => s.fetchCourse)
+  const hatchCourseForReview = useHatchCourseStore((s) => s.course)
+  const hatchCourseLoading = useHatchCourseStore((s) => s.loading)
+
+  useEffect(() => {
+    void fetchHatchCourse(courseId)
+  }, [courseId, fetchHatchCourse])
+
+  const reviewCourse = hatchCourseForReview?.id === courseId ? hatchCourseForReview : null
+  const sortedMods = reviewCourse?.modules
+    ? [...reviewCourse.modules].sort((a, b) => a.order_index - b.order_index)
+    : []
+  const aud = libraryAudienceReviewLabel(reviewCourse?.library_audience ?? null)
+  const editHref = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+          Hatch course
+        </span>
+        {aud ? (
+          <span className="inline-block rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)]">
+            {aud}
+          </span>
+        ) : null}
+      </div>
+      <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        Draft modules are saved on this Hatch course. Open the editor to add blocks, publish, or assign reps. The library
+        <span className="text-[color:var(--t1)]"> Courses </span>
+        tab shows this program with the audience badge above.
+      </p>
+      {hatchCourseLoading && !reviewCourse ? (
+        <div className="flex items-center gap-2 text-[13px] text-[color:var(--t2)]">
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+          Loading course outline…
+        </div>
+      ) : null}
+      {reviewCourse ? (
+        <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Outline</p>
+          <p className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">{reviewCourse.title}</p>
+          {reviewCourse.description ? (
+            <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{reviewCourse.description}</p>
+          ) : null}
+          {sortedMods.length > 0 ? (
+            <ol className="mt-3 list-decimal space-y-1 pl-4 text-[13px] text-[color:var(--t2)]">
+              {sortedMods.map((m) => (
+                <li key={m.id}>
+                  <span className="text-[color:var(--t1)]">{m.title}</span>
+                  {m.description ? <span className="block text-[11px] text-[color:var(--t3)]">{m.description}</span> : null}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-2 text-[12px] text-[color:var(--t3)]">No modules listed yet — open Hatch to confirm structure.</p>
+          )}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Link
+          href="/library?tab=courses"
+          className="inline-flex items-center justify-center rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"
+          onClick={() => void onNavigateAway?.()}
+        >
+          Open library — courses
+        </Link>
+        <Link
+          href={editHref}
+          className="inline-flex items-center justify-center rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s4)]"
+          onClick={() => void onNavigateAway?.()}
+        >
+          Open in Hatch editor
+        </Link>
+        <Link
+          href="/analytics"
+          className="inline-flex items-center justify-center rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s4)]"
+        >
+          Analytics
+        </Link>
+      </div>
+    </div>
+  )
+}

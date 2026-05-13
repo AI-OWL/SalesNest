@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { fetchHatchAdminProgress, type HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { Button } from '@/components/ui/button';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
@@ -93,8 +94,15 @@ export default function HatchAdminProgressPage() {
         <HatchPageHeader
           badge="Progress"
           title="Team progress"
-          description="Enrollment-based progress through the published Hatch course."
+          description="Enrollment-based progress through the published Hatch course. Voice drill gaps and heatmaps live on Team overview."
         />
+
+        <p className="text-sm text-muted-foreground">
+          <Link href="/hatch/team-progress" className="font-medium text-primary underline-offset-4 hover:underline">
+            Open team overview
+          </Link>{' '}
+          for completion trends, per-module heatmap, and rep report cards (including end-of-module voice practice).
+        </p>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
           <ProgressStatCard label="Enrolled" value={data.total_enrolled} />
@@ -126,6 +134,9 @@ export default function HatchAdminProgressPage() {
                     Avg score
                   </th>
                   <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                    Voice pending
+                  </th>
+                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
                     Last active
                   </th>
                 </tr>
@@ -133,7 +144,7 @@ export default function HatchAdminProgressPage() {
               <tbody>
                 {data.reps.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-muted-foreground sm:px-5">
+                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground sm:px-5">
                       No enrollments yet. Publish a course and invite reps to see progress here.
                     </td>
                   </tr>
@@ -144,6 +155,7 @@ export default function HatchAdminProgressPage() {
                     const score = rep.avg_score ?? 0;
                     const scoreColor =
                       score >= 75 ? '#22C55E' : score >= 55 ? '#F59E0B' : score > 0 ? '#EF4444' : undefined;
+                    const voicePending = rep.voice_practice_pending ?? 0;
                     return (
                       <tr
                         key={rep.user_id}
@@ -183,6 +195,13 @@ export default function HatchAdminProgressPage() {
                           <span className="font-medium tabular-nums" style={{ color: scoreColor }}>
                             {score > 0 ? score : '—'}
                           </span>
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-muted-foreground sm:px-5">
+                          {voicePending > 0 ? (
+                            <span className="font-medium text-amber-600 dark:text-amber-400">{voicePending}</span>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground sm:px-5">
                           {rep.last_active_at ? new Date(rep.last_active_at).toLocaleDateString() : '—'}

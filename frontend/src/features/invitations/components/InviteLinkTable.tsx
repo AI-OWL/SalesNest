@@ -10,6 +10,11 @@ interface InviteLinkTableProps {
   onDeactivate: (id: string) => void;
 }
 
+function roleLabel(role: string): string {
+  if (role === 'salesrep' || role === 'rep') return 'Sales Rep';
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 function CopyButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
 
@@ -60,7 +65,7 @@ export function InviteLinkTable({ links, onDeactivate }: InviteLinkTableProps) {
                   <CopyButton url={link.url} />
                 </div>
               </td>
-              <td className="py-2 px-3 capitalize">{link.role}</td>
+              <td className="py-2 px-3">{roleLabel(link.role)}</td>
               <td className="py-2 px-3">
                 {link.use_count}{link.max_uses ? ` / ${link.max_uses}` : ''}
               </td>

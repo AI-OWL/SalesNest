@@ -9,6 +9,7 @@ import asyncio
 import copy
 import json
 import logging
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
@@ -58,7 +59,7 @@ def _require_uuid(raw: str, field: str) -> UUID:
         ) from None
 
 
-def _optional_uuid(raw: str | None, field: str) -> UUID | None:
+def _optional_uuid(raw: Optional[str], field: str) -> Optional[UUID]:
     if raw is None:
         return None
     s = str(raw).strip()
@@ -76,7 +77,7 @@ def _optional_uuid(raw: str | None, field: str) -> UUID | None:
 _SCAFFOLDING_CACHE_PREFIX = "[SCAFFOLDING_CACHED]"
 
 
-def _cached_scaffolding_from_messages(messages: list | None) -> dict | None:
+def _cached_scaffolding_from_messages(messages: Optional[list]) -> Optional[dict]:
     """Return the most recent valid cached scaffolding dict from creation messages, if any."""
     if not messages:
         return None
@@ -114,6 +115,7 @@ async def create_course(
         created_by=auth.user_id,
         title=payload.title or "Untitled Course",
         description=payload.description,
+        library_audience=payload.library_audience,
     )
     return course
 
@@ -143,7 +145,7 @@ async def get_draft_course(
 @router.get("/static-scaffolding", response_model=ScaffoldingResponse)
 async def get_static_scaffolding_preview(
     auth: AuthContext = Depends(require_admin()),
-    course_id: str | None = Query(
+    course_id: Optional[str] = Query(
         default=None,
         description=(
             "When set, wizard signals are extracted from the course conversation "
@@ -165,8 +167,8 @@ async def get_static_scaffolding_preview(
     from .wizard_flow_signals import extract_wizard_flow_signals
 
     service = HatchCourseService()
-    cache_course_id: UUID | None = None
-    wizard_signals: dict | None = None
+    cache_course_id: Optional[UUID] = None
+    wizard_signals: Optional[dict] = None
 
     if course_id is not None and str(course_id).strip():
         maybe_cid = _optional_uuid(str(course_id).strip(), "course_id")
@@ -365,8 +367,8 @@ async def approve_scaffolding(
         from app.features.hatch_courses.course_template import get_static_scaffolding
         from app.features.hatch_courses.wizard_flow_signals import extract_wizard_flow_signals
 
-        wizard_signals: dict | None = None
-        cached_scaffolding: dict | None = None
+        wizard_signals: Optional[dict] = None
+        cached_scaffolding: Optional[dict] = None
         cid = UUID(course_id)
 
         # Single DB read — extract both wizard signals and cached scaffolding
@@ -454,8 +456,8 @@ async def generate_content(
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
 
-    module_id: UUID | None = None
-    block_id: UUID | None = None
+    module_id: Optional[UUID] = None
+    block_id: Optional[UUID] = None
     if payload:
         if payload.module_id:
             module_id = _optional_uuid(payload.module_id, "module_id")

@@ -48,10 +48,8 @@ function mergeEnrolledIntoSkillMatrix(
     const displayName = er.full_name?.trim() || er.email?.split('@')[0]?.trim() || 'Learner';
     if (seenNames.has(displayName.toLowerCase())) continue;
 
-    const basePct =
-      typeof er.avg_score === 'number' && Number.isFinite(er.avg_score)
-        ? Math.round(Math.min(100, Math.max(18, er.avg_score)))
-        : Math.round(Math.min(92, Math.max(30, er.progress_percent * 0.88)));
+    if (!(typeof er.avg_score === 'number' && Number.isFinite(er.avg_score))) continue;
+    const basePct = Math.round(Math.min(100, Math.max(18, er.avg_score)));
 
     const jitter = (i: number) =>
       Math.max(0, Math.min(100, basePct + ((i * 5) % 9) - 4));
@@ -75,17 +73,16 @@ function mergeEnrolledIntoSkillMatrix(
 }
 
 function expandFourToEight(scores: SkillMatrixRow['scores']): Record<SkillRadarDimension, number> {
-  const jitter = (base: number, i: number) =>
-    Math.max(0, Math.min(100, Math.round(base + ((i * 7) % 11) - 5)));
+  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
   return {
-    Empathy: jitter(scores.pitch, 0),
-    Confidence: jitter(scores.pitch, 1),
-    'Objection Handling': jitter(scores.objections, 2),
-    Clarity: jitter(scores.technical, 3),
-    Pacing: jitter(scores.technical, 4),
-    'Active Listening': jitter(scores.pitch, 5),
-    Closing: jitter(scores.closing, 6),
-    Rapport: jitter(scores.objections, 7),
+    Empathy: clamp((scores.pitch + scores.objections) / 2),
+    Confidence: clamp(scores.pitch),
+    'Objection Handling': clamp(scores.objections),
+    Clarity: clamp(scores.technical),
+    Pacing: clamp((scores.technical + scores.closing) / 2),
+    'Active Listening': clamp((scores.pitch + scores.technical) / 2),
+    Closing: clamp(scores.closing),
+    Rapport: clamp((scores.pitch + scores.objections + scores.closing) / 3),
   };
 }
 
@@ -129,38 +126,29 @@ function buildTeamFocus(reps: SkillRadarRepSeries[]): TeamFocusArea {
   };
 }
 
-function buildRepDetail(row: SkillMatrixRow, dims: Record<SkillRadarDimension, number>, idx: number): RepDetail {
+function buildRepDetail(row: SkillMatrixRow, dims: Record<SkillRadarDimension, number>, sessionsCount: number): RepDetail {
   const avg = Math.round(
     SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + dims[d], 0) / SKILL_RADAR_DIMENSIONS.length,
   );
-  const history = Array.from({ length: 8 }, (_, i) => ({
-    label: `S${i + 1}`,
-    score: Math.max(35, Math.min(100, avg + ((idx + i) % 5) * 3 - 6)),
-  }));
+  const history = [] as { label: string; score: number }[];
   const strengthDims = SKILL_RADAR_DIMENSIONS.filter((d) => dims[d] >= 72).slice(0, 3);
   const gapDims = SKILL_RADAR_DIMENSIONS.filter((d) => dims[d] < 65).slice(0, 3);
   const strengths = strengthDims.length ? strengthDims.map((d) => `${d}: above team bar`) : ['Closing: above team bar', 'Clarity: above team bar'];
   const gaps = gapDims.length ? gapDims.map((d) => `${d}: needs deliberate reps`) : ['Objection Handling: needs deliberate reps'];
-  const recent = [
-    { title: 'Discovery + qualification', date: 'Apr 18', score: history[7]?.score ?? avg },
-    { title: 'Objection drill', date: 'Apr 16', score: history[6]?.score ?? avg },
-    { title: 'Pitch simulation', date: 'Apr 12', score: history[5]?.score ?? avg },
-    { title: 'Renewal scenario', date: 'Apr 9', score: history[4]?.score ?? avg },
-    { title: 'Gatekeeper path', date: 'Apr 4', score: history[3]?.score ?? avg },
-  ];
+  const recent = [] as { title: string; date: string; score: number }[];
   return {
     user_id: row.user_id ?? null,
     name: row.name,
     initials: row.initials,
     role: 'Sales rep',
     moduleLabel: 'Core program track',
-    sessionsCount: 12 + idx * 2,
+    sessionsCount,
     dimensions: dims,
     session_history: history,
     strengths: strengths.length ? strengths : ['Closing', 'Clarity'],
     gaps: gaps.length ? gaps : ['Objection Handling'],
     recent_sessions: recent,
-    ai_coaching_notes: `Keep ${row.name} on a tight loop: anchor each session to one dimension, debrief with scores, and rotate scenarios so strengths generalize.`,
+    ai_coaching_notes: `${row.name} has limited scored-session history. Run a few focused simulations to generate actionable coaching notes.`,
   };
 }
 
@@ -361,12 +349,15 @@ export function buildCommandCenterResponse(
     dimensions: expandFourToEight(row.scores),
   }));
   const team_focus_area = buildTeamFocus(skill_radar_reps);
-  const rep_details: RepDetail[] = matrixRows.map((row, i) => buildRepDetail(row, skill_radar_reps[i]!.dimensions, i));
+  const rep_details: RepDetail[] = matrixRows.map((row, i) => {
+    const sessionCt = row.user_id ? (byRep.get(row.user_id)?.scores.length ?? 0) : 0;
+    return buildRepDetail(row, skill_radar_reps[i]!.dimensions, sessionCt);
+  });
 
   const pipeline: CommandCenterResponse['pipeline'] =
     embeddedBase?.pipeline ?? { learning: [], simulating: [], certified: [] };
 
-  const sessions_this_week = Math.max(0, dashboard.team_stats.in_progress + Math.floor(heat.length / 4));
+  const sessions_this_week = heat.filter((h) => typeof h.score === 'number' && Number.isFinite(h.score)).length;
 
   return {
     metrics: mergedBase,

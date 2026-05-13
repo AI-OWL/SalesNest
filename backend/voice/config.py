@@ -22,6 +22,8 @@ class VoiceAgentSettings(BaseSettings):
     DEEPGRAM_API_KEY: str = ""
     # Pre-recorded STT model (see Deepgram docs). `nova-2` may 403 on some projects; `nova-2-general` is widely available.
     DEEPGRAM_MODEL: str = "nova-2-general"
+    # Prerecorded /listen: smart_format adds server-side post-processing latency. False = faster STT.
+    DEEPGRAM_BATCH_SMART_FORMAT: bool = False
     GOOGLE_AI_KEY: str = ""  # optional — LLM fallback
 
     @field_validator("DEEPGRAM_API_KEY", mode="before")
@@ -35,10 +37,13 @@ class VoiceAgentSettings(BaseSettings):
     # "openai" | "coqui"  (azure removed per requirements)
     TTS_PROVIDER: Literal["openai", "coqui"] = "openai"
     TTS_OPENAI_MODEL: str = "gpt-4o-mini-tts"
+    # Training compat WS: optional override (e.g. tts-1 for max speed, worse prosody). Empty = same as TTS_OPENAI_MODEL.
+    TTS_TRAINING_OPENAI_MODEL: str = ""
     TTS_OPENAI_DEFAULT_VOICE: str = "nova"
-    # Only used with gpt-4o-mini-tts — guides natural, non-robotic delivery
+    # Only used with gpt-4o-mini-tts — steers delivery away from flat / corporate TTS
     TTS_NATURAL_INSTRUCTIONS: str = (
-        "Natural phone conversation: warm, concise sentences; not robotic."
+        "Casual phone call: warm, human pacing, contractions, light emotion; short clauses. "
+        "Never corporate, never assistant-speak, never lists."
     )
 
     # ── STT (Deepgram primary; see voice/core/stt_client.py) ─────────────────
@@ -60,10 +65,10 @@ class VoiceAgentSettings(BaseSettings):
     VAD_SILENCE_MS: int = 800
     # Training WS: trailing silence before an utterance is “complete” and we run STT → LLM.
     # compat_router uses max(FAST_TURN_VAD_SILENCE_MS_FLOOR, this − 80) when FAST_TURN_MODE is on.
-    # max(FLOOR, TRAINING−80): ~max(200,220)=220ms trailing silence before STT.
+    # max(FLOOR, TRAINING−80): e.g. max(195,220)=220ms trailing silence before STT.
     TRAINING_COMPAT_VAD_SILENCE_MS: int = 300
     # Split very long monologues so STT still runs. Cap at 10 min continuous speech before forced flush.
-    VAD_MAX_UTTERANCE_SEC: float = 600.0
+    VAD_MAX_UTTERANCE_SEC: float = 20.0
     # Allow short backchannels (“yeah”, “ok”) to finalize without waiting for a long minimum.
     VAD_MIN_UTTERANCE_MS: int = 300
     VAD_ENERGY_FLOOR_DBFS: float = -37.0
@@ -99,7 +104,9 @@ class VoiceAgentSettings(BaseSettings):
     LLM_MAX_TOKENS: int = 100
     LLM_TEMPERATURE: float = 0.72
     # Smaller window = faster LLM (less prompt to process each turn).
-    LLM_HISTORY_WINDOW: int = 6  # last N messages kept in context
+    LLM_HISTORY_WINDOW: int = 6  # last N messages kept in context (non-training)
+    # Training compat WS: tighter window → faster chat completions each turn.
+    TRAINING_LLM_HISTORY_WINDOW: int = 5
 
     # ── Barge-in ────────────────────────────────────────────────────────────
     BARGE_IN_ENABLED: bool = True
@@ -108,7 +115,7 @@ class VoiceAgentSettings(BaseSettings):
     BARGE_IN_GRACE_MS: int = 520
     # After TTS, ignore mic briefly so speaker bleed doesn't steal the rep's next turn (training WS).
     # Slightly longer guard reduces false “user spoke” segments from speaker echo without large delay.
-    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.18
+    VOICE_POST_TTS_MIC_IGNORE_SEC: float = 0.38
 
     # ── Perceived latency (artificial pauses only; STT/LLM/TTS unchanged) ───
     # Caps pre-LLM “thinking” delay from emotion + utterance shape (was multi-second on leads).
@@ -121,19 +128,19 @@ class VoiceAgentSettings(BaseSettings):
     # Training / compat WS — huge system prompts (e.g. Hatch digest) blow up LLM time-to-first-token.
     TRAINING_HATCH_DIGEST_MAX_CHARS: int = 800
     # Hard cap on combined system message for training voice (chars). Excess is truncated with a short note.
-    TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 3200
+    TRAINING_SYSTEM_PROMPT_MAX_CHARS: int = 3800
     # When true, each completed bot turn sends WebSocket {type:"timing", data:{...}} for debugging in the browser console.
     VOICE_SEND_TIMING_TO_CLIENT: bool = False
     # Emit structured `voice.pipeline` logs (structlog) for STT → LLM → TTS debugging.
     VOICE_PIPELINE_LOG: bool = True
-    # Emit turn.waterfall + rolling p50/p95 on speech-end → first-audio and barge metrics.
+    # Emit turn.waterfall + rolling p50/p95, and turn.latency_summary (flat ms — easy to grep in uvicorn).
     VOICE_LATENCY_WATERFALL_ENABLED: bool = True
 
     # ── Turn-taking & responsiveness ─────────────────────────────────────────
     # Shorter trailing silence + earlier clause flush; prefer snappy over conservative.
     FAST_TURN_MODE: bool = True
     # Minimum training compat VAD silence (ms) floor when FAST_TURN_MODE is on.
-    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 200
+    FAST_TURN_VAD_SILENCE_MS_FLOOR: int = 195
     # Earlier first TTS chunk: lower min/max chars for training clause flush.
     FAST_TURN_FLUSH_MIN_CHARS: int = 6
     FAST_TURN_FLUSH_MAX_CHARS: int = 32
@@ -162,7 +169,7 @@ class VoiceAgentSettings(BaseSettings):
     # Extra VAD probability boost after post-TTS ignore window (softer than hard mute).
     PLAYBACK_AWARE_VAD: bool = True
     PLAYBACK_AWARE_VAD_EXTRA_SEC: float = 0.12
-    PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.05
+    PLAYBACK_AWARE_VAD_THRESHOLD_DELTA: float = 0.18
     # Optional; when True, can drop legitimate mic audio if it correlates with recent TTS — keep off unless echo is severe.
     ECHO_CORRELATION_FILTER: bool = False
     ECHO_CORRELATION_MIN_SAMPLES: int = 800

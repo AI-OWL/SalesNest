@@ -60,17 +60,19 @@ export function useHatchCommandCenterData() {
   useEffect(() => {
     if (!initialized || !enhancedDashboard) return;
     let cancelled = false;
-    void (async () => {
-      const [taRes, progRes] = await Promise.all([
-        fetchTeamAnalytics(rangeDays),
-        fetchHatchAdminProgress(),
-      ]);
+    const refreshWorkspaceData = async () => {
+      const [taRes, progRes] = await Promise.all([fetchTeamAnalytics(rangeDays), fetchHatchAdminProgress()]);
       if (cancelled) return;
       if (!taRes.error && taRes.data) setTeamAnalytics(taRes.data);
       if (!progRes.error && progRes.data) setEnrolledProgressReps(progRes.data.reps ?? []);
-    })();
+    };
+    void refreshWorkspaceData();
+    const intervalId = window.setInterval(() => {
+      void refreshWorkspaceData();
+    }, 60_000);
     return () => {
       cancelled = true;
+      window.clearInterval(intervalId);
     };
   }, [initialized, enhancedDashboard, rangeDays]);
 

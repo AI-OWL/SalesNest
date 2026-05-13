@@ -33,7 +33,6 @@ import {
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { HelpCenterContent } from '@/components/help/HelpCenterContent';
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
-import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { PricingPlansContent } from '@/components/billing/PricingPlansContent';
 import { AppShell } from '@/components/layout';
@@ -44,6 +43,7 @@ import {
   formatInvitationSendFailures,
   type SendInvitationsResponse,
 } from '@/features/invitations/api';
+import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { NOTIFICATION_PREFS_UPDATED_EVENT } from '@/lib/notifications/inboxEvents';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -61,6 +61,7 @@ import {
 } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import {
   User, Shield, Users, Bell, Palette, Bot, Lock,
   ChevronRight, Check, X, Loader2,
@@ -354,11 +355,7 @@ function ProfileSection({ showToast }: { showToast: (msg: string, type?: 'succes
   if (!loaded) {
     return (
       <SectionLayout title="My Profile">
-        <div className="space-y-4">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-xl" />
-          ))}
-        </div>
+        <RouteMorphLoading label="Loading profile" variant="embedded" />
       </SectionLayout>
     );
   }
@@ -1437,10 +1434,9 @@ function SettingsContent() {
     switch (currentTab) {
       case 'profile':       return <ProfileSection {...sectionProps} />;
       case 'security':      return <SecuritySection {...sectionProps} />;
-      case 'team':          return <TeamSection {...sectionProps} />;
+      case 'team':          return <TeamInvitesWorkspace showHeader={false} />;
       case 'notifications': return <NotificationsSection {...sectionProps} />;
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
-      case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
       case 'pricing':       return <PricingPlansContent />;
       case 'help':            return <HelpCenterContent embedded />;
@@ -1493,7 +1489,7 @@ export default function SettingsPage() {
       <AppShell>
         <Suspense fallback={
           <div className="flex items-center justify-center h-screen">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+            <Loader2 className="w-8 h-8 animate-spin text-[color:var(--blue)]" />
           </div>
         }>
           <SettingsContent />

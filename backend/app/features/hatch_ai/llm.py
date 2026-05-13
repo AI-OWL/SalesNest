@@ -47,6 +47,43 @@ async def openai_chat_json(
         return json.loads(content)
 
 
+def openai_chat_json_sync(
+    system: str,
+    user: str,
+    model: Optional[str] = None,
+    temperature: float = 0.25,
+    timeout: float = 45.0,
+) -> Dict[str, Any]:
+    """Same contract as openai_chat_json, for use from threadpool / sync code paths."""
+    key = settings.OPENAI_API_KEY
+    if not key:
+        raise ValueError("OPENAI_API_KEY not configured")
+
+    resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
+
+    with httpx.Client(timeout=timeout) as client:
+        r = client.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": resolved_model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                "response_format": {"type": "json_object"},
+                "temperature": temperature,
+            },
+        )
+        r.raise_for_status()
+        data = r.json()
+        content = data["choices"][0]["message"]["content"]
+        return json.loads(content)
+
+
 async def openai_chat_text(
     system: str,
     user: str,

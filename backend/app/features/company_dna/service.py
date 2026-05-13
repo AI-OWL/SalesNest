@@ -7,9 +7,17 @@ import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
 from uuid import UUID
 
+from sqlalchemy import func
+
 from app.database import get_db_session
+from app.features.company_dna.admin_brief import (
+    apply_admin_brief_if_needed,
+    read_admin_brief_from_insights,
+)
+from app.features.company_dna.onboarding_bootstrap import rehydrate_structured_dna_from_saved_blocks
 from app.features.company_dna.schemas import (
     CompanyDnaPatch,
     CompanyDnaWire,
@@ -25,6 +33,7 @@ from app.features.company_dna.schemas import (
     _coerce_source_files,
 )
 from app.models.company_dna import CompanyDna
+from app.models.hatch_enrollments import HatchEnrollment
 from app.models.organizations import Organization
 
 logger = logging.getLogger(__name__)
@@ -77,9 +86,48 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
     filled = sum(1 for f in product_fields if f and str(f).strip())
     product = int(min(100, round(filled / max(len(product_fields), 1) * 100)))
 
+    # Reward ingested sources (sites, docs, CRM) so the score reflects data actually pulled in.
+    sf = _coerce_source_files(dna.source_files)
+    urls = sum(
+        1
+        for x in sf
+        if isinstance(x, dict)
+        and (
+            str(x.get("type") or "").lower() == "url" or str(x.get("source") or "").lower() == "web"
+        )
+    )
+    docs = sum(
+        1
+        for x in sf
+        if isinstance(x, dict) and str(x.get("type") or "").lower() in ("pdf", "doc", "docx")
+    )
+    crm = sum(
+        1
+        for x in sf
+        if isinstance(x, dict) and str(x.get("source") or "").lower() in ("hubspot", "salesforce")
+    )
+    pull_pts = 0
+    if urls:
+        pull_pts += 30
+    if docs:
+        pull_pts += 28
+    if crm:
+        pull_pts += 34
+    pull_pts += min(18, len(sf) * 4)
+    pull = int(min(100, pull_pts))
+    bundle_len = len((dna.company_description or "").strip()) + len(
+        (dna.product_description or "").strip()
+    )
+    if urls == 0 and docs == 0 and crm == 0 and bundle_len > 1200:
+        pull = max(pull, 52)
+    elif urls == 0 and docs == 0 and crm == 0 and bundle_len > 400:
+        pull = max(pull, 40)
+    product = int(min(100, round(product * 0.5 + pull * 0.5)))
+
     obs = dna.objections_profile or []
-    if isinstance(obs, list):
-        objections = min(int(len(obs) / 5 * 100), 100)
+    if isinstance(obs, list) and obs:
+        n = len(obs)
+        objections = min(100, max(18, n * 22))
     else:
         objections = 0
 
@@ -186,6 +234,14 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
     if not call_sum.strip() and dna.ai_insights and isinstance(dna.ai_insights, dict):
         call_sum = str(dna.ai_insights.get("call_recordings_summary") or "")
 
+    admin_tagline, admin_highlights, admin_gaps = read_admin_brief_from_insights(dna.ai_insights)
+
+    playbook = (dna.company_description or "").strip()
+    if not playbook and dna.ai_insights and isinstance(dna.ai_insights, dict):
+        bundle = dna.ai_insights.get("team_onboarding_bundle")
+        if isinstance(bundle, str) and bundle.strip():
+            playbook = bundle.strip()
+
     return CompanyDnaWire(
         id=dna.id,
         workspace_id=dna.organization_id,
@@ -207,6 +263,11 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
         created_at=dna.created_at,
         dna_built_at=dna.dna_built_at,
         stale_draft_hint=stale_hint,
+        admin_tagline=admin_tagline,
+        admin_highlights=admin_highlights,
+        admin_gaps=admin_gaps,
+        company_playbook=playbook[:32000] if playbook else None,
+        sales_methodology=(dna.sales_methodology or "").strip() or None,
     )
 
 
@@ -217,10 +278,12 @@ class CompanyDnaSalesnestService:
         with get_db_session() as db:
             row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if row:
+                rehydrate_structured_dna_from_saved_blocks(row)
                 hs = recalculate_health_scores(row)
                 row.health_scores = hs
                 row.updated_at = _utcnow()
                 db.flush()
+                apply_admin_brief_if_needed(db, row, allow_llm=False)
                 return _dna_to_wire(row)
 
             org = db.query(Organization).filter(Organization.id == organization_id).first()
@@ -243,6 +306,7 @@ class CompanyDnaSalesnestService:
             db.flush()
             row.health_scores = recalculate_health_scores(row)
             db.flush()
+            apply_admin_brief_if_needed(db, row, allow_llm=False)
             return _dna_to_wire(row)
 
     def patch(self, organization_id: UUID, patch: CompanyDnaPatch) -> CompanyDnaWire:
@@ -285,6 +349,7 @@ class CompanyDnaSalesnestService:
             row.health_scores = recalculate_health_scores(row)
             row.dna_built_at = _utcnow()
             db.flush()
+            apply_admin_brief_if_needed(db, row)
             return _dna_to_wire(row)
 
     def _insert_default_row(self, db, organization_id: UUID) -> CompanyDna:
@@ -363,13 +428,14 @@ class CompanyDnaSalesnestService:
                     source="upload",
                     page_count=pages,
                     added_at=_utcnow(),
-                ).model_dump()
+                ).model_dump(mode="json")
             )
             row.source_files = sf
             row.updated_at = _utcnow()
             row.health_scores = recalculate_health_scores(row)
             row.dna_built_at = _utcnow()
             db.flush()
+            apply_admin_brief_if_needed(db, row)
             return _dna_to_wire(row), sections, new_obj
 
     def add_text(self, organization_id: UUID, text: str, label: Optional[str]) -> CompanyDnaWire:
@@ -385,6 +451,87 @@ class CompanyDnaSalesnestService:
             row.health_scores = recalculate_health_scores(row)
             row.dna_built_at = _utcnow()
             db.flush()
+            apply_admin_brief_if_needed(db, row)
+            return _dna_to_wire(row)
+
+    def merge_website_scrape(
+        self, organization_id: UUID, canonical_url: str, extracted_text: str
+    ) -> CompanyDnaWire:
+        """Merge HTML snapshot from `WebScraper.fetch_page` into DNA and record a URL source row."""
+        text = (extracted_text or "").strip()
+        if len(text) < 40:
+            raise ValueError("Not enough readable content from that page.")
+
+        sections: List[str] = []
+        if re.search(r"\b(price|pricing|cost)\b", text, re.I):
+            sections.append("pricing_signals")
+        if re.search(r"\b(competitor|vs\.?|alternative)\b", text, re.I):
+            sections.append("competitive_mentions")
+        if re.search(r"\b(objection|concern|pushback)\b", text, re.I):
+            sections.append("objection_language")
+
+        host = urlparse(canonical_url).netloc or canonical_url
+        label = host[:120]
+
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not row:
+                row = self._insert_default_row(db, organization_id)
+
+            obs = _hydrate_objections_profile(row)
+            if "pricing_signals" in sections and not (row.pricing_context or "").strip():
+                row.pricing_context = "Updated from public website — review and refine."
+            if "objection_language" in sections and len(obs) < 8:
+                snippet = (text[:400] + "…") if len(text) > 400 else text
+                obs.append(
+                    {
+                        "text": f"Language pattern from {label}: {snippet[:280]}",
+                        "frequency": "common",
+                        "ai_response": "",
+                    }
+                )
+            row.objections_profile = obs
+
+            pd = (row.product_description or "").strip()
+            excerpt = text[:6000] + ("…" if len(text) > 6000 else "")
+            _pd_max = 20000
+            if not pd:
+                merged_pd = excerpt
+            elif canonical_url not in pd:
+                merged_pd = (pd + "\n\n— Web snapshot (" + label + "):\n" + excerpt[:4000]).strip()
+            else:
+                merged_pd = pd
+            if len(merged_pd) > _pd_max:
+                merged_pd = merged_pd[-_pd_max:]
+            row.product_description = merged_pd
+
+            sf = _coerce_source_files(row.source_files)
+            canon = canonical_url.rstrip("/")
+            sf = [
+                x
+                for x in sf
+                if not (
+                    isinstance(x, dict)
+                    and str(x.get("url") or x.get("source_url") or "").rstrip("/") == canon
+                )
+            ]
+            sf.append(
+                SourceFileItem(
+                    id=str(uuid.uuid4()),
+                    name=canonical_url[:240],
+                    type="url",
+                    source="web",
+                    url=canonical_url[:500],
+                    page_count=max(1, len(text) // 3000),
+                    added_at=_utcnow(),
+                ).model_dump(mode="json")
+            )
+            row.source_files = sf
+            row.updated_at = _utcnow()
+            row.health_scores = recalculate_health_scores(row)
+            row.dna_built_at = _utcnow()
+            db.flush()
+            apply_admin_brief_if_needed(db, row)
             return _dna_to_wire(row)
 
     def module_suggestions(self, organization_id: UUID) -> List[dict]:
@@ -434,7 +581,49 @@ class CompanyDnaSalesnestService:
                 False,
                 "Raise overall DNA health above 40%",
             )
+        team_hint = self._team_ramp_suggestion(organization_id, hs)
+        if team_hint:
+            out.insert(0, team_hint)
         return out
+
+    def _team_ramp_suggestion(self, organization_id: UUID, hs: Dict[str, Any]) -> Optional[dict]:
+        """When many reps are mid-program, suggest a reinforcement module (uses live enrollment counts)."""
+        try:
+            with get_db_session() as db:
+                total = (
+                    db.query(func.count(HatchEnrollment.id))
+                    .filter(HatchEnrollment.organization_id == organization_id)
+                    .scalar()
+                    or 0
+                )
+                if total < 2:
+                    return None
+                in_flight = (
+                    db.query(func.count(HatchEnrollment.id))
+                    .filter(
+                        HatchEnrollment.organization_id == organization_id,
+                        HatchEnrollment.status.in_(("enrolled", "in_progress")),
+                    )
+                    .scalar()
+                    or 0
+                )
+                ratio = in_flight / float(total) if total else 0.0
+                if ratio < 0.35:
+                    return None
+            overall_ok = int(hs.get("overall") or 0) >= 40
+            return {
+                "title": "Team reinforcement (enrollment signal)",
+                "reason": (
+                    f"{in_flight} of {total} enrolled reps are still mid-program — add a focused practice module "
+                    "on your weakest playbook pillar to lift completion."
+                ),
+                "category": "team_ramp",
+                "ready": overall_ok,
+                "blocker": None if overall_ok else "Raise overall DNA health above 40%",
+            }
+        except Exception:
+            logger.debug("team_ramp_suggestion skipped", exc_info=True)
+            return None
 
     def update_section(
         self, organization_id: UUID, section_key: str, content: Any
@@ -492,6 +681,7 @@ class CompanyDnaSalesnestService:
             row.health_scores = recalculate_health_scores(row)
             row.dna_built_at = _utcnow()
             db.flush()
+            apply_admin_brief_if_needed(db, row)
             return _dna_to_wire(row)
 
     def start_regenerate_job(self, organization_id: UUID) -> str:
@@ -535,6 +725,7 @@ class CompanyDnaSalesnestService:
                     row.dna_built_at = _utcnow()
                     row.updated_at = _utcnow()
                     db.flush()
+                    apply_admin_brief_if_needed(db, row)
             job["status"] = "complete"
             job["progress_pct"] = 100
             job["improvements"] = 3

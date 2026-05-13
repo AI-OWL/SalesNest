@@ -5,8 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  HelpCircle,
-  Bell,
   Briefcase,
   ChartColumn,
   ChevronLeft,
@@ -44,7 +42,6 @@ import {
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
-import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
@@ -269,6 +266,8 @@ export function Sidebar() {
   const showTeam = role === 'manager' || role === 'admin';
   const showProgramAdminNav = role === 'owner' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
+  const libraryModuleCount = useHatchAdminStore((s) => s.enhancedDashboard?.course_summary?.module_count ?? 0);
+  const canCreateModules = role === 'owner' || role === 'admin' || role === 'manager';
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
@@ -315,8 +314,14 @@ export function Sidebar() {
       return pathname.startsWith('/team') || pathname.startsWith('/sessions');
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/library') {
+      const onLibraryBrowse =
+        pathname === '/library' ||
+        (pathname.startsWith('/library/') &&
+          !pathname.startsWith('/library/create') &&
+          !pathname.startsWith('/library/new') &&
+          !pathname.startsWith('/library/history'));
       return (
-        pathname.startsWith('/library') ||
+        onLibraryBrowse ||
         pathname.startsWith('/modules') ||
         pathname.startsWith('/lab') ||
         pathname.startsWith('/hatch/admin/course') ||
@@ -343,8 +348,6 @@ export function Sidebar() {
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
-  const { data: unreadNotifications = 0 } = useNotificationsUnreadCountQuery(Boolean(user));
-
   const { data: dnaSidebar } = useQuery({
     queryKey: ['company-dna', 'sidebar'],
     queryFn: async () => {
@@ -361,15 +364,23 @@ export function Sidebar() {
       : false;
 
   const primaryMenu = useMemo(() => {
-    // 1. Your sleek, focused view for Sales Reps
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+        { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
+        {
+          label: 'Library',
+          href: '/library',
+          icon: 'modulesLines' as const,
+          badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
+        },
+        ...(canCreateModules
+          ? [{ label: 'History', href: '/library/history', icon: History }]
+          : []),
       ];
     }
 
-    // 2. The expanded workspace view for Owners, Admins, and Managers
     return [
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
@@ -382,20 +393,14 @@ export function Sidebar() {
         label: 'Library',
         href: '/library',
         icon: 'modulesLines' as const,
+        badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
       },
-      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase }, // Preserved from your branch
+      { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
     ];
-  }, [workspaceHref, workspaceLabel, role]);
+  }, [workspaceHref, workspaceLabel, role, libraryModuleCount, canCreateModules]);
 
-  const accountMenu = useMemo(
-    () =>
-      [
-        { label: 'Notifications', href: '/notifications', icon: Bell },
-        { label: 'Help & support', href: '/help', icon: HelpCircle },
-        { label: 'Settings', href: '/settings', icon: Settings },
-      ] as const,
-    [],
-  );
+  /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
+  const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);
 
   const filteredPrimary = filterByQuery(primaryMenu);
   const filteredAccount = filterByQuery(accountMenu);
@@ -544,7 +549,6 @@ export function Sidebar() {
         </div>
 
         <nav className="sn-sidebar__nav-wrap" aria-label="Main">
-          <p className="sn-sidebar__section-label hide-on-collapse">Menu</p>
           {filteredPrimary.map((item) => (
             <SidebarNavLink
               key={item.href}
@@ -577,7 +581,6 @@ export function Sidebar() {
 
           {showLearnNav ? (
             <>
-              <p className="sn-sidebar__section-label hide-on-collapse">Learn</p>
               {filteredLearnNavItems.map((item) => {
                 const Icon = HATCH_LEARN_ICONS[item.key];
                 return (
@@ -615,9 +618,6 @@ export function Sidebar() {
             </>
           ) : null}
 
-          <div className="sn-sidebar__divider" aria-hidden />
-
-          <p className="sn-sidebar__section-label hide-on-collapse">Account</p>
           {filteredAccount.map((item) => (
             <SidebarNavLink
               key={item.href}
@@ -632,7 +632,7 @@ export function Sidebar() {
         </nav>
 
         <div className="sn-sidebar__user-footer">
-        <button
+          <button
             type="button"
             className="shrink-0 rounded-full sn-focus-ring cursor-pointer hover:opacity-75 transition-opacity"
             aria-label="Go to profile"
@@ -662,22 +662,14 @@ export function Sidebar() {
             </div>
             <p className="sn-sidebar__user-role">{formatRoleLabel(profile?.role ?? role)}</p>
           </div>
-        </div>
-
-        <div className="border-t border-[color:var(--line)] px-2 pb-3 pt-2">
           <button
             type="button"
-            onClick={() => void signOut('/auth/login')}
-            className={cn(
-              'sn-ni w-full border-0 bg-transparent text-left',
-              'text-[color:var(--r)] hover:bg-[var(--rt)]',
-            )}
+            className="sn-sidebar__logout-btn sn-focus-ring"
+            aria-label="Log out"
             title="Log out"
+            onClick={() => void signOut('/auth/login')}
           >
-            <span className="sn-ni__icon text-[color:var(--r)]">
-              <LogOut className="h-[17px] w-[17px]" strokeWidth={2} aria-hidden />
-            </span>
-            <span className="sn-ni__label hide-on-collapse">Log out</span>
+            <LogOut className="sn-sidebar__logout-icon" strokeWidth={2} aria-hidden />
           </button>
         </div>
       </aside>

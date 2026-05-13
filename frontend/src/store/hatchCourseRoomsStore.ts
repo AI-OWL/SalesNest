@@ -88,7 +88,10 @@ interface HatchCourseRoomsState {
   completeBlock: (blockId: string) => void;
   completeModule: (
     moduleId: string
-  ) => Promise<{ ok: true } | { ok: false; error: string; status?: number }>;
+  ) => Promise<
+    | { ok: true; nextModuleId: string | null; courseCompleted: boolean }
+    | { ok: false; error: string; status?: number }
+  >;
   setJustCompletedModuleId: (moduleId: string | null) => void;
   reset: () => void;
 }
@@ -215,7 +218,11 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           };
         }
         set({ justCompletedModuleId: moduleId });
-        return { ok: true as const };
+        return {
+          ok: true as const,
+          nextModuleId: result.data.next_module_id ?? null,
+          courseCompleted: Boolean(result.data.course_completed),
+        };
       } catch (e) {
         return {
           ok: false as const,

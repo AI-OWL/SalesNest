@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { GraduationCap, TreePine } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { useHatchLearnTheme } from "@/app/(workspace)/hatch/learn/HatchLearnThemeContext";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,8 +32,7 @@ export interface ModuleRoomProps {
   courseId: string;
   module: Module;
   onBack: () => void;
-  onCompleteModule?: (completedModuleId: string) => void;
-  onViewSkillTree?: () => void;
+  onCompleteModule?: (completedModuleId: string) => void | Promise<void>;
   /** Refresh module detail from the server (e.g. after recording practice progress). */
   onRefreshModule?: () => Promise<void>;
 }
@@ -43,12 +42,12 @@ export function ModuleRoom({
   module,
   onBack,
   onCompleteModule,
-  onViewSkillTree,
   onRefreshModule,
 }: ModuleRoomProps) {
   const { setHideNav } = useHatchLearnTheme();
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [showPracticeGate, setShowPracticeGate] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
 
   const flow = useModuleFlow(module);
 
@@ -81,11 +80,20 @@ export function ModuleRoom({
     setShowCompleteDialog(true);
   };
 
-  const handleNextMission = () => {
+  const handleNextMission = async () => {
+    if (advancing) return;
+    setAdvancing(true);
     setShowCompleteDialog(false);
     setCallStatus(courseId, module.id, "success");
-    if (onCompleteModule) onCompleteModule(module.id);
-    else onBack();
+    try {
+      if (onCompleteModule) {
+        await onCompleteModule(module.id);
+      } else {
+        onBack();
+      }
+    } finally {
+      setAdvancing(false);
+    }
   };
 
   if (isArenaModule(module)) {
@@ -115,8 +123,10 @@ export function ModuleRoom({
         )}
         <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
           <DialogContent
+            overlayClassName="bg-black/45 backdrop-blur-sm"
+            style={{ backgroundColor: "var(--s1)", backgroundImage: "none", opacity: 1, backdropFilter: "none" }}
             className={cn(
-              "course-complete-modal rounded-2xl max-w-md z-[400] border border-border",
+              "course-complete-modal rounded-2xl max-w-md z-[400] border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-2xl",
             )}
           >
             <DialogHeader>
@@ -131,7 +141,7 @@ export function ModuleRoom({
                 {skillsEarnedInMission.map((skillId) => (
                   <li
                     key={skillId}
-                    className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm font-medium"
+                    className="flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sm font-medium"
                   >
                     <span className="text-hatchFlow-accent">+1</span>
                     {SKILL_CONFIG[skillId].label}
@@ -145,26 +155,16 @@ export function ModuleRoom({
                 </span>
               </p>
             </div>
-            <DialogFooter className="flex-col gap-2 sm:flex-row">
-              {onViewSkillTree && (
-                <Button
-                  variant="outline"
-                  className="w-full sm:w-auto gap-2 rounded-xl"
-                  onClick={() => {
-                    setShowCompleteDialog(false);
-                    setCallStatus(courseId, module.id, "success");
-                    onViewSkillTree();
-                  }}
-                >
-                  <TreePine className="h-4 w-4" />
-                  View skill tree
-                </Button>
-              )}
+            <DialogFooter
+              style={{ backgroundColor: "var(--s2)", backgroundImage: "none", opacity: 1 }}
+              className="flex-col gap-2 sm:flex-row !border-[color:var(--line2)] !bg-[color:var(--s2)]"
+            >
               <Button
-                className="w-full sm:w-auto rounded-xl"
+                className="w-full sm:w-auto rounded-xl bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+                disabled={advancing}
                 onClick={handleNextMission}
               >
-                Next mission
+                {advancing ? "Loading..." : "Next mission"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -201,8 +201,10 @@ export function ModuleRoom({
 
       <Dialog open={showCompleteDialog} onOpenChange={setShowCompleteDialog}>
         <DialogContent
+          overlayClassName="bg-black/45 backdrop-blur-sm"
+          style={{ backgroundColor: "var(--s1)", backgroundImage: "none", opacity: 1, backdropFilter: "none" }}
           className={cn(
-            "course-complete-modal rounded-2xl max-w-md z-[400] border border-border",
+            "course-complete-modal rounded-2xl max-w-md z-[400] border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-2xl",
           )}
         >
           <DialogHeader>
@@ -217,7 +219,7 @@ export function ModuleRoom({
               {skillsEarnedInMission.map((skillId) => (
                 <li
                   key={skillId}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm font-medium"
+                  className="flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sm font-medium"
                 >
                   <span className="text-hatchFlow-accent">+1</span>
                   {SKILL_CONFIG[skillId].label}
@@ -231,26 +233,16 @@ export function ModuleRoom({
               </span>
             </p>
           </div>
-          <DialogFooter className="flex-col gap-2 sm:flex-row">
-            {onViewSkillTree && (
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto gap-2 rounded-xl"
-                onClick={() => {
-                  setShowCompleteDialog(false);
-                  setCallStatus(courseId, module.id, "success");
-                  onViewSkillTree();
-                }}
-              >
-                <TreePine className="h-4 w-4" />
-                View skill tree
-              </Button>
-            )}
+          <DialogFooter
+            style={{ backgroundColor: "var(--s2)", backgroundImage: "none", opacity: 1 }}
+            className="flex-col gap-2 sm:flex-row !border-[color:var(--line2)] !bg-[color:var(--s2)]"
+          >
             <Button
-              className="w-full sm:w-auto rounded-xl"
+              className="w-full sm:w-auto rounded-xl bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+              disabled={advancing}
               onClick={handleNextMission}
             >
-              Next mission
+              {advancing ? "Loading..." : "Next mission"}
             </Button>
           </DialogFooter>
         </DialogContent>

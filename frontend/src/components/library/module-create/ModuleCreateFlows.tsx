@@ -1,10 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Loader2, Upload as UploadIcon } from 'lucide-react'
+import Link from 'next/link'
+import { useQuery } from '@tanstack/react-query'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Check, FileText, Loader2, MessageSquareText, Plus, Star, Upload as UploadIcon } from 'lucide-react'
 import type { LearningTrack } from '@/types/module'
 import type { TrainingModule } from '@/types/module'
 import { cn } from '@/lib/utils'
+import { buildDnaExtraContextBundle, DNA_CONTEXT_MAX_FILES, extractTextFromContextFile } from '@/lib/library/extractDnaContextFile'
 import {
   ChatBubble,
   FlowInput,
@@ -25,7 +29,29 @@ import {
   DNA_SKILL_PRESETS,
   type DnaAttachmentItem,
 } from '@/components/library/module-create/dnaCreateModuleSpec'
-import { buildDnaExtraContextBundle, DNA_CONTEXT_MAX_FILES, extractTextFromContextFile } from '@/lib/library/extractDnaContextFile'
+import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
+import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
+import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
+import { LibraryHatchCourseJobReviewPanel } from '@/components/library/module-create/LibraryHatchCourseJobReviewPanel'
+import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep, postStartLibraryCourseJob } from '@/lib/api/companyDna'
+import {
+  HATCH_BRIEF_PREVIEW,
+  HATCH_MAX_STEPS,
+  assistantContentForTranscript,
+  buildPendingUi,
+  buildUserTurnContent,
+  parseHatchBriefLines,
+  type HatchPendingUi,
+} from '@/lib/library/hatchWizardTurns'
+import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
+import type {
+  CompanyDnaWire,
+  HatchUiKindWire,
+  LibraryCourseJobStatusWire,
+  LibraryHatchWizardMessageWire,
+  LibraryHatchWizardOptionWire,
+  LibraryHatchWizardStepResponseWire,
+} from '@/types/companyDna'
 
 type JobJson =
   | { status: 'running' | 'queued'; progress_pct: number; current_step: number }
@@ -67,22 +93,6 @@ function useJobPoll(
   }, [jobId, active])
 }
 
-const WIZARD_Q1_QUICK = [
-  'New reps → handle cold call objections',
-  'All reps → improve discovery depth',
-  'Senior reps → sharpen closing',
-  'Managers → coach their team better',
-] as const
-
-const WIZARD_CHALLENGES = [
-  'Asking about budget too late or awkwardly',
-  'Not identifying the real decision-maker',
-  'Talking too much, not listening enough',
-  'Losing control when prospects push back',
-  "Handling the 'send me info' brush-off",
-  'Not following up effectively',
-] as const
-
 const UPLOAD_GOALS = [
   'Key objections and responses',
   'Talking points and scripts',
@@ -94,7 +104,7 @@ const UPLOAD_GOALS = [
   'Discovery questions',
 ] as const
 
-const UPLOAD_AUDIENCE = ['New hires', 'Experienced reps', 'Managers', 'All reps'] as const
+const UPLOAD_AUDIENCE = ['New hires', 'Experienced reps', 'Existing reps', 'Managers', 'All reps'] as const
 
 export type FlowFinishAction = 'draft' | 'live' | 'edit'
 
@@ -106,6 +116,8 @@ type Base = {
   onDirty: (v: boolean) => void
   pushToast: (text: string, kind: 'success' | 'info' | 'error' | 'building') => void
   onFinished: (module: TrainingModule, action: FlowFinishAction) => void | Promise<void>
+  /** After AI multi-module course is persisted in the library mock. */
+  onFinishedCourse?: (courseId: string) => void | Promise<void>
   tracks: LearningTrack[]
 }
 
@@ -429,306 +441,1137 @@ export function DnaCreateFlow({
   )
 }
 
+function clipText(s: string, max: number) {
+  const t = s.trim()
+  if (t.length <= max) return t
+  return `${t.slice(0, max - 1)}…`
+}
+
+function HatchCoachDnaPreview({
+  wire,
+  docExcerptPreview,
+  queryLoading,
+}: {
+  wire: CompanyDnaWire | undefined
+  docExcerptPreview?: string
+  queryLoading: boolean
+}) {
+  if (queryLoading && !wire) {
+    return (
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[0, 1, 2, 3].map((k) => (
+          <div key={k} className="h-[4.5rem] animate-pulse rounded-xl bg-[color:var(--s4)]/55" />
+        ))}
+      </div>
+    )
+  }
+  if (!wire) {
+    return (
+      <p className="rounded-xl border border-dashed border-[color:var(--line)] bg-[color:var(--s3)]/35 px-3 py-3 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+        Company DNA isn&apos;t available yet. You can still add notes below — the coach will use your upload and answers.
+      </p>
+    )
+  }
+  const overall = Math.min(100, Math.max(0, Math.round(Number(wire.health_scores?.overall) || 0)))
+  const product = (wire.product_description || '').trim()
+  const icp = (wire.icp?.description || '').trim()
+  const vps = (wire.value_propositions || []).filter(Boolean).slice(0, 2)
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/45 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Workspace</p>
+          <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{wire.company_name || 'Your company'}</p>
+          <div className="mt-2 flex items-center gap-2">
+            <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+              <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />
+            </div>
+            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">{overall}%</span>
+          </div>
+        </div>
+        <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/45 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Offer snapshot</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t1)]">{product ? clipText(product, 200) : '—'}</p>
+        </div>
+      </div>
+      {(icp || vps.length > 0) && (
+        <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/35 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Buyer lens</p>
+          {icp ? <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{clipText(icp, 220)}</p> : null}
+          {vps.length > 0 ? (
+            <ul className="mt-2 space-y-1 text-[11px] leading-snug text-[color:var(--t3)]">
+              {vps.map((vp, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className="text-[color:var(--blue)]" aria-hidden>
+                    ·
+                  </span>
+                  <span className="min-w-0">{clipText(String(vp), 120)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      )}
+      {docExcerptPreview ? (
+        <div className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)]/35 p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">From your file</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-[color:var(--t2)]">{clipText(docExcerptPreview, 280)}</p>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function HatchCoachBootLoading({
+  wire,
+  docExcerptPreview,
+  queryLoading,
+}: {
+  wire: CompanyDnaWire | undefined
+  docExcerptPreview?: string
+  queryLoading: boolean
+}) {
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/20 p-3">
+        <HatchCoachDnaPreview wire={wire} docExcerptPreview={docExcerptPreview} queryLoading={queryLoading} />
+      </div>
+      <div className="space-y-2 px-1">
+        {[72, 48, 68].map((w, i) => (
+          <div key={i} className="h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <motion.div
+              className="h-full rounded-full bg-[color:var(--blue)]/40"
+              initial={{ width: '12%' }}
+              animate={{ width: `${w}%` }}
+              transition={{
+                duration: 1.1,
+                repeat: Infinity,
+                repeatType: 'reverse',
+                ease: 'easeInOut',
+                delay: i * 0.15,
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col items-center gap-3 pt-1">
+        <div className="relative">
+          <span className="absolute inset-0 animate-ping rounded-full bg-[color:var(--blue)]/25" aria-hidden />
+          <Loader2 className="relative size-8 animate-spin text-[color:var(--blue)]" aria-hidden />
+        </div>
+        <p className="max-w-[36ch] text-center text-[12px] leading-relaxed text-[color:var(--t2)]">
+          Compressing DNA + your notes into the first question…
+        </p>
+      </div>
+    </div>
+  )
+}
+
 export function WizardCreateFlow({
   onCancel,
   onCloseWhileBuilding,
   onBuildingPhaseChange,
   onDirty,
   pushToast,
-  onFinished,
+  onFinished: _onFinished,
+  onFinishedCourse,
   tracks: _tracks,
 }: Base) {
-  const [step, setStep] = useState(1)
-  const [q1, setQ1] = useState('')
-  const [q1Quick, setQ1Quick] = useState<string | null>(null)
-  const [q2, setQ2] = useState('')
-  const [q2c, setQ2c] = useState<string | null>(null)
-  const [q3u, setQ3u] = useState('')
-  const [q3comp, setQ3comp] = useState('')
-  const [q3vp, setQ3vp] = useState('')
-  const [q3len, setQ3len] = useState<'short' | 'standard' | 'deep'>('standard')
-  const [jobId, setJobId] = useState<string | null>(null)
-  const [progress, setProgress] = useState({ pct: 0, cur: 1 })
-  const [generated, setGenerated] = useState<TrainingModule | null>(null)
-  const [titleEdit, setTitleEdit] = useState('')
+  type Phase = 'pick' | 'doc' | 'dialogue' | 'building' | 'review'
+
+  const [phase, setPhase] = useState<Phase>('pick')
+  const [wizardMode, setWizardMode] = useState<'goals' | 'document' | null>(null)
+  const [dialogueSession, setDialogueSession] = useState(0)
+  const [messages, setMessages] = useState<LibraryHatchWizardMessageWire[]>([])
+  const [documentExcerpt, setDocumentExcerpt] = useState('')
+  const [pendingUi, setPendingUi] = useState<HatchPendingUi | null>(null)
+  const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([])
+  const [scaleValue, setScaleValue] = useState<number | null>(null)
+  const [answerDraft, setAnswerDraft] = useState('')
+  const [bootstrapLoading, setBootstrapLoading] = useState(false)
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [extracting, setExtracting] = useState(false)
+  const [sufficient, setSufficient] = useState(false)
+  const [generationBrief, setGenerationBrief] = useState('')
+  const [moduleLength, setModuleLength] = useState<'short' | 'standard' | 'deep'>('standard')
+  const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
+  const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
+  const [courseReviewId, setCourseReviewId] = useState<string | null>(null)
+  const [libraryAudienceTag, setLibraryAudienceTag] = useState<LibraryPrimaryAudienceTag>('mixed')
   const [jobFailed, setJobFailed] = useState(false)
+  const [showFullBrief, setShowFullBrief] = useState(false)
+  const [prepNotes, setPrepNotes] = useState('')
+  const attachRef = useRef<HTMLInputElement>(null)
+  const docInputRef = useRef<HTMLInputElement>(null)
+
+  const userTurns = messages.filter((m) => m.role === 'user').length
+  const briefLines = parseHatchBriefLines(generationBrief)
 
   useEffect(() => {
-    onBuildingPhaseChange(step === 4)
-  }, [step, onBuildingPhaseChange])
+    setShowFullBrief(false)
+  }, [generationBrief])
+  const progressPct = sufficient ? 100 : Math.min(94, 8 + (userTurns / HATCH_MAX_STEPS) * 86)
 
   useEffect(() => {
-    const formDirty =
-      q1.length > 0 ||
-      q1Quick != null ||
-      q2.length > 0 ||
-      q2c != null ||
-      q3u.length > 0 ||
-      q3comp.length > 0 ||
-      q3vp.length > 0
-    onDirty(step === 5 || (step >= 1 && step <= 3 && (formDirty || step > 1)))
-  }, [q1, q1Quick, q2, q2c, q3u, q3comp, q3vp, step, onDirty])
+    onBuildingPhaseChange(phase === 'building')
+  }, [phase, onBuildingPhaseChange])
 
-  useJobPoll(
-    jobId,
-    step === 4 && Boolean(jobId) && !generated && !jobFailed,
-    useCallback((j: JobJson) => {
-      if (j.status === 'running' || j.status === 'queued') {
-        setProgress({ pct: j.progress_pct, cur: j.current_step })
-      }
-    }, []),
-    useCallback(
-      (m) => {
-        setGenerated(m)
-        setTitleEdit(m.title)
-        setStep(5)
-      },
-      [],
-    ),
-    useCallback(() => {
-      setJobFailed(true)
-      pushToast('Something went wrong — please try again.', 'error')
-    }, [pushToast]),
-  )
+  useEffect(() => {
+    const dirty =
+      phase !== 'pick' ||
+      documentExcerpt.length > 0 ||
+      messages.length > 0 ||
+      answerDraft.length > 0 ||
+      prepNotes.trim().length > 0
+    onDirty(phase === 'review' || phase === 'building' || dirty)
+  }, [phase, documentExcerpt, messages.length, answerDraft, prepNotes, onDirty])
 
-  const startBuild = async () => {
-    const res = await fetch('/api/modules/generate-from-wizard', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        q1_who_and_goal: q1,
-        q1_quick_pick: q1Quick,
-        q2_challenge: q2 + (q2c ? `\nContext: ${q2c}` : ''),
-        q2_challenge_category: q2c,
-        q3_unique_angle: q3u,
-        q3_competitor: q3comp,
-        q3_value_prop: q3vp,
-        q3_length: q3len,
-        workspace_id: 'local',
-      }),
+  const hatchStepKey = `${messages.length}|${pendingUi?.headline ?? ''}|${pendingUi?.uiKind ?? ''}|${sufficient ? 1 : 0}`
+  useEffect(() => {
+    setSelectedOptionIds([])
+    setScaleValue(null)
+    setAnswerDraft('')
+  }, [hatchStepKey])
+
+  const dnaCoachQuery = useQuery({
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
+    enabled: phase === 'dialogue' && wizardMode != null,
+    retry: 1,
+  })
+
+  const runCoachBootstrap = useCallback(async () => {
+    if (!wizardMode) return
+    const sid = dialogueSession
+    setBootstrapLoading(true)
+    setBootstrapError(null)
+    const note = prepNotes.trim()
+    const base = documentExcerpt.trim()
+    const mergedExcerpt = note
+      ? `${base ? `${base}\n\n` : ''}--- Manager note (this module) ---\n${note}`.slice(0, 48000)
+      : documentExcerpt
+    const r = await postLibraryHatchWizardStep({
+      messages: [],
+      document_excerpt: mergedExcerpt,
+      mode: wizardMode,
+      module_length: moduleLength,
     })
-    if (!res.ok) {
-      pushToast('Could not start build.', 'error')
+    if (sid !== dialogueSession) {
+      setBootstrapLoading(false)
       return
     }
-    const { job_id } = (await res.json()) as { job_id: string }
-    setJobId(job_id)
-    setStep(4)
+    setBootstrapLoading(false)
+    if (r.error || !r.data) {
+      setBootstrapError(r.error ?? 'Could not reach the coach. Check your connection and try again.')
+      return
+    }
+    setDocumentExcerpt(mergedExcerpt.slice(0, 48000))
+    setPrepNotes('')
+    const d = r.data
+    if (d.sufficient) {
+      setSufficient(true)
+      setGenerationBrief(d.generation_brief || '')
+      setPendingUi(null)
+      setMessages([{ role: 'assistant', content: d.assistant_message || 'We have enough to generate from your document.' }])
+      return
+    }
+    setSufficient(false)
+    setPendingUi(buildPendingUi(d))
+    setMessages([{ role: 'assistant', content: assistantContentForTranscript(d) }])
+  }, [wizardMode, dialogueSession, documentExcerpt, moduleLength, prepNotes])
+
+  useLibraryCourseJobPoll(
+    libraryCourseJobId,
+    phase === 'building' && Boolean(libraryCourseJobId) && !courseReviewId && !jobFailed,
+    useCallback((j: LibraryCourseJobStatusWire) => {
+      setLibCourseProgress({ pct: j.progress_pct, label: j.step_label ?? undefined })
+    }, []),
+    useCallback(
+      (courseId, moduleCount) => {
+        setLibraryCourseJobId(null)
+        setCourseReviewId(courseId)
+        setPhase('review')
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
+        pushToast(`Hatch course ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`, 'success')
+      },
+      [pushToast],
+    ),
+    useCallback(
+      (msg) => {
+        setLibraryCourseJobId(null)
+        setPhase('dialogue')
+        setSufficient(true)
+        setJobFailed(true)
+        pushToast(msg || 'Course generation failed.', 'error')
+      },
+      [pushToast],
+    ),
+  )
+
+  const resetToPick = () => {
+    setPhase('pick')
+    setWizardMode(null)
+    setDialogueSession((s) => s + 1)
+    setMessages([])
+    setDocumentExcerpt('')
+    setPendingUi(null)
+    setAnswerDraft('')
+    setBootstrapLoading(false)
+    setBootstrapError(null)
+    setSufficient(false)
+    setGenerationBrief('')
+    setPrepNotes('')
+    setLibraryCourseJobId(null)
+    setCourseReviewId(null)
+    setLibCourseProgress({ pct: 0, label: undefined })
+    setLibraryAudienceTag('mixed')
+    setJobFailed(false)
   }
 
-  const patchStatus = async (status: 'draft' | 'live') => {
-    if (!generated) return
-    const res = await fetch(`/api/modules/${generated.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status, title: titleEdit.trim() || generated.title }),
+  const goGoals = () => {
+    setWizardMode('goals')
+    setDialogueSession((s) => s + 1)
+    setMessages([])
+    setDocumentExcerpt('')
+    setPendingUi(null)
+    setBootstrapLoading(false)
+    setBootstrapError(null)
+    setSufficient(false)
+    setGenerationBrief('')
+    setPrepNotes('')
+    setLibraryCourseJobId(null)
+    setCourseReviewId(null)
+    setLibCourseProgress({ pct: 0, label: undefined })
+    setLibraryAudienceTag('mixed')
+    setJobFailed(false)
+    setPhase('dialogue')
+  }
+
+  const goDocument = () => {
+    setWizardMode('document')
+    setPhase('doc')
+  }
+
+  const mergeExcerpt = (fileName: string, excerpt: string) => {
+    const head = `\n\n--- Reference: ${fileName} ---\n`
+    setDocumentExcerpt((prev) => `${prev}${head}${excerpt}`.slice(0, 48000))
+  }
+
+  const handleDocFile = async (file: File | undefined) => {
+    if (!file) return
+    setExtracting(true)
+    const r = await postLibraryHatchWizardExtractDocument(file)
+    setExtracting(false)
+    if (r.error || !r.data?.excerpt) {
+      pushToast(r.error ?? 'Could not read that file.', 'error')
+      return
+    }
+    mergeExcerpt(r.data.file_name || file.name, r.data.excerpt)
+    if (r.data.truncated) pushToast('Long document trimmed for the coach.', 'info')
+    setDialogueSession((s) => s + 1)
+    setMessages([])
+    setPendingUi(null)
+    setBootstrapLoading(false)
+    setBootstrapError(null)
+    setSufficient(false)
+    setGenerationBrief('')
+    setPrepNotes('')
+    setPhase('dialogue')
+    pushToast('Document ready — answer a few follow-ups.', 'success')
+  }
+
+  const handleAttach = async (file: File | undefined) => {
+    if (!file) return
+    setExtracting(true)
+    const r = await postLibraryHatchWizardExtractDocument(file)
+    setExtracting(false)
+    if (r.error || !r.data?.excerpt) {
+      pushToast(r.error ?? 'Could not read that file.', 'error')
+      return
+    }
+    mergeExcerpt(r.data.file_name || file.name, r.data.excerpt)
+    pushToast('Attached — your next answer can reference it.', 'info')
+    if (attachRef.current) attachRef.current.value = ''
+  }
+
+  const reviseFromReady = async () => {
+    const trimmed =
+      messages.length > 0 && messages[messages.length - 1]?.role === 'assistant' ? messages.slice(0, -1) : messages
+    setSubmitting(true)
+    const r = await postLibraryHatchWizardStep({
+      messages: trimmed,
+      document_excerpt: documentExcerpt,
+      mode: wizardMode ?? 'goals',
+      module_length: moduleLength,
     })
-    if (!res.ok) return
-    await onFinished((await res.json()) as TrainingModule, status)
+    setSubmitting(false)
+    if (r.error || !r.data) {
+      pushToast(r.error ?? 'Could not reload questions.', 'error')
+      return
+    }
+    const d = r.data
+    setGenerationBrief('')
+    if (d.sufficient) {
+      setSufficient(true)
+      setGenerationBrief(d.generation_brief || '')
+      setPendingUi(null)
+      setMessages([...trimmed, { role: 'assistant', content: d.assistant_message || 'Ready to generate.' }])
+      return
+    }
+    setSufficient(false)
+    setPendingUi(buildPendingUi(d))
+    setMessages([...trimmed, { role: 'assistant', content: assistantContentForTranscript(d) }])
   }
 
-  const labels = ['Who & goal', 'Challenge', 'Your edge', 'Building', 'Review']
+  const submitAnswer = async () => {
+    if (!pendingUi || wizardMode == null) return
+    const body = buildUserTurnContent(pendingUi, selectedOptionIds, scaleValue, answerDraft)
+    if (!body) return
+    setSubmitting(true)
+    setBootstrapError(null)
+    const nextMsgs: LibraryHatchWizardMessageWire[] = [...messages, { role: 'user', content: body }]
+    const r = await postLibraryHatchWizardStep({
+      messages: nextMsgs,
+      document_excerpt: documentExcerpt,
+      mode: wizardMode,
+      module_length: moduleLength,
+    })
+    setSubmitting(false)
+    if (r.error || !r.data) {
+      pushToast(r.error ?? 'Something went wrong.', 'error')
+      return
+    }
+    const d = r.data
+    if (d.sufficient) {
+      setMessages([...nextMsgs, { role: 'assistant', content: d.assistant_message || 'Great — ready to generate your module.' }])
+      setGenerationBrief(d.generation_brief || '')
+      setSufficient(true)
+      setPendingUi(null)
+    } else {
+      setMessages([...nextMsgs, { role: 'assistant', content: assistantContentForTranscript(d) }])
+      setSufficient(false)
+      setPendingUi(buildPendingUi(d))
+    }
+  }
 
-  if (step === 1) {
+  const canContinue =
+    Boolean(pendingUi) &&
+    !submitting &&
+    !bootstrapLoading &&
+    (() => {
+      if (!pendingUi) return false
+      const p = pendingUi
+      if (p.uiKind === 'interstitial') return true
+      if (p.uiKind === 'scale') return scaleValue != null || answerDraft.trim().length >= 4
+      if (p.uiKind === 'free_text') return answerDraft.trim().length >= 4
+      if (p.uiKind === 'multi_select') {
+        if (answerDraft.trim().length >= 4 && selectedOptionIds.length === 0) return true
+        const ok =
+          selectedOptionIds.length >= p.minSelections && selectedOptionIds.length <= p.maxSelections
+        if (answerDraft.trim().length >= 4 && !ok) return true
+        return ok
+      }
+      if (p.uiKind === 'single_select' || p.uiKind === 'subtopics') {
+        return selectedOptionIds.length === 1 || answerDraft.trim().length >= 4
+      }
+      return false
+    })()
+
+  const toggleOption = (id: string) => {
+    if (!pendingUi) return
+    if (pendingUi.uiKind === 'single_select' || pendingUi.uiKind === 'subtopics') {
+      setSelectedOptionIds((prev) => (prev[0] === id ? [] : [id]))
+      return
+    }
+    if (pendingUi.uiKind === 'multi_select') {
+      setSelectedOptionIds((prev) => {
+        if (prev.includes(id)) return prev.filter((x) => x !== id)
+        if (prev.length >= pendingUi.maxSelections) return prev
+        return [...prev, id]
+      })
+    }
+  }
+
+  const questionAnimKey = pendingUi
+    ? `${messages.length}-${pendingUi.uiKind}-${pendingUi.headline.slice(0, 24)}`
+    : `${messages.length}-boot`
+
+  const startBuild = async () => {
+    const transcript = messages.map((m) => `${m.role}: ${m.content}`).join('\n\n')
+    const userBlob = messages
+      .filter((m) => m.role === 'user')
+      .map((m) => m.content)
+      .join('\n---\n')
+    const pastedParts = [documentExcerpt.trim(), transcript.slice(0, 12000)].filter(Boolean)
+    const fd = new FormData()
+    fd.set('pasted_text', pastedParts.join('\n\n').slice(0, 24000))
+    const brief = `${generationBrief || userBlob}\n\n--- Session playbook depth: ${moduleLength} ---`.slice(0, 12000)
+    fd.set('wizard_brief', brief)
+    fd.set('extract_goals', JSON.stringify([]))
+    const chip = LIBRARY_PRIMARY_AUDIENCE_CHIPS.find((c) => c.tag === libraryAudienceTag)
+    fd.set('audience', JSON.stringify(chip ? [chip.audienceForm] : ['Mixed audience']))
+    if (libraryAudienceTag !== 'mixed') {
+      fd.set('library_audience', libraryAudienceTag)
+    }
+    fd.set('outcome', extractOutcomeFromWizardBrief(generationBrief))
+    fd.set('format', 'mixed')
+    setCourseReviewId(null)
+    setLibraryCourseJobId(null)
+    setLibCourseProgress({ pct: 2, label: 'Starting job…' })
+    setPhase('building')
+    const started = await postStartLibraryCourseJob(fd)
+    if (started.error || !started.data?.job_id) {
+      pushToast(started.error || 'Could not start course generation.', 'error')
+      setPhase('dialogue')
+      setSufficient(true)
+      return
+    }
+    setJobFailed(false)
+    setLibraryCourseJobId(started.data.job_id)
+  }
+
+  if (phase === 'pick') {
     return (
-      <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Question 1 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Who is this for and what&apos;s the goal?</h2>
-        <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Be specific — the more detail, the better the module.</p>
-        <StepBar labels={labels} current={1} />
-        <ChatBubble variant="ai">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">Question 1</p>
-          <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">
-            Who is this training for, and what should they do better after completing it?
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch</p>
+          <h2 className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)]">How should we capture your playbook?</h2>
+          <p className="max-w-[56ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+            SalesNest compresses onboarding for new hires, ramping reps, and product launches into realistic drills. Start
+            with intent, or drop in a brief — we only ask the signals Company DNA does not already cover (up to{' '}
+            {HATCH_MAX_STEPS} beats).
           </p>
-          <p className="mt-1 text-[11px] text-[color:var(--blue)]/80">
-            Examples: new hires handling price objections, experienced reps improving discovery…
-          </p>
-        </ChatBubble>
-        <SectionCard title="Your answer">
-          <FlowTextarea rows={3} maxLen={500} value={q1} onChange={(e) => setQ1(e.target.value)} />
-        </SectionCard>
-        <SectionCard title="Or pick a starting point">
-          <div className="flex flex-wrap gap-1.5">
-            {WIZARD_Q1_QUICK.map((t) => (
-              <TagPill
-                key={t}
-                label={t}
-                selected={q1Quick === t}
-                onToggle={() => {
-                  setQ1Quick((v) => (v === t ? null : t))
-                  if (q1Quick !== t) setQ1(t)
-                }}
-              />
-            ))}
-          </div>
-        </SectionCard>
-        <div className="mt-4 flex justify-end gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t3)]" onClick={onCancel}>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={goGoals}
+            className="group flex flex-col items-start gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 text-left transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s3)]"
+          >
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--blue)]">
+              <MessageSquareText className="size-5" aria-hidden />
+            </span>
+            <span className="text-[15px] font-semibold text-[color:var(--t1)]">Guided signals</span>
+            <span className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+              Tap cards, rate readiness, or type — the coach adapts each question to your team and DNA.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={goDocument}
+            className="group flex flex-col items-start gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 text-left transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s3)]"
+          >
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--blue)]">
+              <FileText className="size-5" aria-hidden />
+            </span>
+            <span className="text-[15px] font-semibold text-[color:var(--t1)]">Source file first</span>
+            <span className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+              Upload talk tracks, ethics memos, or SKU notes — we extract on the server, then ask only what is missing.
+            </span>
+          </button>
+        </div>
+        <div className="flex justify-end">
+          <button type="button" className="text-[12px] text-[color:var(--t3)] hover:text-[color:var(--t1)]" onClick={onCancel}>
             Cancel
           </button>
-          <button
-            type="button"
-            disabled={q1.trim().length < 10 && !q1Quick}
-            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
-            onClick={() => setStep(2)}
-          >
-            Next question →
-          </button>
         </div>
-      </>
+      </div>
     )
   }
 
-  if (step === 2) {
+  if (phase === 'doc') {
     return (
-      <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Question 2 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">What&apos;s the biggest challenge they face?</h2>
-        <StepBar labels={labels} current={2} />
-        <ChatBubble variant="user">
-          <p className="text-[12px] text-[color:var(--t1)]">{q1.length > 120 ? `${q1.slice(0, 120)}…` : q1}</p>
-        </ChatBubble>
-        <ChatBubble variant="ai">
-          <p className="text-[10px] font-semibold uppercase text-[color:var(--blue)]">Question 2</p>
-          <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">
-            What&apos;s the biggest challenge they face in these conversations?
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Document</p>
+          <h2 className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)]">Upload your source material</h2>
+          <p className="max-w-[56ch] text-[14px] text-[color:var(--t2)]">PDF, slides, or notes — we extract text on the backend (same pipeline as course generation).</p>
+        </div>
+        <input ref={docInputRef} type="file" className="hidden" onChange={(e) => void handleDocFile(e.target.files?.[0])} />
+        <button
+          type="button"
+          disabled={extracting}
+          onClick={() => docInputRef.current?.click()}
+          className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-[color:var(--line)] bg-[color:var(--s2)] px-6 py-12 text-center transition-colors hover:border-[color:var(--bb)] disabled:opacity-50"
+        >
+          {extracting ? (
+            <>
+              <Loader2 className="size-8 animate-spin text-[color:var(--blue)]" aria-hidden />
+              <span className="text-[13px] text-[color:var(--t2)]">Reading your document…</span>
+            </>
+          ) : (
+            <>
+              <UploadIcon className="size-8 text-[color:var(--blue)] opacity-90" aria-hidden />
+              <span className="text-[14px] font-medium text-[color:var(--t1)]">Drop or choose a file</span>
+              <span className="text-[12px] text-[color:var(--t3)]">Max 6 MB</span>
+            </>
+          )}
+        </button>
+        <div className="flex justify-between gap-3">
+          <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={resetToPick}>
+            ← Back
+          </button>
+          <button type="button" className="text-[12px] text-[color:var(--t3)] hover:text-[color:var(--t1)]" onClick={onCancel}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (phase === 'dialogue') {
+    const p = pendingUi
+    const showCustomRow = Boolean(p && p.uiKind !== 'interstitial')
+    const selectKind = p && (p.uiKind === 'single_select' || p.uiKind === 'subtopics' || p.uiKind === 'multi_select')
+
+    return (
+      <div className="space-y-6">
+        <div className="mx-auto w-full max-w-lg space-y-1 sm:max-w-xl">
+          <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-[0.14em] text-[color:var(--t3)]">
+            <span>Hatch · {wizardMode === 'document' ? 'Source path' : 'Guided signals'}</span>
+            <span className="text-[color:var(--blue)]">{sufficient ? 'Ready' : `Signal ${userTurns + 1} / ${HATCH_MAX_STEPS}`}</span>
+          </div>
+          <div className={cn('overflow-hidden rounded-full bg-[color:var(--s4)]', sufficient ? 'h-1' : 'h-1.5')}>
+            <div
+              className={cn(
+                'h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500 ease-out',
+                sufficient && 'opacity-75',
+              )}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+
+        {userTurns > 0 && !sufficient ? (
+          <div className="mx-auto flex max-w-xl flex-wrap justify-center gap-1.5 px-1">
+            {messages
+              .filter((m) => m.role === 'user')
+              .slice(-4)
+              .map((m, i) => (
+                <span
+                  key={`${i}-${m.content.slice(0, 20)}`}
+                  className="max-w-[min(100%,280px)] truncate rounded-full border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-1 text-[11px] text-[color:var(--t2)]"
+                  title={m.content}
+                >
+                  {m.content.length > 72 ? `${m.content.slice(0, 72)}…` : m.content}
+                </span>
+              ))}
+          </div>
+        ) : null}
+
+        <AnimatePresence mode="wait">
+          {!sufficient ? (
+            <motion.div
+              key={questionAnimKey}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="mx-auto w-full max-w-xl sm:max-w-2xl"
+            >
+              <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 shadow-[0_24px_70px_-28px_rgba(0,0,0,0.55)] sm:p-8">
+                {bootstrapLoading && messages.length === 0 ? (
+                  <HatchCoachBootLoading
+                    wire={dnaCoachQuery.data}
+                    docExcerptPreview={documentExcerpt.trim() || undefined}
+                    queryLoading={dnaCoachQuery.isLoading}
+                  />
+                ) : null}
+
+                {!bootstrapLoading && messages.length === 0 && bootstrapError ? (
+                  <div className="space-y-5 py-1">
+                    <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/20 p-3 sm:p-4">
+                      <HatchCoachDnaPreview
+                        wire={dnaCoachQuery.data}
+                        docExcerptPreview={documentExcerpt.trim() || undefined}
+                        queryLoading={dnaCoachQuery.isLoading}
+                      />
+                    </div>
+                    <div className="rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3 text-[13px] leading-relaxed text-red-100/90">
+                      {bootstrapError}
+                    </div>
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-center sm:gap-3">
+                      <button
+                        type="button"
+                        className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
+                        onClick={resetToPick}
+                      >
+                        Start over
+                      </button>
+                      <button
+                        type="button"
+                        className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity hover:opacity-95"
+                        onClick={() => void runCoachBootstrap()}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {!bootstrapLoading && messages.length === 0 && !bootstrapError && !p ? (
+                  <div className="space-y-5">
+                    <div className="text-center">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+                        {wizardMode === 'document' ? 'Hatch · Source path' : 'Hatch · Guided signals'}
+                      </p>
+                      <h3 className="mt-2 text-balance text-[clamp(1.15rem,2.4vw,1.5rem)] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
+                        Ground the coach in Company DNA
+                      </h3>
+                      <p className="mx-auto mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        Below is what we send with your first turn. Add anything this module should emphasise — optional, but
+                        it sharpens signal 1.
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/20 p-3 sm:p-4">
+                      <HatchCoachDnaPreview
+                        wire={dnaCoachQuery.data}
+                        docExcerptPreview={documentExcerpt.trim() || undefined}
+                        queryLoading={dnaCoachQuery.isLoading}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-medium text-[color:var(--t2)]">
+                        Additional context <span className="font-normal text-[color:var(--t3)]">(optional)</span>
+                      </p>
+                      <FlowTextarea
+                        rows={4}
+                        maxLen={2000}
+                        placeholder="e.g. This cohort is SDRs in APAC — stress objection handling more than pricing."
+                        value={prepNotes}
+                        onChange={(e) => setPrepNotes(e.target.value)}
+                        className="min-h-[100px]"
+                      />
+                    </div>
+                    <div className="flex flex-col-reverse gap-2 border-t border-[color:var(--line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                      <button
+                        type="button"
+                        className="rounded-xl border border-[color:var(--line)] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]"
+                        onClick={resetToPick}
+                      >
+                        Start over
+                      </button>
+                      <button
+                        type="button"
+                        disabled={bootstrapLoading}
+                        onClick={() => void runCoachBootstrap()}
+                        className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity disabled:opacity-40"
+                      >
+                        Start first question
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {p ? (
+                  <div className="space-y-6">
+                    <div className="text-center">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+                        {p.uiKind === 'interstitial' ? 'Checkpoint' : 'Your next signal'}
+                      </p>
+                      <h3 className="mt-2 text-balance text-[clamp(1.25rem,2.5vw,1.65rem)] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
+                        {p.headline}
+                      </h3>
+                      {p.uiKind === 'free_text' && p.suggestedReplies.length > 0 ? (
+                        <div className="mx-auto mt-4 flex max-w-[52rem] flex-wrap justify-center gap-2">
+                          {p.suggestedReplies.map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              className="rounded-full border border-[color:var(--line)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:border-[color:var(--blue)]/50 hover:bg-[color:var(--s3)]"
+                              onClick={() => setAnswerDraft(s)}
+                            >
+                              {s}
+                            </button>
+                          ))}
+                        </div>
+                      ) : null}
+                      {p.subline ? (
+                        <p
+                          className={cn(
+                            'mx-auto max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--t2)]',
+                            p.uiKind === 'free_text' && p.suggestedReplies.length > 0 ? 'mt-4' : 'mt-2',
+                          )}
+                        >
+                          {p.subline}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    {p.uiKind === 'interstitial' && p.question ? (
+                      <p className="text-center text-[14px] leading-relaxed text-[color:var(--t1)]/[0.85]">{p.question}</p>
+                    ) : null}
+
+                    {p.uiKind === 'free_text' ? (
+                      <div className="space-y-3">
+                        <FlowTextarea
+                          rows={5}
+                          maxLen={2000}
+                          placeholder={p.placeholder}
+                          value={answerDraft}
+                          onChange={(e) => setAnswerDraft(e.target.value)}
+                          className="min-h-[120px]"
+                        />
+                      </div>
+                    ) : null}
+
+                    {p.uiKind === 'single_select' || p.uiKind === 'subtopics' ? (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {p.options.map((opt) => {
+                          const sel = selectedOptionIds.includes(opt.id)
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => toggleOption(opt.id)}
+                              className={cn(
+                                'relative flex flex-col gap-1 rounded-xl border p-4 text-left transition-all duration-200',
+                                sel
+                                  ? 'border-[color:var(--blue)] bg-[color:var(--bt)] ring-2 ring-[color:var(--blue)]/25'
+                                  : 'border-[color:var(--line)] bg-[color:var(--s3)] hover:border-[color:var(--bb)] hover:bg-[color:var(--s4)]',
+                              )}
+                            >
+                              {opt.recommended && p.uiKind === 'subtopics' ? (
+                                <span className="mb-0.5 inline-flex w-fit items-center rounded-full bg-amber-500/18 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-100/95">
+                                  Coach pick
+                                </span>
+                              ) : null}
+                              <span className="pr-8 text-[14px] font-semibold text-[color:var(--t1)]">{opt.title}</span>
+                              {opt.subtitle ? (
+                                <span className="text-[12px] leading-snug text-[color:var(--t3)]">{opt.subtitle}</span>
+                              ) : null}
+                              {sel ? (
+                                <span
+                                  className={cn(
+                                    'absolute inline-flex h-7 w-7 items-center justify-center rounded-full bg-[color:var(--blue)] text-white shadow-md',
+                                    opt.recommended && p.uiKind === 'subtopics' ? 'bottom-3 right-3 top-auto' : 'right-3 top-3',
+                                  )}
+                                >
+                                  <Check className="size-4" strokeWidth={2.5} aria-hidden />
+                                </span>
+                              ) : null}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : null}
+
+                    {p.uiKind === 'multi_select' ? (
+                      <div className="space-y-2">
+                        <p className="text-center text-[12px] text-[color:var(--t3)]">
+                          Select {p.minSelections === p.maxSelections ? `${p.minSelections}` : `${p.minSelections}–${p.maxSelections}`}{' '}
+                          — stack rank what slows the team.
+                        </p>
+                        <div className="flex flex-col gap-2">
+                          {p.options.map((opt) => {
+                            const sel = selectedOptionIds.includes(opt.id)
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => toggleOption(opt.id)}
+                                className={cn(
+                                  'flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-left transition-all',
+                                  sel
+                                    ? 'border-[color:var(--blue)] bg-[color:var(--bt)] ring-1 ring-[color:var(--blue)]/30'
+                                    : 'border-[color:var(--line)] bg-[color:var(--s3)] hover:bg-[color:var(--s4)]',
+                                )}
+                              >
+                                <span>
+                                  <span className="block text-[14px] font-medium text-[color:var(--t1)]">{opt.title}</span>
+                                  {opt.subtitle ? (
+                                    <span className="mt-0.5 block text-[12px] text-[color:var(--t3)]">{opt.subtitle}</span>
+                                  ) : null}
+                                </span>
+                                <span
+                                  className={cn(
+                                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border',
+                                    sel ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white' : 'border-[color:var(--line)] bg-[color:var(--s2)]',
+                                  )}
+                                >
+                                  {sel ? <Check className="size-4" strokeWidth={2.5} aria-hidden /> : null}
+                                </span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {p.uiKind === 'scale' ? (
+                      <div className="space-y-4">
+                        <div className="flex justify-center gap-2 sm:gap-3">
+                          {Array.from({ length: p.scaleMax }, (_, i) => i + 1).map((n) => {
+                            const active = scaleValue != null && n <= scaleValue
+                            return (
+                              <button
+                                key={n}
+                                type="button"
+                                aria-label={`${n} of ${p.scaleMax}`}
+                                onClick={() => setScaleValue(n)}
+                                className="rounded-lg p-1 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+                              >
+                                <Star
+                                  className={cn(
+                                    'size-9 sm:size-10',
+                                    active ? 'fill-amber-400 text-amber-300' : 'text-[color:var(--t3)]',
+                                  )}
+                                  strokeWidth={active ? 0 : 1.35}
+                                  aria-hidden
+                                />
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="text-center text-[12px] text-[color:var(--t3)]">Tap a star, or add a short note below.</p>
+                      </div>
+                    ) : null}
+
+                    {showCustomRow && selectKind ? (
+                      <div className="rounded-xl border border-dashed border-[color:var(--line)] bg-[color:var(--s3)]/35 p-3 sm:p-4">
+                        <div className="flex items-start gap-2">
+                          <Plus className="mt-1 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-medium text-[color:var(--t3)]">Different angle</p>
+                            <FlowTextarea
+                              rows={2}
+                              maxLen={600}
+                              placeholder={p.placeholder}
+                              value={answerDraft}
+                              onChange={(e) => setAnswerDraft(e.target.value)}
+                              className="mt-1 min-h-[56px] border-transparent bg-transparent px-0 py-1"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {p.uiKind === 'scale' ? (
+                      <FlowTextarea
+                        rows={2}
+                        maxLen={400}
+                        placeholder="Optional context on prior coaching or ramp…"
+                        value={answerDraft}
+                        onChange={(e) => setAnswerDraft(e.target.value)}
+                      />
+                    ) : null}
+
+                    <div className="flex flex-col gap-3 border-t border-[color:var(--line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {p.uiKind !== 'interstitial' ? (
+                          <>
+                            <input ref={attachRef} type="file" className="hidden" onChange={(e) => void handleAttach(e.target.files?.[0])} />
+                            <button
+                              type="button"
+                              disabled={extracting || submitting}
+                              onClick={() => attachRef.current?.click()}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:opacity-40"
+                            >
+                              <Plus className="size-4" aria-hidden />
+                              {extracting ? 'Reading…' : 'Add file'}
+                            </button>
+                            {documentExcerpt.trim() ? (
+                              <span className="text-[11px] text-[color:var(--t3)]">Context on file</span>
+                            ) : null}
+                          </>
+                        ) : (
+                          <span className="text-[11px] text-[color:var(--t3)]">Quick alignment — no upload needed.</span>
+                        )}
+                      </div>
+                      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-end">
+                        <button
+                          type="button"
+                          className="order-2 rounded-xl border border-[color:var(--line)] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] sm:order-1"
+                          onClick={resetToPick}
+                        >
+                          Start over
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canContinue || submitting || bootstrapLoading}
+                          onClick={() => void submitAnswer()}
+                          className="order-1 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity disabled:opacity-40 sm:order-2"
+                        >
+                          {submitting ? 'Saving…' : p.uiKind === 'interstitial' ? 'Continue' : 'Continue'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="ready"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="mx-auto w-full max-w-lg space-y-5 sm:max-w-md"
+            >
+              {briefLines.length > 0 ? (
+                <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] px-5 py-5">
+                  <p className="text-center text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">You&apos;re set</p>
+                  <p className="mt-1.5 text-center text-[12px] leading-relaxed text-[color:var(--t2)]">
+                    A light recap — the builder gets the full thread separately.
+                  </p>
+                  <ul className="mt-4 space-y-2.5 text-[13px] leading-snug text-[color:var(--t1)]">
+                    {(showFullBrief ? briefLines : briefLines.slice(0, HATCH_BRIEF_PREVIEW)).map((line, i) => (
+                      <li key={`${i}-${line.slice(0, 32)}`} className="flex gap-2.5">
+                        <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
+                        <span className="min-w-0 text-balance">{line.length > 140 ? `${line.slice(0, 140)}…` : line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {briefLines.length > HATCH_BRIEF_PREVIEW ? (
+                    <button
+                      type="button"
+                      className="mt-4 w-full text-center text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:underline"
+                      onClick={() => setShowFullBrief((v) => !v)}
+                    >
+                      {showFullBrief ? 'Show less' : `Show ${briefLines.length - HATCH_BRIEF_PREVIEW} more`}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <SectionCard title="Who is this course for?" sub="Shown on the library course card. Pick one.">
+                <div className="flex flex-wrap gap-1.5">
+                  {LIBRARY_PRIMARY_AUDIENCE_CHIPS.map((c) => (
+                    <TagPill
+                      key={c.tag}
+                      label={c.label}
+                      selected={libraryAudienceTag === c.tag}
+                      onToggle={() => setLibraryAudienceTag(c.tag)}
+                    />
+                  ))}
+                </div>
+              </SectionCard>
+
+              <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-4">
+                <p className="text-center text-[12px] font-medium text-[color:var(--t1)]">Playbook size</p>
+                <p className="mt-0.5 text-center text-[11px] text-[color:var(--t3)]">Pick one</p>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {(
+                    [
+                      { id: 'short' as const, title: 'Sprint', sub: '~20 min' },
+                      { id: 'standard' as const, title: 'Standard', sub: '~40 min' },
+                      { id: 'deep' as const, title: 'Deep', sub: '60+ min' },
+                    ] as const
+                  ).map((opt) => {
+                    const sel = moduleLength === opt.id
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setModuleLength(opt.id)}
+                        className={cn(
+                          'rounded-xl border px-3 py-2.5 text-center transition-colors',
+                          sel
+                            ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)] ring-1 ring-[color:var(--blue)]/25'
+                            : 'border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--t2)] hover:border-[color:var(--bb)]',
+                        )}
+                      >
+                        <span className="block text-[12px] font-semibold">{opt.title}</span>
+                        <span className="mt-0.5 block text-[10px] text-[color:var(--t3)]">{opt.sub}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:gap-3">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  className="rounded-xl border border-[color:var(--line)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-40"
+                  onClick={() => void reviseFromReady()}
+                >
+                  ← Back
+                </button>
+                <button
+                  type="button"
+                  className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-md shadow-[color:var(--blue)]/20"
+                  onClick={() => void startBuild()}
+                >
+                  Generate →
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    )
+  }
+
+  if (phase === 'building') {
+    return (
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Building</p>
+          <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Creating your Hatch course…</h2>
+          <p className="text-[13px] text-[color:var(--t2)]">
+            Designing the outline with AI, then saving draft modules. Usually under two minutes — you can close this view.
           </p>
-        </ChatBubble>
-        <SectionCard title="Your answer">
-          <FlowTextarea rows={3} maxLen={500} value={q2} onChange={(e) => setQ2(e.target.value)} />
-        </SectionCard>
-        <SectionCard title="Does any of these apply?" sub="Pick one to add context.">
-          <div className="flex flex-col gap-2">
-            {WIZARD_CHALLENGES.map((c) => (
-              <RadioOption key={c} selected={q2c === c} onSelect={() => setQ2c(c)} title={c} />
-            ))}
-          </div>
-        </SectionCard>
-        <div className="mt-4 flex justify-between gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t2)]" onClick={() => setStep(1)}>
-            ← Back
-          </button>
-          <button
-            type="button"
-            disabled={q2.trim().length < 10 && !q2c}
-            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
-            onClick={() => setStep(3)}
-          >
-            Next question →
-          </button>
         </div>
-      </>
-    )
-  }
-
-  if (step === 3) {
-    return (
-      <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Question 3 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">What makes your approach unique?</h2>
-        <StepBar labels={labels} current={3} />
-        <SectionCard title="What&apos;s your edge? (optional but powerful)">
-          <FlowTextarea rows={3} maxLen={500} value={q3u} onChange={(e) => setQ3u(e.target.value)} />
-        </SectionCard>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <FlowLabel>Primary competitor (optional)</FlowLabel>
-            <FlowInput value={q3comp} onChange={(e) => setQ3comp(e.target.value)} placeholder="e.g. Acme Corp" />
-          </div>
-          <div>
-            <FlowLabel>Your main value prop</FlowLabel>
-            <FlowInput value={q3vp} onChange={(e) => setQ3vp(e.target.value)} placeholder="e.g. 3× faster implementation" />
-          </div>
-        </div>
-        <SectionCard title="Preferred module length">
-          <div className="flex flex-col gap-2">
-            <RadioOption
-              selected={q3len === 'short'}
-              onSelect={() => setQ3len('short')}
-              title="Short"
-              sub="3–5 lessons · ~20 min"
-            />
-            <RadioOption
-              selected={q3len === 'standard'}
-              onSelect={() => setQ3len('standard')}
-              title="Standard"
-              sub="6–8 lessons · ~40 min"
-            />
-            <RadioOption
-              selected={q3len === 'deep'}
-              onSelect={() => setQ3len('deep')}
-              title="Deep"
-              sub="10+ lessons · 60+ min"
-            />
-          </div>
-        </SectionCard>
-        <div className="mt-4 flex justify-between gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t2)]" onClick={() => setStep(2)}>
-            ← Back
-          </button>
-          <button
-            type="button"
-            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white"
-            onClick={() => void startBuild()}
-          >
-            Build my module →
-          </button>
-        </div>
-      </>
-    )
-  }
-
-  if (step === 4) {
-    return (
-      <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Step 4 of 5</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Building your module…</h2>
-        <p className="mt-1.5 text-[13px] text-[color:var(--t1)]/[0.62]">Usually about a minute. You can close this and come back.</p>
-        <StepBar labels={labels} current={4} />
         <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
           <div className="h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
-            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${libCourseProgress.pct}%` }} />
           </div>
+          {libCourseProgress.label ? (
+            <p className="mt-2 text-[11px] text-[color:var(--t3)]">{libCourseProgress.label}</p>
+          ) : null}
         </div>
-        <InfoBanner>You can close this window — we&apos;ll notify you when the module is ready.</InfoBanner>
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <InfoBanner>You can close this window — the course is saved on the server when the job finishes.</InfoBanner>
+        <div className="flex items-center justify-between gap-3">
           <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
             Close — notify me when done
           </button>
           <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
             <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            Waiting…
+            Working…
           </span>
         </div>
-      </>
+      </div>
     )
   }
 
-  const mod = generated!
-  return (
-    <>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Step 5 of 5</p>
-      <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review</h2>
-      <StepBar labels={labels} current={5} />
-      <FlowLabel>Title</FlowLabel>
-      <FlowInput value={titleEdit} onChange={(e) => setTitleEdit(e.target.value)} />
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)]"
-          onClick={() => void onFinished(mod, 'edit')}
-        >
-          Edit in full editor
-        </button>
-        <button type="button" className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px]" onClick={() => void patchStatus('draft')}>
-          Save as draft
-        </button>
-        <button type="button" className="rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white" onClick={() => void patchStatus('live')}>
-          Publish →
-        </button>
+  if (phase === 'review' && courseReviewId) {
+    return (
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Review</p>
+          <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Your course is in the library</h2>
+        </div>
+        <LibraryHatchCourseJobReviewPanel
+          courseId={courseReviewId}
+          onNavigateAway={() => void onFinishedCourse?.(courseReviewId)}
+        />
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <button
+            type="button"
+            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            onClick={() => {
+              resetToPick()
+            }}
+          >
+            Create another
+          </button>
+        </div>
       </div>
-    </>
+    )
+  }
+
+  return (
+    <div className="space-y-4 rounded-lg border border-dashed border-[color:var(--line)] p-4 text-[13px] text-[color:var(--t3)]">
+      Something went wrong — go back and try again.
+      <button type="button" className="mt-2 block text-[color:var(--blue)] underline" onClick={resetToPick}>
+        Start over
+      </button>
+    </div>
   )
 }
 
@@ -739,6 +1582,7 @@ export function UploadCreateFlow({
   onDirty,
   pushToast,
   onFinished,
+  onFinishedCourse,
   tracks: _tracks,
 }: Base) {
   const [step, setStep] = useState(1)
@@ -755,11 +1599,19 @@ export function UploadCreateFlow({
   const [generated, setGenerated] = useState<TrainingModule | null>(null)
   const [titleEdit, setTitleEdit] = useState('')
   const [jobFailed, setJobFailed] = useState(false)
+  const [courseReviewId, setCourseReviewId] = useState<string | null>(null)
+  const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
+  const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    onBuildingPhaseChange(step === 3)
-  }, [step, onBuildingPhaseChange])
+    const building =
+      step === 3 &&
+      (Boolean(jobId) || Boolean(libraryCourseJobId)) &&
+      !generated &&
+      !courseReviewId
+    onBuildingPhaseChange(building)
+  }, [step, jobId, libraryCourseJobId, generated, courseReviewId, onBuildingPhaseChange])
 
   useEffect(() => {
     const step1Touched = method != null || file != null || paste.length > 0
@@ -768,7 +1620,7 @@ export function UploadCreateFlow({
 
   useJobPoll(
     jobId,
-    step === 3 && Boolean(jobId) && !generated && !jobFailed,
+    step === 3 && Boolean(jobId) && !libraryCourseJobId && !generated && !jobFailed,
     useCallback((j: JobJson) => {
       if (j.status === 'running' || j.status === 'queued') setProgress({ pct: j.progress_pct, cur: j.current_step })
     }, []),
@@ -781,6 +1633,31 @@ export function UploadCreateFlow({
       setJobFailed(true)
       pushToast('Something went wrong — please try again.', 'error')
     }, [pushToast]),
+  )
+
+  useLibraryCourseJobPoll(
+    libraryCourseJobId,
+    step === 3 && Boolean(libraryCourseJobId) && !courseReviewId,
+    useCallback((j: LibraryCourseJobStatusWire) => {
+      setLibCourseProgress({ pct: j.progress_pct, label: j.step_label ?? undefined })
+    }, []),
+    useCallback(
+      (courseId, moduleCount) => {
+        setLibraryCourseJobId(null)
+        setCourseReviewId(courseId)
+        setStep(4)
+        pushToast(`Hatch course ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`, 'success')
+      },
+      [pushToast],
+    ),
+    useCallback(
+      (msg) => {
+        setLibraryCourseJobId(null)
+        setStep(2)
+        pushToast(msg || 'Course generation failed.', 'error')
+      },
+      [pushToast],
+    ),
   )
 
   const createBlank = async () => {
@@ -812,6 +1689,8 @@ export function UploadCreateFlow({
   }, [step, method, file])
 
   const runGenerate = async () => {
+    setCourseReviewId(null)
+    setLibraryCourseJobId(null)
     const fd = new FormData()
     if (file) fd.set('file', file)
     fd.set('pastedText', paste)
@@ -827,6 +1706,47 @@ export function UploadCreateFlow({
     const { job_id } = (await res.json()) as { job_id: string }
     setJobId(job_id)
     setStep(3)
+  }
+
+  const runGenerateCourse = async () => {
+    setCourseReviewId(null)
+    setJobId(null)
+    setGenerated(null)
+    setLibraryCourseJobId(null)
+    setLibCourseProgress({ pct: 2, label: 'Starting job…' })
+    setStep(3)
+    const fd = new FormData()
+    if (file) fd.set('file', file)
+    fd.set('pasted_text', paste)
+    fd.set('extract_goals', JSON.stringify(goals))
+    fd.set('audience', JSON.stringify(aud))
+    if (aud.length === 1) {
+      const uploadAudToTag: Record<string, string> = {
+        'New hires': 'new_hire',
+        'Experienced reps': 'experienced',
+        'Existing reps': 'existing',
+        'Managers': 'manager',
+        'All reps': 'all_reps',
+      }
+      const tag = uploadAudToTag[aud[0]]
+      if (tag) fd.set('library_audience', tag)
+    }
+    fd.set('outcome', outcome)
+    fd.set('format', format)
+    const briefLines = [
+      goals.length ? `Goals: ${goals.join('; ')}` : '',
+      aud.length ? `Audience: ${aud.join('; ')}` : '',
+      outcome.trim() ? `Outcome: ${outcome.trim()}` : '',
+      `Delivery format: ${format}`,
+    ].filter(Boolean)
+    if (briefLines.length) fd.set('wizard_brief', briefLines.join('\n').slice(0, 12000))
+    const started = await postStartLibraryCourseJob(fd)
+    if (started.error || !started.data?.job_id) {
+      pushToast(started.error || 'Could not start course generation.', 'error')
+      setStep(2)
+      return
+    }
+    setLibraryCourseJobId(started.data.job_id)
   }
 
   const patchStatus = async (status: 'draft' | 'live') => {
@@ -966,18 +1886,38 @@ export function UploadCreateFlow({
             <RadioOption selected={format === 'reading_only'} onSelect={() => setFormat('reading_only')} title="Reading only" />
           </div>
         </SectionCard>
-        <div className="mt-4 flex justify-between gap-3">
+        <SectionCard
+          title="Output shape"
+          sub="One focused module, or a full course with several draft modules from the same material."
+        >
+          <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+            Company DNA unlocks the separate “From DNA” path at 40% overall health. Multi-module generation runs as a
+            server job and creates a real Hatch draft course plus draft modules (outline + default lesson flow); you can
+            refine blocks in Hatch admin.
+          </p>
+        </SectionCard>
+        <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <button type="button" className="text-[12px] text-[color:var(--t2)]" onClick={() => setStep(1)}>
             ← Back
           </button>
-          <button
-            type="button"
-            disabled={goals.length === 0 || aud.length === 0}
-            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
-            onClick={() => void runGenerate()}
-          >
-            Generate module →
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              disabled={goals.length === 0 || aud.length === 0}
+              className="rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-4 py-2 text-[12px] font-semibold text-[color:var(--t1)] disabled:opacity-40"
+              onClick={() => void runGenerate()}
+            >
+              Generate one module →
+            </button>
+            <button
+              type="button"
+              disabled={goals.length === 0 || aud.length === 0}
+              className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+              onClick={() => void runGenerateCourse()}
+            >
+              Generate multi-module course →
+            </button>
+          </div>
         </div>
       </>
     )
@@ -987,24 +1927,74 @@ export function UploadCreateFlow({
     return (
       <>
         <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Generating…</h2>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">
+          {libraryCourseJobId ? 'Building Hatch course…' : jobId ? 'Generating…' : 'Working…'}
+        </h2>
+        {libCourseProgress.label ? (
+          <p className="mt-1 text-[12px] text-[color:var(--t2)]">{libCourseProgress.label}</p>
+        ) : null}
         <StepBar labels={[...uploadStepLabels]} current={3} />
         <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
           <div className="h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
-            <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${progress.pct}%` }} />
+            <div
+              className="h-full bg-[color:var(--blue)] transition-all"
+              style={{ width: `${libraryCourseJobId ? libCourseProgress.pct : jobId ? progress.pct : 8}%` }}
+            />
           </div>
         </div>
         <div className="mt-3">
-          <InfoBanner>You can close this window — the module will appear in your Library as a draft when ready.</InfoBanner>
+          <InfoBanner>
+            {libraryCourseJobId
+              ? 'This runs on the server. You can leave this page — when it finishes, open Hatch from the review step or from the admin course editor.'
+              : jobId
+                ? 'You can close this window — the module will appear in your Library as a draft when ready.'
+                : 'Working…'}
+          </InfoBanner>
         </div>
         <div className="mt-4 flex items-center justify-between gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
-            Close — notify me when done
-          </button>
+          {jobId ? (
+            <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
+              Close — notify me when done
+            </button>
+          ) : (
+            <p className="max-w-[36ch] text-[11px] leading-snug text-[color:var(--t3)]">Stay on this page until generation finishes.</p>
+          )}
           <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
             <Loader2 className="size-3.5 animate-spin" aria-hidden />
             Waiting…
           </span>
+        </div>
+      </>
+    )
+  }
+
+  if (step === 4 && courseReviewId) {
+    return (
+      <>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Review</p>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review your course</h2>
+        <StepBar labels={[...uploadStepLabels]} current={4} />
+        <span className="mb-2 inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+          Multi-module course
+        </span>
+        <LibraryHatchCourseJobReviewPanel
+          courseId={courseReviewId}
+          onNavigateAway={() => void onFinishedCourse?.(courseReviewId)}
+        />
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            onClick={() => {
+              setCourseReviewId(null)
+              setStep(1)
+              setMethod(null)
+              setLibraryCourseJobId(null)
+              setJobId(null)
+            }}
+          >
+            Create another
+          </button>
         </div>
       </>
     )

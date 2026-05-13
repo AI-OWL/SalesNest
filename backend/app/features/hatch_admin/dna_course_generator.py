@@ -5,8 +5,12 @@ Preserves static block flows from STATIC_COURSE_TEMPLATE so content generation
 and learner screens stay compatible; only titles/descriptions are customized.
 """
 
+import asyncio
 import json
 import logging
+import random
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -15,6 +19,34 @@ from app.config import settings
 from app.features.hatch_courses.course_template import STATIC_COURSE_TEMPLATE
 
 logger = logging.getLogger(__name__)
+
+# OpenAI returns HTTP 429 when RPM/TPM or daily limits are hit; backoff helps burst traffic (e.g. dev).
+OPENAI_CHAT_MAX_ATTEMPTS = 6
+
+
+class OpenAIRateLimitError(RuntimeError):
+    """Raised when OpenAI repeatedly returns HTTP 429 (rate limited)."""
+
+
+def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
+    """Parse Retry-After header (seconds or HTTP-date) or use exponential backoff with jitter."""
+    raw = response.headers.get("retry-after")
+    if raw:
+        raw = raw.strip()
+        try:
+            return float(raw)
+        except ValueError:
+            try:
+                dt = parsedate_to_datetime(raw)
+                if dt is not None:
+                    now = datetime.now(timezone.utc)
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    return max(1.0, (dt - now).total_seconds())
+            except (TypeError, ValueError, OSError):
+                pass
+    base = 2.0**attempt
+    return min(60.0, base + random.uniform(0, 1.5))
 
 
 async def build_scaffolding_from_dna(
@@ -56,25 +88,68 @@ Return JSON with this shape:
   ]
 }}"""
 
+    request_json = {
+        "model": "gpt-4o-mini",
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "response_format": {"type": "json_object"},
+        "temperature": 0.7,
+    }
+
     async with httpx.AsyncClient(timeout=120.0) as client:
-        response = await client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": "gpt-4o-mini",
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                "response_format": {"type": "json_object"},
-                "temperature": 0.7,
-            },
-        )
-        response.raise_for_status()
-        data = response.json()
+        data = None
+        for attempt in range(OPENAI_CHAT_MAX_ATTEMPTS):
+            response = await client.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=request_json,
+            )
+            if response.status_code == 429:
+                wait = _retry_after_seconds(response, attempt)
+                if attempt >= OPENAI_CHAT_MAX_ATTEMPTS - 1:
+                    snippet = (response.text or "")[:400]
+                    raise OpenAIRateLimitError(
+                        "OpenAI rate limit (HTTP 429). Wait a few minutes, reduce parallel AI "
+                        f"actions, or increase limits on your OpenAI account. Last response: {snippet}"
+                    )
+                logger.warning(
+                    "OpenAI rate limited (429) for DNA course scaffolding; sleeping %.1fs then retry %s/%s",
+                    wait,
+                    attempt + 2,
+                    OPENAI_CHAT_MAX_ATTEMPTS,
+                )
+                await asyncio.sleep(wait)
+                continue
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as e:
+                if (
+                    e.response is not None
+                    and e.response.status_code >= 500
+                    and attempt < OPENAI_CHAT_MAX_ATTEMPTS - 1
+                ):
+                    wait = _retry_after_seconds(e.response, attempt)
+                    logger.warning(
+                        "OpenAI server error %s; retry in %.1fs (%s/%s)",
+                        e.response.status_code,
+                        wait,
+                        attempt + 2,
+                        OPENAI_CHAT_MAX_ATTEMPTS,
+                    )
+                    await asyncio.sleep(wait)
+                    continue
+                raise
+            data = response.json()
+            break
+
+        if not data:
+            raise OpenAIRateLimitError("OpenAI rate limit: no successful response after retries.")
+
         raw = data["choices"][0]["message"]["content"]
         parsed = json.loads(raw)
 

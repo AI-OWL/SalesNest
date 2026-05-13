@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
+import { WorkspaceNotificationsIconLink } from '@/components/layout/WorkspaceNotificationsIconLink';
+import { WorkspaceSettingsIconLink } from '@/components/layout/WorkspaceSettingsIconLink';
 import { SalesModuleCardsGrid } from '@/features/hatch-learning/components/SalesModuleCardsGrid';
 
 const DASH_BLUE_TEXT = 'var(--sn-dash-text-brand)';
@@ -21,6 +23,10 @@ const DASH_BUTTON_CLASS = cn(
   'hover:!bg-[color:var(--sn-dash-brand-hover)] hover:!text-white hover:shadow-[0_4px_14px_rgba(79,142,247,0.4)] hover:opacity-100',
   'focus-visible:ring-[color:var(--sn-dash-brand)]',
 );
+
+// Adjust this to match whatever value your API returns for a completed module.
+// Add a console.log(sortedModules) to check if unsure.
+const COMPLETED_STATUS = 'completed';
 
 export default function HatchLearnOverviewPage() {
   const router = useRouter();
@@ -57,11 +63,27 @@ export default function HatchLearnOverviewPage() {
     [progress?.modules],
   );
 
+  // DEBUG — remove once fixed
+  useEffect(() => {
+    if (sortedModules.length === 0) return;
+    console.log('full module 1:', JSON.stringify(sortedModules[0], null, 2));
+    console.log('full module 2:', JSON.stringify(sortedModules[1], null, 2));
+    console.log(
+      'left modules:',
+      sortedModules
+        .filter((m) => m.progress_status !== 'completed')
+        .map((m) => ({ title: m.title, status: m.progress_status })),
+    );
+  }, [sortedModules]);
+
   const hasCourse = Boolean(progress && progress.total_modules > 0);
+
+  // "Newly added" = last 4 modules by order_index that are NOT yet completed
   const recentlyAddedModules = useMemo(() => {
     return [...sortedModules]
       .sort((a, b) => b.order_index - a.order_index)
       .slice(0, 4)
+      .filter((m) => m.progress_status !== COMPLETED_STATUS)
       .sort((a, b) => a.order_index - b.order_index);
   }, [sortedModules]);
 
@@ -70,12 +92,13 @@ export default function HatchLearnOverviewPage() {
       return sortedModules;
     }
     if (moduleFilter === 'completed') {
-      return sortedModules.filter((m) => m.progress_status === 'completed');
+      return sortedModules.filter((m) => m.progress_status === COMPLETED_STATUS);
     }
     if (moduleFilter === 'new') {
       return recentlyAddedModules;
     }
-    return sortedModules.filter((m) => m.progress_status !== 'completed');
+    // 'left' — all modules not yet completed
+    return sortedModules.filter((m) => m.progress_status !== COMPLETED_STATUS);
   }, [moduleFilter, sortedModules, recentlyAddedModules]);
 
   if (loading)
@@ -120,19 +143,25 @@ export default function HatchLearnOverviewPage() {
   return (
     <HatchLearnDashboardShell innerClassName="pb-10">
       <div className="w-full space-y-4 pt-0">
-        <div className="px-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Course</p>
-          <h1 className="mt-1.5 text-balance text-[26px] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[30px]">
-            {progress?.course_title || 'Sales Fundamentals'}
-          </h1>
+        <div className="flex flex-wrap items-start justify-between gap-3 px-1">
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Course</p>
+            <h1 className="mt-1.5 text-balance text-[26px] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[30px]">
+              {progress?.course_title || 'Sales Fundamentals'}
+            </h1>
+          </div>
+          <div className="mt-0.5 flex shrink-0 items-center gap-2">
+            <WorkspaceNotificationsIconLink />
+            <WorkspaceSettingsIconLink />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 px-1">
           {[
             { id: 'all' as const, label: 'Course map' },
-            { id: 'new' as const, label: 'Newly added' },
+            { id: 'new' as const, label: 'Newly Added' },
             { id: 'completed' as const, label: 'Completed' },
-            { id: 'left' as const, label: 'Left' },
+            { id: 'left' as const, label: 'Remaining' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -154,6 +183,7 @@ export default function HatchLearnOverviewPage() {
           <div className="pt-5">
             <SalesModuleCardsGrid
               modules={filteredModules}
+              allModules={sortedModules}
               showRoad={moduleFilter === 'all'}
               onOpenModule={(moduleId) => router.push(`/hatch/learn/modules/${moduleId}`)}
             />

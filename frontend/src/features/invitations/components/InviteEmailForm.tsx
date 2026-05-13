@@ -23,7 +23,7 @@ interface InviteEmailFormProps {
 export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: InviteEmailFormProps) {
   const [emailInput, setEmailInput] = useState('');
   const [emails, setEmails] = useState<string[]>([]);
-  const [role, setRole] = useState('rep');
+  const [role, setRole] = useState('salesrep');
   const [hatchRequired, setHatchRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,8 +137,8 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
         )}
       </div>
 
-      <div className="flex gap-4 items-end">
-        <div className="space-y-2">
+      <div className="grid gap-4 md:grid-cols-[180px_minmax(0,1fr)] md:items-end">
+        <div className="space-y-2 max-w-[180px]">
           <Label>Role</Label>
           <select
             value={role}
@@ -146,7 +146,7 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
             disabled={disabled || sending}
             className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
-            <option value="rep">Sales Rep</option>
+            <option value="salesrep">Sales Rep</option>
             <option value="manager">Manager</option>
           </select>
         </div>

@@ -16,7 +16,6 @@ import { buildIntegrationsPageData } from '@/lib/api/integrations'
 import type { Integration } from '@/lib/types/integrations'
 import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens'
-import { APP_LEGAL_FOOTER_SURFACE_CLASS } from '@/components/layout/AppLegalDisclaimer'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Key, Loader2, Plug } from 'lucide-react'
@@ -405,42 +404,6 @@ export default function IntegrationsPage() {
               </div>
             )}
           </div>
-
-          {!isInitializing ? (
-            <footer
-              className={cn(
-                APP_LEGAL_FOOTER_SURFACE_CLASS,
-                'sn-app-footer-rail mt-auto flex flex-col px-[18px] pb-[14px] pt-[14px]'
-              )}
-              role="contentinfo"
-              aria-label="Legal and training notice"
-            >
-              <div className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col justify-center text-center">
-                <p className="m-0 line-clamp-2 text-[10px] leading-snug text-[color:var(--t3)]">
-                  <span className="font-semibold text-[color:var(--t2)]">Training notice.</span>{' '}
-                  CRM sync may be delayed or incomplete; you are responsible for field mapping and your CRM agreement.
-                  SalesNest uses artificial intelligence and simulated conversations—feedback and scores may be
-                  incomplete, approximate, or inaccurate. Nothing here is legal, financial, tax, medical, or other
-                  professional advice. The product is for practice and skill development only. You are responsible for
-                  how you use SalesNest and for following applicable laws, regulations, and your organisation&apos;s
-                  policies.{' '}
-                  <Link
-                    href="mailto:info@salesnest.org?subject=Privacy"
-                    className="font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--blue)] hover:underline"
-                  >
-                    Privacy
-                  </Link>
-                  {' · '}
-                  <Link
-                    href="mailto:info@salesnest.org?subject=Terms"
-                    className="font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--blue)] hover:underline"
-                  >
-                    Terms
-                  </Link>
-                </p>
-              </div>
-            </footer>
-          ) : null}
         </div>
       </AppShell>
 

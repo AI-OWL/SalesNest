@@ -1,18 +1,25 @@
 'use client';
 
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { cn } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  companyDnaQueryKeys,
+  companyDnaStaleMs,
+  loadCompanyDnaWire,
+  loadModuleSuggestions,
+} from '@/lib/companyDnaQuery';
 import { Sidebar } from './Sidebar';
+import { GlobalChromeActions } from './GlobalChromeActions';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
+import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { StreakEndingModal } from '@/components/gamification/StreakEndingModal';
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { getTrainingDashboard } from '@/features/training/api';
@@ -26,6 +33,8 @@ import {
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
+const DNA_PREFETCH_ROLES = ['owner', 'admin', 'manager'] as const;
+
 export type AppShellProps = {
   children: React.ReactNode;
   /**
@@ -38,12 +47,20 @@ export type AppShellProps = {
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
-  /** Operator module library: no learner gamification overlays (Section 15). */
+  /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (`/companydna`). */
+  const hideFloatingNotificationFab =
+    Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
+    Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
+    pathname === '/workspace' ||
+    pathname === '/dashboard' ||
+    pathname === '/analytics' ||
+    pathname === '/hatch/admin' ||
+    pathname === '/leaderboard' ||
+    Boolean(pathname?.startsWith('/library'));
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const { user, role } = useAuthStore();
   const queryClient = useQueryClient();
-  const { initialize, initialized, summary } = useGamificationStore();
-  const [streakModalOpen, setStreakModalOpen] = useState(false);
+  const { initialize, initialized } = useGamificationStore();
   const initRef = useRef(false);
 
   useEffect(() => {
@@ -82,6 +99,27 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     });
   }, [user?.id, queryClient, role]);
 
+  useEffect(() => {
+    if (!user?.id || !role) return;
+    if (!DNA_PREFETCH_ROLES.includes(role as (typeof DNA_PREFETCH_ROLES)[number])) return;
+    void (async () => {
+      try {
+        await queryClient.prefetchQuery({
+          queryKey: companyDnaQueryKeys.workspace,
+          queryFn: loadCompanyDnaWire,
+          staleTime: companyDnaStaleMs,
+        });
+        await queryClient.prefetchQuery({
+          queryKey: companyDnaQueryKeys.suggestions,
+          queryFn: loadModuleSuggestions,
+          staleTime: companyDnaStaleMs,
+        });
+      } catch {
+        /* strip/page handle missing DNA or suggestions */
+      }
+    })();
+  }, [user?.id, role, queryClient]);
+
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
   const mainInner = (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</div>
@@ -97,25 +135,33 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     >
       <Sidebar />
       <SettingsModal />
+      {!suppressLearnerChrome ? <StreakAtRiskReminder /> : null}
       <main
         className={cn(
-          'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
+          'relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden font-sans not-italic',
           enterpriseFrame ? 'bg-[var(--bg)] text-[var(--t1)]' : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
           !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        <CompanyDnaResumeStrip sticky={!enterpriseFrame} />
+        {!hideFloatingNotificationFab ? (
+          <div
+            className={cn(
+              'pointer-events-none fixed z-[65]',
+              'right-[max(12px,env(safe-area-inset-right,0px))] sm:right-[max(16px,env(safe-area-inset-right,0px))] md:right-[max(20px,env(safe-area-inset-right,0px))]',
+              immersiveHatchLearn
+                ? 'top-[max(8px,calc(env(safe-area-inset-top,0px)+8px))]'
+                : 'top-[calc(env(safe-area-inset-top,0px)+4px)] md:top-[max(10px,calc(6px+env(safe-area-inset-top,0px)))]',
+            )}
+          >
+            <div className="pointer-events-auto">
+              <GlobalChromeActions />
+            </div>
+          </div>
+        ) : null}
+        <CompanyDnaResumeStrip />
         {mainInner}
       </main>
-      {initialized && summary && !suppressLearnerChrome && (
-        <StreakEndingModal
-          streakEndsAt={summary.streak_ends_at ?? null}
-          streakCurrent={summary.streak_current ?? 0}
-          open={streakModalOpen}
-          onOpenChange={setStreakModalOpen}
-        />
-      )}
     </div>
   );
 }

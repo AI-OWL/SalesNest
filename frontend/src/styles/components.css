@@ -303,13 +303,14 @@
   flex-shrink: 0;
 }
 
-/* Shared with DashboardAppFooter, AppLegalDisclaimer, integrations merged footer. */
+/* Shared with DashboardAppFooter, AppLegalDisclaimer, integrations merged footer.
+   Height grows with wrapped legal copy — fixed height previously clipped text at ~65px. */
 .sn-app-footer-rail {
   box-sizing: border-box;
-  height: var(--sn-app-footer-rail-height);
   min-height: var(--sn-app-footer-rail-height);
-  max-height: var(--sn-app-footer-rail-height);
-  overflow: hidden;
+  height: auto;
+  max-height: none;
+  overflow: visible;
   flex-shrink: 0;
 }
 
@@ -486,4 +487,44 @@
 .reaviz-activity-scope {
   --reaviz-tick-fill: var(--t3);
   --reaviz-gridline-stroke: color-mix(in oklab, var(--line) 72%, transparent);
+}
+
+/* Company DNA create — analysis orb (tokens only) */
+@keyframes dna-orb-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--color-primary-border),
+      0 0 12px 2px var(--color-primary-ghost);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px var(--color-primary-border),
+      0 0 28px 8px var(--color-primary-ghost),
+      0 0 48px 12px var(--color-primary-border);
+  }
+}
+
+@keyframes dna-orb-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.c-dna-orb__core {
+  animation: dna-orb-breathe 2.8s ease-in-out infinite;
+}
+
+.c-dna-orb__ring {
+  animation: dna-orb-ring-spin 12s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-dna-orb__core,
+  .c-dna-orb__ring {
+    animation: none;
+  }
 }

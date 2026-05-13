@@ -109,5 +109,11 @@
   --bg-surface: var(--s1);
 
   /* Bottom bar: sidebar profile strip + in-app / global legal footers share this outer height. */
-  --sn-app-footer-rail-height: 65px;
+  /* Minimum footer band height; rail grows with multi-line legal copy */
+  --sn-app-footer-rail-height: 72px;
+
+  /* Company DNA onboarding — URL chips (semantic teal tint, no inline hex in UI) */
+  --dna-url-chip-bg: rgba(12, 74, 70, 0.32);
+  --dna-url-chip-bg-hover: rgba(12, 90, 85, 0.42);
+  --dna-url-chip-border-accent: rgba(255, 255, 255, 0.38);
 }

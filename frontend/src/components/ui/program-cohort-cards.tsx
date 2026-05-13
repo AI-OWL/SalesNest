@@ -59,7 +59,7 @@ function draftCardModel(draft: DraftModuleStats): CohortCardModel {
     completionPct: avgCompletionPct,
     tertiaryLabel: 'In review',
     tertiaryValue: String(inReviewCount),
-    footnote: 'Open Library to edit, assign, or publish.',
+    footnote: 'Open Module to edit, assign, or publish.',
     icon: PenLine,
     accent: 'text-[color:var(--blue)]',
   }
@@ -146,45 +146,40 @@ export function getProgramCohortCardModels(
     ];
   }
 
-  const enrolled = Math.max(0, ts.total_enrolled);
-  const inProg = Math.max(0, ts.in_progress);
-  const done = Math.max(0, ts.completed + ts.graduated);
-  const mid = Math.max(0, enrolled - inProg - done);
-
   return [
     {
       id: 'new_hire',
       title: 'New hire',
-      subtitle: pathHint,
-      repCount: inProg || Math.max(1, Math.round(enrolled * 0.45)),
-      completionPct: Math.min(100, ts.avg_progress_percent),
+      subtitle: pathHint || 'No scored sessions yet',
+      repCount: 0,
+      completionPct: 0,
       tertiaryLabel: 'To first sim',
-      tertiaryValue: `${cc.metrics.avg_days_to_ready}d`,
-      footnote: 'Invite reps so these counts reflect real enrollments.',
+      tertiaryValue: '—',
+      footnote: 'Shows real rep grouping after sessions are captured.',
       icon: GraduationCap,
       accent: 'text-[color:var(--blue)]',
     },
     {
       id: 'experienced',
       title: 'Experienced',
-      subtitle: 'Mid journey on the path',
-      repCount: mid || Math.max(0, Math.round(enrolled * 0.35)),
-      completionPct: Math.min(100, Math.round(ts.avg_progress_percent * 0.92)),
+      subtitle: 'Mid-practice grouping',
+      repCount: 0,
+      completionPct: 0,
       tertiaryLabel: 'Cohort age',
       tertiaryValue: '—',
-      footnote: 'Relative depth vs new hires — updates as sessions add up.',
+      footnote: 'No backend practice depth signal yet for this cohort.',
       icon: Users,
       accent: 'text-[color:var(--blue)]',
     },
     {
       id: 'existing',
       title: 'Existing reps',
-      subtitle: 'Strong or finished learners',
-      repCount: done || Math.max(0, Math.round(enrolled * 0.2)),
-      completionPct: Math.min(100, Math.max(ts.avg_progress_percent, 78)),
+      subtitle: 'Advanced-practice grouping',
+      repCount: 0,
+      completionPct: 0,
       tertiaryLabel: 'Graduated',
-      tertiaryValue: String(ts.graduated),
-      footnote: `${ts.completed} paths marked complete`,
+      tertiaryValue: '—',
+      footnote: 'Populates when reps complete enough scored sessions.',
       icon: Award,
       accent: 'text-[color:var(--blue)]',
     },
@@ -365,7 +360,7 @@ export function ProgramCohortCards({
                 )}
                 aria-label={
                   c.id === 'drafts'
-                    ? 'Open Library filtered to draft and in-review modules'
+                    ? 'Open Module filtered to draft and in-review modules'
                     : `Start a training module tailored for ${c.title}`
                 }
               >

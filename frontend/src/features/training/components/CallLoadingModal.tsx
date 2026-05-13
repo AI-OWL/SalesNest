@@ -220,7 +220,7 @@ export function CallLoadingModal({
 
   const phaseDot = {
     connecting: 'bg-yellow-400 animate-pulse',
-    ringing:    'bg-blue-400 animate-ping',
+    ringing:    'bg-[color:var(--blue)] animate-ping',
     active:     'bg-green-400',
   }[phase]
 
@@ -232,7 +232,7 @@ export function CallLoadingModal({
       {/* Modal */}
       <div
         className="relative rounded-3xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
-        style={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))' }}
+        style={{ background: 'var(--s1)', border: '1px solid var(--line2)' }}
       >
         {/* Avatar + name */}
         <div className="flex flex-col items-center pt-10 pb-6 px-8">
@@ -241,10 +241,10 @@ export function CallLoadingModal({
             'relative w-24 h-24 rounded-full flex items-center justify-center mb-4',
             'border-4',
             phase === 'ringing'
-              ? 'border-blue-500/60 shadow-[0_0_0_8px_rgba(59,130,246,0.15)]'
+              ? 'border-[color:var(--blue)] shadow-[0_0_0_8px_color-mix(in_oklab,var(--blue)_18%,transparent)]'
               : phase === 'active'
               ? 'border-green-500/40'
-              : 'border-border',
+              : 'border-[color:var(--line2)]',
           )}>
             <span
               className="text-3xl font-bold"
@@ -255,7 +255,7 @@ export function CallLoadingModal({
 
             {/* Animated ring for ringing phase */}
             {phase === 'ringing' && (
-              <span className="absolute inset-0 rounded-full border-4 border-blue-500/30 animate-ping" />
+              <span className="absolute inset-0 rounded-full border-4 border-[color:color-mix(in_oklab,var(--blue)_38%,transparent)] animate-ping" />
             )}
           </div>
 
@@ -297,7 +297,7 @@ export function CallLoadingModal({
                 className="w-1.5 rounded-full transition-[height] duration-75 ease-out"
                 style={{
                   background: isAISpeaking
-                    ? `hsl(var(--primary))`
+                    ? `var(--blue)`
                     : userListening
                       ? `rgb(34 197 94 / ${greenAlpha})`
                       : isConnected
@@ -326,7 +326,7 @@ export function CallLoadingModal({
         </p>
 
         {/* Action buttons */}
-        <div className="flex items-center justify-center gap-6 py-6 px-8 border-t" style={{ borderColor: 'hsl(var(--border))' }}>
+        <div className="flex items-center justify-center gap-6 py-6 px-8 border-t" style={{ borderColor: 'var(--line2)' }}>
           {/* Mute button — only show when active */}
           {isConnected && (
             <button
@@ -335,7 +335,7 @@ export function CallLoadingModal({
                 'w-14 h-14 rounded-full flex items-center justify-center transition-all',
                 isMuted
                   ? 'bg-yellow-500/20 border-2 border-yellow-500/50'
-                  : 'border-2 border-border hover:bg-muted',
+                  : 'border-2 border-[color:var(--line2)] hover:bg-[color:var(--s2)]',
               )}
               aria-label={isMuted ? 'Unmute' : 'Mute'}
             >
@@ -350,7 +350,7 @@ export function CallLoadingModal({
           <button
             onClick={handleClose}
             className="w-16 h-16 rounded-full flex items-center justify-center transition-all shadow-lg"
-            style={{ background: 'hsl(var(--primary))' }}
+            style={{ background: 'var(--blue)' }}
             aria-label="End call"
           >
             <PhoneOff className="w-7 h-7 text-white" />

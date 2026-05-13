@@ -9,9 +9,10 @@ from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import func
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 from app.database import get_db_session
+from app.features.hatch_courses.module_voice_defaults import ensure_end_of_module_voice_practice
 from app.models.audit_logs import AuditLog
 from app.models.hatch_config import HatchConfig
 from app.models.hatch_course_conversations import HatchCourseConversation
@@ -36,12 +37,15 @@ class HatchCourseService:
         created_by: UUID,
         title: str = "Untitled Course",
         description: str = None,
+        library_audience: Optional[str] = None,
     ) -> dict:
         with get_db_session() as db:
+            la = (library_audience or "").strip()[:32] or None
             course = HatchCourse(
                 organization_id=organization_id,
                 title=title,
                 description=description,
+                library_audience=la,
                 status="draft",
                 version=1,
                 created_by=created_by,
@@ -135,6 +139,7 @@ class HatchCourseService:
         with get_db_session() as db:
             courses = (
                 db.query(HatchCourse)
+                .options(selectinload(HatchCourse.modules))
                 .filter(HatchCourse.organization_id == organization_id)
                 .order_by(HatchCourse.created_at.desc())
                 .all()
@@ -143,10 +148,22 @@ class HatchCourseService:
 
     @staticmethod
     def _serialize_course_summary(course: HatchCourse) -> dict:
-        """Lightweight serialization without nested modules."""
+        """Lightweight serialization: module ids + titles for library / admin lists."""
+        mods = sorted(
+            getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id))
+        )
+        module_outline = [
+            {"id": str(m.id), "title": (m.title or "Untitled module")[:255]} for m in mods
+        ]
+        desc = (course.description or "").strip()
+        la = (getattr(course, "library_audience", None) or "").strip() or None
         return {
             "id": str(course.id),
             "title": course.title,
+            "description": desc[:2000] if desc else "",
+            "library_audience": la,
+            "module_ids": [x["id"] for x in module_outline],
+            "modules": module_outline,
             "status": course.status,
             "version": course.version,
             "created_at": course.created_at.isoformat() if course.created_at else "",
@@ -268,6 +285,14 @@ class HatchCourseService:
                     db.add(enrollment)
                     enrolled_count += 1
 
+            for module in course.modules:
+                if getattr(module, "archetype", None) == "arena":
+                    continue
+                module.module_metadata = ensure_end_of_module_voice_practice(
+                    getattr(module, "module_metadata", None) or {},
+                    module_title=module.title or "Module",
+                )
+
             self._log_audit(
                 db,
                 actor_profile_id=course.created_by,
@@ -330,7 +355,19 @@ class HatchCourseService:
                 for m in to_shift:
                     m.order_index = m.order_index + 1
 
-            module = HatchModule(course_id=course_id, **data)
+            row = dict(data)
+            title = str(row.get("title") or "Module").strip() or "Module"
+            archetype = row.get("archetype")
+            raw_meta = row.get("module_metadata")
+            if archetype != "arena":
+                row["module_metadata"] = ensure_end_of_module_voice_practice(
+                    raw_meta if isinstance(raw_meta, dict) else {},
+                    module_title=title,
+                )
+            else:
+                row["module_metadata"] = raw_meta if isinstance(raw_meta, dict) else {}
+
+            module = HatchModule(course_id=course_id, **row)
             db.add(module)
             db.flush()
 
@@ -361,9 +398,24 @@ class HatchCourseService:
             if not module or module.course_id != course_id:
                 raise ValueError("Module not found")
 
-            for key, value in data.items():
+            patch = dict(data)
+            meta_in = patch.pop("module_metadata", None)
+            for key, value in patch.items():
                 if value is not None and hasattr(module, key):
                     setattr(module, key, value)
+            if meta_in is not None:
+                base = (
+                    dict(module.module_metadata or {})
+                    if isinstance(module.module_metadata, dict)
+                    else {}
+                )
+                inc = meta_in if isinstance(meta_in, dict) else {}
+                combined = {**base, **inc}
+                if getattr(module, "archetype", None) != "arena":
+                    combined = ensure_end_of_module_voice_practice(
+                        combined, module_title=module.title or "Module"
+                    )
+                module.module_metadata = combined
             db.flush()
             return self._serialize_module(module)
 
@@ -797,6 +849,13 @@ class HatchCourseService:
                     block_flow = mod_data.get("content_types")
                     if block_flow is not None and not isinstance(block_flow, list):
                         block_flow = None
+                    archetype = mod_data.get("archetype")
+                    meta_shell: dict = {}
+                    if archetype != "arena":
+                        meta_shell = ensure_end_of_module_voice_practice(
+                            {},
+                            module_title=str(mod_data["title"])[:255],
+                        )
                     module = HatchModule(
                         course_id=course.id,
                         title=mod_data["title"],
@@ -806,8 +865,9 @@ class HatchCourseService:
                         has_milestone_call=mod_data.get("has_milestone_call", False),
                         has_assessment_quiz=mod_data.get("has_assessment_quiz", False),
                         block_flow=block_flow,
-                        archetype=mod_data.get("archetype"),
+                        archetype=archetype,
                         status="draft",
+                        module_metadata=meta_shell,
                     )
                     db.add(module)
 
@@ -902,6 +962,7 @@ class HatchCourseService:
             "organization_id": str(course.organization_id),
             "title": course.title,
             "description": course.description,
+            "library_audience": getattr(course, "library_audience", None) or None,
             "status": course.status,
             "version": course.version,
             "created_by": str(course.created_by) if course.created_by else "",
@@ -950,6 +1011,7 @@ class HatchCourseService:
             "module_id": str(block.module_id),
             "block_type": block.block_type,
             "order_index": block.order_index,
+            "title": getattr(block, "title", None) or None,
             "content": block.content,
             "created_at": block.created_at.isoformat() if block.created_at else "",
             "updated_at": block.updated_at.isoformat() if block.updated_at else "",

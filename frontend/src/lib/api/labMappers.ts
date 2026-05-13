@@ -116,6 +116,8 @@ export function buildLabModulesFromCourses(courses: Course[]): LabModule[] {
         createdBy: course.created_by ? `User ${String(course.created_by).slice(0, 8)}` : 'Program admin',
         publishedAt: status === 'live' ? course.published_at ?? m.updated_at : null,
         coverColor: coverForTrack(track),
+        hasMilestoneCall: Boolean(m.has_milestone_call),
+        hasAssessmentQuiz: Boolean(m.has_assessment_quiz),
       });
     }
   }

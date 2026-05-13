@@ -107,6 +107,7 @@ class ContentBlockResponse(BaseModel):
     module_id: str
     block_type: str
     order_index: int
+    title: Optional[str] = None
     content: Dict[str, Any]
     created_at: str
     updated_at: str
@@ -138,6 +139,10 @@ class ModuleCreate(BaseModel):
     has_assessment_quiz: bool = False
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
+    module_metadata: Optional[Dict[str, Any]] = None
+    block_flow: Optional[List[str]] = None
+    archetype: Optional[str] = None
+    status: Optional[Literal["draft", "ready", "published"]] = None
 
 
 class ModuleUpdate(BaseModel):
@@ -149,6 +154,9 @@ class ModuleUpdate(BaseModel):
     milestone_call_config: Optional[Dict[str, Any]] = None
     assessment_quiz_config: Optional[Dict[str, Any]] = None
     status: Optional[Literal["draft", "ready", "published"]] = None
+    module_metadata: Optional[Dict[str, Any]] = None
+    block_flow: Optional[List[str]] = None
+    archetype: Optional[str] = None
 
 
 class ModuleResponse(BaseModel):
@@ -189,11 +197,13 @@ class ModuleReorderRequest(BaseModel):
 class CourseCreate(BaseModel):
     title: Optional[str] = None
     description: Optional[str] = None
+    library_audience: Optional[str] = Field(None, max_length=32)
 
 
 class CourseUpdate(BaseModel):
     title: Optional[str] = Field(None, min_length=1, max_length=500)
     description: Optional[str] = None
+    library_audience: Optional[str] = Field(None, max_length=32)
 
 
 class CourseResponse(BaseModel):
@@ -201,6 +211,7 @@ class CourseResponse(BaseModel):
     organization_id: str
     title: str
     description: Optional[str] = None
+    library_audience: Optional[str] = None
     status: str
     version: int
     created_by: str

@@ -4,7 +4,11 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { MessageSquare, Target, UserCircle, Users } from 'lucide-react';
-import { fetchCompanyDna } from '@/lib/api/companyDna';
+import {
+  companyDnaQueryKeys,
+  companyDnaStaleMs,
+  loadCompanyDnaWire,
+} from '@/lib/companyDnaQuery';
 import { CompanyDnaWalletCard } from '@/components/workspace/CompanyDnaWalletCard';
 import { cn } from '@/lib/utils';
 
@@ -49,13 +53,9 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
   const column = variant === 'column';
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['company-dna', 'card'],
-    queryFn: async () => {
-      const r = await fetchCompanyDna();
-      if (r.error || !r.data) throw new Error(r.error || 'Failed to load DNA');
-      return r.data;
-    },
-    staleTime: 0,
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
     refetchOnMount: 'always',
   });
 
@@ -70,26 +70,46 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
     column && 'flex h-full min-h-0 flex-1 flex-col',
   );
 
-  if (isLoading || isError || !data) {
-    return (
+  const renderGenerateState = (title: string, detail: string) => (
       <div
-        role="button"
-        tabIndex={0}
-        onClick={goToDna}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            goToDna();
-          }
-        }}
         className={cn(
           shellClass,
-          'px-5 py-4 text-[12px] text-[color:var(--t3)] sm:px-5',
-          column && 'items-center justify-center py-8',
+          'px-5 py-4 sm:px-5',
+          column && 'justify-center py-8',
         )}
       >
-        {isLoading ? 'Loading company DNA…' : 'Open company DNA'}
+        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
+        {detail ? (
+          <>
+            <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+              {detail}
+            </p>
+            <button
+              type="button"
+              onClick={goToDna}
+              className="mt-3 inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:opacity-90"
+            >
+              Generate Company DNA
+            </button>
+          </>
+        ) : null}
       </div>
+  );
+
+  if (isLoading) {
+    return renderGenerateState('Loading Company DNA…', '');
+  }
+  if (isError || !data) {
+    return renderGenerateState(
+      'Company DNA not generated yet',
+      'Generate Company DNA first so SalesNest can create accurate modules, simulations, and coaching insights.',
+    );
+  }
+  const dnaGenerated = Boolean(data.dna_built_at);
+  if (!dnaGenerated) {
+    return renderGenerateState(
+      'Company DNA not generated yet',
+      'Generate Company DNA first so SalesNest can create accurate modules, simulations, and coaching insights.',
     );
   }
 
@@ -130,7 +150,9 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
           <p className="mb-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             {data.company_name || 'Your workspace'}
           </p>
-          <p className="text-[11px] text-[color:var(--t3)]">Powers every AI module</p>
+          <p className="line-clamp-2 text-[11px] leading-snug text-[color:var(--t3)]">
+            {(data.admin_tagline || '').trim() || 'Powers every AI module'}
+          </p>
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-row border-b border-[color:var(--line)] md:border-b-0 md:border-r md:px-5">

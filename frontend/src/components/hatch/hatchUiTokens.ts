@@ -31,19 +31,29 @@ export const HATCH_BENTO_TILE_CLASS =
 /**
  * Command center — **flat** tiles (no glass gradient, no inset glow).
  * Use for Sessions KPIs, flat lists, and surfaces that should match owner “solid slab” chrome.
+ * Borders use `--line` / `--line2` from tokens — never raw `white/8`, which reads as harsh rims on dark UI.
  */
 export const HATCH_COMMAND_SOLID_TILE_CLASS = cn(
-  'rounded-2xl border border-border/85 bg-card text-foreground shadow-sm',
-  'dark:border-white/[0.08] dark:shadow-none',
+  'rounded-2xl border border-[color:var(--line2)] bg-card text-foreground shadow-sm',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s3)]/55 dark:shadow-none',
+);
+
+/**
+ * Inset tiles — **no border**; slightly lifted surface for grids nested inside {@link HATCH_COMMAND_FLAT_PANEL_CLASS}
+ * (avoids double frames / “nested white boxes” in dark mode).
+ */
+export const HATCH_COMMAND_INSET_TILE_CLASS = cn(
+  'rounded-2xl bg-[color:var(--s3)]/40 text-foreground',
+  'dark:bg-[color:var(--s3)]/35',
 );
 
 /**
  * Flat shell for large panels (e.g. sessions table) — `bg-card`, no gradient wash (uses `--card` in dark).
  */
-/** Flat panels — token borders only (avoid `border-white/8` hairlines on dark canvas). */
+/** Flat panels — single soft edge via `--line` (softer than `--line2` on outer shells). */
 export const HATCH_COMMAND_FLAT_PANEL_CLASS = cn(
-  'rounded-2xl border border-[color:var(--line2)] bg-card text-foreground shadow-sm',
-  'dark:border-[color:var(--line2)] dark:bg-[color:var(--s2)] dark:shadow-none',
+  'rounded-2xl border border-[color:var(--line)] bg-card text-foreground shadow-sm',
+  'dark:border-[color:var(--line)] dark:bg-[color:var(--s2)] dark:shadow-none',
 );
 
 /**
@@ -99,6 +109,61 @@ export const HATCH_NESTED_INSET_TILE_CLASS = cn(
 export const WORKSPACE_CARD_CLASS = cn(
   'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm',
 );
+
+/**
+ * Elevated shell for Hatch Learn list UIs (practice history table, leaderboard table block).
+ * Matches rep workspace card depth.
+ */
+export const HATCH_LEARN_LIST_PANEL_CLASS = cn(
+  WORKSPACE_CARD_CLASS,
+  'rounded-2xl overflow-hidden',
+  'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
+);
+
+/** Shared table header band — practice history column header + leaderboard `<thead>`. */
+export const HATCH_LEARN_TABLE_HEADER_BAND_CLASS = cn(
+  'border-b-2 border-[color:var(--line2)] bg-[color:var(--s2)]/50',
+);
+
+/** Cell padding for header and body rows (learn tables). */
+export const HATCH_LEARN_TABLE_CELL_PAD_CLASS = 'px-5 py-3';
+
+export const HATCH_LEARN_TABLE_HEAD_TEXT_CLASS =
+  'text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]';
+
+export const HATCH_LEARN_TABLE_THEAD_STICKY_CLASS = cn(
+  'sticky top-0 z-10',
+  HATCH_LEARN_TABLE_HEADER_BAND_CLASS,
+);
+
+/**
+ * Body row surface: zebra striping + clear divider. Use `emphasis` for “you” / selected cohort row.
+ * `placeholder` = empty padded rows (history fixed-height pages).
+ */
+export function hatchLearnTableBodyRowClass(
+  rowIndex: number,
+  opts?: { emphasis?: boolean; placeholder?: boolean },
+) {
+  const { emphasis, placeholder } = opts ?? {};
+  if (placeholder) {
+    return cn(
+      'border-b border-[color:var(--line2)]',
+      rowIndex % 2 === 0 ? 'bg-[color:var(--s1)]/15' : 'bg-[color:var(--s2)]/22',
+    );
+  }
+  if (emphasis) {
+    return cn(
+      'border-b border-[color:var(--line2)] transition-colors',
+      'bg-[color:var(--blue)]/14 hover:bg-[color:var(--blue)]/20',
+    );
+  }
+  return cn(
+    'border-b border-[color:var(--line2)] transition-colors',
+    rowIndex % 2 === 0
+      ? 'bg-[color:var(--s1)]/22 hover:bg-[color:var(--s2)]/45'
+      : 'bg-[color:var(--s2)]/28 hover:bg-[color:var(--s2)]/50',
+  );
+}
 
 /** Icon tile — matches PathCards / command center shortcuts. */
 export const WORKSPACE_ICON_WELL_CLASS = cn(

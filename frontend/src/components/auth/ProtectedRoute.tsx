@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
+import { isFirstTimeCompanyDnaOnboardingUser } from "@/lib/firstTimeCompanyDnaOnboarding";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -67,8 +68,12 @@ export function ProtectedRoute({
     // Sales reps skip onboarding entirely — never redirect them to /onboarding
     if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
+    if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
+      router.replace("/onboarding/company-dna");
+      return;
+    }
     router.replace("/onboarding");
-  }, [authState, profile, role, router]);
+  }, [authState, profile, user, router, role]);
 
   /* Hatch gate: redirect reps with hatch_required to learning flow */
   useEffect(() => {

@@ -305,6 +305,26 @@ export async function devSelfEnroll(courseId?: string) {
   }>(`/api/hatch/admin/dev/self-enroll${query}`);
 }
 
+export type HatchCourseEnrollPersonResult = {
+  profile_id: string;
+  outcome: 'enrolled' | 'reactivated' | 'already_active' | 'already_completed' | 'invalid_profile';
+  enrollment_id?: string | null;
+  detail?: string | null;
+};
+
+export type HatchCourseEnrollResponse = {
+  course_id: string;
+  course_title: string;
+  results: HatchCourseEnrollPersonResult[];
+};
+
+/** Admin: enroll org profiles in a specific Hatch course (`hatch_enrollments` keyed by profile + course). */
+export async function postHatchCourseEnroll(courseId: string, profileIds: string[]) {
+  return api.post<HatchCourseEnrollResponse>(`/api/hatch/admin/courses/${encodeURIComponent(courseId)}/enroll`, {
+    profile_ids: profileIds,
+  });
+}
+
 export async function devResetFull(includeCompanyDna: boolean = false) {
   return api.post<{ success: boolean; message: string }>(
     `/api/hatch/admin/dev/reset-full?include_company_dna=${includeCompanyDna}`
@@ -317,12 +337,40 @@ export async function devResetCurriculum() {
   );
 }
 
+/** Returned when POST is synchronous (no SQS queue URL configured). */
+export interface DnaModuleGenerationSyncPayload {
+  course_id: string;
+  modules: unknown[];
+  count: number;
+}
+
+/** Returned when `DNA_MODULE_GENERATION_SQS_QUEUE_URL` is set (HTTP 202). */
+export interface DnaModuleGenerationQueuedPayload {
+  queued: boolean;
+  job_id: string;
+  status_url: string;
+  message?: string;
+}
+
+/** Response from GET .../jobs/{job_id}. */
+export interface DnaModuleGenerationJobStatus {
+  job_id: string;
+  status: string;
+  course_id?: string | null;
+  modules_count?: number | null;
+  error?: string | null;
+}
+
 export async function generateCourseModulesFromDna() {
-  return api.post<{
-    course_id: string;
-    modules: unknown[];
-    count: number;
-  }>('/api/hatch/admin/course/generate-modules');
+  return api.post<DnaModuleGenerationSyncPayload | DnaModuleGenerationQueuedPayload>(
+    '/api/hatch/admin/course/generate-modules'
+  );
+}
+
+export async function fetchDnaModuleGenerationJobStatus(jobId: string) {
+  return api.get<DnaModuleGenerationJobStatus>(
+    `/api/hatch/admin/course/generate-modules/jobs/${jobId}`
+  );
 }
 
 export interface HatchRepProgressRow {
@@ -336,7 +384,55 @@ export interface HatchRepProgressRow {
   progress_percent: number;
   avg_score?: number;
   last_active_at?: string | null;
+  /** Modules with end-of-module voice enabled where the rep has not passed the drill yet */
+  voice_practice_pending?: number;
 }
+
+export interface HatchRepModuleProgressRow {
+  module_id: string;
+  module_title: string;
+  order_index: number;
+  status: string;
+  blocks_completed: number;
+  blocks_total: number;
+  milestone_call_passed?: boolean | null;
+  assessment_quiz_passed?: boolean | null;
+  time_spent_seconds: number;
+  end_of_module_voice_enabled?: boolean;
+  voice_practice_passed?: boolean | null;
+  voice_practice_attempts?: number;
+  voice_practice_last_score?: number | null;
+}
+
+export interface HatchRepDetailedProgressPayload {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  enrollment_id: string;
+  enrollment_status: string;
+  enrolled_at: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  graduated_at?: string | null;
+  modules: HatchRepModuleProgressRow[];
+  completed_modules: number;
+  total_modules: number;
+  progress_percent: number;
+  total_time_spent_seconds: number;
+}
+
+export type HatchTeamHeatmapCell = {
+  module_id: string;
+  module_title: string;
+  user_id: string;
+  rep_name: string;
+  score: number | null;
+  status: string;
+  end_of_module_voice_enabled?: boolean;
+  voice_practice_passed?: boolean | null;
+  voice_practice_attempts?: number;
+  voice_practice_last_score?: number | null;
+};
 
 export async function fetchHatchAdminProgress() {
   return api.get<{
@@ -348,21 +444,14 @@ export async function fetchHatchAdminProgress() {
 }
 
 export async function fetchRepDetailedProgress(userId: string) {
-  return api.get<Record<string, unknown>>(`/api/hatch/admin/progress/${userId}`);
+  return api.get<HatchRepDetailedProgressPayload>(`/api/hatch/admin/progress/${userId}`);
 }
 
 export async function fetchTeamAnalytics(rangeDays = 30) {
   return api.get<{
     completion_over_time: { date: string; completion_pct: number }[];
     score_distribution: { label: string; count: number }[];
-    heatmap: {
-      module_id: string;
-      module_title: string;
-      user_id: string;
-      rep_name: string;
-      score: number | null;
-      status: string;
-    }[];
+    heatmap: HatchTeamHeatmapCell[];
     modules_published: number;
   }>(`/api/hatch/admin/analytics/team?range_days=${rangeDays}`);
 }

@@ -1,5 +1,12 @@
 import { authFetch } from '@/lib/api/authFetch'
-import type { CompanyDnaWire, ModuleSuggestion } from '@/types/companyDna'
+import type {
+  CompanyDnaWire,
+  LibraryCourseJobStatusWire,
+  LibraryHatchWizardExtractResponseWire,
+  LibraryHatchWizardStepRequestWire,
+  LibraryHatchWizardStepResponseWire,
+  ModuleSuggestion,
+} from '@/types/companyDna'
 
 const BASE = '/api/company-dna'
 
@@ -37,18 +44,46 @@ export async function addDnaText(text: string, label?: string) {
 
 export async function addDnaUrl(url: string) {
   const trimmed = url.trim()
-  const direct = await authFetch<CompanyDnaWire>(`${BASE}/add-url`, {
+  return authFetch<CompanyDnaWire>(`${BASE}/add-url`, {
     method: 'POST',
     body: JSON.stringify({ url: trimmed }),
   })
-
-  if (direct.data || direct.status !== 404) return direct
-
-  return addDnaText(`Website URL: ${trimmed}`, 'Company website')
 }
 
 export async function fetchModuleSuggestions() {
   return authFetch<ModuleSuggestion[]>(`${BASE}/module-suggestions`)
+}
+
+/** Multipart: starts async job — poll with {@link fetchLibraryCourseJob}. */
+export async function postStartLibraryCourseJob(formData: FormData) {
+  return authFetch<{ job_id: string }>(`${BASE}/generate-library-course/start`, {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+export async function fetchLibraryCourseJob(jobId: string) {
+  return authFetch<LibraryCourseJobStatusWire>(
+    `${BASE}/generate-library-course/jobs/${encodeURIComponent(jobId)}`,
+  )
+}
+
+export async function postLibraryHatchWizardStep(body: LibraryHatchWizardStepRequestWire) {
+  return authFetch<LibraryHatchWizardStepResponseWire>(`${BASE}/library-hatch-wizard/step`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    timeoutMs: 90000,
+  })
+}
+
+export async function postLibraryHatchWizardExtractDocument(file: File) {
+  const fd = new FormData()
+  fd.set('file', file)
+  return authFetch<LibraryHatchWizardExtractResponseWire>(`${BASE}/library-hatch-wizard/extract-document`, {
+    method: 'POST',
+    body: fd,
+    timeoutMs: 120000,
+  })
 }
 
 export async function updateDnaSection(sectionKey: string, content: unknown) {

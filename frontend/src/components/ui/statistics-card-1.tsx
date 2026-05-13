@@ -155,8 +155,8 @@ export function WorkspaceKpiStatisticCard({
           <DeltaPill tone={tone} deltaDisplay={deltaDisplay} />
         </div>
 
-        <p className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t3)]">
-          <span>Vs {comparisonLead}:</span>{' '}
+        <p className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+          <span className="font-medium">Vs {comparisonLead}:</span>{' '}
           <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
         </p>
       </div>

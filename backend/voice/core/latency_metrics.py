@@ -122,10 +122,10 @@ def wf_mark_mic_chunk(session: Any) -> None:
 
 
 def wf_mark_vad_speech_start(session: Any) -> None:
-    wf = getattr(session, "_latency_waterfall", None)
-    if wf is None:
-        wf_reset_for_new_user_utterance(session)
-        wf = session._latency_waterfall  # type: ignore[attr-defined]
+    # Always reset so stale classifier/STT/LLM monos from a prior partial turn cannot
+    # corrupt turn.waterfall / turn.latency_summary (seen in logs: classifier before stt_final).
+    wf_reset_for_new_user_utterance(session)
+    wf = session._latency_waterfall  # type: ignore[attr-defined]
     wf["vad_speech_start_mono"] = time.monotonic()
     wf["mic_at_speech_start_mono"] = getattr(session, "_wf_mic_last_chunk_mono", None)
 
@@ -317,6 +317,46 @@ def log_turn_waterfall(session: Any, *, turn: int) -> None:
     )
 
 
+def _log_turn_latency_summary_flat(
+    session: Any,
+    *,
+    turn: int,
+    turn_wall_ms: int,
+    llm_first_token_ms: Optional[int],
+    pipeline: Dict[str, Any],
+    wf: Optional[Dict[str, Any]],
+    deltas: Dict[str, Any],
+) -> None:
+    """
+    One grep-friendly line per turn (event: turn.latency_summary) for local measurement.
+    Filter: `turn.latency_summary` or `grep latency_summary` on uvicorn stdout.
+    """
+    if not getattr(voice_settings, "VOICE_LATENCY_WATERFALL_ENABLED", True):
+        return
+    stt_http = wf.get("stt_partial_proxy_ms") if wf else None
+    log.info(
+        "turn.latency_summary",
+        session_id=str(getattr(session, "session_id", "")),
+        turn=int(turn),
+        wall_ms=int(turn_wall_ms),
+        llm_first_token_ms=llm_first_token_ms,
+        e2e_speech_end_to_first_audio_ms=deltas.get("ms_speech_end_to_first_audio_byte"),
+        ingest_ms=pipeline.get("ingest"),
+        stt_ms=pipeline.get("stt"),
+        gen_lock_wait_ms=pipeline.get("generation_lock_wait"),
+        pre_llm_stream_ms=pipeline.get("turn_start_to_llm_stream"),
+        stt_http_ttfb_ms=stt_http,
+        ms_ingest_to_stt_final=deltas.get("ms_ingest_to_stt_final"),
+        ms_stt_to_classifier=deltas.get("ms_stt_final_to_classifier"),
+        ms_classifier_to_llm=deltas.get("ms_classifier_to_llm_start"),
+        ms_llm_to_first_token=deltas.get("ms_llm_start_to_first_token"),
+        ms_token_to_clause_end=deltas.get("ms_first_token_to_sentence_boundary"),
+        ms_clause_to_tts_request=deltas.get("ms_sentence_boundary_to_tts_request"),
+        ms_tts_request_to_first_byte=deltas.get("ms_tts_request_to_first_audio_byte"),
+        stream_to_first_tts_byte_ms=getattr(session, "_latency_first_tts_byte_offset_ms", None),
+    )
+
+
 def log_turn_latency_breakdown(
     session: Any,
     *,
@@ -327,6 +367,8 @@ def log_turn_latency_breakdown(
     """Single JSON payload per turn for log aggregation / Grafana / Loki."""
     rows: List[Dict[str, Any]] = list(getattr(session, "_latency_tts_by_sentence", None) or [])
     pipeline = collect_pipeline_ms(session)
+    wf_pre: Optional[Dict[str, Any]] = getattr(session, "_latency_waterfall", None)
+    deltas_pre: Dict[str, Any] = build_waterfall_deltas(wf_pre) if wf_pre else {}
     payload: Dict[str, Any] = {
         "schema": "turn_latency_v1",
         "session_id": str(session.session_id),
@@ -357,6 +399,15 @@ def log_turn_latency_breakdown(
             generation_lock_wait_ms=pipeline.get("generation_lock_wait"),
             pre_stream_ms=pipeline.get("turn_start_to_llm_stream"),
         )
+    _log_turn_latency_summary_flat(
+        session,
+        turn=turn,
+        turn_wall_ms=turn_wall_ms,
+        llm_first_token_ms=llm_first_token_ms,
+        pipeline=pipeline,
+        wf=wf_pre,
+        deltas=deltas_pre,
+    )
     log_turn_waterfall(session, turn=turn)
     clear_pipeline_ms(session)
     if hasattr(session, "_latency_waterfall"):

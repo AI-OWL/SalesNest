@@ -8,8 +8,8 @@ export async function GET(req: Request) {
   rangeParam(searchParams);
   const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => ({
     label,
-    this_week: [12, 18, 22, 20, 28, 15, 8][i] ?? 10,
-    last_week: [10, 14, 16, 18, 20, 12, 6][i] ?? 8,
+    this_week: 0,
+    last_week: 0,
   }));
   return NextResponse.json({ days });
 }

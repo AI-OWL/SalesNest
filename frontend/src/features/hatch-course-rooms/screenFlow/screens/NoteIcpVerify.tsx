@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ClipboardPen } from "lucide-react";
 import type { NoteIcpVerifyScreen } from "../screenFlowTypes";
@@ -27,12 +27,20 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
   const [values, setValues] = useState<Record<number, string>>(() =>
     Object.fromEntries(fields.map((_, i) => [i, ""])),
   );
+  const [completionNotified, setCompletionNotified] = useState(false);
 
   const allValid = fields.every((_, i) => (values[i] ?? "").trim().length >= MIN_LEN);
 
   const setField = useCallback((i: number, v: string) => {
     setValues((prev) => ({ ...prev, [i]: v }));
   }, []);
+
+  useEffect(() => {
+    if (allValid && !completionNotified) {
+      onComplete();
+      setCompletionNotified(true);
+    }
+  }, [allValid, completionNotified, onComplete]);
 
   return (
     <div
@@ -53,8 +61,8 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
           width: "100%",
           maxWidth: 440,
           borderRadius: 18,
-          border: "1px solid hsl(var(--border))",
-          background: "hsl(var(--muted) / 0.2)",
+          border: "1px solid var(--line2)",
+          background: "var(--s1)",
           padding: "22px 20px 20px",
           boxShadow: "0 8px 32px hsl(var(--foreground) / 0.05)",
         }}
@@ -70,7 +78,7 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
               alignItems: "center",
               justifyContent: "center",
               background: "hsl(var(--card))",
-              border: "1px solid hsl(var(--border))",
+              border: "1px solid var(--line2)",
               color: "hsl(var(--muted-foreground))",
             }}
           >
@@ -140,8 +148,8 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
                   width: "100%",
                   boxSizing: "border-box",
                   borderRadius: 12,
-                  border: "1px solid hsl(var(--border))",
-                  background: "hsl(var(--card))",
+                  border: "1px solid var(--line2)",
+                  background: "var(--s2)",
                   padding: "12px 14px",
                   fontFamily: fontApp,
                   fontSize: "0.84rem",
@@ -155,30 +163,6 @@ export function NoteIcpVerify({ screen, onComplete }: NoteIcpVerifyProps) {
           ))}
         </div>
 
-        <motion.button
-          type="button"
-          disabled={!allValid}
-          whileHover={allValid ? { scale: 1.02 } : {}}
-          whileTap={allValid ? { scale: 0.98 } : {}}
-          onClick={() => onComplete()}
-          style={{
-            marginTop: 20,
-            width: "100%",
-            borderRadius: 14,
-            padding: "14px 16px",
-            fontFamily: fontApp,
-            fontWeight: 800,
-            fontSize: "0.88rem",
-            letterSpacing: "0.06em",
-            border: "none",
-            cursor: allValid ? "pointer" : "not-allowed",
-            opacity: allValid ? 1 : 0.45,
-            background: allValid ? "hsl(var(--hatch-flow-accent))" : "hsl(var(--muted))",
-            color: allValid ? "hsl(var(--hatch-flow-accent-foreground))" : "hsl(var(--muted-foreground))",
-          }}
-        >
-          Continue
-        </motion.button>
       </motion.div>
     </div>
   );

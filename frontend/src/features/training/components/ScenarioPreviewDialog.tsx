@@ -46,7 +46,7 @@ export function ScenarioPreviewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         overlayClassName="bg-black/50 backdrop-blur-sm"
-        className="max-h-[min(90vh,720px)] overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_22px_54px_-28px_rgba(0,0,0,0.72)] sm:max-w-lg"
+        className="max-h-[min(90vh,800px)] max-w-[min(calc(100vw-1.5rem),720px)] overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_22px_54px_-28px_rgba(0,0,0,0.72)] sm:max-w-3xl"
       >
         <DialogHeader className="space-y-1 text-left">
           <div className="flex items-start justify-between gap-3">
@@ -61,7 +61,7 @@ export function ScenarioPreviewDialog({
             </span>
           </div>
           {isPredefined && (
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+            <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-transparent px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
               Curated scenario
             </p>
@@ -110,7 +110,7 @@ export function ScenarioPreviewDialog({
               {scenario.tags.slice(0, 8).map((t) => (
                 <span
                   key={t}
-                  className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]"
+                  className="rounded-full border border-[color:var(--blue)] bg-transparent px-2 py-0.5 text-[10px] font-medium text-white"
                 >
                   {t}
                 </span>
@@ -123,7 +123,12 @@ export function ScenarioPreviewDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={starting}>
             Back
           </Button>
-          <Button type="button" onClick={() => onStart()} disabled={starting} className="min-w-[140px]">
+          <Button
+            type="button"
+            onClick={() => onStart()}
+            disabled={starting}
+            className="min-w-[140px] bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+          >
             {starting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />

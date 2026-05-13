@@ -24,6 +24,8 @@ class HatchCourse(Base):
     )
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
+    # Optional cohort tag from library course generation (new_hire, experienced, manager, all_reps, mixed)
+    library_audience = Column(String(32), nullable=True)
     status = Column(String(20), nullable=False, default="draft")  # draft, published, archived
     version = Column(String(20), nullable=False, default="1")
     is_active = Column(Boolean, nullable=False, default=True)

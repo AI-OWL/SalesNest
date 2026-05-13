@@ -122,7 +122,9 @@ export interface ModuleCompleteResult {
 
 export interface ProgressOverview {
   enrollment_id: string;
+  course_id: string;
   course_title: string;
+  course_description?: string | null;
   status: string;
   modules: ModuleSummary[];
   completed_modules: number;
@@ -130,7 +132,42 @@ export interface ProgressOverview {
   progress_percent: number;
   total_time_spent_seconds: number;
   assigned_by?: string | null;
+  /** ISO 8601 when set via enrollment `rep_context`. */
   due_date?: string | null;
+  course_tag?: string | null;
+  manager_note?: HatchManagerNoteDto | null;
+  /** module UUID string -> curriculum steps for landing accordion */
+  module_steps?: Record<string, ModuleCurriculumStep[]>;
+}
+
+/** Matches backend `ManagerNoteResponse` / enrollment rep_context.manager_note */
+export interface HatchManagerNoteDto {
+  name: string;
+  initials: string;
+  role: string;
+  company: string;
+  note: string;
+}
+
+/** Matches backend `CourseCurriculumStepResponse` */
+export interface ModuleCurriculumStep {
+  id: string;
+  title: string;
+  duration_min: number;
+  completed: boolean;
+}
+
+export interface MyEnrollmentSummary {
+  enrollment_id: string;
+  course_id: string;
+  course_title: string;
+  course_description: string | null;
+  status: string;
+  completed_modules: number;
+  total_modules: number;
+  progress_percent: number;
+  /** When set, learner has started; open this module to resume. */
+  resume_module_id?: string | null;
 }
 
 export interface GraduateResult {
@@ -190,10 +227,6 @@ export interface RepHomeCoachingBriefResponse {
 }
 
 // --- API Functions ---
-
-export async function getEnrollment() {
-  return api.get<Enrollment>('/api/hatch/learn/enrollment');
-}
 
 export async function getModule(moduleId: string) {
   return api.get<ModuleDetail>(`/api/hatch/learn/modules/${moduleId}`);
@@ -282,8 +315,18 @@ export async function completeModuleApi(moduleId: string) {
   );
 }
 
-export async function getProgress() {
-  return api.get<ProgressOverview>('/api/hatch/learn/progress');
+export async function getEnrollment(courseId?: string) {
+  const q = courseId ? `?course_id=${encodeURIComponent(courseId)}` : '';
+  return api.get<Enrollment>(`/api/hatch/learn/enrollment${q}`);
+}
+
+export async function getMyEnrollments() {
+  return api.get<MyEnrollmentSummary[]>('/api/hatch/learn/my-enrollments');
+}
+
+export async function getProgress(courseId?: string) {
+  const q = courseId ? `?course_id=${encodeURIComponent(courseId)}` : '';
+  return api.get<ProgressOverview>(`/api/hatch/learn/progress${q}`);
 }
 
 export async function postRepHomeCoachingBrief(

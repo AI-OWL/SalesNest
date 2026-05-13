@@ -26,6 +26,7 @@ export function SalesModuleCardsGrid({
   lockIncomplete = false,
   compact = false,
   showRoad = true,
+  preferModuleTitles = false,
   onOpenModule,
 }: {
   modules: ModuleSummary[];       // filtered list to display
@@ -34,6 +35,8 @@ export function SalesModuleCardsGrid({
   lockIncomplete?: boolean;
   compact?: boolean;
   showRoad?: boolean;
+  /** When true, show API module title/description instead of static MODULE_METAS copy. */
+  preferModuleTitles?: boolean;
   onOpenModule: (moduleId: string) => void;
 }) {
   // Use allModules for status resolution if provided, otherwise fall back to modules
@@ -52,9 +55,8 @@ export function SalesModuleCardsGrid({
     return ordered;
   };
 
-  const count = maxCards
-    ? Math.min(maxCards, MODULE_METAS.length)
-    : Math.min(modules.length, MODULE_METAS.length);
+  const displayCount = maxCards ? Math.min(maxCards, modules.length) : modules.length;
+  const count = Math.max(0, displayCount);
   const display = buildSnakeOrder(count, 3);
 
   // nextIncompleteIndex is based on the FULL module list, not the filtered one
@@ -117,7 +119,7 @@ export function SalesModuleCardsGrid({
   }
 
   return (
-    <div className={cn('relative isolate', showRoad && 'mx-auto w-full max-w-[1080px] mt-[122px] mb-[100px]')}>
+    <div className={cn('relative isolate', showRoad && 'mx-auto w-full max-w-[1080px] mt-[168px] mb-[100px]')}>
       {showRoad ? (
         <div
           className="pointer-events-none absolute inset-0 z-0 hidden lg:block"
@@ -289,7 +291,7 @@ export function SalesModuleCardsGrid({
                       isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]',
                     )}
                   >
-                    {meta.name}
+                    {preferModuleTitles ? mod.title : meta.name}
                   </p>
                   <p
                     className={cn(
@@ -297,7 +299,9 @@ export function SalesModuleCardsGrid({
                       compact && 'text-[10.5px]',
                     )}
                   >
-                    {meta.role}
+                    {preferModuleTitles
+                      ? (mod.description?.trim() || meta.role)
+                      : meta.role}
                   </p>
                 </div>
 

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from . import Base
@@ -50,6 +50,9 @@ class HatchEnrollment(Base):
         ForeignKey("hatch_placement_attempts.id", ondelete="SET NULL"),
         nullable=True,
     )
+
+    # Learner landing: due_date, course_tag, manager_note (see hatch_enrollment_rep_context.sql)
+    rep_context = Column(JSONB, nullable=False, default=dict)
 
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(

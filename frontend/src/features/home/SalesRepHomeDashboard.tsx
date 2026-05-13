@@ -12,13 +12,10 @@ import {
   ArrowRight,
   Zap,
   Flame,
-  ChevronLeft,
   ChevronRight,
   MessageSquare,
   Check,
   CheckCircle2,
-  Lock,
-  Clock,
   Sparkles,
   CalendarDays,
   Target,
@@ -49,7 +46,24 @@ import { displayNameFromAuth } from '@/lib/utils/display';
 import { api } from '@/lib/api/authFetch';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
-import { getProgress, type ModuleSummary } from '@/features/hatch-learning/api';
+import {
+  getProgress,
+  getMyEnrollments,
+  type ModuleSummary,
+  type MyEnrollmentSummary,
+  type ProgressOverview,
+} from '@/features/hatch-learning/api';
+import { CourseCardHeroSvg } from '@/features/hatch-learning/components/CourseCardHeroSvg';
+import {
+  COURSE_BROWSE_CARD_MIN_H,
+  courseBrowseCardBodyClassName,
+  courseBrowseCardDescSlotClassName,
+  courseBrowseCardDescTextClassName,
+  courseBrowseCardHeroClassName,
+  courseBrowseCardProgressMetaClassName,
+  courseBrowseCardProgressTrackClassName,
+  courseBrowseCardTitleClassName,
+} from '@/features/hatch-learning/courseBrowseCardStyles';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { startPlaygroundSession } from '@/features/playground/api';
@@ -1395,150 +1409,92 @@ function RepHomeCoachPlanModal({
   );
 }
 
-/* ─── DOSSIER MODAL ────────────────────────────────────────────────── */
+/* ─── ASSIGNED COURSE RESUME (matches backend my-enrollments logic) ─ */
 
-function DossierModal({
-  mod,
-  skillIdx,
-  status,
-  onClose,
-  onEnter,
-}: {
-  mod?: ModuleSummary;
-  skillIdx: number;
-  status: ExtendedStatus;
-  onClose: () => void;
-  onEnter: () => void;
-}) {
-  const meta = MODULE_METAS[Math.min(skillIdx, MODULE_METAS.length - 1)];
-  const isLocked = status === 'locked';
-  const isCompleted = status === 'completed';
-  const isActive = status === 'active';
-  const progressPct = mod && mod.blocks_total > 0 ? Math.round((mod.blocks_completed / mod.blocks_total) * 100) : isCompleted ? 100 : 0;
-  const ctaLabel = isCompleted ? 'Review module' : isActive ? 'Resume module' : isLocked ? 'Locked' : 'Start module';
-  const progressBarColor = isCompleted ? 'var(--g)' : 'var(--blue)';
-
-  return (
-    <div onClick={onClose} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-6 backdrop-blur-md">
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative flex w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
-      >
-        <div className="relative h-[200px] overflow-hidden" style={moduleArtBgStyle(status)}>
-          <div className="pointer-events-none absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.55) 1px, transparent 0)', backgroundSize: '22px 22px' }} aria-hidden />
-          <div className="absolute inset-0 flex items-center justify-center px-12">
-            <div className="h-full w-full max-w-[280px]">
-              <ModuleArt artId={meta.artId} status={status} />
-            </div>
-          </div>
-          <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent 32%, color-mix(in oklab, var(--s2) 96%, transparent) 100%)' }} />
-          <button type="button" onClick={onClose} className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]/90 text-[color:var(--t2)] backdrop-blur-sm transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]">
-            <X size={15} />
-          </button>
-          <div className="absolute bottom-0 left-0 right-0 px-6 pb-5">
-            <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[color:var(--t2)]">Module {String(skillIdx + 1).padStart(2, '0')} · {meta.estimatedMin} min</p>
-            <h2 className="text-[22px] font-bold leading-tight tracking-[-0.025em] text-[color:var(--t1)]">{meta.name}</h2>
-            <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">{meta.role}</p>
-          </div>
-        </div>
-        <div className="p-6">
-          {(isActive || isCompleted) && (
-            <div className="mb-5">
-              <div className="mb-1.5 flex items-baseline justify-between">
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">Progress</p>
-                <p className="font-mono text-[11px] tabular-nums text-[color:var(--t2)]">{progressPct}%{mod ? ` · ${mod.blocks_completed}/${mod.blocks_total} blocks` : ''}</p>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
-                <div className="h-full rounded-full transition-all duration-700" style={{ width: `${progressPct}%`, backgroundColor: progressBarColor }} />
-              </div>
-            </div>
-          )}
-          <p className="mb-5 text-[13px] leading-relaxed text-[color:var(--t2)]">{meta.desc}</p>
-          <button
-            type="button"
-            onClick={onEnter}
-            disabled={isLocked}
-            className={cn('flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[13px] font-bold transition-all', isLocked ? 'cursor-not-allowed bg-[color:var(--s3)] text-[color:var(--t2)]' : 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]')}
-          >
-            {isLocked ? <Lock className="h-3.5 w-3.5" /> : null}
-            {ctaLabel}
-            {!isLocked ? <ChevronRight className="h-4 w-4" /> : null}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+function resumeModuleIdForCoursesSummary(learn: ProgressOverview): string | null {
+  const mods = [...(learn.modules ?? [])].sort((a, b) => a.order_index - b.order_index);
+  const next = mods.find((m) => m.progress_status !== 'completed');
+  if (!next?.id) return null;
+  const hasStarted =
+    learn.completed_modules > 0 ||
+    (typeof learn.progress_percent === 'number' && learn.progress_percent > 0) ||
+    mods.some((m) => m.progress_status !== 'not_started') ||
+    mods.some((m) => (m.blocks_completed ?? 0) > 0);
+  return hasStarted ? next.id : null;
 }
 
-/* ─── MODULE CARD ──────────────────────────────────────────────────── */
+/* ─── MAIN DASHBOARD ───────────────────────────────────────────────── */
 
-function ModuleCard({ index, status, mod, onClick }: { index: number; status: ExtendedStatus; mod?: ModuleSummary; onClick: () => void }) {
-  const meta = MODULE_METAS[Math.min(index, MODULE_METAS.length - 1)];
-  const isLocked = status === 'locked';
-  const isActive = status === 'active';
-  const isCompleted = status === 'completed';
-  const progressPct = mod && mod.blocks_total > 0 ? Math.round((mod.blocks_completed / mod.blocks_total) * 100) : isCompleted ? 100 : 0;
-  const numberColor = isCompleted ? 'text-[color:var(--g)]' : isActive ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]';
+function RepHomeCourseCard({
+  courseId,
+  title,
+  description,
+  progressPercent,
+  completed,
+  total,
+  onOpen,
+}: {
+  courseId: string;
+  title: string;
+  description: string | null | undefined;
+  progressPercent: number;
+  completed: number;
+  total: number;
+  onOpen: () => void;
+}) {
+  const pct = Math.min(100, Math.max(0, Math.round(progressPercent)));
+  const blurb = (description ?? '').trim();
 
   return (
     <button
       type="button"
-      onClick={onClick}
-      disabled={isLocked}
-      className={cn('group relative flex flex-col overflow-hidden rounded-xl border bg-[color:var(--s1)] text-left transition-all', 'border-[color:var(--line2)]', !isLocked && 'hover:border-[color:var(--bb)] hover:-translate-y-0.5', isLocked && 'cursor-default opacity-55', isActive && 'ring-1 ring-[color:var(--bb)]')}
+      onClick={onOpen}
+      className={cn(
+        'group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-left transition-all',
+        COURSE_BROWSE_CARD_MIN_H,
+        'hover:border-[color:var(--bb)] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-20px_rgba(0,0,0,0.5)]',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
+      )}
     >
-      <div className="relative h-[100px] w-full shrink-0 overflow-hidden" style={moduleArtBgStyle(status)}>
-        <div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--t1) 80%, transparent) 1px, transparent 0)', backgroundSize: '14px 14px' }} aria-hidden />
-        <span className={cn('absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-[0.18em]', numberColor)}>{String(index + 1).padStart(2, '0')}</span>
-        <div className="absolute right-2.5 top-2.5">
-          {isCompleted ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--g)] backdrop-blur-sm"><CheckCircle2 className="h-2.5 w-2.5" strokeWidth={2.5} />Done</span>
-          ) : isActive ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--bb)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--blue)] backdrop-blur-sm">
-              <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--blue)] opacity-60" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--blue)]" /></span>
-              Current
-            </span>
-          ) : isLocked ? (
-            <span className="inline-flex items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 p-1 backdrop-blur-sm"><Lock className="h-2.5 w-2.5 text-[color:var(--t2)]" strokeWidth={2} /></span>
+      <div className={courseBrowseCardHeroClassName}>
+        <div
+          className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-t from-[color:var(--s1)] via-transparent to-transparent opacity-[0.88]"
+          aria-hidden
+        />
+        <CourseCardHeroSvg courseKey={courseId} className="relative z-[1] h-full w-full" />
+      </div>
+      <div className={courseBrowseCardBodyClassName}>
+        <div className="flex items-start justify-between gap-2">
+          <p className={cn(courseBrowseCardTitleClassName, 'min-w-0 flex-1')}>
+            {title}
+          </p>
+          <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--t2)] transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </div>
+        <div className={courseBrowseCardDescSlotClassName}>
+          {blurb ? (
+            <p className={courseBrowseCardDescTextClassName}>{blurb}</p>
           ) : null}
         </div>
-        <div className="absolute inset-0 flex items-center justify-center pt-3">
-          <div className="h-[80px] w-[160px] transition-transform duration-300 ease-out group-hover:scale-[1.04]">
-            <ModuleArt artId={meta.artId} status={status} />
+        <div className="mt-auto flex items-center gap-2 pt-1">
+          <div className={courseBrowseCardProgressTrackClassName}>
+            <div
+              className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-500"
+              style={{ width: `${pct}%` }}
+            />
           </div>
-        </div>
-      </div>
-      <div className="flex min-h-[112px] flex-1 flex-col justify-between gap-2 p-3.5">
-        <div>
-          <p className={cn('line-clamp-1 text-[13px] font-semibold tracking-[-0.015em]', isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]')}>{meta.name}</p>
-          <p className="mt-1 line-clamp-2 text-[11.5px] leading-snug text-[color:var(--t2)]">{meta.role}</p>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-[color:var(--t2)]"><Clock className="h-3 w-3" strokeWidth={1.8} />{meta.estimatedMin}m</span>
-          {isCompleted || isActive ? (
-            <div className="flex items-center gap-1.5">
-              <div className="h-[3px] w-14 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${progressPct}%`, backgroundColor: isCompleted ? 'var(--g)' : 'var(--blue)' }} />
-              </div>
-              <span className="font-mono text-[9.5px] tabular-nums text-[color:var(--t2)]">{progressPct}%</span>
-            </div>
-          ) : (
-            <span className="text-[10px] text-[color:var(--t2)]">{isLocked ? 'Locked' : 'Up next'}</span>
-          )}
+          <span className={courseBrowseCardProgressMetaClassName}>
+            {completed}/{total} · {pct}%
+          </span>
         </div>
       </div>
     </button>
   );
 }
 
-/* ─── MAIN DASHBOARD ───────────────────────────────────────────────── */
-
 export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | 'hatch' } = {}) {
   const router = useRouter();
   const { user, profile, session, initialized: authInitialized } = useAuthStore();
   const [timeGreeting, setTimeGreeting] = useState('Welcome');
-  const [selectedModuleIdx, setSelectedModuleIdx] = useState<number | null>(null);
-  const [modulePage, setModulePage] = useState(1);
   const [coachPlanOpen, setCoachPlanOpen] = useState(false);
 
   const { summary: storeSummary, initialize: initGam, initialized: gamInitialized } = useGamificationStore();
@@ -1555,16 +1511,51 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
     refetchOnWindowFocus: false,
   });
 
-  const { data: learnProgressResult } = useQuery({
+  const learnProgressQuery = useQuery({
     queryKey: ['hatch-learn-progress', user?.id],
-    queryFn: getProgress,
+    queryFn: () => getProgress(),
     enabled: Boolean(user?.id && authInitialized),
     staleTime: 60_000,
     gcTime: 10 * 60_000,
     refetchOnWindowFocus: false,
   });
 
-  const learnProgress = learnProgressResult?.data ?? null;
+  const { data: myEnrollmentsList } = useQuery({
+    queryKey: ['hatch-my-enrollments', user?.id],
+    queryFn: async () => {
+      const res = await getMyEnrollments();
+      return res.data ?? [];
+    },
+    enabled: Boolean(user?.id && authInitialized),
+    staleTime: 60_000,
+    gcTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  const learnProgress = learnProgressQuery.data?.data ?? null;
+  const assignedCourses: MyEnrollmentSummary[] = useMemo(() => {
+    const fromApi = myEnrollmentsList ?? [];
+    if (fromApi.length > 0) return fromApi;
+    if (learnProgress?.course_id && learnProgress.course_title) {
+      return [
+        {
+          enrollment_id: learnProgress.enrollment_id,
+          course_id: learnProgress.course_id,
+          course_title: learnProgress.course_title,
+          course_description: learnProgress.course_description ?? null,
+          status: learnProgress.status,
+          completed_modules: learnProgress.completed_modules,
+          total_modules: learnProgress.total_modules,
+          progress_percent: learnProgress.progress_percent,
+          resume_module_id: resumeModuleIdForCoursesSummary(learnProgress),
+        },
+      ];
+    }
+    return [];
+  }, [myEnrollmentsList, learnProgress]);
+
+  const displayAssignedCourses = assignedCourses;
+
   const summary = trainingDash?.gamification ?? storeSummary;
   const firstName = displayNameFromAuth(user, profile).split(' ')[0] || '';
   const proficiencyPercent = typeof learnProgress?.progress_percent === 'number' ? Math.max(0, Math.min(100, learnProgress.progress_percent)) : 0;
@@ -1574,32 +1565,29 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
   const recommendedModule = useMemo(() => allModules.find((m: ModuleSummary) => m.id === nextModuleId) ?? allModules[0] ?? null, [allModules, nextModuleId]);
   const safeActiveIndex = Math.max(0, allModules.findIndex((m: ModuleSummary) => m.id === nextModuleId));
   const completedCount = allModules.filter((m: ModuleSummary) => m.progress_status === 'completed').length;
-  const overallPct = Math.round((completedCount / MODULE_METAS.length) * 100);
-  const modulesPerPage = 8;
-  const totalModulePages = Math.max(1, Math.ceil(MODULE_METAS.length / modulesPerPage));
-  const safeModulePage = Math.min(modulePage, totalModulePages);
-  const moduleStartIndex = (safeModulePage - 1) * modulesPerPage;
-  const visibleModuleMetas = MODULE_METAS.slice(moduleStartIndex, moduleStartIndex + modulesPerPage);
+  const totalModulesCount =
+    learnProgress && learnProgress.total_modules > 0 ? learnProgress.total_modules : MODULE_METAS.length;
+  const overallPct =
+    totalModulesCount > 0 ? Math.round((completedCount / totalModulesCount) * 100) : 0;
 
-  useEffect(() => { setModulePage((p) => Math.min(p, totalModulePages)); }, [totalModulePages]);
   useEffect(() => {
     const h = new Date().getHours();
     setTimeGreeting(h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Welcome');
   }, []);
 
-  function resolveStatus(index: number): ExtendedStatus {
-    const mod = allModules[index];
-    if (!mod) { if (index < safeActiveIndex) return 'completed'; if (index === safeActiveIndex) return 'active'; return 'locked'; }
-    if (mod.progress_status === 'completed') return 'completed';
-    if (mod.id === nextModuleId) return 'active';
-    return 'locked';
-  }
+  const resumeMod = recommendedModule;
+  const resumeArtIdx = resumeMod
+    ? Math.min(Math.max(resumeMod.order_index - 1, 0), MODULE_METAS.length - 1)
+    : Math.min(safeActiveIndex, MODULE_METAS.length - 1);
+  const resumeMeta = MODULE_METAS[resumeArtIdx];
+  const activeProgressPct =
+    resumeMod && resumeMod.blocks_total > 0
+      ? Math.round((resumeMod.blocks_completed / resumeMod.blocks_total) * 100)
+      : 0;
 
-  const activeMeta = MODULE_METAS[Math.min(safeActiveIndex, MODULE_METAS.length - 1)];
-  const activeMod = allModules[safeActiveIndex];
-  const activeProgressPct = activeMod && activeMod.blocks_total > 0 ? Math.round((activeMod.blocks_completed / activeMod.blocks_total) * 100) : 0;
   const hasActivity = completedCount > 0 || (summary?.total_sessions ?? 0) > 0;
-  const isProgressLoading = !authInitialized || (Boolean(user?.id) && learnProgress === null);
+  const isProgressLoading = !authInitialized || (Boolean(user?.id) && learnProgressQuery.isPending);
+  const showAssignedCoursesEmpty = displayAssignedCourses.length === 0 && !isProgressLoading;
 
   const coachingRequestPayload = useMemo(
     () => ({
@@ -1739,9 +1727,19 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
             </section>
           )}
 
-          <div className="flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-8">
+          <div
+            className={cn(
+              'flex flex-col gap-6 xl:flex-row xl:gap-8',
+              showAssignedCoursesEmpty ? 'xl:items-stretch' : 'xl:items-start',
+            )}
+          >
         {/* MAIN COLUMN */}
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 flex-col gap-6',
+            showAssignedCoursesEmpty && 'xl:h-full xl:min-h-0',
+          )}
+        >
           <div className="flex flex-col gap-4 xl:hidden">
             {nudgeCard}
             <RepTrainingCalendarPanel />
@@ -1751,12 +1749,19 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
           {recommendedModule && (
             <div className={cn('flex items-center gap-4 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3', 'shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)]')}>
               <div className="relative flex h-11 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg ring-1 ring-[color:var(--line2)]" style={moduleArtBgStyle('active')}>
-                <div className="h-9 w-14"><ModuleArt artId={activeMeta.artId} status="active" /></div>
+                <div className="h-9 w-14"><ModuleArt artId={resumeMeta.artId} status="active" /></div>
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[color:var(--blue)]">Resume</p>
-                  <p className="truncate text-[13.5px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">{activeMeta.name}</p>
+                  {learnProgress?.course_title ? (
+                    <p className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                      {learnProgress.course_title}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <p className="truncate text-[13.5px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">{resumeMod?.title ?? resumeMeta.name}</p>
                   <span className="font-mono text-[10.5px] tabular-nums text-[color:var(--t2)]">· {activeProgressPct}% complete</span>
                 </div>
                 <div className="mt-1.5 h-[3px] w-full max-w-md overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
@@ -1769,39 +1774,68 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
             </div>
           )}
 
-          {/* GRID HEADER */}
-          <section className="flex flex-col gap-3">
+          {/* ASSIGNED COURSES */}
+          <section
+            className={cn('flex flex-col gap-3', showAssignedCoursesEmpty && 'xl:flex-1 xl:min-h-0')}
+          >
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Your training path</p>
-                <h2 className="mt-0.5 text-[18px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">Modules and milestones</h2>
+                <h2 className="mt-0.5 text-[18px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">Assigned courses</h2>
               </div>
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-[12px] tabular-nums text-[color:var(--t2)]">{completedCount} of {MODULE_METAS.length} complete · {overallPct}%</span>
-                <div className="flex items-center gap-1">
-                  <button type="button" onClick={() => setModulePage((p) => Math.max(1, p - 1))} disabled={safeModulePage <= 1} className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous modules page"><ChevronLeft className="h-3.5 w-3.5" /></button>
-                  <span className="min-w-[44px] text-center font-mono text-[11px] tabular-nums text-[color:var(--t2)]">{safeModulePage}/{totalModulePages}</span>
-                  <button type="button" onClick={() => setModulePage((p) => Math.min(totalModulePages, p + 1))} disabled={safeModulePage >= totalModulePages} className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next modules page"><ChevronRight className="h-3.5 w-3.5" /></button>
-                </div>
-                <button type="button" onClick={() => router.push('/hatch/learn')} className="text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]">View all</button>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-mono text-[12px] tabular-nums text-[color:var(--t2)]">
+                  {completedCount} of {totalModulesCount} modules · {overallPct}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => router.push('/hatch/learn')}
+                  className="text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
+                >
+                  Training hub
+                </button>
               </div>
             </div>
             <div className="h-1 w-full overflow-hidden rounded-full bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
               <div className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-700" style={{ width: `${overallPct}%` }} />
             </div>
-          </section>
 
-          {/* GRID */}
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {visibleModuleMetas.map((_, i) => {
-              const absoluteIndex = moduleStartIndex + i;
-              return <ModuleCard key={absoluteIndex} index={absoluteIndex} status={resolveStatus(absoluteIndex)} mod={allModules[absoluteIndex]} onClick={() => setSelectedModuleIdx(absoluteIndex)} />;
-            })}
+          <div
+            className={cn(
+              'grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-2 xl:grid-cols-3',
+              showAssignedCoursesEmpty &&
+                'xl:min-h-0 xl:flex-1 xl:grid-cols-1 xl:grid-rows-[minmax(0,1fr)]',
+            )}
+          >
+            {showAssignedCoursesEmpty ? (
+              <div className="col-span-full flex h-full min-h-0 flex-col items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+                No courses assigned yet. When your manager enrolls you, your programs will show here.
+              </div>
+            ) : null}
+            {displayAssignedCourses.map((c) => (
+              <RepHomeCourseCard
+                key={c.course_id}
+                courseId={c.course_id}
+                title={c.course_title}
+                description={c.course_description}
+                progressPercent={c.progress_percent}
+                completed={c.completed_modules}
+                total={Math.max(1, c.total_modules)}
+                onOpen={() => {
+                  if (c.resume_module_id) {
+                    router.push(`/hatch/learn/modules/${c.resume_module_id}`);
+                  } else {
+                    router.push(`/hatch/learn/courses/${encodeURIComponent(c.course_id)}`);
+                  }
+                }}
+              />
+            ))}
+          </div>
           </section>
         </div>
 
         {/* SIDEBAR */}
-        <div className="hidden w-[min(100%,300px)] shrink-0 flex-col gap-4 xl:flex">
+        <div className="hidden h-full min-h-0 w-[min(100%,300px)] shrink-0 flex-col gap-4 xl:flex">
           {nudgeCard}
           <RepTrainingCalendarPanel />
         </div>
@@ -1818,20 +1852,6 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
         coachingError={coachingErrorForModal}
         onRefetchCoaching={() => void coachingBriefQuery.refetch()}
       />
-
-      {selectedModuleIdx !== null && (
-        <DossierModal
-          mod={allModules[selectedModuleIdx]}
-          skillIdx={selectedModuleIdx}
-          status={resolveStatus(selectedModuleIdx)}
-          onClose={() => setSelectedModuleIdx(null)}
-          onEnter={() => {
-            const modId = allModules[selectedModuleIdx]?.id;
-            if (modId) router.push(`/hatch/learn/modules/${modId}`);
-            setSelectedModuleIdx(null);
-          }}
-        />
-      )}
     </div>
   );
 }

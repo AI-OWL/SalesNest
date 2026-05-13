@@ -184,18 +184,72 @@ class ModuleCompleteResponse(BaseModel):
     course_completed: bool = False
 
 
-# --- Progress Overview ---
+# --- Progress overview & course landing ---
+
+
+class CourseCurriculumStepResponse(BaseModel):
+    """One row in the landing-page curriculum accordion (from module content blocks)."""
+
+    id: UUID
+    title: str
+    duration_min: int = 3
+    completed: bool = False
+
+
+class ManagerNoteResponse(BaseModel):
+    """Optional manager message shown on the course landing page."""
+
+    name: str
+    initials: str
+    role: str
+    company: str
+    note: str
 
 
 class ProgressOverviewResponse(BaseModel):
     enrollment_id: UUID
+    course_id: UUID
     course_title: str
+    course_description: Optional[str] = None
     status: str
     modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0
     total_modules: int = 0
     progress_percent: float = 0.0
     total_time_spent_seconds: int = 0
+    due_date: Optional[datetime] = Field(
+        default=None,
+        description="Assignment due date from enrollment rep_context when set.",
+    )
+    course_tag: Optional[str] = Field(
+        default=None,
+        description="Short label for the hero pill (e.g. Required · Q2 cohort).",
+    )
+    manager_note: Optional[ManagerNoteResponse] = Field(
+        default=None,
+        description="Manager-authored note from enrollment rep_context when set.",
+    )
+    module_steps: dict[str, list[CourseCurriculumStepResponse]] = Field(
+        default_factory=dict,
+        description="Map module_id (string) -> ordered steps for the landing curriculum.",
+    )
+
+
+class MyEnrollmentSummaryResponse(BaseModel):
+    """Lightweight row for rep home / course picker (one row per assigned course)."""
+
+    enrollment_id: UUID
+    course_id: UUID
+    course_title: str
+    course_description: Optional[str] = None
+    status: str
+    completed_modules: int = 0
+    total_modules: int = 0
+    progress_percent: float = 0.0
+    resume_module_id: Optional[UUID] = Field(
+        default=None,
+        description="Next incomplete module when the rep has already started; null for fresh enrollments.",
+    )
 
 
 class CoachingNudgeResponse(BaseModel):

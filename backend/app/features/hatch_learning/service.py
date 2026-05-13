@@ -26,12 +26,15 @@ from .schemas import (
     CallStartResponse,
     CoachingNudgeResponse,
     ContentBlockResponse,
+    CourseCurriculumStepResponse,
     EnrollmentResponse,
     GraduateResponse,
+    ManagerNoteResponse,
     ModuleCompleteResponse,
     ModuleDetailResponse,
     ModulePracticeCompleteResponse,
     ModuleSummary,
+    MyEnrollmentSummaryResponse,
     ProgressOverviewResponse,
     QuizResultResponse,
 )
@@ -118,10 +121,15 @@ class HatchLearningService:
 
     # --- Enrollment ---
 
-    def get_enrollment(self, user_id: str) -> Optional[EnrollmentResponse]:
+    def get_enrollment(
+        self, user_id: str, course_id: Optional[UUID] = None
+    ) -> Optional[EnrollmentResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
+            if course_id is not None:
+                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
+            else:
+                enrollment = data.get_active_enrollment(user_id)
             if not enrollment:
                 return None
 
@@ -447,9 +455,6 @@ class HatchLearningService:
                 if bid_str not in [str(b) for b in completed]:
                     completed.append(bid_str)
                     progress.content_blocks_completed = completed
-
-            if final_score is not None:
-                self._record_activity_score(progress, float(final_score), source="inline_call")
 
             db.flush()
 
@@ -924,73 +929,243 @@ class HatchLearningService:
 
     # --- Progress Overview ---
 
-    def get_progress(self, user_id: str) -> Optional[ProgressOverviewResponse]:
-        with get_db_session() as db:
-            data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
+    @staticmethod
+    def _completed_block_ids(progress: Optional[HatchModuleProgress]) -> set[str]:
+        if not progress:
+            return set()
+        raw = progress.content_blocks_completed or []
+        return {str(x) for x in raw}
+
+    @staticmethod
+    def _humanize_block_type(block_type: str) -> str:
+        t = (block_type or "lesson").strip()
+        if not t:
+            return "Lesson"
+        return t.replace("_", " ").title()
+
+    @staticmethod
+    def _estimate_block_duration_min(block_type: str) -> int:
+        t = (block_type or "").lower()
+        if "quiz" in t or "assessment" in t:
+            return 10
+        if "call" in t or "voice" in t or "inline_call" in t:
+            return 15
+        if "activity" in t:
+            return 8
+        if "reading" in t or "lesson" in t:
+            return 5
+        return 3
+
+    @staticmethod
+    def _initials_from_name(name: str) -> str:
+        parts = [p for p in (name or "").split() if p]
+        if len(parts) >= 2:
+            return (parts[0][0] + parts[1][0]).upper()[:4]
+        if parts and parts[0]:
+            return parts[0][:2].upper()
+        return "?"
+
+    @staticmethod
+    def _manager_note_from_rep_context(raw_note) -> Optional[ManagerNoteResponse]:
+        if not isinstance(raw_note, dict):
+            return None
+        note = str(raw_note.get("note") or "").strip()
+        name = str(raw_note.get("name") or "").strip()
+        if not note or not name:
+            return None
+        initials_raw = str(raw_note.get("initials") or "").strip()
+        initials = (
+            initials_raw[:4] if initials_raw else HatchLearningService._initials_from_name(name)
+        )
+        role = str(raw_note.get("role") or "Manager").strip() or "Manager"
+        company = str(raw_note.get("company") or "").strip() or "Your team"
+        return ManagerNoteResponse(
+            name=name,
+            initials=initials,
+            role=role,
+            company=company,
+            note=note,
+        )
+
+    @staticmethod
+    def _parse_due_date(raw) -> Optional[datetime]:
+        if raw is None:
+            return None
+        if isinstance(raw, datetime):
+            return raw
+        if isinstance(raw, str) and raw.strip():
+            s = raw.strip().replace("Z", "+00:00")
+            try:
+                return datetime.fromisoformat(s)
+            except ValueError:
                 return None
+        return None
 
-            modules = data.get_course_modules(enrollment.course_id)
-            all_progress = data.get_all_module_progress(enrollment.id)
-            progress_map = {str(p.module_id): p for p in all_progress}
+    @staticmethod
+    def _rep_context_landing_fields(
+        enrollment: HatchEnrollment,
+    ) -> tuple[Optional[datetime], Optional[str], Optional[ManagerNoteResponse]]:
+        raw_ctx = getattr(enrollment, "rep_context", None) or {}
+        if not isinstance(raw_ctx, dict):
+            raw_ctx = {}
+        due = HatchLearningService._parse_due_date(raw_ctx.get("due_date"))
+        tag = raw_ctx.get("course_tag")
+        tag_s = str(tag).strip() if tag else None
+        mn = HatchLearningService._manager_note_from_rep_context(raw_ctx.get("manager_note"))
+        return due, tag_s, mn
 
-            module_summaries = []
-            completed_count = 0
-            total_time = 0
+    def _build_progress_overview(
+        self, data: HatchLearningData, enrollment: HatchEnrollment
+    ) -> ProgressOverviewResponse:
+        modules = data.get_course_modules(enrollment.course_id)
+        all_progress = data.get_all_module_progress(enrollment.id)
+        progress_map = {str(p.module_id): p for p in all_progress}
 
-            for m in modules:
-                p = progress_map.get(str(m.id))
-                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(
-                    p
-                )
-                blocks_total = len(m.content_blocks) if m.content_blocks else 0
-                blocks_completed = len(p.content_blocks_completed) if p else 0
-                progress_status = p.status if p else "not_started"
-                if progress_status == "completed":
-                    completed_count += 1
-                if p:
-                    total_time += p.time_spent_seconds or 0
+        module_summaries = []
+        completed_count = 0
+        total_time = 0
 
-                module_summaries.append(
-                    ModuleSummary(
-                        id=m.id,
-                        title=m.title,
-                        description=m.description,
-                        order_index=m.order_index,
-                        is_required=m.is_required,
-                        has_milestone_call=m.has_milestone_call,
-                        has_assessment_quiz=m.has_assessment_quiz,
-                        status=m.status,
-                        progress_status=progress_status,
-                        blocks_completed=blocks_completed,
-                        blocks_total=blocks_total,
-                        assessment_quiz_score=(
-                            float(p.assessment_quiz_score)
-                            if p and p.assessment_quiz_score is not None
-                            else None
-                        ),
-                        mcq_score=mcq_score,
-                        activity_score=activity_score,
-                        voice_score=voice_score,
-                        module_score=module_score,
-                        last_touched_at=p.updated_at if p else None,
+        for m in modules:
+            p = progress_map.get(str(m.id))
+            mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(p)
+            blocks_total = len(m.content_blocks) if m.content_blocks else 0
+            blocks_completed = len(p.content_blocks_completed) if p else 0
+            progress_status = p.status if p else "not_started"
+            if progress_status == "completed":
+                completed_count += 1
+            if p:
+                total_time += p.time_spent_seconds or 0
+
+            module_summaries.append(
+                ModuleSummary(
+                    id=m.id,
+                    title=m.title,
+                    description=m.description,
+                    order_index=m.order_index,
+                    is_required=m.is_required,
+                    has_milestone_call=m.has_milestone_call,
+                    has_assessment_quiz=m.has_assessment_quiz,
+                    status=m.status,
+                    progress_status=progress_status,
+                    blocks_completed=blocks_completed,
+                    blocks_total=blocks_total,
+                    assessment_quiz_score=(
+                        float(p.assessment_quiz_score)
+                        if p and p.assessment_quiz_score is not None
+                        else None
+                    ),
+                    mcq_score=mcq_score,
+                    activity_score=activity_score,
+                    voice_score=voice_score,
+                    module_score=module_score,
+                    last_touched_at=p.updated_at if p else None,
+                ),
+            )
+
+        total_modules = len(modules)
+        progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+
+        module_steps: dict[str, list[CourseCurriculumStepResponse]] = {}
+        for m in modules:
+            p = progress_map.get(str(m.id))
+            completed_ids = self._completed_block_ids(p)
+            module_done = bool(p and p.status == "completed")
+            steps: list[CourseCurriculumStepResponse] = []
+            for b in sorted(m.content_blocks or [], key=lambda x: x.order_index):
+                title = (b.title or "").strip() or self._humanize_block_type(b.block_type)
+                bid = str(b.id)
+                steps.append(
+                    CourseCurriculumStepResponse(
+                        id=b.id,
+                        title=title,
+                        duration_min=self._estimate_block_duration_min(b.block_type),
+                        completed=module_done or bid in completed_ids,
                     )
                 )
+            module_steps[str(m.id)] = steps
 
-            total_modules = len(modules)
-            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+        due_date, course_tag, manager_note = self._rep_context_landing_fields(enrollment)
 
-            return ProgressOverviewResponse(
-                enrollment_id=enrollment.id,
-                course_title=enrollment.course.title if enrollment.course else "",
-                status=enrollment.status,
-                modules=module_summaries,
-                completed_modules=completed_count,
-                total_modules=total_modules,
-                progress_percent=round(progress_percent, 1),
-                total_time_spent_seconds=total_time,
-            )
+        return ProgressOverviewResponse(
+            enrollment_id=enrollment.id,
+            course_id=enrollment.course_id,
+            course_title=enrollment.course.title if enrollment.course else "",
+            course_description=(enrollment.course.description if enrollment.course else None),
+            status=enrollment.status,
+            modules=module_summaries,
+            completed_modules=completed_count,
+            total_modules=total_modules,
+            progress_percent=round(progress_percent, 1),
+            total_time_spent_seconds=total_time,
+            due_date=due_date,
+            course_tag=course_tag,
+            manager_note=manager_note,
+            module_steps=module_steps,
+        )
+
+    @staticmethod
+    def _next_incomplete_module_id(overview: ProgressOverviewResponse) -> Optional[UUID]:
+        if not overview.modules:
+            return None
+        for m in sorted(overview.modules, key=lambda x: x.order_index):
+            if m.progress_status != "completed":
+                return m.id
+        return None
+
+    @staticmethod
+    def _has_started_learning(overview: ProgressOverviewResponse) -> bool:
+        if overview.completed_modules > 0:
+            return True
+        status = (overview.status or "").lower()
+        if status == "in_progress":
+            return True
+        for m in overview.modules:
+            if m.progress_status not in ("not_started",):
+                return True
+            if m.blocks_completed > 0:
+                return True
+        return False
+
+    def list_my_enrollment_summaries(self, user_id: str) -> list[MyEnrollmentSummaryResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            enrollments = data.list_active_enrollments(user_id)
+            out: list[MyEnrollmentSummaryResponse] = []
+            for enrollment in enrollments:
+                overview = self._build_progress_overview(data, enrollment)
+                next_mod = self._next_incomplete_module_id(overview)
+                resume_mod = (
+                    next_mod
+                    if next_mod is not None and self._has_started_learning(overview)
+                    else None
+                )
+                out.append(
+                    MyEnrollmentSummaryResponse(
+                        enrollment_id=overview.enrollment_id,
+                        course_id=overview.course_id,
+                        course_title=overview.course_title,
+                        course_description=overview.course_description,
+                        status=overview.status,
+                        completed_modules=overview.completed_modules,
+                        total_modules=overview.total_modules,
+                        progress_percent=overview.progress_percent,
+                        resume_module_id=resume_mod,
+                    )
+                )
+            return out
+
+    def get_progress(
+        self, user_id: str, course_id: Optional[UUID] = None
+    ) -> Optional[ProgressOverviewResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            if course_id is not None:
+                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
+            else:
+                enrollment = data.get_active_enrollment(user_id)
+            if not enrollment:
+                return None
+            return self._build_progress_overview(data, enrollment)
 
     def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:
         """Rule-based coaching prompt for the Hatch Overview (no LLM)."""

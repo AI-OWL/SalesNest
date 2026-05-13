@@ -184,7 +184,9 @@ const activityForStreak: UserActivityResponse = {
 
 const learnProgress: ProgressOverview = {
   enrollment_id: 'enr-mock-1',
+  course_id: 'course-mock-1',
   course_title: 'Enterprise Sales Foundations',
+  course_description: 'Mock course for demos.',
   status: 'active',
   modules: [
     {

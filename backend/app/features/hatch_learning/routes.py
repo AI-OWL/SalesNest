@@ -59,6 +59,7 @@ from .schemas import (
     ModuleDetailResponse,
     ModulePracticeCompleteRequest,
     ModulePracticeCompleteResponse,
+    MyEnrollmentSummaryResponse,
     ProgressOverviewResponse,
     QuizResultResponse,
     RepHomeCoachingRequest,
@@ -82,13 +83,23 @@ def _is_arena_module(module) -> bool:
 
 
 @router.get("/enrollment", response_model=EnrollmentResponse)
-async def get_enrollment(user=Depends(get_current_user)):
-    """Get the current user's active Hatch enrollment with course overview."""
+async def get_enrollment(
+    course_id: Optional[UUID] = None,
+    user=Depends(get_current_user),
+):
+    """Get enrollment for the rep; pass course_id to scope to a specific assigned course."""
     service = HatchLearningService()
-    result = service.get_enrollment(str(user.id))
+    result = service.get_enrollment(str(user.id), course_id)
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result
+
+
+@router.get("/my-enrollments", response_model=list[MyEnrollmentSummaryResponse])
+async def list_my_enrollments(user=Depends(get_current_user)):
+    """All courses currently assigned to the rep (non-graduated enrollments)."""
+    service = HatchLearningService()
+    return service.list_my_enrollment_summaries(str(user.id))
 
 
 # --- Module ---
@@ -324,10 +335,13 @@ async def complete_module(
 
 
 @router.get("/progress", response_model=ProgressOverviewResponse)
-async def get_progress(user=Depends(get_current_user)):
-    """Get overall learning progress."""
+async def get_progress(
+    course_id: Optional[UUID] = None,
+    user=Depends(get_current_user),
+):
+    """Get overall learning progress; pass course_id for a specific assigned course."""
     service = HatchLearningService()
-    result = service.get_progress(str(user.id))
+    result = service.get_progress(str(user.id), course_id)
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result

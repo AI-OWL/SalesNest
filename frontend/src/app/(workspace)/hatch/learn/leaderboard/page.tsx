@@ -16,7 +16,6 @@ import {
   ChevronRight,
   GraduationCap,
   BarChart3,
-  Play,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnLeaderboardSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
@@ -440,7 +439,7 @@ export default function HatchLeaderboardPage() {
     })();
   }, []);
 
-  const isEmptyCohort = leaderboardData.length === 0;
+  const isEmptyLeaderboard = leaderboardData.length === 0;
 
   if (loading) {
     return (
@@ -497,47 +496,23 @@ export default function HatchLeaderboardPage() {
             <WorkspaceNotificationsIconLink />
             <WorkspaceSettingsIconLink />
             <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
-              {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} in cohort
+              {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} on your team
             </span>
           </div>
         </header>
 
-        {isEmptyCohort && (
+        {isEmptyLeaderboard && (
           <section
             aria-label="Getting started"
             className="rounded-[12px] border border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6"
           >
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
             <h2 className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-              Your cohort leaderboard will appear here
+              Your team leaderboard will appear here
             </h2>
             <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Rankings show up once learners on your team begin Hatch lessons or scored practice. Start with a module or a practice run — you will be listed first and teammates will join as they train.
+              Rankings show up once people on your team begin Hatch lessons or scored practice. As soon as activity shows up, you and your teammates will appear in this table automatically.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                href="/hatch/learn"
-                className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
-                  'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
-                )}
-              >
-                <GraduationCap className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                Start learning
-                <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-              </Link>
-              <Link
-                href="/training"
-                className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
-                  'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
-                )}
-              >
-                <Play className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                Practice hub
-                <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-              </Link>
-            </div>
           </section>
         )}
 
@@ -619,7 +594,7 @@ export default function HatchLeaderboardPage() {
               <div className="min-w-0">
                 <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Full leaderboard</h2>
                 <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-                  Everyone in your cohort — search by name or open a row for a coaching compare.
+                  Everyone on your team — search by name or open a row for a coaching compare.
                 </p>
               </div>
               <div className="relative w-full sm:max-w-[280px]">

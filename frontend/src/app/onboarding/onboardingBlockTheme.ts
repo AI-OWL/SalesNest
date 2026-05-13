@@ -68,6 +68,32 @@ export function onbSelectCls() {
   );
 }
 
+/**
+ * Duolingo-style controls — matches company profile embedded wizard (`embInputCls`).
+ * Flat fill, hairline ring, large radius; use for sequential onboarding blocks 2–3.
+ */
+export function onbQuizInputCls(hasError = false) {
+  return cn(
+    'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
+    'shadow-none ring-1 ring-[color:rgba(255,255,255,0.06)]',
+    'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)] placeholder:font-normal',
+    'outline-none transition-[background-color,ring-color] duration-200',
+    'hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s4)_45%)] hover:ring-[color:rgba(255,255,255,0.09)]',
+    'focus-visible:bg-[color:var(--s4)] focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_30%,transparent)]',
+    hasError
+      ? 'ring-2 ring-[color:color-mix(in_oklab,#ff453a_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,#ff453a_35%,transparent)]'
+      : '',
+  );
+}
+
+/** Native `<select>` — same visual language as `onbQuizInputCls`. */
+export function onbQuizSelectCls() {
+  return cn(
+    onbQuizInputCls(false),
+    'cursor-pointer appearance-none bg-[color:var(--s3)] pr-10 [color-scheme:dark]',
+  );
+}
+
 /** Primary CTA (steel blue — welcome path). */
 export const onbPrimaryCta =
   'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-primary-cta)] text-sm font-semibold text-white shadow-none transition-colors hover:bg-[color:var(--onb-primary-cta-hover)] disabled:opacity-40 sm:text-[15px]';

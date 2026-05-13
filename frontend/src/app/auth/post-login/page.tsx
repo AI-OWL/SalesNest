@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
-import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
+import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
 
 /**
  * After OAuth exchange, land here (no profile on the server) and route once
@@ -34,11 +34,13 @@ export default function AuthPostLoginPage() {
       }
 
       if (!st.profile?.onboarding_completed) {
-        if (st.profile && isFirstTimeCompanyDnaOnboardingUser(st.profile, st.user)) {
-          router.replace('/onboarding/company-dna');
-          return;
-        }
-        router.replace('/onboarding');
+        const next = resolvePostAuthOnboardingHref({
+          redirectFromQuery: null,
+          profile: st.profile,
+          user: st.user,
+          defaultHomeForRole: defaultAppHomeForRole(st.role),
+        });
+        router.replace(next);
         return;
       }
 

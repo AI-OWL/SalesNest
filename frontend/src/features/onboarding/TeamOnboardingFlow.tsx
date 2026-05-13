@@ -4,7 +4,7 @@
  * Team workspace onboarding — Company identity → What you sell → CRM / doc enrichment.
  * Requires a signed-in non-anonymous user; anonymous users are sent to login with return URL.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft,
@@ -27,7 +27,15 @@ import {
   saveTeamOnboardingDraft,
   selectOnboardingPath,
   teamCompleteRedirectPath,
+  type TeamOnboardingFlowProgress,
 } from '@/lib/onboardingComplete';
+import {
+  getTeamOnboardingDraft,
+  isRecord,
+  parseFlowProgress,
+  pricingModelFromDraft,
+  shouldOfferTeamResume,
+} from '@/lib/teamOnboardingPersistence';
 import { uploadCompanyDocument } from '@/features/hatch-admin/api';
 import { industrySelectionToRawLabel } from '@/app/onboarding/components/IndustryVerticalPicker';
 import { fetchOnboardingCoachHints } from '@/features/onboarding/fetchCoachHints';
@@ -51,6 +59,10 @@ import type { CRMProvider } from '@/types';
 import { TeamWhatYouSellStep } from '@/features/onboarding/TeamWhatYouSellStep';
 import { TeamIcpStep } from '@/features/onboarding/TeamIcpStep';
 import type { PricingModelValue } from '@/features/onboarding/TeamWhatYouSellStep';
+import { TeamGreatLooksStep } from '@/features/onboarding/TeamGreatLooksStep';
+import { TeamCultureStep, type CommunicationStyleId } from '@/features/onboarding/TeamCultureStep';
+import { TeamOnboardingFinalReview, type ReviewSection } from '@/features/onboarding/TeamOnboardingFinalReview';
+import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
 
 const PERSONAL_EMAIL_DOMAINS = new Set(
   [
@@ -144,6 +156,36 @@ function icpBlockToNarrative(b: Record<string, unknown>): string {
   return lines.join('\n\n');
 }
 
+function greatLooksBlockToNarrative(b: Record<string, unknown>): string {
+  const a = String(b.top_performer_description ?? '').trim();
+  const m = String(b.key_metrics ?? '').trim();
+  const f = String(b.new_hire_failure_reasons ?? '').trim();
+  const w = String(b.win_story_example ?? '').trim();
+  const l = String(b.loss_story_example ?? '').trim();
+  const lines = [
+    a && `Top performers:\n${a}`,
+    m && `Key metrics:\n${m}`,
+    f && `Ramp / failure modes:\n${f}`,
+    w && `Win story:\n${w}`,
+    l && `Loss story:\n${l}`,
+  ].filter(Boolean);
+  return lines.join('\n\n');
+}
+
+function cultureBlockToNarrative(b: Record<string, unknown>): string {
+  const style = String(b.communication_style ?? '').trim();
+  const v = String(b.core_values ?? '').trim();
+  const d = String(b.day_one_pride ?? '').trim();
+  const o = String(b.off_limits ?? '').trim();
+  const lines = [
+    style && `Communication style: ${style}`,
+    v && `Core values:\n${v}`,
+    d && `Day-one pride:\n${d}`,
+    o && `Off-limits:\n${o}`,
+  ].filter(Boolean);
+  return lines.join('\n\n');
+}
+
 function withUrlHost(url: string): string {
   const t = url.trim();
   if (!t) return '';
@@ -191,8 +233,11 @@ const stepAnim = 'animate-in fade-in slide-in-from-bottom-1 duration-300';
 const STEP_TITLES = [
   'Create your company profile',
   'What you sell',
-  'Who they sell to (ICP)',
+  'How they sell',
+  'What "Great" Looks Like',
+  'Culture & Communication',
   'Connect sources',
+  'Review & generate DNA',
 ] as const;
 
 function StepProgress({ step }: { step: number }) {
@@ -240,7 +285,7 @@ function StepProgress({ step }: { step: number }) {
 export function TeamOnboardingFlow() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, getToken, initialize, initialized } = useAuthStore();
+  const { user, getToken, initialize, initialized, profile, fetchProfile } = useAuthStore();
   const { startOAuthFlow, completeOAuthFlow, fetchConnections } = useCRMStore();
 
   const {
@@ -250,6 +295,17 @@ export function TeamOnboardingFlow() {
   } = useOnboardingStore();
 
   const [step, setStep] = useState(0);
+  /** Embedded company DNA wizard + block 2/3 wizards — persisted in team_onboarding_draft.flow_progress */
+  const [companyWizardIndex, setCompanyWizardIndex] = useState(0);
+  const [sellWizardIndex, setSellWizardIndex] = useState(0);
+  const [icpWizardIndex, setIcpWizardIndex] = useState(0);
+  const [draftSyncVersion, setDraftSyncVersion] = useState(0);
+  /** checking: profile gate; prompt: show resume card; ready: main flow + autosave */
+  const [teamResumeUi, setTeamResumeUi] = useState<'checking' | 'prompt' | 'ready'>('checking');
+  /** After “Continue setup”, blocks the resume gate from re-opening on every fetchProfile() (autosave). */
+  const teamResumeDismissedRef = useRef(false);
+  /** Ensures one-shot draft hydration on reload after dismiss (sessionStorage persists; React refs do not). */
+  const teamDraftHydrateRanRef = useRef(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [finishingTeamSetup, setFinishingTeamSetup] = useState(false);
 
@@ -330,31 +386,357 @@ export function TeamOnboardingFlow() {
   const [icpTriggerEvents, setIcpTriggerEvents] = useState('');
   const [block3Busy, setBlock3Busy] = useState(false);
 
+  const [greatTopPerformer, setGreatTopPerformer] = useState('');
+  const [greatKeyMetrics, setGreatKeyMetrics] = useState('');
+  const [greatNewHireFailure, setGreatNewHireFailure] = useState('');
+  const [greatWinStory, setGreatWinStory] = useState('');
+  const [greatLossStory, setGreatLossStory] = useState('');
+  const [greatWizardIndex, setGreatWizardIndex] = useState(0);
+  const [block4Busy, setBlock4Busy] = useState(false);
+
+  const [cultureCommunicationStyle, setCultureCommunicationStyle] = useState<CommunicationStyleId>('');
+  const [cultureCoreValues, setCultureCoreValues] = useState('');
+  const [cultureDayOnePride, setCultureDayOnePride] = useState('');
+  const [cultureOffLimits, setCultureOffLimits] = useState('');
+  const [cultureWizardIndex, setCultureWizardIndex] = useState(0);
+  const [block5Busy, setBlock5Busy] = useState(false);
+
+  const [finalReviewAddenda, setFinalReviewAddenda] = useState<string[]>(() => Array(6).fill(''));
+
   // ─── FIX: Read URL params client-side after hydration ──────────────────────
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const isCallback = params.get('callback') === 'true' && params.get('provider') === 'hubspot';
     const isCrmReturn = params.get('crm') === '1';
     if (isCallback || isCrmReturn) {
-      console.log('[onboarding/team] mount useEffect: detected callback/crm param, setting step=3 crmTouched=true');
-      setStep(3);
+      console.log('[onboarding/team] mount useEffect: detected callback/crm param — integrations step');
+      setStep(5);
       setCrmTouched(true);
     }
   }, []);
 
-  // ─── Backup: read sessionStorage on mount ──────────────────────────────────
+  // ─── Backup: CRM touch hint (step position is server-authoritative via draft.flow_progress) ──
   useEffect(() => {
-    const stepS = sessionStorage.getItem('sn_onboarding_step');
-    const crmS = sessionStorage.getItem('sn_onboarding_crm_touched');
-    if (stepS == null && crmS == null) return;
-    console.log('[onboarding/team] sessionStorage restore:', { stepS, crmS });
-    if (stepS === '3' || stepS === '4') setStep(3);
-    if (stepS === '2') setStep(3);
-    if (stepS === '1' && crmS === 'true') setStep(3);
-    if (crmS === 'true') setCrmTouched(true);
-    sessionStorage.removeItem('sn_onboarding_step');
-    sessionStorage.removeItem('sn_onboarding_crm_touched');
+    try {
+      const crmS = sessionStorage.getItem('sn_onboarding_crm_touched');
+      if (crmS === 'true') setCrmTouched(true);
+      sessionStorage.removeItem('sn_onboarding_step');
+      sessionStorage.removeItem('sn_onboarding_crm_touched');
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  // ─── Ensure profile (for onboarding_data.team_onboarding_draft) is loaded ─
+  useEffect(() => {
+    if (!teamFlowReady || !user || user.is_anonymous) return;
+    if (profile) return;
+    void fetchProfile();
+  }, [teamFlowReady, user, profile, fetchProfile]);
+
+  // ─── Resume gate: offer “Continue” when a server draft exists ────────────
+  useEffect(() => {
+    if (!teamFlowReady) return;
+    const p = profile as Record<string, unknown> | null | undefined;
+    if (!p) return;
+    if (p.onboarding_completed) {
+      try {
+        sessionStorage.removeItem('sn_team_resume_dismissed');
+      } catch {
+        /* ignore */
+      }
+      teamResumeDismissedRef.current = false;
+      setTeamResumeUi('ready');
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('callback') === 'true' || q.get('crm') === '1') {
+        setTeamResumeUi('ready');
+        return;
+      }
+    }
+    let storedDismissed = false;
+    try {
+      storedDismissed = sessionStorage.getItem('sn_team_resume_dismissed') === '1';
+    } catch {
+      /* ignore */
+    }
+    if (teamResumeDismissedRef.current || storedDismissed) {
+      setTeamResumeUi('ready');
+      return;
+    }
+    const draft = getTeamOnboardingDraft(p);
+    if (draft && shouldOfferTeamResume(draft)) setTeamResumeUi('prompt');
+    else setTeamResumeUi('ready');
+  }, [teamFlowReady, profile]);
+
+  const applyTeamDraft = useCallback(() => {
+    const p = profile as Record<string, unknown> | null | undefined;
+    const draft = getTeamOnboardingDraft(p);
+    if (!draft) {
+      try {
+        sessionStorage.removeItem('sn_team_resume_dismissed');
+      } catch {
+        /* ignore */
+      }
+      teamResumeDismissedRef.current = false;
+      setTeamResumeUi('ready');
+      return;
+    }
+    teamResumeDismissedRef.current = true;
+    try {
+      sessionStorage.setItem('sn_team_resume_dismissed', '1');
+    } catch {
+      /* ignore */
+    }
+    const fp = parseFlowProgress(draft.flow_progress);
+    const ci = isRecord(draft.company_identity) ? draft.company_identity : null;
+    const b2 = isRecord(draft.what_you_sell_block) ? draft.what_you_sell_block : null;
+    const b3 = isRecord(draft.icp_block) ? draft.icp_block : null;
+    const en = isRecord(draft.enrichment) ? draft.enrichment : null;
+
+    if (ci) {
+      if (typeof ci.organization_name === 'string') setOrganizationName(ci.organization_name);
+      if (typeof ci.industry_vertical_id === 'string') {
+        setVerticalId(ci.industry_vertical_id);
+        if (ci.industry_vertical_id === 'other') setShowAddIndustry(true);
+      }
+      if (typeof ci.custom_industry === 'string') setCustomVertical(ci.custom_industry);
+      if (typeof ci.industry_subvertical === 'string') setIndustrySubvertical(ci.industry_subvertical);
+      if (typeof ci.company_stage_preset === 'string' && ci.company_stage_preset.trim()) {
+        setCompanyStage(ci.company_stage_preset);
+      } else if (typeof ci.company_stage === 'string') setCompanyStage(ci.company_stage);
+      if (typeof ci.company_stage_custom === 'string') setCompanyStageOther(ci.company_stage_custom);
+      if (typeof ci.geography_markets === 'string') setGeography(ci.geography_markets);
+      if (typeof ci.headcount_total === 'string') setHeadcountTotal(ci.headcount_total);
+      if (typeof ci.onboarding_team_size === 'string') setOnboardingTeamCount(ci.onboarding_team_size);
+      if (Array.isArray(ci.linked_urls)) {
+        setTeamLinkedUrls(ci.linked_urls.filter((u): u is string => typeof u === 'string'));
+      }
+      if (typeof ci.context_notes === 'string') setTeamExtraNotes(ci.context_notes);
+      if (typeof ci.company_website === 'string') setTeamCompanyWebsite(ci.company_website);
+      const vid = typeof ci.industry_vertical_id === 'string' ? ci.industry_vertical_id : '';
+      const cus = typeof ci.custom_industry === 'string' ? ci.custom_industry : '';
+      setIndustry(industrySelectionToRawLabel(vid, cus, INDUSTRY_CONTEXTS));
+    }
+
+    if (typeof en?.merged_context_notes === 'string' && en.merged_context_notes.trim()) {
+      setTeamExtraNotes(en.merged_context_notes);
+    }
+
+    if (b2) {
+      if (typeof b2.one_line_pitch === 'string') setWhatSellingLocal(b2.one_line_pitch);
+      else if (typeof en?.merged_pitch_for_store === 'string' && en.merged_pitch_for_store.trim()) {
+        setWhatSellingLocal(en.merged_pitch_for_store);
+      }
+      if (typeof b2.core_product_service === 'string') setSellCoreProduct(b2.core_product_service);
+      if (typeof b2.key_features_or_differentiators === 'string') setSellKeyFeatures(b2.key_features_or_differentiators);
+      const pm = pricingModelFromDraft(b2.pricing_model);
+      if (pm) setSellPricingModel(pm);
+      if (typeof b2.acv_deal_size === 'string') setSellAcvRange(b2.acv_deal_size);
+      if (typeof b2.sales_cycle_length === 'string') setSellSalesCycle(b2.sales_cycle_length);
+      if (typeof b2.top_competitors === 'string') setSellCompetitors(b2.top_competitors);
+    } else if (typeof en?.merged_pitch_for_store === 'string' && en.merged_pitch_for_store.trim()) {
+      setWhatSellingLocal(en.merged_pitch_for_store);
+    }
+
+    if (b3) {
+      if (typeof b3.ideal_customer_profile === 'string') setIcpSummary(b3.ideal_customer_profile);
+      if (typeof b3.primary_buyer_persona === 'string') setIcpPrimaryBuyer(b3.primary_buyer_persona);
+      if (typeof b3.secondary_personas === 'string') setIcpSecondaryPersonas(b3.secondary_personas);
+      if (typeof b3.pain_points === 'string') setIcpPainPoints(b3.pain_points);
+      if (typeof b3.common_objections === 'string') setIcpObjections(b3.common_objections);
+      if (typeof b3.trigger_events === 'string') setIcpTriggerEvents(b3.trigger_events);
+    }
+
+    const gl = isRecord(draft.great_looks_block) ? draft.great_looks_block : null;
+    if (gl) {
+      if (typeof gl.top_performer_description === 'string') setGreatTopPerformer(gl.top_performer_description);
+      if (typeof gl.key_metrics === 'string') setGreatKeyMetrics(gl.key_metrics);
+      if (typeof gl.new_hire_failure_reasons === 'string') setGreatNewHireFailure(gl.new_hire_failure_reasons);
+      if (typeof gl.win_story_example === 'string') setGreatWinStory(gl.win_story_example);
+      if (typeof gl.loss_story_example === 'string') setGreatLossStory(gl.loss_story_example);
+    }
+    const cu = isRecord(draft.culture_block) ? draft.culture_block : null;
+    if (cu) {
+      if (typeof cu.communication_style === 'string') {
+        setCultureCommunicationStyle(cu.communication_style as CommunicationStyleId);
+      }
+      if (typeof cu.core_values === 'string') setCultureCoreValues(cu.core_values);
+      if (typeof cu.day_one_pride === 'string') setCultureDayOnePride(cu.day_one_pride);
+      if (typeof cu.off_limits === 'string') setCultureOffLimits(cu.off_limits);
+    }
+
+    const mergedPitch =
+      (typeof b2?.one_line_pitch === 'string' ? b2.one_line_pitch.trim() : '') ||
+      (typeof en?.merged_pitch_for_store === 'string' ? en.merged_pitch_for_store.trim() : '') ||
+      '';
+    if (mergedPitch) setWhatSelling(mergedPitch);
+
+    setStep(fp.team_flow_step);
+    setCompanyWizardIndex(fp.company_wizard_index ?? 0);
+    setSellWizardIndex(fp.sell_wizard_index ?? 0);
+    setIcpWizardIndex(fp.icp_wizard_index ?? 0);
+    setGreatWizardIndex(fp.great_wizard_index ?? 0);
+    setCultureWizardIndex(fp.culture_wizard_index ?? 0);
+    setDraftSyncVersion((n) => n + 1);
+    teamDraftHydrateRanRef.current = true;
+    setTeamResumeUi('ready');
+  }, [profile, setOrganizationName, setTeamCompanyWebsite, setIndustry, setWhatSelling]);
+
+  // ─── After reload: restore wizard positions from server draft if user already dismissed the resume modal ─
+  useEffect(() => {
+    if (!teamFlowReady || !profile) return;
+    const p = profile as Record<string, unknown>;
+    if (p.onboarding_completed) return;
+    let dismissed = false;
+    try {
+      dismissed = sessionStorage.getItem('sn_team_resume_dismissed') === '1';
+    } catch {
+      return;
+    }
+    if (!dismissed) return;
+    if (teamDraftHydrateRanRef.current) return;
+    const draft = getTeamOnboardingDraft(p);
+    if (!draft || !shouldOfferTeamResume(draft)) {
+      try {
+        sessionStorage.removeItem('sn_team_resume_dismissed');
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    teamDraftHydrateRanRef.current = true;
+    applyTeamDraft();
+  }, [teamFlowReady, profile, applyTeamDraft]);
+
+  useEffect(() => {
+    if (teamResumeUi !== 'ready') return;
+    if (!user || user.is_anonymous) return;
+    const prof = profile as { onboarding_completed?: boolean } | null | undefined;
+    if (prof?.onboarding_completed) return;
+    const t = window.setTimeout(() => {
+      const site = withUrlHost(teamCompanyWebsite).trim();
+      const prev = getTeamOnboardingDraft(profile as Record<string, unknown> | null | undefined);
+      const prevEn = isRecord(prev?.enrichment) ? { ...(prev!.enrichment as Record<string, unknown>) } : {};
+      const flow_progress: TeamOnboardingFlowProgress = {
+        team_flow_step: step,
+        company_wizard_index: companyWizardIndex,
+        sell_wizard_index: sellWizardIndex,
+        icp_wizard_index: icpWizardIndex,
+        great_wizard_index: greatWizardIndex,
+        culture_wizard_index: cultureWizardIndex,
+      };
+      const company_identity: Record<string, unknown> = {
+        organization_name: organizationName.trim(),
+        industry_vertical_id: verticalId,
+        industry_subvertical: industrySubvertical.trim(),
+        company_stage:
+          companyStage === 'Other'
+            ? companyStageOther.trim() || 'Other'
+            : companyStage.trim(),
+        company_stage_preset: companyStage,
+        company_stage_custom: companyStage === 'Other' ? companyStageOther.trim() : '',
+        geography_markets: geography.trim(),
+        headcount_total: headcountTotal.trim(),
+        onboarding_team_size: onboardingTeamCount.trim(),
+        linked_urls: [...teamLinkedUrls],
+        context_notes: teamExtraNotes.trim(),
+        company_website: site || undefined,
+        source_document_names: teamSourceDocs.map((d) => d.file.name),
+        ...(verticalId === 'other' ? { custom_industry: customVertical.trim() } : {}),
+      };
+      void saveTeamOnboardingDraft({
+        company_identity,
+        enrichment: {
+          ...prevEn,
+          merged_pitch_for_store: whatSellingLocal.trim(),
+          merged_context_notes: teamExtraNotes.trim(),
+        },
+        what_you_sell_block: {
+          one_line_pitch: whatSellingLocal.trim(),
+          core_product_service: sellCoreProduct.trim(),
+          key_features_or_differentiators: sellKeyFeatures.trim(),
+          pricing_model: sellPricingModel,
+          acv_deal_size: sellAcvRange.trim(),
+          sales_cycle_length: sellSalesCycle.trim(),
+          top_competitors: sellCompetitors.trim(),
+        },
+        icp_block: {
+          ideal_customer_profile: icpSummary.trim(),
+          primary_buyer_persona: icpPrimaryBuyer.trim(),
+          secondary_personas: icpSecondaryPersonas.trim(),
+          pain_points: icpPainPoints.trim(),
+          common_objections: icpObjections.trim(),
+          trigger_events: icpTriggerEvents.trim(),
+        },
+        great_looks_block: {
+          top_performer_description: greatTopPerformer.trim(),
+          key_metrics: greatKeyMetrics.trim(),
+          new_hire_failure_reasons: greatNewHireFailure.trim(),
+          win_story_example: greatWinStory.trim(),
+          loss_story_example: greatLossStory.trim(),
+        },
+        culture_block: {
+          communication_style: cultureCommunicationStyle,
+          core_values: cultureCoreValues.trim(),
+          day_one_pride: cultureDayOnePride.trim(),
+          off_limits: cultureOffLimits.trim(),
+        },
+        flow_progress,
+      })
+        .then(() => { void fetchProfile(); })
+        .catch((e) => console.warn('[onboarding/team] draft autosave failed', e));
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [
+    teamResumeUi,
+    user,
+    profile,
+    fetchProfile,
+    step,
+    companyWizardIndex,
+    sellWizardIndex,
+    icpWizardIndex,
+    greatWizardIndex,
+    cultureWizardIndex,
+    greatTopPerformer,
+    greatKeyMetrics,
+    greatNewHireFailure,
+    greatWinStory,
+    greatLossStory,
+    cultureCommunicationStyle,
+    cultureCoreValues,
+    cultureDayOnePride,
+    cultureOffLimits,
+    organizationName,
+    teamCompanyWebsite,
+    verticalId,
+    customVertical,
+    industrySubvertical,
+    companyStage,
+    companyStageOther,
+    geography,
+    headcountTotal,
+    onboardingTeamCount,
+    teamLinkedUrls,
+    teamExtraNotes,
+    teamSourceDocs,
+    whatSellingLocal,
+    sellCoreProduct,
+    sellKeyFeatures,
+    sellPricingModel,
+    sellAcvRange,
+    sellSalesCycle,
+    sellCompetitors,
+    icpSummary,
+    icpPrimaryBuyer,
+    icpSecondaryPersonas,
+    icpPainPoints,
+    icpObjections,
+    icpTriggerEvents,
+  ]);
 
   const rawLabel = useMemo(() => {
     if (!verticalId) return '';
@@ -470,6 +852,140 @@ export function TeamOnboardingFlow() {
   const canSubmitBlock3 = block3Gate.canSubmit;
   const block3SubmitDisabledHint = block3Gate.hint;
 
+  const block4Gate = useMemo(() => {
+    if (block4Busy) return { canSubmit: false as const, hint: null as string | null };
+    const wo = (s: string) => wordsOverLimit(s) > 0;
+    const checks: Array<{ ok: boolean; hint: string }> = [
+      { ok: greatTopPerformer.trim().length >= 40 && !wo(greatTopPerformer), hint: 'Describe top performers (about 40+ characters), max 400 words per answer.' },
+      { ok: greatKeyMetrics.trim().length >= 12 && !wo(greatKeyMetrics), hint: 'Add key metrics (or stay within 400 words).' },
+      { ok: greatNewHireFailure.trim().length >= 20 && !wo(greatNewHireFailure), hint: 'Describe ramp failure patterns (max 400 words).' },
+      { ok: !greatWinStory.trim() || !wo(greatWinStory), hint: 'Win story exceeds 400 words — shorten or attach a doc.' },
+      { ok: !greatLossStory.trim() || !wo(greatLossStory), hint: 'Loss story exceeds 400 words — shorten or attach a doc.' },
+    ];
+    const failed = checks.find((c) => !c.ok);
+    return { canSubmit: !failed, hint: failed?.hint ?? null };
+  }, [block4Busy, greatTopPerformer, greatKeyMetrics, greatNewHireFailure, greatWinStory, greatLossStory]);
+
+  const canSubmitBlock4 = block4Gate.canSubmit;
+  const block4SubmitDisabledHint = block4Gate.hint;
+
+  const block5Gate = useMemo(() => {
+    if (block5Busy) return { canSubmit: false as const, hint: null as string | null };
+    const wo = (s: string) => wordsOverLimit(s) > 0;
+    const checks: Array<{ ok: boolean; hint: string }> = [
+      { ok: !!cultureCommunicationStyle, hint: 'Choose a communication style.' },
+      { ok: cultureCoreValues.trim().length >= 20 && !wo(cultureCoreValues), hint: 'Add core values (max 400 words).' },
+      { ok: cultureDayOnePride.trim().length >= 20 && !wo(cultureDayOnePride), hint: 'Describe day-one pride (max 400 words).' },
+      { ok: cultureOffLimits.trim().length >= 15 && !wo(cultureOffLimits), hint: 'Add off-limits / guardrails (max 400 words).' },
+    ];
+    const failed = checks.find((c) => !c.ok);
+    return { canSubmit: !failed, hint: failed?.hint ?? null };
+  }, [
+    block5Busy,
+    cultureCommunicationStyle,
+    cultureCoreValues,
+    cultureDayOnePride,
+    cultureOffLimits,
+  ]);
+
+  const canSubmitBlock5 = block5Gate.canSubmit;
+  const block5SubmitDisabledHint = block5Gate.hint;
+
+  const finalReviewSections: ReviewSection[] = useMemo(() => {
+    const sellObj: Record<string, unknown> = {
+      one_line_pitch: whatSellingLocal.trim(),
+      core_product_service: sellCoreProduct.trim(),
+      key_features_or_differentiators: sellKeyFeatures.trim(),
+      pricing_model: sellPricingModel,
+      acv_deal_size: sellAcvRange.trim(),
+      sales_cycle_length: sellSalesCycle.trim(),
+      top_competitors: sellCompetitors.trim(),
+    };
+    const icpObj: Record<string, unknown> = {
+      ideal_customer_profile: icpSummary.trim(),
+      primary_buyer_persona: icpPrimaryBuyer.trim(),
+      secondary_personas: icpSecondaryPersonas.trim(),
+      pain_points: icpPainPoints.trim(),
+      common_objections: icpObjections.trim(),
+      trigger_events: icpTriggerEvents.trim(),
+    };
+    const glObj: Record<string, unknown> = {
+      top_performer_description: greatTopPerformer.trim(),
+      key_metrics: greatKeyMetrics.trim(),
+      new_hire_failure_reasons: greatNewHireFailure.trim(),
+      win_story_example: greatWinStory.trim(),
+      loss_story_example: greatLossStory.trim(),
+    };
+    const cuObj: Record<string, unknown> = {
+      communication_style: cultureCommunicationStyle,
+      core_values: cultureCoreValues.trim(),
+      day_one_pride: cultureDayOnePride.trim(),
+      off_limits: cultureOffLimits.trim(),
+    };
+    const companySummary = [
+      `Company: ${organizationName.trim() || '—'}`,
+      `Industry: ${rawLabel || '—'}`,
+      `Website: ${teamCompanyWebsite.trim() || '—'}`,
+      `Sub-vertical: ${industrySubvertical.trim() || '—'}`,
+      `Stage: ${companyStage === 'Other' ? companyStageOther.trim() : companyStage || '—'}`,
+      `Markets: ${geography.trim() || '—'}`,
+      `Headcount: ${headcountTotal.trim() || '—'} · Onboarding team size: ${onboardingTeamCount.trim() || '—'}`,
+      teamExtraNotes.trim() ? `Notes:\n${teamExtraNotes.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return [
+      { id: 'company', title: 'Company profile', body: companySummary },
+      { id: 'sell', title: 'What you sell', body: whatYouSellBlockToNarrative(sellObj) || '—' },
+      { id: 'icp', title: 'How they sell', body: icpBlockToNarrative(icpObj) || '—' },
+      { id: 'great', title: 'What "Great" Looks Like', body: greatLooksBlockToNarrative(glObj) || '—' },
+      { id: 'culture', title: 'Culture & Communication', body: cultureBlockToNarrative(cuObj) || '—' },
+      {
+        id: 'integrations',
+        title: 'Integrations',
+        body: `${crmTouched ? 'You connected a CRM or data source during onboarding.' : 'No CRM connected in this session — add one anytime from settings.'}\n${
+          docTouched && docFile ? `Document attached: ${docFile.name}` : ''
+        }`,
+      },
+    ];
+  }, [
+    organizationName,
+    rawLabel,
+    teamCompanyWebsite,
+    industrySubvertical,
+    companyStage,
+    companyStageOther,
+    geography,
+    headcountTotal,
+    onboardingTeamCount,
+    teamExtraNotes,
+    whatSellingLocal,
+    sellCoreProduct,
+    sellKeyFeatures,
+    sellPricingModel,
+    sellAcvRange,
+    sellSalesCycle,
+    sellCompetitors,
+    icpSummary,
+    icpPrimaryBuyer,
+    icpSecondaryPersonas,
+    icpPainPoints,
+    icpObjections,
+    icpTriggerEvents,
+    greatTopPerformer,
+    greatKeyMetrics,
+    greatNewHireFailure,
+    greatWinStory,
+    greatLossStory,
+    cultureCommunicationStyle,
+    cultureCoreValues,
+    cultureDayOnePride,
+    cultureOffLimits,
+    crmTouched,
+    docTouched,
+    docFile,
+  ]);
+
   const syncOnboardingDefaults = () => {
     setPath('team');
     setHatchEnabled(true);
@@ -563,9 +1079,9 @@ export function TeamOnboardingFlow() {
         await fetchConnections(token);
         setCrmTouched(true);
         setConnectionMethod('crm');
-        setStep(3);
+        setStep(5);
         try {
-          sessionStorage.setItem('sn_onboarding_step', '3');
+          sessionStorage.setItem('sn_onboarding_step', '5');
           sessionStorage.setItem('sn_onboarding_crm_touched', 'true');
         } catch { /* */ }
         console.log('[onboarding/team] OAuth callback: done, cleared URL params');
@@ -590,7 +1106,7 @@ export function TeamOnboardingFlow() {
     if (crm) {
       setCrmTouched(true);
       setConnectionMethod('crm');
-      setStep(3);
+      setStep(5);
       const next = new URLSearchParams(searchParams.toString());
       next.delete('crm');
       const q = next.toString();
@@ -804,6 +1320,7 @@ export function TeamOnboardingFlow() {
       }
 
       const company_identity: Record<string, unknown> = {
+        organization_name: organizationName.trim(),
         industry_vertical_id: verticalId,
         industry_subvertical: industrySubvertical.trim(),
         company_stage:
@@ -832,7 +1349,16 @@ export function TeamOnboardingFlow() {
       }
 
       try {
-        await saveTeamOnboardingDraft({ company_identity, enrichment });
+        await saveTeamOnboardingDraft({
+          company_identity,
+          enrichment,
+          flow_progress: {
+            team_flow_step: 1,
+            company_wizard_index: companyWizardIndex,
+            sell_wizard_index: 0,
+            icp_wizard_index: 0,
+          },
+        });
       } catch (e) {
         setSubmitError(e instanceof Error ? e.message : 'Could not save your answers. Check your connection and try again.');
         return;
@@ -864,7 +1390,15 @@ export function TeamOnboardingFlow() {
     };
     setBlock2Busy(true);
     try {
-      await saveTeamOnboardingDraft({ what_you_sell_block });
+      await saveTeamOnboardingDraft({
+        what_you_sell_block,
+        flow_progress: {
+          team_flow_step: 2,
+          sell_wizard_index: sellWizardIndex,
+          company_wizard_index: companyWizardIndex,
+          icp_wizard_index: icpWizardIndex,
+        },
+      });
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : 'Could not save this step. Try again.');
       return;
@@ -892,7 +1426,17 @@ export function TeamOnboardingFlow() {
     };
     setBlock3Busy(true);
     try {
-      await saveTeamOnboardingDraft({ icp_block });
+        await saveTeamOnboardingDraft({
+        icp_block,
+        flow_progress: {
+          team_flow_step: 3,
+          icp_wizard_index: icpWizardIndex,
+          sell_wizard_index: sellWizardIndex,
+          company_wizard_index: companyWizardIndex,
+          great_wizard_index: greatWizardIndex,
+          culture_wizard_index: cultureWizardIndex,
+        },
+      });
     } catch (e) {
       setSubmitError(e instanceof Error ? e.message : 'Could not save this step. Try again.');
       return;
@@ -900,6 +1444,75 @@ export function TeamOnboardingFlow() {
       setBlock3Busy(false);
     }
     setStep(3);
+  };
+
+  const onBlock4Continue = async () => {
+    setSubmitError(null);
+    if (!canSubmitBlock4) {
+      setSubmitError('Complete all required fields in this step before continuing.');
+      return;
+    }
+    const great_looks_block: Record<string, unknown> = {
+      top_performer_description: greatTopPerformer.trim(),
+      key_metrics: greatKeyMetrics.trim(),
+      new_hire_failure_reasons: greatNewHireFailure.trim(),
+      win_story_example: greatWinStory.trim(),
+      loss_story_example: greatLossStory.trim(),
+    };
+    setBlock4Busy(true);
+    try {
+      await saveTeamOnboardingDraft({
+        great_looks_block,
+        flow_progress: {
+          team_flow_step: 4,
+          great_wizard_index: greatWizardIndex,
+          icp_wizard_index: icpWizardIndex,
+          sell_wizard_index: sellWizardIndex,
+          company_wizard_index: companyWizardIndex,
+          culture_wizard_index: cultureWizardIndex,
+        },
+      });
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : 'Could not save this step. Try again.');
+      return;
+    } finally {
+      setBlock4Busy(false);
+    }
+    setStep(4);
+  };
+
+  const onBlock5Continue = async () => {
+    setSubmitError(null);
+    if (!canSubmitBlock5) {
+      setSubmitError('Complete all fields in this step before continuing.');
+      return;
+    }
+    const culture_block: Record<string, unknown> = {
+      communication_style: cultureCommunicationStyle,
+      core_values: cultureCoreValues.trim(),
+      day_one_pride: cultureDayOnePride.trim(),
+      off_limits: cultureOffLimits.trim(),
+    };
+    setBlock5Busy(true);
+    try {
+      await saveTeamOnboardingDraft({
+        culture_block,
+        flow_progress: {
+          team_flow_step: 5,
+          culture_wizard_index: cultureWizardIndex,
+          great_wizard_index: greatWizardIndex,
+          icp_wizard_index: icpWizardIndex,
+          sell_wizard_index: sellWizardIndex,
+          company_wizard_index: companyWizardIndex,
+        },
+      });
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : 'Could not save this step. Try again.');
+      return;
+    } finally {
+      setBlock5Busy(false);
+    }
+    setStep(5);
   };
 
   const onConnectCrm = async () => {
@@ -1011,6 +1624,22 @@ export function TeamOnboardingFlow() {
       if (icp_block) {
         ws = `${ws}\n\n---\nBuyers & ICP\n${icpBlockToNarrative(icp_block)}`;
       }
+      const great_looks_block: Record<string, unknown> = {
+        top_performer_description: greatTopPerformer.trim(),
+        key_metrics: greatKeyMetrics.trim(),
+        new_hire_failure_reasons: greatNewHireFailure.trim(),
+        win_story_example: greatWinStory.trim(),
+        loss_story_example: greatLossStory.trim(),
+      };
+      ws = `${ws}\n\n---\nWhat "great" looks like\n${greatLooksBlockToNarrative(great_looks_block)}`;
+      const culture_block: Record<string, unknown> = {
+        communication_style: cultureCommunicationStyle,
+        core_values: cultureCoreValues.trim(),
+        day_one_pride: cultureDayOnePride.trim(),
+        off_limits: cultureOffLimits.trim(),
+      };
+      ws = `${ws}\n\n---\nCulture & communication\n${cultureBlockToNarrative(culture_block)}`;
+
       const ind = (latest.industry || '').trim() || rawLabel;
       const size =
         latest.teamSize ?? resolveTeamSizeFromPickerState(teamSizeSeg, teamSizeCustom) ?? 10;
@@ -1068,12 +1697,18 @@ export function TeamOnboardingFlow() {
 
       console.log('[runFinish] calling completeTeamOnboarding with payload', payload);
 
-      let finishPath = '/hatch/dashboard';
+      let finishPath = '/companydna';
       try {
         const result = await completeTeamOnboarding(payload);
         console.log('[runFinish] completeTeamOnboarding SUCCEEDED', { result });
         teamCompleteApiSucceededRef.current = true;
+        try {
+          sessionStorage.removeItem('sn_team_resume_dismissed');
+        } catch {
+          /* ignore */
+        }
         finishPath = teamCompleteRedirectPath(result);
+        if (finishPath === '/hatch/dashboard' || finishPath === '/home') finishPath = '/companydna';
         try { useOnboardingStore.getState().reset(); } catch { /* */ }
       } catch (e) {
         console.error('[runFinish] completeTeamOnboarding FAILED', e);
@@ -1105,12 +1740,13 @@ export function TeamOnboardingFlow() {
     }
   };
 
-  const onSkipDna = () => {
-    console.log('[onboarding/team] Skip: onClick received');
-    void runFinish(true);
+  const onSkipIntegrations = () => {
+    setConnectionMethod('manual');
+    setSubmitError(null);
+    setStep(6);
   };
 
-  if (!initialized || !teamFlowReady) {
+  if (!initialized || !teamFlowReady || teamResumeUi === 'checking') {
     return (
       <div className={shell} style={onboardingBlockThemeVars}>
         <div className={cn(contentWrapScroll, 'justify-center gap-3')}>
@@ -1123,9 +1759,40 @@ export function TeamOnboardingFlow() {
 
   return (
     <div className={shell} style={onboardingBlockThemeVars}>
+      {teamResumeUi === 'prompt' ? (
+        <div
+          className="fixed inset-0 z-[25] flex items-center justify-center bg-black/55 px-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="team-onboarding-resume-title"
+        >
+          <Card className="w-full max-w-md overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] shadow-xl">
+            <CardHeader className="space-y-2 p-6 sm:p-7">
+              <CardTitle id="team-onboarding-resume-title" className="text-xl font-semibold text-[color:var(--t1)]">
+                Welcome back
+              </CardTitle>
+              <CardDescription className="text-[15px] leading-relaxed text-[color:var(--t2)]">
+                Continue your team setup where you left off. Your answers are saved to your profile.
+              </CardDescription>
+            </CardHeader>
+            <div className="flex flex-col gap-3 border-t border-[color:var(--line)] bg-[color:var(--s2)]/40 px-6 py-5 sm:px-7">
+              <Button type="button" className={onbPrimaryCta} onClick={() => applyTeamDraft()}>
+                Continue setup
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : null}
+
       <StepProgress step={step} />
 
-      <div className={step === 0 ? contentWrapFixed : contentWrapScroll}>
+      <div
+        className={
+          step === 0 || step === 1 || step === 2 || step === 3 || step === 4
+            ? contentWrapFixed
+            : contentWrapScroll
+        }
+      >
         <>
           {step === 0 && (
             <div className={cn('flex min-h-0 w-full flex-1 flex-col overflow-y-auto text-left', stepAnim)} key="p0-create-dna">
@@ -1204,6 +1871,9 @@ export function TeamOnboardingFlow() {
                     canSubmit={canSubmitTeamCreate}
                     submitDisabledHint={teamCreateSubmitDisabledHint}
                     onSubmit={onTeamCreateContinue}
+                    embeddedWizardIndex={companyWizardIndex}
+                    onEmbeddedWizardIndexChange={setCompanyWizardIndex}
+                    draftSyncVersion={draftSyncVersion}
                   />
                 </>
               ) : null}
@@ -1213,13 +1883,13 @@ export function TeamOnboardingFlow() {
           {step === 1 && (
             <div
               className={cn(
-                'flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto pt-1 sm:pt-2',
+                'flex min-h-0 w-full flex-1 flex-col items-stretch overflow-hidden pt-1 sm:pt-2',
                 stepAnim,
               )}
               key="p1-what-sell"
             >
               {submitError ? (
-                <Alert variant="destructive" className="mb-4 w-full max-w-[720px] border-[color:var(--r)]/40 bg-[color:var(--rt)]">
+                <Alert variant="destructive" className="mb-4 w-full border-[color:var(--r)]/40 bg-[color:var(--rt)]">
                   <AlertDescription>{submitError}</AlertDescription>
                 </Alert>
               ) : null}
@@ -1246,6 +1916,12 @@ export function TeamOnboardingFlow() {
                 busy={block2Busy}
                 canSubmit={canSubmitBlock2}
                 submitDisabledHint={block2SubmitDisabledHint}
+                docFiles={teamSourceDocs}
+                docUploadError={teamSourceDocError}
+                onAddDocFiles={addTeamDocFiles}
+                onRemoveDocFile={removeTeamDocFile}
+                controlledWizardIndex={sellWizardIndex}
+                onWizardIndexChange={setSellWizardIndex}
               />
             </div>
           )}
@@ -1253,13 +1929,13 @@ export function TeamOnboardingFlow() {
           {step === 2 && (
             <div
               className={cn(
-                'flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto pt-1 sm:pt-2',
+                'flex min-h-0 w-full flex-1 flex-col items-stretch overflow-hidden pt-1 sm:pt-2',
                 stepAnim,
               )}
               key="p2-icp"
             >
               {submitError ? (
-                <Alert variant="destructive" className="mb-4 w-full max-w-[720px] border-[color:var(--r)]/40 bg-[color:var(--rt)]">
+                <Alert variant="destructive" className="mb-4 w-full border-[color:var(--r)]/40 bg-[color:var(--rt)]">
                   <AlertDescription>{submitError}</AlertDescription>
                 </Alert>
               ) : null}
@@ -1284,12 +1960,100 @@ export function TeamOnboardingFlow() {
                 busy={block3Busy}
                 canSubmit={canSubmitBlock3}
                 submitDisabledHint={block3SubmitDisabledHint}
+                docFiles={teamSourceDocs}
+                docUploadError={teamSourceDocError}
+                onAddDocFiles={addTeamDocFiles}
+                onRemoveDocFile={removeTeamDocFile}
+                controlledWizardIndex={icpWizardIndex}
+                onWizardIndexChange={setIcpWizardIndex}
               />
             </div>
           )}
 
           {step === 3 && (
-            <div className={cn('w-full max-w-6xl text-left', stepAnim)} key="p3-crm">
+            <div
+              className={cn(
+                'flex min-h-0 w-full flex-1 flex-col items-stretch overflow-hidden pt-1 sm:pt-2',
+                stepAnim,
+              )}
+              key="p3-great"
+            >
+              {submitError ? (
+                <Alert variant="destructive" className="mb-4 w-full border-[color:var(--r)]/40 bg-[color:var(--rt)]">
+                  <AlertDescription>{submitError}</AlertDescription>
+                </Alert>
+              ) : null}
+              <TeamGreatLooksStep
+                topPerformer={greatTopPerformer}
+                onTopPerformerChange={setGreatTopPerformer}
+                keyMetrics={greatKeyMetrics}
+                onKeyMetricsChange={setGreatKeyMetrics}
+                newHireFailure={greatNewHireFailure}
+                onNewHireFailureChange={setGreatNewHireFailure}
+                winStory={greatWinStory}
+                onWinStoryChange={setGreatWinStory}
+                lossStory={greatLossStory}
+                onLossStoryChange={setGreatLossStory}
+                onBack={() => {
+                  setSubmitError(null);
+                  goBack();
+                }}
+                onContinue={() => void onBlock4Continue()}
+                busy={block4Busy}
+                canSubmit={canSubmitBlock4}
+                submitDisabledHint={block4SubmitDisabledHint}
+                docFiles={teamSourceDocs}
+                docUploadError={teamSourceDocError}
+                onAddDocFiles={addTeamDocFiles}
+                onRemoveDocFile={removeTeamDocFile}
+                controlledWizardIndex={greatWizardIndex}
+                onWizardIndexChange={setGreatWizardIndex}
+              />
+            </div>
+          )}
+
+          {step === 4 && (
+            <div
+              className={cn(
+                'flex min-h-0 w-full flex-1 flex-col items-stretch overflow-hidden pt-1 sm:pt-2',
+                stepAnim,
+              )}
+              key="p4-culture"
+            >
+              {submitError ? (
+                <Alert variant="destructive" className="mb-4 w-full border-[color:var(--r)]/40 bg-[color:var(--rt)]">
+                  <AlertDescription>{submitError}</AlertDescription>
+                </Alert>
+              ) : null}
+              <TeamCultureStep
+                communicationStyle={cultureCommunicationStyle}
+                onCommunicationStyleChange={setCultureCommunicationStyle}
+                coreValues={cultureCoreValues}
+                onCoreValuesChange={setCultureCoreValues}
+                dayOnePride={cultureDayOnePride}
+                onDayOnePrideChange={setCultureDayOnePride}
+                offLimits={cultureOffLimits}
+                onOffLimitsChange={setCultureOffLimits}
+                onBack={() => {
+                  setSubmitError(null);
+                  goBack();
+                }}
+                onContinue={() => void onBlock5Continue()}
+                busy={block5Busy}
+                canSubmit={canSubmitBlock5}
+                submitDisabledHint={block5SubmitDisabledHint}
+                docFiles={teamSourceDocs}
+                docUploadError={teamSourceDocError}
+                onAddDocFiles={addTeamDocFiles}
+                onRemoveDocFile={removeTeamDocFile}
+                controlledWizardIndex={cultureWizardIndex}
+                onWizardIndexChange={setCultureWizardIndex}
+              />
+            </div>
+          )}
+
+          {step === 5 && (
+            <div className={cn('w-full max-w-6xl text-left', stepAnim)} key="p5-integrations">
               {!finishingTeamSetup ? (
                 <button
                   type="button"
@@ -1303,9 +2067,9 @@ export function TeamOnboardingFlow() {
                   Back
                 </button>
               ) : null}
-              <h1 className="text-2xl font-semibold text-[color:var(--t1)] sm:text-3xl">Want a richer company profile?</h1>
+              <h1 className="text-2xl font-semibold text-[color:var(--t1)] sm:text-3xl">Connect your stack</h1>
               <p className="mt-2 text-sm text-[color:var(--t2)] sm:max-w-xl sm:text-base">
-                Connect a source to automatically pull objections, deal patterns, and buyer context — or skip and we&apos;ll ask a few quick questions after your workspace is ready.
+                Link CRM or upload material so we can sync context before generating your Company DNA. You can also continue—connections can be added later.
               </p>
               {submitError && <Alert variant="destructive" className="mt-4"><AlertDescription>{submitError}</AlertDescription></Alert>}
               <div className="mt-6 grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
@@ -1314,7 +2078,7 @@ export function TeamOnboardingFlow() {
                     <PlugZap className="mb-2 h-6 w-6 text-[color:var(--onb-blue)]" />
                     <CardTitle className="text-base font-semibold text-[color:var(--t1)]">Connect CRM</CardTitle>
                     <CardDescription className="text-sm leading-relaxed text-[color:var(--t2)]">
-                      We&apos;ll analyze closed-lost reasons, deal notes, and pipeline patterns to build your objection playbook automatically.
+                      Pull deals, notes, and patterns into your workspace DNA.
                     </CardDescription>
                   </CardHeader>
                   <div className="mt-auto space-y-2 p-5 pt-0 sm:p-6 sm:pt-0">
@@ -1328,7 +2092,7 @@ export function TeamOnboardingFlow() {
                         </span>
                       ))}
                     </div>
-                    {crmTouched ? <p className="text-xs text-[color:var(--t2)]">Connected — you&apos;re set to finish.</p> : null}
+                    {crmTouched ? <p className="text-xs text-[color:var(--t2)]">Connected.</p> : null}
                     <Button
                       type="button"
                       className="w-full rounded-xl bg-[color:var(--onb-blue)] text-sm font-semibold text-white shadow-none hover:brightness-110"
@@ -1344,7 +2108,7 @@ export function TeamOnboardingFlow() {
                     <FileUp className="mb-2 h-6 w-6 text-[color:var(--t2)]" />
                     <CardTitle className="text-base font-semibold text-[color:var(--t1)]">Upload a doc</CardTitle>
                     <CardDescription className="text-sm leading-relaxed text-[color:var(--t2)]">
-                      Playbook, battlecard, or sales deck — we extract objections and scenarios.
+                      Playbook, battlecard, or deck — we index it for DNA and training.
                     </CardDescription>
                   </CardHeader>
                   <div className="mt-auto space-y-2 p-5 pt-0 sm:p-6 sm:pt-0">
@@ -1359,36 +2123,62 @@ export function TeamOnboardingFlow() {
                 <Card className="flex min-h-[200px] flex-col rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-0 sm:min-h-[220px]">
                   <CardHeader className="p-5 sm:p-6">
                     <ArrowRight className="mb-2 h-6 w-6 text-[color:var(--t3)]" />
-                    <CardTitle className="text-base font-semibold text-[color:var(--t1)]">Skip for now</CardTitle>
+                    <CardTitle className="text-base font-semibold text-[color:var(--t1)]">Skip integrations</CardTitle>
                     <CardDescription className="text-sm leading-relaxed text-[color:var(--t2)]">
-                      We&apos;ll ask 2–3 short questions in-app after you land.
+                      Continue to the final review and generate DNA — connect tools anytime from settings.
                     </CardDescription>
                   </CardHeader>
                   <div className="mt-auto p-5 pt-0 sm:p-6 sm:pt-0">
                     <Button
                       type="button"
                       className="h-10 w-full rounded-xl border border-transparent bg-transparent text-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
-                      onClick={onSkipDna}
+                      onClick={onSkipIntegrations}
                       disabled={finishingTeamSetup || crmOAuthBusy}
                     >
-                      {finishingTeamSetup ? <><Loader2 className="mr-2 h-3.5 w-3.5 shrink-0 animate-spin" />Skipping…</> : <>Skip &rarr;</>}
+                      Skip for now →
                     </Button>
                   </div>
                 </Card>
               </div>
-              {(crmTouched || docTouched) && (
-                <div className="mt-6 flex justify-center">
-                  <Button type="button" size="lg" className={cn(onbPrimaryCta, 'w-auto min-w-[220px] px-10')} onClick={() => { setSubmitError(null); void runFinish(false); }} disabled={finishingTeamSetup || crmOAuthBusy}>
-                    {crmOAuthBusy ? (
-                      <><Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />Completing connection…</>
-                    ) : finishingTeamSetup ? (
-                      <><Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />Finishing…</>
-                    ) : (
-                      <>Finish setup &rarr;</>
-                    )}
-                  </Button>
-                </div>
-              )}
+              <div className="mt-8 flex justify-center">
+                <Button
+                  type="button"
+                  size="lg"
+                  className={cn(onbPrimaryCta, 'w-auto min-w-[260px] px-10')}
+                  onClick={() => {
+                    setSubmitError(null);
+                    setStep(6);
+                  }}
+                  disabled={finishingTeamSetup || crmOAuthBusy}
+                >
+                  Continue to final review →
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === 6 && (
+            <div className={cn('flex w-full flex-1 flex-col', stepAnim)} key="p6-final-review">
+              <TeamOnboardingFinalReview
+                sections={finalReviewSections}
+                addenda={finalReviewAddenda}
+                onAddendumChange={(i, v) => {
+                  setFinalReviewAddenda((prev) => {
+                    const n = [...prev];
+                    n[i] = v;
+                    return n;
+                  });
+                }}
+                onBack={() => {
+                  setSubmitError(null);
+                  goBack();
+                }}
+                onFinish={() => {
+                  setSubmitError(null);
+                  void runFinish(false);
+                }}
+                busy={finishingTeamSetup}
+              />
             </div>
           )}
         </>

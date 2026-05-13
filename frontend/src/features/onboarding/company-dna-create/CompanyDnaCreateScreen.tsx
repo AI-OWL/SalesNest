@@ -96,6 +96,11 @@ export interface CompanyDnaCreateScreenProps {
   /** When stage pill "Other" is selected, user types the real stage here. */
   companyStageOther?: string;
   onCompanyStageOtherChange?: (v: string) => void;
+  /** Embedded layout: control wizard index from parent (resume / persistence). */
+  embeddedWizardIndex?: number;
+  onEmbeddedWizardIndexChange?: (index: number) => void;
+  /** Bump after server draft hydration so react-hook-form resets from props. */
+  draftSyncVersion?: number;
 }
 
 function FloatingCompanyNameField({
@@ -605,6 +610,9 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     onOnboardingTeamCountChange,
     companyStageOther = '',
     onCompanyStageOtherChange,
+    draftSyncVersion = 0,
+    embeddedWizardIndex,
+    onEmbeddedWizardIndexChange,
   } = props;
 
   const embeddedSchemaResolved = useMemo(() => makeEmbeddedSchema(websiteRequired), [websiteRequired]);
@@ -618,6 +626,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     control,
     watch,
     trigger,
+    reset,
     formState: { errors },
   } = useForm<EmbeddedFormValues>({
     resolver: zodResolver(embeddedSchemaResolved),
@@ -634,7 +643,32 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
 
   const watched = watch();
 
-  const [wizardIndex, setWizardIndex] = useState(0);
+  const [uncontrolledWizard, setUncontrolledWizard] = useState(0);
+  const wizardControlled = embeddedWizardIndex !== undefined;
+  const wizardIndex = wizardControlled ? embeddedWizardIndex : uncontrolledWizard;
+
+  const setWizardIndexResolved = useCallback(
+    (update: number | ((prev: number) => number)) => {
+      const cur = wizardIndex;
+      let next = typeof update === 'function' ? update(cur) : update;
+      if (next < 0) next = 0;
+      if (next > WIZARD_REVIEW_INDEX) next = WIZARD_REVIEW_INDEX;
+      if (!wizardControlled) setUncontrolledWizard(next);
+      onEmbeddedWizardIndexChange?.(next);
+    },
+    [wizardControlled, wizardIndex, onEmbeddedWizardIndexChange],
+  );
+
+  useEffect(() => {
+    if (!draftSyncVersion) return;
+    reset({
+      companyName: organizationName,
+      website: primaryUrl,
+      whatSelling: whatSelling,
+      verticalId: verticalId || '',
+    });
+  }, [draftSyncVersion, reset, organizationName, primaryUrl, whatSelling, verticalId]);
+
   const [maxReachedStep, setMaxReachedStep] = useState(0);
   const [stepAddenda, setStepAddenda] = useState<string[]>(() => Array(WIZARD_CONTENT_COUNT).fill(''));
 
@@ -723,15 +757,15 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     if (wizardIndex === 5) await trigger('website');
     if (!isStepValid(wizardIndex)) return;
     if (wizardIndex < WIZARD_CONTENT_COUNT - 1) {
-      setWizardIndex((i) => i + 1);
+      setWizardIndexResolved((i) => i + 1);
     } else {
-      setWizardIndex(WIZARD_REVIEW_INDEX);
+      setWizardIndexResolved(WIZARD_REVIEW_INDEX);
     }
-  }, [wizardIndex, isStepValid, trigger]);
+  }, [wizardIndex, isStepValid, trigger, setWizardIndexResolved]);
 
   const goPrev = useCallback(() => {
-    if (wizardIndex > 0) setWizardIndex((i) => i - 1);
-  }, [wizardIndex]);
+    if (wizardIndex > 0) setWizardIndexResolved((i) => i - 1);
+  }, [wizardIndex, setWizardIndexResolved]);
 
   const runWebProfile = useCallback(async () => {
     setEnrichMsg(null);
@@ -881,7 +915,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               aria-current={wizardIndex === i ? 'step' : undefined}
               aria-label={i === WIZARD_REVIEW_INDEX ? 'Review and submit' : `Question ${i + 1}`}
               disabled={i > maxReachedStep}
-              onClick={() => { if (i <= maxReachedStep) setWizardIndex(i); }}
+              onClick={() => { if (i <= maxReachedStep) setWizardIndexResolved(i); }}
               className={cn(
                 'h-1.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/40',
                 wizardIndex === i
@@ -1050,6 +1084,14 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                         if (id !== 'Other') onCompanyStageOtherChange?.('');
                       }}
                     />
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[color:var(--s3)] py-2.5 text-[13px] font-medium text-[color:var(--t2)] ring-1 ring-[color:rgba(255,255,255,0.07)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/40 sm:w-auto sm:self-start sm:px-4"
+                    >
+                      <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                      Attach PDF or DOCX
+                    </button>
                     {companyStage === 'Other' ? (
                       <div className={EMB_FIELD}>
                         <label htmlFor="emb-stage-custom" className={EMB_LABEL}>Describe your stage</label>
@@ -1140,25 +1182,31 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                     <div className="grid grid-cols-2 gap-3">
                       <div className={EMB_FIELD}>
                         <label htmlFor="emb-headcount" className={EMB_LABEL}>Company headcount</label>
-                        <input
-                          id="emb-headcount"
-                          inputMode="numeric"
-                          value={headcountTotal}
-                          onChange={(e) => onHeadcountTotalChange?.(e.target.value.replace(/\D/g, ''))}
-                          placeholder="e.g. 120"
-                          className={embInputCls(false)}
-                        />
+                        <div className="relative">
+                          <input
+                            id="emb-headcount"
+                            inputMode="numeric"
+                            value={headcountTotal}
+                            onChange={(e) => onHeadcountTotalChange?.(e.target.value.replace(/\D/g, ''))}
+                            placeholder="e.g. 120"
+                            className={cn(embInputCls(false), 'pr-10')}
+                          />
+                          <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
+                        </div>
                       </div>
                       <div className={EMB_FIELD}>
                         <label htmlFor="emb-onboard-team" className={EMB_LABEL}>Sales team</label>
-                        <input
-                          id="emb-onboard-team"
-                          inputMode="numeric"
-                          value={onboardingTeamCount}
-                          onChange={(e) => onOnboardingTeamCountChange?.(e.target.value.replace(/\D/g, ''))}
-                          placeholder="e.g. 8"
-                          className={embInputCls(false)}
-                        />
+                        <div className="relative">
+                          <input
+                            id="emb-onboard-team"
+                            inputMode="numeric"
+                            value={onboardingTeamCount}
+                            onChange={(e) => onOnboardingTeamCountChange?.(e.target.value.replace(/\D/g, ''))}
+                            placeholder="e.g. 8"
+                            className={cn(embInputCls(false), 'pr-10')}
+                          />
+                          <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1179,16 +1227,19 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                     {enrichMsg ? <p className={cn(EMB_HELP)}>{enrichMsg}</p> : null}
 
                     <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={urlDraft}
-                        onChange={(e) => onUrlDraftChange(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') { e.preventDefault(); onAddLinkedUrl(); }
-                        }}
-                        placeholder="https://your-page.com"
-                        className={cn(embInputCls(false), 'min-w-0 flex-1')}
-                      />
+                      <div className="relative min-w-0 flex-1">
+                        <input
+                          type="text"
+                          value={urlDraft}
+                          onChange={(e) => onUrlDraftChange(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') { e.preventDefault(); onAddLinkedUrl(); }
+                          }}
+                          placeholder="https://your-page.com"
+                          className={cn(embInputCls(false), 'w-full pr-10')}
+                        />
+                        <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
+                      </div>
                       <button
                         type="button"
                         className={cn(embGhostBtn, 'h-auto w-auto shrink-0 px-3')}
@@ -1272,7 +1323,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                     key={stepIndex}
                     stepIndex={stepIndex}
                     valueDisplay={value}
-                    onEditStep={(step) => setWizardIndex(step)}
+                    onEditStep={(step) => setWizardIndexResolved(step)}
                   />
                 ))}
               </div>
@@ -1306,7 +1357,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <button
                     type="button"
-                    onClick={() => setWizardIndex(WIZARD_CONTENT_COUNT - 1)}
+                    onClick={() => setWizardIndexResolved(WIZARD_CONTENT_COUNT - 1)}
                     className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] sm:w-auto sm:min-w-[120px]"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />

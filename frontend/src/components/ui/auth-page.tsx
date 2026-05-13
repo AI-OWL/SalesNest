@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
-import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding'
+import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
@@ -203,13 +203,12 @@ export function AuthPage() {
       }
       const st = useAuthStore.getState()
       const roleHome = defaultAppHomeForRole(st.role)
-      const incomplete = !st.profile?.onboarding_completed
-      const pilotDna =
-        st.profile &&
-        !st.profile.onboarding_completed &&
-        isFirstTimeCompanyDnaOnboardingUser(st.profile, st.user)
-      const next =
-        redirectTo || (pilotDna ? '/onboarding/company-dna' : incomplete ? '/onboarding' : roleHome)
+      const next = resolvePostAuthOnboardingHref({
+        redirectFromQuery: redirectTo,
+        profile: st.profile,
+        user: st.user,
+        defaultHomeForRole: roleHome,
+      })
       router.replace(next)
     }
   }

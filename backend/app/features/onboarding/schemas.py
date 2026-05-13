@@ -84,6 +84,14 @@ class CompleteTeamOnboardingPayload(BaseModel):
         default=None,
         description="Block 3 — ICP, personas, pains, objections, triggers (JSON)",
     )
+    great_looks_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Top performers, metrics, ramp gaps, win/loss stories (JSON)",
+    )
+    culture_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Communication style, values, pride, off-limits (JSON)",
+    )
 
 
 class TeamOnboardingDraftPayload(BaseModel):
@@ -101,9 +109,21 @@ class TeamOnboardingDraftPayload(BaseModel):
         default=None,
         description="Block 3 — buyer / ICP context",
     )
+    great_looks_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 4 — performance culture, metrics, stories",
+    )
+    culture_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Block 5 — voice, values, compliance boundaries",
+    )
     enrichment: Optional[dict[str, Any]] = Field(
         default=None,
         description="Document excerpts + AI analyzer output from Block 1 continue",
+    )
+    flow_progress: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="UI position: main step and embedded wizard indices (merged shallowly into draft)",
     )
 
 

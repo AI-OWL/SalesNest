@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { OnboardingLogoutControl } from '@/app/onboarding/components/OnboardingLogoutControl';
 
 /** Path picker: fill viewport column without page scroll; nested flows unchanged. */
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
@@ -18,6 +19,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
       )}
     >
       {children}
+      <OnboardingLogoutControl />
     </div>
   );
 }

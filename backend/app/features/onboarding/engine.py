@@ -192,6 +192,10 @@ class OnboardingEngine:
                 onboarding_blob["what_you_sell_block"] = payload.what_you_sell_block
             if payload.icp_block is not None:
                 onboarding_blob["icp_block"] = payload.icp_block
+            if payload.great_looks_block is not None:
+                onboarding_blob["great_looks_block"] = payload.great_looks_block
+            if payload.culture_block is not None:
+                onboarding_blob["culture_block"] = payload.culture_block
             profile.onboarding_data = onboarding_blob
             db.flush()
 
@@ -202,6 +206,26 @@ class OnboardingEngine:
             # under the placeholder org (a0000000-...) because the real org doesn't
             # exist yet. Without this fix, the connection is orphaned.
             _reassign_placeholder_crm_connections(db, organization.id)
+
+            try:
+                from app.features.company_dna.onboarding_bootstrap import (
+                    bootstrap_company_dna_from_team_onboarding,
+                )
+
+                bootstrap_company_dna_from_team_onboarding(
+                    db,
+                    organization.id,
+                    organization_name=payload.organization_name,
+                    industry=payload.industry,
+                    what_selling=payload.what_selling,
+                    company_identity=payload.company_identity,
+                    what_you_sell_block=payload.what_you_sell_block,
+                    icp_block=payload.icp_block,
+                    great_looks_block=payload.great_looks_block,
+                    culture_block=payload.culture_block,
+                )
+            except Exception:
+                logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
 
             redirect_to = "/hatch/dashboard" if payload.hatch_enabled else "/home"
 
@@ -231,8 +255,17 @@ class OnboardingEngine:
                 team_draft["what_you_sell_block"] = payload.what_you_sell_block
             if payload.icp_block is not None:
                 team_draft["icp_block"] = payload.icp_block
+            if payload.great_looks_block is not None:
+                team_draft["great_looks_block"] = payload.great_looks_block
+            if payload.culture_block is not None:
+                team_draft["culture_block"] = payload.culture_block
             if payload.enrichment is not None:
                 team_draft["enrichment"] = payload.enrichment
+            if payload.flow_progress is not None:
+                prev_fp = team_draft.get("flow_progress")
+                prev_dict = dict(prev_fp) if isinstance(prev_fp, dict) else {}
+                merged_fp = {**prev_dict, **payload.flow_progress}
+                team_draft["flow_progress"] = merged_fp
 
             team_draft["updated_at"] = datetime.now(timezone.utc).isoformat()
             bucket["team_onboarding_draft"] = team_draft

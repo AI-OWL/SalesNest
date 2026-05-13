@@ -708,6 +708,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       if (typeof window !== 'undefined') {
         try {
+          sessionStorage.removeItem('sn_team_resume_dismissed');
+        } catch (_) {
+          /* ignore */
+        }
+        try {
           const { useGamificationStore } = await import('@/store/gamificationStore');
           const { useCRMStore } = await import('@/store/crmStore');
           const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
@@ -752,6 +757,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
 
       if (typeof window !== 'undefined') {
+        try {
+          sessionStorage.removeItem('sn_team_resume_dismissed');
+        } catch (_) {
+          /* ignore */
+        }
         const keysToRemove = Object.keys(localStorage).filter(
           (key) => key.startsWith('sb-') || key.includes('supabase')
         );

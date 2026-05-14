@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronLeft,
   Database,
+  DatabaseZap,
   FileText,
   Globe,
   Layers,
@@ -50,6 +51,7 @@ import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_PANEL,
+  ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome'
 import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import type { ModuleProgressInfo } from '@/components/company-dna/dashboard/CompanyDnaDashboardShell'
@@ -60,7 +62,6 @@ export { type ModuleProgressInfo }
 // Constants & types
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Minimum profile strength (%) required to unlock module builder from Company DNA. */
 const MODULE_SCORE_MIN = 75
 type DnaSourceTab = 'url' | 'file' | 'crm'
 type DnaAddSourceChoice = 'url' | 'file' | 'integrations'
@@ -89,7 +90,7 @@ const METRIC_ICON_TONE: Record<DnaMetricIconTone, { wrap: string; icon: string }
 export type SourceLibraryFilter = 'all' | 'url' | 'document' | 'crm'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helpers — unchanged from your version
+// Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
 function truncate(text: string, max = 300): string {
@@ -149,26 +150,12 @@ function humanSourcePipeline(source: string | undefined): string | null {
   return s ? s[0].toUpperCase() + s.slice(1, 24) : null
 }
 
-function fileTypeMeta(t: string | undefined): { label: string; style: CSSProperties } {
-  const u = (t || 'text').toLowerCase()
-  if (u === 'pdf' || u === 'doc') return { label: u === 'pdf' ? 'PDF' : 'Doc', style: { background: 'rgba(79,142,247,0.12)', color: 'var(--blue)' } }
-  if (u === 'url')  return { label: 'URL',  style: { background: 'rgba(79,142,247,0.12)', color: '#4F8EF7' } }
-  if (u === 'call') return { label: 'Call', style: { background: 'rgba(79,142,247,0.09)', color: '#4F8EF7' } }
-  return { label: 'Text', style: { background: 'rgba(255,255,255,0.06)', color: 'var(--t2)' } }
-}
-
-// Page header — unchanged from your version
+// ─────────────────────────────────────────────────────────────────────────────
+// Page header — unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaPageHeader({
-  dna,
-  score,
-  isRefreshing,
-  onRefresh,
-  onPickAddSource,
-  showBack,
-  onBack,
-  canBuildModules,
+  dna, score, isRefreshing, onRefresh, onPickAddSource, showBack, onBack, canBuildModules,
 }: {
   dna: CompanyDnaWire
   score: number
@@ -188,12 +175,9 @@ function DnaPageHeader({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           {showBack ? (
-            <button
-              type="button"
-              onClick={onBack}
+            <button type="button" onClick={onBack}
               className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-              aria-label="Back"
-            >
+              aria-label="Back">
               <ChevronLeft className="size-4" aria-hidden />
             </button>
           ) : null}
@@ -202,76 +186,56 @@ function DnaPageHeader({
               Company DNA
             </h1>
             <p className="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-              {dna.company_name}
-              {dna.industry ? ` · ${dna.industry}` : ''}
+              {dna.company_name}{dna.industry ? ` · ${dna.industry}` : ''}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition hover:opacity-90"
-              >
+              <button type="button"
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition hover:opacity-90">
                 <Plus className="size-3.5" aria-hidden />
                 Add source
                 <ChevronDown className="size-3.5 opacity-90" aria-hidden />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="min-w-[12.5rem] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5 shadow-lg"
-            >
+            <DropdownMenuContent align="end"
+              className="min-w-[12.5rem] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5 shadow-lg">
               <DropdownMenuItem
                 className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
-                onSelect={() => onPickAddSource('url')}
-              >
-                <Link2 className="size-4 text-[color:var(--blue)]" aria-hidden />
-                URL
+                onSelect={() => onPickAddSource('url')}>
+                <Link2 className="size-4 text-[color:var(--blue)]" aria-hidden />URL
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
-                onSelect={() => onPickAddSource('file')}
-              >
-                <FileText className="size-4 text-[#fbbf24]" aria-hidden />
-                Document upload
+                onSelect={() => onPickAddSource('file')}>
+                <FileText className="size-4 text-[#fbbf24]" aria-hidden />Document upload
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
-                onSelect={() => onPickAddSource('integrations')}
-              >
-                <Plug className="size-4 text-[#c4a5f5]" aria-hidden />
-                Integrations
+                onSelect={() => onPickAddSource('integrations')}>
+                <Plug className="size-4 text-[#c4a5f5]" aria-hidden />Integrations
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
           {canBuildModules ? (
-            <Link
-              href="/library/create"
-              className="hidden items-center gap-1.5 rounded-[8px] border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-3 py-2 text-[12px] font-semibold text-[color:var(--blue)] transition hover:opacity-90 sm:inline-flex"
-            >
+            <Link href="/library/create"
+              className="hidden items-center gap-1.5 rounded-[8px] border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-3 py-2 text-[12px] font-semibold text-[color:var(--blue)] transition hover:opacity-90 sm:inline-flex">
               Build Course
             </Link>
           ) : (
             <span
               className="hidden items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)] sm:inline-flex"
-              title={`Need at least ${MODULE_SCORE_MIN}% profile strength (${remaining}% to go)`}
-            >
-              <Lock className="size-3.5 opacity-50" aria-hidden />
-              Build Course
+              title={`Need at least ${MODULE_SCORE_MIN}% profile strength (${remaining}% to go)`}>
+              <Lock className="size-3.5 opacity-50" aria-hidden />Build Course
             </span>
           )}
 
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isRefreshing}
+          <button type="button" onClick={onRefresh} disabled={isRefreshing}
             className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
-            title="Reload saved Company DNA and your profile (new sources and onboarding edits)"
-            aria-label="Refresh Company DNA and profile"
-          >
+            title="Reload saved Company DNA" aria-label="Refresh Company DNA">
             <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} aria-hidden />
           </button>
 
@@ -279,17 +243,14 @@ function DnaPageHeader({
         </div>
       </div>
 
-      {/* Progress bar */}
       <div className="max-w-xl">
         <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[color:var(--t2)]">
           <span>Profile strength</span>
           <span className="tabular-nums font-semibold text-[color:var(--blue)]">{score}%</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s3))] ring-1 ring-[color:var(--line2)]">
-          <div
-            className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700 ease-out"
-            style={{ width: `${barPct}%` }}
-          />
+          <div className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700 ease-out"
+            style={{ width: `${barPct}%` }} />
         </div>
       </div>
     </header>
@@ -325,18 +286,12 @@ function DnaMetricCard({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DocSection — replaces EnterpriseSectionPanel
-// No card border/background. Sections separated by dividers.
+// DocSection — unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DocSection({
-  title,
-  subtitle,
-  icon: Icon,
-  headerActions,
-  children,
-  /** When true the section lives inside a two-column grid cell — use uniform padding */
-  inCol = false,
+  title, subtitle, icon: Icon, headerActions, children,
+  inCol = false, sectionClassName, prominentHeader = false,
 }: {
   title: string
   subtitle?: string
@@ -344,23 +299,32 @@ function DocSection({
   headerActions?: ReactNode
   children: ReactNode
   inCol?: boolean
+  sectionClassName?: string
+  prominentHeader?: boolean
 }) {
   return (
-    <section className={inCol ? 'p-7' : 'py-7 first:pt-0'}>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
-            <Icon className="size-3.5" aria-hidden />
+    <section className={cn(inCol ? 'p-7' : !sectionClassName && 'py-7 first:pt-0', sectionClassName)}>
+      <div className={cn('flex flex-wrap items-start justify-between gap-4', prominentHeader ? 'mb-6' : 'mb-5')}>
+        <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-3.5">
+          <span className={cn(
+            'flex shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_22%,transparent)]',
+            prominentHeader ? 'size-11 sm:size-12' : 'size-7',
+          )}>
+            <Icon className={prominentHeader ? 'size-5 sm:size-[22px]' : 'size-3.5'} aria-hidden />
           </span>
-          <div className="min-w-0">
-            <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">{title}</h2>
+          <div className="min-w-0 pt-0.5 sm:pt-0">
+            <h2 className={cn('font-semibold tracking-tight text-[color:var(--t1)]', prominentHeader ? 'text-[15px] sm:text-[16px]' : 'text-[14px]')}>
+              {title}
+            </h2>
             {subtitle ? (
-              <p className={cn('mt-0.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>{subtitle}</p>
+              <p className={cn('leading-snug', DNA_CARD_MUTED, prominentHeader ? 'mt-1 max-w-[60ch] text-[13px] sm:text-[13.5px]' : 'mt-0.5 text-[13px]')}>
+                {subtitle}
+              </p>
             ) : null}
           </div>
         </div>
         {headerActions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div>
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end">{headerActions}</div>
         ) : null}
       </div>
       {children}
@@ -368,7 +332,6 @@ function DocSection({
   )
 }
 
-/** Thin rule between sections */
 function DocDivider() {
   return <hr className="border-0 border-t border-[color:var(--line)]" aria-hidden />
 }
@@ -377,10 +340,7 @@ function DocDivider() {
 // Shared atoms — unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
-function Chip({ children, color = 'default' }: {
-  children: ReactNode
-  color?: 'default' | 'amber' | 'blue'
-}) {
+function Chip({ children, color = 'default' }: { children: ReactNode; color?: 'default' | 'amber' | 'blue' }) {
   return (
     <span className={cn(
       'inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-medium leading-none',
@@ -402,30 +362,6 @@ function StatBox({ label, value }: { label: string; value: string }) {
   )
 }
 
-function EmptyState({ text, onAdd, label }: { text: string; onAdd: () => void; label: string }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5">
-      <p className="min-w-0 flex-1 text-[13px] text-[color:var(--t2)]">{text}</p>
-      <button type="button" onClick={onAdd}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition hover:bg-[color:var(--s4)] hover:text-[color:var(--blue)]">
-        <Plus className="size-3.5" aria-hidden />
-        {label}
-      </button>
-    </div>
-  )
-}
-
-function AddBtn({ onClick, label }: { onClick: () => void; label: string }) {
-  return (
-    <button type="button" onClick={onClick}
-      className="mt-4 inline-flex items-center gap-1 text-[12px] text-[color:var(--t2)] transition hover:text-[color:var(--blue)]">
-      <Plus className="size-3.5" aria-hidden />
-      {label}
-    </button>
-  )
-}
-
-// Competitor card
 function CompetitorCard({ c }: { c: { name: string; intel_score: number; our_differentiator?: string } }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
@@ -434,10 +370,8 @@ function CompetitorCard({ c }: { c: { name: string; intel_score: number; our_dif
         <span className="text-[11px] tabular-nums text-[color:var(--t2)]">{c.intel_score}%</span>
       </div>
       <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,transparent)]">
-        <div
-          className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500"
-          style={{ width: `${Math.min(100, c.intel_score)}%` }}
-        />
+        <div className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500"
+          style={{ width: `${Math.min(100, c.intel_score)}%` }} />
       </div>
       {c.our_differentiator ? (
         <p className="mt-2.5 text-[12px] leading-snug text-[color:var(--t2)]">
@@ -449,7 +383,6 @@ function CompetitorCard({ c }: { c: { name: string; intel_score: number; our_dif
   )
 }
 
-// Objection card
 function ObjectionCard({ o }: { o: { text: string; frequency: string; ai_response?: string } }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
@@ -472,67 +405,187 @@ function ObjectionCard({ o }: { o: { text: string; frequency: string; ai_respons
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DNA canvas
+// REDESIGNED: Source card helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-function DnaCanvas({
-  dna,
-  onAdd,
-  onConnectCrm,
-}: {
-  dna: CompanyDnaWire
-  onAdd: (tab: DnaSourceTab) => void
-  onConnectCrm: () => void
-}) {
-  return (
-    <div className="w-full">
-      {/* ── Sources ── */}
-      <DocSection
-        inCol
-        title="Sources"
-        subtitle="Everything we have ingested to build and refresh this DNA profile."
-        icon={Database}
-        headerActions={
-          <SourcesHeaderActions
-            onAddUrl={() => onAdd('url')}
-            onAddFile={() => onAdd('file')}
-            onConnectCrm={onConnectCrm}
-          />
-        }
-      >
-        <SourcesList dna={dna} onAddUrl={() => onAdd('url')} onAddFile={() => onAdd('file')} onConnectCrm={onConnectCrm} />
-      </DocSection>
+type SourceKindStyle = {
+  iconWrap: string
+  iconColor: string
+  badgeBg: string
+  badgeText: string
+  icon: ComponentType<{ className?: string }>
+  label: string
+}
 
+function getSourceKindStyle(type: string): SourceKindStyle {
+  const u = (type || '').toLowerCase()
+  if (u === 'url') return {
+    iconWrap: 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))]',
+    iconColor: 'text-[color:var(--blue)]',
+    badgeBg: 'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))]',
+    badgeText: 'text-[color:var(--blue)]',
+    icon: Globe,
+    label: 'URL',
+  }
+  if (u === 'pdf' || u === 'doc' || u === 'docx') return {
+    iconWrap: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_12%,var(--s3))]',
+    iconColor: 'text-amber-400',
+    badgeBg: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_10%,var(--s3))]',
+    badgeText: 'text-amber-400',
+    icon: FileText,
+    label: u === 'pdf' ? 'PDF' : 'Doc',
+  }
+  if (u === 'call') return {
+    iconWrap: 'bg-[color:color-mix(in_oklab,rgb(167,139,250)_12%,var(--s3))]',
+    iconColor: 'text-violet-400',
+    badgeBg: 'bg-[color:color-mix(in_oklab,rgb(167,139,250)_10%,var(--s3))]',
+    badgeText: 'text-violet-400',
+    icon: MessageSquare,
+    label: 'Call',
+  }
+  return {
+    iconWrap: 'bg-[color:color-mix(in_oklab,rgb(52,211,153)_12%,var(--s3))]',
+    iconColor: 'text-emerald-400',
+    badgeBg: 'bg-[color:color-mix(in_oklab,rgb(52,211,153)_10%,var(--s3))]',
+    badgeText: 'text-emerald-400',
+    icon: DatabaseZap,
+    label: 'CRM',
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REDESIGNED: SourceCard
+// ─────────────────────────────────────────────────────────────────────────────
+
+function SourceCard({ file }: { file: Record<string, unknown> }) {
+  const fi = file as {
+    name?: string
+    type?: SourceFileType | string
+    page_count?: number
+    added_at?: string | null
+    source?: string
+  }
+  const type = String(fi.type || '').toLowerCase()
+  const style = getSourceKindStyle(type)
+  const IconComp = style.icon
+  const origin = humanSourcePipeline(fi.source ?? undefined)
+  const detail = type === 'call' ? 'CRM recording' : type === 'url' ? 'Website' : 'Document'
+
+  return (
+    <div
+      className={cn(
+        ENTERPRISE_SURFACE_PANEL,
+        'flex flex-col gap-3 p-4 text-left',
+      )}
+    >
+      {/* Top: icon + badge */}
+      <div className="flex items-start justify-between gap-2">
+        <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', style.iconWrap)}>
+          <IconComp className={cn('size-4', style.iconColor)} aria-hidden />
+        </span>
+        <span className={cn('rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide', style.badgeBg, style.badgeText)}>
+          {style.label}
+        </span>
+      </div>
+
+      {/* Name */}
+      <p
+        className="truncate text-[13px] font-medium leading-snug text-[color:var(--t1)]"
+        title={fi.name || 'Untitled'}
+      >
+        {fi.name || 'Untitled'}
+      </p>
+
+      {/* Meta */}
+      <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
+        <span className="truncate">{origin ?? detail}</span>
+        {fi.page_count ? (
+          <>
+            <span className="shrink-0 opacity-30" aria-hidden>·</span>
+            <span className="shrink-0 tabular-nums">{fi.page_count}p</span>
+          </>
+        ) : null}
+        <span className="shrink-0 opacity-30" aria-hidden>·</span>
+        <span className="shrink-0">{formatSourceDate(fi.added_at)}</span>
+      </div>
     </div>
   )
 }
 
-function SourcesHeaderActions({
+// ─────────────────────────────────────────────────────────────────────────────
+// REDESIGNED: SourcesEmptyState
+// ─────────────────────────────────────────────────────────────────────────────
+
+function SourcesEmptyState({
   onAddUrl, onAddFile, onConnectCrm,
 }: { onAddUrl: () => void; onAddFile: () => void; onConnectCrm: () => void }) {
+  const cards = [
+    {
+      icon: Link2,
+      iconWrap: 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))]',
+      iconColor: 'text-[color:var(--blue)]',
+      accentLine: 'from-transparent via-[color:var(--blue)] to-transparent',
+      label: 'Add a website URL',
+      sub: 'Scrape positioning, product language, and competitive intel.',
+      action: onAddUrl,
+    },
+    {
+      icon: FileText,
+      iconWrap: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_12%,var(--s3))]',
+      iconColor: 'text-amber-400',
+      accentLine: 'from-transparent via-amber-400 to-transparent',
+      label: 'Upload a document',
+      sub: 'Decks, playbooks, battle cards, and objection lists.',
+      action: onAddFile,
+    },
+    {
+      icon: Plug,
+      iconWrap: 'bg-[color:color-mix(in_oklab,rgb(52,211,153)_12%,var(--s3))]',
+      iconColor: 'text-emerald-400',
+      accentLine: 'from-transparent via-emerald-400 to-transparent',
+      label: 'Connect your CRM',
+      sub: 'Pull live pipeline context from HubSpot or Salesforce.',
+      action: onConnectCrm,
+    },
+  ]
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={onAddUrl}
-        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition hover:bg-[color:var(--s3)]">
-        <Link2 className="size-3.5 text-[color:var(--blue)]" aria-hidden /> URL
-      </button>
-      <button type="button" onClick={onAddFile}
-        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition hover:bg-[color:var(--s3)]">
-        <FileText className="size-3.5 text-[color:var(--blue)]" aria-hidden /> Upload
-      </button>
-      <button type="button" onClick={onConnectCrm}
-        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition hover:bg-[color:var(--s3)]">
-        <Plug className="size-3.5 text-[color:var(--blue)]" aria-hidden /> CRM
-      </button>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {cards.map((c) => {
+        const IconComp = c.icon
+        return (
+          <button
+            key={c.label}
+            type="button"
+            onClick={c.action}
+            className={cn(
+              ENTERPRISE_SURFACE_PANEL,
+              'group relative flex w-full flex-col items-start gap-4 overflow-hidden p-5 text-left',
+            )}
+          >
+            <span
+              className={cn('absolute inset-x-0 top-0 h-px bg-gradient-to-r opacity-0 transition-opacity duration-200 group-hover:opacity-100', c.accentLine)}
+              aria-hidden
+            />
+            <span className={cn('flex size-9 items-center justify-center rounded-xl', c.iconWrap)}>
+              <IconComp className={cn('size-4', c.iconColor)} aria-hidden />
+            </span>
+            <div>
+              <p className="text-[13px] font-semibold text-[color:var(--t1)]">{c.label}</p>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{c.sub}</p>
+            </div>
+          </button>
+        )
+      })}
     </div>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Sources list — extracted from SourcesSection (logic unchanged)
+// REDESIGNED: SourcesList — responsive card grid
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SOURCES_PAGE_SIZE = 8
+const SOURCES_PAGE_SIZE = 12
 
 function SourcesList({
   dna, onAddUrl, onAddFile, onConnectCrm,
@@ -558,102 +611,166 @@ function SourcesList({
   useEffect(() => { setPage(0) }, [filter])
 
   const tabs: { key: SourceLibraryFilter; label: string; count: number }[] = [
-    { key: 'all',      label: 'All',  count: files.length },
-    { key: 'url',      label: 'URLs', count: sourceKinds.urls },
-    { key: 'document', label: 'Docs', count: sourceKinds.docs },
-    { key: 'crm',      label: 'CRM',  count: sourceKinds.crm },
+    { key: 'all',      label: 'All',       count: files.length },
+    { key: 'url',      label: 'URLs',      count: sourceKinds.urls },
+    { key: 'document', label: 'Documents', count: sourceKinds.docs },
+    { key: 'crm',      label: 'CRM',       count: sourceKinds.crm },
   ]
 
   if (files.length === 0) {
-    return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[
-          { icon: <Link2 className="size-4" />, label: 'Add a website URL', sub: 'Scrape positioning and product language', action: onAddUrl },
-          { icon: <FileText className="size-4" />, label: 'Upload a document', sub: 'Decks, playbooks, objection lists', action: onAddFile },
-          { icon: <Plug className="size-4" />, label: 'Connect CRM', sub: 'HubSpot or Salesforce pipeline context', action: onConnectCrm },
-        ].map((card) => (
-          <button key={card.label} type="button" onClick={card.action}
-            className="flex flex-col items-start gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s1))] p-4 text-left transition hover:border-[color:rgba(255,255,255,0.12)] hover:bg-[color:var(--s2)]">
-            <span className="flex size-7 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--blue)]">
-              {card.icon}
-            </span>
-            <div>
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">{card.label}</p>
-              <p className={cn('mt-0.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>{card.sub}</p>
-            </div>
-          </button>
-        ))}
-      </div>
-    )
+    return <SourcesEmptyState onAddUrl={onAddUrl} onAddFile={onAddFile} onConnectCrm={onConnectCrm} />
   }
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       {/* Filter tabs */}
-      <div className="mb-3 flex items-center gap-0.5 border-b border-[color:var(--line)]">
-        {tabs.map(t => (
-          <button key={t.key} type="button" onClick={() => setFilter(t.key)}
+      <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filter sources">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={filter === t.key}
+            onClick={() => setFilter(t.key)}
             className={cn(
-              'relative -mb-px inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium transition',
+              'inline-flex h-8 items-center gap-2 rounded-lg px-3 text-[12px] font-medium transition duration-150',
               filter === t.key
-                ? 'border-b-2 border-[color:var(--blue)] text-[color:var(--t1)]'
-                : 'border-b-2 border-transparent text-[color:var(--t2)] opacity-70 hover:opacity-100 hover:text-[color:var(--t1)]',
-            )}>
+                ? 'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]'
+                : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+            )}
+          >
             {t.label}
-            <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
+            <span className={cn(
+              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
               filter === t.key
-                ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]'
-                : 'bg-[color:var(--s3)] text-[color:var(--t2)] opacity-80')}>
+                ? 'bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))] text-[color:var(--blue)]'
+                : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
+            )}>
               {t.count}
             </span>
           </button>
         ))}
       </div>
 
+      {/* Divider */}
+      <div className="h-px bg-[color:var(--line2)]" aria-hidden />
+
+      {/* Card grid */}
       {filtered.length === 0 ? (
-        <p className="py-6 text-center text-[13px] text-[color:var(--t2)]">Nothing in this filter yet.</p>
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'border-dashed px-5 py-10 text-center')}>
+          <p className="text-[13px] font-medium text-[color:var(--t1)]">Nothing in this filter yet</p>
+          <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] text-[color:var(--t2)]">
+            Try another tab or add a URL, file, or CRM connection above.
+          </p>
+        </div>
       ) : (
-        <div className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[10px] border border-[color:var(--line2)]">
-          {visible.map((f, i) => {
-            const fi = f as { name?: string; type?: SourceFileType | string; page_count?: number; added_at?: string | null; source?: string }
-            const meta = fileTypeMeta(fi.type)
-            const origin = humanSourcePipeline(fi.source ?? undefined)
-            const type = String(fi.type || '').toLowerCase()
-            const detail = type === 'call' ? 'CRM recording' : type === 'url' ? 'Website' : 'Document'
-            return (
-              <div key={`${fi.name || 'src'}-${i}`}
-                className="flex items-center gap-3 bg-[color:var(--s2)] px-4 py-3 hover:bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))]">
-                <span className="inline-flex w-10 shrink-0 items-center justify-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold leading-none" style={meta.style}>
-                  {meta.label}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{fi.name || 'Untitled'}</p>
-                  <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
-                    {origin ?? detail}{fi.page_count ? ` · ${fi.page_count}p` : ''} · {formatSourceDate(fi.added_at)}
-                  </p>
-                </div>
-              </div>
-            )
-          })}
+        <div
+          className="grid gap-3"
+          style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}
+          aria-label="Source files"
+        >
+          {visible.map((f, i) => (
+            <SourceCard
+              key={`${(f as { name?: string }).name || 'src'}-${i}`}
+              file={f}
+            />
+          ))}
         </div>
       )}
 
+      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="mt-3 flex items-center justify-between">
-          <button type="button" disabled={safePage <= 0}
+        <div className="flex items-center justify-between border-t border-[color:var(--line2)] pt-3">
+          <button
+            type="button"
+            disabled={safePage <= 0}
             onClick={() => setPage(p => Math.max(0, p - 1))}
-            className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:opacity-40">
-            Prev
+            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ← Prev
           </button>
-          <p className="text-[12px] tabular-nums text-[color:var(--t2)]">{safePage + 1} / {totalPages}</p>
-          <button type="button" disabled={safePage >= totalPages - 1}
+          <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+            Page {safePage + 1} of {totalPages}
+          </p>
+          <button
+            type="button"
+            disabled={safePage >= totalPages - 1}
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-            className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:opacity-40">
-            Next
+            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next →
           </button>
         </div>
       )}
-    </>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REDESIGNED: DnaCanvas
+// ─────────────────────────────────────────────────────────────────────────────
+
+function DnaCanvas({
+  dna, onAdd, onConnectCrm,
+}: {
+  dna: CompanyDnaWire
+  onAdd: (tab: DnaSourceTab) => void
+  onConnectCrm: () => void
+}) {
+  return (
+    <div className="w-full">
+      <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[color:var(--line2)] px-6 py-5 sm:px-7">
+          <div className="flex items-center gap-3">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]">
+              <Database className="size-4" aria-hidden />
+            </span>
+            <div>
+              <h2 className="text-[14px] font-semibold tracking-tight text-[color:var(--t1)]">Sources</h2>
+              <p className="text-[12px] text-[color:var(--t2)]">Websites, files, and CRM data powering this profile</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onAdd('url')}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
+            >
+              <Link2 className="size-3.5 opacity-70" aria-hidden />
+              URL
+            </button>
+            <button
+              type="button"
+              onClick={() => onAdd('file')}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
+            >
+              <FileText className="size-3.5 opacity-70" aria-hidden />
+              Upload
+            </button>
+            <button
+              type="button"
+              onClick={onConnectCrm}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
+            >
+              <Plug className="size-3.5 opacity-70" aria-hidden />
+              CRM
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="px-6 py-5 sm:px-7 sm:py-6">
+          <SourcesList
+            dna={dna}
+            onAddUrl={() => onAdd('url')}
+            onAddFile={() => onAdd('file')}
+            onConnectCrm={onConnectCrm}
+          />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -670,7 +787,11 @@ function ToastStack({ items, onDismiss }: {
       {items.map(t => (
         <div key={t.id} role="status"
           className="pointer-events-auto flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t1)] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.75)]">
-          <span className={t.kind === 'success' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#30D158]' : t.kind === 'error' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#FF453A]' : 'mt-1 size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]'} aria-hidden />
+          <span className={
+            t.kind === 'success' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#30D158]'
+            : t.kind === 'error' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#FF453A]'
+            : 'mt-1 size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]'
+          } aria-hidden />
           <p className="min-w-0 flex-1">{t.text}</p>
           <button type="button" onClick={() => onDismiss(t.id)}
             className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]">
@@ -683,7 +804,7 @@ function ToastStack({ items, onDismiss }: {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Main page — unchanged from your version
+// Main page — unchanged
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function CompanyDnaPageClient() {
@@ -765,12 +886,8 @@ export function CompanyDnaPageClient() {
 
   const showBack = pathname !== '/companydna' && pathname !== '/company-dna'
 
-  // ── Loading ──────────────────────────────────────────────────────────────
-  if (isPending && !dna) {
-    return <CompanyDnaEmbeddedLoading />
-  }
+  if (isPending && !dna) return <CompanyDnaEmbeddedLoading />
 
-  // ── Error ────────────────────────────────────────────────────────────────
   if (isError || !dna) {
     const msg = error instanceof Error ? error.message : 'Could not load Company DNA.'
     return (
@@ -790,9 +907,13 @@ export function CompanyDnaPageClient() {
             <p className="text-[13px] text-[color:var(--t2)]">{msg}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={() => setAddOpen(true)}
-                className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90">Add sources</button>
+                className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90">
+                Add sources
+              </button>
               <button type="button" onClick={() => void refresh()}
-                className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">Retry</button>
+                className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">
+                Retry
+              </button>
             </div>
           </div>
         </div>
@@ -804,12 +925,10 @@ export function CompanyDnaPageClient() {
     )
   }
 
-  // ── Derived ──────────────────────────────────────────────────────────────
   const hs = dna.health_scores
   const score = Math.min(100, Math.max(0, Math.round(Number(hs.overall) || 0)))
   const canBuildModules = score >= MODULE_SCORE_MIN
 
-  // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
@@ -829,7 +948,6 @@ export function CompanyDnaPageClient() {
           canBuildModules={canBuildModules}
         />
 
-        {/* Metric strip — unchanged */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <DnaMetricCard
             title="Profile strength"
@@ -861,7 +979,6 @@ export function CompanyDnaPageClient() {
           />
         </section>
 
-        {/* Onboarding step cards */}
         <DnaOnboardingSteps
           profile={profile}
           dnaLastUpdatedAt={dna.last_updated_at}
@@ -873,7 +990,6 @@ export function CompanyDnaPageClient() {
           }}
         />
 
-        {/* Canvas — borderless doc sections */}
         <DnaCanvas
           dna={dna}
           onConnectCrm={() => router.push('/settings/integrations')}

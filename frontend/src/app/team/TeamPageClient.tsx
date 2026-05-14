@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import type { SessionsPageData } from '@/lib/types/sessions';
 import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
 import type { SessionTabId } from '@/components/sessions/sessionFilters';
-import { LeaderboardClient } from '@/features/leaderboard/LeaderboardClient';
+import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 
@@ -155,7 +155,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             )}
 
             {activeTab === 'rankings' && showRankingsTab && (
-              <LeaderboardClient pageLayout="app" embedded />
+              <RankingsTabContent />
             )}
           </div>
         </div>

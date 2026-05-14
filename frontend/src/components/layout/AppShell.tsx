@@ -51,6 +51,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const hideFloatingNotificationFab =
     Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
     Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
+    Boolean(pathname?.startsWith('/settings')) ||
     pathname === '/workspace' ||
     pathname === '/dashboard' ||
     pathname === '/analytics' ||

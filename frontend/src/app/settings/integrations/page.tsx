@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AppShell } from '@/components/layout/AppShell'
-import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import { ConnectionSuccessModal } from '@/features/crm/components/Connectionsuccessmodal'
 import { ManageCRMModal } from '@/features/crm/components/ManageCRMModal'
 import { RequestIntegrationModal } from '@/features/crm/components/Requestintegrationmodal'
@@ -18,7 +18,7 @@ import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Key, Loader2, Plug } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Key, Loader2 } from 'lucide-react'
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -364,7 +364,7 @@ export default function IntegrationsPage() {
     <ProtectedRoute>
       <AppShell>
         <div className={cn(HATCH_ADMIN_CANVAS_CLASS, 'relative flex min-h-full flex-col')}>
-          <div className="mx-auto w-full max-w-5xl flex-1 px-4 pb-8 pt-6 sm:px-6 sm:pt-8">
+          <div className="flex flex-1 flex-col px-7 pb-7 pt-0">
             {toast ? (
               <div className="fixed top-20 left-1/2 z-[200] -translate-x-1/2">
                 <div
@@ -385,18 +385,70 @@ export default function IntegrationsPage() {
               </div>
             ) : null}
 
-            <div className="mb-8 flex flex-wrap items-center gap-3">
-              <TrainingFlowBackButton href="/settings" ariaLabel="Back to settings" tone="subtle" />
-              <span className="hidden h-4 w-px bg-[color:var(--line)] sm:block" aria-hidden />
-              <div className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
-                <Plug className="h-3 w-3 shrink-0 opacity-70" aria-hidden />
-                Integrations
+            <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-6 bg-[color:var(--bg)] pb-6 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+              <div className="min-w-0 flex-1">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Workspace · Data Layer</p>
+                <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">Integrations</h1>
+                <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+                  Connect your CRM and data tools so SalesNest coaching uses real pipeline stages, contacts, and deal context.
+                </p>
               </div>
-              <span className="text-[11px] font-medium text-[color:var(--t3)]">Settings · Data layer</span>
+              <div className="flex shrink-0 flex-col items-end gap-3 pt-1">
+                <GlobalChromeActions />
+                {!isInitializing ? (
+                  <div className="flex items-center gap-2">
+                    <div className={cn(
+                      'flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold',
+                      connections.length > 0
+                        ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                        : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
+                    )}>
+                      <span className={cn(
+                        'size-1.5 rounded-full',
+                        connections.length > 0 ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--t3)]',
+                      )} />
+                      {connections.length > 0
+                        ? `${connections.length} connected`
+                        : 'None connected'}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </header>
+
+            <div className="mb-6 grid grid-cols-3 divide-x divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
+              <div className="flex flex-col gap-0.5 px-5 py-4">
+                <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">Available</span>
+                <span className="text-2xl font-bold tracking-tight text-[color:var(--t1)]">{isInitializing ? '—' : providers.length}</span>
+                <span className="text-[12px] text-[color:var(--t2)]">CRM integrations</span>
+              </div>
+              <div className="flex flex-col gap-0.5 px-5 py-4">
+                <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">Connected</span>
+                <span className={cn('text-2xl font-bold tracking-tight', connections.length > 0 ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
+                  {isInitializing ? '—' : connections.length}
+                </span>
+                <span className="text-[12px] text-[color:var(--t2)]">Active data sources</span>
+              </div>
+              <div className="flex flex-col gap-0.5 px-5 py-4">
+                <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">Needs setup</span>
+                <span className={cn('text-2xl font-bold tracking-tight', !isInitializing && pageData.metrics.pendingSetup > 0 ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]')}>
+                  {isInitializing ? '—' : pageData.metrics.pendingSetup}
+                </span>
+                <span className="text-[12px] text-[color:var(--t2)]">
+                  {!isInitializing && pageData.metrics.pendingSetup === 0 ? 'All good' : 'Action required'}
+                </span>
+              </div>
             </div>
 
             {!isInitializing ? (
-              <IntegrationsSection items={sectionItems} onRequestIntegration={() => setShowRequestModal(true)} />
+              <IntegrationsSection
+                heading=""
+                subheading=""
+                containerClassName="!px-0 max-w-none"
+                className="!pt-0"
+                items={sectionItems}
+                onRequestIntegration={() => setShowRequestModal(true)}
+              />
             ) : (
               <div className="flex min-h-[40vh] items-center justify-center text-sm text-[color:var(--t3)]">
                 <Loader2 className="mr-2 size-5 animate-spin text-[color:var(--blue)]" aria-hidden />

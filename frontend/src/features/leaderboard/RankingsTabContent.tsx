@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent } from 'react'
 import {
-  Flame, Search, Sparkles, Zap, Loader2,
+  Flame, Search, Sparkles, Zap, Loader2, Crown,
   Trophy, Gauge, Users, GitCompareArrows, TrendingUp, TrendingDown, Minus,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -63,6 +63,7 @@ interface InsightAxis {
 }
 
 type BoardCaps = { maxXp: number; maxSess: number; maxStreak: number; maxEff: number }
+type RangeKey = 'week' | 'month' | 'year'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -92,11 +93,11 @@ function buildInsightAxes(me: Entry, cohort: Entry[], caps: BoardCaps): InsightA
     rows.length ? rows.reduce((s, e) => s + fn(e), 0) / rows.length : 0
   return [
     { key: 'vol', label: 'Practice volume', short: 'Vol', you: n(me.sessions, caps.maxSess), cohort: n(mean(cohort, (e) => e.sessions), caps.maxSess) },
-    { key: 'avg', label: 'Avg session score', short: 'Avg', you: Math.min(100, safeAvg(me)), cohort: Math.min(100, Math.round(mean(cohort, safeAvg))) },
+    { key: 'avg', label: 'Avg score', short: 'Avg', you: Math.min(100, safeAvg(me)), cohort: Math.min(100, Math.round(mean(cohort, safeAvg))) },
     { key: 'peak', label: 'Peak performance', short: 'Peak', you: Math.min(100, safeBest(me)), cohort: Math.min(100, Math.round(mean(cohort, safeBest))) },
     { key: 'xp', label: 'Total XP', short: 'XP', you: n(me.score, caps.maxXp), cohort: n(mean(cohort, (e) => e.score), caps.maxXp) },
-    { key: 'streak', label: 'Streak discipline', short: 'Streak', you: n(me.streak, caps.maxStreak), cohort: n(mean(cohort, (e) => e.streak), caps.maxStreak) },
-    { key: 'eff', label: 'XP per session', short: 'Eff', you: n(xpPerSess(me), caps.maxEff), cohort: n(mean(cohort, xpPerSess), caps.maxEff) },
+    { key: 'streak', label: 'Streak', short: 'Streak', you: n(me.streak, caps.maxStreak), cohort: n(mean(cohort, (e) => e.streak), caps.maxStreak) },
+    { key: 'eff', label: 'XP / session', short: 'Eff', you: n(xpPerSess(me), caps.maxEff), cohort: n(mean(cohort, xpPerSess), caps.maxEff) },
   ]
 }
 
@@ -131,8 +132,8 @@ function DualRadar({
   const n = axes.length
   const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2
   const pt = (i: number, r: number) => ({ x: cx + r * Math.cos(angle(i)), y: cy + r * Math.sin(angle(i)) })
-  const poly = (vals: number[]) => vals.map((v, i) => { const p = pt(i, R * Math.max(0.04, Math.min(1, v / 100))); return `${p.x},${p.y}` }).join(' ')
-  const rings = [25, 50, 75, 100]
+  const poly = (vals: number[]) =>
+    vals.map((v, i) => { const p = pt(i, R * Math.max(0.04, Math.min(1, v / 100))); return `${p.x},${p.y}` }).join(' ')
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="mx-auto max-w-full">
@@ -142,7 +143,7 @@ function DualRadar({
           <stop offset="100%" stopColor="rgba(79,142,247,0.06)" />
         </radialGradient>
       </defs>
-      {rings.map((r) => {
+      {[25, 50, 75, 100].map((r) => {
         const pts = axes.map((_, i) => { const p = pt(i, (R * r) / 100); return `${p.x},${p.y}` }).join(' ')
         return <polygon key={r} points={pts} fill="none" stroke="var(--line2)" strokeWidth="1" />
       })}
@@ -163,7 +164,7 @@ function DualRadar({
   )
 }
 
-// ── Metric bars (dialog) ──────────────────────────────────────────────────────
+// ── Metric bars ───────────────────────────────────────────────────────────────
 
 function MetricBars({ entry, caps }: { entry: Entry; caps: BoardCaps }) {
   const rows = [
@@ -206,6 +207,135 @@ function StatTile({ label, value, sub, accent, icon: Icon }: {
   )
 }
 
+// ── Podium card ───────────────────────────────────────────────────────────────
+
+function PodiumCard({
+  entry,
+  place,
+  isMe,
+  isOwner,
+  onOpen,
+}: {
+  entry: Entry
+  place: 1 | 2 | 3
+  isMe: boolean
+  isOwner: boolean
+  onOpen: () => void
+}) {
+  const display = entry.avgScore >= 0 ? entry.avgScore : 0
+  const c = scoreVars(display)
+
+  const placeTheme = {
+    1: {
+      border: 'var(--a)',
+      bg: 'rgba(255,159,10,0.05)',
+      bgHover: 'rgba(255,159,10,0.09)',
+      badgeBg: 'rgba(255,159,10,0.15)',
+      badgeColor: 'var(--a)',
+      scale: true,
+    },
+    2: {
+      border: 'rgba(148,163,184,0.55)',
+      bg: 'rgba(148,163,184,0.06)',
+      bgHover: 'rgba(148,163,184,0.11)',
+      badgeBg: 'rgba(148,163,184,0.18)',
+      badgeColor: 'rgb(148,163,184)',
+      scale: false,
+    },
+    3: {
+      border: 'rgba(180,110,60,0.45)',
+      bg: 'rgba(180,110,60,0.05)',
+      bgHover: 'rgba(180,110,60,0.09)',
+      badgeBg: 'rgba(180,110,60,0.16)',
+      badgeColor: 'rgb(194,134,90)',
+      scale: false,
+    },
+  }[place]
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        'group w-full rounded-[12px] border p-4 text-left transition-all duration-150',
+        placeTheme.scale && 'sm:scale-[1.02] sm:shadow-sm',
+      )}
+      style={{
+        borderColor: placeTheme.border,
+        backgroundColor: placeTheme.bg,
+      }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = placeTheme.bgHover }}
+      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = placeTheme.bg }}
+    >
+      {/* Rank badge row */}
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          <span
+            className="flex size-[22px] items-center justify-center rounded-md"
+            style={{
+              background: placeTheme.badgeBg,
+              color: placeTheme.badgeColor,
+            }}
+          >
+            {place === 1 ? <Crown className="h-3 w-3" /> : <Trophy className="h-3 w-3" />}
+          </span>
+          <span
+            className="text-[12px] font-bold tabular-nums"
+            style={{ color: placeTheme.badgeColor }}
+          >
+            #{entry.rank}
+          </span>
+        </div>
+        {isMe && !isOwner && (
+          <span
+            className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+            style={{ background: 'rgba(79,142,247,0.12)', color: 'var(--blue)' }}
+          >
+            You
+          </span>
+        )}
+      </div>
+
+      {/* Avatar + name */}
+      <div className="mb-4 flex items-center gap-3">
+        <span
+          className="flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
+          style={{ background: c.bg, color: c.fg }}
+        >
+          {mkInitials(entry.name)}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{entry.name}</p>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{entry.sessions} sessions</p>
+        </div>
+      </div>
+
+      {/* Key stats */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-[8px] bg-[color:var(--s3)] px-2.5 py-2">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Avg score</p>
+          <p
+            className="mt-0.5 text-[15px] font-bold tabular-nums"
+            style={{ color: entry.avgScore >= 0 ? c.fg : 'var(--t3)' }}
+          >
+            {entry.avgScore >= 0 ? `${entry.avgScore}%` : '—'}
+          </p>
+        </div>
+        <div className="rounded-[8px] bg-[color:var(--s3)] px-2.5 py-2">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Total XP</p>
+          <p className="mt-0.5 text-[15px] font-bold tabular-nums text-[color:var(--t1)]">
+            {entry.score.toLocaleString()}
+          </p>
+        </div>
+      </div>
+
+      <p className="mt-3 text-center text-[10px] text-[color:var(--t3)] opacity-0 transition-opacity group-hover:opacity-100">
+        {isOwner ? 'Open coaching brief →' : 'Open AI breakdown →'}
+      </p>
+    </button>
+  )
+}
+
 // ── Loading skeleton ──────────────────────────────────────────────────────────
 
 function TableSkeleton() {
@@ -218,7 +348,17 @@ function TableSkeleton() {
   )
 }
 
-// ── Insight block (dialog helper) ─────────────────────────────────────────────
+function PodiumSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="h-[168px] rounded-[12px] sn-skeleton" />
+      ))}
+    </div>
+  )
+}
+
+// ── Insight block ─────────────────────────────────────────────────────────────
 
 function InsightList({ title, items, accent, expanded }: {
   title: string; items: string[]; accent?: string; expanded: boolean
@@ -242,6 +382,7 @@ function InsightList({ title, items, accent, expanded }: {
 // ── Main component ────────────────────────────────────────────────────────────
 
 const PER_PAGE = 12
+const RANGE_LABELS: Record<RangeKey, string> = { week: 'This week', month: 'This month', year: 'This year' }
 
 export function RankingsTabContent() {
   const { user, getToken } = useAuthStore()
@@ -250,6 +391,7 @@ export function RankingsTabContent() {
 
   const [data, setData] = useState<Entry[]>([])
   const [loading, setLoading] = useState(true)
+  const [uiRange, setUiRange] = useState<RangeKey>('week')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [compareIds, setCompareIds] = useState<string[]>([])
@@ -274,8 +416,8 @@ export function RankingsTabContent() {
       try {
         const token = await getToken()
         const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-        const path = isOwner ? '/api/gamification/leaderboard/team' : '/api/gamification/leaderboard'
-        const res = await fetch(`${apiUrl}${path}`, {
+        const base = isOwner ? '/api/gamification/leaderboard/team' : '/api/gamification/leaderboard'
+        const res = await fetch(`${apiUrl}${base}?range=${uiRange}`, {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         })
         if (!res.ok) throw new Error()
@@ -297,11 +439,26 @@ export function RankingsTabContent() {
         setLoading(false)
       }
     })()
-  }, [user, getToken, isOwner])
+  }, [user, getToken, isOwner, uiRange])
 
   const currentUserId = user?.id ?? ''
-
   const myEntry = useMemo(() => data.find((e) => e.user_id === currentUserId), [data, currentUserId])
+
+  // Podium: visual order #2 · #1 · #3
+  const podiumSteps = useMemo(() => {
+    const top3 = [...data].sort((a, b) => a.rank - b.rank).slice(0, 3)
+    if (top3.length === 3) return [
+      { entry: top3[1]!, place: 2 as const },
+      { entry: top3[0]!, place: 1 as const },
+      { entry: top3[2]!, place: 3 as const },
+    ]
+    if (top3.length === 2) return [
+      { entry: top3[1]!, place: 2 as const },
+      { entry: top3[0]!, place: 1 as const },
+    ]
+    if (top3.length === 1) return [{ entry: top3[0]!, place: 1 as const }]
+    return []
+  }, [data])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -314,7 +471,7 @@ export function RankingsTabContent() {
     return filtered.slice(start, start + PER_PAGE)
   }, [filtered, page])
 
-  useEffect(() => { setPage(1) }, [search])
+  useEffect(() => { setPage(1) }, [search, uiRange])
   useEffect(() => { if (page > totalPages) setPage(totalPages) }, [page, totalPages])
 
   const caps = useMemo((): BoardCaps => {
@@ -330,7 +487,9 @@ export function RankingsTabContent() {
   const teamPulse = useMemo(() => {
     if (!isOwner || !data.length) return null
     const withAvg = data.filter((e) => e.avgScore >= 0)
-    const avgTeam = withAvg.length ? Math.round(withAvg.reduce((s, e) => s + e.avgScore, 0) / withAvg.length) : null
+    const avgTeam = withAvg.length
+      ? Math.round(withAvg.reduce((s, e) => s + e.avgScore, 0) / withAvg.length)
+      : null
     const top = [...data].sort((a, b) => a.rank - b.rank)[0]
     return { count: data.length, avgTeam, topName: top?.name ?? '—', totalXp: data.reduce((s, e) => s + e.score, 0) }
   }, [isOwner, data])
@@ -388,25 +547,28 @@ export function RankingsTabContent() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-5 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]">
 
-      {/* Owner stats strip */}
-      {isOwner && teamPulse && (
+      {/* ── Stats strip ── */}
+      {isOwner && (loading ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => <div key={i} className="h-[88px] rounded-[12px] sn-skeleton" />)}
+        </div>
+      ) : teamPulse ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile label="Reps on board" value={String(teamPulse.count)} sub="In your org" accent="var(--blue)" icon={Users} />
           <StatTile
             label="Team avg score"
             value={teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '—'}
-            sub="Scored sessions"
+            sub={RANGE_LABELS[uiRange]}
             accent={teamPulse.avgTeam != null ? (teamPulse.avgTeam >= 75 ? 'var(--g)' : teamPulse.avgTeam >= 55 ? 'var(--blue)' : 'var(--r)') : 'var(--t3)'}
             icon={Gauge}
           />
-          <StatTile label="Team XP" value={teamPulse.totalXp.toLocaleString()} sub="Lifetime total" accent="var(--t1)" icon={Zap} />
+          <StatTile label="Team XP" value={teamPulse.totalXp.toLocaleString()} sub={RANGE_LABELS[uiRange]} accent="var(--t1)" icon={Zap} />
           <StatTile label="Top rep" value={teamPulse.topName} sub="By XP rank" accent="var(--a)" icon={Trophy} />
         </div>
-      )}
+      ) : null)}
 
-      {/* Rep personal snapshot */}
       {!isOwner && (myEntry || summary) && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatTile label="Your rank" value={`#${myEntry?.rank ?? summary?.rank ?? '—'}`} sub="On the board" accent="var(--blue)" icon={Trophy} />
@@ -422,12 +584,40 @@ export function RankingsTabContent() {
         </div>
       )}
 
-      {/* Rankings table */}
+      {/* ── Top 3 Podium ── */}
+      <div>
+        <div className="mb-3">
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Top performers</p>
+          <h2 className="mt-0.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Podium</h2>
+        </div>
+        {loading ? (
+          <PodiumSkeleton />
+        ) : podiumSteps.length === 0 ? (
+          <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-8 text-center text-[12px] text-[color:var(--t3)]">
+            No ranking data yet for this period.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+            {podiumSteps.map(({ entry, place }) => (
+              <PodiumCard
+                key={entry.user_id}
+                entry={entry}
+                place={place}
+                isMe={entry.user_id === currentUserId}
+                isOwner={isOwner}
+                onOpen={() => openInsight(entry)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ── Rankings table ── */}
       <section
         className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)]"
         aria-label="Team rankings"
       >
-        {/* Table header */}
+        {/* Table toolbar */}
         <div className="flex flex-col gap-3 border-b border-[color:var(--line)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Rankings</p>
@@ -435,7 +625,34 @@ export function RankingsTabContent() {
               {isOwner ? 'Team practice board' : 'Practice leaderboard'}
             </h2>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
+            {/* Time range selector */}
+            <div
+              className="inline-flex rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5"
+              role="tablist"
+              aria-label="Time range"
+            >
+              {(['week', 'month', 'year'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={uiRange === k}
+                  onClick={() => setUiRange(k)}
+                  className={cn(
+                    'rounded-[calc(var(--r-md)-2px)] px-3 py-1 text-[11px] font-semibold capitalize transition-all',
+                    uiRange === k
+                      ? 'bg-[color:var(--bg)] text-[color:var(--t1)] shadow-sm'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+
+            {/* Compare controls (owner only) */}
             {isOwner && (
               <>
                 {compareIds.length > 0 && (
@@ -463,6 +680,8 @@ export function RankingsTabContent() {
                 </button>
               </>
             )}
+
+            {/* Search */}
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
               <input
@@ -470,7 +689,7 @@ export function RankingsTabContent() {
                 placeholder="Search reps…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-8 w-full min-w-[180px] rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 pr-3 text-[12px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] transition-colors focus:border-[color:var(--blue)]"
+                className="h-8 w-full min-w-[160px] rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 pr-3 text-[12px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] transition-colors focus:border-[color:var(--blue)]"
               />
             </div>
           </div>
@@ -532,14 +751,10 @@ export function RankingsTabContent() {
                           >
                             {mkInitials(row.name)}
                           </span>
-                          <div className="min-w-0">
-                            <span className="flex items-baseline gap-1.5">
-                              <span className="block truncate text-[13px] font-medium text-[color:var(--t1)]">{row.name}</span>
-                              {isMe && (
-                                <span className="shrink-0 text-[10px] font-semibold text-[color:var(--blue)]">You</span>
-                              )}
-                            </span>
-                          </div>
+                          <span className="flex items-baseline gap-1.5">
+                            <span className="block truncate text-[13px] font-medium text-[color:var(--t1)]">{row.name}</span>
+                            {isMe && <span className="shrink-0 text-[10px] font-semibold text-[color:var(--blue)]">You</span>}
+                          </span>
                         </div>
                       </td>
                       <td className="px-4 py-3 align-middle text-right text-[12px] tabular-nums text-[color:var(--t2)]">{row.sessions}</td>
@@ -563,9 +778,7 @@ export function RankingsTabContent() {
                             <TrendingDown className="h-3 w-3" />−{Math.abs(row.change)}
                           </span>
                         ) : (
-                          <span style={{ color: 'var(--t3)' }}>
-                            <Minus className="inline h-3 w-3" />
-                          </span>
+                          <span style={{ color: 'var(--t3)' }}><Minus className="inline h-3 w-3" /></span>
                         )}
                       </td>
                     </tr>
@@ -604,7 +817,10 @@ export function RankingsTabContent() {
           if (!o) { setInsightRow(null); setPeerInsight(null); setCoachInsight(null) }
         }}
       >
-        <DialogContent className="max-h-[min(92vh,880px)] max-w-2xl overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-lg">
+        <DialogContent
+          style={{ width: 'min(92vw, 820px)', maxWidth: 'none' }}
+          className="max-h-[min(92vh,880px)] overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-lg"
+        >
           <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
             <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
               <Sparkles className="h-4 w-4" style={{ color: 'var(--blue)' }} />
@@ -629,9 +845,8 @@ export function RankingsTabContent() {
               </div>
             ) : insightRow ? (
               <>
-                {/* Stats + radar */}
-                <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
-                  <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
+                  <div className="min-w-0 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
                     <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Skill shape</p>
                     {insightAxes ? (
                       <>
@@ -641,19 +856,15 @@ export function RankingsTabContent() {
                           labelB={isOwner ? 'vs team' : 'vs board'}
                         />
                         <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-[color:var(--t3)]">
-                          <span className="flex items-center gap-1">
-                            <span className="inline-block h-2 w-2 rounded-sm bg-[color:var(--blue)]" /> Rep
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <span className="inline-block h-2 w-2 rounded-sm border border-dashed border-[color:var(--t3)]" /> {isOwner ? 'Team' : 'Board'}
-                          </span>
+                          <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm bg-[color:var(--blue)]" /> Rep</span>
+                          <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm border border-dashed border-[color:var(--t3)]" /> {isOwner ? 'Team' : 'Board'}</span>
                         </div>
                       </>
                     ) : (
                       <p className="text-[11px] text-[color:var(--t3)]">Not enough data to plot.</p>
                     )}
                   </div>
-                  <div className="space-y-3">
+                  <div className="min-w-0 space-y-3">
                     <div className="grid grid-cols-2 gap-2">
                       {[
                         { k: 'Rank', v: `#${insightRow.rank}` },
@@ -661,7 +872,7 @@ export function RankingsTabContent() {
                         { k: 'Avg', v: insightRow.avgScore >= 0 ? `${insightRow.avgScore}%` : '—' },
                         { k: 'XP', v: insightRow.score.toLocaleString() },
                       ].map((c) => (
-                        <div key={c.k} className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
+                        <div key={c.k} className="min-w-0 overflow-hidden rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
                           <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">{c.k}</p>
                           <p className="mt-0.5 text-[15px] font-bold tabular-nums text-[color:var(--t1)]">{c.v}</p>
                         </div>
@@ -674,18 +885,13 @@ export function RankingsTabContent() {
                   </div>
                 </div>
 
-                {/* Owner coaching notes */}
                 {isOwner && coachInsight ? (
                   <>
-                    {coachInsight.headline && (
-                      <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{coachInsight.headline}</p>
-                    )}
+                    {coachInsight.headline && <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{coachInsight.headline}</p>}
                     {coachInsight.analysis && (
                       <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
                         <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Analysis</p>
-                        <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-4')}>
-                          {coachInsight.analysis}
-                        </p>
+                        <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-4')}>{coachInsight.analysis}</p>
                         {coachInsight.analysis.length > 200 && (
                           <button type="button" onClick={() => setAnalysisExpanded((x) => !x)} className="mt-2 text-[11px] font-semibold text-[color:var(--blue)]">
                             {analysisExpanded ? 'Show less' : 'Show more'}
@@ -704,15 +910,11 @@ export function RankingsTabContent() {
                   </>
                 ) : !isOwner && peerInsight ? (
                   <>
-                    {peerInsight.headline && (
-                      <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{peerInsight.headline}</p>
-                    )}
+                    {peerInsight.headline && <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{peerInsight.headline}</p>}
                     <InsightList title="Their edge" items={peerInsight.their_edge} expanded={listsExpanded} />
                     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
                       <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Momentum</p>
-                      <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-3')}>
-                        {peerInsight.session_story}
-                      </p>
+                      <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-3')}>{peerInsight.session_story}</p>
                       {peerInsight.session_story.length > 140 && (
                         <button type="button" onClick={() => setAnalysisExpanded((x) => !x)} className="mt-2 text-[11px] font-semibold text-[color:var(--blue)]">
                           {analysisExpanded ? 'Less' : 'More'}
@@ -740,7 +942,10 @@ export function RankingsTabContent() {
 
       {/* ── Compare Dialog ── */}
       <Dialog open={compareOpen} onOpenChange={setCompareOpen}>
-        <DialogContent className="max-h-[min(90vh,780px)] max-w-xl overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 shadow-lg">
+        <DialogContent
+          style={{ width: 'min(92vw, 680px)', maxWidth: 'none' }}
+          className="max-h-[min(90vh,780px)] overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 shadow-lg"
+        >
           <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
             <DialogTitle className="text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Compare reps</DialogTitle>
             <DialogDescription className="text-[12px] text-[color:var(--t3)]">

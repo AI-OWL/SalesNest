@@ -123,39 +123,41 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
 
           {/* Scrollable content area */}
           <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto">
-            {activeTab === 'sessions' && (
-              <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7 pt-1">
-                <SessionsMetrics
-                  metrics={data.metrics}
-                  onViewNeedsSessions={() => setFilterTab('needs')}
-                />
-                <button
-                  type="button"
-                  className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
-                  style={{
-                    fontSize: '11px',
-                    fontWeight: 500,
-                    letterSpacing: '-0.01em',
-                    color: 'var(--t2)',
-                    borderRadius: 'var(--r-sm)',
-                    padding: '6px 12px',
-                  }}
-                  onClick={() => exportRef.current()}
-                >
-                  Export CSV
-                </button>
-                <SessionTable
-                  sessions={data.sessions}
-                  filterTab={filterTab}
-                  onFilterTabChange={setFilterTab}
-                  registerExport={bindExport}
-                  listContext="team"
-                />
-              </div>
-            )}
+            {/* Sessions tab — always mounted while tab bar is visible */}
+            <div className={cn('mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7 pt-1', activeTab !== 'sessions' && 'hidden')}>
+              <SessionsMetrics
+                metrics={data.metrics}
+                onViewNeedsSessions={() => setFilterTab('needs')}
+              />
+              <button
+                type="button"
+                className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 500,
+                  letterSpacing: '-0.01em',
+                  color: 'var(--t2)',
+                  borderRadius: 'var(--r-sm)',
+                  padding: '6px 12px',
+                }}
+                onClick={() => exportRef.current()}
+              >
+                Export CSV
+              </button>
+              <SessionTable
+                sessions={data.sessions}
+                filterTab={filterTab}
+                onFilterTabChange={setFilterTab}
+                registerExport={bindExport}
+                listContext="team"
+              />
+            </div>
 
-            {activeTab === 'rankings' && showRankingsTab && (
-              <RankingsTabContent />
+            {/* Rankings tab — pre-mounted so data fetches immediately in background */}
+            {showRankingsTab && (
+              <div className={cn(activeTab !== 'rankings' && 'hidden')}>
+                <RankingsTabContent />
+              </div>
             )}
           </div>
         </div>

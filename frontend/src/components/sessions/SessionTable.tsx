@@ -34,48 +34,6 @@ const TABS: { id: SessionTabId; label: string }[] = [
   { id: 'high', label: 'High scores' },
 ]
 
-function GhostRows() {
-  const gridStyle = SESSION_ROSTER_GRID_STYLE as CSSProperties
-  return (
-    <div className="min-w-0">
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
-          className="grid border-b border-[color:color-mix(in_oklab,var(--line)_85%,transparent)] px-6 py-3"
-          style={gridStyle}
-        >
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 shrink-0 rounded-full sn-skeleton" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-3.5 w-36 max-w-[85%] rounded sn-skeleton" />
-              <div className="h-3 w-48 max-w-[95%] rounded sn-skeleton" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="h-9 w-9 shrink-0 rounded-full border border-[color:var(--line2)] sn-skeleton" />
-            <div className="h-4 w-8 rounded sn-skeleton" />
-          </div>
-          <div className="flex items-center">
-            <div className="h-3.5 w-8 rounded sn-skeleton" />
-          </div>
-          <div className="flex items-center">
-            <div className="hidden h-6 w-16 gap-0.5 sm:flex">
-              {[1, 2, 3, 4, 5].map((b) => (
-                <div key={b} className="w-1.5 self-end rounded-sm sn-skeleton" style={{ height: 8 + b * 2 }} />
-              ))}
-            </div>
-          </div>
-          <div className="flex items-center">
-            <div className="h-3 w-24 rounded sn-skeleton" />
-          </div>
-          <div className="flex items-center justify-end">
-            <div className="h-6 w-20 shrink-0 rounded-full sn-skeleton" />
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
 
 type SessionTableProps = {
   sessions: Session[]
@@ -172,23 +130,26 @@ export function SessionTable({
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:w-auto">
             <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
               <Input
                 placeholder="Search by rep or module..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="h-10 rounded-[var(--r-md)] border-[color:var(--line2)] bg-[color:var(--s2)] pl-9 text-sm text-[color:var(--t1)]"
+                className="h-10 rounded-[var(--r-md)] border-[color:var(--line2)] bg-[color:var(--s2)] pl-9 text-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-0"
               />
             </div>
             <Select value={sort} onValueChange={(v) => setSort(v as SessionSortId)}>
-              <SelectTrigger className="h-10 w-full rounded-[var(--r-md)] border-[color:var(--line2)] bg-[color:var(--s2)] sm:w-[188px] text-[color:var(--t1)]">
+              <SelectTrigger
+                style={{ height: '40px' }}
+                className="w-full rounded-[var(--r-md)] border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] focus-visible:border-[color:var(--blue)] focus-visible:ring-0 sm:w-[188px]"
+              >
                 <SelectValue placeholder="Sort" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="newest">Newest first</SelectItem>
-                <SelectItem value="score_high">Highest score</SelectItem>
-                <SelectItem value="score_low">Lowest score</SelectItem>
-                <SelectItem value="rep">By rep name</SelectItem>
+              <SelectContent position="popper" sideOffset={4} className="border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]">
+                <SelectItem value="newest" className="focus:bg-[color:var(--s3)] focus:text-[color:var(--t1)]">Newest first</SelectItem>
+                <SelectItem value="score_high" className="focus:bg-[color:var(--s3)] focus:text-[color:var(--t1)]">Highest score</SelectItem>
+                <SelectItem value="score_low" className="focus:bg-[color:var(--s3)] focus:text-[color:var(--t1)]">Lowest score</SelectItem>
+                <SelectItem value="rep" className="focus:bg-[color:var(--s3)] focus:text-[color:var(--t1)]">By rep name</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -197,19 +158,16 @@ export function SessionTable({
 
       <div className="overflow-hidden">
         {emptyAll ? (
-          <div className="min-h-[280px]">
-            <GhostRows />
-            <div className="border-t border-[color:var(--line)] px-[18px] py-6 text-center">
-              <p className="text-[13px] text-muted-foreground">
-                Sessions appear here after your first voice simulation
-              </p>
-              <Link
-                href="/training"
-                className="mt-2 inline-block text-[13px] font-semibold text-primary hover:underline"
-              >
-                Start your first session →
-              </Link>
-            </div>
+          <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+            <p className="text-[13px] text-[color:var(--t3)]">
+              Sessions appear here after your first voice simulation
+            </p>
+            <Link
+              href="/training"
+              className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+            >
+              Start your first session →
+            </Link>
           </div>
         ) : (
           <>

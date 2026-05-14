@@ -421,105 +421,149 @@ function formatSourceAddedAt(iso: string | null | undefined): string {
 
 type ParsedBlock =
   | { kind: 'heading'; level: 1 | 2 | 3; text: string }
-  | { kind: 'numbered'; index: number; title: string | null; body: string }
+  | { kind: 'numbered'; index: number; body: string }
   | { kind: 'bullet'; text: string }
   | { kind: 'paragraph'; text: string }
   | { kind: 'keyvalue'; key: string; value: string }
 
 /**
+ * Detects whether a position in text looks like a list-item boundary.
+ * A valid list boundary is:  (non-digit)(whitespace or start)(1–2 digits)(". ")(uppercase letter)
+ * This avoids splitting on years like "2026" mid-sentence, or "10 hours" etc.
+ *
+ * Requirements for a REAL numbered-list transition:
+ *   - The digit sequence is 1–2 digits (list items 1–99, not years like 2026)
+ *   - Followed by ". " and then an uppercase letter or quote
+ *   - NOT preceded by another digit (rules out "1,200. Something" or "2026. foo")
+ */
+function isListBoundary(text: string, pos: number): boolean {
+  // Match: (non-digit or start)(1-2 digits)(". ")(uppercase / quote)
+  const before = pos > 0 ? text[pos - 1] : ' '
+  if (/\d/.test(before)) return false // preceded by digit → year or large number
+  const after = text.slice(pos)
+  return /^\d{1,2}\.\s+[A-Z"'(]/.test(after)
+}
+
+/**
+ * Splits a wall of text at true numbered-list boundaries (1–99),
+ * leaving mid-sentence numbers like "2026", "10 hours", "12 employees" intact.
+ */
+function splitAtListBoundaries(raw: string): string[] {
+  const segments: string[] = []
+  let start = 0
+  let i = 0
+  while (i < raw.length) {
+    if (raw[i] >= '1' && raw[i] <= '9' && isListBoundary(raw, i)) {
+      // Only split if this isn't the very start of the string
+      if (i > start) {
+        segments.push(raw.slice(start, i).trim())
+      }
+      start = i
+    }
+    i++
+  }
+  segments.push(raw.slice(start).trim())
+  return segments.filter(Boolean)
+}
+
+/**
  * Parses raw draft text into structured blocks for clean rendering.
- * Handles:
- *   - Numbered items: "1. Title (Pain)Body text..." or "1. Just text"
- *   - Lettered sub-items: "A. text" "a) text"
- *   - Bullet lines: "- text" "• text" "* text"
- *   - Section headings: "## Heading" or ALL CAPS short lines
- *   - Key: value pairs on a single line
- *   - Paragraphs: everything else
+ *
+ * Strategy:
+ *   1. Normalise line endings
+ *   2. If the text has newline-delimited numbered items, split on newlines first
+ *   3. Otherwise use the inline boundary splitter (handles AI-generated walls of text)
+ *   4. Each segment is then classified: numbered / bullet / keyvalue / heading / paragraph
+ *
+ * Key rule: only treat N. as a list item when N is 1–2 digits AND not preceded by a digit.
+ * This prevents "2026.", "1,200.", "10 hours" from becoming false list items.
  */
 function parseDraftText(raw: string): ParsedBlock[] {
   const blocks: ParsedBlock[] = []
   if (!raw?.trim()) return blocks
 
-  // Split on newlines, but also split inline numbered items like "1. Foo2. Bar"
-  // First, insert newlines before inline numbered transitions
-  const normalized = raw
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
-    // Insert newline before "N. " when it follows a non-newline char (inline numbered list)
-    .replace(/([^\n])(\d+\.\s+[A-Z])/g, '$1\n$2')
+  const normalised = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 
-  const lines = normalized.split('\n')
-  let i = 0
+  // ── Phase 1: Check if text is already newline-delimited (each item on its own line)
+  const lines = normalised.split('\n').map(l => l.trim()).filter(Boolean)
 
-  while (i < lines.length) {
-    const line = lines[i].trim()
-    i++
+  // Detect if we have a proper newline-based numbered list (≥2 lines starting with N.)
+  const newlineListCount = lines.filter(l => /^\d{1,2}\.\s+/.test(l)).length
+  const isNewlineList = newlineListCount >= 2
 
-    if (!line) continue
+  let segments: string[]
 
-    // ── Markdown-style headings: ## Heading
-    const mdHeading = line.match(/^(#{1,3})\s+(.+)$/)
-    if (mdHeading) {
-      blocks.push({ kind: 'heading', level: Math.min(mdHeading[1].length, 3) as 1 | 2 | 3, text: mdHeading[2].trim() })
+  if (isNewlineList) {
+    // Already line-broken — group lines belonging to each numbered item
+    segments = []
+    let current = ''
+    for (const line of lines) {
+      if (/^\d{1,2}\.\s+/.test(line)) {
+        if (current) segments.push(current.trim())
+        current = line
+      } else {
+        current = current ? `${current} ${line}` : line
+      }
+    }
+    if (current) segments.push(current.trim())
+  } else {
+    // Inline wall of text — split at true list boundaries
+    const hasInlineList = /(?<!\d)\d{1,2}\.\s+[A-Z"'(]/.test(normalised)
+    if (hasInlineList) {
+      segments = splitAtListBoundaries(normalised.replace(/\n/g, ' '))
+    } else {
+      // Plain text — just use lines
+      segments = lines
+    }
+  }
+
+  for (const seg of segments) {
+    if (!seg) continue
+
+    // ── Markdown heading
+    const mdH = seg.match(/^(#{1,3})\s+(.+)$/)
+    if (mdH) {
+      blocks.push({ kind: 'heading', level: Math.min(mdH[1].length, 3) as 1|2|3, text: mdH[2].trim() })
       continue
     }
 
-    // ── Numbered item: "1. Title (subtype)\nBody..." or "1. Title\nBody" or "1. Just text"
-    const numberedMatch = line.match(/^(\d+)\.\s+(.+)$/)
-    if (numberedMatch) {
-      const idx = parseInt(numberedMatch[1], 10)
-      const rest = numberedMatch[2].trim()
-
-      // Check if the title contains a parenthetical label like "The Intel-Era Anxiety (Economic Pain)"
-      // Body may follow on subsequent lines until the next numbered item
-      const bodyLines: string[] = []
-      while (i < lines.length) {
-        const next = lines[i].trim()
-        // Stop if we hit another numbered item, heading, or empty line followed by numbered item
-        if (/^\d+\./.test(next) || /^#{1,3}\s/.test(next)) break
-        if (!next && i + 1 < lines.length && /^\d+\./.test(lines[i + 1].trim())) {
-          i++ // consume the blank line
-          break
-        }
-        bodyLines.push(next)
-        i++
-      }
-
-      const bodyText = bodyLines.filter(Boolean).join(' ').trim()
-      // Separate a parenthetical title suffix: "The Anxiety (Economic Pain)" → title="The Anxiety", qualifier shown inline
-      blocks.push({ kind: 'numbered', index: idx, title: null, body: bodyText ? `${rest} ${bodyText}` : rest })
+    // ── Numbered item: starts with 1–2 digits followed by ". "
+    const numMatch = seg.match(/^(\d{1,2})\.\s+([\s\S]+)$/)
+    if (numMatch) {
+      blocks.push({ kind: 'numbered', index: parseInt(numMatch[1], 10), body: numMatch[2].trim() })
       continue
     }
 
     // ── Bullet: "- text" "• text" "* text"
-    const bulletMatch = line.match(/^[-•*]\s+(.+)$/)
+    const bulletMatch = seg.match(/^[-•*]\s+([\s\S]+)$/)
     if (bulletMatch) {
       blocks.push({ kind: 'bullet', text: bulletMatch[1].trim() })
       continue
     }
 
-    // ── Lettered sub-items: "A. text" "a) text" "A) text"
-    const letteredMatch = line.match(/^[A-Za-z][.)]\s+(.+)$/)
+    // ── Lettered items: "A. text" "a) text" — only single letters, not words
+    const letteredMatch = seg.match(/^[A-Za-z][.)]\s+([\s\S]+)$/)
     if (letteredMatch) {
       blocks.push({ kind: 'bullet', text: letteredMatch[1].trim() })
       continue
     }
 
-    // ── Key: value pair — "Pitch Drill: Focus on X" or "The Problem: If we..."
-    const kvMatch = line.match(/^([A-Za-z][A-Za-z\s]{1,30}):\s+(.{4,})$/)
-    if (kvMatch) {
+    // ── Key: value — "Pitch Drill: ..." "The Problem: ..."
+    // Key must be 2–35 chars, no digits, no sentence punctuation before colon
+    const kvMatch = seg.match(/^([A-Za-z][A-Za-z\s]{1,33}[A-Za-z]):\s+([\s\S]{4,})$/)
+    if (kvMatch && !kvMatch[1].includes('.') && kvMatch[1].split(' ').length <= 5) {
       blocks.push({ kind: 'keyvalue', key: kvMatch[1].trim(), value: kvMatch[2].trim() })
       continue
     }
 
-    // ── Short ALL CAPS line → treat as heading
-    if (line === line.toUpperCase() && line.length < 60 && /[A-Z]/.test(line)) {
-      blocks.push({ kind: 'heading', level: 2, text: line })
+    // ── Short ALL CAPS line → section heading
+    if (seg === seg.toUpperCase() && seg.length < 60 && /[A-Z]/.test(seg) && !seg.includes('"')) {
+      blocks.push({ kind: 'heading', level: 2, text: seg })
       continue
     }
 
     // ── Paragraph fallback
-    blocks.push({ kind: 'paragraph', text: line })
+    blocks.push({ kind: 'paragraph', text: seg })
   }
 
   return blocks
@@ -546,17 +590,10 @@ function DraftBlock({ block }: { block: ParsedBlock }) {
   if (block.kind === 'numbered') {
     return (
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[10px] font-bold tabular-nums text-[color:var(--blue)]">
+        <span className="mt-[3px] flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[10px] font-bold tabular-nums text-[color:var(--blue)]">
           {block.index}
         </span>
-        <p className="flex-1 text-[13.5px] leading-relaxed text-[color:var(--t1)]">
-          {block.title ? (
-            <>
-              <span className="font-semibold">{block.title}</span>
-              {block.body ? <> — {block.body}</> : null}
-            </>
-          ) : block.body}
-        </p>
+        <p className="flex-1 text-[13.5px] leading-relaxed text-[color:var(--t1)]">{block.body}</p>
       </div>
     )
   }

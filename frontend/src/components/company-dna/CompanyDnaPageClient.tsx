@@ -25,6 +25,7 @@ import {
 import { useAuthStore } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { postRegenerateDna, fetchDnaJob } from '@/lib/api/companyDna'
+import { DnaOnboardingSteps } from '@/components/company-dna/DnaOnboardingSteps'
 import {
   companyDnaQueryKeys,
   companyDnaStaleMs,
@@ -48,6 +49,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
+import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
+import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -66,24 +69,24 @@ const MODULE_SCORE_MIN = 40
 type DnaSourceTab = 'url' | 'file' | 'crm'
 type DnaAddSourceChoice = 'url' | 'file' | 'integrations'
 type DnaPageToastKind = 'success' | 'info' | 'error'
-type DnaMetricIconTone = 'emerald' | 'blue' | 'violet' | 'amber'
+type DnaMetricIconTone = 'sky' | 'blue' | 'violet' | 'amber'
 
 const METRIC_ICON_TONE: Record<DnaMetricIconTone, { wrap: string; icon: string }> = {
-  emerald: {
-    wrap: 'bg-[color:color-mix(in_oklab,#30D158_16%,var(--s3))]',
-    icon: 'text-[#30D158]',
+  sky: {
+    wrap: 'bg-[color:color-mix(in_oklab,rgb(14,165,233)_16%,var(--s3))]',
+    icon: 'text-sky-400',
   },
   blue: {
     wrap: 'bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))]',
     icon: 'text-[color:var(--blue)]',
   },
   violet: {
-    wrap: 'bg-[color:color-mix(in_oklab,#a855f7_18%,var(--s3))]',
-    icon: 'text-[#c4a5f5]',
+    wrap: 'bg-[color:color-mix(in_oklab,rgb(167,139,250)_16%,var(--s3))]',
+    icon: 'text-violet-400',
   },
   amber: {
-    wrap: 'bg-[color:color-mix(in_oklab,#f59e0b_18%,var(--s3))]',
-    icon: 'text-[#fbbf24]',
+    wrap: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_16%,var(--s3))]',
+    icon: 'text-amber-400',
   },
 }
 
@@ -152,10 +155,10 @@ function humanSourcePipeline(source: string | undefined): string | null {
 
 function fileTypeMeta(t: string | undefined): { label: string; style: CSSProperties } {
   const u = (t || 'text').toLowerCase()
-  if (u === 'pdf' || u === 'doc') return { label: u === 'pdf' ? 'PDF' : 'Doc', style: { background: 'rgba(48,209,88,0.10)', color: '#30D158' } }
+  if (u === 'pdf' || u === 'doc') return { label: u === 'pdf' ? 'PDF' : 'Doc', style: { background: 'rgba(79,142,247,0.12)', color: 'var(--blue)' } }
   if (u === 'url')  return { label: 'URL',  style: { background: 'rgba(79,142,247,0.12)', color: '#4F8EF7' } }
   if (u === 'call') return { label: 'Call', style: { background: 'rgba(79,142,247,0.09)', color: '#4F8EF7' } }
-  return { label: 'Text', style: { background: 'rgba(255,255,255,0.06)', color: '#8E8E9A' } }
+  return { label: 'Text', style: { background: 'rgba(255,255,255,0.06)', color: 'var(--t2)' } }
 }
 
 const DNA_OVERLAY = 'bg-black/30 backdrop-blur-xl backdrop-saturate-150'
@@ -192,7 +195,7 @@ function DnaPageHeader({
 
   return (
     <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-6">
-      <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t2)]">Workspace</p>
+      <p className={DNA_LABEL_UPPER}>Workspace</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           {showBack ? (
@@ -264,7 +267,7 @@ function DnaPageHeader({
             </Link>
           ) : (
             <span
-              className="hidden items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t3)] sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)] sm:inline-flex"
               title={`Need more than ${MODULE_SCORE_MIN}% profile strength (${remaining}% to go)`}
             >
               <Lock className="size-3.5 opacity-50" aria-hidden />
@@ -320,13 +323,13 @@ function DnaPageHeader({
 
       {/* Progress bar */}
       <div className="max-w-xl">
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[color:var(--t3)]">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[color:var(--t2)]">
           <span>Profile strength</span>
-          <span className="tabular-nums font-semibold text-[#30D158]">{score}%</span>
+          <span className="tabular-nums font-semibold text-[color:var(--blue)]">{score}%</span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s3))] ring-1 ring-[color:var(--line2)]">
           <div
-            className="h-full rounded-full bg-[#30D158] transition-[width] duration-700 ease-out"
+            className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700 ease-out"
             style={{ width: `${barPct}%` }}
           />
         </div>
@@ -340,25 +343,25 @@ function DnaPageHeader({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaMetricCard({
-  title, value, subtitle, icon: Icon, iconTone,
+  title, value, subtitle, icon: Icon, iconTone = 'blue',
 }: {
   title: string
   value: string
   subtitle: string
   icon: ComponentType<{ className?: string }>
-  iconTone: DnaMetricIconTone
+  iconTone?: DnaMetricIconTone
 }) {
   const tone = METRIC_ICON_TONE[iconTone]
   return (
     <article className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-4')}>
       <div className="mb-3 flex items-start justify-between gap-3">
-        <p className="text-[12px] font-medium text-[color:var(--t2)]">{title}</p>
+        <p className={cn('text-[12px] font-medium', DNA_CARD_MUTED)}>{title}</p>
         <span className={cn('rounded-lg p-1.5', tone.wrap)}>
           <Icon className={cn('size-4', tone.icon)} aria-hidden />
         </span>
       </div>
       <p className="text-[30px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">{value}</p>
-      <p className="mt-1 text-[12px] text-[color:var(--t2)]">{subtitle}</p>
+      <p className={cn('mt-1.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>{subtitle}</p>
     </article>
   )
 }
@@ -394,7 +397,7 @@ function DocSection({
           <div className="min-w-0">
             <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">{title}</h2>
             {subtitle ? (
-              <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{subtitle}</p>
+              <p className={cn('mt-0.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>{subtitle}</p>
             ) : null}
           </div>
         </div>
@@ -435,7 +438,7 @@ function Chip({ children, color = 'default' }: {
 function StatBox({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">{label}</p>
+      <p className={DNA_LABEL_UPPER}>{label}</p>
       <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">{value}</p>
     </div>
   )
@@ -444,7 +447,7 @@ function StatBox({ label, value }: { label: string; value: string }) {
 function EmptyState({ text, onAdd, label }: { text: string; onAdd: () => void; label: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5">
-      <p className="min-w-0 flex-1 text-[13px] text-[color:var(--t3)]">{text}</p>
+      <p className="min-w-0 flex-1 text-[13px] text-[color:var(--t2)]">{text}</p>
       <button type="button" onClick={onAdd}
         className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition hover:bg-[color:var(--s4)] hover:text-[color:var(--blue)]">
         <Plus className="size-3.5" aria-hidden />
@@ -457,7 +460,7 @@ function EmptyState({ text, onAdd, label }: { text: string; onAdd: () => void; l
 function AddBtn({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <button type="button" onClick={onClick}
-      className="mt-4 inline-flex items-center gap-1 text-[12px] text-[color:var(--t3)] transition hover:text-[color:var(--blue)]">
+      className="mt-4 inline-flex items-center gap-1 text-[12px] text-[color:var(--t2)] transition hover:text-[color:var(--blue)]">
       <Plus className="size-3.5" aria-hidden />
       {label}
     </button>
@@ -470,7 +473,7 @@ function CompetitorCard({ c }: { c: { name: string; intel_score: number; our_dif
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-semibold text-[color:var(--t1)]">{c.name}</p>
-        <span className="text-[11px] tabular-nums text-[color:var(--t3)]">{c.intel_score}%</span>
+        <span className="text-[11px] tabular-nums text-[color:var(--t2)]">{c.intel_score}%</span>
       </div>
       <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,transparent)]">
         <div
@@ -480,7 +483,7 @@ function CompetitorCard({ c }: { c: { name: string; intel_score: number; our_dif
       </div>
       {c.our_differentiator ? (
         <p className="mt-2.5 text-[12px] leading-snug text-[color:var(--t2)]">
-          <span className="font-medium text-[color:var(--t3)]">Our edge · </span>
+          <span className="font-medium text-[color:var(--t2)]">Our edge · </span>
           {truncate(c.our_differentiator, 90)}
         </p>
       ) : null}
@@ -498,20 +501,20 @@ function ObjectionCard({ o }: { o: { text: string; frequency: string; ai_respons
           'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
           o.frequency === 'very_common' && 'bg-red-500/10 text-red-400',
           o.frequency === 'common'      && 'bg-amber-500/10 text-amber-400',
-          o.frequency === 'occasional'  && 'bg-[color:var(--s3)] text-[color:var(--t3)]',
+          o.frequency === 'occasional'  && 'bg-[color:var(--s3)] text-[color:var(--t2)]',
         )}>
           {o.frequency === 'very_common' ? 'Very common' : o.frequency === 'common' ? 'Common' : 'Occasional'}
         </span>
       </div>
       {o.ai_response ? (
-        <p className="mt-2 text-[12px] leading-snug text-[color:var(--t3)]">{truncate(o.ai_response, 100)}</p>
+        <p className="mt-2 text-[12px] leading-snug text-[color:var(--t2)]">{truncate(o.ai_response, 100)}</p>
       ) : null}
     </div>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DNA canvas — same sections, no card wrappers
+// DNA canvas
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaCanvas({
@@ -524,196 +527,7 @@ function DnaCanvas({
   onConnectCrm: () => void
 }) {
   return (
-    <div className="w-full divide-y divide-[color:var(--line)]">
-
-      {/* ── Product & offer ── */}
-      <DocSection
-        title="Product & offer"
-        subtitle="Positioning, packaging, and value props inferred from your sources."
-        icon={Sparkles}
-      >
-        {dna.product_description ? (
-          <p className="border-l-2 border-[color:var(--blue)] pl-4 text-[14px] leading-[1.8] text-[color:var(--t1)]">
-            {truncate(dna.product_description, 300)}
-          </p>
-        ) : (
-          <EmptyState text="No product description yet." onAdd={() => onAdd('url')} label="Add website" />
-        )}
-        {dna.value_propositions.length > 0 ? (
-          <ul className="mt-4 space-y-1.5 pl-[calc(1rem+2px)]">
-            {dna.value_propositions.slice(0, 6).map((v, i) => (
-              <li key={i} className="flex items-start gap-2.5">
-                <span className="mt-[7px] size-1 shrink-0 rounded-full bg-[color:var(--blue)] opacity-60" aria-hidden />
-                <span className="text-[13px] leading-relaxed text-[color:var(--t2)]">{v}</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <AddBtn onClick={() => onAdd('url')} label="Improve product coverage" />
-      </DocSection>
-
-      {/* ── ICP & buyers ── */}
-      <DocSection
-        title="ICP & buyers"
-        subtitle="Who you sell to, pains, and goals extracted from CRM and uploads."
-        icon={Globe}
-      >
-        {dna.icp.description || dna.icp.buyer_role ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_auto]">
-            <div>
-              {dna.icp.description ? (
-                <p className="text-[14px] leading-[1.8] text-[color:var(--t1)]">
-                  {truncate(dna.icp.description, 320)}
-                </p>
-              ) : null}
-            </div>
-            {(dna.icp.buyer_role || dna.icp.company_size) ? (
-              <div className="flex shrink-0 flex-col gap-2 sm:w-44">
-                {dna.icp.buyer_role   ? <StatBox label="Buyer role"   value={dna.icp.buyer_role} /> : null}
-                {dna.icp.company_size ? <StatBox label="Company size" value={dna.icp.company_size} /> : null}
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <EmptyState text="No buyer profile captured yet." onAdd={() => onAdd('url')} label="Add source" />
-        )}
-        {dna.icp.pain_points.length > 0 ? (
-          <div className="mt-5">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Pain points</p>
-            <div className="flex flex-wrap gap-2">
-              {dna.icp.pain_points.slice(0, 8).map((p, i) => <Chip key={i} color="amber">{p}</Chip>)}
-            </div>
-          </div>
-        ) : null}
-        {dna.icp.goals.length > 0 ? (
-          <div className="mt-4">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Goals</p>
-            <div className="flex flex-wrap gap-2">
-              {dna.icp.goals.slice(0, 6).map((g, i) => <Chip key={i} color="blue">{g}</Chip>)}
-            </div>
-          </div>
-        ) : null}
-        <AddBtn onClick={() => onAdd('url')} label="Add CRM or call data" />
-      </DocSection>
-
-      {/* ── Competitors + Objections — each in their own card ── */}
-      <div className="py-7">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
-                <Layers className="size-3.5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Competitors</h2>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Battlefield context and differentiation signals.</p>
-              </div>
-            </div>
-            {dna.competitors.length === 0 ? (
-              <EmptyState text="No competitor intel yet." onAdd={() => onAdd('url')} label="Add battlecard" />
-            ) : (
-              <div className="space-y-2">
-                {dna.competitors.slice(0, 6).map((c, i) => (
-                  <CompetitorCard key={i} c={c} />
-                ))}
-              </div>
-            )}
-            <AddBtn onClick={() => onAdd('url')} label="Add competitor" />
-          </div>
-
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
-                <MessageSquare className="size-3.5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Objections</h2>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Common pushback and suggested responses.</p>
-              </div>
-            </div>
-            {dna.objections.length === 0 ? (
-              <EmptyState text="No objections captured yet." onAdd={() => onAdd('file')} label="Upload list" />
-            ) : (
-              <div className="space-y-2">
-                {dna.objections.slice(0, 6).map((o, i) => (
-                  <ObjectionCard key={i} o={o} />
-                ))}
-                {dna.objections.length > 6 ? (
-                  <p className="mt-2 text-[12px] text-[color:var(--t3)]">+{dna.objections.length - 6} more</p>
-                ) : null}
-              </div>
-            )}
-            <AddBtn onClick={() => onAdd('file')} label="Add objections" />
-          </div>
-
-        </div>
-      </div>
-
-      {/* ── Pricing + How we win — each in their own card ── */}
-      <div className="py-7">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
-                <FileText className="size-3.5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Pricing context</h2>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Deal shape, cycle length, and commercial framing.</p>
-              </div>
-            </div>
-            {dna.pricing_context ? (
-              <p className="text-[14px] leading-[1.8] text-[color:var(--t1)]">
-                {truncate(dna.pricing_context, 280)}
-              </p>
-            ) : (
-              <EmptyState text="No pricing context yet." onAdd={() => onAdd('file')} label="Upload doc" />
-            )}
-            {(dna.deal_size_avg != null || dna.sales_cycle_days != null) ? (
-              <div className="mt-4 flex flex-wrap gap-3">
-                {dna.deal_size_avg    != null ? <StatBox label="Avg deal size" value={`$${dna.deal_size_avg.toLocaleString()}`} /> : null}
-                {dna.sales_cycle_days != null ? <StatBox label="Sales cycle"   value={`${dna.sales_cycle_days} days`} /> : null}
-              </div>
-            ) : null}
-            <AddBtn onClick={() => onAdd('file')} label="Add pricing info" />
-          </div>
-
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5">
-            <div className="mb-4 flex items-center gap-2.5">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
-                <BookOpen className="size-3.5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">How we win</h2>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Methodology and repeatable patterns from your best deals.</p>
-              </div>
-            </div>
-            {dna.sales_methodology || dna.winning_patterns ? (
-              <div className="space-y-4">
-                {dna.sales_methodology ? (
-                  <div>
-                    <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Sales approach</p>
-                    <p className="text-[14px] leading-[1.8] text-[color:var(--t1)]">{truncate(dna.sales_methodology, 260)}</p>
-                  </div>
-                ) : null}
-                {dna.winning_patterns ? (
-                  <div>
-                    <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Winning patterns</p>
-                    <p className="text-[14px] leading-[1.8] text-[color:var(--t1)]">{truncate(dna.winning_patterns, 260)}</p>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <EmptyState text="No patterns captured yet." onAdd={() => onAdd('file')} label="Add recordings" />
-            )}
-            <AddBtn onClick={() => onAdd('file')} label="Add call data" />
-          </div>
-
-        </div>
-      </div>
-
+    <div className="w-full">
       {/* ── Sources ── */}
       <DocSection
         inCol
@@ -807,7 +621,7 @@ function SourcesList({
             </span>
             <div>
               <p className="text-[13px] font-semibold text-[color:var(--t1)]">{card.label}</p>
-              <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{card.sub}</p>
+              <p className={cn('mt-0.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>{card.sub}</p>
             </div>
           </button>
         ))}
@@ -825,13 +639,13 @@ function SourcesList({
               'relative -mb-px inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium transition',
               filter === t.key
                 ? 'border-b-2 border-[color:var(--blue)] text-[color:var(--t1)]'
-                : 'border-b-2 border-transparent text-[color:var(--t3)] hover:text-[color:var(--t2)]',
+                : 'border-b-2 border-transparent text-[color:var(--t2)] opacity-70 hover:opacity-100 hover:text-[color:var(--t1)]',
             )}>
             {t.label}
             <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
               filter === t.key
                 ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]'
-                : 'bg-[color:var(--s3)] text-[color:var(--t3)]')}>
+                : 'bg-[color:var(--s3)] text-[color:var(--t2)] opacity-80')}>
               {t.count}
             </span>
           </button>
@@ -839,7 +653,7 @@ function SourcesList({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="py-6 text-center text-[13px] text-[color:var(--t3)]">Nothing in this filter yet.</p>
+        <p className="py-6 text-center text-[13px] text-[color:var(--t2)]">Nothing in this filter yet.</p>
       ) : (
         <div className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[10px] border border-[color:var(--line2)]">
           {visible.map((f, i) => {
@@ -856,7 +670,7 @@ function SourcesList({
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{fi.name || 'Untitled'}</p>
-                  <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                  <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
                     {origin ?? detail}{fi.page_count ? ` · ${fi.page_count}p` : ''} · {formatSourceDate(fi.added_at)}
                   </p>
                 </div>
@@ -873,7 +687,7 @@ function SourcesList({
             className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:opacity-40">
             Prev
           </button>
-          <p className="text-[12px] tabular-nums text-[color:var(--t3)]">{safePage + 1} / {totalPages}</p>
+          <p className="text-[12px] tabular-nums text-[color:var(--t2)]">{safePage + 1} / {totalPages}</p>
           <button type="button" disabled={safePage >= totalPages - 1}
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
             className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:opacity-40">
@@ -901,7 +715,7 @@ function ToastStack({ items, onDismiss }: {
           <span className={t.kind === 'success' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#30D158]' : t.kind === 'error' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#FF453A]' : 'mt-1 size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]'} aria-hidden />
           <p className="min-w-0 flex-1">{t.text}</p>
           <button type="button" onClick={() => onDismiss(t.id)}
-            className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t3)] hover:bg-[color:var(--s3)]">
+            className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]">
             Dismiss
           </button>
         </div>
@@ -918,6 +732,7 @@ export function CompanyDnaPageClient() {
   const router = useRouter()
   const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
+  const profile = useAuthStore((s) => s.profile) as Record<string, unknown> | null | undefined
   const workspaceBackHref = defaultAppHomeForRole(role)
   const qc = useQueryClient()
 
@@ -1009,45 +824,17 @@ export function CompanyDnaPageClient() {
 
   // ── Loading ──────────────────────────────────────────────────────────────
   if (isPending && !dna) {
-    return (
-      <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-          <div className="border-b border-[color:var(--line2)] pb-6">
-            <div className="h-3 w-28 animate-pulse rounded bg-[color:color-mix(in_oklab,var(--t1)_10%,var(--s3))]" />
-            <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-              <div className="space-y-2">
-                <div className="h-9 w-64 max-w-full animate-pulse rounded-lg bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--s3))]" />
-                <div className="h-4 w-80 max-w-full animate-pulse rounded bg-[color:color-mix(in_oklab,var(--t1)_6%,var(--s3))]" />
-              </div>
-              <div className="flex gap-2">
-                <div className="h-9 w-28 animate-pulse rounded-[8px] bg-[color:color-mix(in_oklab,var(--t1)_7%,var(--s3))]" />
-                <div className="h-9 w-9 animate-pulse rounded-[8px] bg-[color:color-mix(in_oklab,var(--t1)_6%,var(--s3))]" />
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className={cn(ENTERPRISE_SURFACE_PANEL, 'h-[118px] animate-pulse px-5 py-4')} />
-            ))}
-          </div>
-          <div className="divide-y divide-[color:var(--line)]">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-40 animate-pulse py-7" />
-            ))}
-          </div>
-        </div>
-      </div>
-    )
+    return <CompanyDnaEmbeddedLoading />
   }
 
   // ── Error ────────────────────────────────────────────────────────────────
   if (isError || !dna) {
     const msg = error instanceof Error ? error.message : 'Could not load Company DNA.'
     return (
-      <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={cn('flex min-h-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
           <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-6">
-            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t2)]">Workspace</p>
+            <p className={DNA_LABEL_UPPER}>Workspace</p>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">Company DNA</h1>
@@ -1081,7 +868,7 @@ export function CompanyDnaPageClient() {
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div className={cn('flex min-h-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
 
         <DnaPageHeader
@@ -1114,7 +901,7 @@ export function CompanyDnaPageClient() {
             value={`${score}%`}
             subtitle={canBuildModules ? 'Ready to generate modules from DNA.' : `Aim above ${MODULE_SCORE_MIN}% to unlock module builder.`}
             icon={Sparkles}
-            iconTone="emerald"
+            iconTone="sky"
           />
           <DnaMetricCard
             title="Sources saved"
@@ -1138,6 +925,9 @@ export function CompanyDnaPageClient() {
             iconTone="amber"
           />
         </section>
+
+        {/* Onboarding step cards */}
+        <DnaOnboardingSteps profile={profile} dnaLastUpdatedAt={dna.last_updated_at} dnaSourceFiles={files} />
 
         {/* Canvas — borderless doc sections */}
         <DnaCanvas

@@ -95,6 +95,8 @@ export interface TeamOnboardingDraftPayload {
   culture_block?: Record<string, unknown>;
   enrichment?: Record<string, unknown>;
   flow_progress?: TeamOnboardingFlowProgress;
+  /** Final-review closing notes — merged onto team_onboarding_draft */
+  onboarding_closing_notes?: string;
 }
 
 export async function saveTeamOnboardingDraft(payload: TeamOnboardingDraftPayload): Promise<{ success: boolean }> {

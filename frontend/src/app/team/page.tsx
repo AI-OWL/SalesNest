@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { fetchSessionsData } from '@/lib/api/sessions'
-import SessionsPageClient from '@/app/sessions/SessionsPageClient'
+import TeamPageClient from '@/app/team/TeamPageClient'
 import { SessionsRouteSkeleton } from '@/app/sessions/SessionsRouteSkeleton'
 
 export const dynamic = 'force-dynamic'
@@ -16,5 +16,5 @@ export default function TeamPage() {
 
 async function TeamSessionsData() {
   const data = await fetchSessionsData()
-  return <SessionsPageClient data={data} listContext="team" />
+  return <TeamPageClient data={data} />
 }

@@ -549,7 +549,13 @@ function PodiumSkeleton() {
 
 export type LeaderboardClientLayout = 'app' | 'learn'
 
-export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClientLayout }) {
+export function LeaderboardClient({
+  pageLayout,
+  embedded = false,
+}: {
+  pageLayout: LeaderboardClientLayout
+  embedded?: boolean
+}) {
   const [timeFilter] = useState<'all' | 'week' | 'month'>('all')
   const { user, getToken } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
@@ -756,22 +762,22 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
 
   const tableColCount = isOwnerLeaderboard ? 9 : 8
 
-  return (
-        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)] font-sans">
-          <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="mx-auto w-full max-w-6xl">
-              <PageHeader
-                overline="Leaderboard"
-                title={isOwnerLeaderboard ? 'Team practice rankings' : 'Your rank & field'}
-                description={
-                  isOwnerLeaderboard
-                    ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
-                    : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'
-                }
-                backHref={pageLayout === 'learn' ? '/hatch/learn' : '/workspace'}
-                backLabel={pageLayout === 'learn' ? 'Back to course' : 'Back to workspace'}
-              />
-              <div className="space-y-8 px-7 pb-20 sm:px-8">
+  const innerContent = (
+    <div className={cn('mx-auto w-full', embedded ? 'max-w-none' : 'max-w-6xl')}>
+      {!embedded && (
+        <PageHeader
+          overline="Leaderboard"
+          title={isOwnerLeaderboard ? 'Team practice rankings' : 'Your rank & field'}
+          description={
+            isOwnerLeaderboard
+              ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
+              : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'
+          }
+          backHref={pageLayout === 'learn' ? '/hatch/learn' : '/workspace'}
+          backLabel={pageLayout === 'learn' ? 'Back to course' : 'Back to workspace'}
+        />
+      )}
+      <div className={cn('space-y-8', embedded ? 'px-7 pb-10' : 'px-7 pb-20 sm:px-8')}>
 
           {/* ── Owner team overview ── */}
           {currentUserId && isOwnerLeaderboard && (
@@ -1210,11 +1216,24 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
             </div>
           </div>
 
-          </div>
-          </div>
+      </div>
+    </div>
+  )
 
-          <Dialog
-            open={peerOpen}
+  return (
+    <>
+      {embedded ? (
+        innerContent
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)] font-sans">
+          <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {innerContent}
+          </div>
+        </div>
+      )}
+
+      <Dialog
+        open={peerOpen}
             onOpenChange={(o) => {
               setPeerOpen(o)
               if (!o) {
@@ -1540,8 +1559,6 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
               </div>
             </DialogContent>
           </Dialog>
-
-        </div>
-        </div>
+    </>
   )
 }

@@ -44,7 +44,7 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
         </div>
         <button
           type="button"
-          onClick={() => router.push('/leaderboard')}
+          onClick={() => router.push('/team?tab=rankings')}
           className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-medium text-[color:var(--blue)]"
         >
           Full board →

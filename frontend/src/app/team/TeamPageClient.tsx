@@ -63,7 +63,8 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   return (
     <ProtectedRoute>
       <AppShell enterpriseFrame>
-        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg)]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg)]">
+          {/* Sticky header — does not scroll */}
           <PageHeader
             overline="Team"
             title="Practice & rankings"
@@ -93,7 +94,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
           />
 
           {showRankingsTab && (
-            <div className="px-7 pb-4">
+            <div className="shrink-0 px-7 pb-4 pt-4">
               <div
                 className="inline-flex rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s2)] p-0.5"
                 role="tablist"
@@ -120,42 +121,43 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             </div>
           )}
 
-          {activeTab === 'sessions' && (
-            <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7">
-              <SessionsMetrics
-                metrics={data.metrics}
-                onViewNeedsSessions={() => setFilterTab('needs')}
-              />
-              <button
-                type="button"
-                className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 500,
-                  letterSpacing: '-0.01em',
-                  color: 'var(--t2)',
-                  borderRadius: 'var(--r-sm)',
-                  padding: '6px 12px',
-                }}
-                onClick={() => exportRef.current()}
-              >
-                Export CSV
-              </button>
-              <SessionTable
-                sessions={data.sessions}
-                filterTab={filterTab}
-                onFilterTabChange={setFilterTab}
-                registerExport={bindExport}
-                listContext="team"
-              />
-            </div>
-          )}
+          {/* Scrollable content area */}
+          <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto">
+            {activeTab === 'sessions' && (
+              <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7 pt-1">
+                <SessionsMetrics
+                  metrics={data.metrics}
+                  onViewNeedsSessions={() => setFilterTab('needs')}
+                />
+                <button
+                  type="button"
+                  className="cursor-pointer border border-[color:var(--line2)] bg-[color:var(--s2)] py-1.5 transition-colors duration-150 hover:bg-[var(--s3)] sm:hidden"
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 500,
+                    letterSpacing: '-0.01em',
+                    color: 'var(--t2)',
+                    borderRadius: 'var(--r-sm)',
+                    padding: '6px 12px',
+                  }}
+                  onClick={() => exportRef.current()}
+                >
+                  Export CSV
+                </button>
+                <SessionTable
+                  sessions={data.sessions}
+                  filterTab={filterTab}
+                  onFilterTabChange={setFilterTab}
+                  registerExport={bindExport}
+                  listContext="team"
+                />
+              </div>
+            )}
 
-          {activeTab === 'rankings' && showRankingsTab && (
-            <div className="min-h-0 flex-1">
+            {activeTab === 'rankings' && showRankingsTab && (
               <LeaderboardClient pageLayout="app" embedded />
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </AppShell>
     </ProtectedRoute>

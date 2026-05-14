@@ -52,6 +52,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
     Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
     Boolean(pathname?.startsWith('/settings')) ||
+    Boolean(pathname?.startsWith('/team')) ||
     pathname === '/workspace' ||
     pathname === '/dashboard' ||
     pathname === '/analytics' ||

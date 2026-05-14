@@ -34,7 +34,7 @@ export function CreateNewModuleCard({ onClick }: { onClick: () => void }) {
         <Plus className="size-5 text-[color:var(--blue)]" aria-hidden />
       </span>
       <span className="text-center">
-        <span className="block text-[14px] font-semibold text-[color:var(--t1)]">New module</span>
+        <span className="block text-[14px] font-semibold text-[color:var(--t1)]">New course</span>
         <span className="mt-0.5 block text-[13px] text-[color:var(--t1)]/[0.55]">Wizard, DNA, or manual</span>
       </span>
     </button>
@@ -64,7 +64,7 @@ export function ModuleGrid({
           </p>
           <button type="button" className="btn-primary inline-flex items-center gap-2 text-[13px] font-semibold" onClick={onCreateNew}>
             <Sparkles className="size-4" aria-hidden />
-            Create module
+            Create course
           </button>
         </div>
       </div>

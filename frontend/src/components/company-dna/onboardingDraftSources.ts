@@ -231,13 +231,13 @@ export function mergeChannelUiTitle(channel: MergeResourceChannel): string {
     case 'user_preamble':
       return 'Your draft'
     case 'web_site':
-      return 'From public website'
+      return 'From your website'
     case 'ai_docs_and_web':
-      return 'AI (documents + website)'
+      return 'From your files and website'
     case 'icp_analyzer':
-      return 'ICP (model)'
+      return 'Ideal customer (suggested)'
     case 'web_and_ai_note':
-      return 'Web + AI'
+      return 'Website and AI notes'
     case 'wizard_snippet':
       return 'Additional context'
     default:
@@ -256,8 +256,8 @@ export function getWebDerivedAnalyzerSnippets(
     const v = String(ai[key] ?? '').trim()
     if (v) out.push({ label, value: v })
   }
-  add('company_description', 'Company description')
-  add('core_value_proposition', 'Core value proposition')
-  add('industry', 'Industry')
+  add('company_description', 'What the site says about the company')
+  add('core_value_proposition', 'How the site describes your value')
+  add('industry', 'Industry (from the site)')
   return out
 }

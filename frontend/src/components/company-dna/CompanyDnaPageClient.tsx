@@ -6,7 +6,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
-  BookOpen,
   ChevronDown,
   ChevronLeft,
   Database,
@@ -16,7 +15,6 @@ import {
   Link2,
   Lock,
   MessageSquare,
-  MoreHorizontal,
   Plug,
   Plus,
   RefreshCw,
@@ -24,7 +22,6 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
-import { postRegenerateDna, fetchDnaJob } from '@/lib/api/companyDna'
 import { DnaOnboardingSteps } from '@/components/company-dna/DnaOnboardingSteps'
 import {
   companyDnaQueryKeys,
@@ -39,12 +36,10 @@ import type {
   SourceFileType,
 } from '@/types/companyDna'
 import { AddContentModal, extractSavedWebSources } from '@/components/company-dna/AddContentModal'
-import { DnaProfileReviewModal } from '@/components/company-dna/DnaProfileReviewModal'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
@@ -65,7 +60,8 @@ export { type ModuleProgressInfo }
 // Constants & types
 // ─────────────────────────────────────────────────────────────────────────────
 
-const MODULE_SCORE_MIN = 40
+/** Minimum profile strength (%) required to unlock module builder from Company DNA. */
+const MODULE_SCORE_MIN = 75
 type DnaSourceTab = 'url' | 'file' | 'crm'
 type DnaAddSourceChoice = 'url' | 'file' | 'integrations'
 type DnaPageToastKind = 'success' | 'info' | 'error'
@@ -161,9 +157,6 @@ function fileTypeMeta(t: string | undefined): { label: string; style: CSSPropert
   return { label: 'Text', style: { background: 'rgba(255,255,255,0.06)', color: 'var(--t2)' } }
 }
 
-const DNA_OVERLAY = 'bg-black/30 backdrop-blur-xl backdrop-saturate-150'
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Page header — unchanged from your version
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -173,8 +166,6 @@ function DnaPageHeader({
   isRefreshing,
   onRefresh,
   onPickAddSource,
-  onOpenProfileReview,
-  onOpenRegenerate,
   showBack,
   onBack,
   canBuildModules,
@@ -184,8 +175,6 @@ function DnaPageHeader({
   isRefreshing: boolean
   onRefresh: () => void
   onPickAddSource: (choice: DnaAddSourceChoice) => void
-  onOpenProfileReview?: () => void
-  onOpenRegenerate: () => void
   showBack: boolean
   onBack: () => void
   canBuildModules: boolean
@@ -263,15 +252,15 @@ function DnaPageHeader({
               href="/library/create"
               className="hidden items-center gap-1.5 rounded-[8px] border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-3 py-2 text-[12px] font-semibold text-[color:var(--blue)] transition hover:opacity-90 sm:inline-flex"
             >
-              Build modules
+              Build Course
             </Link>
           ) : (
             <span
               className="hidden items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)] sm:inline-flex"
-              title={`Need more than ${MODULE_SCORE_MIN}% profile strength (${remaining}% to go)`}
+              title={`Need at least ${MODULE_SCORE_MIN}% profile strength (${remaining}% to go)`}
             >
               <Lock className="size-3.5 opacity-50" aria-hidden />
-              Build modules
+              Build Course
             </span>
           )}
 
@@ -280,43 +269,12 @@ function DnaPageHeader({
             onClick={onRefresh}
             disabled={isRefreshing}
             className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
-            aria-label="Refresh profile data"
+            title="Reload saved Company DNA and your profile (new sources and onboarding edits)"
+            aria-label="Refresh Company DNA and profile"
           >
             <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} aria-hidden />
           </button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="More options"
-                className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-              >
-                <MoreHorizontal className="size-4" aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="min-w-[13rem] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5 shadow-lg"
-            >
-              {onOpenProfileReview ? (
-                <DropdownMenuItem
-                  className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
-                  onSelect={onOpenProfileReview}
-                >
-                  <BookOpen className="size-4 text-[color:var(--t2)]" aria-hidden />
-                  Review profile
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuSeparator className="my-1 bg-[color:var(--line2)]" />
-              <DropdownMenuItem
-                className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
-                onSelect={onOpenRegenerate}
-              >
-                Regenerate profile
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           <GlobalChromeActions />
         </div>
       </div>
@@ -739,11 +697,7 @@ export function CompanyDnaPageClient() {
   const [addOpen, setAddOpen]               = useState(false)
   const [addTab, setAddTab]                 = useState<DnaSourceTab>('url')
   const [addFileSubview, setAddFileSubview] = useState<'upload' | 'paste'>('upload')
-  const [regenOpen, setRegenOpen]           = useState(false)
-  const [regenBusy, setRegenBusy]           = useState(false)
   const [isRefreshing, setIsRefreshing]     = useState(false)
-  const [profileReviewOpen, setProfileReviewOpen] = useState(false)
-  const [regenMsg, setRegenMsg]             = useState<string | null>(null)
   const searchParams = useSearchParams()
   const [toasts, setToasts] = useState<{ id: string; kind: DnaPageToastKind; text: string }[]>([])
 
@@ -775,8 +729,15 @@ export function CompanyDnaPageClient() {
 
   const refresh = useCallback(async () => {
     setIsRefreshing(true)
-    await qc.invalidateQueries({ queryKey: companyDnaQueryKeys.all })
-    setIsRefreshing(false)
+    try {
+      await Promise.all([
+        qc.refetchQueries({ queryKey: companyDnaQueryKeys.workspace }),
+        qc.refetchQueries({ queryKey: companyDnaQueryKeys.suggestions }),
+        useAuthStore.getState().fetchProfile(),
+      ])
+    } finally {
+      setIsRefreshing(false)
+    }
   }, [qc])
 
   const files = useMemo(
@@ -789,24 +750,6 @@ export function CompanyDnaPageClient() {
   const openSourceModal = (tab: DnaSourceTab = 'url', opts?: { fileSubview?: 'upload' | 'paste' }) => {
     setAddTab(tab); setAddFileSubview(opts?.fileSubview ?? 'upload'); setAddOpen(true)
   }
-
-  const onRegenerate = useCallback(async () => {
-    setRegenBusy(true); setRegenMsg(null)
-    try {
-      const r = await postRegenerateDna()
-      if (r.error || !r.data?.job_id) { setRegenMsg(r.error || 'Could not start'); return }
-      setRegenMsg('Re-reading sources…')
-      for (let i = 0; i < 10; i++) {
-        await new Promise(res => setTimeout(res, 800))
-        const j = await fetchDnaJob(r.data.job_id)
-        const st = String(j.data?.status ?? '')
-        setRegenMsg(String(j.data?.step_label ?? 'Working…'))
-        if (st === 'complete') { pushToast(`Done — ${Number(j.data?.improvements ?? 0)} improvements`, 'success'); break }
-        if (st === 'failed')   { setRegenMsg('Failed'); break }
-      }
-      void refresh()
-    } finally { setRegenBusy(false); setRegenOpen(false); setRegenMsg(null) }
-  }, [refresh, pushToast])
 
   useEffect(() => {
     if (searchParams.get('dna_ready') !== '1' || !dna) return
@@ -848,7 +791,7 @@ export function CompanyDnaPageClient() {
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={() => setAddOpen(true)}
                 className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90">Add sources</button>
-              <button type="button" onClick={() => void qc.invalidateQueries({ queryKey: companyDnaQueryKeys.all })}
+              <button type="button" onClick={() => void refresh()}
                 className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">Retry</button>
             </div>
           </div>
@@ -864,7 +807,7 @@ export function CompanyDnaPageClient() {
   // ── Derived ──────────────────────────────────────────────────────────────
   const hs = dna.health_scores
   const score = Math.min(100, Math.max(0, Math.round(Number(hs.overall) || 0)))
-  const canBuildModules = score > MODULE_SCORE_MIN
+  const canBuildModules = score >= MODULE_SCORE_MIN
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (
@@ -881,25 +824,17 @@ export function CompanyDnaPageClient() {
             else if (choice === 'file') openSourceModal('file', { fileSubview: 'upload' })
             else openSourceModal('url')
           }}
-          onOpenProfileReview={() => setProfileReviewOpen(true)}
-          onOpenRegenerate={() => setRegenOpen(true)}
           showBack={showBack}
           onBack={() => router.push(workspaceBackHref)}
           canBuildModules={canBuildModules}
         />
-
-        {regenMsg ? (
-          <div className="-mt-3 rounded-[12px] border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] px-4 py-3 text-center text-[12px] text-[color:var(--t2)]">
-            {regenMsg}
-          </div>
-        ) : null}
 
         {/* Metric strip — unchanged */}
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <DnaMetricCard
             title="Profile strength"
             value={`${score}%`}
-            subtitle={canBuildModules ? 'Ready to generate modules from DNA.' : `Aim above ${MODULE_SCORE_MIN}% to unlock module builder.`}
+            subtitle={canBuildModules ? 'Ready to generate modules from DNA.' : `Reach at least ${MODULE_SCORE_MIN}% to unlock module builder.`}
             icon={Sparkles}
             iconTone="sky"
           />
@@ -927,7 +862,16 @@ export function CompanyDnaPageClient() {
         </section>
 
         {/* Onboarding step cards */}
-        <DnaOnboardingSteps profile={profile} dnaLastUpdatedAt={dna.last_updated_at} dnaSourceFiles={files} />
+        <DnaOnboardingSteps
+          profile={profile}
+          dnaLastUpdatedAt={dna.last_updated_at}
+          dnaSourceFiles={files}
+          drawerSourceActions={{
+            onAddDocument: () => openSourceModal('file', { fileSubview: 'upload' }),
+            onAddWebsite: () => openSourceModal('url'),
+            onConnectCrm: () => router.push('/settings/integrations'),
+          }}
+        />
 
         {/* Canvas — borderless doc sections */}
         <DnaCanvas
@@ -946,32 +890,11 @@ export function CompanyDnaPageClient() {
         onClose={() => setAddOpen(false)} savedWebSources={savedWebSources}
         onUpdated={() => void refresh()}
       />
-      <DnaProfileReviewModal
-        open={profileReviewOpen} onOpenChange={setProfileReviewOpen} dna={dna}
-        onAddSources={() => { setProfileReviewOpen(false); openSourceModal('url') }}
-      />
       <CompanyDnaPlaybookPanel
         playbook={dna.company_playbook} salesMethodology={dna.sales_methodology}
         onAddUrl={() => openSourceModal('url')}
         onAddFile={() => openSourceModal('file', { fileSubview: 'upload' })}
       />
-
-      {regenOpen && (
-        <div className={cn('fixed inset-0 z-[210] flex items-center justify-center p-4', DNA_OVERLAY)}>
-          <div className="w-full max-w-md rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] p-5 shadow-xl">
-            <p className="text-[15px] font-semibold text-[color:var(--t1)]">Regenerate profile?</p>
-            <p className="mt-2 text-[13px] text-[color:var(--t2)]">
-              We'll re-read all saved sources and update every section. Existing modules are not affected.
-            </p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" className="btn-ghost text-[12px]" onClick={() => setRegenOpen(false)} disabled={regenBusy}>Cancel</button>
-              <button type="button" className="btn-primary text-[12px]" disabled={regenBusy} onClick={() => void onRegenerate()}>
-                {regenBusy ? 'Working…' : 'Regenerate'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <ToastStack items={toasts} onDismiss={dismissToast} />
     </div>

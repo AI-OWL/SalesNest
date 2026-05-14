@@ -25,8 +25,10 @@ import {
   Link2,
   MinusCircle,
   Pencil,
+  Plug,
   Save,
   Sparkles,
+  Upload,
   Trophy,
   X,
 } from 'lucide-react'
@@ -84,6 +86,15 @@ function resolveTeamDraftFromProfile(
 type StepStatus = 'complete' | 'partial' | 'empty'
 type TabType = 'all' | 'docs' | 'urls' | 'crm'
 
+export type DnaOnboardingDrawerSourceActions = {
+  /** Opens add-content flow for file upload (Company DNA page). */
+  onAddDocument?: () => void
+  /** Opens add-content flow for a website URL. */
+  onAddWebsite?: () => void
+  /** Opens workspace integrations to connect HubSpot, Salesforce, etc. */
+  onConnectCrm?: () => void
+}
+
 interface StepField {
   key: string
   label: string
@@ -127,7 +138,7 @@ const STEPS: StepDef[] = [
       { key: 'headcount_total',      label: 'Company headcount',  placeholder: 'e.g. 50–200' },
       { key: 'onboarding_team_size', label: 'Sales team size',    placeholder: 'e.g. 12 reps' },
       { key: 'company_website',      label: 'Website',            placeholder: 'https://yourcompany.com' },
-      { key: 'context_notes',        label: 'Additional context', placeholder: 'Anything else relevant…', multiline: true },
+      { key: 'context_notes',        label: 'Additional context', placeholder: 'Anything else you want us to know (optional)', multiline: true },
     ],
     getValues: (draft) => {
       const b = isRecord(draft.company_identity) ? draft.company_identity : {}
@@ -453,7 +464,7 @@ function MergedReadOnlySegmented({ text }: { text: string }) {
   if (!hasMarkers) {
     const t = String(text ?? '').trim()
     if (!t) {
-      return <p className={cn('text-[14px]', DNA_CARD_MUTED)}>—</p>
+      return <p className={cn('text-[14px]', DNA_CARD_MUTED)}>No saved text yet.</p>
     }
     return (
       <div className="rounded-lg border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_3%,var(--s2))] p-4">
@@ -480,7 +491,7 @@ function MergedReadOnlySegmented({ text }: { text: string }) {
           className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 shadow-sm"
         >
           <p className="text-[11px] font-semibold text-[color:var(--blue)]">{mergeChannelUiTitle(seg.channel)}</p>
-          <p className={cn('mt-0.5 text-[10px]', DNA_CARD_MUTED)}>— {seg.header} —</p>
+          <p className={cn('mt-0.5 text-[10px]', DNA_CARD_MUTED)}>{seg.header}</p>
           <pre className="mt-3 max-h-[min(45vh,20rem)] overflow-y-auto whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_94%,var(--t2))]">
             {seg.body}
           </pre>
@@ -493,7 +504,7 @@ function MergedReadOnlySegmented({ text }: { text: string }) {
 function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
   draft: Record<string, unknown>
   dnaSourceFiles?: Record<string, unknown>[]
-  /** Website-only slices from this step's fields (`— Web draft —`, …) */
+  /** Website-only slices from this step's fields (e.g. web draft merge markers) */
   fieldWebSlices?: { fieldLabel: string; text: string }[]
 }) {
   const { primary, linked } = getOnboardingDraftUrls(draft)
@@ -514,9 +525,9 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
     return (
       <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-12 text-center">
         <Link2 className="mx-auto mb-3 size-9 text-[color:var(--t2)] opacity-60" aria-hidden />
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">No URL-linked content for this step</p>
+        <p className="text-[14px] font-medium text-[color:var(--t1)]">No website content for this step yet</p>
         <p className={cn('mx-auto mt-2 max-w-sm text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
-          Add a company website during onboarding, or save text under a <span className="font-medium">Web draft</span> section in this step. Blended <span className="font-medium">AI (documents + website)</span> blocks stay on the Merged draft tab.
+          Add your company website during onboarding, or include website-only notes in this step. Combined text that mixes files and the website stays on the <span className="font-medium">Your answers</span> tab.
         </p>
       </div>
     )
@@ -526,9 +537,9 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
     <div className="space-y-8">
       {hasFieldWeb ? (
         <section>
-          <p className={DNA_LABEL_UPPER}>From this step — website / public crawl only</p>
+          <p className={DNA_LABEL_UPPER}>From this step (website only)</p>
           <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
-            Only slices saved under a <span className="font-medium">Web draft</span> marker in this step&apos;s fields (not uploads or blended AI).
+            Text that came only from your public website in this step. File uploads and mixed file-plus-site answers are not shown here.
           </p>
           <div className="mt-4 space-y-4">
             {fieldWebSlices!.map((row) => (
@@ -545,9 +556,9 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
 
       {analyzerSnippets.length > 0 ? (
         <section>
-          <p className={DNA_LABEL_UPPER}>Analyzer — website-informed (first pass)</p>
+          <p className={DNA_LABEL_UPPER}>From your website (early analysis)</p>
           <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
-            Pulled from the public site crawl stored on your draft (not document uploads).
+            Highlights from when we read your live site and saved them on this draft. This does not include uploaded documents.
           </p>
           <div className="mt-4 space-y-4">
             {analyzerSnippets.map((sn) => (
@@ -564,7 +575,7 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
 
       {(hasFromDraft) && (
         <section>
-          <p className={DNA_LABEL_UPPER}>Saved URLs & analyzer meta</p>
+          <p className={DNA_LABEL_UPPER}>Saved websites and analysis details</p>
           <div className="mt-3 space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
             {primary ? (
               <div>
@@ -590,13 +601,13 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
             ) : null}
             {scraped !== null ? (
               <p className={cn('text-[12px]', DNA_CARD_MUTED)}>
-                Live site scrape in first-pass analysis:{' '}
+                We read your live website during analysis:{' '}
                 <span className="font-medium text-[color:var(--t1)]">{scraped ? 'Yes' : 'No'}</span>
               </p>
             ) : null}
             {sourcesUsed.length > 0 ? (
               <div>
-                <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Analyzer sources_used</p>
+                <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Sources the analyzer noted</p>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {sourcesUsed.map((s) => (
                     <li key={s} className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
@@ -612,13 +623,13 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
 
       {hosts.size > 0 && (
         <section>
-          <p className={DNA_LABEL_UPPER}>DNA workspace — matched to those hosts only</p>
+          <p className={DNA_LABEL_UPPER}>Your DNA library (same website addresses)</p>
           <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
-            Rows from your Company DNA API whose URL hostname matches your onboarding website or linked URLs ({[...hosts].join(', ')}).
+            Saved sources whose web address matches the site you gave in onboarding or your linked pages ({[...hosts].join(', ')}).
           </p>
           {matched.length === 0 ? (
             <p className={cn('mt-4 rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-6 text-center text-[13px]', DNA_CARD_MUTED)}>
-              No URL-type DNA rows matched yet. Add or scrape the same URLs from the DNA page if they are missing.
+              No matching website sources in your library yet. Add the same addresses from the DNA page if they are missing.
             </p>
           ) : (
             <div className="mt-4 space-y-2">
@@ -648,7 +659,7 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
         <FileText className="mx-auto mb-3 size-9 text-[color:var(--t2)] opacity-60" aria-hidden />
         <p className="text-[14px] font-medium text-[color:var(--t1)]">No onboarding documents saved</p>
         <p className={cn('mx-auto mt-2 max-w-sm text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
-          PDFs and docs you attached during team onboarding appear here as excerpts (when captured) and as matched files from your DNA workspace.
+          PDFs and documents you attached during team onboarding appear here as excerpts when we have them, and as matching files from your DNA library.
         </p>
       </div>
     )
@@ -657,20 +668,20 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
   return (
     <div className="space-y-8">
       <div className="rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_5%,var(--s2))] px-4 py-3">
-        <p className="text-[12px] font-semibold text-[color:var(--t1)]">Document-only view</p>
+        <p className="text-[12px] font-semibold text-[color:var(--t1)]">Files only</p>
         <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
-          This tab shows <span className="font-medium text-[color:var(--t1)]">raw text extracted from files</span> you uploaded during onboarding. Merged blocks labeled <span className="font-medium">AI (documents + website)</span> mix uploads with the public site — those stay on <span className="font-medium">Merged draft</span>.
+          This tab shows <span className="font-medium text-[color:var(--t1)]">text pulled from files</span> you uploaded during onboarding. Answers that combine files and your website appear on <span className="font-medium">Your answers</span>.
         </p>
       </div>
 
       {hasBlendedInMergedFields && excerpts.length === 0 && namesOnly.length === 0 && matched.length === 0 ? (
         <p className={cn('rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4 text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
-          This step&apos;s saved text includes a blended AI section, but there are no file excerpts on your draft yet. Open <span className="font-medium text-[color:var(--t1)]">Merged draft</span> to see the combined narrative, or re-run onboarding with documents attached to populate excerpts here.
+          This step includes combined file-and-website text, but there are no file excerpts saved on this draft yet. Open <span className="font-medium text-[color:var(--t1)]">Your answers</span> to read the full answer, or complete onboarding again with documents attached to fill this tab.
         </p>
       ) : null}
       {excerpts.length > 0 ? (
         <section>
-          <p className={DNA_LABEL_UPPER}>Excerpts stored on onboarding draft</p>
+          <p className={DNA_LABEL_UPPER}>Excerpts on this draft</p>
           <div className="mt-3 space-y-4">
             {excerpts.map((ex) => (
               <article key={ex.filename} className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
@@ -681,7 +692,7 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
                   ) : null}
                 </div>
                 <pre className="mt-3 max-h-[min(50vh,22rem)] overflow-y-auto whitespace-pre-wrap break-words font-sans text-[13px] leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_92%,var(--t2))]">
-                  {ex.excerpt || '—'}
+                  {ex.excerpt || 'No excerpt saved for this file yet.'}
                 </pre>
               </article>
             ))}
@@ -691,7 +702,7 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
 
       {namesOnly.length > 0 ? (
         <section>
-          <p className={DNA_LABEL_UPPER}>Filenames from onboarding (no excerpt on draft)</p>
+          <p className={DNA_LABEL_UPPER}>File names without an excerpt yet</p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {namesOnly.map((n) => (
               <li key={n} className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)]">
@@ -703,13 +714,13 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
       ) : null}
 
       <section>
-        <p className={DNA_LABEL_UPPER}>DNA workspace — matched by file name only</p>
+        <p className={DNA_LABEL_UPPER}>Your DNA library (same file names)</p>
         <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
-          Workspace files whose name matches onboarding document names or excerpt filenames (PDF, DOC, DOCX, text).
+          Sources in your workspace whose file name matches what you uploaded in onboarding (PDF, Word, or text files).
         </p>
         {matched.length === 0 ? (
           <p className={cn('mt-4 rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-6 text-center text-[13px]', DNA_CARD_MUTED)}>
-            No matching document rows in DNA yet.
+            No matching document sources in your library yet.
           </p>
         ) : (
           <div className="mt-4 space-y-2">
@@ -751,9 +762,9 @@ function OnboardingCrmTab({
     return (
       <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-12 text-center">
         <Database className="mx-auto mb-3 size-9 text-[color:var(--t2)] opacity-60" aria-hidden />
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">No CRM-specific onboarding snapshot</p>
+        <p className="text-[14px] font-medium text-[color:var(--t1)]">No CRM snapshot for this step</p>
         <p className={cn('mx-auto mt-2 max-w-sm text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
-          If you connect HubSpot or Salesforce during team onboarding, we show CRM-linked rows from your DNA workspace here. First-pass analyzer notes appear when the saved analysis mentions CRM sources.
+          If you connect HubSpot or Salesforce during team onboarding, CRM-related sources from your DNA library show here. Notes from the initial analysis also appear when they reference CRM data.
         </p>
       </div>
     )
@@ -763,17 +774,17 @@ function OnboardingCrmTab({
     <div className="space-y-8">
       {crmConnected ? (
         <p className={cn('rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-3 py-2 text-[12px] leading-snug text-[color:var(--t1)]')}>
-          Team onboarding used <span className="font-semibold">CRM</span> as a lead source. Below are HubSpot, Salesforce, or call rows from your workspace DNA library (same backend as the Sources section).
+          Team onboarding used <span className="font-semibold">CRM</span> as a lead source. Below are HubSpot, Salesforce, or call records from your DNA library (the same list as Sources on the DNA page).
         </p>
       ) : suggestCrm ? (
         <p className={cn('text-[12px] leading-snug', DNA_CARD_MUTED)}>
-          First-pass analysis metadata references CRM-related sources. DNA CRM rows are shown only when onboarding was completed with CRM as the connection method.
+          The saved analysis mentions CRM-related sources. Full CRM rows from your library appear when onboarding was completed using CRM as the connection method.
         </p>
       ) : null}
 
       {showDnaCrm ? (
         <section>
-          <p className={DNA_LABEL_UPPER}>CRM / calls in DNA workspace</p>
+          <p className={DNA_LABEL_UPPER}>CRM and calls in your DNA library</p>
           <div className="mt-4 space-y-2">
             {crmRows.map((row, idx) => (
               <DnaWorkspaceSourceRow key={String((row as { id?: string }).id ?? `crm-${idx}`)} raw={row} />
@@ -784,7 +795,7 @@ function OnboardingCrmTab({
 
       {showAnalyzer ? (
         <section>
-          <p className={DNA_LABEL_UPPER}>First-pass analyzer (onboarding era)</p>
+          <p className={DNA_LABEL_UPPER}>Notes from the initial analysis</p>
           {sourcesUsed.length > 0 ? (
             <ul className="mt-2 flex flex-wrap gap-2">
               {sourcesUsed.map((s) => (
@@ -796,7 +807,7 @@ function OnboardingCrmTab({
           ) : null}
           {objections.length > 0 ? (
             <div className="mt-5">
-              <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Common objections (model)</p>
+              <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Common objections (suggested)</p>
               <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-[color:var(--t1)]">
                 {objections.map((o) => (
                   <li key={o}>{o}</li>
@@ -806,7 +817,7 @@ function OnboardingCrmTab({
           ) : null}
           {snapshot ? (
             <div className="mt-5">
-              <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Analyst snapshot</p>
+              <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Summary snapshot</p>
               <pre className="mt-2 max-h-[min(40vh,16rem)] overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-3 font-sans text-[13px] leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_92%,var(--t2))]">
                 {snapshot}
               </pre>
@@ -816,11 +827,80 @@ function OnboardingCrmTab({
       ) : null}
       {crmConnected && !showDnaCrm && !showAnalyzer ? (
         <p className={cn('rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-6 text-center text-[13px]', DNA_CARD_MUTED)}>
-          CRM was selected during team onboarding, but there are no HubSpot, Salesforce, or call rows in your DNA workspace yet, and no CRM-tagged analyzer excerpts on this draft.
+          CRM was selected during team onboarding, but there are no HubSpot, Salesforce, or call records in your DNA library yet, and no CRM-related notes saved on this draft.
         </p>
       ) : null}
     </div>
   )
+}
+
+function DrawerDnaLibraryActionStrip({
+  variant,
+  actions,
+}: {
+  variant: 'docs' | 'urls' | 'crm'
+  actions: DnaOnboardingDrawerSourceActions
+}) {
+  const { onAddDocument, onAddWebsite, onConnectCrm } = actions
+
+  if (variant === 'docs' && onAddDocument) {
+    return (
+      <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
+        <p className={DNA_LABEL_UPPER}>Add another document</p>
+        <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+          Upload PDFs or Word files to your Company DNA library. They show here when the file name matches what you used in onboarding.
+        </p>
+        <button
+          type="button"
+          onClick={onAddDocument}
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:brightness-110"
+        >
+          <Upload className="size-4 shrink-0 opacity-90" aria-hidden />
+          Upload a document
+        </button>
+      </div>
+    )
+  }
+
+  if (variant === 'urls' && onAddWebsite) {
+    return (
+      <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
+        <p className={DNA_LABEL_UPPER}>Add a website</p>
+        <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+          Save a public URL to your DNA library. It appears here when the address matches your onboarding site or linked pages.
+        </p>
+        <button
+          type="button"
+          onClick={onAddWebsite}
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:brightness-110"
+        >
+          <Link2 className="size-4 shrink-0 opacity-90" aria-hidden />
+          Add website URL
+        </button>
+      </div>
+    )
+  }
+
+  if (variant === 'crm' && onConnectCrm) {
+    return (
+      <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
+        <p className={DNA_LABEL_UPPER}>Connect your CRM</p>
+        <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+          Link HubSpot or Salesforce under workspace integrations. After you connect, CRM-related sources can appear in this tab and in your DNA library.
+        </p>
+        <button
+          type="button"
+          onClick={onConnectCrm}
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:brightness-110"
+        >
+          <Plug className="size-4 shrink-0 opacity-90" aria-hidden />
+          Open integrations
+        </button>
+      </div>
+    )
+  }
+
+  return null
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -880,6 +960,7 @@ function EditDrawer({
   lastUpdatedAt,
   dnaSourceFiles,
   onboardingConnectionMethod,
+  drawerSourceActions,
   onClose,
   onSaved,
 }: {
@@ -891,6 +972,7 @@ function EditDrawer({
   dnaSourceFiles?: Record<string, unknown>[]
   /** From `profile.onboarding_data.connection_method` after team complete (e.g. `crm`) */
   onboardingConnectionMethod?: string | null
+  drawerSourceActions?: DnaOnboardingDrawerSourceActions
   onClose: () => void
   onSaved: (updatedDraft: Record<string, unknown>) => void
 }) {
@@ -904,6 +986,7 @@ function EditDrawer({
   const [isClosing, setIsClosing] = useState(false)
   const [mounted, setMounted] = useState(false)
 
+  const drawerActions = drawerSourceActions ?? {}
   const Icon = step.icon
   const canEditFields = step.fields.length > 0
 
@@ -1054,10 +1137,10 @@ function EditDrawer({
           {/* Navigation Tabs */}
           <div className="flex gap-6 border-b border-[color:var(--line)] px-6 pt-3">
             {[
-              { id: 'all', label: 'Merged draft', icon: Layers },
-              { id: 'docs', label: 'Doc uploads', icon: FileText },
-              { id: 'urls', label: 'URLs', icon: Link2 },
-              { id: 'crm', label: 'CRM data', icon: Database },
+              { id: 'all', label: 'Your answers', icon: Layers },
+              { id: 'docs', label: 'Files you added', icon: FileText },
+              { id: 'urls', label: 'Websites', icon: Link2 },
+              { id: 'crm', label: 'CRM', icon: Database },
             ].map((tab) => {
               const TabIcon = tab.icon
               const isActive = activeTab === tab.id
@@ -1083,21 +1166,21 @@ function EditDrawer({
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-y-auto px-6 py-8">
           
-          {/* TAB CONTENT: Merged Draft (Editable) */}
+          {/* TAB CONTENT: Your answers (editable when in edit mode) */}
           {activeTab === 'all' && (
             step.fields.length === 0 ? (
               <p className="text-[14px] text-[color:var(--t2)]">No editable fields available for this step.</p>
             ) : (
               <div className="mx-auto max-w-3xl space-y-8">
-                
+
                 {/* Context / Informational Banner */}
                 {!editable && (
                   <div className="flex items-start gap-3 rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)] p-4 text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_15%,transparent)]">
                     <Info className="mt-0.5 size-[18px] shrink-0" aria-hidden />
                     <div>
-                      <h3 className="text-[13px] font-semibold">View Mode</h3>
+                      <h3 className="text-[13px] font-semibold">Read-only</h3>
                       <p className="mt-1 text-[13px] leading-relaxed opacity-90">
-                        This is the compiled DNA draft based on your resources. Click <span className="font-semibold">Edit section</span> below to override or make changes.
+                        This tab shows your saved answers for this step, including any blended text from files and the web. Choose <span className="font-semibold">Edit section</span> below to change the wording.
                       </p>
                     </div>
                   </div>
@@ -1151,11 +1234,13 @@ function EditDrawer({
           {/* TAB CONTENT: Sources wired to onboarding draft + DNA workspace */}
           {activeTab === 'urls' && (
             <div className="mx-auto max-w-3xl pb-4">
+              <DrawerDnaLibraryActionStrip variant="urls" actions={drawerActions} />
               <OnboardingUrlsTab draft={draft} dnaSourceFiles={dnaSourceFiles} fieldWebSlices={fieldWebSlices} />
             </div>
           )}
           {activeTab === 'docs' && (
             <div className="mx-auto max-w-3xl pb-4">
+              <DrawerDnaLibraryActionStrip variant="docs" actions={drawerActions} />
               <OnboardingDocsTab
                 draft={draft}
                 dnaSourceFiles={dnaSourceFiles}
@@ -1165,6 +1250,7 @@ function EditDrawer({
           )}
           {activeTab === 'crm' && (
             <div className="mx-auto max-w-3xl pb-4">
+              <DrawerDnaLibraryActionStrip variant="crm" actions={drawerActions} />
               <OnboardingCrmTab
                 draft={draft}
                 dnaSourceFiles={dnaSourceFiles}
@@ -1224,7 +1310,7 @@ function EditDrawer({
                     className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-6 text-[14px] font-medium text-white shadow-sm transition hover:brightness-110 disabled:opacity-50 sm:flex-none"
                   >
                     <Save className="size-4 opacity-90" aria-hidden />
-                    {saving ? 'Saving…' : 'Save changes'}
+                    {saving ? 'Saving' : 'Save changes'}
                   </button>
                 </>
               )
@@ -1403,16 +1489,38 @@ function StepCard({
 // Main export
 // ─────────────────────────────────────────────────────────────────────────────
 
+function wrapDrawerSourceActionsForModal(
+  actions: DnaOnboardingDrawerSourceActions | undefined,
+  closeDrawer: () => void,
+): DnaOnboardingDrawerSourceActions | undefined {
+  if (!actions) return undefined
+  const wrap = (fn?: () => void) =>
+    fn
+      ? () => {
+          closeDrawer()
+          queueMicrotask(fn)
+        }
+      : undefined
+  return {
+    onAddDocument: wrap(actions.onAddDocument),
+    onAddWebsite: wrap(actions.onAddWebsite),
+    onConnectCrm: wrap(actions.onConnectCrm),
+  }
+}
+
 export function DnaOnboardingSteps({
   profile,
   dnaLastUpdatedAt,
   dnaSourceFiles,
+  drawerSourceActions,
 }: {
   profile: Record<string, unknown> | null | undefined
   /** Company DNA record `last_updated_at` — shown in step edit modal */
   dnaLastUpdatedAt?: string | null
   /** Workspace DNA source library — intersected with onboarding URLs / doc names / CRM */
   dnaSourceFiles?: Record<string, unknown>[]
+  /** Optional actions to add files, URLs, or CRM from the step drawer (Company DNA page wires these). */
+  drawerSourceActions?: DnaOnboardingDrawerSourceActions
 }) {
   const onboardingConnectionMethod = useMemo(() => {
     const od =
@@ -1466,6 +1574,7 @@ export function DnaOnboardingSteps({
           lastUpdatedAt={dnaLastUpdatedAt}
           dnaSourceFiles={dnaSourceFiles}
           onboardingConnectionMethod={onboardingConnectionMethod}
+          drawerSourceActions={wrapDrawerSourceActionsForModal(drawerSourceActions, () => setOpenStep(null))}
           onClose={() => setOpenStep(null)}
           onSaved={(updatedDraft) => setDraft(updatedDraft)}
         />

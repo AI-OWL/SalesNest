@@ -9,7 +9,6 @@ import {
   Mail,
   Send,
   Sparkles,
-  UserPlus,
 } from 'lucide-react';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
@@ -123,15 +122,6 @@ export default function InvitePage() {
                 <Send className="size-4" />
                 Send invite
               </button>
-            </div>
-            <div className="mt-3">
-              <Link
-                href="/team/invite"
-                className="inline-flex items-center gap-2 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)]"
-              >
-                <UserPlus className="size-4" />
-                More invite options
-              </Link>
             </div>
           </div>
         ) : (

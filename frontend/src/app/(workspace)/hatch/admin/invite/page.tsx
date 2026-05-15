@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  ArrowRight,
-  Check,
   CheckCircle2,
   ChevronRight,
   Mail,
@@ -15,9 +13,7 @@ import {
 } from 'lucide-react';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
-import { type TimelineStep } from '@/features/hatch-setup/components';
 import { getInviteCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
-import { getCrmEnrichmentStatus } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
 import {
   ENTERPRISE_SURFACE_PANEL,
@@ -25,20 +21,12 @@ import {
 } from '@/components/layout/enterprisePageChrome';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
-const CHECKLIST_SHORT: Record<string, string> = {
-  company_dna: 'DNA',
-  crm_deal_insights: 'Deals (opt.)',
-  training_config: 'Training',
-  generate_curriculum: 'Course',
-  invite_new_hires: 'Invite',
-};
 
 export default function InvitePage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
   const { dashboard, checklist, loading, fetchDashboard, fetchChecklist } = useHatchAdminStore();
   const [inviteEmail, setInviteEmail] = useState('');
-  const [crmEnrichStatus, setCrmEnrichStatus] = useState<string | null>(null);
 
   const inviteEmailValid = useMemo(() => {
     const t = inviteEmail.trim().toLowerCase();
@@ -49,46 +37,6 @@ export default function InvitePage() {
     fetchDashboard();
     fetchChecklist();
   }, [fetchDashboard, fetchChecklist]);
-
-  useEffect(() => {
-    void (async () => {
-      const r = await getCrmEnrichmentStatus();
-      if (r.data && !r.error) {
-        setCrmEnrichStatus(r.data.status);
-      }
-    })();
-  }, []);
-
-  const timelineSteps = useMemo((): TimelineStep[] => {
-    if (!checklist?.items?.length) return [];
-    const sorted = [...checklist.items].sort((a, b) => a.order - b.order);
-    const n = sorted.length;
-    const out: TimelineStep[] = [];
-    sorted.forEach((it, i) => {
-      const isLast = i === n - 1;
-      out.push({
-        key: it.key,
-        label: it.label,
-        shortLabel: CHECKLIST_SHORT[it.key] ?? it.label,
-        variant: isLast
-          ? it.completed
-            ? 'success'
-            : 'current'
-          : it.completed
-            ? 'success'
-            : 'pending',
-      } as TimelineStep);
-      if (it.key === 'company_dna') {
-        out.push({
-          key: 'crm_deal_insights',
-          label: 'Deal insights (optional — enrich with CRM data)',
-          shortLabel: CHECKLIST_SHORT.crm_deal_insights,
-          variant: crmEnrichStatus === 'complete' ? 'success' : 'pending',
-        } as TimelineStep);
-      }
-    });
-    return out;
-  }, [checklist, crmEnrichStatus]);
 
   const inviteCoachInsight = useMemo(() => {
     if (!checklist?.items?.length || !dashboard) return '';
@@ -107,7 +55,6 @@ export default function InvitePage() {
 
   const incompleteSteps = checklist.items.filter((i) => !i.completed && i.key !== 'invite_new_hires');
   const setupReady = incompleteSteps.length === 0;
-  const completedCount = timelineSteps.filter((s) => s.variant === 'success').length;
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 py-6 sm:py-8">
@@ -120,43 +67,6 @@ export default function InvitePage() {
           You&apos;re at the finish line. Send invites when your Hatch program is ready.
         </p>
       </div>
-
-      {/* ── Setup progress strip ── */}
-      {timelineSteps.length > 0 ? (
-        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-3.5')}>
-          <div className="mb-3 flex items-center justify-between">
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-              Setup progress
-            </p>
-            <span className="text-[11px] text-[color:var(--t2)]">
-              {completedCount} / {timelineSteps.length} steps
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {timelineSteps.map((step) => (
-              <div
-                key={step.key}
-                title={step.label}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11px] font-medium',
-                  step.variant === 'success'
-                    ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]'
-                    : step.variant === 'current'
-                      ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]'
-                      : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
-                )}
-              >
-                {step.variant === 'success' ? (
-                  <Check className="size-3 shrink-0" strokeWidth={2.5} />
-                ) : step.variant === 'current' ? (
-                  <ArrowRight className="size-3 shrink-0" strokeWidth={2.5} />
-                ) : null}
-                {step.shortLabel ?? step.label}
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
 
       {/* ── AI guidance banner ── */}
       {inviteCoachInsight ? (

@@ -243,7 +243,7 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
                 className="btn-primary text-[12px] font-semibold"
                 onClick={() => router.push('/library/create')}
               >
-                + New course
+                + New module
               </button>
               <GlobalChromeActions />
             </>
@@ -257,7 +257,7 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
             <div className="px-7 pt-1">
               <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-[13px] leading-snug text-[color:var(--t1)]">
-                  <span className="font-semibold">Coach in progress</span> — continue your new course session where you left off.
+                  <span className="font-semibold">Coach in progress</span> — continue your new-module session where you left off.
                 </p>
                 <Link
                   href="/library/create?resume=1"

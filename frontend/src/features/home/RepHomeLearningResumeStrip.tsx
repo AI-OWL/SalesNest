@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
+import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
 import {
   getProgress,
   listHatchEnrollments,
@@ -13,11 +13,17 @@ import {
   type ModuleSummary,
   type ProgressOverview,
 } from '@/features/hatch-learning/api';
+import {
+  REP_HOME_STALE_MS,
+  getStoredRepHomeEnrollmentId,
+  parseEnrollmentsList,
+  parseLearnProgress,
+  repHomeEnrollmentsQueryKey,
+  repHomeProgressQueryKey,
+} from '@/features/home/repHomeQueries';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync';
-
-const LEARN_PROGRESS_STALE_MS = 30_000;
 
 function orderedModules(progress: ProgressOverview | null): ModuleSummary[] {
   if (!progress?.modules?.length) return [];
@@ -50,26 +56,6 @@ function moduleBlockPct(mod: ModuleSummary): number {
   return Math.round(((mod.blocks_completed ?? 0) / t) * 100);
 }
 
-function parseEnrollmentsList(res: {
-  status: number;
-  error: string | null;
-  data: HatchEnrollmentListItem[] | null;
-}): HatchEnrollmentListItem[] {
-  if (res.error) throw new Error(res.error);
-  return res.data ?? [];
-}
-
-function parseLearnProgress(res: {
-  status: number;
-  error: string | null;
-  data: ProgressOverview | null;
-}): ProgressOverview | null {
-  if (res.status === 404) return null;
-  if (res.error && /no active enrollment/i.test(res.error)) return null;
-  if (res.error) throw new Error(res.error);
-  return res.data;
-}
-
 export type RepHomeLearningResumeStripProps = {
   className?: string;
 };
@@ -82,13 +68,7 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
   const pathname = usePathname() ?? '';
   const { user, role, initialized: authInitialized } = useAuthStore();
 
-  const hideByRoute =
-    pathname.startsWith('/auth') ||
-    pathname.startsWith('/onboarding') ||
-    pathname.startsWith('/invite') ||
-    hatchLearnIsImmersivePathname(pathname);
-
-  const stripEnabled = role === 'salesrep' && !hideByRoute;
+  const stripEnabled = repHomeLearningResumeStripVisible(pathname, role);
   const [eventEnrollmentId, setEventEnrollmentId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -101,13 +81,10 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
   }, []);
 
   const enrollmentsQuery = useQuery({
-    queryKey: ['hatch-enrollments', user?.id],
-    queryFn: async () => {
-      const res = await listHatchEnrollments();
-      return parseEnrollmentsList(res);
-    },
+    queryKey: repHomeEnrollmentsQueryKey(user?.id),
+    queryFn: async () => parseEnrollmentsList(await listHatchEnrollments()),
     enabled: Boolean(stripEnabled && user?.id && authInitialized),
-    staleTime: LEARN_PROGRESS_STALE_MS,
+    staleTime: REP_HOME_STALE_MS,
     gcTime: 10 * 60_000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
@@ -123,21 +100,16 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
     if (eventEnrollmentId && enrollments.some((e) => e.enrollment_id === eventEnrollmentId)) {
       return eventEnrollmentId;
     }
-    if (typeof window !== 'undefined' && user?.id) {
-      const stored = localStorage.getItem(`sn.repHome.enrollment.${user.id}`);
-      if (stored && enrollments.some((e) => e.enrollment_id === stored)) return stored;
-    }
+    const stored = getStoredRepHomeEnrollmentId(user?.id);
+    if (stored && enrollments.some((e) => e.enrollment_id === stored)) return stored;
     return enrollments[0]?.enrollment_id ?? null;
   }, [enrollments, eventEnrollmentId, user?.id]);
 
   const progressQuery = useQuery({
-    queryKey: ['hatch-learn-progress', user?.id, effectiveEnrollmentId],
-    queryFn: async () => {
-      const res = await getProgress(effectiveEnrollmentId);
-      return parseLearnProgress(res);
-    },
+    queryKey: repHomeProgressQueryKey(user?.id, effectiveEnrollmentId),
+    queryFn: async () => parseLearnProgress(await getProgress(effectiveEnrollmentId)),
     enabled: Boolean(stripEnabled && user?.id && authInitialized && effectiveEnrollmentId),
-    staleTime: LEARN_PROGRESS_STALE_MS,
+    staleTime: REP_HOME_STALE_MS,
     gcTime: 10 * 60_000,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,

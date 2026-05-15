@@ -18,6 +18,7 @@ export interface ContentBlock {
   title: string | null;
   content: Record<string, unknown> | null;
   is_completed: boolean;
+  is_locked?: boolean;
 }
 
 export interface ModuleSummary {
@@ -30,6 +31,7 @@ export interface ModuleSummary {
   has_assessment_quiz: boolean;
   status: string;
   progress_status: string;
+  is_locked?: boolean;
   blocks_completed: number;
   blocks_total: number;
   assessment_quiz_score?: number | null;

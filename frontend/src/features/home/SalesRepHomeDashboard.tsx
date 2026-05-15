@@ -8,8 +8,8 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
-import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
@@ -637,9 +637,6 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
     setTimeGreeting(h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Welcome');
   }, []);
 
-  if (!authInitialized)
-    return <Skeleton className="h-[min(560px,70vh)] w-full rounded-xl bg-[color:var(--s2)]" />;
-
   return (
     <div
       className={cn(
@@ -650,7 +647,6 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
         layout === 'hatch' ? 'min-h-0 flex-1 overflow-y-auto' : 'min-h-screen overflow-y-auto',
       )}
     >
-      {/* HEADER — notifications + settings live in AppShell `GlobalChromeActions` (top-right) */}
       <header className="border-b border-white/[0.06] bg-[color:var(--bg)] pb-8 pt-7 md:pb-10 md:pt-9">
         <div className="mx-auto flex w-full max-w-[min(100%,72rem)] flex-col gap-6 px-6 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <div className="min-w-0 flex-1 pr-0 lg:max-w-[min(100%,44rem)]">
@@ -696,6 +692,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
               <span>{summary?.streak_current ?? 0}</span>
               <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-orange-200/60">D</span>
             </div>
+            {layout === 'home' ? <GlobalChromeActions className="h-10 shrink-0" /> : null}
           </div>
         </div>
       </header>

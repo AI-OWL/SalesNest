@@ -55,13 +55,6 @@ export const HATCH_LEARN_NAV_BASE: readonly HatchLearnNavItem[] = [
   { key: 'history', label: 'History', href: '/hatch/learn/history', end: false },
 ] as const;
 
-export const HATCH_LEARN_NAV_REP_LEADERBOARD: HatchLearnNavItem = {
-  key: 'learnLb',
-  label: 'Leaderboard',
-  href: '/hatch/learn/leaderboard',
-  end: false,
-};
-
 export function isHatchLearnNavActive(pathname: string, item: HatchLearnNavItem): boolean {
   return item.end ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }

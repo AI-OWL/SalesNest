@@ -84,9 +84,17 @@ function ModuleLearningInner() {
   }
 
   if (error) {
+    const locked = error.toLowerCase().includes('previous section');
     return (
-      <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center">
+      <div className="mx-auto max-w-lg space-y-4 rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center">
         <p className="text-destructive">{error}</p>
+        <button
+          type="button"
+          className="text-sm font-medium text-primary underline"
+          onClick={() => router.push('/hatch/learn')}
+        >
+          {locked ? 'Back to course overview' : 'Try again'}
+        </button>
       </div>
     );
   }

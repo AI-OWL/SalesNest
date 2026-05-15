@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
+import {
+  clampFlowIndex,
+  completedIdSet,
+  isContentScreenId,
+  maxAccessibleScreenIndex,
+  resolveSequentialInitialIndex,
+} from "./sequentialFlow";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "./components/LessonShell";
@@ -83,6 +90,10 @@ export interface ScreenFlowRendererProps {
   onCompleteModule: () => void;
   /** Open a specific lesson or the voice-training step (from course overview links). */
   initialNavigation?: FlowInitialNavigation | null;
+  /** Server-backed block completions — enables sequential lesson locking. */
+  completedBlockIds?: string[];
+  /** Persist block completion when the learner finishes a step. */
+  onBlockComplete?: (blockId: string) => void;
 }
 
 export function ScreenFlowRenderer({
@@ -90,10 +101,26 @@ export function ScreenFlowRenderer({
   onBack,
   onCompleteModule,
   initialNavigation = null,
+  completedBlockIds,
+  onBlockComplete,
 }: ScreenFlowRendererProps) {
-  const [currentIndex, setCurrentIndex] = useState(() =>
-    resolveInitialFlowIndex(flow.moduleId, flow.screens, initialNavigation),
+  const sequentialEnabled = Boolean(completedBlockIds);
+  const completedSet = useMemo(
+    () => completedIdSet(completedBlockIds),
+    [completedBlockIds],
   );
+
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    if (sequentialEnabled) {
+      return resolveSequentialInitialIndex(
+        flow.moduleId,
+        flow.screens,
+        completedSet,
+        initialNavigation,
+      );
+    }
+    return resolveInitialFlowIndex(flow.moduleId, flow.screens, initialNavigation);
+  });
   const [stepComplete, setStepComplete] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [failFlash, setFailFlash] = useState(false);
@@ -104,8 +131,15 @@ export function ScreenFlowRenderer({
   const total = screens.length;
   useEffect(() => {
     if (total <= 0) return;
-    setCurrentIndex((prev) => Math.min(Math.max(prev, 0), total - 1));
-  }, [total, flow.moduleId]);
+    setCurrentIndex((prev) => {
+      const bounded = Math.min(Math.max(prev, 0), total - 1);
+      if (!sequentialEnabled) return bounded;
+      return clampFlowIndex(bounded, screens, completedSet, {
+        voiceFocus:
+          initialNavigation?.focus === "voice" || initialNavigation?.focus === "milestone",
+      });
+    });
+  }, [total, flow.moduleId, sequentialEnabled, screens, completedSet, initialNavigation]);
 
   useEffect(() => {
     if (total <= 0) return;
@@ -189,6 +223,18 @@ export function ScreenFlowRenderer({
     setSuccessFlash(false);
     setFailFlash(false);
     const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
+    const currentScreen = screens[currentIndex];
+
+    const optimisticCompleted = new Set(completedSet);
+    if (
+      onBlockComplete &&
+      currentScreen &&
+      isContentScreenId(currentScreen.id, screens)
+    ) {
+      onBlockComplete(currentScreen.id);
+      optimisticCompleted.add(currentScreen.id);
+    }
+
     if (currentIndex >= total - 1) {
       if (leavingReport) setModuleAssessmentSessionId(null);
       clearSavedFlowIndex(flow.moduleId);
@@ -196,9 +242,29 @@ export function ScreenFlowRenderer({
       return;
     }
     if (leavingReport) setModuleAssessmentSessionId(null);
-    setCurrentIndex((i) => i + 1);
+
+    const nextRaw = currentIndex + 1;
+    if (sequentialEnabled) {
+      const next = clampFlowIndex(nextRaw, screens, optimisticCompleted);
+      if (next <= currentIndex) {
+        setStepComplete(false);
+        return;
+      }
+      setCurrentIndex(next);
+    } else {
+      setCurrentIndex(nextRaw);
+    }
     setStepComplete(false);
-  }, [currentIndex, total, onCompleteModule, screens, flow.moduleId]); // <-- Added flow.moduleId here
+  }, [
+    currentIndex,
+    total,
+    onCompleteModule,
+    screens,
+    flow.moduleId,
+    sequentialEnabled,
+    completedSet,
+    onBlockComplete,
+  ]);
 
   // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
   // When stepComplete is true, keep green footer until the user clicks Continue.

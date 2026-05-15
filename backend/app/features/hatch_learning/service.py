@@ -26,6 +26,7 @@ from .schemas import (
     CallStartResponse,
     CoachingNudgeResponse,
     ContentBlockResponse,
+    EnrollmentListItemResponse,
     EnrollmentResponse,
     GraduateResponse,
     ModuleCompleteResponse,
@@ -33,8 +34,16 @@ from .schemas import (
     ModulePracticeCompleteResponse,
     ModuleSummary,
     ProgressOverviewResponse,
-    EnrollmentListItemResponse,
     QuizResultResponse,
+)
+from .sequential import (
+    SequentialAccessError,
+    all_content_blocks_completed,
+    assert_block_can_complete,
+    assert_module_can_start,
+    completed_id_set,
+    is_block_unlocked,
+    is_module_unlocked,
 )
 
 logger = logging.getLogger(__name__)
@@ -210,6 +219,7 @@ class HatchLearningService:
                         has_assessment_quiz=m.has_assessment_quiz,
                         status=m.status,
                         progress_status=progress_status,
+                        is_locked=not is_module_unlocked(m, modules, progress_map),
                         blocks_completed=blocks_completed,
                         blocks_total=blocks_total,
                         archetype=archetype,
@@ -272,9 +282,13 @@ class HatchLearningService:
             completed_block_ids = (
                 [str(bid) for bid in progress.content_blocks_completed] if progress else []
             )
+            completed_ids = completed_id_set(completed_block_ids)
 
             blocks = []
             for block in sorted(module.content_blocks, key=lambda b: b.order_index):
+                bid = str(block.id)
+                done = bid in completed_ids
+                unlocked = is_block_unlocked(block, module, completed_ids)
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,
@@ -282,7 +296,8 @@ class HatchLearningService:
                         order_index=block.order_index,
                         title=block.title,
                         content=block.content,
-                        is_completed=str(block.id) in completed_block_ids,
+                        is_completed=done,
+                        is_locked=not done and not unlocked,
                     )
                 )
 
@@ -334,6 +349,11 @@ class HatchLearningService:
             if not enrollment:
                 return None
 
+            course_modules = data.get_course_modules(module.course_id)
+            all_progress = data.get_all_module_progress(enrollment.id)
+            progress_map = {str(p.module_id): p for p in all_progress}
+            assert_module_can_start(module, course_modules, progress_map)
+
             # Update enrollment status to in_progress if first module start
             if enrollment.status == "enrolled":
                 enrollment.status = "in_progress"
@@ -372,10 +392,11 @@ class HatchLearningService:
             if not progress:
                 progress = data.create_module_progress(enrollment.id, block.module_id)
 
-            # Add block to completed list if not already there
             completed = list(progress.content_blocks_completed or [])
+            completed_ids = completed_id_set(completed)
             block_id_str = str(block_id)
-            if block_id_str not in [str(bid) for bid in completed]:
+            if block_id_str not in completed_ids:
+                assert_block_can_complete(block, module, completed_ids)
                 completed.append(block_id_str)
                 progress.content_blocks_completed = completed
                 db.flush()
@@ -444,8 +465,10 @@ class HatchLearningService:
             # Mark block as completed if passed
             if passed:
                 completed = list(progress.content_blocks_completed or [])
+                completed_ids = completed_id_set(completed)
                 bid_str = str(block_id)
-                if bid_str not in [str(b) for b in completed]:
+                if bid_str not in completed_ids:
+                    assert_block_can_complete(block, module, completed_ids)
                     completed.append(bid_str)
                     progress.content_blocks_completed = completed
 
@@ -824,8 +847,10 @@ class HatchLearningService:
             # Mark block as completed if passed
             if passed:
                 completed = list(progress.content_blocks_completed or [])
+                completed_ids = completed_id_set(completed)
                 bid_str = str(block_id)
-                if bid_str not in [str(b) for b in completed]:
+                if bid_str not in completed_ids:
+                    assert_block_can_complete(block, module, completed_ids)
                     completed.append(bid_str)
                     progress.content_blocks_completed = completed
 
@@ -958,6 +983,7 @@ class HatchLearningService:
                     has_assessment_quiz=m.has_assessment_quiz,
                     status=m.status,
                     progress_status=progress_status,
+                    is_locked=not is_module_unlocked(m, modules, progress_map),
                     blocks_completed=blocks_completed,
                     blocks_total=blocks_total,
                     assessment_quiz_score=(

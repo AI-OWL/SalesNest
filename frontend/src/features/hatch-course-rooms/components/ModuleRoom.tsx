@@ -21,6 +21,7 @@ import {
 } from "../skills";
 import type { Module } from "../types";
 import { useModuleFlow, ScreenFlowRenderer, type FlowInitialNavigation } from "../screenFlow";
+import { useHatchCourseRoomsStore } from "@/store/hatchCourseRoomsStore";
 import { ArenaFlow } from "./ArenaFlow";
 import { ApplyModulePracticeGate } from "./ApplyModulePracticeGate";
 
@@ -53,6 +54,7 @@ export function ModuleRoom({
   const [advancing, setAdvancing] = useState(false);
 
   const flow = useModuleFlow(module);
+  const completeBlock = useHatchCourseRoomsStore((s) => s.completeBlock);
 
   useEffect(() => {
     setHideNav(true);
@@ -186,6 +188,8 @@ export function ModuleRoom({
         onBack={onBack}
         onCompleteModule={afterLearningContentDone}
         initialNavigation={initialNavigation}
+        completedBlockIds={module.blocksCompleted}
+        onBlockComplete={completeBlock}
       />
 
       {showPracticeGate && module.endOfModulePractice && (

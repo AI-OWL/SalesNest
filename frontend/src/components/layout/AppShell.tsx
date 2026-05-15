@@ -16,6 +16,11 @@ import { Sidebar } from './Sidebar';
 import { GlobalChromeActions } from './GlobalChromeActions';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { RepHomeLearningResumeStrip } from '@/features/home/RepHomeLearningResumeStrip';
+import {
+  hideGlobalChromeForResumeStripRoute,
+  repHomeLearningResumeStripVisible,
+} from '@/features/home/repHomeLearningResumeStripVisibility';
+import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
@@ -47,11 +52,16 @@ export type AppShellProps = {
 
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
+  const { user, role } = useAuthStore();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
   /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (`/companydna`). */
+  const resumeStripVisible = repHomeLearningResumeStripVisible(pathname ?? '', role);
   const hideFloatingNotificationFab =
     Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
     Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
+    pathname === '/home' ||
+    hideGlobalChromeForResumeStripRoute(pathname ?? '') ||
+    resumeStripVisible ||
     pathname === '/workspace' ||
     pathname === '/dashboard' ||
     pathname === '/analytics' ||
@@ -59,7 +69,6 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     pathname === '/leaderboard' ||
     Boolean(pathname?.startsWith('/library'));
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
-  const { user, role } = useAuthStore();
   const queryClient = useQueryClient();
   const { initialize, initialized } = useGamificationStore();
   const initRef = useRef(false);
@@ -90,6 +99,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         queryKey: [...RECENT_TRAINING_SESSIONS_QUERY_PREFIX, uid],
         queryFn: () => fetchDashboardRecentSessionItems(TRAINING_HUB_COACH_SESSIONS_LIMIT),
         staleTime: RECENT_TRAINING_SESSIONS_STALE_MS,
+      });
+      void prefetchRepHomeCourseData(queryClient, uid).catch(() => {
+        /* home row handles errors */
       });
     }
     const lbLimit = 3;

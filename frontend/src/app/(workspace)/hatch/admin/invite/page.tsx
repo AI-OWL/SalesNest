@@ -110,7 +110,7 @@ export default function InvitePage() {
   const completedCount = timelineSteps.filter((s) => s.variant === 'success').length;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 py-6 sm:py-8">
+    <div className="mx-auto max-w-[1400px] space-y-6 py-6 sm:py-8">
       {/* ── Header ── */}
       <div>
         <h1 className="text-[clamp(1.5rem,3.5vw,2rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
@@ -125,7 +125,7 @@ export default function InvitePage() {
       {timelineSteps.length > 0 ? (
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-3.5')}>
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Setup progress
             </p>
             <span className="text-[11px] text-[color:var(--t2)]">
@@ -143,7 +143,7 @@ export default function InvitePage() {
                     ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]'
                     : step.variant === 'current'
                       ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]'
-                      : 'bg-[color:var(--s2)] text-[color:var(--t3)] ring-1 ring-inset ring-[color:var(--line2)]',
+                      : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
                 )}
               >
                 {step.variant === 'success' ? (
@@ -161,9 +161,9 @@ export default function InvitePage() {
       {/* ── AI guidance banner ── */}
       {inviteCoachInsight ? (
         <div className="flex items-start gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 text-[13px]">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" />
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--t2)]" />
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
               Guidance
             </p>
             <p className="mt-0.5 leading-relaxed text-[color:var(--t2)]">{inviteCoachInsight}</p>

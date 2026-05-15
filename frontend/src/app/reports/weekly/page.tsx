@@ -93,7 +93,7 @@ function StatCard({
       <div className="absolute inset-x-0 top-0 h-[2px] rounded-t-[12px] bg-[color:var(--blue)]" />
 
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t3)]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
           {label}
         </p>
         <span
@@ -112,11 +112,11 @@ function StatCard({
           {value}
         </p>
         {suffix && (
-          <span className="mb-0.5 text-[13px] font-semibold text-[color:var(--t3)]">{suffix}</span>
+          <span className="mb-0.5 text-[13px] font-semibold text-[color:var(--t1)]">{suffix}</span>
         )}
       </div>
 
-      {sub && <p className="mt-2 text-[11px] text-[color:var(--t3)]">{sub}</p>}
+      {sub && <p className="mt-2 text-[12px] text-[color:var(--t1)]">{sub}</p>}
     </motion.div>
   );
 }
@@ -348,11 +348,11 @@ function WeeklyReportInner() {
                   <span
                     className="flex size-6 items-center justify-center rounded-[6px]"
                     style={{
-                      background: 'color-mix(in oklab, var(--blue) 14%, transparent)',
-                      outline: '1px solid color-mix(in oklab, var(--blue) 26%, transparent)',
+                      background: 'var(--s4)',
+                      outline: '1px solid var(--line2)',
                     }}
                   >
-                    <Sparkles className="size-3.5 text-[color:var(--blue)]" />
+                    <Sparkles className="size-3.5 text-[color:var(--t2)]" />
                   </span>
                   <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">
                     This week&apos;s focus
@@ -364,13 +364,14 @@ function WeeklyReportInner() {
                     <span
                       className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
                       style={{
-                        background: 'color-mix(in oklab, var(--blue) 14%, transparent)',
-                        color: 'var(--blue)',
+                        background: 'var(--s4)',
+                        outline: '1px solid var(--line2)',
+                        color: 'var(--t2)',
                       }}
                     >
                       1
                     </span>
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
                       {weeklySessions.length === 0
                         ? 'No practice yet this week — start a short session to build momentum.'
                         : `You logged ${weeklySessions.length} practice ${weeklySessions.length === 1 ? 'session' : 'sessions'} this week. Keep stacking reps for compounding gains.`}
@@ -380,13 +381,14 @@ function WeeklyReportInner() {
                     <span
                       className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
                       style={{
-                        background: 'color-mix(in oklab, var(--blue) 14%, transparent)',
-                        color: 'var(--blue)',
+                        background: 'var(--s4)',
+                        outline: '1px solid var(--line2)',
+                        color: 'var(--t2)',
                       }}
                     >
                       2
                     </span>
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
                       Review your skill radar to identify which axes need the most attention this week.
                     </p>
                   </li>
@@ -395,13 +397,14 @@ function WeeklyReportInner() {
                       <span
                         className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold"
                         style={{
-                          background: 'color-mix(in oklab, var(--blue) 14%, transparent)',
-                          color: 'var(--blue)',
+                          background: 'var(--s4)',
+                          outline: '1px solid var(--line2)',
+                          color: 'var(--t2)',
                         }}
                       >
                         3
                       </span>
-                      <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
                         Your average score is <span className="font-semibold text-[color:var(--t1)]">{avgScore}/100</span>.
                         {avgScore >= 75
                           ? ' Strong performance — aim for consistency.'

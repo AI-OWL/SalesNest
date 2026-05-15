@@ -73,8 +73,8 @@ function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
           'border-[color:color-mix(in_oklab\,var(--blue)_35%\,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]',
         status === 'connected_warning' &&
           'border-[color:color-mix(in_oklab\,var(--a)_35%\,var(--line2))] bg-[color:var(--at)] text-[color:var(--a)]',
-        status === 'disconnected' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
-        status === 'coming_soon' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
+        status === 'disconnected' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
+        status === 'coming_soon' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
       )}
     >
       {statusLabel(status)}
@@ -109,7 +109,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
         </div>
         <div className="space-y-2">
           <h3 className="text-base font-semibold tracking-tight">{item.title}</h3>
-          <p className="line-clamp-3 text-sm leading-relaxed text-[color:var(--t3)]">{item.description}</p>
+          <p className="line-clamp-3 text-sm leading-relaxed text-[color:var(--t2)]">{item.description}</p>
           {item.meta ? <p className="text-xs leading-relaxed text-[color:var(--t2)]">{item.meta}</p> : null}
           {item.mappingCta ? (
             <button
@@ -200,7 +200,7 @@ export function IntegrationsSection({
               {heading}
             </h1>
             {subheading ? (
-              <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t3)] sm:text-base">
+              <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t2)] sm:text-base">
                 {subheading}
               </p>
             ) : null}

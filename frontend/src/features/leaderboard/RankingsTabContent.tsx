@@ -80,7 +80,7 @@ function scoreVars(score: number): { fg: string; bg: string; fill: string } {
 function rankColor(rank: number): string {
   if (rank === 1) return 'var(--a)'
   if (rank <= 3) return 'var(--t2)'
-  return 'var(--t3)'
+  return 'var(--t2)'
 }
 
 function xpPerSess(e: Entry) { return e.sessions > 0 ? e.score / e.sessions : 0 }
@@ -178,7 +178,7 @@ function MetricBars({ entry, caps }: { entry: Entry; caps: BoardCaps }) {
       {rows.map((r) => (
         <div key={r.label}>
           <div className="mb-1 flex items-center justify-between text-[11px] font-medium">
-            <span className="text-[color:var(--t3)]">{r.label}</span>
+            <span className="text-[color:var(--t2)]">{r.label}</span>
             <span className="tabular-nums text-[color:var(--t1)]">{r.raw}</span>
           </div>
           <div className="h-[3px] overflow-hidden rounded-sm bg-[color:var(--s4)]">
@@ -198,11 +198,11 @@ function StatTile({ label, value, sub, accent, icon: Icon }: {
   return (
     <div className="rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">{label}</p>
-        <Icon className="h-3.5 w-3.5 shrink-0 text-[color:var(--t3)]" />
+        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+        <Icon className="h-3.5 w-3.5 shrink-0 text-[color:var(--t2)]" />
       </div>
       <p className="mt-2 truncate text-[22px] font-bold tabular-nums tracking-[-0.02em]" style={{ color: accent }}>{value}</p>
-      <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{sub}</p>
+      <p className="mt-0.5 text-[11px] text-[color:var(--t1)]">{sub}</p>
     </div>
   )
 }
@@ -306,30 +306,30 @@ function PodiumCard({
         </span>
         <div className="min-w-0">
           <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{entry.name}</p>
-          <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{entry.sessions} sessions</p>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{entry.sessions} sessions</p>
         </div>
       </div>
 
       {/* Key stats */}
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-[8px] bg-[color:var(--s3)] px-2.5 py-2">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Avg score</p>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">Avg score</p>
           <p
             className="mt-0.5 text-[15px] font-bold tabular-nums"
-            style={{ color: entry.avgScore >= 0 ? c.fg : 'var(--t3)' }}
+            style={{ color: entry.avgScore >= 0 ? c.fg : 'var(--t2)' }}
           >
             {entry.avgScore >= 0 ? `${entry.avgScore}%` : '—'}
           </p>
         </div>
         <div className="rounded-[8px] bg-[color:var(--s3)] px-2.5 py-2">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Total XP</p>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">Total XP</p>
           <p className="mt-0.5 text-[15px] font-bold tabular-nums text-[color:var(--t1)]">
             {entry.score.toLocaleString()}
           </p>
         </div>
       </div>
 
-      <p className="mt-3 text-center text-[10px] text-[color:var(--t3)] opacity-0 transition-opacity group-hover:opacity-100">
+      <p className="mt-3 text-center text-[10px] text-[color:var(--t2)] opacity-0 transition-opacity group-hover:opacity-100">
         {isOwner ? 'Open coaching brief →' : 'Open AI breakdown →'}
       </p>
     </button>
@@ -587,13 +587,13 @@ export function RankingsTabContent() {
       {/* ── Top 3 Podium ── */}
       <div>
         <div className="mb-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Top performers</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Top performers</p>
           <h2 className="mt-0.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Podium</h2>
         </div>
         {loading ? (
           <PodiumSkeleton />
         ) : podiumSteps.length === 0 ? (
-          <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-8 text-center text-[12px] text-[color:var(--t3)]">
+          <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-8 text-center text-[12px] text-[color:var(--t2)]">
             No ranking data yet for this period.
           </div>
         ) : (
@@ -620,7 +620,7 @@ export function RankingsTabContent() {
         {/* Table toolbar */}
         <div className="flex flex-col gap-3 border-b border-[color:var(--line)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Rankings</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Rankings</p>
             <h2 className="mt-0.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               {isOwner ? 'Team practice board' : 'Practice leaderboard'}
             </h2>
@@ -683,7 +683,7 @@ export function RankingsTabContent() {
 
             {/* Search */}
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" />
               <input
                 type="text"
                 placeholder="Search reps…"
@@ -704,13 +704,13 @@ export function RankingsTabContent() {
               <thead>
                 <tr className="border-b border-[color:var(--line2)]">
                   {isOwner && <th className="w-10 px-4 py-2.5" aria-hidden />}
-                  <th className="w-12 px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">#</th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Rep</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Sessions</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Avg</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">XP</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Streak</th>
-                  <th className="px-4 py-2.5 pr-5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Δ</th>
+                  <th className="w-12 px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">#</th>
+                  <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Rep</th>
+                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Sessions</th>
+                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Avg</th>
+                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">XP</th>
+                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Streak</th>
+                  <th className="px-4 py-2.5 pr-5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Δ</th>
                 </tr>
               </thead>
               <tbody>
@@ -826,7 +826,7 @@ export function RankingsTabContent() {
               <Sparkles className="h-4 w-4" style={{ color: 'var(--blue)' }} />
               {insightRow?.name ?? 'Rep profile'}
             </DialogTitle>
-            <DialogDescription className="text-[12px] text-[color:var(--t3)]">
+            <DialogDescription className="text-[12px] text-[color:var(--t2)]">
               {insightLoading
                 ? 'Loading…'
                 : isOwner && coachInsight?.target_team_rank != null
@@ -839,7 +839,7 @@ export function RankingsTabContent() {
 
           <div className="space-y-4 px-6 py-5">
             {insightLoading ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-14 text-[color:var(--t3)]">
+              <div className="flex flex-col items-center justify-center gap-3 py-14 text-[color:var(--t2)]">
                 <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--blue)' }} />
                 <p className="text-[12px]">Building profile…</p>
               </div>
@@ -847,7 +847,7 @@ export function RankingsTabContent() {
               <>
                 <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
                   <div className="min-w-0 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Skill shape</p>
+                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Skill shape</p>
                     {insightAxes ? (
                       <>
                         <DualRadar
@@ -855,13 +855,13 @@ export function RankingsTabContent() {
                           labelA={insightRow.name.split(' ')[0] ?? 'Rep'}
                           labelB={isOwner ? 'vs team' : 'vs board'}
                         />
-                        <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-[color:var(--t3)]">
+                        <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-[color:var(--t2)]">
                           <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm bg-[color:var(--blue)]" /> Rep</span>
-                          <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm border border-dashed border-[color:var(--t3)]" /> {isOwner ? 'Team' : 'Board'}</span>
+                          <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm border border-dashed border-[color:var(--t2)]" /> {isOwner ? 'Team' : 'Board'}</span>
                         </div>
                       </>
                     ) : (
-                      <p className="text-[11px] text-[color:var(--t3)]">Not enough data to plot.</p>
+                      <p className="text-[11px] text-[color:var(--t2)]">Not enough data to plot.</p>
                     )}
                   </div>
                   <div className="min-w-0 space-y-3">
@@ -873,13 +873,13 @@ export function RankingsTabContent() {
                         { k: 'XP', v: insightRow.score.toLocaleString() },
                       ].map((c) => (
                         <div key={c.k} className="min-w-0 overflow-hidden rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-                          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">{c.k}</p>
+                          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{c.k}</p>
                           <p className="mt-0.5 text-[15px] font-bold tabular-nums text-[color:var(--t1)]">{c.v}</p>
                         </div>
                       ))}
                     </div>
                     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Metric mix</p>
+                      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Metric mix</p>
                       <MetricBars entry={insightRow} caps={caps} />
                     </div>
                   </div>
@@ -890,7 +890,7 @@ export function RankingsTabContent() {
                     {coachInsight.headline && <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{coachInsight.headline}</p>}
                     {coachInsight.analysis && (
                       <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Analysis</p>
+                        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Analysis</p>
                         <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-4')}>{coachInsight.analysis}</p>
                         {coachInsight.analysis.length > 200 && (
                           <button type="button" onClick={() => setAnalysisExpanded((x) => !x)} className="mt-2 text-[11px] font-semibold text-[color:var(--blue)]">
@@ -913,7 +913,7 @@ export function RankingsTabContent() {
                     {peerInsight.headline && <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{peerInsight.headline}</p>}
                     <InsightList title="Their edge" items={peerInsight.their_edge} expanded={listsExpanded} />
                     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Momentum</p>
+                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Momentum</p>
                       <p className={cn('text-[13px] leading-relaxed text-[color:var(--t1)]', !analysisExpanded && 'line-clamp-3')}>{peerInsight.session_story}</p>
                       {peerInsight.session_story.length > 140 && (
                         <button type="button" onClick={() => setAnalysisExpanded((x) => !x)} className="mt-2 text-[11px] font-semibold text-[color:var(--blue)]">
@@ -930,11 +930,11 @@ export function RankingsTabContent() {
                     )}
                   </>
                 ) : (
-                  <p className="py-6 text-center text-[12px] text-[color:var(--t3)]">Couldn't load AI notes.</p>
+                  <p className="py-6 text-center text-[12px] text-[color:var(--t2)]">Couldn't load AI notes.</p>
                 )}
               </>
             ) : (
-              <p className="py-8 text-center text-[12px] text-[color:var(--t3)]">Couldn't open row.</p>
+              <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">Couldn't open row.</p>
             )}
           </div>
         </DialogContent>

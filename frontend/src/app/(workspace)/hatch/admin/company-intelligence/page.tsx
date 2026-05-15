@@ -332,7 +332,7 @@ export default function CompanyIntelligencePage() {
   const stakeholderLens = report?.stakeholder_lens as Record<string, unknown> | undefined;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
+    <div className="mx-auto max-w-[1400px] px-4 py-8">
       <HatchPageHeader
         title="KIA America Intelligence"
         description="Research hub: national OEM trajectories, model-vs-model maps, CFO/CMO/sales lenses, and a pinned local market from the Location tab. Refresh rebuilds the U.S. cache and (when configured) fetches a live web pulse."

@@ -270,7 +270,7 @@ export default function TrainingPreparationPage() {
         {/* ── Header ── */}
         <div style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}
           className="py-4 px-8">
-          <div className="max-w-[min(100%,92rem)] w-full mx-auto flex items-center justify-between">
+          <div className="max-w-[1400px] w-full mx-auto flex items-center justify-between">
             <div className="flex items-center gap-4">
               <TrainingFlowBackButton
                 href={preparationBackHref}
@@ -299,7 +299,7 @@ export default function TrainingPreparationPage() {
         </div>
 
         {/* ── Content ── */}
-        <div className="max-w-[min(100%,92rem)] w-full mx-auto px-8 py-8 space-y-6">
+        <div className="max-w-[1400px] w-full mx-auto px-8 py-8 space-y-6">
 
           {/* Timer row */}
           <div className="flex justify-end">
@@ -545,7 +545,7 @@ export default function TrainingPreparationPage() {
 
           {/* Practice call: direction (left) + difficulty (right); start full width below */}
           <div
-            className="mx-auto w-full max-w-5xl rounded-2xl border p-5 sm:p-6"
+            className="mx-auto w-full max-w-[1400px] rounded-2xl border p-5 sm:p-6"
             style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}
           >
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">

@@ -170,7 +170,7 @@ export default function ProfilePage() {
       <ProtectedRoute>
         <AppShell>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
-            <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 py-8">
+            <div className="mx-auto w-full max-w-[1400px] px-10 py-8">
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>Please log in to view your profile.</AlertDescription>
@@ -201,7 +201,7 @@ export default function ProfilePage() {
       <ProtectedRoute>
         <AppShell>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
-            <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 py-8">
+            <div className="mx-auto w-full max-w-[1400px] px-10 py-8">
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>{error}</AlertDescription>
@@ -218,7 +218,7 @@ export default function ProfilePage() {
     <ProtectedRoute>
       <AppShell>
         <div className="sn-dashboard-readable flex min-h-screen flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif] bg-[color:var(--bg)] text-[color:var(--t1)]">
-          <div className="mx-auto flex w-full max-w-[min(100%,92rem)] flex-col gap-[22px] px-10 pb-12 pt-0">
+          <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-[22px] px-10 pb-12 pt-0">
 
             {/* ─── Page header ─────────────────────────────────────── */}
             <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-6 pt-7">

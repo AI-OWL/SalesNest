@@ -106,7 +106,7 @@ function KpiTile({
       />
 
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t3)]">
+        <p className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
           {label}
         </p>
         <span
@@ -122,17 +122,17 @@ function KpiTile({
 
       <div className="flex items-end gap-1">
         <p
-          className="text-[28px] font-black leading-none tabular-nums tracking-tight text-[color:var(--t1)]"
+          className="text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums text-[color:var(--t1)] [font-variant-numeric:tabular-nums]"
         >
           {value}
         </p>
         {suffix && (
-          <span className="mb-0.5 text-[13px] font-semibold text-[color:var(--t3)]">{suffix}</span>
+          <span className="mb-0.5 text-[13px] font-semibold text-[color:var(--t1)]">{suffix}</span>
         )}
       </div>
 
       {sub && (
-        <p className="mt-2 text-[11px] text-[color:var(--t3)]">{sub}</p>
+        <p className="mt-2 text-[12px] text-[color:var(--t1)]">{sub}</p>
       )}
     </motion.article>
   );
@@ -170,7 +170,7 @@ function SkillCard({
 
       {/* Header: label + delta */}
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t3)]">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
           {label}
         </p>
         {delta != null && Math.abs(delta) >= 0.5 && (
@@ -193,7 +193,7 @@ function SkillCard({
           {score > 0 ? score.toFixed(0) : '—'}
         </p>
         {score > 0 && (
-          <span className="mb-0.5 text-[11px] font-semibold text-[color:var(--t3)]">/100</span>
+          <span className="mb-0.5 text-[11px] font-semibold text-[color:var(--t1)]">/100</span>
         )}
       </div>
 
@@ -229,11 +229,11 @@ function SkillCard({
 function SectionTitle({ children, meta }: { children: React.ReactNode; meta?: string }) {
   return (
     <div className="flex items-center justify-between">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t3)]">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
         {children}
       </p>
       {meta && (
-        <span className="text-[11px] text-[color:var(--t3)]">{meta}</span>
+        <span className="text-[11px] text-[color:var(--t2)]">{meta}</span>
       )}
     </div>
   );
@@ -310,11 +310,11 @@ export default function SkillsHubPage() {
               <div className="mb-3 flex items-center gap-1.5">
                 <Link
                   href="/analytics"
-                  className="flex items-center gap-1 text-[11px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+                  className="flex items-center gap-1 text-[11px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
                 >
                   Analytics
                 </Link>
-                <ChevronRight className="size-3 text-[color:var(--t3)]" />
+                <ChevronRight className="size-3 text-[color:var(--t2)]" />
                 <span className="text-[11px] font-medium text-[color:var(--t2)]">Skills</span>
               </div>
               <h1 className="text-[clamp(1.5rem,3vw,2rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
@@ -323,7 +323,7 @@ export default function SkillsHubPage() {
               <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
                 Your 8-axis performance profile and growth over time.
                 {!isLoading && callsAnalyzed > 0 && (
-                  <span className="ml-1.5 inline-flex items-center gap-1 text-[color:var(--t3)]">
+                  <span className="ml-1.5 inline-flex items-center gap-1 text-[color:var(--t2)]">
                     <span className="inline-block size-1 rounded-full bg-[color:var(--blue)] opacity-70" />
                     {callsAnalyzed} call{callsAnalyzed !== 1 ? 's' : ''} analyzed
                   </span>
@@ -448,7 +448,7 @@ export default function SkillsHubPage() {
                       </h2>
                     </div>
                     {data?.previous && (
-                      <span className="rounded-[4px] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] text-[color:var(--t3)]">
+                      <span className="rounded-[4px] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] text-[color:var(--t2)]">
                         vs last session
                       </span>
                     )}
@@ -474,7 +474,7 @@ export default function SkillsHubPage() {
                       </span>
                       <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">All Skills</h2>
                     </div>
-                    <span className="text-[11px] text-[color:var(--t3)]">ranked by score</span>
+                    <span className="text-[11px] text-[color:var(--t2)]">ranked by score</span>
                   </div>
 
                   {sortedKeys.map((key, i) => {
@@ -493,7 +493,7 @@ export default function SkillsHubPage() {
                         )}
                       >
                         {/* Rank circle */}
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[9px] font-bold text-[color:var(--t3)]">
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[9px] font-bold text-[color:var(--t2)]">
                           {i + 1}
                         </span>
 
@@ -703,7 +703,7 @@ export default function SkillsHubPage() {
                     <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
                     <p className="mt-0.5 text-[12px] leading-snug text-[color:var(--t2)]">{desc}</p>
                   </div>
-                  <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[color:var(--t2)]" />
+                  <ChevronRight className="size-4 shrink-0 text-[color:var(--t2)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[color:var(--t1)]" />
                 </button>
               ))}
             </div>

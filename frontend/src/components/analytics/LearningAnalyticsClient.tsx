@@ -225,23 +225,23 @@ function KpiCard({
   const trendColor =
     trend === 'up' ? 'text-emerald-400' :
     trend === 'down' ? 'text-red-400' :
-    'text-[color:var(--t3)]';
+    'text-[color:var(--t2)]';
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : null;
 
   return (
     <article className={cn(ENTERPRISE_SURFACE_PANEL, 'group relative overflow-hidden px-5 py-4 transition-shadow hover:shadow-lg')}>
       <div className="absolute inset-0 -z-10 bg-gradient-to-br from-[color:color-mix(in_oklab,var(--blue)_5%,transparent)] to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
       <div className="mb-3 flex items-start justify-between gap-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">{title}</p>
+        <p className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">{title}</p>
         <span className="rounded-lg bg-[color:var(--s3)] p-1.5 ring-1 ring-[color:var(--line2)]">
           <Icon className="size-3.5 text-[color:var(--blue)]" />
         </span>
       </div>
-      <p className="text-[28px] font-bold tracking-[-0.03em] tabular-nums text-[color:var(--t1)]">{value}</p>
+      <p className="text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{value}</p>
       <div className="mt-1.5 flex items-center gap-1.5">
         {TrendIcon ? <TrendIcon className={cn('size-3 flex-shrink-0', trendColor)} /> : null}
         {trendLabel ? <span className={cn('text-[11px] font-medium', trendColor)}>{trendLabel}</span> : null}
-        <span className="truncate text-[11px] text-[color:var(--t3)]">{subtitle}</span>
+        <span className="truncate text-[12px] text-[color:var(--t1)]">{subtitle}</span>
       </div>
     </article>
   );
@@ -311,7 +311,7 @@ function TeamVelocityPanel({
       </div>
 
       <div className="mt-5 border-t border-[color:var(--line2)] pt-4">
-        <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">Enrollment pipeline</p>
+        <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Enrollment pipeline</p>
         <div className="mb-3 flex h-2 overflow-hidden rounded-full bg-[color:var(--s3)]">
           {totalPipeline === 0 ? (
             <div className="h-full w-full" />
@@ -369,7 +369,7 @@ function ProgramSnapshotPanel({
           },
         ].map((item) => (
           <div key={item.label} className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
-            <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">{item.label}</dt>
+            <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{item.label}</dt>
             {item.value !== null ? (
               <>
                 <dd className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{item.value}</dd>
@@ -384,7 +384,7 @@ function ProgramSnapshotPanel({
                       'rounded-[6px] px-2 py-0.5 text-[12px] ring-1',
                       b.active
                         ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--t1)] ring-[color:var(--line2)]'
-                        : 'text-[color:var(--t3)] ring-[color:var(--line2)]',
+                        : 'text-[color:var(--t2)] ring-[color:var(--line2)]',
                     )}
                   >
                     {b.text}
@@ -415,7 +415,7 @@ function ModuleStatusDonut({ data }: { data: { name: string; value: number; fill
     <div className={cn(ENTERPRISE_SURFACE_PANEL, 'flex h-full flex-col px-5 pb-5 pt-6')}>
       <SectionHeader title="Module status mix" subtitle="Status breakdown across all heatmap entries" />
       {total === 0 ? (
-        <p className="py-8 text-center text-[12px] text-[color:var(--t3)]">No heatmap data in range.</p>
+        <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">No heatmap data in range.</p>
       ) : (
         <div className="flex flex-1 items-center gap-4">
           <div className="h-[180px] w-[180px] flex-shrink-0">
@@ -535,7 +535,7 @@ function ScoreVsProgressScatter({ reps }: { reps: RepRow[] }) {
           </ScatterChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-2 text-[11px] text-[color:var(--t3)]">Dashed lines = 75% threshold. Top-right = high performers.</p>
+      <p className="mt-2 text-[11px] text-[color:var(--t2)]">Dashed lines = 75% threshold. Top-right = high performers.</p>
     </div>
   );
 }
@@ -720,7 +720,7 @@ function AttentionRepsPanel({ reps }: { reps: RepRow[] }) {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[11px] text-[color:var(--t3)]">Tip: pair with 1:1 coaching when progress is flat and last active &gt; 7 days.</p>
+      <p className="mt-3 text-[11px] text-[color:var(--t2)]">Tip: pair with 1:1 coaching when progress is flat and last active &gt; 7 days.</p>
     </div>
   );
 }
@@ -1206,10 +1206,10 @@ export default function LearningAnalyticsClient() {
 
             {/* ── Header ── */}
             <header className="flex flex-col gap-3 border-b border-[color:var(--line2)] pb-6">
-              <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
+              <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
                 <span>Analytics</span>
                 <ChevronRight className="size-3" />
-                <span className="text-[color:var(--t2)]">Command Center</span>
+                <span className="text-[color:var(--t1)]">Command Center</span>
               </div>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -1249,7 +1249,7 @@ export default function LearningAnalyticsClient() {
             {noData ? (
               <section className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-6 p-10 text-center')}>
                 <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-[color:var(--s3)]">
-                  <Activity className="size-6 text-[color:var(--t3)]" />
+                  <Activity className="size-6 text-[color:var(--t2)]" />
                 </div>
                 <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">No analytics data yet</h2>
                 <p className="mt-2 text-[13px] text-[color:var(--t2)]">Invite reps and assign modules to populate this dashboard.</p>

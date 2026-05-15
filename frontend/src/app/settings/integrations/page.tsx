@@ -229,7 +229,7 @@ export default function IntegrationsPage() {
       showFubInput && pageData.integrations.some((i) => i.id === 'followupboss' && i.status === 'disconnected')
     const fubExtra = showFubPanel ? (
       <div className="space-y-2">
-        <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+        <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
           Find your key in <strong className="text-[color:var(--t1)]">FUB Admin → Settings → API</strong>
         </p>
         <div className="relative">
@@ -401,11 +401,11 @@ export default function IntegrationsPage() {
                       'flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold',
                       connections.length > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
-                        : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
+                        : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
                     )}>
                       <span className={cn(
                         'size-1.5 rounded-full',
-                        connections.length > 0 ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--t3)]',
+                        connections.length > 0 ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--t2)]',
                       )} />
                       {connections.length > 0
                         ? `${connections.length} connected`
@@ -418,23 +418,23 @@ export default function IntegrationsPage() {
 
             <div className="mb-6 grid grid-cols-3 divide-x divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
               <div className="flex flex-col gap-0.5 px-5 py-4">
-                <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">Available</span>
-                <span className="text-2xl font-bold tracking-tight text-[color:var(--t1)]">{isInitializing ? '—' : providers.length}</span>
-                <span className="text-[12px] text-[color:var(--t2)]">CRM integrations</span>
+                <span className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">Available</span>
+                <span className="text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{isInitializing ? '—' : providers.length}</span>
+                <span className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">CRM integrations</span>
               </div>
               <div className="flex flex-col gap-0.5 px-5 py-4">
-                <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">Connected</span>
-                <span className={cn('text-2xl font-bold tracking-tight', connections.length > 0 ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
+                <span className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">Connected</span>
+                <span className={cn('text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums [font-variant-numeric:tabular-nums]', connections.length > 0 ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
                   {isInitializing ? '—' : connections.length}
                 </span>
-                <span className="text-[12px] text-[color:var(--t2)]">Active data sources</span>
+                <span className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">Active data sources</span>
               </div>
               <div className="flex flex-col gap-0.5 px-5 py-4">
-                <span className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">Needs setup</span>
-                <span className={cn('text-2xl font-bold tracking-tight', !isInitializing && pageData.metrics.pendingSetup > 0 ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]')}>
+                <span className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">Needs setup</span>
+                <span className={cn('text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums [font-variant-numeric:tabular-nums]', !isInitializing && pageData.metrics.pendingSetup > 0 ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]')}>
                   {isInitializing ? '—' : pageData.metrics.pendingSetup}
                 </span>
-                <span className="text-[12px] text-[color:var(--t2)]">
+                <span className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
                   {!isInitializing && pageData.metrics.pendingSetup === 0 ? 'All good' : 'Action required'}
                 </span>
               </div>
@@ -450,7 +450,7 @@ export default function IntegrationsPage() {
                 onRequestIntegration={() => setShowRequestModal(true)}
               />
             ) : (
-              <div className="flex min-h-[40vh] items-center justify-center text-sm text-[color:var(--t3)]">
+              <div className="flex min-h-[40vh] items-center justify-center text-sm text-[color:var(--t2)]">
                 <Loader2 className="mr-2 size-5 animate-spin text-[color:var(--blue)]" aria-hidden />
                 Loading integrations…
               </div>

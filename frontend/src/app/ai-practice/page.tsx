@@ -18,7 +18,7 @@ export default function AIPracticePage() {
       <ProtectedRoute>
         <AppShell>
           <div className="flex-1 overflow-y-auto px-8 py-8 font-sans not-italic">
-            <div className="max-w-6xl mx-auto space-y-8">
+            <div className="max-w-[1400px] mx-auto space-y-8">
               <div className="flex items-center gap-4">
                 <TrainingFlowBackButton href="/training" ariaLabel="Back to Practice Hub" />
 

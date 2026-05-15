@@ -79,7 +79,7 @@ function HubCard({ icon: Icon, title, description, accent, tag, onClick }: HubCa
       </div>
       <div className="flex-1">
         <p className="text-sm font-semibold text-foreground leading-snug">{title}</p>
-        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{description}</p>
+        <p className="text-xs text-[color:var(--t2)] mt-1 leading-relaxed">{description}</p>
       </div>
       <ChevronRight className="w-4 h-4 self-end opacity-30 group-hover:opacity-70 transition-opacity"
         style={{ color: accent }} />
@@ -113,12 +113,12 @@ export default function PracticeHubPage() {
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="p-6 lg:p-8 max-w-[min(100%,92rem)] w-full mx-auto space-y-10">
+        <div className="p-6 lg:p-8 max-w-[1400px] w-full mx-auto space-y-10">
 
           {/* ── Header ── */}
           <div>
             <h1 className="text-2xl font-bold text-foreground tracking-tight">Practice</h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-[color:var(--t2)] mt-1">
               Everything you need to sharpen your sales game.
             </p>
           </div>

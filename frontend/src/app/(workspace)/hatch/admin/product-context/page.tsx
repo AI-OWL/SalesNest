@@ -121,7 +121,7 @@ export default function ProductContextPage() {
         </p>
       </header>
 
-      <div className="mb-6 lg:max-w-4xl">
+      <div className="mb-6 lg:max-w-[1400px]">
         <SetupAiCoachBanner>{productCoachInsight}</SetupAiCoachBanner>
       </div>
 

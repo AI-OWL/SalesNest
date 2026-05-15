@@ -121,7 +121,7 @@ export function SessionTable({
                   'rounded-lg px-3.5 py-2 text-xs font-semibold transition-all',
                   filterTab === t.id
                     ? 'bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
-                    : 'bg-transparent text-[color:var(--t3)] hover:text-[color:var(--t1)]',
+                    : 'bg-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
                 )}
               >
                 {t.label}
@@ -130,7 +130,7 @@ export function SessionTable({
           </div>
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end lg:w-auto">
             <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" />
               <Input
                 placeholder="Search by rep or module..."
                 value={search}
@@ -159,7 +159,7 @@ export function SessionTable({
       <div className="overflow-hidden">
         {emptyAll ? (
           <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 px-6 py-12 text-center">
-            <p className="text-[13px] text-[color:var(--t3)]">
+            <p className="text-[14px] text-[color:var(--t2)]">
               Sessions appear here after your first voice simulation
             </p>
             <Link
@@ -191,37 +191,37 @@ export function SessionTable({
                     >
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t3)]"
+                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
                       >
                         {listContext === 'team' ? 'Member & module' : 'Rep & module'}
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t3)]"
+                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
                       >
                         Score
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t3)]"
+                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
                       >
                         Duration
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t3)]"
+                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
                       >
                         Trend
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t3)]"
+                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
                       >
                         Date
                       </div>
                       <div
                         role="columnheader"
-                        className="text-right text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t3)]"
+                        className="text-right text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
                       >
                         Status
                       </div>

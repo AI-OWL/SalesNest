@@ -40,7 +40,7 @@ const INDUSTRIES = [
 const dna = {
   // Page root — dashboard width with comfortable reading gutter
   pageRoot:
-    'w-full max-w-[min(100%,74rem)] mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10 lg:px-8',
+    'w-full max-w-[1400px] mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10 lg:px-8',
   inner: 'w-full',
   loadSpinner: 'text-primary',
   // Header

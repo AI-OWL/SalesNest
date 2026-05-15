@@ -28,7 +28,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
       {open ? (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/40"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-md"
           aria-label="Close panel"
           onClick={onClose}
         />
@@ -49,7 +49,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
                 </div>
                 <div className="min-w-0">
                   <h2 className="truncate text-xl font-bold text-foreground">{rep.name}</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-[color:var(--t2)]">
                     {rep.role} · {rep.moduleLabel} · {rep.sessionsCount} sessions
                   </p>
                 </div>
@@ -61,13 +61,13 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
               <section>
-                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Skill scores</h3>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t2)]">Skill scores</h3>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   {SKILL_RADAR_DIMENSIONS.map((d) => {
                     const v = rep.dimensions[d];
                     return (
                       <div key={d} className="rounded-lg border border-border bg-muted/30 px-2 py-2">
-                        <p className="text-[10px] font-medium text-muted-foreground">{d}</p>
+                        <p className="text-[10px] font-medium text-[color:var(--t2)]">{d}</p>
                         <span className={cn('mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-bold', skillMatrixScoreClass(v))}>
                           {v}
                         </span>
@@ -78,7 +78,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
               </section>
 
               <section className="mt-8">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Performance trend</h3>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[color:var(--t2)]">Performance trend</h3>
                 <div className="mt-3 h-36 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={rep.session_history.map((s, i) => ({ ...s, i }))}>
@@ -111,7 +111,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
                     <span className="h-1.5 w-1.5 rounded-full bg-nestGreen" aria-hidden />
                     Strengths
                   </h3>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
+                  <ul className="space-y-2 text-sm text-[color:var(--t1)]">
                     {rep.strengths.map((s) => (
                       <li key={s}>{s}</li>
                     ))}
@@ -122,7 +122,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
                     <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-hidden />
                     Gaps
                   </h3>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
+                  <ul className="space-y-2 text-sm text-[color:var(--t1)]">
                     {rep.gaps.map((s) => (
                       <li key={s}>{s}</li>
                     ))}

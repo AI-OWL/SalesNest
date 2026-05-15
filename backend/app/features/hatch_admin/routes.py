@@ -518,6 +518,34 @@ async def enroll_profiles_in_hatch_course(
         raise HTTPException(status_code=404, detail="Course not found")
     if out.get("error") == "archived":
         raise HTTPException(status_code=400, detail="Cannot enroll in an archived Hatch course")
+    try:
+        from app.services.email_service import send_course_assigned_email
+        from app.models.hatch_courses import HatchCourse
+        from app.models import Profile
+
+        with get_db_session() as db:
+            course = db.query(HatchCourse).filter(HatchCourse.id == cid).first()
+            if course:
+                module_count = len(course.modules)
+                est_minutes = module_count * 20
+                course_title = course.title or "Course"
+                course_description = course.description or ""
+                course_id_str = str(cid)
+                for pid in payload.profile_ids:
+                    profile = db.query(Profile).filter(Profile.id == pid).first()
+                    if not profile or not (profile.email or "").strip():
+                        continue
+                    send_course_assigned_email(
+                        to_email=(profile.email or "").strip(),
+                        rep_name=profile.full_name or "",
+                        course_title=course_title,
+                        course_description=course_description,
+                        course_id=course_id_str,
+                        module_count=module_count,
+                        est_minutes=est_minutes,
+                    )
+    except Exception as e:
+        logger.debug("Course assigned email(s) failed (non-fatal): %s", e)
     return out
 
 

@@ -79,12 +79,19 @@ export function SalesModuleCardsGrid({
   const totalHeight = (cardHeight * rowCount) + (gapY * (rowCount - 1));
   const arcRy = (cardHeight + gapY) / 2;
 
+  /** Left / right spine of the road in viewBox units (0–1000). Shifted left so START/END sit nearer the cards. */
+  const pathLeft = 52;
+  const pathRight = 805;
+  const pathInnerLeft = 150;
+  /** Last segment when the final row runs left-to-right (road ends on the right, shifted left from 925). */
+  const pathEndRight = 892;
+
   let roadPathStr = '';
-  
-  const startX = 75;
+
+  const startX = pathLeft;
   const startY = -112;
 
-  let finishX = 925;
+  let finishX = pathEndRight;
   let finishY = 0;
 
   for (let i = 0; i < rowCount; i++) {
@@ -94,25 +101,25 @@ export function SalesModuleCardsGrid({
     const isLeftToRight = i % 2 === 0;
 
     if (i === 0) {
-       roadPathStr += `M ${startX} ${startY} L 75 ${y} `;
+      roadPathStr += `M ${startX} ${startY} L ${pathLeft} ${y} `;
     }
 
     if (isLeftToRight) {
-       if (isLastRow) {
-         finishX = 925;
-         finishY = y + (cardHeight / 2) + 60;
-         roadPathStr += `H ${finishX} L ${finishX} ${finishY}`;
-       } else {
-         roadPathStr += `H 830 A 85 ${arcRy} 0 0 1 830 ${nextY} `;
-       }
+      if (isLastRow) {
+        finishX = pathEndRight;
+        finishY = y + cardHeight / 2 + 60;
+        roadPathStr += `H ${finishX} L ${finishX} ${finishY}`;
+      } else {
+        roadPathStr += `H ${pathRight} A 85 ${arcRy} 0 0 1 ${pathRight} ${nextY} `;
+      }
     } else {
-       if (isLastRow) {
-         finishX = 75;
-         finishY = y + (cardHeight / 2) + 60;
-         roadPathStr += `H ${finishX} L ${finishX} ${finishY}`;
-       } else {
-         roadPathStr += `H 170 A 85 ${arcRy} 0 0 0 170 ${nextY} `;
-       }
+      if (isLastRow) {
+        finishX = pathLeft;
+        finishY = y + cardHeight / 2 + 60;
+        roadPathStr += `H ${finishX} L ${finishX} ${finishY}`;
+      } else {
+        roadPathStr += `H ${pathInnerLeft} A 85 ${arcRy} 0 0 0 ${pathInnerLeft} ${nextY} `;
+      }
     }
   }
 

@@ -53,7 +53,7 @@ export default function HatchCapstonePage() {
     <div className="mx-auto max-w-3xl space-y-8 pb-16 pt-2">
       <button
         type="button"
-        onClick={() => router.push('/hatch/learn')}
+        onClick={() => router.push('/home#rep-course-map')}
         className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -146,7 +146,7 @@ export default function HatchCapstonePage() {
               </>
             )}
           </Button>
-          <Button variant="outline" size="lg" className="rounded-full" onClick={() => router.push('/hatch/learn')}>
+          <Button variant="outline" size="lg" className="rounded-full" onClick={() => router.push('/home#rep-course-map')}>
             Cancel
           </Button>
         </div>

@@ -392,7 +392,7 @@ export default function HatchLeaderboardPage() {
         deltaClass: xpClass,
         Icon: Zap,
         iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
-        href: '/hatch/learn',
+        href: '/home#rep-course-map',
         cta: 'Course hub',
       },
       {
@@ -414,7 +414,7 @@ export default function HatchLeaderboardPage() {
         Icon: BookOpen,
         iconShell:
           'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
-        href: '/hatch/learn',
+        href: '/home#rep-course-map',
         cta: 'Keep learning',
       },
     ];
@@ -464,7 +464,7 @@ export default function HatchLeaderboardPage() {
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <Link
-                href="/hatch/learn"
+                href="/home#rep-course-map"
                 className={cn(
                   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                   'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
@@ -516,7 +516,7 @@ export default function HatchLeaderboardPage() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
-                href="/hatch/learn"
+                href="/home#rep-course-map"
                 className={cn(
                   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                   'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',

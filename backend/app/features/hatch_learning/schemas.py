@@ -184,12 +184,24 @@ class ModuleCompleteResponse(BaseModel):
     course_completed: bool = False
 
 
+# --- Enrollment list (multi-course) ---
+
+
+class EnrollmentListItemResponse(BaseModel):
+    enrollment_id: UUID
+    course_id: UUID
+    course_title: str
+    status: str
+    updated_at: datetime
+
+
 # --- Progress Overview ---
 
 
 class ProgressOverviewResponse(BaseModel):
     enrollment_id: UUID
     course_title: str
+    course_description: Optional[str] = None
     status: str
     modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0

@@ -85,8 +85,8 @@ export function ProtectedRoute({
       !["owner", "admin"].includes(profile.role)
     ) {
       const pathname = window.location.pathname;
-      if (!pathname.startsWith("/hatch/learn")) {
-        router.replace("/hatch/learn");
+      if (!pathname.startsWith("/hatch/learn") && pathname !== "/home" && pathname !== "/") {
+        router.replace("/home");
       }
     }
   }, [authState, profile, router]);

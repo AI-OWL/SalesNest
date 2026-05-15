@@ -115,7 +115,7 @@ export function PlacementLanding({
             className="w-full"
             onClick={() => {
               // Navigate directly to course without placement
-              window.location.href = '/hatch/learn';
+              window.location.href = '/home#rep-course-map';
             }}
           >
             Start from Beginning

@@ -871,7 +871,7 @@ export default function HatchLearnAnalyticsPage() {
                   Skill profile, practice cadence, and coaching signals. Charts follow the timeframe you select above.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Link href="/hatch/learn" className={cn(
+                  <Link href="/home#rep-course-map" className={cn(
                     'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                     'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                   )}>
@@ -938,7 +938,7 @@ export default function HatchLearnAnalyticsPage() {
                     <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
                   </Link>
                   <Link
-                    href="/hatch/learn"
+                    href="/home#rep-course-map"
                     className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
                   >
                     Training course

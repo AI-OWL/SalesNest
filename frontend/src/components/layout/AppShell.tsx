@@ -15,6 +15,7 @@ import {
 import { Sidebar } from './Sidebar';
 import { GlobalChromeActions } from './GlobalChromeActions';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
+import { RepHomeLearningResumeStrip } from '@/features/home/RepHomeLearningResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
@@ -159,6 +160,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
             </div>
           </div>
         ) : null}
+        <RepHomeLearningResumeStrip />
         <CompanyDnaResumeStrip />
         {mainInner}
       </main>

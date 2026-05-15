@@ -16,6 +16,13 @@ function flowProgressKey(moduleId: string): string {
   return `${FLOW_PROGRESS_KEY_PREFIX}${moduleId}`;
 }
 
+export type FlowInitialNavigation = {
+  /** Content block UUID — opens that lesson/screen when it exists in the flow. */
+  blockId?: string;
+  /** `voice` jumps to module assessment (voice bot) or the last practice-call screen. */
+  focus?: "voice" | string;
+};
+
 function loadSavedFlowIndex(moduleId: string): number {
   if (typeof window === "undefined") return 0;
   try {
@@ -46,18 +53,47 @@ function clearSavedFlowIndex(moduleId: string): void {
   }
 }
 
+/** Curriculum deep-link: prefer explicit block, then voice/milestone focus, then saved progress. */
+function resolveInitialFlowIndex(
+  moduleId: string,
+  screens: Screen[],
+  initialNavigation?: FlowInitialNavigation | null,
+): number {
+  if (!screens.length) return 0;
+  if (initialNavigation?.blockId) {
+    const i = screens.findIndex((s) => s.id === initialNavigation.blockId);
+    if (i >= 0) return i;
+  }
+  const f = initialNavigation?.focus;
+  if (f === "voice" || f === "milestone") {
+    const assessment = screens.findIndex((s) => s.type === "module_assessment");
+    if (assessment >= 0) return assessment;
+    const calls = screens
+      .map((s, idx) => ({ s, idx }))
+      .filter((x) => x.s.type === "arena_call");
+    const last = calls[calls.length - 1];
+    if (last) return last.idx;
+  }
+  return loadSavedFlowIndex(moduleId);
+}
+
 export interface ScreenFlowRendererProps {
   flow: ModuleFlowConfig;
   onBack: () => void;
   onCompleteModule: () => void;
+  /** Open a specific lesson or the voice-training step (from course overview links). */
+  initialNavigation?: FlowInitialNavigation | null;
 }
 
 export function ScreenFlowRenderer({
   flow,
   onBack,
   onCompleteModule,
+  initialNavigation = null,
 }: ScreenFlowRendererProps) {
-  const [currentIndex, setCurrentIndex] = useState(() => loadSavedFlowIndex(flow.moduleId));
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    resolveInitialFlowIndex(flow.moduleId, flow.screens, initialNavigation),
+  );
   const [stepComplete, setStepComplete] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [failFlash, setFailFlash] = useState(false);

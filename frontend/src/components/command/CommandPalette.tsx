@@ -56,7 +56,9 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     nav('Power-Up Shop', ShoppingBag, '/shop', 'Spend XP on power-ups'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
     nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
-    nav('Training courses', GraduationCap, '/hatch/learn', 'AI-powered learning'),
+    ...(role === 'salesrep'
+      ? [nav('Course map', GraduationCap, '/home#rep-course-map', 'Path & modules on home')]
+      : [nav('Training courses', GraduationCap, '/hatch/learn/training', 'Assigned modules')]),
   ]
 
   const actions: PaletteItem[] = [

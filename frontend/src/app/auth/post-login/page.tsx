@@ -39,6 +39,7 @@ export default function AuthPostLoginPage() {
           profile: st.profile,
           user: st.user,
           defaultHomeForRole: defaultAppHomeForRole(st.role),
+          role: st.role,
         });
         router.replace(next);
         return;

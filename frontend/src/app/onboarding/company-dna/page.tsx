@@ -9,7 +9,7 @@ import { CompanyDnaOnboardingWizard } from '@/features/onboarding/CompanyDnaOnbo
 
 function Gate() {
   const router = useRouter();
-  const { profile, user, initialized, initialize } = useAuthStore();
+  const { profile, user, initialized, initialize, role } = useAuthStore();
 
   useEffect(() => {
     if (!initialized) void initialize();
@@ -18,6 +18,10 @@ function Gate() {
   useEffect(() => {
     if (!initialized) return;
     if (profile === null) return;
+    if (role === 'salesrep') {
+      router.replace('/home');
+      return;
+    }
     if (profile.onboarding_completed) {
       router.replace('/company-dna');
       return;
@@ -25,13 +29,22 @@ function Gate() {
     if (!isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
       router.replace('/onboarding');
     }
-  }, [initialized, profile, user, router]);
+  }, [initialized, profile, user, router, role]);
 
   if (!initialized || profile === null) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
         <p className="text-sm text-muted-foreground">Preparing your setup…</p>
+      </div>
+    );
+  }
+
+  if (role === 'salesrep') {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+        <p className="text-sm text-muted-foreground">Redirecting…</p>
       </div>
     );
   }

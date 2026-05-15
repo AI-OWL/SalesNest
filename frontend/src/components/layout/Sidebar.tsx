@@ -11,7 +11,6 @@ import {
   ChevronRight,
   LogOut,
   Menu,
-  Search,
   Settings,
   Users,
   Wand2,
@@ -19,7 +18,6 @@ import {
   BarChart3,
   BookOpen,
   Gauge,
-  GraduationCap,
   History,
   Sparkles,
   Telescope,
@@ -106,7 +104,6 @@ const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'
 };
 
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
-  learnOverview: GraduationCap,
   learnScenarios: Wand2,
   history: History,
   learnLb: ChartColumn,
@@ -213,7 +210,6 @@ export function Sidebar() {
 
   const isMobile = useIsMobile();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [navQuery, setNavQuery] = useState('');
   const [avatarError, setAvatarError] = useState(false);
 
   const effectiveCollapsed = isMobile ? false : collapsed;
@@ -341,10 +337,6 @@ export function Sidebar() {
   const hidePrimaryRailForImmersiveHatchLearn =
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
-  const navQueryNorm = navQuery.trim().toLowerCase();
-  const filterByQuery = <T extends { label: string }>(items: readonly T[]) =>
-    navQueryNorm ? items.filter((item) => item.label.toLowerCase().includes(navQueryNorm)) : items;
-
   const workspaceHref = defaultAppHomeForRole(role);
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
@@ -401,12 +393,6 @@ export function Sidebar() {
 
   /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
   const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);
-
-  const filteredPrimary = filterByQuery(primaryMenu);
-  const filteredAccount = filterByQuery(accountMenu);
-  const filteredManagerItems = filterByQuery(MANAGER_ITEMS);
-  const filteredLearnNavItems = filterByQuery(learnNavItems);
-  const filteredProgramAdminNavItems = filterByQuery(programAdminNavItems);
 
   const desktopWidth = effectiveCollapsed ? 52 : 240;
 
@@ -467,7 +453,7 @@ export function Sidebar() {
         style={asideStyle}
         className={cn(
           shellClass,
-          'fixed left-0 z-[58] border-r border-[color:var(--line)]',
+          'fixed left-0 z-[58]',
           'md:inset-y-0 md:translate-x-0',
           'bottom-0 top-[calc(52px+env(safe-area-inset-top,0px))] md:top-0',
           isMobile && !mobileOpen && '-translate-x-full',
@@ -526,30 +512,8 @@ export function Sidebar() {
           </div>
         )}
 
-        <div className="sn-sidebar__search hide-on-collapse">
-          <Search strokeWidth={2} aria-hidden />
-          <label htmlFor="sn-side-nav-search" className="sr-only">
-            Search navigation
-          </label>
-          <input
-            id="sn-side-nav-search"
-            name="sn-sidebar-nav-filter"
-            type="search"
-            value={navQuery}
-            onChange={(e) => setNavQuery(e.target.value)}
-            placeholder="Search"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            data-lpignore="true"
-            data-1p-ignore
-            data-form-type="other"
-          />
-        </div>
-
         <nav className="sn-sidebar__nav-wrap" aria-label="Main">
-          {filteredPrimary.map((item) => (
+          {primaryMenu.map((item) => (
             <SidebarNavLink
               key={item.href}
               href={item.href}
@@ -565,7 +529,7 @@ export function Sidebar() {
           {showTeam ? (
             <>
               <p className="sn-sidebar__section-label hide-on-collapse">Team</p>
-              {filteredManagerItems.map((item) => (
+              {MANAGER_ITEMS.map((item) => (
                 <SidebarNavLink
                   key={item.href}
                   href={item.href}
@@ -581,7 +545,7 @@ export function Sidebar() {
 
           {showLearnNav ? (
             <>
-              {filteredLearnNavItems.map((item) => {
+              {learnNavItems.map((item) => {
                 const Icon = HATCH_LEARN_ICONS[item.key];
                 return (
                   <SidebarNavLink
@@ -601,7 +565,7 @@ export function Sidebar() {
           {showProgramAdminNav ? (
             <>
               <p className="sn-sidebar__section-label hide-on-collapse">Program</p>
-              {filteredProgramAdminNavItems.map((item) => {
+              {programAdminNavItems.map((item) => {
                 const Icon = HATCH_PROGRAM_ICONS[item.key];
                 return (
                   <SidebarNavLink
@@ -618,7 +582,7 @@ export function Sidebar() {
             </>
           ) : null}
 
-          {filteredAccount.map((item) => (
+          {accountMenu.map((item) => (
             <SidebarNavLink
               key={item.href}
               href={item.href}

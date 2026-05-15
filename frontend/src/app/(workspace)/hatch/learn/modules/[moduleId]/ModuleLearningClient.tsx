@@ -1,0 +1,134 @@
+'use client';
+
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
+import { useAuthStore } from '@/store/authStore';
+import { ModuleRoom } from '@/features/hatch-course-rooms';
+import type { FlowInitialNavigation } from '@/features/hatch-course-rooms/screenFlow';
+import { HatchLearnModuleRoomSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+
+function ModuleLearningInner() {
+  const params = useParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const role = useAuthStore((s) => s.role);
+  const moduleId = params.moduleId as string;
+  const courseHubHref = role === 'salesrep' ? '/home#rep-course-map' : '/hatch/learn/training';
+
+  const initialNavigation = useMemo((): FlowInitialNavigation | null => {
+    const blockId = searchParams.get('block')?.trim();
+    const focus = searchParams.get('focus')?.trim();
+    if (blockId) return { blockId };
+    if (focus === 'voice' || focus === 'milestone') return { focus };
+    return null;
+  }, [searchParams]);
+
+  const {
+    course,
+    currentModule,
+    moduleLoading,
+    error,
+    fetchCourse,
+    fetchModule,
+    completeModule,
+    setJustCompletedModuleId,
+  } = useHatchCourseRoomsStore();
+
+  const [completeError, setCompleteError] = useState<string | null>(null);
+
+  const nextModuleId = course?.modules
+    ? (() => {
+        const i = course.modules.findIndex((m) => m.id === moduleId);
+        const next = course.modules[i + 1];
+        return next?.id ?? null;
+      })()
+    : null;
+
+  useEffect(() => {
+    fetchCourse();
+  }, [fetchCourse]);
+
+  useEffect(() => {
+    const isCurrentModuleReady =
+      currentModule?.id === moduleId && Array.isArray(currentModule.blocks);
+    if (moduleId && !isCurrentModuleReady) {
+      fetchModule(moduleId);
+    }
+  }, [moduleId, fetchModule, currentModule]);
+
+  const handleBack = useCallback(() => {
+    router.push(courseHubHref);
+  }, [router, courseHubHref]);
+
+  const handleCompleteModule = useCallback(async () => {
+    setCompleteError(null);
+    const out = await completeModule(moduleId);
+    if (!out.ok) {
+      setCompleteError(out.error);
+      return;
+    }
+    setJustCompletedModuleId(moduleId);
+    const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
+    if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
+      router.push(`/hatch/learn/modules/${resolvedNextModuleId}`);
+    } else if (out.courseCompleted) {
+      router.push('/hatch/learn/complete');
+    } else {
+      router.push(courseHubHref);
+    }
+  }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router, courseHubHref]);
+
+  if (moduleLoading) {
+    return <HatchLearnModuleRoomSkeleton />;
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center">
+        <p className="text-destructive">{error}</p>
+      </div>
+    );
+  }
+
+  if (!currentModule || !course) {
+    return (
+      <div className="rounded-lg border border-border bg-card p-6 text-center">
+        <p className="text-muted-foreground">Module not found.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {completeError && (
+        <div className="mx-auto max-w-2xl rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-center text-sm text-foreground">
+          {completeError}{' '}
+          <button
+            type="button"
+            className="font-medium text-primary underline"
+            onClick={() => setCompleteError(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+      <ModuleRoom
+        courseId={course.id}
+        module={currentModule}
+        onBack={handleBack}
+        onCompleteModule={handleCompleteModule}
+        onRefreshModule={() => fetchModule(moduleId)}
+        initialNavigation={initialNavigation}
+      />
+    </div>
+  );
+}
+
+export function ModuleLearningClient() {
+  return (
+    <Suspense fallback={<HatchLearnModuleRoomSkeleton />}>
+      <ModuleLearningInner />
+    </Suspense>
+  );
+}

@@ -127,33 +127,33 @@ export function CreationProgress({ steps, currentStepIndex, className }: Creatio
                     className={cn(
                       'relative flex items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors',
                       isDone &&
-                        'border-emerald-500/25 bg-emerald-500/[0.06] dark:border-emerald-500/20 dark:bg-emerald-500/[0.08]',
-                      isActive && 'border-primary/45 bg-primary/[0.08] ring-2 ring-primary/25',
-                      isPending && 'border-border/70 bg-card/70',
+                        'border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:var(--bt)] dark:border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line))] dark:bg-[color:var(--bt)]/80',
+                      isActive && 'border-[color:var(--bb)] bg-[color:var(--bt)] ring-2 ring-[color:var(--blue)]/25',
+                      isPending && 'border-[color:var(--line2)]/80 bg-[color:var(--s3)]/70 dark:border-[color:var(--line)]/80',
                     )}
                   >
                     <span className="mt-0.5 shrink-0" aria-hidden>
-                      {isDone && <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />}
+                      {isDone && <CheckCircle2 className="h-4 w-4 text-[color:var(--blue)]" />}
                       {isActive && (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-600" aria-hidden />
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
                       )}
                       {isPending && (
-                        <Circle className="h-4 w-4 text-muted-foreground/45" strokeWidth={1.5} />
+                        <Circle className="h-4 w-4 text-[color:var(--t3)]/80" strokeWidth={1.5} />
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p
                         className={cn(
                           'text-[13px] font-medium leading-snug',
-                          isDone && 'text-emerald-800 dark:text-emerald-100/95',
-                          isActive && 'text-foreground',
-                          isPending && 'text-muted-foreground',
+                          isDone && 'text-[color:var(--blue)]',
+                          isActive && 'text-[color:var(--t1)]',
+                          isPending && 'text-[color:var(--t2)]',
                         )}
                       >
                         {step.label}
                       </p>
                       {isActive && (
-                        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                        <p className="mt-1 text-[11px] leading-snug text-[color:var(--t2)]">
                           Generating content for this module…
                         </p>
                       )}

@@ -87,15 +87,15 @@ export function AdminBlockWrapper({
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           {/* Icon badge */}
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/50 text-muted-foreground shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)] text-[color:var(--blue)]">
             <SquareStack className="h-4 w-4" aria-hidden />
           </div>
           {/* Label */}
           <div>
-            <h3 className="text-sm font-semibold text-foreground">
+            <h3 className="text-sm font-semibold text-[color:var(--t1)]">
               {BLOCK_TYPE_LABELS[blockType] ?? blockType}
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-[color:var(--t2)]">
               {isEditing ? 'Editing mode' : 'Preview mode'}
             </p>
           </div>
@@ -116,7 +116,7 @@ export function AdminBlockWrapper({
                   variant="outline"
                   size="sm"
                   onClick={onEdit}
-                  className="h-9 gap-2 border-border/80 bg-background text-foreground shadow-sm hover:border-border hover:bg-muted hover:text-foreground"
+                  className="h-9 gap-2 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 text-[color:var(--t1)] shadow-none hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)] dark:bg-[color:var(--s3)]/50"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   Edit
@@ -128,17 +128,17 @@ export function AdminBlockWrapper({
                     variant="outline"
                     size="sm"
                     onClick={onCancelEdit}
-                    className="h-9 gap-2 border-border/80 bg-background text-foreground hover:border-border hover:bg-muted hover:text-foreground"
+                    className="h-9 gap-2 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 text-[color:var(--t1)] hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)] dark:bg-[color:var(--s3)]/50"
                   >
                     Done editing
                   </Button>
-                  <div className="h-6 w-px bg-border" aria-hidden />
+                  <div className="h-6 w-px bg-[color:var(--line)]" aria-hidden />
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={onAiEdit}
-                    className="h-9 gap-2 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                    className="h-9 gap-2 text-[color:var(--t2)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     AI edit
@@ -151,7 +151,7 @@ export function AdminBlockWrapper({
                     className={cn(
                       'h-9 gap-2',
                       !confirmDelete &&
-                        'text-muted-foreground hover:bg-muted hover:text-destructive dark:hover:bg-destructive/15'
+                        'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--r)] dark:hover:bg-[color:var(--r)]/12'
                     )}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -162,7 +162,7 @@ export function AdminBlockWrapper({
                     variant="ghost"
                     size="sm"
                     onClick={onAddBelow}
-                    className="h-9 gap-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="h-9 gap-2 text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add below
@@ -179,8 +179,8 @@ export function AdminBlockWrapper({
         className={cn(
           'relative rounded-2xl border transition-all duration-200',
           isEditing
-            ? 'border-primary/40 bg-card shadow-lg shadow-primary/5'
-            : 'border-border/60 bg-card/50 shadow-sm hover:border-border hover:bg-card hover:shadow-md'
+            ? 'border-[color:var(--bb)] bg-[color:var(--s3)] shadow-md ring-1 ring-[color:var(--blue)]/15'
+            : 'border border-[color:var(--line)] bg-[color:var(--s3)]/80 shadow-sm hover:border-[color:var(--bb)] hover:bg-[color:var(--s3)] hover:shadow-md'
         )}
       >
         <div className="p-5">
@@ -200,19 +200,19 @@ export function AdminBlockWrapper({
           >
             <div className="mt-4">
               {/* Edit panel header */}
-              <div className="mb-3 flex items-center justify-between rounded-t-2xl border-x border-t border-border/60 bg-muted/30 px-5 py-3">
+              <div className="mb-3 flex items-center justify-between rounded-t-2xl border-x border-t border-[color:var(--line)] bg-[color:var(--s2)]/60 px-5 py-3">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10">
-                    <Pencil className="h-3.5 w-3.5 text-primary" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]">
+                    <Pencil className="h-3.5 w-3.5 text-[color:var(--blue)]" />
                   </div>
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="text-sm font-semibold text-[color:var(--t1)]">
                     Edit {BLOCK_TYPE_LABELS[blockType] ?? blockType}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={onCancelEdit}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
                   title="Close editor"
                 >
                   <X className="h-4 w-4" />
@@ -220,7 +220,7 @@ export function AdminBlockWrapper({
               </div>
 
               {/* Edit form container */}
-              <div className="sn-scrollbar-none max-h-[min(70vh,720px)] overflow-y-auto rounded-b-2xl border border-border/60 bg-card shadow-sm">
+              <div className="sn-scrollbar-none max-h-[min(70vh,720px)] overflow-y-auto rounded-b-2xl border border-[color:var(--line)] bg-[color:var(--s3)] shadow-sm dark:shadow-none">
                 <div className="p-6">
                   {editPanel}
                 </div>

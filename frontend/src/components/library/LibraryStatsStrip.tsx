@@ -1,42 +1,52 @@
 'use client'
 
-import { BookOpen, Layers, PenLine, Radio, Route } from 'lucide-react'
+import { BookOpen, PenLine, Radio, Route, Archive } from 'lucide-react'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 
 type LibraryStatsStripProps = {
-  counts: { all: number; live: number; drafts: number; courses: number }
+  catalogCourseCount: number
+  publishedCourseCount: number
+  draftCourseCount: number
+  archivedCourseCount: number
   trackCount: number
 }
 
-export function LibraryStatsStrip({ counts, trackCount }: LibraryStatsStripProps) {
+export function LibraryStatsStrip({
+  catalogCourseCount,
+  publishedCourseCount,
+  draftCourseCount,
+  archivedCourseCount,
+  trackCount,
+}: LibraryStatsStripProps) {
   const items = [
     {
       title: 'In catalog',
-      valueDisplay: counts.all.toLocaleString(),
-      priorDisplay: 'Active modules',
-      icon: Layers,
-      iconClass: 'bg-sky-500/10 text-sky-400 ring-sky-500/25',
+      valueDisplay: catalogCourseCount.toLocaleString(),
+      priorDisplay: 'Visible courses',
+      icon: BookOpen,
+      iconClass: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25',
     },
     {
       title: 'Live',
-      valueDisplay: counts.live.toLocaleString(),
+      valueDisplay: publishedCourseCount.toLocaleString(),
       priorDisplay: 'Published',
       icon: Radio,
-      iconClass: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]',
+      iconClass:
+        'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_30%,transparent)]',
     },
     {
-      title: 'In progress',
-      valueDisplay: counts.drafts.toLocaleString(),
-      priorDisplay: 'Draft & review',
+      title: 'Drafts',
+      valueDisplay: draftCourseCount.toLocaleString(),
+      priorDisplay: 'In progress',
       icon: PenLine,
       iconClass: 'bg-orange-500/10 text-orange-300 ring-orange-400/30',
     },
     {
-      title: 'Courses',
-      valueDisplay: counts.courses.toLocaleString(),
-      priorDisplay: 'Programs (multi-module)',
-      icon: BookOpen,
-      iconClass: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25',
+      title: 'Archived',
+      valueDisplay: archivedCourseCount.toLocaleString(),
+      priorDisplay: 'Retired programs',
+      icon: Archive,
+      iconClass: 'bg-[color:var(--s4)] text-[color:var(--t2)] ring-[color:var(--line)]',
     },
     {
       title: 'Tracks',
@@ -48,7 +58,7 @@ export function LibraryStatsStrip({ counts, trackCount }: LibraryStatsStripProps
   ] as const
 
   return (
-    <section aria-label="Module KPIs" className="grid grid-cols-1 gap-3 px-7 py-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
+    <section aria-label="Library KPIs" className="grid grid-cols-1 gap-3 px-7 py-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
       {items.map((item, index) => (
         <WorkspaceKpiStatisticCard
           key={item.title}

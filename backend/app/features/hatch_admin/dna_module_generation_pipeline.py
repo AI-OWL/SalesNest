@@ -47,8 +47,21 @@ async def execute_dna_course_module_generation(org_id: UUID, user_id: UUID) -> D
     course_id = UUID(str(draft["id"]))
     full_course = course_service.create_modules_from_scaffolding(course_id, org_id, scaffolding)
     modules = full_course.get("modules") or []
+    if modules:
+        from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+        generator = ContentGenerator(course_id, org_id)
+        gen_result = await generator.generate_content(module_id=None)
+        logger.info(
+            "execute_dna_course_module_generation: wrote content for %s module(s) course=%s",
+            gen_result.get("modules_generated", 0),
+            course_id,
+        )
+        refreshed = course_service.get_course(course_id)
+        if refreshed:
+            full_course = refreshed
     return {
         "course_id": str(course_id),
-        "modules": modules,
-        "count": len(modules),
+        "modules": full_course.get("modules") or [],
+        "count": len(full_course.get("modules") or []),
     }

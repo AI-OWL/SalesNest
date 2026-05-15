@@ -24,7 +24,7 @@ export function TracksSection({ tracks, onEditTrack }: TracksSectionProps) {
           </div>
           <p className="text-[15px] font-semibold text-[color:var(--t1)]">No tracks yet</p>
           <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-[color:var(--t1)]/[0.65]">
-            Bundle modules into a path so reps progress together with one assignment.
+            Bundle courses into a path so reps progress together with one assignment.
           </p>
           <button
             type="button"
@@ -87,7 +87,7 @@ export function TracksSection({ tracks, onEditTrack }: TracksSectionProps) {
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">{track.name}</p>
                 <p className="mt-1 text-[13px] text-[color:var(--t1)]/[0.55]">
-                  {modCount} modules · {lessonCount} lessons · {track.assigned_rep_count} reps assigned
+                  {modCount} courses · {lessonCount} lessons · {track.assigned_rep_count} reps assigned
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-4">

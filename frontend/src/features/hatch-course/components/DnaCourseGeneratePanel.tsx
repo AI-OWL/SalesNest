@@ -22,12 +22,14 @@ export function DnaCourseGeneratePanel() {
   const [generatingModules, setGeneratingModules] = useState(false);
   const [generatingContent, setGeneratingContent] = useState(false);
   const [modulesDone, setModulesDone] = useState(false);
+  const [contentAlreadyFilled, setContentAlreadyFilled] = useState(false);
   const [courseId, setCourseId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleGenerateModules = async () => {
     setGeneratingModules(true);
     setError(null);
+    setContentAlreadyFilled(false);
     try {
       const res = await generateCourseModulesFromDna();
       if (res.error) {
@@ -70,6 +72,12 @@ export function DnaCourseGeneratePanel() {
       setCourseId(courseIdResolved);
       setModulesDone(true);
       await fetchCourse(courseIdResolved);
+      const c = useHatchCourseStore.getState().course;
+      const hasBlocks =
+        c?.id === courseIdResolved &&
+        (c.modules?.length ?? 0) > 0 &&
+        c.modules!.every((m) => (m.content_blocks?.length ?? 0) > 0);
+      setContentAlreadyFilled(!!hasBlocks);
     } catch {
       setError('Module generation failed.');
     } finally {
@@ -136,7 +144,7 @@ export function DnaCourseGeneratePanel() {
             'Generate modules'
           )}
         </Button>
-        {modulesDone && courseId && (
+        {modulesDone && courseId && !contentAlreadyFilled && (
           <Button
             type="button"
             variant="secondary"
@@ -151,6 +159,19 @@ export function DnaCourseGeneratePanel() {
             ) : (
               'Generate all content'
             )}
+          </Button>
+        )}
+        {modulesDone && courseId && contentAlreadyFilled && (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              void fetchCourse(courseId);
+              void fetchCourseWithFallback();
+              router.push(paths.courseOverview);
+            }}
+          >
+            Open course
           </Button>
         )}
       </div>

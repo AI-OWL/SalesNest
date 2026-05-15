@@ -51,10 +51,10 @@ export function DeleteConfirmModal({ moduleId, onClose, onConfirmed }: DeleteCon
           <AlertTriangle className="size-5" style={{ color: 'var(--r)' }} aria-hidden />
         </div>
         <h2 id="del-mod-title" className="mt-[14px] text-center font-semibold" style={{ fontSize: 15, color: 'var(--t1)' }}>
-          Delete this module?
+          Delete this course?
         </h2>
         <p className="mb-[18px] mt-1.5 text-center" style={{ fontSize: 12, color: 'var(--t3)', lineHeight: 1.6 }}>
-          This will permanently remove the module and unassign it from all reps. This cannot be undone.
+          This will permanently remove the course and unassign it from all reps. This cannot be undone.
         </p>
         <div className="flex gap-2">
           <button
@@ -69,7 +69,7 @@ export function DeleteConfirmModal({ moduleId, onClose, onConfirmed }: DeleteCon
             }}
             onClick={onClose}
           >
-            Keep module
+            Keep course
           </button>
           <button
             type="button"

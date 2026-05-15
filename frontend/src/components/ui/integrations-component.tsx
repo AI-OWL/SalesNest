@@ -48,6 +48,7 @@ export type IntegrationsSectionProps = {
   /** “Don’t see your CRM?” */
   onRequestIntegration?: () => void
   className?: string
+  containerClassName?: string
 }
 
 function statusLabel(status: IntegrationsSectionItemStatus): string {
@@ -72,8 +73,8 @@ function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
           'border-[color:color-mix(in_oklab\,var(--blue)_35%\,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]',
         status === 'connected_warning' &&
           'border-[color:color-mix(in_oklab\,var(--a)_35%\,var(--line2))] bg-[color:var(--at)] text-[color:var(--a)]',
-        status === 'disconnected' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
-        status === 'coming_soon' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
+        status === 'disconnected' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
+        status === 'coming_soon' && 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
       )}
     >
       {statusLabel(status)}
@@ -108,7 +109,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
         </div>
         <div className="space-y-2">
           <h3 className="text-base font-semibold tracking-tight">{item.title}</h3>
-          <p className="line-clamp-3 text-sm leading-relaxed text-[color:var(--t3)]">{item.description}</p>
+          <p className="line-clamp-3 text-sm leading-relaxed text-[color:var(--t2)]">{item.description}</p>
           {item.meta ? <p className="text-xs leading-relaxed text-[color:var(--t2)]">{item.meta}</p> : null}
           {item.mappingCta ? (
             <button
@@ -188,20 +189,25 @@ export function IntegrationsSection({
   belowGrid,
   onRequestIntegration,
   className,
+  containerClassName,
 }: IntegrationsSectionProps) {
   return (
     <section className={cn('pb-16 pt-6 sm:pb-20 sm:pt-8', className)}>
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <div className="text-center">
-          <h1 className="text-balance font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-3xl md:text-4xl">
-            {heading}
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t3)] sm:text-base">
-            {subheading}
-          </p>
-        </div>
+      <div className={cn('mx-auto max-w-5xl px-4 sm:px-6', containerClassName)}>
+        {heading ? (
+          <div className="mb-10 text-center">
+            <h1 className="text-balance font-[family-name:var(--font-display)] text-2xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-3xl md:text-4xl">
+              {heading}
+            </h1>
+            {subheading ? (
+              <p className="mx-auto mt-4 max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t2)] sm:text-base">
+                {subheading}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           {items.map((item) => (
             <IntegrationTile key={item.id} item={item} />
           ))}

@@ -40,10 +40,8 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
       <DialogContent
         showCloseButton
         overlayClassName="bg-black/50 backdrop-blur-sm"
-        className={cn(
-          'max-h-[min(90dvh,720px)] max-w-[min(calc(100vw-2rem),28rem)] gap-0 overflow-y-auto rounded-2xl p-0',
-          'border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-2xl sm:max-w-md',
-        )}
+        style={{ width: 'min(92vw, 480px)', maxWidth: 'none' }}
+        className="max-h-[min(90dvh,720px)] gap-0 overflow-y-auto rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-2xl"
       >
         <DialogHeader className="space-y-3 border-b border-[color:var(--line)] px-5 pb-4 pt-5 text-left">
           <div className="flex items-start gap-3">
@@ -108,7 +106,7 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
                 return (
                   <li
                     key={key}
-                    className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-2.5 py-2 text-center"
+                    className="min-w-0 overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-2.5 py-2 text-center"
                   >
                     <p className="text-[10px] font-medium uppercase tracking-wide text-[color:var(--t3)]">{label}</p>
                     <p
@@ -134,7 +132,7 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
                   <li
                     key={ins.id}
                     className={cn(
-                      'rounded-lg border px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]',
+                      'min-w-0 overflow-hidden rounded-lg border px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]',
                       ins.type === 'strength'
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_08%,var(--s2))]'
                         : 'border-[color:color-mix(in_oklab,var(--a)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_10%,var(--s2))]',

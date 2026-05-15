@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 const EXTRA_SNAPSHOTS: readonly { key: string; label: string; href: string; icon: LucideIcon }[] = [
   { key: 'integrations', label: 'Integrations', href: '/settings/integrations', icon: Link2 },
   { key: 'sessions', label: 'Team', href: '/team', icon: ClipboardList },
-  { key: 'leaderboard', label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
+  { key: 'leaderboard', label: 'Rankings', href: '/team?tab=rankings', icon: Trophy },
   { key: 'trainingHub', label: 'Training Hub', href: '/training', icon: Layers },
 ] as const;
 

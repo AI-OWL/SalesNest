@@ -47,7 +47,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
   const navigation: PaletteItem[] = [
     nav('Dashboard', LayoutDashboard, '/home', 'Overview & stats'),
     ...(role === 'salesrep' ? [nav('Training Hub', Users, '/training', 'AI practice & scenarios')] : []),
-    nav('Team', Trophy, '/leaderboard', 'Team rankings'),
+    nav('Team', Trophy, '/team?tab=rankings', 'Team rankings'),
     nav('Analytics', BarChart2, '/analytics', 'Skills & performance trends'),
     nav('Skill Radar', BarChart2, '/analytics/skills', 'Your 8-axis skill profile'),
     nav('Voice Mirror', Mic, '/analytics/voice-mirror', 'WPM, fillers, pacing'),

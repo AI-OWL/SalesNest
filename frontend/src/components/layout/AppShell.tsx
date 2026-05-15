@@ -51,12 +51,15 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const hideFloatingNotificationFab =
     Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
     Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
+    Boolean(pathname?.startsWith('/settings')) ||
+    Boolean(pathname?.startsWith('/team')) ||
     pathname === '/workspace' ||
     pathname === '/dashboard' ||
     pathname === '/analytics' ||
     pathname === '/hatch/admin' ||
     pathname === '/leaderboard' ||
-    Boolean(pathname?.startsWith('/library'));
+    Boolean(pathname?.startsWith('/library')) ||
+    Boolean(pathname?.startsWith('/hatch/admin/invite'));
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const { user, role } = useAuthStore();
   const queryClient = useQueryClient();

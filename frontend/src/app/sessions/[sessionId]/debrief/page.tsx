@@ -75,7 +75,7 @@ export default function DebriefPage({ params }: PageProps) {
 
   return (
     <AppShell>
-      <div className="page-enter p-6 max-w-6xl mx-auto space-y-6">
+      <div className="page-enter p-6 max-w-[1400px] mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
           <Link href="/team" className="text-muted-foreground hover:text-foreground transition-colors">

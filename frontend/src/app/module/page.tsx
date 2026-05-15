@@ -20,7 +20,7 @@ function ModulePageContent() {
 
   return (
     <AppShell enterpriseFrame>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Module</p>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Program modules</h1>

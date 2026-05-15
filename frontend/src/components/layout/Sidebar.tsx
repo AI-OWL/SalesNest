@@ -311,7 +311,7 @@ export function Sidebar() {
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
     if (href === '/team')
-      return pathname.startsWith('/team') || pathname.startsWith('/sessions');
+      return pathname.startsWith('/team') || pathname.startsWith('/sessions') || pathname === '/leaderboard';
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
     if (href === '/library') {
       const onLibraryBrowse =
@@ -368,7 +368,7 @@ export function Sidebar() {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-        { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
+        { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: ChartColumn },
         {
           label: 'Library',
           href: '/library',
@@ -385,7 +385,6 @@ export function Sidebar() {
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Team', href: '/team', icon: Users },
-      { label: 'Leaderboard', href: '/leaderboard', icon: ChartColumn },
       ...(role === 'owner' || role === 'admin' || role === 'manager'
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),

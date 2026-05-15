@@ -2,11 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Check, CheckCircle2, Copy, MailPlus, Users, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Copy,
+  Link2,
+  MailPlus,
+  Users,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import { TeamInviteModal } from '@/features/invitations/components/TeamInviteModal';
+import { cn } from '@/lib/utils';
+import {
+  ENTERPRISE_SURFACE_PANEL,
+  ENTERPRISE_SURFACE_STATIC,
+} from '@/components/layout/enterprisePageChrome';
 
 interface TeamInvitesWorkspaceProps {
   presetInviteEmail?: string | null;
@@ -14,19 +28,6 @@ interface TeamInvitesWorkspaceProps {
   /** When true (e.g. standalone `/team/invite`), after a successful send navigate to Settings → Team & invites */
   redirectAfterInviteSuccess?: boolean;
 }
-
-/** Workspace tokens — matches `tokens.css` / Analytics & Workspace (neutral charcoal, product blue). */
-const surfaceCard =
-  'rounded-2xl border border-white/[0.09] bg-[#1c1c1f] shadow-[0_10px_30px_rgba(0,0,0,0.22)]';
-const surfaceInset =
-  'rounded-xl border border-white/[0.09] bg-[#161618]';
-const textPrimary = 'text-[#f5f5f7]';
-const textMuted = 'text-[#86868b]';
-const btnPrimary =
-  'border-0 bg-[#4f8ef7] text-white shadow-none hover:bg-[#3d7de0] active:scale-[0.99] disabled:opacity-40';
-const inputInvite =
-  'h-10 border border-white/[0.09] bg-[#161618] text-[#f5f5f7] placeholder:text-[#86868b] shadow-none ' +
-  'focus-visible:border-[#4f8ef7] focus-visible:ring-2 focus-visible:ring-[#4f8ef7]/25 focus-visible:ring-offset-0 focus-visible:outline-none';
 
 export function TeamInvitesWorkspace({
   presetInviteEmail = null,
@@ -49,6 +50,7 @@ export function TeamInvitesWorkspace({
     checkPaywall,
     clearSuccess,
   } = useInvitationsStore();
+
   const [showModal, setShowModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);
@@ -72,25 +74,22 @@ export function TeamInvitesWorkspace({
   }, [pathname, redirectAfterInviteSuccess, router]);
 
   const acceptedMembers = useMemo(
-    () => invitations.filter((invitation) => invitation.status === 'accepted'),
-    [invitations]
+    () => invitations.filter((i) => i.status === 'accepted'),
+    [invitations],
   );
   const pendingInvites = useMemo(
-    () => invitations.filter((invitation) => invitation.status === 'pending'),
-    [invitations]
+    () => invitations.filter((i) => i.status === 'pending'),
+    [invitations],
   );
   const recentInvites = useMemo(
     () =>
       [...invitations]
-        .filter((invitation) => invitation.invite_type === 'email')
-        .sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        )
+        .filter((i) => i.invite_type === 'email')
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, 6),
-    [invitations]
+    [invitations],
   );
-  const latestInviteLink = inviteLinks[0]?.url || '';
+  const latestInviteLink = inviteLinks[0]?.url ?? '';
 
   const handleResend = async (inviteId: string) => {
     const invite = invitations.find((item) => item.id === inviteId);
@@ -114,93 +113,143 @@ export function TeamInvitesWorkspace({
 
   return (
     <div className="space-y-6">
-      {(successMessage || error) ? (
-        <div className="space-y-2">
-          {successMessage ? (
-            <div
-              className="flex items-start gap-3 rounded-xl border border-[#4f8ef7]/35 bg-[#4f8ef7]/12 px-4 py-3 text-sm text-[#e8f1ff]"
-              role="status"
-            >
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#4f8ef7]" aria-hidden />
-              <p className="min-w-0 flex-1 leading-snug">{successMessage}</p>
-              <button
-                type="button"
-                onClick={() => clearSuccess()}
-                className="shrink-0 rounded-md p-1 text-[#8eb8fb] transition-colors hover:bg-white/10 hover:text-white"
-                aria-label="Dismiss"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ) : null}
-          {error ? (
-            <div className="rounded-xl border border-[#ff453a]/30 bg-[#ff453a]/10 px-4 py-3 text-sm text-[#ff6961]">
-              {error}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
+      {/* ── Page header ── */}
       {showHeader ? (
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className={`text-2xl font-semibold ${textPrimary}`}>Team &amp; Invites</h1>
-            <p className={`mt-1 text-sm ${textMuted}`}>
-              Manage your team members and send invitations.
-            </p>
+        <>
+          <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
+            <span>Team</span>
+            <ChevronRight className="size-3" />
+            <span className="text-[color:var(--t2)]">Invites</span>
           </div>
-          <Button onClick={() => setShowModal(true)} className={`h-10 px-4 ${btnPrimary}`}>
-            <MailPlus className="mr-2 h-4 w-4" />
-            + Invite Member
-          </Button>
-        </header>
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--line2)] pb-6">
+            <div>
+              <h1 className="text-[clamp(1.4rem,3vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
+                Team &amp; Invites
+              </h1>
+              <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                Manage your team members and send invitations.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+            >
+              <MailPlus className="size-4" />
+              Invite member
+            </button>
+          </div>
+        </>
       ) : null}
 
-      <section className={`p-5 ${surfaceCard}`}>
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className={`text-lg font-semibold ${textPrimary}`}>Team Members</h2>
-            <p className={`text-sm ${textMuted}`}>{acceptedMembers.length} members</p>
-          </div>
-          <Button onClick={() => setShowModal(true)} className={`h-9 px-3 ${btnPrimary}`}>
-            <Users className="mr-1.5 h-4 w-4" />
-            Invite
-          </Button>
-        </div>
-        {acceptedMembers.length === 0 ? (
-          <div
-            className={`flex min-h-[140px] flex-col items-center justify-center px-4 text-center ${surfaceInset}`}
+      {/* ── Banners ── */}
+      {successMessage ? (
+        <div
+          className="flex items-start gap-3 rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] px-4 py-3 text-[13px] text-[color:var(--t1)]"
+          role="status"
+        >
+          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" />
+          <p className="flex-1 leading-snug">{successMessage}</p>
+          <button
+            type="button"
+            onClick={() => clearSuccess()}
+            className="shrink-0 rounded-[6px] p-1 text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+            aria-label="Dismiss"
           >
-            <div
-              className={`mb-3 rounded-full border border-white/[0.09] bg-[#1c1c1f] p-3`}
-            >
-              <Users className={`h-6 w-6 ${textPrimary}`} />
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
+      {error ? (
+        <div className="rounded-[10px] border border-red-500/30 bg-red-500/10 px-4 py-3 text-[13px] text-red-400">
+          {error}
+        </div>
+      ) : null}
+
+      {/* ── KPI stat strip ── */}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: 'Total members', value: acceptedMembers.length, icon: Users },
+          { label: 'Pending invites', value: pendingInvites.length, icon: Clock },
+          {
+            label: 'Invite link',
+            value: latestInviteLink ? 'Active' : 'None',
+            icon: Link2,
+          },
+        ].map(({ label, value, icon: Icon }) => (
+          <article key={label} className={cn(ENTERPRISE_SURFACE_PANEL, 'px-4 py-3')}>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                {label}
+              </p>
+              <span className="rounded-[6px] bg-[color:var(--s2)] p-1.5 ring-1 ring-[color:var(--line2)]">
+                <Icon className="size-3.5 text-[color:var(--blue)]" />
+              </span>
             </div>
-            <p className={`text-base font-medium ${textPrimary}`}>Welcome to your Team</p>
-            <p className={`mt-1 text-sm ${textMuted}`}>
-              No active members yet. Send invites to get started.
+            <p className="text-[22px] font-bold tabular-nums tracking-tight text-[color:var(--t1)]">
+              {value}
             </p>
+          </article>
+        ))}
+      </div>
+
+      {/* ── Team members card ── */}
+      <section className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 pb-5 pt-6')}>
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Team members</h2>
+            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+              {acceptedMembers.length} active member{acceptedMembers.length !== 1 ? 's' : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)]"
+          >
+            <UserPlus className="size-3.5" />
+            Invite
+          </button>
+        </div>
+
+        {acceptedMembers.length === 0 ? (
+          <div className="flex min-h-[120px] flex-col items-center justify-center rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] text-center">
+            <Users className="mb-2 size-6 text-[color:var(--t3)]" />
+            <p className="text-[13px] font-medium text-[color:var(--t2)]">No active members yet</p>
+            <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Send invites to get started</p>
           </div>
         ) : (
-          <div className={`overflow-x-auto ${surfaceInset}`}>
-            <table className="min-w-full divide-y divide-white/[0.06] text-sm">
-              <thead className={`bg-[#0f0f11] text-left ${textMuted}`}>
-                <tr>
-                  <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">Role</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
+          <div className="overflow-x-auto rounded-[10px] border border-[color:var(--line2)]">
+            <table className="min-w-full text-[12px]">
+              <thead>
+                <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s1)] text-left text-[color:var(--t3)]">
+                  <th className="px-4 py-2.5 font-medium">Name</th>
+                  <th className="px-4 py-2.5 font-medium">Email</th>
+                  <th className="px-4 py-2.5 font-medium">Role</th>
+                  <th className="px-4 py-2.5 font-medium">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
-                {acceptedMembers.map((member) => (
-                  <tr key={member.id} className={textPrimary}>
-                    <td className="px-4 py-3">{member.inviter_name || 'Team member'}</td>
-                    <td className="px-4 py-3">{member.email}</td>
-                    <td className="px-4 py-3">
+              <tbody>
+                {acceptedMembers.map((member, i) => (
+                  <tr
+                    key={member.id}
+                    className={cn(
+                      'text-[color:var(--t1)]',
+                      i < acceptedMembers.length - 1 && 'border-b border-[color:var(--line2)]',
+                    )}
+                  >
+                    <td className="px-4 py-2.5 font-medium">
+                      {member.inviter_name || 'Team member'}
+                    </td>
+                    <td className="px-4 py-2.5 text-[color:var(--t2)]">{member.email}</td>
+                    <td className="px-4 py-2.5 capitalize">
                       {member.role === 'salesrep' ? 'Sales Rep' : member.role}
                     </td>
-                    <td className="px-4 py-3 text-[#6ea8ff]">Active</td>
+                    <td className="px-4 py-2.5">
+                      <span className="rounded-[5px] bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--blue)]">
+                        Active
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -208,27 +257,30 @@ export function TeamInvitesWorkspace({
           </div>
         )}
 
-        <div className={`mt-5 p-4 ${surfaceInset}`}>
+        {/* Pending sub-panel */}
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'mt-4 p-4')}>
           <div className="mb-3 flex items-center justify-between">
-            <h3 className={`text-sm font-semibold ${textPrimary}`}>Pending Invitations</h3>
-            <span className={`text-xs ${textMuted}`}>{pendingInvites.length} pending</span>
+            <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Pending invitations</h3>
+            <span className="text-[11px] text-[color:var(--t3)]">{pendingInvites.length} pending</span>
           </div>
           {pendingInvites.length === 0 ? (
-            <p className={`text-sm ${textMuted}`}>No pending invites right now.</p>
+            <p className="text-[12px] text-[color:var(--t3)]">No pending invites right now.</p>
           ) : (
             <div className="space-y-2">
-              {pendingInvites.slice(0, 4).map((invite) => (
+              {pendingInvites.slice(0, 5).map((invite) => (
                 <div
                   key={invite.id}
-                  className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#0f0f11] px-3 py-2.5"
+                  className="flex items-center justify-between rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className={`truncate text-sm ${textPrimary}`}>{invite.email}</p>
-                    <p className={`text-xs ${textMuted}`}>
+                    <p className="truncate text-[12px] font-medium text-[color:var(--t1)]">
+                      {invite.email}
+                    </p>
+                    <p className="text-[11px] text-[color:var(--t3)]">
                       {invite.role === 'salesrep' ? 'Sales Rep' : invite.role}
                     </p>
                   </div>
-                  <span className="rounded-full border border-[#4f8ef7]/35 bg-[#4f8ef7]/12 px-2 py-0.5 text-xs text-[#8eb8fb]">
+                  <span className="rounded-[5px] border border-[color:color-mix(in_oklab,var(--blue)_30%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--blue)]">
                     Pending
                   </span>
                 </div>
@@ -236,69 +288,102 @@ export function TeamInvitesWorkspace({
             </div>
           )}
         </div>
-
-        <div className={`mt-4 p-4 ${surfaceInset}`}>
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className={`text-sm font-semibold ${textPrimary}`}>Recently Sent Invites</h3>
-            <span className={`text-xs ${textMuted}`}>{recentInvites.length} recent</span>
-          </div>
-          {recentInvites.length === 0 ? (
-            <p className={`text-sm ${textMuted}`}>No recent invite activity yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {recentInvites.map((invite) => (
-                <div
-                  key={invite.id}
-                  className="flex flex-col gap-2 rounded-lg border border-white/[0.08] bg-[#0f0f11] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0">
-                    <p className={`truncate text-sm ${textPrimary}`}>{invite.email}</p>
-                    <p className={`text-xs ${textMuted}`}>
-                      {new Date(invite.created_at).toLocaleDateString()} ·{' '}
-                      {invite.role === 'salesrep' ? 'Sales Rep' : invite.role} ·{' '}
-                      {invite.status}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => handleResend(invite.id)}
-                      disabled={!!resendingId || sending}
-                      className={`h-8 px-3 text-xs ${btnPrimary}`}
-                    >
-                      {resendingId === invite.id ? 'Resending…' : 'Resend'}
-                    </Button>
-                    {invite.status === 'pending' ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => handleRevoke(invite.id)}
-                        disabled={!!revokingId}
-                        className="h-8 border border-white/[0.12] bg-transparent px-3 text-xs text-[#f5f5f7] transition-all hover:bg-white/[0.06]"
-                      >
-                        {revokingId === invite.id ? 'Revoking…' : 'Revoke'}
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </section>
 
-      <section className={`p-5 ${surfaceCard}`}>
-        <h3 className={`text-base font-semibold ${textPrimary}`}>Shareable Invite Link</h3>
-        <p className={`mt-1 text-sm ${textMuted}`}>Generate a link anyone can use to join your team.</p>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <Input
+      {/* ── Recent invite activity ── */}
+      <section className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 pb-5 pt-6')}>
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Recent invite activity</h2>
+            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+              Last {recentInvites.length} email invites
+            </p>
+          </div>
+        </div>
+        {recentInvites.length === 0 ? (
+          <div className="flex min-h-[80px] items-center justify-center rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)]">
+            <p className="text-[12px] text-[color:var(--t3)]">No invite activity yet.</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {recentInvites.map((invite) => (
+              <div
+                key={invite.id}
+                className="flex flex-col gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+                    {invite.email}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                    {new Date(invite.created_at).toLocaleDateString(undefined, {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}{' '}
+                    · {invite.role === 'salesrep' ? 'Sales Rep' : invite.role} ·{' '}
+                    <span
+                      className={cn(
+                        'capitalize',
+                        invite.status === 'accepted'
+                          ? 'text-[color:var(--blue)]'
+                          : invite.status === 'pending'
+                            ? 'text-[color:var(--blue)]'
+                            : 'text-[color:var(--t3)]',
+                      )}
+                    >
+                      {invite.status}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleResend(invite.id)}
+                    disabled={!!resendingId || sending}
+                    className="rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)] disabled:opacity-50"
+                  >
+                    {resendingId === invite.id ? 'Resending…' : 'Resend'}
+                  </button>
+                  {invite.status === 'pending' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRevoke(invite.id)}
+                      disabled={!!revokingId}
+                      className="rounded-[6px] border border-red-500/25 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-400 transition-colors hover:bg-red-500/20 disabled:opacity-50"
+                    >
+                      {revokingId === invite.id ? 'Revoking…' : 'Revoke'}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ── Shareable invite link ── */}
+      <section className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 pb-5 pt-6')}>
+        <div className="mb-4 flex items-start gap-3">
+          <span className="rounded-[8px] bg-[color:var(--s2)] p-1.5 ring-1 ring-[color:var(--line2)]">
+            <Link2 className="size-3.5 text-[color:var(--blue)]" />
+          </span>
+          <div>
+            <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Shareable invite link</h2>
+            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+              Generate a link anyone can use to join your team.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
             readOnly
             value={latestInviteLink}
             placeholder="No invite link generated yet."
-            className={inputInvite}
+            className="h-10 flex-1 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12px] text-[color:var(--t2)] placeholder:text-[color:var(--t3)] focus:outline-none"
           />
-          <Button
+          <button
+            type="button"
             onClick={async () => {
               if (!latestInviteLink) return;
               await navigator.clipboard.writeText(latestInviteLink);
@@ -306,27 +391,40 @@ export function TeamInvitesWorkspace({
               setTimeout(() => setCopied(false), 1400);
             }}
             disabled={!latestInviteLink}
-            className={`h-10 ${btnPrimary}`}
+            className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-4 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {copied ? (
               <>
-                <Check className="mr-2 h-4 w-4" />
+                <Check className="size-4" />
                 Copied
               </>
             ) : (
               <>
-                <Copy className="mr-2 h-4 w-4" />
-                Copy Link
+                <Copy className="size-4" />
+                Copy link
               </>
             )}
-          </Button>
+          </button>
         </div>
+        {!latestInviteLink ? (
+          <p className="mt-3 text-[11px] text-[color:var(--t3)]">
+            Use the{' '}
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="text-[color:var(--blue)] underline underline-offset-2"
+            >
+              Invite member
+            </button>{' '}
+            dialog → &ldquo;By Link&rdquo; tab to generate one.
+          </p>
+        ) : null}
       </section>
 
       {paywallStatus?.message ? (
-        <section className={`p-4 text-sm ${surfaceCard}`}>
-          <p className={textMuted}>{paywallStatus.message}</p>
-        </section>
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-5 py-4')}>
+          <p className="text-[12px] text-[color:var(--t2)]">{paywallStatus.message}</p>
+        </div>
       ) : null}
 
       <TeamInviteModal

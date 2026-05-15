@@ -249,7 +249,7 @@ function ProfileMetricBars({ entry, caps }: { entry: LeaderboardEntry; caps: Boa
     <div className="space-y-3">
       {rows.map((r) => (
         <div key={r.label}>
-          <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
             <span>{r.label}</span>
             <span className="tabular-nums text-foreground/90">{r.raw}</span>
           </div>
@@ -549,7 +549,13 @@ function PodiumSkeleton() {
 
 export type LeaderboardClientLayout = 'app' | 'learn'
 
-export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClientLayout }) {
+export function LeaderboardClient({
+  pageLayout,
+  embedded = false,
+}: {
+  pageLayout: LeaderboardClientLayout
+  embedded?: boolean
+}) {
   const [timeFilter] = useState<'all' | 'week' | 'month'>('all')
   const { user, getToken } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
@@ -756,22 +762,22 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
 
   const tableColCount = isOwnerLeaderboard ? 9 : 8
 
-  return (
-        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)] font-sans">
-          <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="mx-auto w-full max-w-6xl">
-              <PageHeader
-                overline="Leaderboard"
-                title={isOwnerLeaderboard ? 'Team practice rankings' : 'Your rank & field'}
-                description={
-                  isOwnerLeaderboard
-                    ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
-                    : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'
-                }
-                backHref={pageLayout === 'learn' ? '/hatch/learn' : '/workspace'}
-                backLabel={pageLayout === 'learn' ? 'Back to course' : 'Back to workspace'}
-              />
-              <div className="space-y-8 px-7 pb-20 sm:px-8">
+  const innerContent = (
+    <div className={cn('mx-auto w-full', embedded ? 'max-w-none' : 'max-w-[1400px]')}>
+      {!embedded && (
+        <PageHeader
+          overline="Leaderboard"
+          title={isOwnerLeaderboard ? 'Team practice rankings' : 'Your rank & field'}
+          description={
+            isOwnerLeaderboard
+              ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
+              : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'
+          }
+          backHref={pageLayout === 'learn' ? '/hatch/learn' : '/workspace'}
+          backLabel={pageLayout === 'learn' ? 'Back to course' : 'Back to workspace'}
+        />
+      )}
+      <div className={cn('space-y-8', embedded ? 'px-7 pb-10' : 'px-7 pb-20 sm:px-8')}>
 
           {/* ── Owner team overview ── */}
           {currentUserId && isOwnerLeaderboard && (
@@ -787,14 +793,14 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                       <Users className="h-7 w-7" aria-hidden />
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Your team</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--t2)]">Your team</p>
                       <p className="mt-0.5 text-lg font-semibold tracking-tight text-foreground">Sales rep board</p>
                       <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
                         Org reps only, ranked by XP. You are not listed — use this to coach and prioritize.
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-full border border-border/80 bg-muted/50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground dark:border-white/[0.08] dark:bg-white/[0.04]">
+                  <span className="rounded-full border border-border/80 bg-muted/50 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)] dark:border-white/[0.08] dark:bg-white/[0.04]">
                     Team scope
                   </span>
                 </div>
@@ -832,7 +838,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                     ].map((cell) => (
                       <div key={cell.label} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                             {cell.label}
                           </span>
                           <cell.icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
@@ -873,7 +879,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                       {initials((myEntry?.name ?? user?.user_metadata?.full_name) || 'You')}
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Your snapshot</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--t2)]">Your snapshot</p>
                       <p className="mt-0.5 text-lg font-semibold tracking-tight text-foreground">
                         {myEntry?.name?.split(' ')[0] ?? 'You'} · scored practice
                       </p>
@@ -920,7 +926,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                   ].map((cell) => (
                     <div key={cell.label} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           {cell.label}
                         </span>
                         <cell.icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
@@ -953,7 +959,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
             <div className="mb-8">
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-muted-foreground">Top performers</h2>
+                  <h2 className="text-sm font-bold uppercase tracking-[0.15em] text-[color:var(--t2)]">Top performers</h2>
                   <p className="mt-1 text-sm text-muted-foreground/90 dark:text-zinc-400">
                     {isOwnerLeaderboard
                       ? 'Center = #1 on your team. Open a rep for objections, playbook notes, and coaching ideas.'
@@ -1060,32 +1066,32 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                     <thead className="sticky top-0 z-10 border-b border-border/60 bg-card/95 backdrop-blur-sm dark:border-white/[0.06]">
                       <tr>
                         {isOwnerLeaderboard && (
-                          <th className="w-10 px-3 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <th className="w-10 px-3 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                             <span className="sr-only">Compare</span>
                           </th>
                         )}
-                        <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           {isOwnerLeaderboard ? 'Rank' : 'Rank'}
                         </th>
-                        <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Rep
                         </th>
-                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Sessions
                         </th>
-                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Avg
                         </th>
-                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           XP
                         </th>
-                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Streak
                         </th>
-                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Δ
                         </th>
-                        <th className="px-4 py-3 pr-5 text-right text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="px-4 py-3 pr-5 text-right text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Best
                         </th>
                       </tr>
@@ -1210,11 +1216,24 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
             </div>
           </div>
 
-          </div>
-          </div>
+      </div>
+    </div>
+  )
 
-          <Dialog
-            open={peerOpen}
+  return (
+    <>
+      {embedded ? (
+        innerContent
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bg-page)] font-sans">
+          <div className="sn-v3-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {innerContent}
+          </div>
+        </div>
+      )}
+
+      <Dialog
+        open={peerOpen}
             onOpenChange={(o) => {
               setPeerOpen(o)
               if (!o) {
@@ -1256,7 +1275,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                   <>
                     <div className="grid gap-5 lg:grid-cols-[minmax(220px,280px)_1fr]">
                       <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'space-y-3 p-4')}>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                           Skill radar
                         </p>
                         {profileRadarAxes ? (
@@ -1289,13 +1308,13 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                             { k: 'XP', v: profileRow.score.toLocaleString() },
                           ].map((c) => (
                             <div key={c.k} className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'px-3 py-2.5')}>
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{c.k}</p>
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">{c.k}</p>
                               <p className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{c.v}</p>
                             </div>
                           ))}
                         </div>
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                             Where to use them
                           </p>
                           <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-foreground/90">
@@ -1308,7 +1327,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                           </ul>
                         </div>
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                             Metric mix
                           </p>
                           <div className="mt-3">
@@ -1326,7 +1345,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
 
                         {coachInsight.analysis ? (
                           <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                            <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Analysis</h4>
+                            <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Analysis</h4>
                             <p
                               className={cn(
                                 'mt-2 text-[13px] leading-relaxed text-foreground/90',
@@ -1374,7 +1393,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                         </div>
 
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Playbook</h4>
+                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Playbook</h4>
                           <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
                             {(profileListsExpanded ? coachInsight.playbook_coaching : coachInsight.playbook_coaching.slice(0, 2)).map(
                               (x, i) => (
@@ -1385,7 +1404,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                         </div>
 
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your moves</h4>
+                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Your moves</h4>
                           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-foreground/90">
                             {(profileListsExpanded ? coachInsight.coaching_actions : coachInsight.coaching_actions.slice(0, 2)).map(
                               (x, i) => (
@@ -1417,7 +1436,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                         ) : null}
 
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Their edge</h4>
+                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Their edge</h4>
                           <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
                             {(profileListsExpanded ? peerInsight.their_edge : peerInsight.their_edge.slice(0, 2)).map((x, i) => (
                               <li key={i}>{x}</li>
@@ -1426,7 +1445,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                         </div>
 
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Momentum</h4>
+                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Momentum</h4>
                           <p
                             className={cn(
                               'mt-2 text-[13px] leading-relaxed text-foreground/90',
@@ -1449,7 +1468,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                         </div>
 
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your playbook</h4>
+                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Your playbook</h4>
                           <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
                             {(profileListsExpanded ? peerInsight.your_playbook : peerInsight.your_playbook.slice(0, 2)).map((x, i) => (
                               <li key={i}>{x}</li>
@@ -1458,7 +1477,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                         </div>
 
                         <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Bridge</h4>
+                          <h4 className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">Bridge</h4>
                           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-foreground/90">
                             {(profileListsExpanded ? peerInsight.bridge_the_gap : peerInsight.bridge_the_gap.slice(0, 2)).map((x, i) => (
                               <li key={i}>{x}</li>
@@ -1540,8 +1559,6 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
               </div>
             </DialogContent>
           </Dialog>
-
-        </div>
-        </div>
+    </>
   )
 }

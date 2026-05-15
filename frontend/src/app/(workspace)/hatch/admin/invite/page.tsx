@@ -3,46 +3,30 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { UserPlus, Check, Send } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import {
+  CheckCircle2,
+  ChevronRight,
+  Mail,
+  Send,
+  Sparkles,
+} from 'lucide-react';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
-import {
-  ChapterLabel,
-  SetupHeadline,
-  TimelineProgress,
-  IconCircle,
-  SetupAiCoachBanner,
-  type TimelineStep,
-} from '@/features/hatch-setup/components';
 import { getInviteCoachInsight } from '@/features/hatch-setup/lib/hatchSetupInsights';
-import { getCrmEnrichmentStatus } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
 import {
-  HATCH_DEEP_PANEL_CLASS,
-  HATCH_HUB_AMBIENT_STYLE,
-  HATCH_STAT_CARD_CLASSNAME,
-} from '@/components/hatch/hatchUiTokens';
+  ENTERPRISE_SURFACE_PANEL,
+  ENTERPRISE_SURFACE_STATIC,
+} from '@/components/layout/enterprisePageChrome';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 
-const INVITE_MAIN_PANEL = cn('relative z-0 mx-auto max-w-[600px] overflow-hidden', HATCH_DEEP_PANEL_CLASS);
-
-/** Compact labels so the horizontal stepper never clips (see TimelineProgress). */
-const CHECKLIST_SHORT: Record<string, string> = {
-  company_dna: 'DNA',
-  crm_deal_insights: 'Deals (opt.)',
-  training_config: 'Training',
-  generate_curriculum: 'Course',
-  invite_new_hires: 'Invite',
-};
 
 export default function InvitePage() {
   const router = useRouter();
   const paths = useHatchSetupPaths();
   const { dashboard, checklist, loading, fetchDashboard, fetchChecklist } = useHatchAdminStore();
   const [inviteEmail, setInviteEmail] = useState('');
-  const [crmEnrichStatus, setCrmEnrichStatus] = useState<string | null>(null);
 
   const inviteEmailValid = useMemo(() => {
     const t = inviteEmail.trim().toLowerCase();
@@ -53,46 +37,6 @@ export default function InvitePage() {
     fetchDashboard();
     fetchChecklist();
   }, [fetchDashboard, fetchChecklist]);
-
-  useEffect(() => {
-    void (async () => {
-      const r = await getCrmEnrichmentStatus();
-      if (r.data && !r.error) {
-        setCrmEnrichStatus(r.data.status);
-      }
-    })();
-  }, []);
-
-  const timelineSteps = useMemo((): TimelineStep[] => {
-    if (!checklist?.items?.length) return [];
-    const sorted = [...checklist.items].sort((a, b) => a.order - b.order);
-    const n = sorted.length;
-    const out: TimelineStep[] = [];
-    sorted.forEach((it, i) => {
-      const isLast = i === n - 1;
-      out.push({
-        key: it.key,
-        label: it.label,
-        shortLabel: CHECKLIST_SHORT[it.key] ?? it.label,
-        variant: isLast
-          ? it.completed
-            ? 'success'
-            : 'current'
-          : it.completed
-            ? 'success'
-            : 'pending',
-      } as TimelineStep);
-      if (it.key === 'company_dna') {
-        out.push({
-          key: 'crm_deal_insights',
-          label: 'Deal insights (optional — enrich with CRM data)',
-          shortLabel: CHECKLIST_SHORT.crm_deal_insights,
-          variant: crmEnrichStatus === 'complete' ? 'success' : 'pending',
-        } as TimelineStep);
-      }
-    });
-    return out;
-  }, [checklist, crmEnrichStatus]);
 
   const inviteCoachInsight = useMemo(() => {
     if (!checklist?.items?.length || !dashboard) return '';
@@ -113,51 +57,52 @@ export default function InvitePage() {
   const setupReady = incompleteSteps.length === 0;
 
   return (
-    <div className="w-full">
-      <header className="mx-auto mb-6 max-w-2xl text-center lg:mb-8">
-        <ChapterLabel>Final chapter</ChapterLabel>
-        <SetupHeadline as="h1" className="mt-2">
-          Invite your team
-        </SetupHeadline>
-        <p className="mx-auto mt-2 max-w-lg text-sm font-normal leading-snug text-muted-foreground">
-          You&apos;re at the finish line. Send invites when your Hatch program is ready.
-        </p>
+    <div className="mx-auto max-w-[1400px] space-y-6 pb-8">
+      {/* ── Header ── */}
+      <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-2 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+        <div className="min-w-0 flex-1">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            Admin
+          </p>
+          <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+            Invite your team
+          </h1>
+          <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+            You&apos;re at the finish line. Send invites when your program is ready.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pt-7">
+          <GlobalChromeActions />
+        </div>
       </header>
 
+      {/* ── AI guidance banner ── */}
       {inviteCoachInsight ? (
-        <div className="mx-auto mb-6 max-w-2xl">
-          <SetupAiCoachBanner>{inviteCoachInsight}</SetupAiCoachBanner>
+        <div className="flex items-start gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 text-[13px]">
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--t2)]" />
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+              Guidance
+            </p>
+            <p className="mt-0.5 leading-relaxed text-[color:var(--t2)]">{inviteCoachInsight}</p>
+          </div>
         </div>
       ) : null}
 
-      {timelineSteps.length > 0 ? (
-        <div className="mx-auto mb-8 max-w-5xl">
-          <TimelineProgress steps={timelineSteps} />
-        </div>
-      ) : null}
-
-      <div className={INVITE_MAIN_PANEL}>
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.22]"
-          style={HATCH_HUB_AMBIENT_STYLE}
-          aria-hidden
-        />
-        <div className="relative p-6 sm:p-8">
+      {/* ── Main action card ── */}
+      <div className={cn(ENTERPRISE_SURFACE_PANEL, 'px-6 pb-6 pt-7')}>
         {setupReady ? (
           <div className="text-center">
-            <IconCircle
-              size={64}
-              className="mx-auto border-emerald-500/35 bg-emerald-500/[0.1] text-emerald-600 dark:text-emerald-400"
-            >
-              <Check className="h-8 w-8" strokeWidth={2.5} />
-            </IconCircle>
-            <h2 className="mt-5 text-base font-semibold tracking-tight text-foreground">Setup complete</h2>
-            <p className="mt-2 text-[13px] font-normal leading-relaxed text-muted-foreground">
-              Your Hatch program is configured. Invite reps to start onboarding—they&apos;ll land in their
-              training path automatically.
+            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full border border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]">
+              <CheckCircle2 className="size-7 text-[color:var(--blue)]" strokeWidth={1.5} />
+            </div>
+            <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Setup complete</h2>
+            <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+              Your program is configured. Invite reps to start onboarding—they&apos;ll land in
+              their training path automatically.
             </p>
-            <div className="mx-auto mt-6 flex w-full max-w-md flex-col gap-3 sm:flex-row sm:items-stretch">
-              <Input
+            <div className="mx-auto mt-5 flex w-full max-w-sm flex-col gap-2.5 sm:flex-row sm:items-center">
+              <input
                 type="email"
                 autoComplete="email"
                 placeholder="colleague@company.com"
@@ -166,66 +111,87 @@ export default function InvitePage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && inviteEmailValid) {
                     e.preventDefault();
-                    router.push(`/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`);
+                    router.push(
+                      `/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`,
+                    );
                   }
                 }}
-                className="h-10 border-input bg-background text-sm"
+                className="h-10 flex-1 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]"
               />
-              <Button
+              <button
                 type="button"
-                className="h-10 shrink-0 gap-2 bg-[var(--sn-red)] text-[13px] font-semibold text-white hover:bg-[var(--sn-red-hover)] sm:min-w-[132px]"
                 disabled={!inviteEmailValid}
                 onClick={() =>
-                  router.push(`/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`)
+                  router.push(
+                    `/team/invite?email=${encodeURIComponent(inviteEmail.trim().toLowerCase())}`,
+                  )
                 }
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Send className="h-4 w-4" />
+                <Send className="size-4" />
                 Send invite
-              </Button>
+              </button>
             </div>
-            <Button variant="outline" className="mt-4 w-full gap-2 border-border" asChild>
-              <Link href="/team/invite">
-                <UserPlus className="h-5 w-5" />
-                More invite options
-              </Link>
-            </Button>
           </div>
         ) : (
-          <div className="space-y-3 text-center">
-            <h2 className="text-base font-semibold tracking-tight text-foreground">Almost there</h2>
-            <p className="text-[13px] font-normal leading-snug text-muted-foreground">
-              Complete the steps below before inviting your team.
-            </p>
-            <ul className="mt-4 space-y-2 text-left">
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Almost there</h2>
+              <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                Complete the steps below before inviting your team.
+              </p>
+            </div>
+            <div className="space-y-2">
               {incompleteSteps.map((step) => (
-                <li key={step.key}>
-                  <button
-                    type="button"
-                    onClick={() => router.push(step.route)}
-                    className="w-full rounded-xl border border-border/70 bg-muted/15 px-4 py-3 text-left text-[13px] font-medium text-foreground transition-colors hover:bg-muted/35 dark:border-white/10 dark:bg-black/20 dark:hover:bg-white/[0.06]"
-                  >
-                    {step.order}. {step.label}
-                  </button>
-                </li>
+                <button
+                  key={step.key}
+                  type="button"
+                  onClick={() => router.push(step.route)}
+                  className="flex w-full items-center justify-between rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-left transition-colors hover:border-[color:rgba(255,255,255,0.14)]"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] text-[10px] font-bold text-[color:var(--t3)]">
+                      {step.order}
+                    </span>
+                    <span className="text-[13px] font-medium text-[color:var(--t1)]">
+                      {step.label}
+                    </span>
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-[color:var(--t3)]" />
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
         )}
 
-        <div className="mt-6 flex flex-col gap-3 border-t border-border/60 pt-6 dark:border-white/10 sm:flex-row sm:justify-between">
-          <Button variant="outline" className="rounded-xl" onClick={() => router.push(paths.configure)}>
+        <div className="mt-6 flex items-center justify-between border-t border-[color:var(--line2)] pt-5">
+          <button
+            type="button"
+            onClick={() => router.push(paths.configure)}
+            className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)]"
+          >
             Back
-          </Button>
-          <Button variant="ghost" size="sm" className="rounded-xl text-muted-foreground" asChild>
-            <Link href={paths.dashboard}>Dashboard</Link>
-          </Button>
-        </div>
+          </button>
+          <Link
+            href={paths.dashboard}
+            className="text-[12px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+          >
+            Dashboard
+          </Link>
         </div>
       </div>
 
-      <div className={cn('relative z-0 mx-auto mt-6 max-w-[600px] overflow-hidden text-center', HATCH_STAT_CARD_CLASSNAME)}>
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Invitations sent</p>
-        <p className="mt-3 text-3xl font-bold tabular-nums tracking-tight text-foreground">{dashboard.invited_count}</p>
+      {/* ── Invitations sent stat ── */}
+      <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex items-center justify-between px-5 py-4')}>
+        <div className="flex items-center gap-2.5">
+          <span className="rounded-[6px] bg-[color:var(--s2)] p-1.5 ring-1 ring-[color:var(--line2)]">
+            <Mail className="size-3.5 text-[color:var(--blue)]" />
+          </span>
+          <p className="text-[12px] font-medium text-[color:var(--t2)]">Invitations sent</p>
+        </div>
+        <p className="text-[22px] font-bold tabular-nums tracking-tight text-[color:var(--t1)]">
+          {dashboard.invited_count}
+        </p>
       </div>
     </div>
   );

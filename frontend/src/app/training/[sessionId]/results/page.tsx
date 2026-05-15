@@ -1359,7 +1359,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
   return (
     <ProtectedRoute><AppShell>
-      <div className="sn-dashboard-readable mx-auto w-full max-w-[min(100%,92rem)] space-y-6 bg-[color:var(--bg)] px-6 pb-10 pt-6 text-[color:var(--t1)] lg:px-10">
+      <div className="sn-dashboard-readable mx-auto w-full max-w-[1400px] space-y-6 bg-[color:var(--bg)] px-6 pb-10 pt-6 text-[color:var(--t1)] lg:px-10">
 
         {/* ── Header ── */}
         <div className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6 sm:flex-row sm:items-start sm:justify-between">

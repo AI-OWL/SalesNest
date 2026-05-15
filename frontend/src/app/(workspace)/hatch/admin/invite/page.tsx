@@ -19,6 +19,7 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 
 
 export default function InvitePage() {
@@ -56,16 +57,24 @@ export default function InvitePage() {
   const setupReady = incompleteSteps.length === 0;
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6 py-6 sm:py-8">
+    <div className="mx-auto max-w-[1400px] space-y-6 pb-8">
       {/* ── Header ── */}
-      <div>
-        <h1 className="text-[clamp(1.5rem,3.5vw,2rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-          Invite your team
-        </h1>
-        <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
-          You&apos;re at the finish line. Send invites when your Hatch program is ready.
-        </p>
-      </div>
+      <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-2 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+        <div className="min-w-0 flex-1">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            Admin
+          </p>
+          <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+            Invite your team
+          </h1>
+          <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+            You&apos;re at the finish line. Send invites when your program is ready.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 pt-7">
+          <GlobalChromeActions />
+        </div>
+      </header>
 
       {/* ── AI guidance banner ── */}
       {inviteCoachInsight ? (
@@ -89,7 +98,7 @@ export default function InvitePage() {
             </div>
             <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Setup complete</h2>
             <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Your Hatch program is configured. Invite reps to start onboarding—they&apos;ll land in
+              Your program is configured. Invite reps to start onboarding—they&apos;ll land in
               their training path automatically.
             </p>
             <div className="mx-auto mt-5 flex w-full max-w-sm flex-col gap-2.5 sm:flex-row sm:items-center">

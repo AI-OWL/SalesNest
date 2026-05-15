@@ -58,7 +58,8 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     pathname === '/analytics' ||
     pathname === '/hatch/admin' ||
     pathname === '/leaderboard' ||
-    Boolean(pathname?.startsWith('/library'));
+    Boolean(pathname?.startsWith('/library')) ||
+    Boolean(pathname?.startsWith('/hatch/admin/invite'));
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const { user, role } = useAuthStore();
   const queryClient = useQueryClient();

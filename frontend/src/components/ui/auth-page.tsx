@@ -208,6 +208,7 @@ export function AuthPage() {
         profile: st.profile,
         user: st.user,
         defaultHomeForRole: roleHome,
+        role: st.role,
       })
       router.replace(next)
     }

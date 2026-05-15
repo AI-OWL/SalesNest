@@ -768,7 +768,7 @@ export function LeaderboardClient({ pageLayout }: { pageLayout: LeaderboardClien
                     ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
                     : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'
                 }
-                backHref={pageLayout === 'learn' ? '/hatch/learn' : '/workspace'}
+                backHref={pageLayout === 'learn' ? '/home#rep-course-map' : '/workspace'}
                 backLabel={pageLayout === 'learn' ? 'Back to course' : 'Back to workspace'}
               />
               <div className="space-y-8 px-7 pb-20 sm:px-8">

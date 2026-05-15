@@ -24,6 +24,10 @@ export default function LandingPage() {
       router.replace(defaultAppHomeForRole(role))
       return
     }
+    if (role === 'salesrep') {
+      router.replace(defaultAppHomeForRole(role))
+      return
+    }
     if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
       router.replace('/onboarding/company-dna')
     }

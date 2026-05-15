@@ -205,7 +205,7 @@ export default function HatchLearnHistoryPage() {
         deltaClass: 'text-[color:var(--t2)]',
         Icon: Layers,
         iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
-        href: '/hatch/learn',
+        href: '/home#rep-course-map',
         cta: 'Course hub',
       },
       {
@@ -323,7 +323,7 @@ export default function HatchLearnHistoryPage() {
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               <Link
-                href="/hatch/learn"
+                href="/home#rep-course-map"
                 className={cn(
                   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                   'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
@@ -424,7 +424,7 @@ export default function HatchLearnHistoryPage() {
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Link
-                href="/hatch/learn"
+                href="/home#rep-course-map"
                 className={cn(
                   'inline-flex items-center rounded-lg border bg-[color:var(--s2)] px-4 py-2 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]',
                   LINE,

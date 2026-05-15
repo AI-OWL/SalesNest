@@ -1,5 +1,6 @@
 import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { getTeamOnboardingDraft, shouldOfferTeamResume } from '@/lib/teamOnboardingPersistence';
+import type { UserRole } from '@/store/authStore';
 
 type MinimalUser = { is_anonymous?: boolean; email?: string | null } | null;
 
@@ -12,9 +13,19 @@ export function resolvePostAuthOnboardingHref(opts: {
   profile: unknown;
   user: MinimalUser;
   defaultHomeForRole: string;
+  /** When set, sales reps never get sent into owner/admin onboarding flows. */
+  role?: UserRole | null;
 }): string {
-  const { redirectFromQuery, profile, user, defaultHomeForRole } = opts;
+  const { redirectFromQuery, profile, user, defaultHomeForRole, role } = opts;
   const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : '';
+
+  if (user && !user.is_anonymous && role === 'salesrep') {
+    if (r.startsWith('/') && !r.startsWith('//') && !r.startsWith('/onboarding')) {
+      return r;
+    }
+    return defaultHomeForRole;
+  }
+
   if (r.startsWith('/') && !r.startsWith('//')) {
     return r;
   }

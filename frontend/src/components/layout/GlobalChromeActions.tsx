@@ -15,7 +15,13 @@ export function GlobalChromeActions({ className }: { className?: string }) {
     pathname === '/settings' || pathname.startsWith('/settings/');
 
   return (
-    <div className={cn('flex items-center gap-2', className)}>
+    <div
+      className={cn(
+        'flex items-center gap-0.5 rounded-2xl bg-[color:var(--s2)]/95 p-1',
+        'ring-1 ring-inset ring-white/[0.1] shadow-[0_8px_28px_-12px_rgba(0,0,0,0.45)]',
+        className,
+      )}
+    >
       <GlobalNotificationButton />
       {!onSettings ? <GlobalSettingsButton /> : null}
     </div>

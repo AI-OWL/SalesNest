@@ -38,12 +38,12 @@ export default function PlacementResultsPage() {
         badge="Placement"
         title="Your placement results"
         description="Here is how we mapped your skills — continue into Hatch when you are ready."
-        backHref="/hatch/learn"
+        backHref="/home#rep-course-map"
         backLabel="Back to course"
       />
       <PlacementProgress currentStep="results" />
       <PlacementResults
-        onContinue={() => router.push('/hatch/learn')}
+        onContinue={() => router.push('/home#rep-course-map')}
       />
     </div>
   );

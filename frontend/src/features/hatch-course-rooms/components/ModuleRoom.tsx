@@ -20,7 +20,8 @@ import {
   SKILL_CONFIG,
 } from "../skills";
 import type { Module } from "../types";
-import { useModuleFlow, ScreenFlowRenderer } from "../screenFlow";
+import { useModuleFlow, ScreenFlowRenderer, type FlowInitialNavigation } from "../screenFlow";
+import { useHatchCourseRoomsStore } from "@/store/hatchCourseRoomsStore";
 import { ArenaFlow } from "./ArenaFlow";
 import { ApplyModulePracticeGate } from "./ApplyModulePracticeGate";
 
@@ -35,6 +36,8 @@ export interface ModuleRoomProps {
   onCompleteModule?: (completedModuleId: string) => void | Promise<void>;
   /** Refresh module detail from the server (e.g. after recording practice progress). */
   onRefreshModule?: () => Promise<void>;
+  /** Deep-link from course overview (`?block=` / `?focus=voice`). */
+  initialNavigation?: FlowInitialNavigation | null;
 }
 
 export function ModuleRoom({
@@ -43,6 +46,7 @@ export function ModuleRoom({
   onBack,
   onCompleteModule,
   onRefreshModule,
+  initialNavigation = null,
 }: ModuleRoomProps) {
   const { setHideNav } = useHatchLearnTheme();
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
@@ -50,6 +54,7 @@ export function ModuleRoom({
   const [advancing, setAdvancing] = useState(false);
 
   const flow = useModuleFlow(module);
+  const completeBlock = useHatchCourseRoomsStore((s) => s.completeBlock);
 
   useEffect(() => {
     setHideNav(true);
@@ -173,13 +178,18 @@ export function ModuleRoom({
     );
   }
 
+  const flowNavKey = `${initialNavigation?.blockId ?? ""}|${initialNavigation?.focus ?? ""}`;
+
   return (
     <>
       <ScreenFlowRenderer
-        key={module.id}
+        key={`${module.id}-${flowNavKey}`}
         flow={flow}
         onBack={onBack}
         onCompleteModule={afterLearningContentDone}
+        initialNavigation={initialNavigation}
+        completedBlockIds={module.blocksCompleted}
+        onBlockComplete={completeBlock}
       />
 
       {showPracticeGate && module.endOfModulePractice && (

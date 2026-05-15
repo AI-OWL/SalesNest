@@ -28,7 +28,6 @@
   overflow: hidden;
   /* #232326 — slightly lifted from main shell (--s1) for a clear nav rail */
   background: var(--s3);
-  border-right: 1px solid var(--line2);
   transition: width 200ms ease;
 }
 
@@ -47,6 +46,8 @@
   justify-content: flex-start;
   gap: 10px;
   padding: 12px 6px 14px;
+  height: auto;
+  min-height: 56px;
 }
 
 .sn-sidebar.sn-sidebar--collapsed .sn-sidebar__collapse-btn {
@@ -68,7 +69,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 20px 18px 16px;
+  box-sizing: border-box;
+  min-height: 56px;
+  height: 56px;
+  padding: 0 18px;
   border-bottom: 1px solid var(--line2);
   flex-shrink: 0;
 }
@@ -108,39 +112,6 @@
 .sn-sidebar__collapse-btn svg {
   width: 12px;
   height: 12px;
-}
-
-.sn-sidebar__search {
-  margin: 12px 10px 8px;
-  background: var(--s2);
-  border: 1px solid var(--line2);
-  border-radius: 9px;
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.sn-sidebar__search svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: color-mix(in oklab, var(--t2) 50%, var(--t1) 50%);
-}
-
-.sn-sidebar__search input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  color: var(--t1);
-  outline: none;
-}
-
-.sn-sidebar__search input::placeholder {
-  color: color-mix(in oklab, var(--t2) 72%, var(--t3) 28%);
 }
 
 .sn-sidebar__section-label {

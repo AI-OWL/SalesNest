@@ -18,6 +18,7 @@ class ContentBlockResponse(BaseModel):
     title: Optional[str] = None
     content: Optional[dict] = None
     is_completed: bool = False
+    is_locked: bool = False
 
     class Config:
         from_attributes = True
@@ -44,6 +45,7 @@ class ModuleSummary(BaseModel):
     has_assessment_quiz: bool
     status: str
     progress_status: str = "not_started"
+    is_locked: bool = False
     blocks_completed: int = 0
     blocks_total: int = 0
     archetype: Optional[str] = None
@@ -184,12 +186,24 @@ class ModuleCompleteResponse(BaseModel):
     course_completed: bool = False
 
 
+# --- Enrollment list (multi-course) ---
+
+
+class EnrollmentListItemResponse(BaseModel):
+    enrollment_id: UUID
+    course_id: UUID
+    course_title: str
+    status: str
+    updated_at: datetime
+
+
 # --- Progress Overview ---
 
 
 class ProgressOverviewResponse(BaseModel):
     enrollment_id: UUID
     course_title: str
+    course_description: Optional[str] = None
     status: str
     modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0

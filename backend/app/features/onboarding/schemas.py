@@ -130,6 +130,11 @@ class TeamOnboardingDraftPayload(BaseModel):
         default=None,
         description="UI position: main step and embedded wizard indices (merged shallowly into draft)",
     )
+    onboarding_closing_notes: Optional[str] = Field(
+        default=None,
+        max_length=8000,
+        description="Optional closing notes (final review); merged onto team_onboarding_draft",
+    )
 
 
 class TeamOnboardingDraftResponse(BaseModel):

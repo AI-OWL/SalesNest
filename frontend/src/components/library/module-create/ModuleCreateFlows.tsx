@@ -1664,10 +1664,10 @@ export function UploadCreateFlow({
     const res = await fetch('/api/modules', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'New module', description: '', category: 'custom' }),
+      body: JSON.stringify({ title: 'New course', description: '', category: 'custom' }),
     })
     if (!res.ok) {
-      pushToast('Could not create module.', 'error')
+      pushToast('Could not create course.', 'error')
       return
     }
     const m = (await res.json()) as TrainingModule

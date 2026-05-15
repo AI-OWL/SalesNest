@@ -252,8 +252,6 @@ class OnboardingEngine:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             if not profile:
                 raise ValueError("Profile not found")
-            if profile.onboarding_completed:
-                raise ValueError("Onboarding already completed")
 
             bucket: dict = dict(profile.onboarding_data or {})
             team_draft: dict = dict(bucket.get("team_onboarding_draft") or {})
@@ -274,6 +272,9 @@ class OnboardingEngine:
                 prev_dict = dict(prev_fp) if isinstance(prev_fp, dict) else {}
                 merged_fp = {**prev_dict, **payload.flow_progress}
                 team_draft["flow_progress"] = merged_fp
+            if payload.onboarding_closing_notes is not None:
+                cn = str(payload.onboarding_closing_notes or "").strip()
+                team_draft["onboarding_closing_notes"] = cn[:8000]
 
             team_draft["updated_at"] = datetime.now(timezone.utc).isoformat()
             bucket["team_onboarding_draft"] = team_draft

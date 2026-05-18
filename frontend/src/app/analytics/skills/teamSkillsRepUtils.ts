@@ -48,10 +48,16 @@ export function enrichSkillRadarReps(
 ): SkillRadarRepSeries[] {
   return reps.map((rep) => {
     const ctx = resolveRepContext(rep, enrolled);
+    const row = ctx.userId ? enrolled.find((e) => e.user_id === ctx.userId) : undefined;
+    const observed =
+      row?.avg_score != null && Number.isFinite(row.avg_score) && row.avg_score > 0
+        ? Math.round(row.avg_score)
+        : rep.observed_skill_score;
     return {
       ...rep,
       user_id: ctx.userId ?? rep.user_id,
       team_id: ctx.teamId ?? rep.team_id,
+      observed_skill_score: observed,
     };
   });
 }

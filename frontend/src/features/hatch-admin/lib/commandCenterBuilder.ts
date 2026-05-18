@@ -31,6 +31,17 @@ function initialsFromDisplayName(displayName: string): string {
   return (parts[0] ?? 'L').slice(0, 2).toUpperCase();
 }
 
+function stableHash(id: string): number {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+function bucketJitter(base: number, identityKey: string, bucket: number): number {
+  const offset = ((stableHash(identityKey) + bucket * 5) % 9) - 4;
+  return Math.max(0, Math.min(100, Math.round(base + offset)));
+}
+
 /** Merge Hatch enrollment rows so learners appear before heatmap/sim scores exist. */
 function mergeEnrolledIntoSkillMatrix(
   base: SkillMatrixRow[],
@@ -50,19 +61,17 @@ function mergeEnrolledIntoSkillMatrix(
 
     if (!(typeof er.avg_score === 'number' && Number.isFinite(er.avg_score))) continue;
     const basePct = Math.round(Math.min(100, Math.max(18, er.avg_score)));
-
-    const jitter = (i: number) =>
-      Math.max(0, Math.min(100, basePct + ((i * 5) % 9) - 4));
+    const hashKey = er.user_id || displayName;
 
     extra.push({
       name: displayName,
       initials: initialsFromDisplayName(displayName),
       user_id: er.user_id,
       scores: {
-        pitch: jitter(0),
-        objections: jitter(1),
-        technical: jitter(2),
-        closing: jitter(3),
+        pitch: bucketJitter(basePct, hashKey, 0),
+        objections: bucketJitter(basePct, hashKey, 1),
+        technical: bucketJitter(basePct, hashKey, 2),
+        closing: bucketJitter(basePct, hashKey, 3),
       },
     });
     if (er.user_id) seenUserIds.add(er.user_id);
@@ -291,16 +300,15 @@ export function buildCommandCenterResponse(
               ? `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
               : (parts[0] ?? 'R').slice(0, 2).toUpperCase();
           const avg = v.scores.length ? v.scores.reduce((a, b) => a + b, 0) / v.scores.length : 55;
-          const jitter = (i: number) => Math.max(0, Math.min(100, Math.round(avg + (i % 3) * 4 - 4)));
           return {
             user_id,
             name: v.name,
             initials,
             scores: {
-              pitch: jitter(0),
-              objections: jitter(1),
-              technical: jitter(2),
-              closing: jitter(3),
+              pitch: bucketJitter(avg, user_id, 0),
+              objections: bucketJitter(avg, user_id, 1),
+              technical: bucketJitter(avg, user_id, 2),
+              closing: bucketJitter(avg, user_id, 3),
             },
           };
         });

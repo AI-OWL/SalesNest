@@ -78,6 +78,14 @@ function repSkillAvg(rep: SkillRadarRepSeries): number {
   );
 }
 
+/** Prefer Hatch progress avg_score when present; fall back to radar synthesis. */
+function repSkillScore(rep: SkillRadarRepSeries): number {
+  if (rep.observed_skill_score != null && Number.isFinite(rep.observed_skill_score)) {
+    return Math.round(rep.observed_skill_score);
+  }
+  return repSkillAvg(rep);
+}
+
 function teamDimAverages(reps: SkillRadarRepSeries[]): Record<SkillRadarDimension, number> {
   const out = {} as Record<SkillRadarDimension, number>;
   for (const dim of SKILL_RADAR_DIMENSIONS) {
@@ -291,7 +299,7 @@ export default function TeamSkillsAnalyticsView() {
   const dimAvg = useMemo(() => teamDimAverages(filteredReps), [filteredReps]);
   const teamAvg = useMemo(() => {
     if (!filteredReps.length) return 0;
-    return Math.round(filteredReps.reduce((s, r) => s + repSkillAvg(r), 0) / filteredReps.length);
+    return Math.round(filteredReps.reduce((s, r) => s + repSkillScore(r), 0) / filteredReps.length);
   }, [filteredReps]);
 
   const strongestDim = useMemo(() => {
@@ -301,7 +309,7 @@ export default function TeamSkillsAnalyticsView() {
 
   const weakestDim = displayTeamFocus?.weakest[0]?.name ?? null;
   const sortedReps = useMemo(
-    () => [...filteredReps].sort((a, b) => repSkillAvg(b) - repSkillAvg(a)),
+    () => [...filteredReps].sort((a, b) => repSkillScore(b) - repSkillScore(a)),
     [filteredReps],
   );
   const activeInProgram = usingMockData
@@ -431,6 +439,7 @@ export default function TeamSkillsAnalyticsView() {
 
   const onRangeChange = (d: RangeDays) => { setRangeDays(d); setCcRangeDays(d); };
   const refresh = () => {
+    setSelectedRep(null);
     void fetchEnhancedDashboard();
     void refetchWorkspaceData();
   };
@@ -625,7 +634,7 @@ export default function TeamSkillsAnalyticsView() {
                     </thead>
                     <tbody>
                       {sortedReps.map((rep, i) => {
-                        const avg = repSkillAvg(rep);
+                        const avg = repSkillScore(rep);
                         const dims = [...SKILL_RADAR_DIMENSIONS]
                           .map((d) => ({ d, v: rep.dimensions[d] }))
                           .sort((a, b) => b.v - a.v);

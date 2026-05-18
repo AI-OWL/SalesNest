@@ -112,7 +112,7 @@ export function repNeedsCoaching(
   const m = metrics[userId];
   if (!m) return false;
   if (m.skillScore != null && m.skillScore < 60) return true;
-  if (m.sessionCount === 0) return true;
+  if (m.sessionCount === 0 || m.sessionCount === null) return true;
   if (m.lastActiveAt) {
     const days = (Date.now() - new Date(m.lastActiveAt).getTime()) / 86_400_000;
     if (days > 14) return true;

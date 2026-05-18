@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { BookOpen, Layers, Plus } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
 import { Button } from '@/components/ui/button'
 import { libraryModuleDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
@@ -14,6 +15,7 @@ import {
 } from '@/lib/library/hatchCoursesForLibrary'
 import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
+import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -41,6 +43,8 @@ export type LibraryCourseListView = 'catalog' | 'published' | 'draft' | 'archive
 
 type LibraryCoursesSectionProps = {
   initialCourses: LibraryCourse[]
+  /** True while Hatch courses are loading on first visit (server always sends an empty list). */
+  coursesLoading?: boolean
   modules: TrainingModule[]
   tracks: LearningTrack[]
   onCoursesChange?: (courses: LibraryCourse[]) => void
@@ -48,8 +52,37 @@ type LibraryCoursesSectionProps = {
   libraryCourseView?: LibraryCourseListView
 }
 
+function LibraryCoursesGridSkeleton() {
+  const bar = (className: string) => <div className={cn('sn-sk', className)} aria-hidden />
+  return (
+    <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading courses">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <li key={i} className="list-none">
+          <div
+            className="flex flex-col overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]"
+            aria-hidden
+          >
+            {bar('h-32 w-full shrink-0 border-b border-[color:var(--line)]')}
+            <div className="flex flex-1 flex-col gap-3 p-5">
+              {bar('h-4 w-[85%] rounded-md')}
+              {bar('h-4 w-[60%] rounded-md')}
+              {bar('mt-1 h-3 w-full rounded-md')}
+              {bar('h-3 w-[75%] rounded-md')}
+              <div className="mt-auto flex items-center justify-between border-t border-[color:var(--line)] pt-4">
+                {bar('h-3 w-24 rounded-md')}
+                {bar('h-8 w-20 rounded-lg')}
+              </div>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function LibraryCoursesSection({
   initialCourses,
+  coursesLoading = false,
   modules,
   tracks,
   onCoursesChange,
@@ -64,6 +97,7 @@ export function LibraryCoursesSection({
   >('all')
   const [showEmptyShells, setShowEmptyShells] = useState(false)
   const [enrollCourse, setEnrollCourse] = useState<LibraryCourse | null>(null)
+  const [courseToDelete, setCourseToDelete] = useState<LibraryCourse | null>(null)
 
   useEffect(() => {
     setCourses(initialCourses)
@@ -338,8 +372,10 @@ export function LibraryCoursesSection({
         </p>
       ) : null}
 
-      {/* EMPTY STATES */}
-      {courses.length === 0 ? (
+      {/* LOADING / EMPTY / GRID */}
+      {coursesLoading ? (
+        <LibraryCoursesGridSkeleton />
+      ) : courses.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-6 py-16 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[color:var(--line)] bg-[color:var(--s3)] shadow-sm">
             <BookOpen className="size-8 text-[color:var(--t3)]" aria-hidden />
@@ -420,6 +456,7 @@ export function LibraryCoursesSection({
                     course={c}
                     moduleCount={modCount}
                     onRequestAssign={() => setEnrollCourse(c)}
+                    onRequestDelete={() => setCourseToDelete(c)}
                   />
                 </li>
               )
@@ -523,6 +560,27 @@ export function LibraryCoursesSection({
           onClose={() => setEnrollCourse(null)}
           onEnrolled={() => {
             window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
+          }}
+        />
+      ) : null}
+
+      {courseToDelete ? (
+        <DeleteConfirmModal
+          target="course"
+          courseId={courseToDelete.id}
+          courseTitle={courseToDelete.title}
+          courseStatus={courseToDelete.status}
+          onClose={() => setCourseToDelete(null)}
+          onConfirmed={() => {
+            const removedId = courseToDelete.id
+            setCourseToDelete(null)
+            setCourses((prev) => {
+              const next = prev.filter((x) => x.id !== removedId)
+              onCoursesChange?.(next)
+              return next
+            })
+            void refresh()
+            window.dispatchEvent(new CustomEvent('library-modules-changed'))
           }}
         />
       ) : null}

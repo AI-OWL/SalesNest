@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, useCallback, useEffect } from 'react'
+import { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { LibraryCourse, TrainingModule, LearningTrack } from '@/types/module'
@@ -36,6 +36,8 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
   const [tracks, setTracks] = useState<LearningTrack[]>(initialTracks)
   const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
+  const [coursesLoading, setCoursesLoading] = useState(true)
+  const coursesLoadedOnce = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
   const [activeTab, setActiveTab] = useState<LibraryMainTab>('courses')
 
@@ -80,8 +82,15 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   }, [])
 
   const refreshCoursesFromApi = useCallback(async () => {
-    const next = await fetchHatchCoursesForLibrary()
-    setCourses(next)
+    const isInitial = !coursesLoadedOnce.current
+    if (isInitial) setCoursesLoading(true)
+    try {
+      const next = await fetchHatchCoursesForLibrary()
+      setCourses(next)
+      coursesLoadedOnce.current = true
+    } finally {
+      if (isInitial) setCoursesLoading(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -179,6 +188,7 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
               key={activeTab}
               libraryCourseView={courseView}
               initialCourses={courses}
+              coursesLoading={coursesLoading}
               modules={modules}
               tracks={tracks}
               onCoursesChange={setCourses}

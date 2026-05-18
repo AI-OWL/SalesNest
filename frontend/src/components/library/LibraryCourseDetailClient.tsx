@@ -261,7 +261,7 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
                 Course content
               </h2>
               <p className="mt-1 text-[13px] text-[color:var(--t1)]/70">
-                {sortedMods.length} module{sortedMods.length === 1 ? '' : 's'} · {totalBlocks} lesson
+                {sortedMods.length} course{sortedMods.length === 1 ? '' : 's'} · {totalBlocks} lesson
                 {totalBlocks === 1 ? '' : 's'}
                 {data.updated_at ? ` · Updated ${new Date(data.updated_at).toLocaleDateString()}` : ''}
               </p>
@@ -272,7 +272,7 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
                 className="self-start rounded-[var(--r-lg)] px-3 py-2 text-left text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)] sm:self-auto"
                 onClick={() => (allOpen ? collapseAll() : expandAll())}
               >
-                {allOpen ? 'Collapse all' : 'Expand all modules'}
+                {allOpen ? 'Collapse all' : 'Expand all courses'}
               </button>
             ) : null}
           </div>
@@ -280,9 +280,9 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
           <div className="p-3 sm:p-4">
             {sortedMods.length === 0 ? (
               <div className="rounded-[var(--r-lg)] border border-dashed border-[color:rgba(255,255,255,0.12)] bg-[color:var(--s1)] px-5 py-10 text-center">
-                <p className="text-[15px] font-semibold text-[color:var(--t1)]">No modules yet</p>
+                <p className="text-[15px] font-semibold text-[color:var(--t1)]">No courses yet</p>
                 <p className="mx-auto mt-2 max-w-[40ch] text-[14px] leading-relaxed text-[color:var(--t1)]/75">
-                  Add modules in the Hatch course editor. When you return here, the outline updates automatically.
+                  Add courses in the Hatch program editor. When you return here, the outline updates automatically.
                 </p>
                 <Link
                   href={hatchEdit}
@@ -330,7 +330,7 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
                           </span>
                         </button>
                         <Link
-                          href={libraryModuleEditorHref(mod.id)}
+                          href={libraryModuleEditorHref(mod.id, courseId)}
                           className="shrink-0 rounded-[var(--r-md)] px-2.5 py-1.5 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
                           onClick={(e) => e.stopPropagation()}
                         >
@@ -344,7 +344,7 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
                         >
                           {blocks.length === 0 ? (
                             <p className="rounded-[var(--r-md)] px-3 py-4 text-center text-[13px] leading-relaxed text-[color:var(--t1)]/72">
-                              No lessons in this module yet. Open Hatch to add blocks.
+                              No lessons in this course yet. Open Hatch to add blocks.
                             </p>
                           ) : (
                             <ul className="space-y-0.5">
@@ -358,7 +358,7 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
                                   </span>
                                   <span className="min-w-0 flex-1 text-[14px] text-[color:var(--t1)]">{blockDisplayTitle(b)}</span>
                                   <Link
-                                    href={libraryModuleEditorHref(mod.id)}
+                                    href={libraryModuleEditorHref(mod.id, courseId)}
                                     className="shrink-0 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
                                   >
                                     Open

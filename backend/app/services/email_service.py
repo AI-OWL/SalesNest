@@ -22,7 +22,6 @@ def _practice_url() -> str:
     return f"{base}/training" if base else "/training"
 
 
-# Default expiry text for template
 DEFAULT_EXPIRY_DAYS = 7
 
 
@@ -42,6 +41,82 @@ def _normalize_email_address(raw: str) -> str:
     return out
 
 
+def _resend_configured() -> bool:
+    return bool((settings.RESEND_API_KEY or "").strip())
+
+
+# ── Shared email chrome ────────────────────────────────────────
+
+
+def _email_wrapper(body_html: str, app_label: str) -> str:
+    """Wrap body HTML in a clean, consistent email shell."""
+    safe_app = _html_escape(app_label)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{safe_app}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f5;font-family:system-ui,-apple-system,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+          <!-- Header -->
+          <tr>
+            <td style="background:#111827;border-radius:12px 12px 0 0;padding:20px 28px;">
+              <span style="font-size:17px;font-weight:700;color:#fff;letter-spacing:-0.02em;">{safe_app}</span>
+            </td>
+          </tr>
+          <!-- Body -->
+          <tr>
+            <td style="background:#ffffff;padding:32px 28px;border-left:1px solid #e5e7eb;border-right:1px solid #e5e7eb;">
+              {body_html}
+            </td>
+          </tr>
+          <!-- Footer -->
+          <tr>
+            <td style="background:#f9fafb;border:1px solid #e5e7eb;border-top:0;border-radius:0 0 12px 12px;padding:16px 28px;">
+              <p style="margin:0;font-size:12px;color:#9ca3af;line-height:1.5;">
+                You received this email from {safe_app}. If you didn't expect it, you can safely ignore it.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+
+def _btn(label: str, url: str, bg: str = "#2563eb") -> str:
+    return (
+        f'<a href="{_html_escape(url)}" style="display:inline-block;background:{bg};color:#fff;'
+        f"padding:12px 24px;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;"
+        f'margin:4px 0;">{_html_escape(label)}</a>'
+    )
+
+
+def _info_box(rows: list[tuple[str, str]]) -> str:
+    """Render a key-value info box."""
+    inner = "".join(
+        f'<tr><td style="padding:6px 0;font-weight:600;color:#374151;width:140px;vertical-align:top;">'
+        f"{_html_escape(k)}</td>"
+        f'<td style="padding:6px 0;color:#6b7280;">{_html_escape(v)}</td></tr>'
+        for k, v in rows
+    )
+    return (
+        f'<table style="width:100%;border-collapse:collapse;font-size:14px;'
+        f'background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:4px 12px;">'
+        f"{inner}</table>"
+    )
+
+
+# ── 1. Team invite email ──────────────────────────────────────
+
+
 def _invite_email_html(
     inviter_name: str,
     _org_name: str,
@@ -51,36 +126,57 @@ def _invite_email_html(
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
     hatch_required: bool = False,
 ) -> str:
+    app = _public_app_label()
     role_label = "Manager" if role == "manager" else "Sales Rep"
     invite_path = urlparse(invite_url).path or "/invite"
     login_url = (
         f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
     )
     hatch_note = (
-        f" You will also be asked to complete Hatch onboarding before accessing {_html_escape(_public_app_label())}."
+        f'<p style="font-size:13px;color:#6b7280;margin:16px 0 0;">You&apos;ll also complete a short '
+        f"Hatch onboarding before accessing {_html_escape(app)}.</p>"
         if hatch_required
         else ""
     )
-    return f"""
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Team Invitation</title></head>
-<body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <p>{_html_escape(inviter_name)} has invited you to <strong>SalesNest</strong> as a <strong>{role_label}</strong>.</p>
-  <p>Click the link below to accept the invitation. This link expires in {expiry_days} days.</p>
-  <p><a href="{invite_url}" style="display: inline-block; background: #2563eb; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px;">Accept invitation</a></p>
-  <p style="font-size: 14px; color: #4b5563; margin: 16px 0 8px;">
-    <strong>Login details</strong><br />
-    Email: {_html_escape(invited_email)}<br />
-    Password: Use your existing password. If this is your first time, set one using "Forgot password" on the login page.
-  </p>
-  <p><a href="{_html_escape(login_url)}" style="display: inline-block; background: #111827; color: #fff; padding: 10px 18px; text-decoration: none; border-radius: 8px;">Open login page</a></p>
-  <p style="word-break: break-all; font-size: 14px; color: #666;">Or copy this link: {invite_url}</p>
-  <p style="font-size: 14px; color: #666;">{hatch_note}</p>
-  <p style="font-size: 12px; color: #999;">If you did not expect this email, you can ignore it.</p>
-</body>
-</html>
-"""
+    invite_info_rows = [
+        ("Your email", invited_email),
+        (
+            "Password",
+            'Use your existing password, or set one via "Forgot password" on the login page.',
+        ),
+    ]
+
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        You're invited! 🎉
+      </h1>
+      <p style="margin:0 0 24px;font-size:15px;color:#6b7280;">
+        <strong style="color:#111827;">{_html_escape(inviter_name)}</strong> has invited you to join
+        <strong style="color:#111827;">{_html_escape(_org_name)}</strong> on
+        <strong style="color:#111827;">{_html_escape(app)}</strong> as a
+        <strong style="color:#111827;">{role_label}</strong>.
+      </p>
+
+      <div style="margin-bottom:24px;">
+        {_btn("Accept invitation →", invite_url)}
+      </div>
+
+      <p style="font-size:13px;color:#6b7280;margin:0 0 12px;">
+        This link expires in <strong>{expiry_days} days</strong>.
+      </p>
+
+      {_info_box(invite_info_rows)}
+
+      <div style="margin-top:20px;">
+        {_btn("Open login page", login_url, bg="#111827")}
+      </div>
+
+      <p style="font-size:12px;color:#9ca3af;margin-top:16px;word-break:break-all;">
+        Or paste this link: {_html_escape(invite_url)}
+      </p>
+      {hatch_note}
+    """
+    return _email_wrapper(body, app)
 
 
 def send_invite_email(
@@ -93,13 +189,13 @@ def send_invite_email(
     hatch_required: bool = False,
 ) -> Optional[str]:
     """
-    Send a team invitation email via Resend. Returns None on success, or an error message on failure.
-    If RESEND_API_KEY is not set, logs the email and returns None (no error) — the invite
-    row is still saved; configure Resend to deliver mail. See backend/.env.example.
+    Send a team invitation email via Resend.
+    Returns None on success, error string on failure.
+    Logs only (no error) when RESEND_API_KEY is unset.
     """
-    if not (settings.RESEND_API_KEY or "").strip():
+    if not _resend_configured():
         logger.warning(
-            "Invite email NOT sent (set RESEND_API_KEY in API env): to=%s org=%s role=%s url=%s",
+            "Invite email NOT sent (RESEND_API_KEY unset): to=%s org=%s role=%s url=%s",
             to_email,
             org_name,
             role,
@@ -120,17 +216,240 @@ def send_invite_email(
             expiry_days=expiry_days,
             hatch_required=hatch_required,
         )
-        params = {
-            "from": settings.EMAIL_FROM,
-            "to": [to_email],
-            "subject": "You're invited to SalesNest",
-            "html": html,
-        }
-        resend.Emails.send(params)
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_email],
+                "subject": f"You're invited to {_public_app_label()}",
+                "html": html,
+            }
+        )
+        logger.info("Invite email sent to %s", to_email)
         return None
     except Exception as e:
         logger.exception("Failed to send invite email to %s: %s", to_email, e)
         return str(e)
+
+
+# ── 2. Welcome email (on invite acceptance) ───────────────────
+
+
+def _welcome_email_html(
+    *,
+    rep_name: str,
+    org_name: str,
+    role: str,
+    login_url: str,
+    app_label: str,
+) -> str:
+    role_label = "Manager" if role == "manager" else "Sales Rep"
+    safe_name = _html_escape(rep_name or "there")
+    safe_org = _html_escape(org_name or "your organization")
+
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        Welcome aboard, {safe_name}! 🎉
+      </h1>
+      <p style="margin:0 0 24px;font-size:15px;color:#6b7280;">
+        You've joined <strong style="color:#111827;">{safe_org}</strong> as a
+        <strong style="color:#111827;">{role_label}</strong>. Here's how to get started:
+      </p>
+
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:20px 20px 16px;margin-bottom:24px;">
+        <ol style="margin:0;padding-left:20px;color:#374151;font-size:14px;line-height:1.8;">
+          <li>Log in with your email and password</li>
+          <li>Complete your onboarding setup</li>
+          <li>Start your assigned training courses</li>
+        </ol>
+      </div>
+
+      <div style="margin-bottom:8px;">
+        {_btn("Get started →", login_url)}
+      </div>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_welcome_email(
+    *,
+    to_email: str,
+    rep_name: str,
+    org_name: str,
+    role: str,
+) -> Optional[str]:
+    """
+    Send a welcome email when a rep accepts a team invitation.
+    Returns None on success, error string on failure.
+
+    Call from: invitations/service.py → accept_invitation()
+    after profile.organization_id is set and db.flush() is called.
+    """
+    if not _resend_configured():
+        logger.info(
+            "Welcome email (not sent - RESEND_API_KEY unset): to=%s org=%s role=%s",
+            to_email,
+            org_name,
+            role,
+        )
+        return None
+
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email for welcome email"
+
+    app_label = _public_app_label()
+    login_url = f"{(settings.FRONTEND_URL or '').rstrip('/')}/auth/login"
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _welcome_email_html(
+            rep_name=rep_name,
+            org_name=org_name,
+            role=role,
+            login_url=login_url,
+            app_label=app_label,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"Welcome to {app_label}! 🎉",
+                "html": html,
+            }
+        )
+        logger.info("Welcome email sent to %s", to_addr)
+        return None
+    except Exception as e:
+        logger.exception("Failed to send welcome email to %s: %s", to_addr, e)
+        return str(e)
+
+
+# ── 3. Course assigned email ──────────────────────────────────
+
+
+def _course_assigned_email_html(
+    *,
+    rep_name: str,
+    course_title: str,
+    course_description: str,
+    assigned_by_name: str,
+    course_url: str,
+    app_label: str,
+    module_count: int,
+    est_minutes: int,
+) -> str:
+    safe_name = _html_escape(rep_name or "there")
+    safe_course = _html_escape(course_title)
+    safe_desc = _html_escape(course_description or "")
+    safe_by = _html_escape(assigned_by_name or "Your admin")
+    est_str = (
+        f"{est_minutes} min"
+        if est_minutes < 60
+        else (
+            f"{est_minutes // 60}h {est_minutes % 60}m"
+            if est_minutes % 60
+            else f"{est_minutes // 60}h"
+        )
+    )
+
+    desc_row = (
+        f'<p style="margin:6px 0 0;font-size:13px;color:#6b7280;">{safe_desc}</p>'
+        if safe_desc
+        else ""
+    )
+
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
+        New course assigned 📚
+      </h1>
+      <p style="margin:0 0 24px;font-size:15px;color:#6b7280;">
+        Hi {safe_name}, <strong style="color:#111827;">{safe_by}</strong> has assigned you a
+        new training course.
+      </p>
+
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:20px;margin-bottom:24px;">
+        <p style="margin:0 0 4px;font-size:17px;font-weight:700;color:#111827;">{safe_course}</p>
+        {desc_row}
+        <div style="margin-top:12px;display:flex;gap:16px;">
+          <span style="font-size:13px;color:#6b7280;">📖 {module_count} module{'s' if module_count != 1 else ''}</span>
+          &nbsp;&nbsp;
+          <span style="font-size:13px;color:#6b7280;">⏱ ~{est_str} estimated</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;">
+        {_btn("View course →", course_url)}
+      </div>
+    """
+    return _email_wrapper(body, app_label)
+
+
+def send_course_assigned_email(
+    *,
+    to_email: str,
+    rep_name: str,
+    course_title: str,
+    course_description: str = "",
+    assigned_by_name: str = "",
+    course_id: str,
+    module_count: int = 0,
+    est_minutes: int = 0,
+) -> Optional[str]:
+    """
+    Send a course assignment notification to a rep.
+    Returns None on success, error string on failure.
+
+    Call from: hatch_admin/routes.py → enroll_profiles_in_hatch_course()
+    for each successfully enrolled profile.
+    """
+    if not _resend_configured():
+        logger.info(
+            "Course assigned email (not sent - RESEND_API_KEY unset): to=%s course=%s",
+            to_email,
+            course_title,
+        )
+        return None
+
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email for course assigned email"
+
+    app_label = _public_app_label()
+    frontend = (settings.FRONTEND_URL or "").rstrip("/")
+    course_url = f"{frontend}/hatch/learn?course_id={course_id}"
+
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _course_assigned_email_html(
+            rep_name=rep_name,
+            course_title=course_title,
+            course_description=course_description,
+            assigned_by_name=assigned_by_name,
+            course_url=course_url,
+            app_label=app_label,
+            module_count=module_count,
+            est_minutes=est_minutes,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"New course assigned: {course_title}",
+                "html": html,
+            }
+        )
+        logger.info("Course assigned email sent to %s for course %s", to_addr, course_title)
+        return None
+    except Exception as e:
+        logger.exception("Failed to send course assigned email to %s: %s", to_addr, e)
+        return str(e)
+
+
+# ── 4. CRM integration request email ─────────────────────────
 
 
 def _integration_request_email_html(
@@ -141,38 +460,25 @@ def _integration_request_email_html(
     website: Optional[str],
     use_case: Optional[str],
 ) -> str:
-    safe_crm = _html_escape(crm_name)
-    safe_name = _html_escape(requester_name) if requester_name else ""
-    safe_email = _html_escape(requester_email)
-    website_row = (
-        f"<tr><td style='padding:8px 0;font-weight:600;vertical-align:top;width:140px;'>Website</td>"
-        f"<td style='padding:8px 0;'>{_html_escape(website)}</td></tr>"
-        if website
-        else ""
-    )
-    use_case_row = (
-        f"<tr><td style='padding:8px 0;font-weight:600;vertical-align:top;'>How they'd use it</td>"
-        f"<td style='padding:8px 0;white-space:pre-wrap;'>{_html_escape(use_case)}</td></tr>"
-        if use_case
-        else ""
-    )
-    return f"""
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>CRM integration request</title></head>
-<body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <h1 style="font-size: 18px; margin: 0 0 16px;">New CRM integration request</h1>
-  <table style="width:100%; border-collapse: collapse; font-size: 15px;">
-    <tr><td style="padding:8px 0;font-weight:600;vertical-align:top;width:140px;">CRM system</td><td style="padding:8px 0;">{safe_crm}</td></tr>
-    {website_row}
-    {use_case_row}
-    <tr><td style="padding:8px 0;font-weight:600;vertical-align:top;">Submitted by</td><td style="padding:8px 0;">{safe_name or "&#8212;"}</td></tr>
-    <tr><td style="padding:8px 0;font-weight:600;vertical-align:top;">Email</td><td style="padding:8px 0;"><a href="mailto:{safe_email}">{safe_email}</a></td></tr>
-  </table>
-  <p style="font-size: 12px; color: #999; margin-top: 24px;">This message was sent from the {_html_escape(_public_app_label())} CRM integrations page.</p>
-</body>
-</html>
-"""
+    app = _public_app_label()
+    rows = [("CRM system", crm_name)]
+    if website:
+        rows.append(("Website", website))
+    if use_case:
+        rows.append(("How they'd use it", use_case))
+    rows.append(("Submitted by", requester_name or "—"))
+    rows.append(("Email", requester_email))
+
+    body = f"""
+      <h1 style="margin:0 0 16px;font-size:18px;font-weight:700;color:#111827;">
+        New CRM integration request
+      </h1>
+      {_info_box(rows)}
+      <p style="font-size:12px;color:#9ca3af;margin-top:20px;">
+        Sent from the {_html_escape(app)} CRM integrations page.
+      </p>
+    """
+    return _email_wrapper(body, app)
 
 
 def send_integration_request_email(
@@ -184,11 +490,6 @@ def send_integration_request_email(
     website: Optional[str],
     use_case: Optional[str],
 ) -> Optional[str]:
-    """
-    Notify the team about a new CRM integration request via Resend.
-    Returns None on success, or an error message on failure.
-    If RESEND_API_KEY is not set, logs the payload and returns None.
-    """
     if not settings.RESEND_API_KEY:
         logger.info(
             "Integration request email (not sent - RESEND_API_KEY unset): to=%s crm=%s by=%s <%s>",
@@ -214,17 +515,21 @@ def send_integration_request_email(
             website=website,
             use_case=use_case,
         )
-        params = {
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": f"[{_public_app_label()}] CRM integration request: {crm_name}",
-            "html": html,
-        }
-        resend.Emails.send(params)
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"[{_public_app_label()}] CRM integration request: {crm_name}",
+                "html": html,
+            }
+        )
         return None
     except Exception as e:
         logger.exception("Failed to send integration request email to %s: %s", to_email, e)
         return str(e)
+
+
+# ── 5. Post-call notify email ─────────────────────────────────
 
 
 def _post_call_notify_html(
@@ -238,39 +543,29 @@ def _post_call_notify_html(
     skipped_feedback: bool,
     feedback_lines: Optional[List[Tuple[str, str]]] = None,
 ) -> str:
-    safe_session = _html_escape(session_id)
-    safe_user_email = _html_escape(user_email)
-    safe_user_name = _html_escape(user_name or "—")
-    safe_persona = _html_escape(persona_name or "—")
-    safe_scenario = _html_escape(scenario_title or "—")
+    app = _public_app_label()
     mode = "Skipped feedback form" if skipped_feedback else "Submitted feedback"
-    rows = ""
+    rows = [
+        ("Session ID", session_id),
+        ("Duration", f"{int(duration_seconds)} seconds"),
+        ("Scenario", scenario_title or "—"),
+        ("Persona", persona_name or "—"),
+        ("User", user_name or "—"),
+        ("User email", user_email),
+    ]
     if feedback_lines:
-        for label, val in feedback_lines:
-            rows += (
-                f"<tr><td style='padding:6px 0;font-weight:600;vertical-align:top;width:180px;'>"
-                f"{_html_escape(label)}</td><td style='padding:6px 0;white-space:pre-wrap;'>"
-                f"{_html_escape(val)}</td></tr>"
-            )
-    return f"""
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Post-call activity</title></head>
-<body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <h1 style="font-size: 18px; margin: 0 0 12px;">Training post-call — {mode}</h1>
-  <table style="width:100%; border-collapse: collapse; font-size: 15px;">
-    <tr><td style="padding:6px 0;font-weight:600;width:180px;">Session ID</td><td style="padding:6px 0;word-break:break-all;">{safe_session}</td></tr>
-    <tr><td style="padding:6px 0;font-weight:600;">Duration</td><td style="padding:6px 0;">{int(duration_seconds)} seconds</td></tr>
-    <tr><td style="padding:6px 0;font-weight:600;">Scenario</td><td style="padding:6px 0;">{safe_scenario}</td></tr>
-    <tr><td style="padding:6px 0;font-weight:600;">Persona</td><td style="padding:6px 0;">{safe_persona}</td></tr>
-    <tr><td style="padding:6px 0;font-weight:600;">User</td><td style="padding:6px 0;">{safe_user_name}</td></tr>
-    <tr><td style="padding:6px 0;font-weight:600;">User email</td><td style="padding:6px 0;"><a href="mailto:{safe_user_email}">{safe_user_email}</a></td></tr>
-    {rows}
-  </table>
-  <p style="font-size: 12px; color: #999; margin-top: 24px;">Sent from {_html_escape(_public_app_label())} training post-call flow.</p>
-</body>
-</html>
-"""
+        rows.extend(feedback_lines)
+
+    body = f"""
+      <h1 style="margin:0 0 16px;font-size:18px;font-weight:700;color:#111827;">
+        Training post-call — {_html_escape(mode)}
+      </h1>
+      {_info_box(rows)}
+      <p style="font-size:12px;color:#9ca3af;margin-top:20px;">
+        Sent from {_html_escape(app)} training post-call flow.
+      </p>
+    """
+    return _email_wrapper(body, app)
 
 
 def send_post_call_notify_email(
@@ -285,10 +580,6 @@ def send_post_call_notify_email(
     skipped_feedback: bool,
     feedback_lines: Optional[List[Tuple[str, str]]] = None,
 ) -> Optional[str]:
-    """
-    Notify internal inbox about post-call feedback or skip.
-    Returns None on success, error string on failure. Logs only if RESEND_API_KEY unset.
-    """
     if not settings.RESEND_API_KEY:
         logger.info(
             "Post-call notify (not sent - RESEND_API_KEY unset): session=%s skipped=%s user=%s",
@@ -317,43 +608,45 @@ def send_post_call_notify_email(
             feedback_lines=feedback_lines,
         )
         subj = f"[{_public_app_label()}] Post-call {'skip' if skipped_feedback else 'feedback'} — {session_id[:8]}…"
-        params = {
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": subj,
-            "html": html,
-        }
-        resend.Emails.send(params)
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": subj,
+                "html": html,
+            }
+        )
         return None
     except Exception as e:
         logger.exception("Failed post-call notify email: %s", e)
         return str(e)
 
 
+# ── 6. Streak at-risk email ───────────────────────────────────
+
+
 def _streak_at_risk_email_html(*, streak_days: int, practice_url: str) -> str:
-    app = _html_escape(_public_app_label())
-    safe_url = _html_escape(practice_url)
-    return f"""
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>Practice streak</title></head>
-<body style="font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: #333; max-width: 560px; margin: 0 auto; padding: 24px;">
-  <p>Hi,</p>
-  <p>You have a <strong>{int(streak_days)}-day</strong> voice practice streak on <strong>{app}</strong>.</p>
-  <p>Complete a scored practice session before <strong>midnight UTC</strong> today to keep it going.</p>
-  <p><a href="{safe_url}" style="display: inline-block; background: #dc2626; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px;">Open training</a></p>
-  <p style="word-break: break-all; font-size: 14px; color: #666;">Or copy: {safe_url}</p>
-  <p style="font-size: 12px; color: #999;">You received this because streak alerts are enabled in your notification settings on {app}.</p>
-</body>
-</html>
-"""
+    app = _public_app_label()
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;">
+        🔥 Your streak ends at midnight UTC
+      </h1>
+      <p style="margin:0 0 24px;font-size:15px;color:#6b7280;">
+        You have a <strong style="color:#111827;">{int(streak_days)}-day</strong> voice practice
+        streak on <strong style="color:#111827;">{_html_escape(app)}</strong>. Complete a scored
+        practice session before <strong style="color:#111827;">midnight UTC</strong> today to keep it alive.
+      </p>
+      <div style="margin-bottom:16px;">
+        {_btn("Open training →", practice_url, bg="#dc2626")}
+      </div>
+      <p style="font-size:12px;color:#9ca3af;word-break:break-all;">
+        Or copy: {_html_escape(practice_url)}
+      </p>
+    """
+    return _email_wrapper(body, app)
 
 
 def send_streak_at_risk_user_email(*, to_email: str, streak_days: int) -> Optional[str]:
-    """
-    User-facing reminder when a practice streak is at risk. Uses PUBLIC_APP_DISPLAY_NAME in copy.
-    Returns None on success or when skipped (no API key), else an error string.
-    """
     to_addr = _normalize_email_address(to_email)
     if not to_addr or "@" not in to_addr:
         return "Invalid recipient email"
@@ -372,13 +665,14 @@ def send_streak_at_risk_user_email(*, to_email: str, streak_days: int) -> Option
 
         resend.api_key = settings.RESEND_API_KEY
         html = _streak_at_risk_email_html(streak_days=streak_days, practice_url=practice_url)
-        params = {
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": f"[{_public_app_label()}] Your {int(streak_days)}-day practice streak ends at midnight UTC",
-            "html": html,
-        }
-        resend.Emails.send(params)
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"[{_public_app_label()}] Your {int(streak_days)}-day practice streak ends at midnight UTC",
+                "html": html,
+            }
+        )
         return None
     except Exception as e:
         logger.exception("Failed streak at-risk email to %s: %s", to_email, e)
@@ -387,8 +681,8 @@ def send_streak_at_risk_user_email(*, to_email: str, streak_days: int) -> Option
 
 def maybe_send_streak_at_risk_email(user_id: str) -> None:
     """
-    One email per user per UTC day after STREAK_RISK_EMAIL_HOUR_UTC, if streak is greater than zero,
-    no training XP yet today, Resend is configured, and notification prefs allow it.
+    One email per user per UTC day after STREAK_RISK_EMAIL_HOUR_UTC, if streak > 0,
+    no training XP yet today, Resend configured, and notification prefs allow it.
     Idempotent via xp_events.event_key.
     """
     if not settings.RESEND_API_KEY:

@@ -68,19 +68,19 @@ function ClarificationOptions({ options, allowMultiple, onSelect, disabled }: Cl
             type="button"
             onClick={() => toggleOption(option)}
             disabled={disabled}
-            className={`w-full text-left px-4 py-2.5 text-xs rounded-xl border transition-all flex items-center gap-2 ${
+            className={`flex w-full items-center gap-2 rounded-2xl border px-4 py-2.5 text-left text-xs transition-all ${
               disabled
-                ? 'border-border/50 bg-surface/50 text-muted-foreground cursor-not-allowed opacity-60'
+                ? 'border-[color:var(--line)]/60 bg-[color:var(--s2)]/40 text-[color:var(--t3)] cursor-not-allowed opacity-60'
                 : isSelected
-                  ? 'border-primary ring-2 ring-primary/30 bg-primary/10 text-foreground'
-                  : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-surface-alt hover:shadow-soft'
+                  ? 'border-[color:var(--bb)] ring-2 ring-[color:var(--blue)]/25 bg-[color:var(--bt)] text-[color:var(--t1)]'
+                  : 'border border-[color:var(--line)] bg-[color:var(--s2)]/35 text-[color:var(--t1)] hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]'
             }`}
           >
             {allowMultiple && (
-              <span className={`shrink-0 w-3.5 h-3.5 rounded border flex items-center justify-center ${
-                isSelected ? 'bg-primary border-primary' : 'border-border'
+              <span className={`shrink-0 w-3.5 h-3.5 rounded-md border border-[color:var(--line)] flex items-center justify-center ${
+                isSelected ? 'border-[color:var(--blue)] bg-[color:var(--blue)]' : ''
               }`}>
-                {isSelected && <Check className="w-2.5 h-2.5 text-primary-foreground" />}
+                {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
               </span>
             )}
             <span className="flex-1">{option}</span>
@@ -92,7 +92,7 @@ function ClarificationOptions({ options, allowMultiple, onSelect, disabled }: Cl
           type="button"
           onClick={handleOther}
           disabled={disabled}
-          className="px-3 py-1.5 text-xs rounded-xl border border-border text-muted-foreground hover:border-primary/50 hover:text-foreground transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+          className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/30 px-3 py-1.5 text-xs text-[color:var(--t2)] transition-all hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-60"
         >
           Other...
         </button>
@@ -100,7 +100,7 @@ function ClarificationOptions({ options, allowMultiple, onSelect, disabled }: Cl
           <button
             type="button"
             onClick={handleSend}
-            className="px-3 py-1.5 text-xs rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover transition-colors flex items-center gap-1 shadow-soft"
+            className="flex items-center gap-1 rounded-2xl bg-[color:var(--blue)] px-3 py-1.5 text-xs text-white transition-colors hover:bg-[color:var(--blue-h)]"
           >
             <Send className="w-3 h-3" />
             Send
@@ -225,9 +225,9 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
       {!embeddedInSidePanel && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-border/50 bg-muted/10 px-4 py-2.5">
-          <Sparkles className="h-3.5 w-3.5 text-muted-foreground" />
-          <h3 className="text-xs font-semibold text-foreground">Chat</h3>
+        <div className="flex shrink-0 items-center gap-2 border-b border-[color:var(--line)] bg-[color:var(--s2)]/40 px-4 py-2.5">
+          <Sparkles className="h-3.5 w-3.5 text-[color:var(--blue)]" />
+          <h3 className="text-xs font-semibold text-[color:var(--t1)]">Chat</h3>
         </div>
       )}
 
@@ -238,11 +238,11 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
       >
         {messages.length === 0 && (
           <div className="py-2">
-            <p className="mb-1 text-sm font-semibold text-foreground">Ask for a change</p>
-            <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+            <p className="mb-1 text-sm font-semibold text-[color:var(--t1)]">Ask for a change</p>
+            <p className="mb-3 text-xs leading-relaxed text-[color:var(--t2)]">
               Type below or tap a suggestion. Edits apply to this module when you send.
             </p>
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
               Suggestions
             </p>
             <div className="space-y-1.5">
@@ -251,7 +251,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
                   key={prompt}
                   type="button"
                   onClick={() => handleExampleClick(prompt)}
-                  className="w-full rounded-xl border border-border/60 bg-muted/20 px-3 py-2.5 text-left text-xs text-foreground transition-colors hover:border-primary/40 hover:bg-muted/40"
+                  className="w-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/35 px-3 py-2.5 text-left text-xs text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]/80"
                 >
                   {prompt}
                 </button>
@@ -263,20 +263,20 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
         {messages.map((msg) => (
           <div key={msg.id} className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : ''}`}>
             {msg.role === 'assistant' && (
-              <div className="shrink-0 w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-                <Bot className="w-3.5 h-3.5 text-primary" />
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]">
+                <Bot className="h-3.5 w-3.5 text-[color:var(--blue)]" />
               </div>
             )}
             <div
-              className={`max-w-[90%] rounded-xl px-4 py-3 text-sm leading-relaxed ${
+              className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-primary text-primary-foreground shadow-soft'
-                  : 'bg-card border border-border text-foreground shadow-soft'
+                  ? 'bg-[color:var(--blue)] text-white shadow-sm'
+                  : 'border border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm'
               }`}
             >
               <p>{msg.content}</p>
               {msg.changes && msg.changes.length > 0 && (
-                <div className="mt-2 space-y-1.5 border-t border-border/50 pt-2">
+                <div className="mt-2 space-y-1.5 border-t border-[color:var(--line)] pt-2">
                   {msg.changes.map((change, i) => (
                     <div key={i} className="flex items-start gap-2 text-xs">
                       <span
@@ -286,13 +286,13 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
                             : change.action === 'remove'
                               ? 'bg-destructive/20 text-destructive'
                               : change.action === 'edit'
-                                ? 'bg-primary/20 text-primary'
+                                ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                                 : 'bg-accent/20 text-accent'
                         }`}
                       >
                         {change.action}
                       </span>
-                      <span className="text-muted-foreground">
+                      <span className="text-[color:var(--t2)]">
                         {change.target}: {change.details}
                       </span>
                     </div>
@@ -309,8 +309,8 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
               )}
             </div>
             {msg.role === 'user' && (
-              <div className="shrink-0 w-7 h-7 rounded-full bg-foreground/10 flex items-center justify-center">
-                <User className="w-3.5 h-3.5 text-foreground" />
+              <div className="shrink-0 w-7 h-7 rounded-full bg-[color:var(--s2)] flex items-center justify-center ring-1 ring-[color:var(--line)]">
+                <User className="w-3.5 h-3.5 text-[color:var(--t1)]" />
               </div>
             )}
           </div>
@@ -318,28 +318,28 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
 
         {editingWithAi && (
           <div className="flex gap-2.5">
-            <div className="shrink-0 w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-              <Bot className="w-3.5 h-3.5 text-primary" />
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]">
+              <Bot className="h-3.5 w-3.5 text-[color:var(--blue)]" />
             </div>
-            <div className="bg-card border border-border rounded-xl px-4 py-3 text-sm shadow-soft space-y-2">
+            <div className="space-y-2 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s3)] px-4 py-3 text-sm text-[color:var(--t1)] shadow-sm">
               {editStreamPhase === 'thinking' && (
-                <div className="flex items-center gap-2 text-muted-foreground">
+                <div className="flex items-center gap-2 text-[color:var(--t2)]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   Thinking...
                 </div>
               )}
               {editStreamPhase === 'executing' && editCurrentTool && (
-                <div className="flex items-center gap-2 text-foreground text-xs">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                <div className="flex items-center gap-2 text-[color:var(--t1)] text-xs">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[color:var(--blue)]" />
                   Applying {editCurrentTool.name.replace(/_/g, ' ')} ({editCurrentTool.index + 1}/{editCurrentTool.total})
                 </div>
               )}
               {editStreamChanges.length > 0 && (
-                <div className="space-y-1 border-t border-border/50 pt-1.5">
+                <div className="space-y-1 border-t border-[color:var(--line)] pt-1.5">
                   {editStreamChanges.map((change, i) => (
                     <div key={i} className="flex items-start gap-2 text-xs">
                       <Check className="w-3 h-3 shrink-0 text-success mt-0.5" />
-                      <span className="text-muted-foreground">{change.details}</span>
+                      <span className="text-[color:var(--t2)]">{change.details}</span>
                     </div>
                   ))}
                 </div>
@@ -350,8 +350,8 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
       </div>
 
       {/* Composer — always visible at bottom of panel */}
-      <div className="shrink-0 border-t border-border/60 bg-muted/25 p-3 shadow-[0_-12px_32px_-12px_rgba(0,0,0,0.35)] sm:p-4">
-        <label htmlFor="module-ai-chat-input" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s2)]/50 p-3 sm:p-4">
+        <label htmlFor="module-ai-chat-input" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
           Your message
         </label>
         <div className="flex items-end gap-2">
@@ -364,13 +364,13 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
             placeholder="Describe what to change in this module…"
             rows={2}
             disabled={editingWithAi}
-            className="sn-scrollbar-none min-h-[52px] flex-1 resize-none rounded-xl border-2 border-border/80 bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+            className="sn-scrollbar-none min-h-[52px] flex-1 resize-none rounded-2xl border border-[color:var(--line)] bg-[color:var(--bg)] px-3 py-2.5 text-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:var(--blue)]/20 disabled:opacity-50"
           />
           <button
             type="button"
             onClick={handleSend}
             disabled={editingWithAi || !input.trim()}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-all hover:bg-primary-hover hover:shadow-md disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)] text-white shadow-sm transition-all hover:bg-[color:var(--blue-h)] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-45"
             aria-label="Send message"
           >
             {editingWithAi ? (
@@ -380,9 +380,9 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
             )}
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          <span className="font-medium text-foreground">Enter</span> to send ·{' '}
-          <span className="font-medium text-foreground">Shift+Enter</span> for a new line
+        <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+          <span className="font-medium text-[color:var(--t1)]">Enter</span> to send ·{' '}
+          <span className="font-medium text-[color:var(--t1)]">Shift+Enter</span> for a new line
         </p>
       </div>
     </div>

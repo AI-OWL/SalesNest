@@ -214,7 +214,7 @@ interface HatchCourseState {
   fetchAllCourses: () => Promise<void>;
   fetchDraftCourse: () => Promise<void>;
   fetchActiveCourse: () => Promise<void>;
-  fetchCourseWithFallback: () => Promise<void>;
+  fetchCourseWithFallback: (opts?: { force?: boolean }) => Promise<void>;
   createCourse: (title?: string, description?: string) => Promise<string | null>;
   updateCourse: (courseId: string, data: { title?: string; description?: string }) => Promise<boolean>;
   publishCourse: (courseId: string) => Promise<boolean>;
@@ -230,7 +230,8 @@ interface HatchCourseState {
   updateModule: (courseId: string, moduleId: string, data: Record<string, any>) => Promise<boolean>;
   deleteModule: (courseId: string, moduleId: string) => Promise<boolean>;
   reorderModules: (courseId: string, items: Array<{ id: string; order_index: number }>) => Promise<boolean>;
-  fetchModule: (moduleId: string) => Promise<void>;
+  /** Resolves module into `currentModule`. Refetches full course from API if missing from cached `course.modules`. Returns whether the module was found. */
+  fetchModule: (moduleId: string) => Promise<boolean>;
 
   addContentBlock: (moduleId: string, data: Record<string, any>) => Promise<boolean>;
   updateContentBlock: (moduleId: string, blockId: string, data: Record<string, any>) => Promise<boolean>;
@@ -296,9 +297,11 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
 
   // ── Course ──────────────────────────────────────────────────────────────────
 
-  fetchCourseWithFallback: async () => {
+  fetchCourseWithFallback: async (opts) => {
+    const force = opts?.force === true;
     const { initialized, loading } = get();
-    if (initialized || loading) return;
+    if (loading) return;
+    if (!force && initialized) return;
     set({ loading: true, error: null });
     try {
       const [draftResult, activeResult] = await Promise.all([
@@ -318,10 +321,13 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const result = await api.get<Course>(`/api/hatch/courses/${courseId}`);
-      if (result.error) { set({ error: result.error, loading: false }); return; }
-      set({ course: result.data, loading: false });
+      if (result.error) {
+        set({ error: result.error, course: null, loading: false, initialized: true });
+        return;
+      }
+      set({ course: result.data, loading: false, initialized: true });
     } catch {
-      set({ error: 'Failed to load course', loading: false });
+      set({ error: 'Failed to load course', course: null, loading: false, initialized: true });
     }
   },
 
@@ -646,12 +652,26 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
   },
 
   fetchModule: async (moduleId) => {
+    const pick = (c: Course | null | undefined) => c?.modules?.find((m) => m.id === moduleId) ?? null;
+
     const { course } = get();
-    if (course) {
-      const foundModule = course.modules.find((m) => m.id === moduleId);
-      if (foundModule) { set({ currentModule: foundModule }); return; }
+    const fromCache = pick(course);
+    if (fromCache) {
+      set({ currentModule: fromCache });
+      return true;
     }
+
+    if (course?.id) {
+      const result = await api.get<Course>(`/api/hatch/courses/${course.id}`);
+      if (!result.error && result.data) {
+        const fromServer = pick(result.data);
+        set({ course: result.data, currentModule: fromServer });
+        return fromServer != null;
+      }
+    }
+
     set({ currentModule: null });
+    return false;
   },
 
   // ── Content blocks ───────────────────────────────────────────────────────────

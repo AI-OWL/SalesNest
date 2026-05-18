@@ -1,21 +1,29 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AdminModuleView } from '@/features/hatch-course/components/AdminModuleView';
 import { HatchModuleEditorSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
-export default function ModuleEditorPage() {
+function ModuleEditorPageInner() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const moduleId = params.moduleId as string;
+  const courseIdFromQuery = searchParams.get('courseId')?.trim() ?? '';
 
-  const { course, loading, initialized, error, fetchCourseWithFallback } = useHatchCourseStore();
+  const { course, loading, initialized, error, fetchCourseWithFallback, fetchCourse } = useHatchCourseStore();
 
   useEffect(() => {
-    void fetchCourseWithFallback();
-  }, [fetchCourseWithFallback]);
+    void (async () => {
+      if (courseIdFromQuery) {
+        await fetchCourse(courseIdFromQuery);
+      } else {
+        await fetchCourseWithFallback({ force: true });
+      }
+    })();
+  }, [moduleId, courseIdFromQuery, fetchCourse, fetchCourseWithFallback]);
 
   if (loading || !initialized) {
     return <HatchModuleEditorSkeleton />;
@@ -55,4 +63,12 @@ export default function ModuleEditorPage() {
   }
 
   return <AdminModuleView moduleId={moduleId} courseId={course.id} />;
+}
+
+export default function ModuleEditorPage() {
+  return (
+    <Suspense fallback={<HatchModuleEditorSkeleton />}>
+      <ModuleEditorPageInner />
+    </Suspense>
+  );
 }

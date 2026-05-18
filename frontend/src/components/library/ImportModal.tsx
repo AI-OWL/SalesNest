@@ -55,7 +55,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
         <header className="flex items-start justify-between border-b px-[18px] py-4" style={{ borderColor: 'var(--line)' }}>
           <div>
             <h2 className="font-semibold tracking-tight" style={{ fontSize: 14, color: 'var(--t1)' }}>
-              Import modules
+              Import courses
             </h2>
             <p className="mt-1" style={{ fontSize: 11, color: 'var(--t3)' }}>
               Upload a CSV or JSON export from another workspace.

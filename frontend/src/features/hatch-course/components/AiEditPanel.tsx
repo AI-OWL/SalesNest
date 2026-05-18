@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import type { Course, AiEditChange } from '@/store/hatchCourseStore';
 
@@ -20,15 +21,23 @@ const EXAMPLE_INSTRUCTIONS = [
   'Add milestone calls to all core modules',
 ];
 
-const ACTION_BADGE_VARIANT: Record<string, 'success' | 'destructive' | 'default' | 'accent'> = {
-  add: 'success',
-  remove: 'destructive',
-  edit: 'default',
-  reorder: 'accent',
-};
+function changeBadgeProps(action: string): { variant: 'destructive' | 'outline'; className?: string } {
+  if (action === 'remove') return { variant: 'destructive' };
+  if (action === 'add') {
+    return {
+      variant: 'outline',
+      className:
+        'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)] hover:bg-[color:var(--bt)]',
+    };
+  }
+  return {
+    variant: 'outline',
+    className: 'border-[color:var(--line)] bg-[color:var(--s2)]/45 text-[color:var(--t1)] hover:bg-[color:var(--s2)]',
+  };
+}
 
 export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelProps) {
-  const { editWithAi, editChanges, editingWithAi, editMessage, editResponseType, editOptions, editAllowMultiple } = useHatchCourseStore();
+  const { editWithAi, editChanges, editingWithAi, editMessage, editResponseType, editOptions } = useHatchCourseStore();
   const [instruction, setInstruction] = useState('');
 
   const handleApply = async () => {
@@ -60,31 +69,28 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
   };
 
   return (
-    <div className="space-y-5 p-6 rounded-xl bg-card border border-border">
-      {/* Header */}
+    <div className="space-y-5 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s3)] p-6 shadow-sm text-[color:var(--t1)]">
       <div className="flex items-center gap-2">
-        <Sparkles className="w-5 h-5 text-primary" />
-        <h2 className="text-lg font-semibold text-foreground">AI Course Editor</h2>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]">
+          <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
+        </div>
+        <h2 className="text-lg font-semibold text-[color:var(--t1)]">AI Course Editor</h2>
       </div>
 
-      {/* Instruction textarea */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-foreground">
-          Describe your changes
-        </label>
+        <label className="text-sm font-medium text-[color:var(--t1)]">Describe your changes</label>
         <textarea
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
           placeholder="Tell the AI what to change about the course structure..."
           rows={4}
           disabled={editingWithAi}
-          className="flex w-full rounded-lg border-2 border-border bg-background px-4 py-3 text-base transition-all duration-200 placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+          className="sn-scrollbar-none flex min-h-[120px] w-full resize-y rounded-2xl border border-[color:var(--line)] bg-[color:var(--bg)] px-4 py-3 text-base text-[color:var(--t1)] transition-colors placeholder:text-[color:var(--t3)] hover:border-[color:var(--bb)] focus:border-[color:var(--bb)] focus:outline-none focus:ring-2 focus:ring-[color:var(--blue)]/20 disabled:cursor-not-allowed disabled:opacity-50"
         />
       </div>
 
-      {/* Example instruction chips */}
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">Try an example:</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">Try an example</p>
         <div className="flex flex-wrap gap-2">
           {EXAMPLE_INSTRUCTIONS.map((example) => (
             <button
@@ -92,7 +98,7 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
               type="button"
               onClick={() => handleChipClick(example)}
               disabled={editingWithAi}
-              className="px-3 py-1.5 text-xs rounded-full border border-border bg-surface text-muted-foreground hover:border-primary hover:text-foreground transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 px-3 py-2 text-left text-xs text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {example}
             </button>
@@ -100,30 +106,33 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
         </div>
       </div>
 
-      {/* Apply button */}
       <Button
+        type="button"
         onClick={handleApply}
         disabled={editingWithAi || !instruction.trim()}
-        className="w-full"
+        className={cn(
+          'h-11 w-full rounded-2xl border-0 bg-[color:var(--blue)] text-[15px] font-semibold text-white shadow-sm',
+          'hover:bg-[color:var(--blue-h)] hover:shadow-md',
+          'disabled:opacity-45 disabled:shadow-none'
+        )}
       >
         {editingWithAi ? (
           <>
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
             AI is thinking...
           </>
         ) : (
           <>
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="mr-2 h-4 w-4 shrink-0" />
             Apply Changes
           </>
         )}
       </Button>
 
-      {/* Clarification message */}
       {editResponseType === 'clarification' && editMessage && (
-        <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
-          <p className="text-sm font-medium text-primary">AI needs clarification:</p>
-          <p className="text-sm text-foreground">{editMessage}</p>
+        <div className="space-y-3 rounded-2xl border border-[color:var(--line)] bg-[color:var(--bt)]/40 p-4">
+          <p className="text-sm font-semibold text-[color:var(--blue)]">AI needs clarification:</p>
+          <p className="text-sm leading-relaxed text-[color:var(--t1)]">{editMessage}</p>
           {editOptions && editOptions.length > 0 && (
             <div className="flex flex-col gap-2 pt-1">
               {editOptions.map((option) => (
@@ -132,9 +141,7 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
                   type="button"
                   onClick={() => handleOptionClick(option)}
                   disabled={editingWithAi}
-                  className="w-full text-left px-3 py-2 text-sm rounded-lg border border-border bg-card
-                             text-foreground hover:border-primary/50 hover:bg-surface-alt transition-all
-                             disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full rounded-2xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2.5 text-left text-sm text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)]/80 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {option}
                 </button>
@@ -144,30 +151,29 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
         </div>
       )}
 
-      {/* Changes result display */}
       {editChanges && editChanges.length > 0 && (
-        <div className="space-y-3 pt-4 border-t border-border">
-          <h3 className="text-sm font-semibold text-foreground">
+        <div className="space-y-3 border-t border-[color:var(--line)] pt-4">
+          <h3 className="text-sm font-semibold text-[color:var(--t1)]">
             Changes Applied ({editChanges.length})
           </h3>
           <div className="space-y-2">
-            {editChanges.map((change: AiEditChange, index: number) => (
-              <div
-                key={index}
-                className="flex items-start gap-3 p-3 rounded-lg bg-surface border border-border"
-              >
-                <Badge
-                  variant={ACTION_BADGE_VARIANT[change.action] ?? 'outline'}
-                  size="sm"
+            {editChanges.map((change: AiEditChange, index: number) => {
+              const bp = changeBadgeProps(change.action);
+              return (
+                <div
+                  key={index}
+                  className="flex items-start gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/35 p-3"
                 >
-                  {change.action}
-                </Badge>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">{change.target}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{change.details}</p>
+                  <Badge variant={bp.variant} size="sm" className={bp.className}>
+                    {change.action}
+                  </Badge>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-[color:var(--t1)]">{change.target}</p>
+                    <p className="mt-0.5 text-xs text-[color:var(--t2)]">{change.details}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

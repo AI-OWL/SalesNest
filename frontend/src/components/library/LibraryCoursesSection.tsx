@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { BookOpen, Layers, Plus } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
 import { Button } from '@/components/ui/button'
 import { libraryModuleDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
@@ -14,6 +15,7 @@ import {
 } from '@/lib/library/hatchCoursesForLibrary'
 import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
+import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -37,18 +39,54 @@ function audienceBadgeClass(tag: string): string {
   return 'bg-[color:var(--s4)] text-[color:var(--t2)]'
 }
 
+export type LibraryCourseListView = 'catalog' | 'published' | 'draft' | 'archived'
+
 type LibraryCoursesSectionProps = {
   initialCourses: LibraryCourse[]
+  /** True while Hatch courses are loading on first visit (server always sends an empty list). */
+  coursesLoading?: boolean
   modules: TrainingModule[]
   tracks: LearningTrack[]
   onCoursesChange?: (courses: LibraryCourse[]) => void
+  /** When set (e.g. from Library tabs), status pills are hidden and the list is scoped to this course status. */
+  libraryCourseView?: LibraryCourseListView
+}
+
+function LibraryCoursesGridSkeleton() {
+  const bar = (className: string) => <div className={cn('sn-sk', className)} aria-hidden />
+  return (
+    <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading courses">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <li key={i} className="list-none">
+          <div
+            className="flex flex-col overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]"
+            aria-hidden
+          >
+            {bar('h-32 w-full shrink-0 border-b border-[color:var(--line)]')}
+            <div className="flex flex-1 flex-col gap-3 p-5">
+              {bar('h-4 w-[85%] rounded-md')}
+              {bar('h-4 w-[60%] rounded-md')}
+              {bar('mt-1 h-3 w-full rounded-md')}
+              {bar('h-3 w-[75%] rounded-md')}
+              <div className="mt-auto flex items-center justify-between border-t border-[color:var(--line)] pt-4">
+                {bar('h-3 w-24 rounded-md')}
+                {bar('h-8 w-20 rounded-lg')}
+              </div>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 export function LibraryCoursesSection({
   initialCourses,
+  coursesLoading = false,
   modules,
   tracks,
   onCoursesChange,
+  libraryCourseView = 'catalog',
 }: LibraryCoursesSectionProps) {
   const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
   const [busy, setBusy] = useState(false)
@@ -59,6 +97,7 @@ export function LibraryCoursesSection({
   >('all')
   const [showEmptyShells, setShowEmptyShells] = useState(false)
   const [enrollCourse, setEnrollCourse] = useState<LibraryCourse | null>(null)
+  const [courseToDelete, setCourseToDelete] = useState<LibraryCourse | null>(null)
 
   useEffect(() => {
     setCourses(initialCourses)
@@ -114,19 +153,33 @@ export function LibraryCoursesSection({
 
   const hiddenShellCount = useMemo(() => countHiddenEmptyDraftShells(courses), [courses])
 
-  const coursesForBrowse = useMemo(
-    () => (showEmptyShells ? courses : filterCatalogLibraryCourses(courses)),
-    [courses, showEmptyShells],
-  )
+  const coursesForBrowse = useMemo(() => {
+    if (libraryCourseView === 'catalog') {
+      return showEmptyShells ? courses : filterCatalogLibraryCourses(courses)
+    }
+    if (libraryCourseView === 'published') {
+      return courses.filter((c) => c.status === 'published')
+    }
+    if (libraryCourseView === 'draft') {
+      const base = showEmptyShells ? courses : filterCatalogLibraryCourses(courses)
+      return base.filter((c) => c.status === 'draft')
+    }
+    if (libraryCourseView === 'archived') {
+      return courses.filter((c) => c.status === 'archived')
+    }
+    return courses
+  }, [courses, showEmptyShells, libraryCourseView])
 
   const visibleCourses = useMemo(() => {
     let list = [...coursesForBrowse]
-    if (statusScope === 'draft') list = list.filter((c) => c.status === 'draft')
-    if (statusScope === 'published') list = list.filter((c) => c.status === 'published')
+    if (libraryCourseView === 'catalog') {
+      if (statusScope === 'draft') list = list.filter((c) => c.status === 'draft')
+      if (statusScope === 'published') list = list.filter((c) => c.status === 'published')
+    }
     if (audienceScope === 'none') list = list.filter((c) => !c.library_audience)
     else if (audienceScope !== 'all') list = list.filter((c) => c.library_audience === audienceScope)
     return list
-  }, [coursesForBrowse, statusScope, audienceScope])
+  }, [coursesForBrowse, statusScope, audienceScope, libraryCourseView])
 
   const STATUS_PILLS: { key: typeof statusScope; label: string }[] = [
     { key: 'all', label: 'All' },
@@ -144,67 +197,162 @@ export function LibraryCoursesSection({
     { key: 'none', label: 'Unlabeled' },
   ]
 
+  const sectionTitle =
+    libraryCourseView === 'catalog'
+      ? 'Programs & paths'
+      : libraryCourseView === 'published'
+        ? 'Published courses'
+        : libraryCourseView === 'draft'
+          ? 'Draft courses'
+          : 'Archived courses'
+
+  const sectionBlurb =
+    libraryCourseView === 'catalog' ? (
+      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+        A <span className="font-semibold text-[color:var(--t1)]">program</span> is the container (e.g. “New hire week 1”).
+        These are your live <span className="font-semibold text-[color:var(--t1)]">Hatch</span> programs — open a course to
+        edit blocks, or use Team admin to assign reps.
+      </p>
+    ) : libraryCourseView === 'published' ? (
+      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+        Courses that are published and available for assignment.
+      </p>
+    ) : libraryCourseView === 'draft' ? (
+      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+        Courses still in draft. Empty placeholder rows can be shown with “Show shells” when present.
+      </p>
+    ) : (
+      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+        Programs that have been archived.
+      </p>
+    )
+
   return (
-    <div className="flex flex-col gap-5 px-7 pb-12 pt-2">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-6 px-8 pb-14 pt-4">
+      {/* HEADER */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[color:var(--line)] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">Courses</p>
-          <h2 className="mt-1 text-lg font-semibold text-[color:var(--t1)]">Programs & paths</h2>
-          <p className="mt-1 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-            A <span className="font-medium text-[color:var(--t1)]">course</span> is the container (e.g. “New hire week 1”).
-            These programs are your live <span className="font-medium text-[color:var(--t1)]">Hatch</span> courses — open a
-            module to edit blocks, or use Team admin to assign reps.
-          </p>
+          <p className="text-[12px] font-bold uppercase tracking-widest text-[color:var(--t3)]">Courses</p>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[color:var(--t1)]">{sectionTitle}</h2>
+          {sectionBlurb}
         </div>
         <Button
           type="button"
-          size="sm"
-          className="rounded-xl bg-[color:var(--blue)] text-white hover:opacity-95"
+          className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-white shadow-sm transition-all hover:opacity-90 active:scale-95"
           disabled={busy}
           onClick={() => void createCourse()}
         >
-          <Plus className="mr-1.5 size-4" aria-hidden />
+          <Plus className="mr-2 size-4" aria-hidden />
           New course
         </Button>
       </div>
 
-      {courses.length > 0 ? (
-        <div className="flex flex-col gap-3 rounded-2xl bg-[color:var(--s3)]/90 p-4 ring-1 ring-white/[0.06]">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Course status</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {STATUS_PILLS.map((p) => {
-                const on = statusScope === p.key
-                return (
-                  <button
-                    key={p.key}
-                    type="button"
-                    className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                      on
-                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]'
-                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:text-[color:var(--t1)]'
-                    }`}
-                    onClick={() => setStatusScope(p.key)}
-                  >
-                    {p.label}
-                  </button>
-                )
-              })}
+      {/* CATALOG FILTERS */}
+      {courses.length > 0 && libraryCourseView === 'catalog' ? (
+        <div className="flex flex-col gap-6 pt-2">
+          <div className="flex flex-col gap-6 sm:flex-row sm:gap-10">
+            <div>
+              <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
+                Course Status
+              </span>
+              <div className="flex flex-wrap gap-2.5">
+                {STATUS_PILLS.map((p) => {
+                  const on = statusScope === p.key
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
+                        on
+                          ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
+                          : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
+                      }`}
+                      onClick={() => setStatusScope(p.key)}
+                    >
+                      {p.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div>
+              <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
+                Audience
+              </span>
+              <div className="flex flex-wrap gap-2.5">
+                {AUDIENCE_PILLS.map((p) => {
+                  const on = audienceScope === p.key
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
+                        on
+                          ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
+                          : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
+                      }`}
+                      onClick={() => setAudienceScope(p.key)}
+                    >
+                      {p.label}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
+
+          {hiddenShellCount > 0 ? (
+            <div className="flex max-w-fit flex-wrap items-center justify-between gap-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3 shadow-sm">
+              <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+                {showEmptyShells
+                  ? `Showing all courses including ${hiddenShellCount} empty draft shell${hiddenShellCount === 1 ? '' : 's'}.`
+                  : `${hiddenShellCount} empty “Untitled” draft${hiddenShellCount === 1 ? '' : 's'} hidden to keep programs list clean.`}
+              </p>
+              <button
+                type="button"
+                className="shrink-0 rounded-lg text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:underline"
+                onClick={() => setShowEmptyShells((v) => !v)}
+              >
+                {showEmptyShells ? 'Hide shells' : 'Show shells'}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      ) : courses.length > 0 && libraryCourseView === 'draft' && hiddenShellCount > 0 ? (
+        <div className="flex max-w-fit flex-wrap items-center justify-between gap-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3 shadow-sm">
+          <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+            {showEmptyShells
+              ? `Showing all drafts including ${hiddenShellCount} empty shell${hiddenShellCount === 1 ? '' : 's'}.`
+              : `${hiddenShellCount} empty placeholder draft${hiddenShellCount === 1 ? '' : 's'} hidden.`}
+          </p>
+          <button
+            type="button"
+            className="shrink-0 rounded-lg text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:underline"
+            onClick={() => setShowEmptyShells((v) => !v)}
+          >
+            {showEmptyShells ? 'Hide shells' : 'Show shells'}
+          </button>
+        </div>
+      ) : null}
+
+      {/* NON-CATALOG FILTERS */}
+      {courses.length > 0 && libraryCourseView !== 'catalog' ? (
+        <div className="flex flex-col gap-6 pt-2">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Audience</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
+              Audience
+            </span>
+            <div className="flex flex-wrap gap-2.5">
               {AUDIENCE_PILLS.map((p) => {
                 const on = audienceScope === p.key
                 return (
                   <button
                     key={p.key}
                     type="button"
-                    className={`rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                    className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
                       on
-                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]'
-                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:text-[color:var(--t1)]'
+                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
+                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
                     }`}
                     onClick={() => setAudienceScope(p.key)}
                   >
@@ -214,76 +362,86 @@ export function LibraryCoursesSection({
               })}
             </div>
           </div>
-          {hiddenShellCount > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line)]/80 pt-3">
-              <p className="text-[12px] leading-snug text-[color:var(--t2)]">
-                {showEmptyShells
-                  ? `Showing all courses including ${hiddenShellCount} empty draft shell${hiddenShellCount === 1 ? '' : 's'}.`
-                  : `${hiddenShellCount} empty “Untitled” draft${hiddenShellCount === 1 ? '' : 's'} with no modules are hidden so counts match real programs.`}
-              </p>
-              <button
-                type="button"
-                className="shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
-                onClick={() => setShowEmptyShells((v) => !v)}
-              >
-                {showEmptyShells ? 'Hide shells' : 'Show shells'}
-              </button>
-            </div>
-          ) : null}
         </div>
       ) : null}
 
-      {tracks.length > 0 ? (
-        <p className="text-[12px] text-[color:var(--t3)]">
-          <span className="font-medium text-[color:var(--t2)]">Tracks</span> remain for legacy ordering; prefer courses for
+      {libraryCourseView === 'catalog' && tracks.length > 0 ? (
+        <p className="text-[13px] text-[color:var(--t3)]">
+          <span className="font-semibold text-[color:var(--t2)]">Tracks</span> remain for legacy ordering; prefer courses for
           new work.
         </p>
       ) : null}
 
-      {courses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-12 text-center">
-          <BookOpen className="mx-auto size-9 text-[color:var(--t3)]" aria-hidden />
-          <p className="mt-3 text-[14px] font-semibold text-[color:var(--t1)]">No courses yet</p>
-          <p className="mx-auto mt-1 max-w-[44ch] text-[13px] text-[color:var(--t2)]">
-            Create a Hatch course here, or generate one from Library → Create. Modules appear as soon as they exist on the
-            course.
+      {/* LOADING / EMPTY / GRID */}
+      {coursesLoading ? (
+        <LibraryCoursesGridSkeleton />
+      ) : courses.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-6 py-16 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[color:var(--line)] bg-[color:var(--s3)] shadow-sm">
+            <BookOpen className="size-8 text-[color:var(--t3)]" aria-hidden />
+          </div>
+          <h3 className="mt-5 text-[16px] font-bold text-[color:var(--t1)]">No courses yet</h3>
+          <p className="mx-auto mt-2 max-w-[50ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+            Create a Hatch program here, or generate one from Library → Create. Courses appear as soon as they exist on the
+            program.
           </p>
-          <Button type="button" variant="outline" className="mt-5 rounded-xl" disabled={busy} onClick={() => void createCourse()}>
+          <Button type="button" variant="outline" className="mt-6 rounded-lg font-medium shadow-sm" disabled={busy} onClick={() => void createCourse()}>
             Create your first course
           </Button>
         </div>
-      ) : coursesForBrowse.length === 0 && !showEmptyShells && hiddenShellCount > 0 ? (
-        <div className="rounded-2xl bg-[color:var(--s2)] px-6 py-10 text-center ring-1 ring-white/[0.06]">
-          <p className="text-[14px] font-semibold text-[color:var(--t1)]">Only empty draft shells in the database</p>
-          <p className="mx-auto mt-2 max-w-[48ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-            We hide draft Hatch courses that still use the default “Untitled” name and have zero modules — that is usually
-            abandoned wizard noise, not a real program. Your real course should appear once it has a title and modules.
+      ) : courses.length > 0 &&
+        libraryCourseView === 'catalog' &&
+        coursesForBrowse.length === 0 &&
+        !showEmptyShells &&
+        hiddenShellCount > 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/30 px-6 py-14 text-center shadow-sm">
+          <h3 className="text-[16px] font-bold text-[color:var(--t1)]">Only empty draft shells in the database</h3>
+          <p className="mx-auto mt-2.5 max-w-[54ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+            We hide draft Hatch programs that still use the default “Untitled” name and have no courses. Your real program should appear once it has a title and courses.
           </p>
-          <Button type="button" variant="outline" className="mt-5 rounded-xl" onClick={() => setShowEmptyShells(true)}>
+          <Button type="button" variant="outline" className="mt-6 rounded-lg font-medium shadow-sm" onClick={() => setShowEmptyShells(true)}>
             Show {hiddenShellCount} hidden shell{hiddenShellCount === 1 ? '' : 's'}
           </Button>
         </div>
       ) : visibleCourses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-10 text-center">
-          <p className="text-[14px] font-semibold text-[color:var(--t1)]">No courses match these filters</p>
-          <p className="mx-auto mt-1 max-w-[44ch] text-[13px] text-[color:var(--t2)]">
-            Try another status or audience, or clear filters to see all {coursesForBrowse.length} course
-            {coursesForBrowse.length === 1 ? '' : 's'} in this view.
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-6 py-14 text-center">
+          <h3 className="text-[16px] font-bold text-[color:var(--t1)]">
+            {audienceScope === 'all' && coursesForBrowse.length === 0
+              ? libraryCourseView === 'published'
+                ? 'No published courses yet'
+                : libraryCourseView === 'draft'
+                  ? 'No draft courses in this view'
+                  : libraryCourseView === 'archived'
+                    ? 'No archived courses'
+                    : 'Nothing to show here'
+              : 'No courses match these filters'}
+          </h3>
+          <p className="mx-auto mt-2 max-w-[50ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+            {audienceScope === 'all' && coursesForBrowse.length === 0
+              ? libraryCourseView === 'catalog'
+                ? 'Try creating a course or adjusting filters.'
+                : 'Create or publish a course from the Courses tab, or switch tabs to see other statuses.'
+              : `Try another audience, or clear filters to see all ${coursesForBrowse.length} course${
+                  coursesForBrowse.length === 1 ? '' : 's'
+                } in this view.`}
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            className="mt-4 rounded-xl"
-            onClick={() => {
-              setStatusScope('all')
-              setAudienceScope('all')
-            }}
-          >
-            Clear filters
-          </Button>
+          {audienceScope !== 'all' || (libraryCourseView === 'catalog' && coursesForBrowse.length > 0) ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-6 rounded-lg font-medium shadow-sm"
+              onClick={() => {
+                if (libraryCourseView === 'catalog') setStatusScope('all')
+                setAudienceScope('all')
+              }}
+            >
+              Clear filters
+            </Button>
+          ) : null}
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        /* COURSE GRID */
+        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {visibleCourses.map((c) => {
             const isHatch = c.course_source === 'hatch'
             const showMockAttach = !isHatch
@@ -298,6 +456,7 @@ export function LibraryCoursesSection({
                     course={c}
                     moduleCount={modCount}
                     onRequestAssign={() => setEnrollCourse(c)}
+                    onRequestDelete={() => setCourseToDelete(c)}
                   />
                 </li>
               )
@@ -309,64 +468,72 @@ export function LibraryCoursesSection({
             return (
               <li
                 key={c.id}
-                className="list-none rounded-2xl bg-[color:var(--s2)] p-4 ring-1 ring-white/[0.06] sm:flex sm:items-start sm:justify-between sm:gap-4"
+                className="list-none rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 shadow-sm transition-shadow hover:shadow-md sm:flex sm:items-start sm:justify-between sm:gap-5"
               >
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">{c.status}</p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
+                      {c.status}
+                    </span>
                     {audLabel && audTag ? (
                       <span
-                        className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${audienceBadgeClass(audTag)}`}
+                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${audienceBadgeClass(audTag)}`}
                       >
                         {audLabel}
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 text-[15px] font-semibold text-[color:var(--t1)]">{c.title}</p>
+                  <h4 className="mt-2 text-[16px] font-bold text-[color:var(--t1)]">{c.title}</h4>
                   {c.description ? (
-                    <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{c.description}</p>
+                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      {c.description}
+                    </p>
                   ) : null}
-                  <p className="mt-2 flex items-center gap-1.5 text-[12px] text-[color:var(--t2)]">
-                    <Layers className="size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
-                    {c.module_ids.length} module{c.module_ids.length === 1 ? '' : 's'}
-                  </p>
-                  {c.module_ids.length > 0 ? (
-                    <ol className="mt-2 list-decimal space-y-0.5 pl-4 text-[12px] text-[color:var(--t2)]">
-                      {c.module_ids.map((mid) => (
-                        <li key={mid}>
-                          <Link href={libraryModuleDetailHref(mid)} className="text-[color:var(--blue)] hover:underline">
-                            {moduleTitle(mid)}
-                          </Link>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : null}
+                  
+                  <div className="mt-4 border-t border-[color:var(--line)] pt-3">
+                    <p className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t2)]">
+                      <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+                      {c.module_ids.length} course{c.module_ids.length === 1 ? '' : 's'} included
+                    </p>
+                    {c.module_ids.length > 0 ? (
+                      <ol className="marker:text-[color:var(--t3)] mt-3 list-decimal space-y-1.5 pl-6 text-[13px] text-[color:var(--t2)]">
+                        {c.module_ids.map((mid) => (
+                          <li key={mid}>
+                            <Link href={libraryModuleDetailHref(mid)} className="font-medium text-[color:var(--blue)] hover:underline">
+                              {moduleTitle(mid)}
+                            </Link>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : null}
+                  </div>
                 </div>
-                <div className="mt-3 flex shrink-0 flex-col gap-2 sm:mt-0">
+
+                <div className="mt-4 flex shrink-0 flex-col gap-2 sm:mt-0">
                   {showMockAttach ? (
                     <>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded-xl"
+                        className="rounded-lg font-medium shadow-sm"
                         disabled={busy || unassignedModules.length === 0}
                         onClick={() => setAttachFor((x) => (x === c.id ? null : c.id))}
                       >
-                        Add module
+                        Add course
                       </Button>
                       {attachFor === c.id && unassignedModules.length > 0 ? (
-                        <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-2">
-                          <p className="px-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
-                            Pick a module
+                        <div className="mt-2 w-full min-w-[200px] rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-2 shadow-lg">
+                          <p className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+                            Pick a course
                           </p>
-                          <ul className="max-h-40 overflow-y-auto">
+                          <ul className="max-h-48 overflow-y-auto pr-1">
                             {unassignedModules.map((m) => (
                               <li key={m.id}>
                                 <button
                                   type="button"
                                   disabled={busy}
-                                  className="w-full rounded-lg px-2 py-1.5 text-left text-[12px] text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
+                                  className="w-full rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
                                   onClick={() => void attachModule(c.id, m.id)}
                                 >
                                   {m.title}
@@ -385,6 +552,7 @@ export function LibraryCoursesSection({
         </ul>
       )}
 
+      {/* MODALS */}
       {enrollCourse ? (
         <HatchCourseEnrollModal
           courseId={enrollCourse.id}
@@ -392,6 +560,27 @@ export function LibraryCoursesSection({
           onClose={() => setEnrollCourse(null)}
           onEnrolled={() => {
             window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))
+          }}
+        />
+      ) : null}
+
+      {courseToDelete ? (
+        <DeleteConfirmModal
+          target="course"
+          courseId={courseToDelete.id}
+          courseTitle={courseToDelete.title}
+          courseStatus={courseToDelete.status}
+          onClose={() => setCourseToDelete(null)}
+          onConfirmed={() => {
+            const removedId = courseToDelete.id
+            setCourseToDelete(null)
+            setCourses((prev) => {
+              const next = prev.filter((x) => x.id !== removedId)
+              onCoursesChange?.(next)
+              return next
+            })
+            void refresh()
+            window.dispatchEvent(new CustomEvent('library-modules-changed'))
           }}
         />
       ) : null}

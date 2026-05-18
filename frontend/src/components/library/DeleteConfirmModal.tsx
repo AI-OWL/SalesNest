@@ -2,15 +2,35 @@
 
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
+import { authFetch } from '@/lib/api/authFetch'
 
-type DeleteConfirmModalProps = {
-  moduleId: string
-  onClose: () => void
-  onConfirmed: () => void
-}
+type DeleteConfirmModalProps =
+  | {
+      target: 'course'
+      courseId: string
+      courseTitle?: string
+      /** When published, Hatch API rejects deletion. */
+      courseStatus?: string
+      onClose: () => void
+      onConfirmed: () => void
+    }
+  | {
+      target: 'module'
+      moduleId: string
+      onClose: () => void
+      onConfirmed: () => void
+    }
 
-export function DeleteConfirmModal({ moduleId, onClose, onConfirmed }: DeleteConfirmModalProps) {
+export function DeleteConfirmModal(props: DeleteConfirmModalProps) {
+  const { onClose, onConfirmed } = props
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const isCourse = props.target === 'course'
+  const isPublishedCourse = isCourse && props.courseStatus === 'published'
+  const courseLabel =
+    isCourse && props.courseTitle?.trim() ? props.courseTitle.trim() : 'this course'
+  const dialogTitle = isCourse ? 'Delete this course?' : 'Delete this module?'
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -21,17 +41,36 @@ export function DeleteConfirmModal({ moduleId, onClose, onConfirmed }: DeleteCon
   }, [onClose])
 
   const del = async () => {
+    if (isPublishedCourse) return
     setLoading(true)
+    setError(null)
     try {
-      const res = await fetch(`/api/modules/${moduleId}`, { method: 'DELETE' })
+      if (isCourse) {
+        const res = await authFetch<{ message?: string }>(
+          `/api/library/courses/${encodeURIComponent(props.courseId)}`,
+          { method: 'DELETE' },
+        )
+        if (res.error) {
+          setError(res.error)
+          return
+        }
+        onConfirmed()
+        return
+      }
+      const res = await fetch(`/api/modules/${props.moduleId}`, { method: 'DELETE' })
       if (res.ok) onConfirmed()
+      else setError('Could not delete module. Try again.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.55)' }} onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.55)' }}
+      onClick={onClose}
+    >
       <div
         className="w-full max-w-[360px] border p-6"
         style={{
@@ -51,11 +90,28 @@ export function DeleteConfirmModal({ moduleId, onClose, onConfirmed }: DeleteCon
           <AlertTriangle className="size-5" style={{ color: 'var(--r)' }} aria-hidden />
         </div>
         <h2 id="del-mod-title" className="mt-[14px] text-center font-semibold" style={{ fontSize: 15, color: 'var(--t1)' }}>
-          Delete this module?
+          {dialogTitle}
         </h2>
         <p className="mb-[18px] mt-1.5 text-center" style={{ fontSize: 12, color: 'var(--t3)', lineHeight: 1.6 }}>
-          This will permanently remove the module and unassign it from all reps. This cannot be undone.
+          {isPublishedCourse ? (
+            <>
+              <span className="font-medium text-[color:var(--t1)]">{courseLabel}</span> is published. Archive it or move
+              it to draft before deleting.
+            </>
+          ) : isCourse ? (
+            <>
+              Permanently remove <span className="font-medium text-[color:var(--t1)]">{courseLabel}</span> and its
+              modules. This cannot be undone.
+            </>
+          ) : (
+            'This will permanently remove the module and unassign it from all reps. This cannot be undone.'
+          )}
         </p>
+        {error ? (
+          <p className="mb-3 text-center text-[12px] font-medium" style={{ color: 'var(--r)' }}>
+            {error}
+          </p>
+        ) : null}
         <div className="flex gap-2">
           <button
             type="button"
@@ -69,23 +125,25 @@ export function DeleteConfirmModal({ moduleId, onClose, onConfirmed }: DeleteCon
             }}
             onClick={onClose}
           >
-            Keep module
+            {isPublishedCourse ? 'Close' : 'Keep'}
           </button>
-          <button
-            type="button"
-            disabled={loading}
-            className="flex-1 border-0 font-semibold disabled:opacity-50"
-            style={{
-              borderRadius: 7,
-              background: 'var(--r)',
-              color: 'var(--t1)',
-              padding: '8px 0',
-              fontSize: 12,
-            }}
-            onClick={() => void del()}
-          >
-            {loading ? <Loader2 className="mx-auto size-4 animate-spin" aria-hidden /> : 'Yes, delete'}
-          </button>
+          {!isPublishedCourse ? (
+            <button
+              type="button"
+              disabled={loading}
+              className="flex-1 border-0 font-semibold disabled:opacity-50"
+              style={{
+                borderRadius: 7,
+                background: 'var(--r)',
+                color: 'var(--t1)',
+                padding: '8px 0',
+                fontSize: 12,
+              }}
+              onClick={() => void del()}
+            >
+              {loading ? <Loader2 className="mx-auto size-4 animate-spin" aria-hidden /> : 'Yes, delete'}
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

@@ -19,3 +19,5 @@ python_functions = "test_*"
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# Manual enrichment script (not pytest); avoid importing it during CI collection.
+addopts = "--ignore=tests/test_enrichment.py"

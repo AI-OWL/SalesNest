@@ -179,7 +179,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
           <div className="relative">
             <button
               type="button"
-              aria-label="Module options"
+              aria-label="Course options"
               className="inline-flex size-8 items-center justify-center rounded-md border border-[color:var(--line)] bg-transparent text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]"
               onClick={(e) => {
                 e.stopPropagation()
@@ -203,7 +203,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                   }}
                 >
                   <Pencil className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-                  Edit module
+                  Edit course
                 </button>
                 {module.status === 'live' ? (
                   <button

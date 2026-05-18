@@ -61,7 +61,7 @@ export function LibraryModulePagination({
     <div
       className="mt-6 flex flex-col gap-4 border-t border-[color:var(--line)] pt-6 lg:flex-row lg:items-center lg:justify-between"
       role="navigation"
-      aria-label="Module list pagination"
+      aria-label="Course list pagination"
     >
       <div className="min-w-0 space-y-0.5">
         <p className="text-[13px] leading-snug text-[color:var(--t1)]/[0.62]">
@@ -71,11 +71,11 @@ export function LibraryModulePagination({
           </span>{' '}
           of{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">{totalItems}</span>
-          <span className="text-[color:var(--t1)]/[0.45]"> modules</span>
+          <span className="text-[color:var(--t1)]/[0.45]"> courses</span>
         </p>
         {!multiPage ? (
           <p className="max-w-xl text-[12px] leading-snug text-[color:var(--t1)]/[0.48]">
-            Lists longer than {pageSize} modules split into pages ({pageSize} per page). Controls below appear when needed.
+            Lists longer than {pageSize} courses split into pages ({pageSize} per page). Controls below appear when needed.
           </p>
         ) : (
           <p className="sr-only">

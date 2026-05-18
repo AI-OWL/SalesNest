@@ -352,6 +352,19 @@ def accept_invitation(
 
         db.flush()
 
+        try:
+            from app.services.email_service import send_welcome_email
+
+            org = db.query(Organization).filter(Organization.id == org_id).first()
+            send_welcome_email(
+                to_email=profile.email or "",
+                rep_name=profile.full_name or "",
+                org_name=org.name if org else "Unknown",
+                role=role,
+            )
+        except Exception as e:
+            logger.debug("Welcome email failed (non-fatal): %s", e)
+
         return {
             "success": True,
             "profile_id": profile.id,
@@ -398,6 +411,19 @@ def accept_invitation(
     profile.onboarding_path = profile.onboarding_path or "team"
 
     db.flush()
+
+    try:
+        from app.services.email_service import send_welcome_email
+
+        org = db.query(Organization).filter(Organization.id == org_id).first()
+        send_welcome_email(
+            to_email=profile.email or "",
+            rep_name=profile.full_name or "",
+            org_name=org.name if org else "Unknown",
+            role=role,
+        )
+    except Exception as e:
+        logger.debug("Welcome email failed (non-fatal): %s", e)
 
     return {
         "success": True,

@@ -121,10 +121,23 @@ async def run_library_course_job(
 
         result = await run_in_threadpool(_persist)
 
+        course_uuid = UUID(str(result["course_id"]))
+        _patch(progress_pct=72, current_step=4, step_label="Generating module content")
+        try:
+            from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+            gen = ContentGenerator(course_uuid, organization_id)
+            await gen.generate_content(module_id=None)
+        except Exception:
+            logger.exception(
+                "library_course_job %s: Hatch modules saved but AI content generation failed",
+                job_id,
+            )
+
         _patch(
             status="complete",
             progress_pct=100,
-            current_step=4,
+            current_step=5,
             step_label="Done",
             course_id=result.get("course_id"),
             module_count=result.get("module_count"),

@@ -74,6 +74,42 @@ def _optional_uuid(raw: Optional[str], field: str) -> Optional[UUID]:
         ) from None
 
 
+async def _run_course_content_generation(
+    course_id: UUID,
+    organization_id: UUID,
+    module_id: Optional[UUID] = None,
+) -> None:
+    """Background task: create AI content blocks (full course or one module)."""
+    try:
+        from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+        generator = ContentGenerator(course_id, organization_id)
+        result = await generator.generate_content(module_id=module_id)
+        logger.info(
+            "[generate_content] Background generation complete: %d module(s) for course %s",
+            result.get("modules_generated", 0),
+            course_id,
+        )
+    except Exception as e:
+        logger.error(
+            "[generate_content] Background generation failed for course %s: %s",
+            course_id,
+            e,
+            exc_info=True,
+        )
+
+
+def schedule_course_content_generation(
+    background_tasks: BackgroundTasks,
+    course_id: UUID,
+    organization_id: UUID,
+    *,
+    module_id: Optional[UUID] = None,
+) -> None:
+    """Queue AI content generation (same path as POST .../generate-content)."""
+    background_tasks.add_task(_run_course_content_generation, course_id, organization_id, module_id)
+
+
 _SCAFFOLDING_CACHE_PREFIX = "[SCAFFOLDING_CACHED]"
 
 
@@ -429,7 +465,8 @@ async def approve_scaffolding(
         if payload and payload.description:
             scaffolding["description"] = payload.description
 
-    result = service.create_modules_from_scaffolding(UUID(course_id), auth.org_id, scaffolding)
+    cid = UUID(course_id)
+    result = service.create_modules_from_scaffolding(cid, auth.org_id, scaffolding)
     return result
 
 
@@ -501,25 +538,7 @@ async def generate_content(
     # Full course/module generation — run in background, return immediately
     org_id = auth.org_id
 
-    async def _run_generation():
-        try:
-            from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-            generator = ContentGenerator(cid, org_id)
-            result = await generator.generate_content(module_id=module_id)
-            logger.info(
-                "[generate_content] Background generation complete: " "%d module(s) for course %s",
-                result["modules_generated"],
-                cid,
-            )
-        except Exception as e:
-            logger.error(
-                "[generate_content] Background generation failed for course %s: %s",
-                cid,
-                e,
-            )
-
-    background_tasks.add_task(_run_generation)
+    schedule_course_content_generation(background_tasks, cid, org_id, module_id=module_id)
 
     return GenerateContentResponse(
         modules_generated=0,

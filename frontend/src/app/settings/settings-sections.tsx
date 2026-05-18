@@ -90,7 +90,7 @@ function Toast({ toast }: { toast: { message: string; type: 'success' | 'error' 
   return (
     <div
       className={cn(
-        'fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300',
+        'fixed bottom-6 right-6 z-[600] flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl transition-all duration-300',
         toast.type === 'error' && 'bg-destructive text-destructive-foreground',
       )}
       style={

@@ -1,0 +1,65 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import {
+  fetchRepSkillAnalytics,
+  type RepCourseRecRow,
+  type RepSkillSessionRow,
+} from '@/features/hatch-admin/api';
+
+export type RepSkillDetailSession = RepSkillSessionRow;
+export type RepSkillDetailRec = RepCourseRecRow & { iconShell: string };
+
+const REC_ICON_SHELLS = [
+  'bg-violet-500/10 text-violet-300 ring-violet-500/25',
+  'bg-orange-500/10 text-orange-300 ring-orange-400/30',
+  'bg-sky-500/10 text-sky-400 ring-sky-500/25',
+] as const;
+
+export function useRepSkillDetail(repId: string | null, rangeDays: 7 | 30 | 90 = 30) {
+  const [sessions, setSessions] = useState<RepSkillDetailSession[]>([]);
+  const [deltas, setDeltas] = useState<Record<string, number>>({});
+  const [trend, setTrend] = useState(0);
+  const [courseRecs, setCourseRecs] = useState<RepSkillDetailRec[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!repId) {
+      setSessions([]);
+      setDeltas({});
+      setTrend(0);
+      setCourseRecs([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    void (async () => {
+      const res = await fetchRepSkillAnalytics(repId, rangeDays);
+      if (cancelled) return;
+      if (res.error || !res.data) {
+        setSessions([]);
+        setDeltas({});
+        setTrend(0);
+        setCourseRecs([]);
+      } else {
+        setSessions(res.data.sessions ?? []);
+        setDeltas(res.data.deltas ?? {});
+        setTrend(res.data.trend ?? 0);
+        setCourseRecs(
+          (res.data.course_recs ?? []).map((r, i) => ({
+            ...r,
+            iconShell: REC_ICON_SHELLS[i] ?? REC_ICON_SHELLS[0],
+          })),
+        );
+      }
+      setLoading(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [repId, rangeDays]);
+
+  return { sessions, deltas, trend, courseRecs, loading };
+}

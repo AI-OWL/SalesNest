@@ -100,7 +100,7 @@ export function buildRepFocusArea(rep: SkillRadarRepSeries): TeamFocusArea {
   };
 }
 
-function buildTeamFocus(reps: SkillRadarRepSeries[]): TeamFocusArea {
+export function buildTeamFocus(reps: SkillRadarRepSeries[]): TeamFocusArea {
   if (!reps.length) {
     return {
       description: 'Enroll reps and run scored simulations to see where the team clusters thin.',
@@ -342,10 +342,17 @@ export function buildCommandCenterResponse(
       ? '**Publish** your path and **enroll** the first cohort so velocity and course analytics populate here.'
       : `**${dashboard.team_stats.in_progress}** active learners—keep **deadlines** realistic and align **simulations** with the next milestone so onboarding stays predictable.`);
 
+  const courseByUser = new Map<string, string>();
+  for (const er of enrolledProgress) {
+    if (er.user_id && er.course_id) courseByUser.set(er.user_id, er.course_id);
+  }
+
   const matrixRows = (skill_matrix.length ? skill_matrix : []).slice(0, 12);
   const skill_radar_reps: SkillRadarRepSeries[] = matrixRows.map((row) => ({
     name: row.name,
     initials: row.initials,
+    user_id: row.user_id,
+    team_id: row.user_id ? courseByUser.get(row.user_id) : undefined,
     dimensions: expandFourToEight(row.scores),
   }));
   const team_focus_area = buildTeamFocus(skill_radar_reps);

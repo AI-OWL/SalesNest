@@ -10,7 +10,17 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
+import {
+  HATCH_LEARN_LIST_PANEL_CLASS,
+  HATCH_LEARN_TABLE_CELL_PAD_CLASS,
+  HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
+  HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
+  hatchLearnTableBodyRowClass,
+} from '@/components/hatch/hatchUiTokens'
 import { api } from '@/lib/api/authFetch'
+import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
 import {
   Dialog,
   DialogContent,
@@ -70,17 +80,94 @@ type RangeKey = 'week' | 'month' | 'year'
 const mkInitials = (name: string) =>
   name.trim().split(/\s+/).slice(0, 2).map((p) => p[0] ?? '').join('').toUpperCase() || 'U'
 
-function scoreVars(score: number): { fg: string; bg: string; fill: string } {
-  if (score >= 75) return { fg: 'var(--g)', bg: 'rgba(48,209,88,.12)', fill: 'var(--g)' }
-  if (score >= 55) return { fg: 'var(--blue)', bg: 'rgba(79,142,247,.12)', fill: 'var(--blue)' }
-  if (score >= 40) return { fg: 'var(--t2)', bg: 'var(--s3)', fill: 'var(--t2)' }
-  return { fg: 'var(--r)', bg: 'rgba(255,69,58,.12)', fill: 'var(--r)' }
+/** Matches Hatch Learn leaderboard — blue scale only, no red/green. */
+function scoreHueClass(pct: number) {
+  if (pct >= 75) return 'text-[color:var(--blue)]'
+  if (pct >= 55) return 'text-[color:var(--blue-h)]'
+  if (pct >= 40) return 'text-[color:var(--t2)]'
+  return 'text-[color:var(--t3)]'
 }
 
-function rankColor(rank: number): string {
-  if (rank === 1) return 'var(--a)'
-  if (rank <= 3) return 'var(--t2)'
-  return 'var(--t2)'
+/** Gold / silver / bronze podium — same family as sales-rep Hatch leaderboard. */
+const PODIUM_THEME: Record<
+  1 | 2 | 3,
+  {
+    shell: string
+    rankBadge: string
+    placeLabel: string
+    avatar: string
+    xpClass: string
+    innerWell: string
+    youBadge: string
+  }
+> = {
+  1: {
+    shell:
+      'border-amber-400/50 bg-gradient-to-b from-amber-500/[0.18] via-amber-500/[0.06] to-transparent shadow-[0_0_48px_-10px_rgba(245,158,11,0.35)] md:min-h-[300px] md:scale-[1.02] md:z-10',
+    rankBadge: 'border-amber-400/45 bg-amber-500/20 text-amber-100',
+    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400/90',
+    avatar: 'bg-gradient-to-br from-amber-300 to-amber-600 text-amber-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25)]',
+    xpClass: 'text-amber-400',
+    innerWell: 'border-amber-500/25 bg-[color:var(--s2)]/90',
+    youBadge: 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/35',
+  },
+  2: {
+    shell:
+      'border-slate-400/40 bg-gradient-to-b from-slate-300/[0.14] via-slate-400/[0.05] to-transparent shadow-[0_0_36px_-12px_rgba(148,163,184,0.28)] md:min-h-[260px]',
+    rankBadge: 'border-slate-400/40 bg-slate-400/15 text-slate-100',
+    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300/90',
+    avatar: 'bg-gradient-to-br from-slate-200 to-slate-500 text-slate-900 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]',
+    xpClass: 'text-slate-200',
+    innerWell: 'border-slate-400/25 bg-[color:var(--s2)]/90',
+    youBadge: 'bg-slate-400/20 text-slate-100 ring-1 ring-slate-400/35',
+  },
+  3: {
+    shell:
+      'border-orange-700/45 bg-gradient-to-b from-orange-800/[0.22] via-orange-900/[0.08] to-transparent shadow-[0_0_32px_-10px_rgba(234,88,12,0.25)] md:min-h-[240px]',
+    rankBadge: 'border-orange-600/40 bg-orange-900/35 text-orange-100',
+    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-orange-400/90',
+    avatar: 'bg-gradient-to-br from-orange-600 to-orange-900 text-orange-50 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]',
+    xpClass: 'text-orange-400',
+    innerWell: 'border-orange-700/30 bg-[color:var(--s2)]/90',
+    youBadge: 'bg-orange-600/25 text-orange-100 ring-1 ring-orange-500/40',
+  },
+}
+
+function ChangeIndicator({ change }: { change: number }) {
+  if (change > 0) {
+    return (
+      <div className="flex items-center gap-1 text-xs font-bold text-[color:var(--blue)]">
+        <TrendingUp className="h-3 w-3" />
+        <span>+{change}</span>
+      </div>
+    )
+  }
+  if (change < 0) {
+    return (
+      <div className="flex items-center gap-1 text-xs font-bold text-[color:var(--t2)]">
+        <TrendingDown className="h-3 w-3" />
+        <span>{change}</span>
+      </div>
+    )
+  }
+  return (
+    <div className="flex items-center gap-1 text-xs font-bold text-[color:var(--t3)]">
+      <Minus className="h-3 w-3" />
+      <span>0</span>
+    </div>
+  )
+}
+
+const RANGE_PILL_GROUP =
+  'flex items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-1'
+
+function rangePillClass(active: boolean) {
+  return cn(
+    'rounded-md px-3.5 py-1.5 text-[11px] font-bold capitalize transition-all',
+    active
+      ? 'bg-[color:var(--blue)] text-white shadow-sm'
+      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+  )
 }
 
 function xpPerSess(e: Entry) { return e.sessions > 0 ? e.score / e.sessions : 0 }
@@ -190,23 +277,6 @@ function MetricBars({ entry, caps }: { entry: Entry; caps: BoardCaps }) {
   )
 }
 
-// ── Stat tile ─────────────────────────────────────────────────────────────────
-
-function StatTile({ label, value, sub, accent, icon: Icon }: {
-  label: string; value: string; sub: string; accent: string; icon: React.ElementType
-}) {
-  return (
-    <div className="rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
-        <Icon className="h-3.5 w-3.5 shrink-0 text-[color:var(--t2)]" />
-      </div>
-      <p className="mt-2 truncate text-[22px] font-bold tabular-nums tracking-[-0.02em]" style={{ color: accent }}>{value}</p>
-      <p className="mt-0.5 text-[11px] text-[color:var(--t1)]">{sub}</p>
-    </div>
-  )
-}
-
 // ── Podium card ───────────────────────────────────────────────────────────────
 
 function PodiumCard({
@@ -222,116 +292,70 @@ function PodiumCard({
   isOwner: boolean
   onOpen: () => void
 }) {
-  const display = entry.avgScore >= 0 ? entry.avgScore : 0
-  const c = scoreVars(display)
-
-  const placeTheme = {
-    1: {
-      border: 'var(--a)',
-      bg: 'rgba(255,159,10,0.05)',
-      bgHover: 'rgba(255,159,10,0.09)',
-      badgeBg: 'rgba(255,159,10,0.15)',
-      badgeColor: 'var(--a)',
-      scale: true,
-    },
-    2: {
-      border: 'rgba(148,163,184,0.55)',
-      bg: 'rgba(148,163,184,0.06)',
-      bgHover: 'rgba(148,163,184,0.11)',
-      badgeBg: 'rgba(148,163,184,0.18)',
-      badgeColor: 'rgb(148,163,184)',
-      scale: false,
-    },
-    3: {
-      border: 'rgba(180,110,60,0.45)',
-      bg: 'rgba(180,110,60,0.05)',
-      bgHover: 'rgba(180,110,60,0.09)',
-      badgeBg: 'rgba(180,110,60,0.16)',
-      badgeColor: 'rgb(194,134,90)',
-      scale: false,
-    },
-  }[place]
+  const theme = PODIUM_THEME[place]
+  const placeWord = place === 1 ? '1st' : place === 2 ? '2nd' : '3rd'
+  const avg = entry.avgScore >= 0 ? entry.avgScore : 0
 
   return (
     <button
       type="button"
       onClick={onOpen}
       className={cn(
-        'group w-full rounded-[12px] border p-4 text-left transition-all duration-150',
-        placeTheme.scale && 'sm:scale-[1.02] sm:shadow-sm',
+        'relative flex w-full flex-col justify-between rounded-2xl border bg-[color:var(--s1)]/80 p-5 text-left shadow-lg backdrop-blur-[2px] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl',
+        theme.shell,
+        isMe && !isOwner && 'ring-2 ring-[color:var(--bb)] ring-offset-2 ring-offset-[color:var(--bg)]',
       )}
-      style={{
-        borderColor: placeTheme.border,
-        backgroundColor: placeTheme.bg,
-      }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = placeTheme.bgHover }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = placeTheme.bg }}
     >
-      {/* Rank badge row */}
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <span
-            className="flex size-[22px] items-center justify-center rounded-md"
-            style={{
-              background: placeTheme.badgeBg,
-              color: placeTheme.badgeColor,
-            }}
-          >
-            {place === 1 ? <Crown className="h-3 w-3" /> : <Trophy className="h-3 w-3" />}
-          </span>
-          <span
-            className="text-[12px] font-bold tabular-nums"
-            style={{ color: placeTheme.badgeColor }}
-          >
-            #{entry.rank}
-          </span>
-        </div>
+      <div className="mb-3 flex items-center gap-2">
+        <span
+          className={cn(
+            'inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border px-2 text-xs font-bold tabular-nums',
+            theme.rankBadge,
+          )}
+        >
+          #{entry.rank}
+        </span>
+        <span className={theme.placeLabel}>{placeWord}</span>
         {isMe && !isOwner && (
-          <span
-            className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide"
-            style={{ background: 'rgba(79,142,247,0.12)', color: 'var(--blue)' }}
-          >
+          <span className={cn('ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', theme.youBadge)}>
             You
           </span>
         )}
       </div>
-
-      {/* Avatar + name */}
-      <div className="mb-4 flex items-center gap-3">
-        <span
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-[12px] font-bold"
-          style={{ background: c.bg, color: c.fg }}
+      <div className="mb-5 flex min-w-0 items-center gap-3">
+        <div
+          className={cn(
+            'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold',
+            theme.avatar,
+          )}
         >
           {mkInitials(entry.name)}
-        </span>
+        </div>
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{entry.name}</p>
-          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{entry.sessions} sessions</p>
+          <p className="truncate text-base font-bold tracking-tight text-[color:var(--t1)]">{entry.name}</p>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{entry.sessions} practice sessions</p>
         </div>
       </div>
-
-      {/* Key stats */}
-      <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-[8px] bg-[color:var(--s3)] px-2.5 py-2">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">Avg score</p>
-          <p
-            className="mt-0.5 text-[15px] font-bold tabular-nums"
-            style={{ color: entry.avgScore >= 0 ? c.fg : 'var(--t2)' }}
-          >
+      <div className={cn('space-y-3 rounded-xl border p-3', theme.innerWell)}>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-medium text-[color:var(--t2)]">Avg score</span>
+          <span className={cn('font-bold tabular-nums', entry.avgScore >= 0 ? scoreHueClass(avg) : 'text-[color:var(--t3)]')}>
             {entry.avgScore >= 0 ? `${entry.avgScore}%` : '—'}
-          </p>
+          </span>
         </div>
-        <div className="rounded-[8px] bg-[color:var(--s3)] px-2.5 py-2">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">Total XP</p>
-          <p className="mt-0.5 text-[15px] font-bold tabular-nums text-[color:var(--t1)]">
-            {entry.score.toLocaleString()}
-          </p>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-medium text-[color:var(--t2)]">Lifetime XP</span>
+          <span className={cn('font-bold tabular-nums', theme.xpClass)}>{entry.score.toLocaleString()}</span>
+        </div>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-medium text-[color:var(--t2)]">Streak</span>
+          <span className="font-bold tabular-nums text-[color:var(--t1)]">{entry.streak}d</span>
+        </div>
+        <div className="flex items-center justify-between border-t border-[color:var(--line2)] pt-2 text-xs">
+          <span className="font-medium text-[color:var(--t2)]">Rank Δ</span>
+          <ChangeIndicator change={entry.change} />
         </div>
       </div>
-
-      <p className="mt-3 text-center text-[10px] text-[color:var(--t2)] opacity-0 transition-opacity group-hover:opacity-100">
-        {isOwner ? 'Open coaching brief →' : 'Open AI breakdown →'}
-      </p>
     </button>
   )
 }
@@ -354,6 +378,42 @@ function PodiumSkeleton() {
       {[1, 2, 3].map((i) => (
         <div key={i} className="h-[168px] rounded-[12px] sn-skeleton" />
       ))}
+    </div>
+  )
+}
+
+
+function RankingsTabLoadingSkeleton() {
+  return (
+    <div
+      className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2"
+      aria-busy
+      aria-label="Loading rankings"
+    >
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-[120px] rounded-[12px] sn-skeleton" />
+        ))}
+      </div>
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="h-3 w-16 rounded sn-skeleton" />
+          <div className="h-5 w-44 rounded sn-skeleton" />
+          <div className="h-4 w-64 max-w-full rounded sn-skeleton" />
+        </div>
+        <PodiumSkeleton />
+      </div>
+      <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'overflow-hidden p-0')}>
+        <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
+          <div className="h-5 w-36 rounded sn-skeleton" />
+          <div className="mt-2 h-4 w-72 max-w-full rounded sn-skeleton" />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <div className="h-9 w-40 rounded-lg sn-skeleton" />
+            <div className="h-9 w-56 rounded-[10px] sn-skeleton" />
+          </div>
+        </div>
+        <TableSkeleton />
+      </div>
     </div>
   )
 }
@@ -384,7 +444,15 @@ function InsightList({ title, items, accent, expanded }: {
 const PER_PAGE = 12
 const RANGE_LABELS: Record<RangeKey, string> = { week: 'This week', month: 'This month', year: 'This year' }
 
-export function RankingsTabContent() {
+type RankingsTabContentProps = {
+  focusUserId?: string | null
+  onFocusConsumed?: () => void
+}
+
+export function RankingsTabContent({
+  focusUserId = null,
+  onFocusConsumed,
+}: RankingsTabContentProps) {
   const { user, getToken } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
   const isOwner = user?.role === 'owner' || user?.role === 'admin'
@@ -527,6 +595,15 @@ export function RankingsTabContent() {
   }, [])
 
   useEffect(() => {
+    if (!focusUserId || loading || !data.length) return
+    const entry = data.find((e) => e.user_id === focusUserId)
+    if (entry) {
+      openInsight(entry)
+      onFocusConsumed?.()
+    }
+  }, [focusUserId, loading, data, openInsight, onFocusConsumed])
+
+  useEffect(() => {
     if (!insightOpen || !insightRow) return
     let cancelled = false
     ;(async () => {
@@ -546,6 +623,10 @@ export function RankingsTabContent() {
 
   // ── Render ────────────────────────────────────────────────────────────────
 
+  if (loading) {
+    return <RankingsTabLoadingSkeleton />
+  }
+
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]">
 
@@ -555,49 +636,130 @@ export function RankingsTabContent() {
           {[1, 2, 3, 4].map((i) => <div key={i} className="h-[88px] rounded-[12px] sn-skeleton" />)}
         </div>
       ) : teamPulse ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile label="Reps on board" value={String(teamPulse.count)} sub="In your org" accent="var(--blue)" icon={Users} />
-          <StatTile
-            label="Team avg score"
-            value={teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '—'}
-            sub={RANGE_LABELS[uiRange]}
-            accent={teamPulse.avgTeam != null ? (teamPulse.avgTeam >= 75 ? 'var(--g)' : teamPulse.avgTeam >= 55 ? 'var(--blue)' : 'var(--r)') : 'var(--t3)'}
-            icon={Gauge}
+        <section
+          aria-label="Team ranking key metrics"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+        >
+          <WorkspaceKpiStatisticCard
+            title="Reps on board"
+            valueDisplay={String(teamPulse.count)}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="in your org"
+            priorDisplay="Active on the board"
+            headerIcon={Users}
+            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
           />
-          <StatTile label="Team XP" value={teamPulse.totalXp.toLocaleString()} sub={RANGE_LABELS[uiRange]} accent="var(--t1)" icon={Zap} />
-          <StatTile label="Top rep" value={teamPulse.topName} sub="By XP rank" accent="var(--a)" icon={Trophy} />
-        </div>
+          <WorkspaceKpiStatisticCard
+            title="Team avg score"
+            valueDisplay={teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '—'}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
+            priorDisplay="Session quality"
+            headerIcon={Gauge}
+            headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          />
+          <WorkspaceKpiStatisticCard
+            title="Team XP"
+            valueDisplay={teamPulse.totalXp.toLocaleString()}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
+            priorDisplay="Lifetime points"
+            headerIcon={Zap}
+            headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+          />
+          <WorkspaceKpiStatisticCard
+            title="Top rep"
+            valueDisplay={teamPulse.topName}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="by XP rank"
+            priorDisplay="Current leader"
+            headerIcon={Trophy}
+            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          />
+        </section>
       ) : null)}
 
       {!isOwner && (myEntry || summary) && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile label="Your rank" value={`#${myEntry?.rank ?? summary?.rank ?? '—'}`} sub="On the board" accent="var(--blue)" icon={Trophy} />
-          <StatTile label="Lifetime XP" value={(myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString()} sub="Total earned" accent="var(--t1)" icon={Zap} />
-          <StatTile
-            label="Avg score"
-            value={myEntry && myEntry.avgScore >= 0 ? `${myEntry.avgScore}%` : summary?.average_score != null ? `${summary.average_score}%` : '—'}
-            sub="Session quality"
-            accent={myEntry && myEntry.avgScore >= 0 ? (myEntry.avgScore >= 75 ? 'var(--g)' : myEntry.avgScore >= 55 ? 'var(--blue)' : 'var(--r)') : 'var(--t3)'}
-            icon={Gauge}
+        <section
+          aria-label="Your ranking key metrics"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+        >
+          <WorkspaceKpiStatisticCard
+            title="Your rank"
+            valueDisplay={`#${myEntry?.rank ?? summary?.rank ?? '—'}`}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="on the board"
+            priorDisplay="Current position"
+            headerIcon={Trophy}
+            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
           />
-          <StatTile label="Streak" value={`${myEntry?.streak ?? summary?.streak_current ?? 0}d`} sub="Daily practice" accent="var(--a)" icon={Flame} />
-        </div>
+          <WorkspaceKpiStatisticCard
+            title="Lifetime XP"
+            valueDisplay={(myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString()}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="total earned"
+            priorDisplay="All-time points"
+            headerIcon={Zap}
+            headerIconShellClassName="bg-violet-500/10 text-violet-300 ring-violet-500/25"
+          />
+          <WorkspaceKpiStatisticCard
+            title="Avg score"
+            valueDisplay={
+              myEntry && myEntry.avgScore >= 0
+                ? String(myEntry.avgScore)
+                : summary?.average_score != null
+                  ? String(summary.average_score)
+                  : '—'
+            }
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="session quality"
+            priorDisplay="Practice average"
+            headerIcon={Gauge}
+            headerIconShellClassName="bg-orange-500/10 text-orange-300 ring-orange-400/30"
+          />
+          <WorkspaceKpiStatisticCard
+            title="Streak"
+            valueDisplay={`${myEntry?.streak ?? summary?.streak_current ?? 0}`}
+            deltaDisplay="—"
+            tone="neutral"
+            comparisonLead="days"
+            priorDisplay="Daily practice"
+            headerIcon={Flame}
+            headerIconShellClassName="bg-sky-500/10 text-sky-400 ring-sky-500/25"
+          />
+        </section>
       )}
 
       {/* ── Top 3 Podium ── */}
-      <div>
-        <div className="mb-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Top performers</p>
-          <h2 className="mt-0.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Podium</h2>
+      <div className="space-y-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Podium</p>
+          <h2 className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">Top three right now</h2>
+          <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
+            Tap a card to open a coaching profile.
+          </p>
         </div>
         {loading ? (
           <PodiumSkeleton />
         ) : podiumSteps.length === 0 ? (
-          <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-8 text-center text-[12px] text-[color:var(--t2)]">
-            No ranking data yet for this period.
-          </div>
+          <TeamPageEmptyPanel
+            icon={Trophy}
+            title="No rankings yet"
+            description={
+              isOwner
+                ? 'When reps complete practice sessions this period, they will appear on the podium and full board below.'
+                : 'Complete a practice session to earn XP and show up on the leaderboard.'
+            }
+          />
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
             {podiumSteps.map(({ entry, place }) => (
               <PodiumCard
                 key={entry.user_id}
@@ -613,126 +775,114 @@ export function RankingsTabContent() {
       </div>
 
       {/* ── Rankings table ── */}
-      <section
-        className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)]"
-        aria-label="Team rankings"
-      >
-        {/* Table toolbar */}
-        <div className="flex flex-col gap-3 border-b border-[color:var(--line)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Rankings</p>
-            <h2 className="mt-0.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-              {isOwner ? 'Team practice board' : 'Practice leaderboard'}
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Time range selector */}
-            <div
-              className="inline-flex rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5"
-              role="tablist"
-              aria-label="Time range"
-            >
-              {(['week', 'month', 'year'] as const).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={uiRange === k}
-                  onClick={() => setUiRange(k)}
-                  className={cn(
-                    'rounded-[calc(var(--r-md)-2px)] px-3 py-1 text-[11px] font-semibold capitalize transition-all',
-                    uiRange === k
-                      ? 'bg-[color:var(--bg)] text-[color:var(--t1)] shadow-sm'
-                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                  )}
-                >
-                  {k}
-                </button>
-              ))}
+      <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')} aria-label="Team rankings">
+        <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">
+                {isOwner ? 'Full team board' : 'Practice leaderboard'}
+              </h2>
+              <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
+                {isOwner
+                  ? 'Search by name, compare two reps, or open a row for a coaching brief.'
+                  : 'Everyone on the board — search by name or open a row for a peer snapshot.'}
+              </p>
             </div>
-
-            {/* Compare controls (owner only) */}
-            {isOwner && (
-              <>
-                {compareIds.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Time range">
+                {(['week', 'month', 'year'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="tab"
+                    aria-selected={uiRange === k}
+                    onClick={() => setUiRange(k)}
+                    className={rangePillClass(uiRange === k)}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+              {isOwner && (
+                <>
+                  {compareIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setCompareIds([])}
+                      className="h-10 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]"
+                    >
+                      Clear
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setCompareIds([])}
-                    className="h-8 rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[11px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]"
+                    disabled={compareIds.length < 2}
+                    onClick={() => setCompareOpen(true)}
+                    className={cn(
+                      'flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-[12px] font-semibold transition-colors',
+                      compareIds.length >= 2
+                        ? 'bg-[color:var(--blue)] text-white hover:brightness-110'
+                        : 'cursor-not-allowed border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t3)]',
+                    )}
                   >
-                    Clear
+                    <GitCompareArrows className="h-3.5 w-3.5" />
+                    Compare {compareIds.length > 0 ? `(${compareIds.length}/2)` : ''}
                   </button>
-                )}
-                <button
-                  type="button"
-                  disabled={compareIds.length < 2}
-                  onClick={() => setCompareOpen(true)}
-                  className={cn(
-                    'flex h-8 items-center gap-1.5 rounded-[var(--r-md)] px-3 text-[11px] font-semibold transition-colors',
-                    compareIds.length >= 2
-                      ? 'bg-[color:var(--blue)] text-white hover:opacity-90'
-                      : 'cursor-not-allowed border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t3)]',
-                  )}
-                >
-                  <GitCompareArrows className="h-3.5 w-3.5" />
-                  Compare {compareIds.length > 0 ? `(${compareIds.length}/2)` : ''}
-                </button>
-              </>
-            )}
-
-            {/* Search */}
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" />
-              <input
-                type="text"
-                placeholder="Search reps…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="h-8 w-full min-w-[160px] rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 pr-3 text-[12px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] transition-colors focus:border-[color:var(--blue)]"
-              />
+                </>
+              )}
+              <div className="relative w-full sm:max-w-[280px]">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" aria-hidden />
+                <input
+                  type="search"
+                  placeholder="Search reps…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t2)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25"
+                />
+              </div>
             </div>
           </div>
         </div>
-
-        {/* Table */}
         <div className="overflow-x-auto">
           {loading ? (
             <TableSkeleton />
           ) : (
-            <table className="w-full min-w-[600px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[color:var(--line2)]">
-                  {isOwner && <th className="w-10 px-4 py-2.5" aria-hidden />}
-                  <th className="w-12 px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">#</th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Rep</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Sessions</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Avg</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">XP</th>
-                  <th className="px-4 py-2.5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Streak</th>
-                  <th className="px-4 py-2.5 pr-5 text-right text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Δ</th>
+            <table className="w-full min-w-[760px] border-collapse text-left text-[13px] text-[color:var(--t1)]">
+              <thead className={HATCH_LEARN_TABLE_THEAD_STICKY_CLASS}>
+                <tr>
+                  {isOwner && <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'w-10')} aria-hidden />}
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left align-middle')}>Rank</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left align-middle')}>Rep</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Sessions</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Avg</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>XP</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Streak</th>
+                  <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-right align-middle')}>Δ</th>
                 </tr>
               </thead>
               <tbody>
                 {pageRows.map((row, i) => {
-                  const display = row.avgScore >= 0 ? row.avgScore : 0
-                  const c = scoreVars(display)
                   const isMe = row.user_id === currentUserId && !isOwner
-                  const last = i === pageRows.length - 1
+                  const rowIndex = (page - 1) * PER_PAGE + i
                   return (
                     <tr
                       key={row.user_id || i}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => openInsight(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          openInsight(row)
+                        }
+                      }}
                       className={cn(
-                        'cursor-pointer transition-colors duration-100',
-                        !last && 'border-b border-[color:var(--line2)]',
-                        isMe
-                          ? 'bg-[rgba(79,142,247,0.06)] hover:bg-[rgba(79,142,247,0.09)]'
-                          : 'hover:bg-[color:var(--s3)]',
+                        'cursor-pointer min-h-[56px]',
+                        hatchLearnTableBodyRowClass(rowIndex, { emphasis: isMe }),
                       )}
                     >
                       {isOwner && (
-                        <td className="w-10 px-4 py-3 align-middle" onClick={(e: MouseEvent) => e.stopPropagation()}>
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'align-middle')} onClick={(e: MouseEvent) => e.stopPropagation()}>
                           <Checkbox
                             checked={compareIds.includes(row.user_id)}
                             onCheckedChange={() => toggleCompare(row.user_id)}
@@ -740,54 +890,59 @@ export function RankingsTabContent() {
                           />
                         </td>
                       )}
-                      <td className="px-4 py-3 align-middle text-[13px] font-bold tabular-nums" style={{ color: rankColor(row.rank) }}>
-                        {row.rank}
+                      <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'align-middle')}>
+                        <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-xs font-bold tabular-nums text-[color:var(--t1)]">
+                          #{row.rank}
+                        </span>
                       </td>
-                      <td className="px-4 py-3 align-middle">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-                            style={{ background: c.bg, color: c.fg }}
-                          >
+                      <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'align-middle')}>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)] text-xs font-bold text-white">
                             {mkInitials(row.name)}
-                          </span>
-                          <span className="flex items-baseline gap-1.5">
-                            <span className="block truncate text-[13px] font-medium text-[color:var(--t1)]">{row.name}</span>
-                            {isMe && <span className="shrink-0 text-[10px] font-semibold text-[color:var(--blue)]">You</span>}
+                          </div>
+                          <span className={cn('truncate font-medium', isMe ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
+                            {row.name}
+                            {isMe && (
+                              <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]/80">You</span>
+                            )}
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3 align-middle text-right text-[12px] tabular-nums text-[color:var(--t2)]">{row.sessions}</td>
-                      <td className="px-4 py-3 align-middle text-right text-[12px] font-semibold tabular-nums" style={{ color: row.avgScore >= 0 ? c.fg : 'var(--t3)' }}>
-                        {row.avgScore >= 0 ? `${row.avgScore}%` : '—'}
-                      </td>
-                      <td className="px-4 py-3 align-middle text-right text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">{row.score.toLocaleString()}</td>
-                      <td className="px-4 py-3 align-middle text-right">
-                        <span className="flex items-center justify-end gap-1 text-[11px] tabular-nums text-[color:var(--t2)]">
-                          <Flame className="h-3 w-3 shrink-0" style={{ color: 'var(--a)' }} />
-                          {row.streak}d
+                      <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{row.sessions}</td>
+                      <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums')}>
+                        <span className={cn('font-medium', row.avgScore >= 0 ? scoreHueClass(row.avgScore) : 'text-[color:var(--t3)]')}>
+                          {row.avgScore >= 0 ? `${row.avgScore}%` : '—'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 pr-5 align-middle text-right text-[11px] font-semibold tabular-nums">
-                        {row.change > 0 ? (
-                          <span className="flex items-center justify-end gap-0.5" style={{ color: 'var(--g)' }}>
-                            <TrendingUp className="h-3 w-3" />+{row.change}
-                          </span>
-                        ) : row.change < 0 ? (
-                          <span className="flex items-center justify-end gap-0.5" style={{ color: 'var(--r)' }}>
-                            <TrendingDown className="h-3 w-3" />−{Math.abs(row.change)}
-                          </span>
-                        ) : (
-                          <span style={{ color: 'var(--t3)' }}><Minus className="inline h-3 w-3" /></span>
-                        )}
+                      <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right')}>
+                        <span className="font-semibold tabular-nums text-[color:var(--t1)]">{row.score.toLocaleString()}</span>
+                      </td>
+                      <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{row.streak}d</td>
+                      <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right align-middle')}>
+                        <div onClick={(e: MouseEvent) => e.stopPropagation()}>
+                          <ChangeIndicator change={row.change} />
+                        </div>
                       </td>
                     </tr>
                   )
                 })}
                 {filtered.length === 0 && !loading && (
                   <tr>
-                    <td colSpan={colCount} className="py-12 text-center text-[12px] text-[color:var(--t3)]">
-                      {search ? `No results for "${search}"` : isOwner ? 'No reps on the board yet.' : 'No leaderboard data yet.'}
+                    <td colSpan={colCount} className="p-0">
+                      <div className="px-5 py-10">
+                        <TeamPageEmptyPanel
+                          icon={search ? Users : Trophy}
+                          title={search ? 'No matches' : 'No reps on the board'}
+                          description={
+                            search
+                              ? `No teammate names match "${search}". Try another search or clear the filter.`
+                              : isOwner
+                                ? 'Invite sales reps and have them complete practice sessions to populate the leaderboard.'
+                                : 'Practice sessions will add XP and move you up the board.'
+                          }
+                          className="border-0 bg-transparent shadow-none"
+                        />
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -795,19 +950,17 @@ export function RankingsTabContent() {
             </table>
           )}
         </div>
-
         {!loading && filtered.length > PER_PAGE && (
-          <div className="border-t border-[color:var(--line2)]">
-            <DataTablePagination
-              currentPage={page}
-              totalPages={totalPages}
-              totalItems={filtered.length}
-              itemsPerPage={PER_PAGE}
-              onPageChange={setPage}
-            />
-          </div>
+          <DataTablePagination
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={filtered.length}
+            itemsPerPage={PER_PAGE}
+            onPageChange={setPage}
+            className="!rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-3 sm:flex-row [&_p]:text-[12px] [&_p]:text-[color:var(--t2)]"
+          />
         )}
-      </section>
+      </div>
 
       {/* ── AI Insight Dialog ── */}
       <Dialog
@@ -899,8 +1052,8 @@ export function RankingsTabContent() {
                         )}
                       </div>
                     )}
-                    <InsightList title="Doing well" items={coachInsight.doing_well} accent="var(--g)" expanded={listsExpanded} />
-                    <InsightList title="Focus areas" items={coachInsight.objections_focus} accent="var(--a)" expanded={listsExpanded} />
+                    <InsightList title="Doing well" items={coachInsight.doing_well} accent="var(--blue)" expanded={listsExpanded} />
+                    <InsightList title="Focus areas" items={coachInsight.objections_focus} accent="var(--blue-h)" expanded={listsExpanded} />
                     <InsightList title="Coaching moves" items={coachInsight.coaching_actions} accent="var(--blue)" expanded={listsExpanded} />
                     {(coachInsight.doing_well.length > 2 || coachInsight.objections_focus.length > 2 || coachInsight.coaching_actions.length > 2) && (
                       <button type="button" onClick={() => setListsExpanded((x) => !x)} className="w-full rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s2)] py-2 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]">

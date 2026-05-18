@@ -429,17 +429,6 @@ export default function TeamSkillsAnalyticsView() {
     );
   };
 
-  const handleMessageRep = (rep: SkillRadarRepSeries) => {
-    const ctx = resolveRepContext(rep, enrolledProgressReps);
-    if (ctx.email) {
-      const subject = encodeURIComponent(`Coaching follow-up — ${ctx.displayName}`);
-      window.location.href = `mailto:${ctx.email}?subject=${subject}`;
-      return;
-    }
-    showToast('No email on file — opening Team roster.', 'success');
-    window.open('/team', '_blank', 'noopener,noreferrer');
-  };
-
   const onRangeChange = (d: RangeDays) => { setRangeDays(d); setCcRangeDays(d); };
   const refresh = () => {
     void fetchEnhancedDashboard();
@@ -743,7 +732,8 @@ export default function TeamSkillsAnalyticsView() {
         courseRecs={courseRecs}
         onClose={() => setSelectedRep(null)}
         onAssignCourse={(rep, courseId) => openAssignForRep(rep, courseId)}
-        onMessageRep={handleMessageRep}
+        onFlagRep={(rep) => void handleFlagRep(rep)}
+        isFlagged={Boolean(selectedRepUserId && flaggedRepIds.has(selectedRepUserId))}
       />
 
       {assignTarget ? (

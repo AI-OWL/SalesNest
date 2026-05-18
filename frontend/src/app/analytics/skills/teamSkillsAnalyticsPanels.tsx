@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
-  MessageSquare,
+  Flag,
   Target,
   UserPlus,
   X,
@@ -173,7 +174,8 @@ export function RepProfileDrawer({
   courseRecs,
   onClose,
   onAssignCourse,
-  onMessageRep,
+  onFlagRep,
+  isFlagged = false,
 }: {
   rep: SkillRadarRepSeries | null;
   sessions: RepSkillDrawerSession[];
@@ -182,7 +184,8 @@ export function RepProfileDrawer({
   courseRecs: RepSkillDrawerRec[];
   onClose: () => void;
   onAssignCourse: (rep: SkillRadarRepSeries, courseId?: string) => void;
-  onMessageRep: (rep: SkillRadarRepSeries) => void;
+  onFlagRep: (rep: SkillRadarRepSeries) => void;
+  isFlagged?: boolean;
 }) {
   const avg = rep ? repSkillAvg(rep) : 0;
   const dims = rep
@@ -198,6 +201,9 @@ export function RepProfileDrawer({
         iconShell: REC_ICON_SHELLS[i] ?? REC_ICON_SHELLS[0],
       }));
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
     if (!rep) return;
     const onKey = (e: KeyboardEvent) => {
@@ -207,7 +213,9 @@ export function RepProfileDrawer({
     return () => document.removeEventListener('keydown', onKey);
   }, [rep, onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <>
       <AnimatePresence>
         {rep ? (
@@ -216,7 +224,7 @@ export function RepProfileDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px]"
+            className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-[4px]"
             onClick={onClose}
           />
         ) : null}
@@ -233,7 +241,7 @@ export function RepProfileDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-            className="fixed bottom-0 right-0 top-0 z-[80] flex w-full max-w-[440px] flex-col border-l border-[color:var(--line2)] bg-[color:var(--bg)] shadow-[-8px_0_32px_rgba(0,0,0,0.35)]"
+            className="fixed bottom-0 right-0 top-0 z-[210] flex w-full max-w-[440px] flex-col border-l border-[color:var(--line2)] bg-[color:var(--bg)] shadow-[-8px_0_32px_rgba(0,0,0,0.35)]"
           >
             <div className="relative flex-shrink-0 overflow-hidden border-b border-[color:var(--line2)] px-5 py-4">
               <div
@@ -377,16 +385,22 @@ export function RepProfileDrawer({
               </button>
               <button
                 type="button"
-                onClick={() => onMessageRep(rep)}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] py-2.5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                onClick={() => onFlagRep(rep)}
+                className={cn(
+                  'inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] border py-2.5 text-[13px] font-semibold transition-colors',
+                  isFlagged
+                    ? 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/15'
+                    : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s4)]',
+                )}
               >
-                <MessageSquare className="size-4" />
-                Message rep
+                <Flag className={cn('size-4', isFlagged && 'fill-current')} />
+                {isFlagged ? 'Flagged' : 'Flag for coaching'}
               </button>
             </div>
           </motion.aside>
         ) : null}
       </AnimatePresence>
-    </>
+    </>,
+    document.body,
   );
 }

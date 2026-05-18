@@ -107,14 +107,16 @@ export function CRMConnectionCard({
     <>
       <div
         className={cn(
-          "relative bg-card rounded-lg border-2 p-6 transition-all hover:shadow-md",
-          isConnected ? "border-green-500 bg-green-50" : "border-border"
+          'relative rounded-lg border p-6 transition-all hover:shadow-md',
+          isConnected
+            ? 'border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))] bg-[color:var(--bt)]'
+            : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
         )}
       >
       {/* Connected Badge */}
       {isConnected && (
         <div className="absolute top-4 right-4">
-          <div className="flex items-center gap-1.5 bg-green-500 text-white text-xs font-medium px-2.5 py-1 rounded-full">
+          <div className="flex items-center gap-1.5 rounded-full bg-[color:var(--blue)] px-2.5 py-1 text-xs font-medium text-white">
             <CheckCircle className="w-3.5 h-3.5" />
             Connected
           </div>
@@ -139,7 +141,7 @@ export function CRMConnectionCard({
         <div className="mb-4 text-xs text-muted-foreground">
           <div>Last sync: {formatLastSync(connection.last_sync_at)}</div>
           {connection.last_sync_leads_count > 0 && (
-            <div className="text-green-600 font-medium">
+            <div className="font-medium text-[color:var(--blue)]">
               {connection.last_sync_leads_count} leads synced
             </div>
           )}

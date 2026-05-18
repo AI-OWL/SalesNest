@@ -1028,7 +1028,7 @@ export function TeamOnboardingFlow() {
           },
           {
             id: 'sub',
-            label: 'Sub-vertical',
+            label: 'Market niche',
             value: industrySubvertical.trim() || '—',
             onEdit: () => {
               setStep(0);
@@ -1037,7 +1037,7 @@ export function TeamOnboardingFlow() {
           },
           {
             id: 'stage',
-            label: 'Stage',
+            label: 'How you sell',
             value: stageDisplay,
             onEdit: () => {
               setStep(0);
@@ -1530,7 +1530,7 @@ export function TeamOnboardingFlow() {
         let id = inferCanonicalIndustryIdFromPayload({ ...defaultPayload, industry_label: textBlob });
         if (!id) id = inferCanonicalIndustryIdFromPayload(defaultPayload);
         if (gen !== industryInferGen.current || industryTouchedRef.current) return;
-        if (id) { setVerticalId(id); setCustomVertical(''); setIndustrySuggestTag(hints.source === 'ai' ? 'ai' : 'heuristic'); }
+        if (id) { setVerticalId(id); setCustomVertical(''); setIndustrySuggestTag('heuristic'); }
         else { setVerticalId(''); setIndustrySuggestTag(null); }
       } catch {
         if (gen !== industryInferGen.current || industryTouchedRef.current) return;
@@ -1694,7 +1694,7 @@ export function TeamOnboardingFlow() {
         const icp = [analyzeData.icp_description, (analyzeData.prospect_roles || []).join(', ')].filter(Boolean).join('\n');
         if (pitch) {
           mergedSell = mergedSell
-            ? `${mergedSell}\n\n— AI (docs + web) —\n${pitch}`.slice(0, 7800)
+            ? `${mergedSell}\n\n— From your website & documents —\n${pitch}`.slice(0, 7800)
             : pitch.slice(0, 7800);
         }
         if (icp) {

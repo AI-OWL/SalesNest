@@ -1,12 +1,9 @@
 import dynamic from 'next/dynamic';
+import { RouteLoadingFallback } from '@/components/ui/route-morph-loading';
 
 const DealDebriefClient = dynamic(() => import('./DealDebriefClient'), {
   ssr: false,
-  loading: () => (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-emerald-500/40 border-t-emerald-500" />
-    </div>
-  ),
+  loading: () => <RouteLoadingFallback label="Loading debrief" />,
 });
 
 export default function DealDebriefPage() {

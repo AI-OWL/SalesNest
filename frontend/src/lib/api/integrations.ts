@@ -111,36 +111,41 @@ export const COMING_SOON_DEFAULT: ComingSoonItem[] = [
   },
 ]
 
-function seedActivityLog(): SyncEvent[] {
-  const now = Date.now()
-  return [
-    {
-      id: 'ev-1',
-      type: 'overdue',
-      title: 'HubSpot sync overdue',
-      description: 'No successful sync in 25 days. Coaching modules may be using stale objections.',
-      occurredAt: new Date(now - DAY_MS * 2).toISOString(),
-      severity: 'warning',
-      pill: 'Action needed',
-    },
-    {
-      id: 'ev-2',
-      type: 'sync_complete',
-      title: 'Initial HubSpot sync',
-      description: 'Contacts indexed. Field mapping for “closed lost reason” still pending.',
-      occurredAt: new Date(now - DAY_MS * 26).toISOString(),
-      severity: 'success',
-      pill: 'Success',
-    },
-    {
-      id: 'ev-3',
-      type: 'connected',
-      title: 'HubSpot connected',
-      description: 'OAuth completed for organization workspace.',
-      occurredAt: new Date(now - DAY_MS * 30).toISOString(),
-      severity: 'info',
-    },
-  ]
+function buildActivityLog(
+  connections: CRMConnection[],
+  providers: CRMProviderInfo[],
+): SyncEvent[] {
+  const events: SyncEvent[] = []
+  for (const conn of connections) {
+    const name = providers.find((p) => p.id === conn.provider)?.name ?? conn.provider
+    if (conn.created_at) {
+      events.push({
+        id: `${conn.provider}-connected`,
+        type: 'connected',
+        title: `${name} connected`,
+        description: 'CRM linked to your workspace.',
+        occurredAt: conn.created_at,
+        severity: 'info',
+      })
+    }
+    if (conn.last_sync_at) {
+      const stale = isStaleSync(conn.last_sync_at)
+      events.push({
+        id: `${conn.provider}-sync`,
+        type: stale ? 'overdue' : 'sync_complete',
+        title: stale ? `${name} sync overdue` : `${name} sync complete`,
+        description: stale
+          ? 'Run a sync to refresh contacts and objections for coaching.'
+          : `${conn.last_sync_leads_count ?? 0} contacts mapped into SalesNest.`,
+        occurredAt: conn.last_sync_at,
+        severity: stale ? 'warning' : 'success',
+        pill: stale ? 'Action needed' : 'Success',
+      })
+    }
+  }
+  return events.sort(
+    (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+  )
 }
 
 function buildMetrics(
@@ -225,17 +230,11 @@ function mapProviderToIntegration(
     leads,
   )
 
-  let statsExplainer: string | undefined
-  if (id === 'salesforce' && !liveConnected) {
-    statsExplainer =
-      'Numbers shown are illustrative CRM directory counts until Salesforce is connected — only mapped leads flow into SalesNest coaching.'
-  }
-  if (id === 'followupboss' && !liveConnected) {
-    statsExplainer = 'Connect Follow Up Boss to map people and deals into training scenarios.'
-  }
+  const statsExplainer: string | undefined = !liveConnected
+    ? 'Connect to pull contacts and lost-deal objections into Company DNA.'
+    : undefined
 
-  const leadsCountDisconnected =
-    id === 'salesforce' && !liveConnected ? 22 : id === 'followupboss' && !liveConnected ? 1 : !liveConnected ? 0 : leads
+  const leadsCountDisconnected = liveConnected ? leads : null
 
   return {
     id,
@@ -283,7 +282,7 @@ export function buildIntegrationsPageData(input: BuildIntegrationsInput): Integr
     metrics,
     integrations,
     comingSoon: COMING_SOON_DEFAULT,
-    activityLog: seedActivityLog(),
+    activityLog: buildActivityLog(connections, providers),
   }
 }
 

@@ -202,6 +202,100 @@ export async function connectWithAPIKey(
   return response.json()
 }
 
+export interface CRMPreviewContactSample {
+  name: string
+  company?: string | null
+  email?: string | null
+  job_title?: string | null
+}
+
+export interface CRMPreviewResponse {
+  provider: string
+  contacts_sample: CRMPreviewContactSample[]
+  contacts_total_estimate: number
+  lost_deals_count: number
+  objection_previews: string[]
+  supports_objection_sync: boolean
+}
+
+export type CrmEnrichmentStatusApi = {
+  status: 'not_started' | 'pending' | 'complete' | 'failed'
+  timeline_days: number
+  deals_analyzed: number
+  objections_found: number
+  win_rate: number
+  updated_at: string
+  error: string | null
+}
+
+export async function getConnectionPreview(
+  provider: CRMProvider,
+  options: RequestOptions,
+): Promise<CRMPreviewResponse> {
+  const response = await fetch(`${CRM_API_BASE}/connections/${provider}/preview`, {
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+  })
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}))
+    throw new Error(err.detail || 'Failed to load CRM preview')
+  }
+  return response.json()
+}
+
+export async function updateConnectionSettings(
+  provider: CRMProvider,
+  settings: { auto_sync_enabled?: boolean; sync_frequency?: string },
+  options: RequestOptions,
+): Promise<CRMConnection> {
+  const response = await fetch(`${CRM_API_BASE}/connections/${provider}/settings`, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(settings),
+  })
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}))
+    throw new Error(err.detail || 'Failed to update settings')
+  }
+  return response.json()
+}
+
+export async function getCrmEnrichmentStatus(options: RequestOptions): Promise<CrmEnrichmentStatusApi> {
+  const response = await fetch(`${CRM_API_BASE}/enrichment/status`, {
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+  })
+  if (!response.ok) {
+    throw new Error('Failed to fetch enrichment status')
+  }
+  return response.json()
+}
+
+export async function startCrmEnrichment(
+  timelineDays: 30 | 60 | 90 | 180,
+  options: RequestOptions,
+): Promise<void> {
+  const response = await fetch(`${CRM_API_BASE}/enrichment/start`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${options.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ timeline_days: timelineDays }),
+  })
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}))
+    throw new Error(err.detail || 'Failed to start CRM enrichment')
+  }
+}
+
 /**
  * Disconnect CRM
  */

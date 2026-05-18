@@ -92,3 +92,33 @@ export async function updateDnaSection(sectionKey: string, content: unknown) {
     body: JSON.stringify({ content }),
   })
 }
+
+export type RefreshDnaFromCrmResponseWire = {
+  status: string
+  timeline_days: number
+  modules_marked_stale: number
+  message: string
+}
+
+export type RefreshDnaFromCrmStatusWire = {
+  status: string
+  timeline_days: number
+  modules_marked_stale: number
+  modules_stale_remaining: number
+  objections_found: number
+  deals_analyzed: number
+  updated_at?: string | null
+  error?: string | null
+}
+
+export async function postRefreshDnaFromCrm(timelineDays = 90) {
+  return authFetch<RefreshDnaFromCrmResponseWire>(`${BASE}/refresh-from-crm`, {
+    method: 'POST',
+    body: JSON.stringify({ timeline_days: timelineDays }),
+    timeoutMs: 60000,
+  })
+}
+
+export async function fetchRefreshDnaFromCrmStatus() {
+  return authFetch<RefreshDnaFromCrmStatusWire>(`${BASE}/refresh-from-crm/status`)
+}

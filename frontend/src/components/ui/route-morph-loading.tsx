@@ -30,3 +30,8 @@ export function RouteMorphLoading({ label = 'Loading', variant = 'fullscreen' }:
     </div>
   )
 }
+
+/** Standard fullscreen / Suspense / dynamic() loading — prefer over ad-hoc spinners. */
+export function RouteLoadingFallback({ label = 'Loading' }: Pick<RouteMorphLoadingProps, 'label'>) {
+  return <RouteMorphLoading label={label} />
+}

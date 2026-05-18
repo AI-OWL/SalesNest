@@ -677,7 +677,7 @@ export function CompanyDnaOnboardingWizard() {
             {step === 4 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
                 <h2 className="text-xl font-bold text-[color:var(--t1)] sm:text-2xl">Fill the gaps</h2>
-                <p className="text-sm text-[color:var(--t2)]">Help the model with ICP nuance, objections, or competitors you lose to.</p>
+                <p className="text-sm text-[color:var(--t2)]">Add ICP nuance, objections, or competitors you lose to.</p>
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="icp" className="text-[color:var(--t2)]">

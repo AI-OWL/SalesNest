@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo, useEffect, type MutableRefObject } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef, type MutableRefObject } from 'react';
 import { useForm, useController } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -30,6 +30,13 @@ import { DnaAnalysisOrb } from './DnaAnalysisOrb';
 import { DnaCreateKnowledgeModal } from './DnaCreateKnowledgeModal';
 import { DnaThreeDotStepper } from './DnaThreeDotStepper';
 import { analyzeCompany } from '@/features/hatch-admin/api/companyAnalyzer';
+import {
+  buildProfileEnrichmentPatch,
+  enrichmentRequestKey,
+  HOW_YOU_SELL_OPTIONS,
+  isValidEnrichmentUrl,
+} from '@/features/onboarding/companyDnaEnrichment';
+import { useDebounce } from '@/lib/hooks/useDebounce';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
 
 export type IndustryOption = { id: string; label: string };
@@ -180,18 +187,14 @@ function IndustryPillPicker({
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <p className={cn('font-medium text-[color:var(--t1)]', compact ? 'text-xs' : 'text-sm')}>Industry</p>
-        {suggestTag === 'ai' ? (
-          <span className="rounded-md border border-[color:var(--color-success-border)] bg-[color:var(--color-success-ghost)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[color:var(--color-success)] sm:text-[10px]">
-            AI suggested
-          </span>
-        ) : suggestTag === 'heuristic' ? (
+        {suggestTag === 'ai' || suggestTag === 'heuristic' ? (
           <span className="rounded-md border border-[color:var(--color-success-border)] bg-[color:var(--color-success-ghost)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[color:var(--color-success)] sm:text-[10px]">
             Suggested
           </span>
         ) : null}
       </div>
       <p className={cn('text-[color:var(--t2)]', compact ? 'text-[10px] leading-snug' : 'text-xs leading-relaxed')}>
-        We use this to shape training, Hatch, and coaching to your market.
+        We use this to shape practice scenarios and coaching to your market.
       </p>
       <div className={cn('mt-2 flex flex-wrap', compact ? 'gap-1.5' : 'gap-2')}>
         {options.map((o) => (
@@ -332,14 +335,13 @@ const EMB_GROUP = 'text-[11px] font-semibold uppercase tracking-[0.14em] text-[c
 const EMB_CARD_TITLE = 'text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
 const EMB_CARD_SUB = 'mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]';
 const EMB_HELP = 'text-[11px] leading-relaxed text-[color:var(--t2)]';
-const COMPANY_STAGES = ['Seed', 'Series A', 'Series B+', 'Enterprise', 'Bootstrapped'] as const;
-const COMPANY_STAGE_OPTIONS = [...COMPANY_STAGES, 'Other'] as const;
+const HOW_YOU_SELL_STAGE_OPTIONS = [...HOW_YOU_SELL_OPTIONS] as const;
 
 const EMBEDDED_WIZARD_STEPS = [
   {
-    label: 'Company name',
-    title: 'What is your company called?',
-    hint: 'Legal or brand name — this is how we label your workspace profile.',
+    label: 'Company profile',
+    title: 'Company profile',
+    hint: '',
   },
   {
     label: 'Industry',
@@ -347,14 +349,14 @@ const EMBEDDED_WIZARD_STEPS = [
     hint: 'Pick the closest option, or describe it precisely in your own words.',
   },
   {
-    label: 'Sub-vertical',
-    title: 'Where do you play in that market?',
-    hint: 'Two or more characters. Be specific — it shapes scenarios and coaching.',
+    label: 'Market niche',
+    title: 'What is your market niche?',
+    hint: 'Be specific — e.g. mid-market logistics SaaS, regional commercial insurance, fleet telematics for SMBs.',
   },
   {
-    label: 'Company stage',
-    title: 'What stage is the company?',
-    hint: 'Choose the option that best reflects scale and fundraising today.',
+    label: 'How you sell',
+    title: 'How do you sell?',
+    hint: 'Choose the motion that best matches how your team wins deals today.',
   },
   {
     label: 'What you sell',
@@ -364,12 +366,12 @@ const EMBEDDED_WIZARD_STEPS = [
   {
     label: 'Website',
     title: 'What is your primary website?',
-    hint: 'Use https:// — we pull public context to enrich your company DNA.',
+    hint: 'Use https:// — we can pull public information from your site to prefill answers you can edit.',
   },
   {
     label: 'Markets & team',
     title: 'Where do you sell, and how big is the team?',
-    hint: 'Rough numbers are fine — they tune the training we generate for you.',
+    hint: 'Rough numbers are fine — they help tune practice scenarios for your team.',
   },
   {
     label: 'Sources',
@@ -380,7 +382,7 @@ const EMBEDDED_WIZARD_STEPS = [
 
 const WIZARD_CONTENT_COUNT = EMBEDDED_WIZARD_STEPS.length;
 const WIZARD_REVIEW_INDEX = WIZARD_CONTENT_COUNT;
-const STAGE_WIDE_OPTIONS = COMPANY_STAGE_OPTIONS.map((s) => ({ id: s, label: s }));
+const STAGE_WIDE_OPTIONS = HOW_YOU_SELL_STAGE_OPTIONS.map((s) => ({ id: s, label: s }));
 
 /** Options — readable on `--s2` card; border separates from field wells. */
 const embChipInactive =
@@ -396,11 +398,7 @@ const embPrimarySoftBtn =
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
-/**
- * Always-visible "Additional context" textarea that appears below the main answer
- * on every wizard step. The user can add nuance, caveats, or anything the LLM
- * should know. Paperclip in the corner triggers file upload.
- */
+/** Optional extra detail below each question — user can edit or clear prefilled text. */
 function StepAddendumField({
   id,
   value,
@@ -418,17 +416,20 @@ function StepAddendumField({
         htmlFor={id}
         className="flex items-baseline gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]"
       >
-        Additional context
+        Extra detail
         <span className="text-[10px] normal-case font-normal tracking-normal text-[color:var(--t3)]/70">
           optional
         </span>
       </label>
+      <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
+        Add examples, regions, buyer titles, or caveats that clarify this answer. Leave blank if the main field is enough.
+      </p>
       <div className="relative">
         <textarea
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Anything extra you want the AI to know about this answer…"
+          placeholder="e.g. we sell to VPs of Ops at 200–2k employee manufacturers in the US Midwest…"
           rows={2}
           className={cn(
             embInputCls(false),
@@ -576,6 +577,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
 
   const [enrichBusy, setEnrichBusy] = useState(false);
   const [enrichMsg, setEnrichMsg] = useState<string | null>(null);
+  const enrichKeyRef = useRef('');
 
   const {
     register,
@@ -584,6 +586,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     watch,
     trigger,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<EmbeddedFormValues>({
     resolver: zodResolver(embeddedSchemaResolved),
@@ -599,6 +602,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
   const { field: industryField } = useController({ name: 'verticalId', control });
 
   const watched = watch();
+  const debouncedCompanyName = useDebounce((watched.companyName || organizationName).trim(), 700);
+  const debouncedWebsite = useDebounce((watched.website || primaryUrl).trim(), 900);
 
   const [uncontrolledWizard, setUncontrolledWizard] = useState(0);
   const wizardControlled = embeddedWizardIndex !== undefined;
@@ -632,6 +637,98 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
   useEffect(() => {
     setMaxReachedStep((m) => Math.max(m, wizardIndex));
   }, [wizardIndex]);
+
+  const applyEnrichmentPatch = useCallback(
+    (patch: ReturnType<typeof buildProfileEnrichmentPatch>) => {
+      if (patch.whatSelling?.trim()) {
+        const next = patch.whatSelling.trim();
+        onWhatSellingChange(next);
+        setValue('whatSelling', next, { shouldValidate: true });
+      }
+      if (patch.industrySubvertical?.trim()) onIndustrySubverticalChange?.(patch.industrySubvertical.trim());
+      if (patch.verticalId) {
+        onVerticalChange(patch.verticalId);
+        industryField.onChange(patch.verticalId);
+        if (patch.verticalId === 'other') onShowAddIndustry();
+      }
+      if (patch.customVertical?.trim()) onCustomVerticalChange(patch.customVertical.trim());
+      if (patch.companyStage) onCompanyStageChange?.(patch.companyStage);
+      if (patch.howYouSellOther?.trim()) onCompanyStageOtherChange?.(patch.howYouSellOther.trim());
+      if (patch.geography?.trim()) onGeographyChange?.(patch.geography.trim());
+      if (patch.headcountTotal?.trim()) onHeadcountTotalChange?.(patch.headcountTotal.trim());
+    },
+    [
+      onWhatSellingChange,
+      setValue,
+      onIndustrySubverticalChange,
+      onVerticalChange,
+      industryField,
+      onShowAddIndustry,
+      onCustomVerticalChange,
+      onCompanyStageChange,
+      onCompanyStageOtherChange,
+      onGeographyChange,
+      onHeadcountTotalChange,
+    ],
+  );
+
+  useEffect(() => {
+    if (!debouncedWebsite || !isValidEnrichmentUrl(debouncedWebsite)) return;
+    const name = debouncedCompanyName || organizationName.trim() || 'Company';
+    const key = enrichmentRequestKey(name, debouncedWebsite);
+    if (enrichKeyRef.current === key) return;
+
+    let cancelled = false;
+    const run = async () => {
+      setEnrichBusy(true);
+      try {
+        const { data, error } = await analyzeCompany({
+          company_name: name,
+          website_url: debouncedWebsite,
+        });
+        if (cancelled || error || !data) return;
+        enrichKeyRef.current = key;
+        const patch = buildProfileEnrichmentPatch(data, {
+          companyName: debouncedCompanyName,
+          verticalId: industryField.value || verticalId,
+          customVertical,
+          industrySubvertical,
+          companyStage,
+          whatSelling: watched.whatSelling || whatSelling,
+          geography,
+          headcountTotal,
+        });
+        if (Object.keys(patch).length > 0) {
+          applyEnrichmentPatch(patch);
+          setEnrichMsg(
+            data.website_scraped
+              ? 'Prefilled answers from your website — change anything that does not look right.'
+              : 'Prefilled suggestions from available sources — edit as needed.',
+          );
+        }
+      } finally {
+        if (!cancelled) setEnrichBusy(false);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    debouncedWebsite,
+    debouncedCompanyName,
+    organizationName,
+    industryField.value,
+    verticalId,
+    customVertical,
+    industrySubvertical,
+    companyStage,
+    watched.whatSelling,
+    whatSelling,
+    geography,
+    headcountTotal,
+    applyEnrichmentPatch,
+  ]);
 
   const mergeWizardAddendaToNotes = useCallback(() => {
     const piece = stepAddenda
@@ -721,8 +818,20 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
   }, [wizardIndex, isStepValid, trigger, setWizardIndexResolved]);
 
   const goPrev = useCallback(() => {
+    if (wizardIndex === WIZARD_REVIEW_INDEX) {
+      setWizardIndexResolved(WIZARD_CONTENT_COUNT - 1);
+      return;
+    }
     if (wizardIndex > 0) setWizardIndexResolved((i) => i - 1);
   }, [wizardIndex, setWizardIndexResolved]);
+
+  const handleHeaderBack = useCallback(() => {
+    if (wizardIndex > 0 || wizardIndex === WIZARD_REVIEW_INDEX) {
+      goPrev();
+      return;
+    }
+    onBack?.();
+  }, [wizardIndex, goPrev, onBack]);
 
   const runWebProfile = useCallback(async () => {
     setEnrichMsg(null);
@@ -745,14 +854,29 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
         return;
       }
       const pitch = [data.core_value_proposition, data.company_description].filter(Boolean).join(' — ').slice(0, 220);
+      const patch = buildProfileEnrichmentPatch(data, {
+        companyName: (watched.companyName || organizationName).trim(),
+        verticalId: industryField.value || verticalId,
+        customVertical,
+        industrySubvertical,
+        companyStage,
+        whatSelling: watched.whatSelling || whatSelling,
+        geography,
+        headcountTotal,
+      });
       const curSell = (watched.whatSelling || whatSelling || '').trim();
-      if (pitch) onWhatSellingChange(curSell ? `${curSell}\n\n— Web draft —\n${pitch}`.slice(0, 7800) : pitch.slice(0, 7800));
+      if (!patch.whatSelling && pitch && !curSell) onWhatSellingChange(pitch.slice(0, 7800));
+      else if (patch.whatSelling) applyEnrichmentPatch(patch);
+      else if (Object.keys(patch).length > 0) applyEnrichmentPatch(patch);
       const icp = [data.icp_description, (data.prospect_roles || []).join(', ')].filter(Boolean).join('\n');
-      if (icp) {
-        const base = extraNotes.trim();
-        onExtraNotesChange(`${base ? `${base}\n\n` : ''}— Web / AI —\n${icp}`.trim().slice(0, 8000));
+      if (icp && !extraNotes.trim()) {
+        onExtraNotesChange(icp.trim().slice(0, 8000));
       }
-      setEnrichMsg(data.website_scraped ? 'Added hints from your site and URLs.' : 'Added profile hints from available sources.');
+      setEnrichMsg(
+        data.website_scraped
+          ? 'Prefilled answers from your site and URLs — edit anything that looks off.'
+          : 'Added profile hints from available sources.',
+      );
     } finally {
       setEnrichBusy(false);
     }
@@ -768,6 +892,13 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     whatSelling,
     onWhatSellingChange,
     onExtraNotesChange,
+    applyEnrichmentPatch,
+    industryField.value,
+    verticalId,
+    customVertical,
+    companyStage,
+    geography,
+    headcountTotal,
   ]);
 
   const previewDoc = (file: File) => {
@@ -851,7 +982,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
           {onBack ? (
             <button
               type="button"
-              onClick={onBack}
+              onClick={handleHeaderBack}
               className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -914,11 +1045,23 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.35rem]">
                 {EMBEDDED_WIZARD_STEPS[wizardIndex].title}
               </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                {wizardIndex === 5 && !websiteRequired
-                  ? 'Optional — add a public site if you have one (include https://).'
-                  : EMBEDDED_WIZARD_STEPS[wizardIndex].hint}
-              </p>
+              {(wizardIndex === 5 && !websiteRequired
+                ? 'Optional — add a public site if you have one (include https://).'
+                : EMBEDDED_WIZARD_STEPS[wizardIndex].hint) ? (
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {wizardIndex === 5 && !websiteRequired
+                    ? 'Optional — add a public site if you have one (include https://).'
+                    : EMBEDDED_WIZARD_STEPS[wizardIndex].hint}
+                </p>
+              ) : null}
+              {enrichBusy ? (
+                <p className="mt-2 flex items-center gap-2 text-[12px] text-[color:var(--t2)]">
+                  <Loader2 className="size-3.5 animate-spin shrink-0" aria-hidden />
+                  Pulling information from your website…
+                </p>
+              ) : enrichMsg ? (
+                <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--color-success)]">{enrichMsg}</p>
+              ) : null}
 
               {/* ── Main answer control ── */}
               <div className="mt-5 flex flex-col gap-3">
@@ -950,10 +1093,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={EMB_GROUP}>Pick one</span>
-                      {industrySuggestTag === 'ai' ? (
-                        <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[color:color-mix(in_oklab,var(--t2)_5%,var(--t1)_95%)]">AI suggested</span>
-                      ) : null}
-                      {industrySuggestTag === 'heuristic' ? (
+                      {industrySuggestTag === 'ai' || industrySuggestTag === 'heuristic' ? (
                         <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[color:color-mix(in_oklab,var(--t2)_5%,var(--t1)_95%)]">Suggested</span>
                       ) : null}
                     </div>
@@ -1008,7 +1148,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                 {/* Step 2 — Sub-vertical */}
                 {wizardIndex === 2 ? (
                   <div className={EMB_FIELD}>
-                    <label htmlFor="emb-subvertical" className={EMB_LABEL}>Sub-vertical</label>
+                    <label htmlFor="emb-subvertical" className={EMB_LABEL}>Market niche</label>
                     <div className="relative">
                       <textarea
                         id="emb-subvertical"
@@ -1030,7 +1170,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   </div>
                 ) : null}
 
-                {/* Step 3 — Company stage */}
+                {/* Step 3 — How you sell */}
                 {wizardIndex === 3 ? (
                   <div className="flex flex-col gap-3">
                     <ProfileStepWideOptions
@@ -1051,13 +1191,13 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                     </button>
                     {companyStage === 'Other' ? (
                       <div className={EMB_FIELD}>
-                        <label htmlFor="emb-stage-custom" className={EMB_LABEL}>Describe your stage</label>
+                        <label htmlFor="emb-stage-custom" className={EMB_LABEL}>Describe how you sell</label>
                         <div className="relative">
                           <input
                             id="emb-stage-custom"
                             value={companyStageOther}
                             onChange={(e) => onCompanyStageOtherChange?.(e.target.value)}
-                            placeholder="e.g. Pre-seed, Growth, PE-backed, Public"
+                            placeholder="e.g. hybrid outbound + channel partners in EMEA"
                             className={cn(embInputCls(false), 'pr-10')}
                           />
                           <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
@@ -1272,7 +1412,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               </h2>
               <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[color:var(--t2)] sm:text-[16px]">
                 Each card shows the question and your answer. Tap edit on a card to jump back and change it before we
-                generate your company DNA.
+                save your company profile.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:gap-3.5">

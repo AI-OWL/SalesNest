@@ -1,5 +1,5 @@
 import { authFetch } from '@/lib/api/authFetch'
-import type { LibraryCourse } from '@/types/module'
+import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
 /** Draft Hatch rows with no modules and a generic title (org churn) — hidden from default library catalog. */
 const UNTITLED_TITLE_RE = /^untitled( course)?$/i
@@ -42,6 +42,8 @@ export type HatchCourseListRow = {
   created_at: string
   updated_at: string
   library_audience?: string | null
+  dna_stale?: boolean
+  stale_module_count?: number
 }
 
 function normalizeLibraryStatus(raw: string): LibraryCourse['status'] {
@@ -74,6 +76,11 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
       course_source: 'hatch',
       hatch_module_outline: outline.length > 0 ? outline : undefined,
       library_audience: la,
+      dna_stale: Boolean((r as HatchCourseListRow).dna_stale),
+      stale_module_count:
+        typeof (r as HatchCourseListRow).stale_module_count === 'number'
+          ? (r as HatchCourseListRow).stale_module_count
+          : undefined,
     }
   })
 }
@@ -87,4 +94,67 @@ export async function fetchHatchCoursesForLibrary(): Promise<LibraryCourse[]> {
 
 export function countHiddenEmptyDraftShells(courses: LibraryCourse[]): number {
   return courses.filter((c) => isEmptyShellHatchCourse(c)).length
+}
+
+/** Hatch `GET /api/hatch/courses/:id` payload (subset used for library module fallback). */
+export type HatchCourseDetailWire = {
+  id: string
+  title: string
+  description?: string | null
+  status: string
+  created_at?: string
+  updated_at?: string
+  dna_stale?: boolean
+  stale_module_count?: number
+  modules?: {
+    id: string
+    title: string
+    status: string
+    dna_stale?: boolean
+    built_from_dna_at?: string | null
+    content_blocks?: { id: string; block_type: string; order_index: number; title?: string | null }[]
+  }[]
+}
+
+function hatchStatusToModuleStatus(raw: string): TrainingModule['status'] {
+  if (raw === 'published') return 'live'
+  if (raw === 'archived') return 'archived'
+  if (raw === 'in_review') return 'in_review'
+  return 'draft'
+}
+
+/** Map a Hatch course detail row to legacy `TrainingModule` for `/library/[id]` pages. */
+export function hatchCourseDetailToTrainingModule(course: HatchCourseDetailWire): TrainingModule {
+  const mods = course.modules ?? []
+  const staleMods = mods.filter((m) => m.dna_stale)
+  const builtFrom =
+    mods.map((m) => m.built_from_dna_at).find((t) => typeof t === 'string' && t) ?? undefined
+  const lessons: ModuleLesson[] = mods.flatMap((m, mi) =>
+    (m.content_blocks ?? []).map((b, bi) => ({
+      id: b.id,
+      title: (b.title || 'Lesson').slice(0, 200),
+      type: 'reading' as const,
+      duration_minutes: 5,
+      order: mi * 100 + bi,
+    })),
+  )
+  const minutes = Math.max(5, lessons.length * 5)
+  return {
+    id: course.id,
+    title: (course.title || 'Untitled course').slice(0, 500),
+    description: (course.description || '').slice(0, 2000),
+    type_label: 'Hatch course',
+    category: 'custom' as ModuleCategory,
+    status: hatchStatusToModuleStatus(String(course.status || 'draft')),
+    lesson_count: lessons.length || mods.length,
+    estimated_minutes: minutes,
+    lessons,
+    assigned_reps: [],
+    created_by: '',
+    created_at: course.created_at || new Date().toISOString(),
+    updated_at: course.updated_at || new Date().toISOString(),
+    course_id: course.id,
+    built_from_dna_at: builtFrom,
+    dna_stale: staleMods.length > 0 || Boolean(course.dna_stale),
+  }
 }

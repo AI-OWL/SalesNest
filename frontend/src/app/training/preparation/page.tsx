@@ -1,15 +1,10 @@
-import { Suspense } from "react";
-import TrainingPreparationClient from "./TrainingPreparationClient";
+import { Suspense } from 'react';
+import TrainingPreparationClient from './TrainingPreparationClient';
+import { RouteLoadingFallback } from '@/components/ui/route-morph-loading';
 
 export default function Page() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500" />
-        </div>
-      }
-    >
+    <Suspense fallback={<RouteLoadingFallback label="Loading preparation" />}>
       <TrainingPreparationClient />
     </Suspense>
   );

@@ -24,14 +24,18 @@ export type OnboardingPathChoice =
 
 interface PathSelectorProps {
   onSelect: (choice: OnboardingPathChoice) => void;
+  /** When set, hide enterprise path (team users cannot switch to organization). */
+  lockedPath?: 'team' | null;
 }
 
 const pillBase =
   'rounded-full border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_40%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)] sm:px-3 sm:text-sm';
 
-export function PathSelector({ onSelect }: PathSelectorProps) {
+export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps) {
   const [presetId, setPresetId] = useState<string>('');
   const [customSize, setCustomSize] = useState('');
+  const teamLocked = lockedPath === 'team';
+  const orgDisabled = teamLocked || Boolean(presetId);
 
   const teamReady =
     presetId === TEAM_SIZE_PRESET_CUSTOM_ID
@@ -151,8 +155,12 @@ export function PathSelector({ onSelect }: PathSelectorProps) {
         </Button>
       </section>
 
-      {/* Organization workspace */}
-      <section className={onbPathCardShell} aria-labelledby="org-workspace-title">
+      {/* Organization workspace — hidden once team path is chosen or team size is selected */}
+      {!teamLocked ? (
+      <section
+        className={cn(onbPathCardShell, orgDisabled && 'pointer-events-none opacity-45')}
+        aria-labelledby="org-workspace-title"
+      >
         <div className="flex min-h-0 flex-1 flex-col justify-between gap-5">
           <div className="flex items-start justify-between gap-2 sm:gap-3">
             <div className="flex min-w-0 flex-1 gap-3 sm:gap-4">
@@ -176,10 +184,17 @@ export function PathSelector({ onSelect }: PathSelectorProps) {
           </div>
         </div>
 
-        <Button type="button" size="lg" className={onbSecondaryCta} onClick={() => onSelect({ path: 'organization' })}>
+        <Button
+          type="button"
+          size="lg"
+          className={onbSecondaryCta}
+          disabled={orgDisabled}
+          onClick={() => onSelect({ path: 'organization' })}
+        >
           Contact Enterprise Sales
         </Button>
       </section>
+      ) : null}
     </div>
   );
 }

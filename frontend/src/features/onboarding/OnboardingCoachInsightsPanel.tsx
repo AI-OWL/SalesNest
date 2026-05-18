@@ -69,8 +69,8 @@ type Props = {
 function footnoteFor(hints: CoachHints, variant: FootnoteVariant) {
   if (hints.source === 'ai') {
     return variant === 'team'
-      ? 'Refined with AI — grounded in your inputs. After login, Training Hub, Hatch, and scenarios stay scoped to the vertical you set here.'
-      : 'Refined with AI — grounded in what you entered. After login, Training Hub, Hatch, and scenarios stay scoped to the vertical you set here.';
+      ? 'Suggestions grounded in your inputs. After login, Training Hub, Hatch, and scenarios stay scoped to the vertical you set here.'
+      : 'Suggestions grounded in what you entered. After login, Training Hub, Hatch, and scenarios stay scoped to the vertical you set here.';
   }
   return variant === 'team'
     ? 'Guidance updates as you add company context. Your workspace keeps a single industry — unrelated verticals stay hidden after signup.'

@@ -28,6 +28,7 @@ import {
 } from '@/components/intelligence/CompanyIntelOemTrajectoryChart';
 import { hatchElevatedCard } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 function num(v: unknown): number | null {
   if (typeof v === 'number' && !Number.isNaN(v)) return v;
@@ -348,12 +349,7 @@ export default function CompanyIntelligencePage() {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      {loading && (
-        <div className="sn-loading-status">
-          <div className="sn-loading-dot" aria-hidden />
-          <span className="sn-loading-label">Loading cache…</span>
-        </div>
-      )}
+      {loading && <RouteMorphLoading label="Loading cache" variant="embedded" />}
 
       {!loading && !report && (
         <p className="text-sm text-muted-foreground">

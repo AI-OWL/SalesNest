@@ -36,34 +36,25 @@ const cards = [
 
 export default function MarketingResourcesPage() {
   return (
-    <div className="px-6 py-16 sm:py-24">
-      <div className="mx-auto max-w-3xl text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl not-italic">
-          Resources
-        </h1>
-        <p className="mx-auto mt-4 text-muted-foreground text-base sm:text-lg not-italic">
+    <div className="lp-page">
+      <header className="lp-page-header max-w-3xl">
+        <h1 className="lp-h1">Resources</h1>
+        <p className="lp-lead">
           Everything you need to evaluate SalesNest, onboard reps, and get support.
         </p>
-      </div>
+      </header>
 
-      <div className="mx-auto mt-14 grid max-w-5xl gap-6 sm:grid-cols-2">
+      <div className="mx-auto mt-12 grid max-w-5xl gap-4 sm:grid-cols-2">
         {cards.map(({ icon: Icon, title, body, href, cta }) => {
           const isMail = href.startsWith('mailto:');
-          const linkClass =
-            'mt-4 inline-flex items-center text-sm font-semibold text-primary hover:underline';
+          const linkClass = 'lp-surface-footer mt-4 inline-flex items-center hover:underline';
           return (
-            <div
-              key={title}
-              className="relative flex flex-col rounded-2xl border border-border bg-card p-6 shadow-sm not-italic"
-            >
-              <div
-                className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"
-                aria-hidden
-              >
+            <div key={title} className="lp-surface flex flex-col p-6 not-italic">
+              <div className="lp-icon-tile mb-4" aria-hidden>
                 <Icon className="h-5 w-5" />
               </div>
-              <h2 className="text-lg font-bold text-foreground">{title}</h2>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
+              <h2 className="lp-surface-title text-lg">{title}</h2>
+              <p className="lp-surface-body flex-1">{body}</p>
               {isMail ? (
                 <a href={href} className={linkClass}>
                   {cta} →

@@ -128,7 +128,9 @@ BLOCK_CATALOG = {
             "Question should be a realistic prospect quote or sales situation. "
             "Provide 3-4 options with exactly 1 correct. correctIndex is 0-based. "
             "Test judgment and application, not trivia or memorization. "
-            "Make distractors plausible — they should sound reasonable but miss the mark."
+            "Make distractors plausible — they should sound reasonable but miss the mark. "
+            "feedbackRight and feedbackWrong: 1-2 sentences each, plain manager voice — "
+            "name what went wrong or why the right answer works; never use 'Correct!' or 'Not quite.' alone."
         ),
         "example": {
             "question": "A prospect says: \"We've looked at a few tools already.\" What's your best response?",

@@ -422,8 +422,8 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "question": f"Placeholder: {topic}",
             "options": ["Option A", "Option B", "Option C", "Option D"],
             "correctIndex": 0,
-            "feedbackRight": "Correct!",
-            "feedbackWrong": "Not quite.",
+            "feedbackRight": "That keeps the focus on their situation instead of jumping to your pitch.",
+            "feedbackWrong": "Leading with product features skips discovery — ask what they have tried first.",
         },
         "module_assessment": {
             "moduleTitle": topic,
@@ -1187,7 +1187,9 @@ Return JSON:
     "max_attempts": 3
 }}
 
-Generate 5-8 questions testing real understanding, not trivia."""
+Generate 5-8 questions testing real understanding, not trivia.
+
+For each question, explanation must be 1-2 sentences in plain coaching language — why the correct answer works in a real call, not textbook wording."""
 
         try:
             return await _call_llm(

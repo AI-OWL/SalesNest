@@ -85,6 +85,16 @@ async def _run_course_content_generation(
 
         generator = ContentGenerator(course_id, organization_id)
         result = await generator.generate_content(module_id=module_id)
+        from app.features.company_dna.crm_refresh import clear_module_dna_stale
+
+        if module_id:
+            clear_module_dna_stale(module_id)
+        else:
+            from app.models.hatch_modules import HatchModule
+
+            with get_db_session() as db:
+                for row in db.query(HatchModule).filter(HatchModule.course_id == course_id).all():
+                    clear_module_dna_stale(row.id)
         logger.info(
             "[generate_content] Background generation complete: %d module(s) for course %s",
             result.get("modules_generated", 0),
@@ -520,6 +530,9 @@ async def generate_content(
 
             generator = ContentGenerator(cid, auth.org_id)
             result = await generator.regenerate_single_block(module_id, block_id)
+            from app.features.company_dna.crm_refresh import clear_module_dna_stale
+
+            clear_module_dna_stale(module_id)
             return GenerateContentResponse(
                 modules_generated=result["modules_generated"],
                 modules=result["modules"],

@@ -491,14 +491,18 @@ async def rep_home_coaching_brief(
     )
 
     # ── System prompt ────────────────────────────────────────────────
-    system = """You are an expert sales coach AI for SalesNest Hatch, a B2B sales training platform.
+    from app.prompts.coach_voice import COACH_VOICE_RULES
 
-You analyze a sales rep's module scores, voice practice history, and course progress to select a targeted practice scenario and write a personalized coaching plan.
+    system = f"""You are a sales manager building a practice plan for one of your reps on SalesNest Hatch.
+
+You analyze their module scores, voice practice history, and course progress to select a targeted practice scenario and write a personalized coaching plan.
+
+{COACH_VOICE_RULES}
 
 You must respond with a valid JSON object and NOTHING else. No markdown, no code fences, no explanation outside the JSON.
 
 The JSON must have exactly these keys:
-{
+{{
   "weak_module": "the module name the rep most needs to work on",
   "disc_type": "driver | influencer | steady | conscientious",
   "difficulty": "beginner | intermediate | advanced",
@@ -509,7 +513,7 @@ The JSON must have exactly these keys:
   "do_this_next": ["imperative steps for YOU, e.g. Open with...", "Ask...", "When they..."],
   "practice_script_starter": "words YOU can say verbatim to open the call (first person as the rep)",
   "success_checks": ["You'll know it went well when you...", "..."]
-}
+}}
 
 DISC type selection rules:
 - driver: rep needs to practice pressure situations, ROI conversations, or closing
@@ -532,7 +536,7 @@ Voice (critical):
 - Never write "the rep" or third-person report language. Sound warm, clear, and action-oriented.
 - scenario_title can be punchy; reason, buyer_snapshot, and coaching_summary should feel like you're in their corner.
 
-Tone: direct, encouraging, specific. No filler phrases."""
+Tone: direct, encouraging, specific — like a manager in a 1:1, not a generic AI summary."""
 
     # ── User prompt ──────────────────────────────────────────────────
     user_prompt = (

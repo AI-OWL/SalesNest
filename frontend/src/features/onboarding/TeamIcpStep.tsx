@@ -190,7 +190,11 @@ export function TeamIcpStep({
       setWizardIndex(QUESTION_COUNT - 1);
       return;
     }
-    if (wizardIndex > 0) setWizardIndex((i) => i - 1);
+    if (wizardIndex > 0) {
+      setWizardIndex((i) => i - 1);
+      return;
+    }
+    onBack();
   };
 
   const meta = !isReview ? WIZARD_STEPS[wizardIndex] : null;
@@ -238,7 +242,7 @@ export function TeamIcpStep({
         <button
           type="button"
           className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-          onClick={onBack}
+          onClick={goPrevQuestion}
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -248,7 +252,7 @@ export function TeamIcpStep({
           How they sell
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Without this, the LLM defaults to generic buyers and weak roleplay. Keep it concrete.
+          Without this, practice defaults to generic buyers and weak roleplay. Keep it concrete.
         </p>
       </div>
 

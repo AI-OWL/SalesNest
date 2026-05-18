@@ -9,6 +9,7 @@ import json
 import logging
 from typing import Any, Dict, List
 
+from app.features.company_dna.crm_intelligence import format_wire_crm_supplement
 from app.features.company_dna.schemas import (
     CompanyDnaWire,
     LibraryCourseGenResponse,
@@ -39,6 +40,12 @@ def _dna_context_block(wire: CompanyDnaWire) -> str:
         if t:
             obj_bits.append(t[:320])
     vps = " | ".join((wire.value_propositions or [])[:6])[:1200]
+    comp_bits = []
+    for c in (wire.competitors or [])[:5]:
+        n = str(getattr(c, "name", "") or "").strip()
+        if n:
+            comp_bits.append(n[:120])
+
     parts = [
         f"Company: {wire.company_name}",
         f"Industry: {_clip(wire.industry, 200)}",
@@ -47,9 +54,17 @@ def _dna_context_block(wire: CompanyDnaWire) -> str:
         f"ICP summary: {_clip(icp.description if hasattr(icp, 'description') else str(icp), 900)}",
         f"Buyer role: {_clip(icp.buyer_role if hasattr(icp, 'buyer_role') else '', 200)}",
         f"Objections we know: {'; '.join(obj_bits) if obj_bits else '(none yet)'}",
+        f"Competitors: {'; '.join(comp_bits) if comp_bits else '(none yet)'}",
         f"Pricing notes: {_clip(wire.pricing_context, 600)}",
         f"DNA overall health %: {getattr(wire.health_scores, 'overall', 0) if wire.health_scores else 0}",
     ]
+    crm_extra = format_wire_crm_supplement(
+        deal_size_avg=wire.deal_size_avg,
+        sales_cycle_days=wire.sales_cycle_days,
+        winning_patterns=wire.winning_patterns,
+    )
+    if crm_extra:
+        parts.append(crm_extra)
     return "\n".join(parts)
 
 

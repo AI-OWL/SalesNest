@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
-import { ConnectionSuccessModal } from '@/features/crm/components/Connectionsuccessmodal'
+import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
+import { CRMSyncProgress } from '@/features/crm/components/CRMSyncProgress'
+import { updateConnectionSettings } from '@/features/crm/api'
 import { ManageCRMModal } from '@/features/crm/components/ManageCRMModal'
 import { RequestIntegrationModal } from '@/features/crm/components/Requestintegrationmodal'
 import { submitIntegrationRequest } from '@/features/crm/api'
@@ -42,6 +44,7 @@ export default function IntegrationsPage() {
     connections,
     connecting,
     syncing: manualSyncingId,
+    syncProgress,
     fetchProviders,
     fetchConnections,
     completeOAuthFlow,
@@ -51,11 +54,11 @@ export default function IntegrationsPage() {
     disconnect,
   } = useCRMStore()
 
-  const [showSuccessModal, setShowSuccessModal] = useState(false)
+  const [showConnectFlow, setShowConnectFlow] = useState(false)
+  const [connectFlowProvider, setConnectFlowProvider] = useState<CRMProvider | null>(null)
   const [showManageModal, setShowManageModal] = useState(false)
   const [showRequestModal, setShowRequestModal] = useState(false)
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null)
-  const [connectedProvider, setConnectedProvider] = useState<string>('')
   const [isInitializing, setIsInitializing] = useState(true)
   const [isConnecting, setIsConnecting] = useState<string | null>(null)
   const [fubApiKey, setFubApiKey] = useState('')
@@ -137,8 +140,8 @@ export default function IntegrationsPage() {
 
           window.history.replaceState({}, '', '/settings/integrations')
           await fetchConnections(token)
-          setConnectedProvider(provider)
-          setShowSuccessModal(true)
+          setConnectFlowProvider(provider)
+          setShowConnectFlow(true)
         } catch (e) {
           console.error('OAuth callback failed:', e)
           sessionStorage.removeItem(key)
@@ -174,8 +177,8 @@ export default function IntegrationsPage() {
           setFubApiKey('')
           setShowFubInput(false)
           setShowFubKeyText(false)
-          setConnectedProvider(providerId)
-          setShowSuccessModal(true)
+          setConnectFlowProvider(providerId as CRMProvider)
+          setShowConnectFlow(true)
         } catch {
           showToast('Invalid API key — check Follow Up Boss admin settings', 'error')
         } finally {
@@ -390,7 +393,7 @@ export default function IntegrationsPage() {
                 <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Workspace · Data Layer</p>
                 <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">Integrations</h1>
                 <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-                  Connect your CRM and data tools so SalesNest coaching uses real pipeline stages, contacts, and deal context.
+                  Choose a CRM below to connect. You will see contacts and lost-deal objections pulled live, then synced into Company DNA.
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-3 pt-1">
@@ -440,6 +443,12 @@ export default function IntegrationsPage() {
               </div>
             </div>
 
+            {!isInitializing && manualSyncingId && syncProgress ? (
+              <div className="mb-4">
+                <CRMSyncProgress provider={manualSyncingId} progress={syncProgress} />
+              </div>
+            ) : null}
+
             {!isInitializing ? (
               <IntegrationsSection
                 heading=""
@@ -459,10 +468,13 @@ export default function IntegrationsPage() {
         </div>
       </AppShell>
 
-      <ConnectionSuccessModal
-        isOpen={showSuccessModal}
-        providerName={connectedProvider}
-        onClose={() => setShowSuccessModal(false)}
+      <CRMConnectFlowModal
+        isOpen={showConnectFlow}
+        provider={connectFlowProvider}
+        onClose={() => {
+          setShowConnectFlow(false)
+          setConnectFlowProvider(null)
+        }}
       />
 
       <RequestIntegrationModal
@@ -489,7 +501,20 @@ export default function IntegrationsPage() {
           connection={manageModalConnection}
           provider={selectedProvider as CRMProvider}
           onDisconnect={handleDisconnectCRM}
-          onUpdateSettings={async () => {}}
+          onUpdateSettings={async (settings) => {
+            const token = await getToken()
+            if (!token || !selectedProvider) return
+            await updateConnectionSettings(
+              selectedProvider as CRMProvider,
+              {
+                auto_sync_enabled: settings.autoSync,
+                sync_frequency: settings.syncFrequency,
+              },
+              { token },
+            )
+            await fetchConnections(token)
+            showToast('Integration settings saved', 'success')
+          }}
         />
       ) : null}
     </ProtectedRoute>

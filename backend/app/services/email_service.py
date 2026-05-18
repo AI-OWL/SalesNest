@@ -47,6 +47,7 @@ def _resend_configured() -> bool:
 
 # ── Shared email chrome ────────────────────────────────────────
 
+
 def _email_wrapper(body_html: str, app_label: str) -> str:
     """Wrap body HTML in a clean, consistent email shell."""
     safe_app = _html_escape(app_label)
@@ -93,7 +94,7 @@ def _email_wrapper(body_html: str, app_label: str) -> str:
 def _btn(label: str, url: str, bg: str = "#2563eb") -> str:
     return (
         f'<a href="{_html_escape(url)}" style="display:inline-block;background:{bg};color:#fff;'
-        f'padding:12px 24px;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;'
+        f"padding:12px 24px;text-decoration:none;border-radius:8px;font-weight:600;font-size:14px;"
         f'margin:4px 0;">{_html_escape(label)}</a>'
     )
 
@@ -102,18 +103,19 @@ def _info_box(rows: list[tuple[str, str]]) -> str:
     """Render a key-value info box."""
     inner = "".join(
         f'<tr><td style="padding:6px 0;font-weight:600;color:#374151;width:140px;vertical-align:top;">'
-        f'{_html_escape(k)}</td>'
+        f"{_html_escape(k)}</td>"
         f'<td style="padding:6px 0;color:#6b7280;">{_html_escape(v)}</td></tr>'
         for k, v in rows
     )
     return (
         f'<table style="width:100%;border-collapse:collapse;font-size:14px;'
         f'background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:4px 12px;">'
-        f'{inner}</table>'
+        f"{inner}</table>"
     )
 
 
 # ── 1. Team invite email ──────────────────────────────────────
+
 
 def _invite_email_html(
     inviter_name: str,
@@ -132,8 +134,9 @@ def _invite_email_html(
     )
     hatch_note = (
         f'<p style="font-size:13px;color:#6b7280;margin:16px 0 0;">You\'ll also complete a short '
-        f'Hatch onboarding before accessing {_html_escape(app)}.</p>'
-        if hatch_required else ""
+        f"Hatch onboarding before accessing {_html_escape(app)}.</p>"
+        if hatch_required
+        else ""
     )
 
     body = f"""
@@ -189,12 +192,16 @@ def send_invite_email(
     if not _resend_configured():
         logger.warning(
             "Invite email NOT sent (RESEND_API_KEY unset): to=%s org=%s role=%s url=%s",
-            to_email, org_name, role, invite_url,
+            to_email,
+            org_name,
+            role,
+            invite_url,
         )
         return None
 
     try:
         import resend
+
         resend.api_key = settings.RESEND_API_KEY
         html = _invite_email_html(
             inviter_name=inviter_name,
@@ -205,12 +212,14 @@ def send_invite_email(
             expiry_days=expiry_days,
             hatch_required=hatch_required,
         )
-        resend.Emails.send({
-            "from": settings.EMAIL_FROM,
-            "to": [to_email],
-            "subject": f"You're invited to {_public_app_label()}",
-            "html": html,
-        })
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_email],
+                "subject": f"You're invited to {_public_app_label()}",
+                "html": html,
+            }
+        )
         logger.info("Invite email sent to %s", to_email)
         return None
     except Exception as e:
@@ -219,6 +228,7 @@ def send_invite_email(
 
 
 # ── 2. Welcome email (on invite acceptance) ───────────────────
+
 
 def _welcome_email_html(
     *,
@@ -273,7 +283,9 @@ def send_welcome_email(
     if not _resend_configured():
         logger.info(
             "Welcome email (not sent - RESEND_API_KEY unset): to=%s org=%s role=%s",
-            to_email, org_name, role,
+            to_email,
+            org_name,
+            role,
         )
         return None
 
@@ -286,6 +298,7 @@ def send_welcome_email(
 
     try:
         import resend
+
         resend.api_key = settings.RESEND_API_KEY
         html = _welcome_email_html(
             rep_name=rep_name,
@@ -294,12 +307,14 @@ def send_welcome_email(
             login_url=login_url,
             app_label=app_label,
         )
-        resend.Emails.send({
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": f"Welcome to {app_label}! 🎉",
-            "html": html,
-        })
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"Welcome to {app_label}! 🎉",
+                "html": html,
+            }
+        )
         logger.info("Welcome email sent to %s", to_addr)
         return None
     except Exception as e:
@@ -308,6 +323,7 @@ def send_welcome_email(
 
 
 # ── 3. Course assigned email ──────────────────────────────────
+
 
 def _course_assigned_email_html(
     *,
@@ -325,14 +341,19 @@ def _course_assigned_email_html(
     safe_desc = _html_escape(course_description or "")
     safe_by = _html_escape(assigned_by_name or "Your admin")
     est_str = (
-        f"{est_minutes} min" if est_minutes < 60
-        else f"{est_minutes // 60}h {est_minutes % 60}m" if est_minutes % 60
-        else f"{est_minutes // 60}h"
+        f"{est_minutes} min"
+        if est_minutes < 60
+        else (
+            f"{est_minutes // 60}h {est_minutes % 60}m"
+            if est_minutes % 60
+            else f"{est_minutes // 60}h"
+        )
     )
 
     desc_row = (
         f'<p style="margin:6px 0 0;font-size:13px;color:#6b7280;">{safe_desc}</p>'
-        if safe_desc else ""
+        if safe_desc
+        else ""
     )
 
     body = f"""
@@ -382,7 +403,8 @@ def send_course_assigned_email(
     if not _resend_configured():
         logger.info(
             "Course assigned email (not sent - RESEND_API_KEY unset): to=%s course=%s",
-            to_email, course_title,
+            to_email,
+            course_title,
         )
         return None
 
@@ -396,6 +418,7 @@ def send_course_assigned_email(
 
     try:
         import resend
+
         resend.api_key = settings.RESEND_API_KEY
         html = _course_assigned_email_html(
             rep_name=rep_name,
@@ -407,12 +430,14 @@ def send_course_assigned_email(
             module_count=module_count,
             est_minutes=est_minutes,
         )
-        resend.Emails.send({
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": f"New course assigned: {course_title}",
-            "html": html,
-        })
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"New course assigned: {course_title}",
+                "html": html,
+            }
+        )
         logger.info("Course assigned email sent to %s for course %s", to_addr, course_title)
         return None
     except Exception as e:
@@ -421,6 +446,7 @@ def send_course_assigned_email(
 
 
 # ── 4. CRM integration request email ─────────────────────────
+
 
 def _integration_request_email_html(
     *,
@@ -463,7 +489,10 @@ def send_integration_request_email(
     if not settings.RESEND_API_KEY:
         logger.info(
             "Integration request email (not sent - RESEND_API_KEY unset): to=%s crm=%s by=%s <%s>",
-            to_email, crm_name, requester_name, requester_email,
+            to_email,
+            crm_name,
+            requester_name,
+            requester_email,
         )
         return None
 
@@ -473,6 +502,7 @@ def send_integration_request_email(
 
     try:
         import resend
+
         resend.api_key = settings.RESEND_API_KEY
         html = _integration_request_email_html(
             requester_email=requester_email,
@@ -481,12 +511,14 @@ def send_integration_request_email(
             website=website,
             use_case=use_case,
         )
-        resend.Emails.send({
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": f"[{_public_app_label()}] CRM integration request: {crm_name}",
-            "html": html,
-        })
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"[{_public_app_label()}] CRM integration request: {crm_name}",
+                "html": html,
+            }
+        )
         return None
     except Exception as e:
         logger.exception("Failed to send integration request email to %s: %s", to_email, e)
@@ -494,6 +526,7 @@ def send_integration_request_email(
 
 
 # ── 5. Post-call notify email ─────────────────────────────────
+
 
 def _post_call_notify_html(
     *,
@@ -546,7 +579,9 @@ def send_post_call_notify_email(
     if not settings.RESEND_API_KEY:
         logger.info(
             "Post-call notify (not sent - RESEND_API_KEY unset): session=%s skipped=%s user=%s",
-            session_id, skipped_feedback, user_email,
+            session_id,
+            skipped_feedback,
+            user_email,
         )
         return None
 
@@ -556,6 +591,7 @@ def send_post_call_notify_email(
 
     try:
         import resend
+
         resend.api_key = settings.RESEND_API_KEY
         html = _post_call_notify_html(
             session_id=session_id,
@@ -568,12 +604,14 @@ def send_post_call_notify_email(
             feedback_lines=feedback_lines,
         )
         subj = f"[{_public_app_label()}] Post-call {'skip' if skipped_feedback else 'feedback'} — {session_id[:8]}…"
-        resend.Emails.send({
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": subj,
-            "html": html,
-        })
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": subj,
+                "html": html,
+            }
+        )
         return None
     except Exception as e:
         logger.exception("Failed post-call notify email: %s", e)
@@ -581,6 +619,7 @@ def send_post_call_notify_email(
 
 
 # ── 6. Streak at-risk email ───────────────────────────────────
+
 
 def _streak_at_risk_email_html(*, streak_days: int, practice_url: str) -> str:
     app = _public_app_label()
@@ -611,21 +650,25 @@ def send_streak_at_risk_user_email(*, to_email: str, streak_days: int) -> Option
     if not settings.RESEND_API_KEY:
         logger.info(
             "Streak at-risk email (not sent - RESEND_API_KEY unset): to=%s streak=%s",
-            to_email, streak_days,
+            to_email,
+            streak_days,
         )
         return None
 
     practice_url = _practice_url()
     try:
         import resend
+
         resend.api_key = settings.RESEND_API_KEY
         html = _streak_at_risk_email_html(streak_days=streak_days, practice_url=practice_url)
-        resend.Emails.send({
-            "from": settings.EMAIL_FROM,
-            "to": [to_addr],
-            "subject": f"[{_public_app_label()}] Your {int(streak_days)}-day practice streak ends at midnight UTC",
-            "html": html,
-        })
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"[{_public_app_label()}] Your {int(streak_days)}-day practice streak ends at midnight UTC",
+                "html": html,
+            }
+        )
         return None
     except Exception as e:
         logger.exception("Failed streak at-risk email to %s: %s", to_email, e)
@@ -642,7 +685,9 @@ def maybe_send_streak_at_risk_email(user_id: str) -> None:
         return
 
     from datetime import datetime, timezone
+
     from sqlalchemy import Date, cast
+
     from app.database import get_db_session
     from app.features.client_compat.notification_feed import PREFS_KEY
     from app.features.gamification.data import GamificationData

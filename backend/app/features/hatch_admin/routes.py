@@ -519,9 +519,9 @@ async def enroll_profiles_in_hatch_course(
     if out.get("error") == "archived":
         raise HTTPException(status_code=400, detail="Cannot enroll in an archived Hatch course")
     try:
-        from app.services.email_service import send_course_assigned_email
-        from app.models.hatch_courses import HatchCourse
         from app.models import Profile
+        from app.models.hatch_courses import HatchCourse
+        from app.services.email_service import send_course_assigned_email
 
         with get_db_session() as db:
             course = db.query(HatchCourse).filter(HatchCourse.id == cid).first()

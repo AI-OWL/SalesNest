@@ -133,11 +133,18 @@ def _invite_email_html(
         f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
     )
     hatch_note = (
-        f'<p style="font-size:13px;color:#6b7280;margin:16px 0 0;">You\'ll also complete a short '
+        f'<p style="font-size:13px;color:#6b7280;margin:16px 0 0;">You&apos;ll also complete a short '
         f"Hatch onboarding before accessing {_html_escape(app)}.</p>"
         if hatch_required
         else ""
     )
+    invite_info_rows = [
+        ("Your email", invited_email),
+        (
+            "Password",
+            'Use your existing password, or set one via "Forgot password" on the login page.',
+        ),
+    ]
 
     body = f"""
       <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
@@ -158,10 +165,7 @@ def _invite_email_html(
         This link expires in <strong>{expiry_days} days</strong>.
       </p>
 
-      {_info_box([
-          ("Your email", invited_email),
-          ("Password", "Use your existing password, or set one via \"Forgot password\" on the login page."),
-      ])}
+      {_info_box(invite_info_rows)}
 
       <div style="margin-top:20px;">
         {_btn("Open login page", login_url, bg="#111827")}

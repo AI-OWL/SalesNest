@@ -152,9 +152,20 @@ class HatchCourseService:
         mods = sorted(
             getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id))
         )
-        module_outline = [
-            {"id": str(m.id), "title": (m.title or "Untitled module")[:255]} for m in mods
-        ]
+        module_outline = []
+        stale_count = 0
+        for m in mods:
+            meta = getattr(m, "module_metadata", None) or {}
+            dna_stale = isinstance(meta, dict) and meta.get("dna_stale") is True
+            if dna_stale:
+                stale_count += 1
+            module_outline.append(
+                {
+                    "id": str(m.id),
+                    "title": (m.title or "Untitled module")[:255],
+                    "dna_stale": dna_stale,
+                }
+            )
         desc = (course.description or "").strip()
         la = (getattr(course, "library_audience", None) or "").strip() or None
         return {
@@ -164,6 +175,8 @@ class HatchCourseService:
             "library_audience": la,
             "module_ids": [x["id"] for x in module_outline],
             "modules": module_outline,
+            "dna_stale": stale_count > 0,
+            "stale_module_count": stale_count,
             "status": course.status,
             "version": course.version,
             "created_at": course.created_at.isoformat() if course.created_at else "",
@@ -977,6 +990,10 @@ class HatchCourseService:
 
     @staticmethod
     def _serialize_module(module: HatchModule) -> dict:
+        meta = getattr(module, "module_metadata", None) or {}
+        meta_dict = meta if isinstance(meta, dict) else {}
+        dna_stale = bool(meta_dict.get("dna_stale"))
+        built_from = meta_dict.get("dna_context_at")
         return {
             "id": str(module.id),
             "course_id": str(module.course_id),
@@ -990,7 +1007,9 @@ class HatchCourseService:
             "archetype": getattr(module, "archetype", None),
             "milestone_call_config": module.milestone_call_config,
             "assessment_quiz_config": module.assessment_quiz_config,
-            "module_metadata": getattr(module, "module_metadata", None) or {},
+            "module_metadata": meta_dict,
+            "dna_stale": dna_stale,
+            "built_from_dna_at": built_from,
             "status": module.status,
             "content_blocks": (
                 [

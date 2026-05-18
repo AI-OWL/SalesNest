@@ -1,6 +1,5 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BarChart3, BookOpenCheck, BrainCircuit, FileText, Mic2, Rocket, ShieldCheck, Users } from 'lucide-react'
 import { fadeUp, staggerContainer, viewportOnce } from '@/lib/animations'
@@ -64,36 +63,10 @@ const flow = [
   { icon: ShieldCheck, title: 'Prove', body: 'Managers see readiness, gaps, and what to coach next.' },
 ]
 
+/** Duplicated for seamless CSS loop (translateX -50%). */
+const marqueeUseCases = [...useCases, ...useCases]
+
 export function Journey() {
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const [isPaused, setIsPaused] = useState(false)
-  const marqueeUseCases = [...useCases, ...useCases]
-
-  useEffect(() => {
-    const scroller = scrollerRef.current
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!scroller || reduceMotion || isPaused) return
-
-    let frameId = 0
-    let lastTime = performance.now()
-
-    const tick = (time: number) => {
-      const elapsed = time - lastTime
-      lastTime = time
-
-      const midpoint = scroller.scrollWidth / 2
-      scroller.scrollLeft += elapsed * 0.035
-      if (scroller.scrollLeft >= midpoint) {
-        scroller.scrollLeft -= midpoint
-      }
-
-      frameId = window.requestAnimationFrame(tick)
-    }
-
-    frameId = window.requestAnimationFrame(tick)
-    return () => window.cancelAnimationFrame(frameId)
-  }, [isPaused])
-
   return (
     <section className={styles.section} id="journey">
       <div className={styles.container}>
@@ -138,28 +111,17 @@ export function Journey() {
           ))}
         </motion.div>
 
-        <div
-          ref={scrollerRef}
-          className={styles.marqueeShell}
+        <motion.div
+          variants={fadeUp}
+          initial="hidden"
+          whileInView="visible"
+          viewport={viewportOnce}
+          className={styles.marqueeViewport}
           aria-label="SalesNest use cases"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onFocusCapture={() => setIsPaused(true)}
-          onBlurCapture={() => setIsPaused(false)}
-          onPointerDown={() => setIsPaused(true)}
-          onPointerUp={() => setIsPaused(false)}
-          onTouchStart={() => setIsPaused(true)}
-          onTouchEnd={() => setIsPaused(false)}
         >
-          <motion.div
-            variants={staggerContainer}
-            initial="hidden"
-            whileInView="visible"
-            viewport={viewportOnce}
-            className={styles.cards}
-          >
+          <div className={styles.marqueeTrack}>
             {marqueeUseCases.map(({ icon: Icon, label, title, problem, how, outcome }, index) => (
-              <motion.article key={`${label}-${index}`} variants={fadeUp} className={styles.card}>
+              <article key={`${label}-${index}`} className={styles.card}>
                 <div className={styles.cardTop}>
                   <span className={styles.cardIcon}>
                     <Icon size={18} aria-hidden />
@@ -175,10 +137,10 @@ export function Journey() {
                     <span key={item}>{item}</span>
                   ))}
                 </div>
-              </motion.article>
+              </article>
             ))}
-          </motion.div>
-        </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   )

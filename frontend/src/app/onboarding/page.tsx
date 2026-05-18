@@ -16,7 +16,7 @@ import type { OnboardingPath } from '@/types/onboarding';
 export default function OnboardingPage() {
   const router = useRouter();
   const { user, profile, role, initialized, initialize, signInAnonymously } = useAuthStore();
-  const { setPath, setTeamSize } = useOnboardingStore();
+  const { path: storedPath, setPath, setTeamSize } = useOnboardingStore();
   const [isChecking, setIsChecking] = useState(true);
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export default function OnboardingPage() {
         )}
       >
         <div className="mx-auto flex w-full max-w-lg min-h-0 flex-1 flex-col justify-center">
-          <PathSelector onSelect={handlePathSelect} />
+          <PathSelector onSelect={handlePathSelect} lockedPath={storedPath === 'team' ? 'team' : null} />
         </div>
         <footer className="mx-auto w-full max-w-lg shrink-0 border-t border-[color:var(--line)] px-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-center sm:pt-4">
           <p className="text-xs leading-normal text-[color:var(--t2)] sm:text-sm">

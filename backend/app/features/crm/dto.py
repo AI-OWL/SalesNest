@@ -50,11 +50,47 @@ class CRMConnectionResponse(BaseModel):
     last_sync_status: Optional[SyncStatus] = None
     last_sync_leads_count: int = 0
     last_sync_error: Optional[str] = None
+    auto_sync_enabled: bool = False
+    sync_frequency: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
     class Config:
         from_attributes = True
+
+
+class CRMPreviewContactSample(BaseModel):
+    """Sample contact row for CRM preview UI."""
+
+    name: str
+    company: Optional[str] = None
+    email: Optional[str] = None
+    job_title: Optional[str] = None
+
+
+class CRMPreviewResponse(BaseModel):
+    """Preview of CRM data available after connect."""
+
+    provider: str
+    contacts_sample: List[CRMPreviewContactSample] = Field(default_factory=list)
+    contacts_total_estimate: int = 0
+    lost_deals_count: int = 0
+    objection_previews: List[str] = Field(default_factory=list)
+    supports_objection_sync: bool = False
+
+
+class CrmEnrichmentStartRequest(BaseModel):
+    timeline_days: int = Field(90, ge=30, le=180)
+
+
+class CrmEnrichmentStatusResponse(BaseModel):
+    status: str = "not_started"
+    timeline_days: int = 90
+    deals_analyzed: int = 0
+    objections_found: int = 0
+    win_rate: float = 0.0
+    updated_at: Optional[str] = None
+    error: Optional[str] = None
 
 
 class CRMConnectionListResponse(BaseModel):

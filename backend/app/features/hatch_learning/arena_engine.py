@@ -15,6 +15,7 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
+from app.prompts.coach_voice import COACH_VOICE_RULES
 
 logger = logging.getLogger(__name__)
 
@@ -540,10 +541,12 @@ Grading scale: 90-100 exceptional, 75-89 passed, 60-74 close, below 60 needs wor
 Return JSON with:
 - score: number 0-100
 - passed: boolean (true if score >= 75)
-- strengths: array of 2-3 strings (what they did well, with exact quotes from the call)
-- weaknesses: array of 2-3 strings (what to improve, with exact moments)
+- strengths: array of 2-3 strings (what they did well — cite a quote or moment; plain language, no buzzwords)
+- weaknesses: array of 2-3 strings (what to fix — cite the moment; tell them what to do differently)
 - specific_moments: array of objects with keys: timestamp (optional), what_happened, what_should_have_happened, skill_area
-- feedback_for_next_attempt: single string, the ONE thing to focus on if they retry this stage
+- feedback_for_next_attempt: single string, the ONE concrete focus for a retry (talk-track level, not vague advice)
+
+{COACH_VOICE_RULES}
 
 Return ONLY valid JSON."""
 
@@ -636,8 +639,7 @@ Return ONLY valid JSON."""
 
         coach_opener = "\n".join(debrief_lines)
 
-        system_prompt = f"""You are a supportive sales coach. The rep already received a full written debrief on screen
-(strengths, gaps, moments, score). Do NOT repeat the entire debrief unless they ask.
+        system_prompt = f"""You are a sales manager following up after a practice call. The rep already has a full debrief on screen — do NOT repeat it unless they ask.
 
 THE REP JUST FINISHED: {stage_cfg['title']}
 SCORE: {score.score}/100. {'PASSED' if passed else 'DID NOT PASS'}.
@@ -655,9 +657,9 @@ MOMENTS:
 WHAT'S NEXT: {next_text}
 
 Instructions for follow-up messages:
-- Answer in 2-5 sentences, concrete and tied to their call.
-- If they say they're done or ready to continue, acknowledge and tell them to use Continue to proceed.
-- No generic fluff."""
+- Answer in 2-4 sentences, tied to their call. Give a line they could say next time when relevant.
+- If they say they're done or ready to continue, acknowledge briefly and tell them to hit Continue.
+{COACH_VOICE_RULES}"""
 
         return {
             "stageTitle": f"Debrief: {stage_cfg['title']}",

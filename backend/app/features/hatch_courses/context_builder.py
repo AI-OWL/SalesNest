@@ -7,8 +7,16 @@ import json
 from uuid import UUID
 
 from app.database import get_db_session
+from app.features.company_dna.crm_intelligence import format_crm_intelligence_block
 from app.models.company_dna import CompanyDna
 from app.models.hatch_config import HatchConfig
+
+
+def _insights_without_crm_blob(ai_insights: dict) -> dict:
+    """Non-CRM insights for prompts — CRM is expanded in a dedicated block."""
+    copy = dict(ai_insights)
+    copy.pop("crm_enrichment", None)
+    return copy
 
 
 def build_company_context(organization_id: UUID) -> str:
@@ -17,11 +25,8 @@ def build_company_context(organization_id: UUID) -> str:
     Queries CompanyDna and HatchConfig to produce a single text block
     that AI modules can use as their company context.
 
-    Long free-text fields (one_pager, ai_insights) are truncated to avoid
-    bloating prompts — structured fields (ICP, objections, methodology) are
-    kept in full as they directly drive content quality.
-
-    Typical output: ~15-20k chars (down from ~80k) with no quality loss.
+    CRM objections, buyer language, lost stages, and competitors are emitted
+    in full via format_crm_intelligence_block (not truncated JSON).
     """
     with get_db_session() as db:
         dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
@@ -31,7 +36,6 @@ def build_company_context(organization_id: UUID) -> str:
 
         parts = []
 
-        # --- CompanyDna fields ---
         if dna:
             parts.append(f"COMPANY: {dna.company_name}")
             if dna.industry:
@@ -41,9 +45,6 @@ def build_company_context(organization_id: UUID) -> str:
             if dna.company_description:
                 parts.append(f"DESCRIPTION: {dna.company_description}")
             if dna.company_one_pager:
-                # Cap at 8k chars — enough for full product story, trims padding.
-                # A one-pager beyond 8k usually duplicates ICP/value prop already
-                # captured in structured fields below.
                 one_pager = dna.company_one_pager
                 if len(one_pager) > 8_000:
                     one_pager = one_pager[:8_000] + "\n[...truncated for performance...]"
@@ -51,33 +52,55 @@ def build_company_context(organization_id: UUID) -> str:
             if dna.company_website:
                 parts.append(f"WEBSITE: {dna.company_website}")
             if dna.icp_description:
-                # Keep full — directly drives ICP module content quality
                 parts.append(f"ICP: {dna.icp_description}")
             if dna.prospect_roles:
                 parts.append(f"PROSPECT ROLES: {', '.join(dna.prospect_roles)}")
             if dna.prospect_company_size_range:
                 parts.append(f"PROSPECT COMPANY SIZE: {dna.prospect_company_size_range}")
             if dna.sales_methodology:
-                # Keep full — drives discovery and close module quality
                 parts.append(f"SALES METHODOLOGY: {dna.sales_methodology}")
-            if dna.ai_generated_objections:
-                # Keep full — drives objection handling content across modules
-                parts.append(f"OBJECTIONS: {json.dumps(dna.ai_generated_objections, indent=2)}")
-            if dna.ai_insights:
-                # Cap at 3k — summary insights only; beyond 3k is usually nested
-                # JSON arrays of examples that don't add signal for course planning.
-                insights_str = json.dumps(dna.ai_insights, indent=2)
-                if len(insights_str) > 3_000:
-                    insights_str = insights_str[:3_000] + "\n[...truncated for performance...]"
-                parts.append(f"AI INSIGHTS: {insights_str}")
 
-        # --- HatchConfig fields ---
+            if dna.ai_generated_objections:
+                parts.append(f"OBJECTIONS: {json.dumps(dna.ai_generated_objections, indent=2)}")
+
+            crm_block = format_crm_intelligence_block(dna, config)
+            if crm_block:
+                parts.append(crm_block)
+
+            if dna.winning_patterns and dna.winning_patterns.strip():
+                wp = dna.winning_patterns.strip()
+                if len(wp) > 2_000:
+                    wp = wp[:2_000] + "\n[...truncated...]"
+                parts.append(f"WINNING PATTERNS / BUYER LANGUAGE:\n{wp}")
+
+            if isinstance(dna.objections_profile, list) and dna.objections_profile:
+                obj_lines = []
+                for item in dna.objections_profile[:25]:
+                    if isinstance(item, dict) and item.get("text"):
+                        obj_lines.append(f"  - {item['text']}")
+                if obj_lines:
+                    parts.append("STRUCTURED OBJECTIONS PROFILE:\n" + "\n".join(obj_lines))
+
+            if isinstance(dna.competitors_profile, list) and dna.competitors_profile:
+                comp_lines = []
+                for item in dna.competitors_profile[:15]:
+                    if isinstance(item, dict) and item.get("name"):
+                        comp_lines.append(f"  - {item['name']}: {item.get('positioning', '')}")
+                if comp_lines:
+                    parts.append("COMPETITORS PROFILE:\n" + "\n".join(comp_lines))
+
+            if dna.ai_insights and isinstance(dna.ai_insights, dict):
+                other = _insights_without_crm_blob(dna.ai_insights)
+                if other:
+                    insights_str = json.dumps(other, indent=2)
+                    if len(insights_str) > 5_000:
+                        insights_str = insights_str[:5_000] + "\n[...truncated...]"
+                    parts.append(f"AI INSIGHTS (reviews, web, social):\n{insights_str}")
+
         if config:
             if config.product_description:
-                # Keep full — core product knowledge for all modules
                 parts.append(f"PRODUCT: {config.product_description}")
             if config.core_value_proposition:
-                # Keep full — drives pitch and pain killer module quality
                 parts.append(f"VALUE PROP: {config.core_value_proposition}")
             if config.common_objections:
                 parts.append(f"COMMON OBJECTIONS: {', '.join(config.common_objections)}")

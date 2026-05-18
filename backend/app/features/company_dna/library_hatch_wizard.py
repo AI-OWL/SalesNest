@@ -74,6 +74,12 @@ def _dna_brief_for_wizard(wire: CompanyDnaWire) -> str:
         if t:
             obj_bits.append(t[:280])
     vps = " | ".join((wire.value_propositions or [])[:5])[:900]
+    comp_bits: List[str] = []
+    for c in wire.competitors or []:
+        n = str(getattr(c, "name", "") or "").strip()
+        if n:
+            comp_bits.append(n[:100])
+
     parts = [
         f"Company: {wire.company_name or '(unknown)'}",
         f"Industry: {_clip(wire.industry, 240)}",
@@ -82,10 +88,20 @@ def _dna_brief_for_wizard(wire: CompanyDnaWire) -> str:
         f"ICP: {_clip(getattr(icp, 'description', '') or str(icp), 700)}",
         f"Buyer role: {_clip(getattr(icp, 'buyer_role', ''), 180)}",
         f"Known objections: {'; '.join(obj_bits) if obj_bits else '(none yet)'}",
+        f"Competitors: {'; '.join(comp_bits) if comp_bits else '(none yet)'}",
         f"Pricing notes: {_clip(wire.pricing_context, 500)}",
-        f"Winning patterns: {_clip(wire.winning_patterns, 500)}",
+        f"Winning patterns: {_clip(wire.winning_patterns, 800)}",
         f"DNA health % (overall): {wire.health_scores.overall if wire.health_scores else 0}",
     ]
+    from app.features.company_dna.crm_intelligence import format_wire_crm_supplement
+
+    crm_extra = format_wire_crm_supplement(
+        deal_size_avg=wire.deal_size_avg,
+        sales_cycle_days=wire.sales_cycle_days,
+        winning_patterns=wire.winning_patterns,
+    )
+    if crm_extra and crm_extra not in "\n".join(parts):
+        parts.append(crm_extra)
     return "\n".join(parts)
 
 

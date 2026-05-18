@@ -410,11 +410,15 @@ async def generate_flash_learning_llm(
         from openai import AsyncOpenAI
 
         client = AsyncOpenAI(api_key=key)
+        from app.prompts.coach_voice import COACH_VOICE_RULES
+
         system = (
-            "You are an AI sales coach for a rep who is actively going through a Hatch sales training course. "
+            "You are a sales manager giving a rep a quick prep note before they go into a live situation. "
             "Given their training content and their immediate situation, give them a concise real-time briefer. "
             "Output valid JSON only with fields: headline (string), coaching_points (array of {module: string, point: string} "
-            "with 3-5 items), next_module (string) naming one module title from the context to strengthen a skill."
+            "with 3-5 items — each point one short actionable sentence in plain language), "
+            "next_module (string) naming one module title from the context to strengthen a skill. "
+            + COACH_VOICE_RULES
         )
         user_prompt = json.dumps(
             {

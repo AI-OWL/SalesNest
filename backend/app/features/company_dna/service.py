@@ -214,10 +214,24 @@ def _hydrate_objections_profile(dna: CompanyDna) -> List[dict]:
     prof = dna.objections_profile
     if isinstance(prof, list) and prof:
         return _coerce_objections(prof)
-    return _legacy_objections_to_profile(dna)
+
+    legacy = _legacy_objections_to_profile(dna)
+    if legacy:
+        return legacy
+
+    from app.features.company_dna.crm_intelligence import _crm_snapshot_from_insights
+
+    crm = _crm_snapshot_from_insights(dna.ai_insights)
+    crm_objs = crm.get("crm_objections") if crm else None
+    if crm_objs:
+        from app.features.company_dna.crm_intelligence import _merge_profile_objections
+
+        return _merge_profile_objections([], crm_objs if isinstance(crm_objs, list) else [])
+
+    return []
 
 
-def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
+def _dna_to_wire(dna: CompanyDna, stale_hint: bool | None = None) -> CompanyDnaWire:
     icp_dict = _coerce_icp(dna.icp_profile)
     if not (icp_dict.get("description") or "").strip() and (dna.icp_description or "").strip():
         icp_dict["description"] = (dna.icp_description or "").strip()
@@ -242,6 +256,20 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
         if isinstance(bundle, str) and bundle.strip():
             playbook = bundle.strip()
 
+    from app.features.company_dna.crm_refresh import (
+        count_stale_draft_modules,
+        get_dna_crm_refresh_settings,
+        should_show_stale_draft_hint,
+    )
+
+    if stale_hint is None:
+        stale_hint, modules_stale_count = should_show_stale_draft_hint(dna.organization_id)
+    else:
+        modules_stale_count = count_stale_draft_modules(dna.organization_id) if stale_hint else 0
+
+    refresh_settings = get_dna_crm_refresh_settings(dna.organization_id)
+    crm_refresh_status = str(refresh_settings.get("status") or "") or None
+
     return CompanyDnaWire(
         id=dna.id,
         workspace_id=dna.organization_id,
@@ -263,6 +291,8 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool = False) -> CompanyDnaWire:
         created_at=dna.created_at,
         dna_built_at=dna.dna_built_at,
         stale_draft_hint=stale_hint,
+        modules_stale_count=modules_stale_count,
+        crm_refresh_status=crm_refresh_status,
         admin_tagline=admin_tagline,
         admin_highlights=admin_highlights,
         admin_gaps=admin_gaps,
@@ -279,6 +309,20 @@ class CompanyDnaSalesnestService:
             row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if row:
                 rehydrate_structured_dna_from_saved_blocks(row)
+                cfg_row = None
+                from app.models.hatch_config import HatchConfig
+
+                cfg_row = (
+                    db.query(HatchConfig)
+                    .filter(HatchConfig.organization_id == organization_id)
+                    .first()
+                )
+                from app.features.company_dna.crm_intelligence import (
+                    backfill_structured_dna_from_crm_snapshot,
+                )
+
+                if backfill_structured_dna_from_crm_snapshot(row, cfg_row):
+                    db.flush()
                 hs = recalculate_health_scores(row)
                 row.health_scores = hs
                 row.updated_at = _utcnow()

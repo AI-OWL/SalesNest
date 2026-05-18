@@ -19,6 +19,7 @@ from app.features.feedback.feedback_dataclasses import (
     TranscriptCorrection,
     VocalSpeechDimension,
 )
+from app.prompts.coach_voice import COACH_VOICE_RULES
 
 logger = logging.getLogger(__name__)
 
@@ -321,7 +322,7 @@ class ReportCardGenerator:
             return _default_metrics()
 
         prompt = f"""
-You are an expert sales coach evaluating a sales training call transcript.
+You are a sales manager scoring a rep's practice call.
 Scenario: {meta.get("scenario_title")}
 Difficulty: {meta.get("difficulty")}
 Persona: {meta.get("persona_name")}
@@ -329,9 +330,11 @@ Persona: {meta.get("persona_name")}
 USER'S LINES ONLY:
 {chr(10).join(f"{i+1}. {t}" for i, t in enumerate(user_turns))}
 
+{COACH_VOICE_RULES}
+
 Score the user on EACH of the following dimensions, 0–100. Return ONLY valid JSON, no markdown:
 {{
-  "rapport_building": {{"score": int, "insight": "one sentence coaching note"}},
+  "rapport_building": {{"score": int, "insight": "one sentence — specific, conversational coaching note"}},
   "needs_discovery": {{"score": int, "insight": "..."}},
   "objection_handling": {{"score": int, "insight": "..."}},
   "value_articulation": {{"score": int, "insight": "..."}},
@@ -427,7 +430,7 @@ Return ONLY valid JSON array, no markdown:
     "label": "short label e.g. Strong discovery question",
     "type": "win" | "miss" | "tip",
     "quote": "exact words from the user that triggered this highlight",
-    "coaching_note": "specific actionable coaching sentence"
+    "coaching_note": "one sentence a manager would say — specific, no buzzwords"
   }}
 ]
 
@@ -435,6 +438,7 @@ Rules:
 - Only highlight USER turns, not the AI persona
 - Be specific — quote actual words from the transcript
 - Maximum 5 highlights
+{COACH_VOICE_RULES}
 """
         raw_text = await self._call_llm(prompt)
         raw = json.loads(_strip_code_fence(raw_text))
@@ -472,21 +476,23 @@ Rules:
             f'{i + 1}. "{(t.get("text") or "").strip()}"' for i, t in enumerate(user_turns)
         )
         prompt = f"""
-You are an expert sales coach reviewing the USER's spoken lines from a role-play call (user = real estate professional in training; AI = customer).
+You are a sales manager reviewing the rep's lines from a role-play call (user = rep in training; AI = customer).
 
-For each numbered line below, decide if there is a **clear** problem: unclear intent, weak opener, wrong question, credibility issue, talk-over, missed tie-in, grammar that hurts professionalism, filler-heavy ramble, or pushy tone.
+For each numbered line below, decide if there is a **clear** problem: unclear intent, weak opener, wrong question, credibility issue, talk-over, missed tie-in, filler-heavy ramble, or pushy tone.
 Only include lines that genuinely need improvement. Skip fine lines. Maximum 6 entries.
 
 USER LINES:
 {numbered}
+
+{COACH_VOICE_RULES}
 
 Return ONLY valid JSON, no markdown:
 {{
   "corrections": [
     {{
       "user_said": "short exact or near-verbatim snippet from the list above",
-      "what_was_wrong": "one sentence: what was weak, incorrect, or risky about saying it this way",
-      "better_approach": "one sentence: what to say instead or how to rephrase (concrete talk track)"
+      "what_was_wrong": "one short sentence — what hurt the call at that moment",
+      "better_approach": "what to say instead — natural talk track, 1-2 sentences max"
     }}
   ]
 }}
@@ -710,7 +716,9 @@ Return ONLY valid JSON, no markdown:
                 default=str,
             )[:1200]
 
-        prompt = f"""You are a senior sales coach and communication trainer. Build a structured growth report.
+        prompt = f"""You are a sales director building a structured growth report for one of your reps.
+
+{COACH_VOICE_RULES}
 
 CONTEXT
 - Scenario: {meta.get("scenario_title")}

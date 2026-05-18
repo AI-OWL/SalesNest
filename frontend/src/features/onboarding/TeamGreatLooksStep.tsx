@@ -32,7 +32,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Win story',
     title: 'A real example of a won deal or success (optional)',
-    hint: 'Even a short anecdote gives the model realistic success patterns.',
+    hint: 'Even a short anecdote gives reps realistic success patterns to mirror.',
   },
   {
     microLabel: 'Loss story',
@@ -179,7 +179,11 @@ export function TeamGreatLooksStep({
       setWizardIndex(QUESTION_COUNT - 1);
       return;
     }
-    if (wizardIndex > 0) setWizardIndex((i) => i - 1);
+    if (wizardIndex > 0) {
+      setWizardIndex((i) => i - 1);
+      return;
+    }
+    onBack();
   };
 
   const meta = !isReview ? WIZARD_STEPS[wizardIndex] : null;
@@ -209,7 +213,7 @@ export function TeamGreatLooksStep({
         <button
           type="button"
           className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-          onClick={onBack}
+          onClick={goPrevQuestion}
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />

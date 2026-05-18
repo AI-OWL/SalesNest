@@ -1170,6 +1170,8 @@ def apply_crm_enrichment_to_org(
     Merge completed CRMAgent output into company_dna.ai_insights and hatch_config.
     `crm_fields` is a plain dict (e.g. from AgentResult.fields), no ORM objects.
     """
+    from app.features.company_dna.crm_intelligence import apply_crm_fields_to_company_dna
+
     prov = (crm_fields.get("crm_provider") or "unknown").strip() or "unknown"
     snapshot = dict(crm_fields)
     crm_enrichment_payload = {
@@ -1207,9 +1209,7 @@ def apply_crm_enrichment_to_org(
             cfg = HatchConfig(organization_id=organization_id)
             db.add(cfg)
 
-        new_obj = _coerce_list(crm_fields.get("crm_objections", []), max_items=40, max_chars=1000)
-        prior = [str(x) for x in (cfg.common_objections or []) if str(x).strip()]
-        cfg.common_objections = list(dict.fromkeys([*new_obj, *prior]))[:30]
+        apply_crm_fields_to_company_dna(dna, cfg, snapshot)
         db.flush()
 
     try:
@@ -1506,6 +1506,29 @@ async def _run_pipeline(
         config.core_value_proposition = merged["core_value_proposition"] or None
         config.common_objections = merged["common_objections"]
         config.common_buying_scenarios = merged["common_buying_scenarios"]
+
+        crm_insights = (
+            merged.get("ai_insights", {}).get("crm_enrichment")
+            if isinstance(merged.get("ai_insights"), dict)
+            else None
+        )
+        if isinstance(crm_insights, dict) and crm_insights:
+            from app.features.company_dna.crm_intelligence import apply_crm_fields_to_company_dna
+
+            crm_fields = dict(crm_insights)
+            crm_fields["crm_provider"] = crm_insights.get("provider") or "crm"
+            if merged.get("common_objections"):
+                crm_fields.setdefault(
+                    "crm_objections",
+                    _coerce_list(merged["common_objections"], max_items=40),
+                )
+            if merged.get("competitor_mentions"):
+                crm_fields.setdefault(
+                    "competitor_mentions",
+                    _coerce_list(merged["competitor_mentions"], max_items=20),
+                )
+            apply_crm_fields_to_company_dna(dna, config, crm_fields)
+
         db.flush()
 
     _set_dna_enrichment_status(organization_id, "complete", None)

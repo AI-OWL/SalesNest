@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown, ChevronRight, ExternalLink, UserPlus } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, UserPlus } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { authFetch } from '@/lib/api/authFetch'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
@@ -26,6 +26,8 @@ type HatchModuleDetail = {
   order_index: number
   status: string
   content_blocks: HatchBlock[]
+  dna_stale?: boolean
+  built_from_dna_at?: string | null
 }
 
 type HatchCourseDetailPayload = {
@@ -36,6 +38,8 @@ type HatchCourseDetailPayload = {
   library_audience?: string | null
   modules: HatchModuleDetail[]
   updated_at?: string
+  dna_stale?: boolean
+  stale_module_count?: number
 }
 
 function blockDisplayTitle(b: HatchBlock): string {
@@ -200,6 +204,10 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
   const collapseAll = () => setOpenIds(new Set())
 
   const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
+  const staleCount =
+    data?.stale_module_count ??
+    sortedMods.filter((m) => m.status === 'draft' && m.dna_stale).length
+  const showStaleBanner = staleCount > 0
 
   if (loading) {
     return <LibraryCourseDetailSkeleton />
@@ -251,6 +259,24 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
       </div>
 
       <div className={cn('mx-auto w-full flex-1 px-5 py-8 sm:px-8', WORKSPACE_CONTENT_MAX)}>
+        {showStaleBanner ? (
+          <div className="mb-6 flex gap-3 rounded-xl border border-[color:color-mix(in_oklab,var(--a)_28%,rgba(255,255,255,0.12))] bg-[color:color-mix(in_oklab,var(--a)_10%,var(--s2))] px-4 py-3.5 sm:px-5">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[color:var(--a)]" aria-hidden />
+            <div className="min-w-0 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="font-semibold text-[color:var(--t1)]">
+                {staleCount} draft module{staleCount === 1 ? '' : 's'} need regeneration
+              </p>
+              <p className="mt-1">
+                Company DNA was refreshed from CRM. Regenerate content in{' '}
+                <Link href={hatchEdit} className="font-medium text-[color:var(--blue)] hover:underline">
+                  Hatch
+                </Link>{' '}
+                so drills use the latest objections and buyer context.
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         <section
           className="overflow-hidden rounded-[var(--r-xl)] border border-[color:rgba(255,255,255,0.12)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
           aria-labelledby="course-content-heading"
@@ -322,8 +348,16 @@ export function LibraryCourseDetailClient({ courseId }: LibraryCourseDetailClien
                           onClick={() => toggle(mod.id)}
                           aria-expanded={open}
                         >
-                          <span className="block text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
-                            {mod.title}
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+                              {mod.title}
+                            </span>
+                            {mod.status === 'draft' && mod.dna_stale ? (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-[color:color-mix(in_oklab,var(--a)_14%,var(--s4))] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--a)]">
+                                <AlertTriangle className="size-2.5" aria-hidden />
+                                DNA stale
+                              </span>
+                            ) : null}
                           </span>
                           <span className="mt-0.5 block text-[12px] text-[color:var(--t1)]/65">
                             {blocks.length} lesson{blocks.length === 1 ? '' : 's'} · {mod.status}

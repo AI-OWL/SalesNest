@@ -21,6 +21,7 @@ from app.config import settings
 from app.database import get_db_session
 from app.features.hatch_ai.llm import openai_chat_json
 from app.models import Persona, SessionScore, TrainingSession
+from app.prompts.coach_voice import COACH_VOICE_RULES
 
 logger = logging.getLogger(__name__)
 
@@ -301,7 +302,7 @@ Output a single JSON object with exactly these keys:
 No markdown."""
 
 
-_SYSTEM_WEAK_SPOTS = """You are a sales coach. Input JSON has "objections" (detected phrases + frequency + severity hot/warm/cold from scores)
+_SYSTEM_WEAK_SPOTS = f"""You are a sales manager reviewing practice data. Input JSON has "objections" (detected phrases + frequency + severity hot/warm/cold from scores)
 and optional "coaching_snippets" (improvement lines from debriefs).
 
 Output ONE JSON object with exactly these keys:
@@ -314,10 +315,11 @@ Output ONE JSON object with exactly these keys:
   - "why": one sentence, grounded in the evidence (mention frequency or score pattern when relevant).
 - "strength_themes": always [].
 
-Rules: Every theme must be traceable to the input. No invented call transcripts. No markdown."""
+Rules: Every theme must be traceable to the input. No invented call transcripts. No markdown. Plain sales language only.
+{COACH_VOICE_RULES}"""
 
 
-_SYSTEM_STRENGTHS = """You are a sales coach. Input JSON has "patterns" (strength phrases from debriefs + frequency + avg scores).
+_SYSTEM_STRENGTHS = f"""You are a sales manager reviewing practice data. Input JSON has "patterns" (strength phrases from debriefs + frequency + avg scores).
 
 Output ONE JSON object with exactly these keys:
 - "headline": string, max 10 words.
@@ -329,7 +331,8 @@ Output ONE JSON object with exactly these keys:
   - "body": exactly 2 sentences explaining the strength and how to use it.
   - "badge": short label like "Signature strength" or "Emerging strength".
 
-Rules: Ground every theme in the input patterns. No markdown."""
+Rules: Ground every theme in the input patterns. No markdown. Plain sales language only.
+{COACH_VOICE_RULES}"""
 
 
 def _parse_weak_themes(raw: Any) -> List[Dict[str, Any]]:

@@ -78,14 +78,38 @@ class PromptBuilder:
                 seller.sales_methodology = dna.sales_methodology
                 seller.common_objections = dna.ai_generated_objections or []
 
+                from app.features.company_dna.service import _hydrate_objections_profile
+
+                for row in _hydrate_objections_profile(dna)[:25]:
+                    text = str(row.get("text") or "").strip()
+                    if text:
+                        seller.common_objections.append(
+                            {"objection": text, "category": "company_dna", "severity": "high"}
+                        )
+
             if hatch:
                 seller.product_description = hatch.product_description
                 seller.value_proposition = hatch.core_value_proposition
                 seller.common_buying_scenarios = hatch.common_buying_scenarios or []
                 if hatch.common_objections:
-                    seller.common_objections = list(
-                        set(seller.common_objections + (hatch.common_objections or []))
-                    )
+                    for obj in hatch.common_objections:
+                        s = str(obj).strip()
+                        if s:
+                            seller.common_objections.append(
+                                {"objection": s, "category": "crm", "severity": "high"}
+                            )
+
+            seen_keys: set[str] = set()
+            deduped: list = []
+            for item in seller.common_objections or []:
+                if isinstance(item, dict):
+                    key = str(item.get("objection") or item.get("text") or "").strip().lower()
+                else:
+                    key = str(item).strip().lower()
+                if key and key not in seen_keys:
+                    seen_keys.add(key)
+                    deduped.append(item)
+            seller.common_objections = deduped
 
             return seller
 

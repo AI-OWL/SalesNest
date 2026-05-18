@@ -54,7 +54,7 @@
   flex-shrink: 0;
 }
 .barTeal {
-  background: linear-gradient(180deg, var(--teal), rgba(61, 255, 192, 0.2));
+  background: linear-gradient(180deg, var(--teal), rgba(79, 142, 247, 0.2));
 }
 .barPurple {
   background: linear-gradient(180deg, #a5b4fc, rgba(99, 102, 241, 0.2));

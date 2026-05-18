@@ -93,6 +93,31 @@ const MEGA_MENUS = {
       },
     ],
   },
+  Pricing: {
+    eyebrow: 'Pricing',
+    title: 'Packages scoped to your team and rollout.',
+    cta: 'Get pricing',
+    href: '/lp/pricing',
+    groups: [
+      {
+        label: 'Plans',
+        items: [
+          {
+            icon: Users,
+            title: 'Seat-based pricing',
+            body: 'Based on reps, voice roleplay volume, and manager seats.',
+            href: '/lp/pricing',
+          },
+          {
+            icon: ShieldCheck,
+            title: 'Enterprise rollout',
+            body: 'CRM integrations, SSO, and launch support for larger teams.',
+            href: '/lp/pricing',
+          },
+        ],
+      },
+    ],
+  },
 } as const
 
 export function LandingNav() {
@@ -142,7 +167,16 @@ export function LandingNav() {
             <Link
               key={href}
               href={href}
-              onMouseEnter={() => setActiveMenu(label in MEGA_MENUS ? (label as keyof typeof MEGA_MENUS) : null)}
+              onMouseEnter={() =>
+                setActiveMenu(
+                  label in MEGA_MENUS ? (label as keyof typeof MEGA_MENUS) : null,
+                )
+              }
+              onFocus={() =>
+                setActiveMenu(
+                  label in MEGA_MENUS ? (label as keyof typeof MEGA_MENUS) : null,
+                )
+              }
               className={cn(
                 'rounded-md px-3 py-2 text-sm font-medium text-[#8E8E9A] transition-colors hover:text-[#F2F2F7]',
                 activeMenu === label && 'text-[#F2F2F7]',

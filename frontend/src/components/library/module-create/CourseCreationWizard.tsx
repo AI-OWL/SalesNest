@@ -60,7 +60,7 @@ const STEPS = [
   { short: 'Team',      full: 'Which team?' },
   { short: 'Details',   full: 'Name & goal' },
   { short: 'Scope',     full: 'Course scope' },
-  { short: 'Focus',     full: 'Learning focus' },
+  { short: 'Topics',    full: 'Practice topics' },
   { short: 'Review',    full: 'Review & generate' },
 ]
 
@@ -89,17 +89,19 @@ const AUDIENCE_OPTIONS = [
 ]
 
 const TEAM_OPTIONS = [
-  { id: 'sales',            label: 'Sales',              desc: 'Prospecting, pipeline, closing',          icon: '💼' },
-  { id: 'tech',             label: 'Tech / Solutions',   desc: 'Demos, technical discovery',             icon: '🔧' },
-  { id: 'customer_success', label: 'Customer Success',   desc: 'Onboarding, renewals, expansion',        icon: '🤝' },
-  { id: 'marketing',        label: 'Marketing',          desc: 'Messaging, positioning, campaigns',      icon: '📣' },
+  {
+    id: 'sales',
+    label: 'Sales',
+    desc: 'Prospecting, discovery, objections, and closing — tailored to your sales team.',
+    icon: '💼',
+  },
 ]
 
 // ─── DNA topic suggestions ────────────────────────────────────────────────────
 
 /**
  * Returns short, fixed-label chips derived from which Company DNA fields are
- * populated. Never surfaces raw LLM/DNA text as a chip label.
+ * populated. Never surfaces raw DNA text as a chip label.
  */
 function buildSuggestions(dna?: CompanyDnaWire): string[] {
   if (!dna) return []
@@ -485,6 +487,11 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
   // Scroll content to top on step change
   useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }) }, [step])
 
+  // Sales-only product: default team to sales
+  useEffect(() => {
+    if (!state.team) upd('team', 'sales')
+  }, [state.team, upd])
+
   // Poll job
   useEffect(() => {
     if (!building || !jobId) return
@@ -498,7 +505,12 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
         if (j.status === 'complete') {
           clearInterval(pollRef.current!)
           setBuilding(false)
-          router.push('/library?tab=courses')
+          const courseId = j.course_id?.trim()
+          router.push(
+            courseId
+              ? `/library/courses/${encodeURIComponent(courseId)}`
+              : '/library?tab=courses',
+          )
           router.refresh()
         } else if (j.status === 'failed') {
           clearInterval(pollRef.current!)
@@ -634,37 +646,19 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
     if (step === 1) return (
       <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
-          title="Which team is this for?"
-          sub="Scenarios, language, and examples are tailored to this team's day-to-day context."
+          title="Built for your sales team"
+          sub="Courses use sales-specific scenarios, talk tracks, and objections from your Company DNA."
         />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:max-w-md">
           {TEAM_OPTIONS.map((o) => (
             <TeamCard
               key={o.id}
               option={o}
-              selected={state.team === o.id && !showCustomTeam}
+              selected={state.team === o.id}
               onClick={() => { upd('team', o.id); setShowCustomTeam(false) }}
             />
           ))}
         </div>
-        {!showCustomTeam ? (
-          <button
-            type="button"
-            onClick={() => { upd('team', 'custom'); setShowCustomTeam(true) }}
-            className="flex items-center gap-2 rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] px-5 py-4 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
-          >
-            <Plus className="size-4" aria-hidden />
-            Other team
-          </button>
-        ) : (
-          <CustomInputCard
-            label="Team name"
-            value={customTeamText}
-            onChange={setCustomTeamText}
-            placeholder="e.g. Partnership team, RevOps…"
-            maxLength={80}
-          />
-        )}
       </div>
     )
 
@@ -703,7 +697,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
           title="Course scope"
-          sub="Set the size and structure. AI fills the content — you can edit individual modules after generation."
+          sub="Set the size and structure. You can edit individual modules after the course is created."
         />
 
         {/* Grouped counter card — all three rows share one border */}
@@ -757,8 +751,8 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
       return (
         <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-200">
           <StepHeading
-            title="Learning focus"
-            sub="Select the topics you want the AI to cover. Toggle any off — you can refine further in the review step."
+            title="What should reps practice?"
+            sub="Pick skill areas for lessons and roleplay drills. Your primary goal (previous step) is the outcome — these topics shape the scenarios and exercises."
           />
 
           {/* Topic chips — suggestions pre-selected, custom topics appended */}
@@ -835,7 +829,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
           {/* Notes — low-key, clearly optional */}
           <div className="flex flex-col gap-2">
             <FieldLabel>
-              Notes for the AI{' '}
+              Additional notes{' '}
               <span className="font-normal text-[color:var(--t3)]">— optional</span>
             </FieldLabel>
             <textarea
@@ -856,7 +850,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
           title="Review your course"
-          sub="Everything look good? Generate — or go back to edit any section before we hand it to the AI."
+          sub="Everything look good? Generate the course — or go back to edit any section."
         />
 
         <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5">
@@ -869,7 +863,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
             value={`${state.numModules} modules · ${state.lessonsPerModule} lessons each · ${state.durationPerLesson} min/lesson`}
             onEdit={() => setStep(3)}
           />
-          <ReviewRow label="Learning focus" value={state.learningFocus.join(', ')} onEdit={() => setStep(4)} />
+          <ReviewRow label="Practice topics" value={state.learningFocus.join(', ')} onEdit={() => setStep(4)} />
           {state.extraNotes && (
             <ReviewRow label="Extra notes" value={state.extraNotes} onEdit={() => setStep(4)} />
           )}
@@ -879,7 +873,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
           <div className="flex items-start gap-3 rounded-[var(--r-xl)] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
             <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              The AI will use your Company DNA — product, ICP, objections, competitors, pricing, and methodology — to make every lesson specific to{' '}
+              Lessons pull from your Company DNA — product, ICP, objections, competitors, and methodology — so content fits{' '}
               <span className="font-semibold text-[color:var(--t1)]">{dna.company_name}</span>.
             </p>
           </div>

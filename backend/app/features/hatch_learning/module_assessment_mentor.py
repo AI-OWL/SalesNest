@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 from app.features.hatch_learning.arena_engine import _call_llm
+from app.prompts.coach_voice import COACH_VOICE_RULES
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +44,10 @@ async def run_module_assessment_mentor_turn(
 
     ctx = (company_context or "").strip()
     system_parts = [
-        "You are an expert sales coach debriefing a short voice practice call.",
+        "You are a sales manager debriefing a short voice practice call with your rep.",
         "Ground every claim in the transcript when possible; if the transcript is empty or too thin, "
-        "say so briefly and give 2-3 scenario-relevant tips without inventing call moments.",
+        "say so in one sentence and give 2-3 scenario-relevant tips without inventing call moments.",
+        COACH_VOICE_RULES.strip(),
     ]
     if ctx:
         system_parts.append(f"Company / product context (brief):\n{ctx}")
@@ -60,6 +62,7 @@ async def run_module_assessment_mentor_turn(
         "- Put **bold** on the key takeaway in each section (one short phrase).\n"
         "- Keep sections scannable: at most 3 bullets per list, one sentence per bullet when possible.\n"
         "- Second person ('you'). No walls of unbroken text — always break into sections and/or bullets.\n"
+        "- Sound like a manager talking to their rep, not a blog post or AI summary.\n"
     )
 
     if opening:

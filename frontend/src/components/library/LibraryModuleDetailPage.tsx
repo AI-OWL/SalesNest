@@ -16,6 +16,11 @@ import {
   Users,
 } from 'lucide-react'
 import type { ModuleCategory, ModuleStatus, TrainingModule } from '@/types/module'
+import { authFetch } from '@/lib/api/authFetch'
+import {
+  hatchCourseDetailToTrainingModule,
+  type HatchCourseDetailWire,
+} from '@/lib/library/hatchCoursesForLibrary'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { cn } from '@/lib/utils'
 
@@ -100,12 +105,24 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
     setErr(null)
     try {
       const res = await fetch(`/api/modules/${encodeURIComponent(moduleId)}`)
-      if (!res.ok) {
-        setMod(null)
-        setErr(res.status === 404 ? 'Course not found' : 'Could not load this course.')
+      if (res.ok) {
+        setMod((await res.json()) as TrainingModule)
         return
       }
-      setMod((await res.json()) as TrainingModule)
+      if (res.status !== 404) {
+        setMod(null)
+        setErr('Could not load this course.')
+        return
+      }
+      const hatch = await authFetch<HatchCourseDetailWire>(
+        `/api/library/courses/${encodeURIComponent(moduleId)}`,
+      )
+      if (hatch.data) {
+        setMod(hatchCourseDetailToTrainingModule(hatch.data))
+        return
+      }
+      setMod(null)
+      setErr(hatch.error || 'Course not found')
     } catch {
       setMod(null)
       setErr('Could not load this course.')

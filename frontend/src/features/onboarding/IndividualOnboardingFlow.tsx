@@ -512,7 +512,7 @@ export function IndividualOnboardingFlow() {
               id="context"
               eyebrow="Step 5"
               title="Describe what you sell"
-              description="Plain language is perfect — this seeds scenarios, personas, and Hatch company DNA."
+              description="Plain language is perfect — this seeds scenarios, personas, and your company profile."
             >
               <div className="space-y-4">
                 <div className="space-y-1.5">

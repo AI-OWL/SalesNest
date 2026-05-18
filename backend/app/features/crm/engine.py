@@ -12,10 +12,13 @@ from typing import Any, AsyncGenerator, Dict, List, Optional
 from uuid import UUID
 
 from .data import CRMData
+from .deal_enrichment import pull_deals_for_org
 from .dto import (
     ConnectionStatus,
     CRMConnectionListResponse,
     CRMConnectionResponse,
+    CRMPreviewContactSample,
+    CRMPreviewResponse,
     CRMProvidersResponse,
     OAuthURLResponse,
     SyncProgressEvent,
@@ -297,6 +300,67 @@ class CRMEngine:
     # =========================================================================
     # Sync Operations
     # =========================================================================
+
+    async def preview_connection(
+        self,
+        organization_id: UUID,
+        provider_id: str,
+        contact_limit: int = 8,
+    ) -> CRMPreviewResponse:
+        """
+        Sample contacts and lost-deal objections available from a connected CRM.
+        """
+        credentials = await self.data.get_credentials(organization_id, provider_id)
+        if not credentials:
+            raise ValueError("CRM is not connected")
+
+        provider = get_provider(provider_id)
+        if not provider:
+            raise ValueError(f"Unknown provider: {provider_id}")
+
+        samples: List[CRMPreviewContactSample] = []
+        total_estimate: Optional[int] = None
+
+        async for event in provider.fetch_contacts(credentials, limit=contact_limit):
+            if event.event_type == "contact" and event.contact:
+                contact = event.contact
+                samples.append(
+                    CRMPreviewContactSample(
+                        name=contact.full_name or "Unknown contact",
+                        company=contact.company_name,
+                        email=contact.email,
+                        job_title=contact.job_title,
+                    )
+                )
+            if event.contacts_total is not None:
+                total_estimate = event.contacts_total
+
+        objection_previews: List[str] = []
+        lost_deals_count = 0
+        supports_objection_sync = provider_id in ("hubspot", "salesforce")
+
+        if supports_objection_sync:
+            deals = await pull_deals_for_org(organization_id, timeline_days=90)
+            lost = [d for d in deals if d.outcome == "lost"]
+            lost_deals_count = len(lost)
+            seen: set[str] = set()
+            for deal in lost:
+                reason = (deal.lost_reason or "").strip()
+                if not reason or reason in seen:
+                    continue
+                seen.add(reason)
+                objection_previews.append(reason)
+                if len(objection_previews) >= 8:
+                    break
+
+        return CRMPreviewResponse(
+            provider=provider_id,
+            contacts_sample=samples,
+            contacts_total_estimate=total_estimate or len(samples),
+            lost_deals_count=lost_deals_count,
+            objection_previews=objection_previews,
+            supports_objection_sync=supports_objection_sync,
+        )
 
     async def get_sync_status(
         self,

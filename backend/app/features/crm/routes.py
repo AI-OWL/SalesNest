@@ -6,23 +6,28 @@ Endpoints for CRM connection management and sync operations.
 
 import json
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app.config import settings
 from app.database import get_db_session
 from app.features.auth.routes import get_current_user
-from app.models import Profile
+from app.models import CRMConnection, Profile
 from app.services.email_service import send_integration_request_email
 
 from .dto import (
     APIKeyConnectRequest,
+    ConnectionStatus,
     CRMConnectionListResponse,
     CRMConnectionResponse,
+    CrmEnrichmentStartRequest,
+    CrmEnrichmentStatusResponse,
+    CRMPreviewResponse,
     CRMProvidersResponse,
     IntegrationRequestCreate,
     MessageResponse,
@@ -346,6 +351,91 @@ async def connect_with_api_key(
 # ============================================================================
 # SYNC OPERATIONS
 # ============================================================================
+
+
+@router.get("/connections/{provider}/preview", response_model=CRMPreviewResponse)
+async def preview_connection(
+    provider: str,
+    user=Depends(get_current_user),
+):
+    """Sample contacts and objection signals available from a connected CRM."""
+    if provider not in get_provider_ids():
+        raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
+
+    engine = get_engine()
+    org_id = get_organization_id(user)
+
+    connection = await engine.get_connection(org_id, provider)
+    if not connection or connection.status == ConnectionStatus.DISCONNECTED:
+        raise HTTPException(status_code=400, detail="Connect this CRM before previewing data")
+
+    try:
+        return await engine.preview_connection(org_id, provider)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error("CRM preview failed: %s", e)
+        raise HTTPException(status_code=502, detail="Could not load CRM preview")
+
+
+@router.post("/enrichment/start", response_model=MessageResponse)
+async def start_crm_enrichment(
+    body: CrmEnrichmentStartRequest,
+    background_tasks: BackgroundTasks,
+    user=Depends(get_current_user),
+):
+    """Pull closed-lost deals and extract objections into Company DNA."""
+    org_id = get_organization_id(user)
+
+    with get_db_session() as db:
+        conn = (
+            db.query(CRMConnection)
+            .filter(
+                CRMConnection.organization_id == org_id,
+                CRMConnection.status == "connected",
+                CRMConnection.provider.in_(("hubspot", "salesforce")),
+            )
+            .first()
+        )
+        if not conn or not conn.credentials_encrypted:
+            raise HTTPException(
+                status_code=400,
+                detail="Connect HubSpot or Salesforce to analyze deal objections",
+            )
+
+    from app.features.hatch_ai.deep_enrichment import (
+        merge_crm_enrichment_org_settings,
+        run_admin_crm_enrichment_job,
+    )
+
+    ts = datetime.now(timezone.utc).isoformat()
+    merge_crm_enrichment_org_settings(
+        org_id,
+        {
+            "status": "pending",
+            "timeline_days": body.timeline_days,
+            "started_at": ts,
+            "updated_at": ts,
+            "deals_analyzed": 0,
+            "objections_found": 0,
+            "win_rate": 0.0,
+            "error": None,
+        },
+    )
+    background_tasks.add_task(run_admin_crm_enrichment_job, org_id, body.timeline_days)
+    return MessageResponse(message="CRM enrichment started")
+
+
+@router.get("/enrichment/status", response_model=CrmEnrichmentStatusResponse)
+async def get_crm_enrichment_status(
+    user=Depends(get_current_user),
+):
+    """Status of CRM deal enrichment for the organization."""
+    from app.features.hatch_ai.deep_enrichment import get_crm_enrichment_status_for_admin
+
+    org_id = get_organization_id(user)
+    data = get_crm_enrichment_status_for_admin(org_id)
+    return CrmEnrichmentStatusResponse(**data)
 
 
 @router.get("/connections/{provider}/sync/status", response_model=SyncStatusResponse)

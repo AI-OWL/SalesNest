@@ -62,11 +62,11 @@
   transition: background 0.35s var(--ease-expo);
 }
 .card:hover::before {
-  background: linear-gradient(180deg, rgba(61, 255, 192, 0.45) 0%, rgba(61, 255, 192, 0.08) 100%);
+  background: linear-gradient(180deg, rgba(79, 142, 247, 0.45) 0%, rgba(79, 142, 247, 0.08) 100%);
 }
 
 .accent-teal::before {
-  background: linear-gradient(180deg, rgba(61, 255, 192, 0.5) 0%, rgba(61, 255, 192, 0.06) 100%);
+  background: linear-gradient(180deg, rgba(79, 142, 247, 0.5) 0%, rgba(79, 142, 247, 0.06) 100%);
 }
 .accent-purple::before {
   background: linear-gradient(180deg, rgba(129, 140, 248, 0.55) 0%, rgba(99, 102, 241, 0.08) 100%);
@@ -148,7 +148,7 @@
 }
 .checkItem::before {
   content: '>';
-  color: rgba(61, 255, 192, 0.55);
+  color: rgba(79, 142, 247, 0.55);
   flex-shrink: 0;
   width: 1.25em;
   margin-right: 6px;

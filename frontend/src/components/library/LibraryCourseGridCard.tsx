@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import { MoreVertical, Pencil, Trash2 } from 'lucide-react'
+import { AlertTriangle, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import type { LibraryCourse } from '@/types/module'
 import { cn } from '@/lib/utils'
 
@@ -136,9 +136,17 @@ export function LibraryCourseGridCard({
         </div>
 
         {/* Title & Description */}
-        <h3 className="mb-2 line-clamp-2 text-[15px] font-semibold leading-snug text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
-          {c.title}
-        </h3>
+        <div className="mb-2 flex flex-wrap items-start gap-2">
+          <h3 className="line-clamp-2 min-w-0 flex-1 text-[15px] font-semibold leading-snug text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
+            {c.title}
+          </h3>
+          {c.dna_stale && c.status === 'draft' ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[color:color-mix(in_oklab,var(--a)_14%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--a)]">
+              <AlertTriangle className="size-3" aria-hidden />
+              DNA stale
+            </span>
+          ) : null}
+        </div>
 
         <p className="mb-4 line-clamp-2 flex-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
           {c.description || <span className="italic text-[color:var(--t3)]">No description provided.</span>}

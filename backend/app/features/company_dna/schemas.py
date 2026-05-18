@@ -75,6 +75,8 @@ class CompanyDnaWire(BaseModel):
     # Module library: show banner when DNA newer than module generation
     dna_built_at: Optional[datetime] = None
     stale_draft_hint: bool = False
+    modules_stale_count: int = 0
+    crm_refresh_status: Optional[str] = None
     # Admin dashboard (LLM + heuristics, fingerprint-cached in ai_insights)
     admin_tagline: Optional[str] = None
     admin_highlights: List[str] = Field(default_factory=list)
@@ -98,6 +100,28 @@ class CompanyDnaPatch(BaseModel):
     winning_patterns: Optional[str] = None
     call_recordings_summary: Optional[str] = None
     source_files: Optional[List[Dict[str, Any]]] = None
+
+
+class RefreshDnaFromCrmRequest(BaseModel):
+    timeline_days: int = Field(90, ge=30, le=180)
+
+
+class RefreshDnaFromCrmResponse(BaseModel):
+    status: str
+    timeline_days: int
+    modules_marked_stale: int
+    message: str
+
+
+class RefreshDnaFromCrmStatusResponse(BaseModel):
+    status: str = "not_started"
+    timeline_days: int = 90
+    modules_marked_stale: int = 0
+    modules_stale_remaining: int = 0
+    objections_found: int = 0
+    deals_analyzed: int = 0
+    updated_at: Optional[str] = None
+    error: Optional[str] = None
 
 
 class RegenerateJobResponse(BaseModel):

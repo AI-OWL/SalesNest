@@ -145,7 +145,13 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
             </Button>
           ) : null}
           {showTools && item.onMapFields ? (
-            <Button type="button" variant="outline" size="sm" className="shadow-none" onClick={item.onMapFields}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
+              onClick={item.onMapFields}
+            >
               Map fields
             </Button>
           ) : null}
@@ -154,7 +160,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
               type="button"
               variant="outline"
               size="sm"
-              className="size-9 shrink-0 p-0 shadow-none"
+              className="size-9 shrink-0 border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
               onClick={item.onManage}
               aria-label="CRM settings"
             >

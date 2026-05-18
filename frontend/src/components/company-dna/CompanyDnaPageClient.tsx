@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
+import { RefreshDnaFromCrmCard } from '@/components/company-dna/RefreshDnaFromCrmCard'
 import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import {
@@ -948,7 +949,15 @@ export function CompanyDnaPageClient() {
           canBuildModules={canBuildModules}
         />
 
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <RefreshDnaFromCrmCard
+          className="mt-6"
+          staleHint={Boolean(dna.stale_draft_hint)}
+          modulesStaleCount={dna.modules_stale_count ?? 0}
+          crmRefreshStatus={dna.crm_refresh_status}
+          onComplete={() => void refresh()}
+        />
+
+        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <DnaMetricCard
             title="Profile strength"
             value={`${score}%`}

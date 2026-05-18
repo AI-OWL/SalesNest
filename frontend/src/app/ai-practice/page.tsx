@@ -5,16 +5,11 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { PlaygroundView } from '@/features/playground/components';
+import { RouteLoadingFallback } from '@/components/ui/route-morph-loading';
 
 export default function AIPracticePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="animate-spin rounded-full h-12 w-12 border-2 border-muted-foreground/30 border-t-emerald-500" />
-        </div>
-      }
-    >
+    <Suspense fallback={<RouteLoadingFallback label="Loading AI practice" />}>
       <ProtectedRoute>
         <AppShell>
           <div className="flex-1 overflow-y-auto px-8 py-8 font-sans not-italic">

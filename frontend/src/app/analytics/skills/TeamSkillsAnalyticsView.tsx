@@ -278,7 +278,7 @@ export default function TeamSkillsAnalyticsView() {
     return buildCommandCenterResponse(effectiveDashboard, teamAnalytics, enrolledProgressReps);
   }, [effectiveDashboard, teamAnalytics, enrolledProgressReps]);
 
-  const liveReps = cc?.skill_radar_reps ?? [];
+  const liveReps = useMemo(() => cc?.skill_radar_reps ?? [], [cc]);
   const usingMockData = USE_MOCK_TEAM_SKILL_ANALYTICS && liveReps.length === 0;
   const displayReps = useMemo(() => {
     const base = usingMockData ? MOCK_TEAM_SKILL_REPS : liveReps;

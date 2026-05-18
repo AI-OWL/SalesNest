@@ -21,6 +21,7 @@ import {
 } from '@/components/hatch/hatchUiTokens'
 import { api } from '@/lib/api/authFetch'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
+import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
 import {
   Dialog,
   DialogContent,
@@ -383,41 +384,6 @@ function PodiumSkeleton() {
 }
 
 
-function RankingsTabLoadingSkeleton() {
-  return (
-    <div
-      className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2"
-      aria-busy
-      aria-label="Loading rankings"
-    >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-[120px] rounded-[12px] sn-skeleton" />
-        ))}
-      </div>
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <div className="h-3 w-16 rounded sn-skeleton" />
-          <div className="h-5 w-44 rounded sn-skeleton" />
-          <div className="h-4 w-64 max-w-full rounded sn-skeleton" />
-        </div>
-        <PodiumSkeleton />
-      </div>
-      <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'overflow-hidden p-0')}>
-        <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
-          <div className="h-5 w-36 rounded sn-skeleton" />
-          <div className="mt-2 h-4 w-72 max-w-full rounded sn-skeleton" />
-          <div className="mt-4 flex flex-wrap gap-2">
-            <div className="h-9 w-40 rounded-lg sn-skeleton" />
-            <div className="h-9 w-56 rounded-[10px] sn-skeleton" />
-          </div>
-        </div>
-        <TableSkeleton />
-      </div>
-    </div>
-  )
-}
-
 // ── Insight block ─────────────────────────────────────────────────────────────
 
 function InsightList({ title, items, accent, expanded }: {
@@ -624,7 +590,12 @@ export function RankingsTabContent({
   // ── Render ────────────────────────────────────────────────────────────────
 
   if (loading) {
-    return <RankingsTabLoadingSkeleton />
+    return (
+      <TeamPageTabLoading
+        label="Loading practice leaderboard"
+        srDetail="fetching rankings, podium, and team stats"
+      />
+    )
   }
 
   return (

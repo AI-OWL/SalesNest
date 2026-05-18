@@ -25,6 +25,7 @@ import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
+import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 import {
   formatLastActive,
@@ -83,32 +84,6 @@ function RoleBadge({ role }: { role: string }) {
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Loading skeleton
-// ─────────────────────────────────────────────────────────────────────────────
-
-function TeamTabLoadingSkeleton() {
-  return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-5 px-7 pb-10 pt-4" aria-busy aria-label="Loading team">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-2">
-          <div className="h-3 w-20 rounded sn-skeleton" />
-          <div className="h-6 w-32 rounded sn-skeleton" />
-          <div className="h-4 w-64 rounded sn-skeleton" />
-        </div>
-        <div className="h-9 w-28 rounded-[10px] sn-skeleton" />
-      </div>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[1,2,3,4].map((i) => <div key={i} className="h-[110px] rounded-xl sn-skeleton" />)}
-      </div>
-      <div className="overflow-hidden rounded-xl border border-white/[0.05] bg-[color:var(--s2)]">
-        <div className="space-y-2 p-5">
-          {[1,2,3,4,5].map((i) => <div key={i} className="h-14 rounded-lg sn-skeleton" />)}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Main component
@@ -222,7 +197,14 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   // ── Early returns ─────────────────────────────────────────────────────────
 
-  if (pageLoading) return <TeamTabLoadingSkeleton />
+  if (pageLoading) {
+    return (
+      <TeamPageTabLoading
+        label="Loading team roster"
+        srDetail="fetching members, invites, and coaching metrics"
+      />
+    )
+  }
 
   if (!hasTeam) {
     return (

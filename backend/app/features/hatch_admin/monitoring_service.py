@@ -19,8 +19,8 @@ from app.models.session_scores import SessionScore
 from app.models.training_sessions import TrainingSession
 
 from .monitoring_schemas import (
-    AdminCohortTeam,
     AdminCohortsResponse,
+    AdminCohortTeam,
     AllRepsProgressResponse,
     CompletionPoint,
     HeatmapCell,
@@ -449,7 +449,9 @@ class HatchMonitoringService:
             except (TypeError, ValueError):
                 return fallback
 
-        def _dims_from_scores(ton: float, pac: float, obj: float, tlr: float, ovr: float) -> dict[str, int]:
+        def _dims_from_scores(
+            ton: float, pac: float, obj: float, tlr: float, ovr: float
+        ) -> dict[str, int]:
             return {
                 "Empathy": int(max(0, min(100, ton * 0.95))),
                 "Confidence": int(max(0, min(100, ovr * 0.98))),

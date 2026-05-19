@@ -18,7 +18,6 @@ import { libraryModuleDetailHref } from '@/lib/library/moduleEditorHref'
 import type { LabActivity, LabModule } from '@/lib/types/lab'
 import type { CourseSummary } from '@/store/hatchCourseStore'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import { cn } from '@/lib/utils'
 
 export type GenerationHistoryTab = 'all' | 'modules' | 'courses' | 'practice' | 'challenges'
@@ -198,7 +197,6 @@ export function GenerationHistoryPageClient() {
                 <Sparkles className="size-3.5" aria-hidden />
                 New generation
               </Link>
-              <GlobalChromeActions />
             </>
           }
         />

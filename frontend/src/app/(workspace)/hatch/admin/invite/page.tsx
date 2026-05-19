@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   CheckCircle2,
   ChevronRight,
   Mail,
@@ -19,7 +20,6 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 
 
 export default function InvitePage() {
@@ -61,6 +61,14 @@ export default function InvitePage() {
       {/* ── Header ── */}
       <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-2 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
         <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            Back
+          </button>
           <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
             Admin
           </p>
@@ -70,9 +78,6 @@ export default function InvitePage() {
           <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
             You&apos;re at the finish line. Send invites when your program is ready.
           </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2 pt-7">
-          <GlobalChromeActions />
         </div>
       </header>
 

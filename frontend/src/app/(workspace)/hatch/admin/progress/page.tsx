@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { fetchHatchAdminProgress, type HatchRepProgressRow } from '@/features/hatch-admin/api';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,7 @@ function ProgressStatCard({ label, value }: { label: string; value: string | num
 }
 
 export default function HatchAdminProgressPage() {
+  const router = useRouter();
   const [data, setData] = useState<{
     reps: HatchRepProgressRow[];
     total_enrolled: number;
@@ -95,6 +97,7 @@ export default function HatchAdminProgressPage() {
           badge="Progress"
           title="Team progress"
           description="Enrollment-based progress through the published Hatch course. Voice drill gaps and heatmaps live on Team overview."
+          onBack={() => router.back()}
         />
 
         <p className="text-sm text-muted-foreground">

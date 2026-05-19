@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { Zap, Clock, Trophy, Users, ChevronRight, CheckCircle, Loader2 } from 'lucide-react'
+import { ArrowLeft, Zap, Clock, Trophy, Users, ChevronRight, CheckCircle, Loader2 } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import { AppShell } from '@/components/layout/AppShell'
 import { useRouter } from 'next/navigation'
@@ -145,6 +145,16 @@ export default function DailyChallengePage() {
   return (
     <AppShell>
       <div className="page-enter p-6 max-w-4xl mx-auto space-y-6">
+        {/* Back button */}
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          Back
+        </button>
+
         {/* Hero banner */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}

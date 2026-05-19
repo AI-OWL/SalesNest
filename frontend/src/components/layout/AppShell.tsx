@@ -13,7 +13,6 @@ import {
   loadModuleSuggestions,
 } from '@/lib/companyDnaQuery';
 import { Sidebar } from './Sidebar';
-import { GlobalChromeActions } from './GlobalChromeActions';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
@@ -47,20 +46,6 @@ export type AppShellProps = {
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
-  /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (`/companydna`). */
-  const hideFloatingNotificationFab =
-    Boolean(pathname?.startsWith('/company-dna') || pathname?.startsWith('/companydna')) ||
-    Boolean(pathname?.startsWith('/hatch/admin/company-dna')) ||
-    Boolean(pathname?.startsWith('/settings')) ||
-    Boolean(pathname?.startsWith('/team')) ||
-    pathname === '/workspace' ||
-    pathname === '/dashboard' ||
-    pathname === '/analytics' ||
-    Boolean(pathname?.startsWith('/analytics/')) ||
-    pathname === '/hatch/admin' ||
-    pathname === '/leaderboard' ||
-    Boolean(pathname?.startsWith('/library')) ||
-    Boolean(pathname?.startsWith('/hatch/admin/invite'));
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const { user, role } = useAuthStore();
   const queryClient = useQueryClient();
@@ -148,21 +133,6 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
           !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        {!hideFloatingNotificationFab ? (
-          <div
-            className={cn(
-              'pointer-events-none fixed z-[65]',
-              'right-[max(12px,env(safe-area-inset-right,0px))] sm:right-[max(16px,env(safe-area-inset-right,0px))] md:right-[max(20px,env(safe-area-inset-right,0px))]',
-              immersiveHatchLearn
-                ? 'top-[max(8px,calc(env(safe-area-inset-top,0px)+8px))]'
-                : 'top-[calc(env(safe-area-inset-top,0px)+4px)] md:top-[max(10px,calc(6px+env(safe-area-inset-top,0px)))]',
-            )}
-          >
-            <div className="pointer-events-auto">
-              <GlobalChromeActions />
-            </div>
-          </div>
-        ) : null}
         <CompanyDnaResumeStrip />
         {mainInner}
       </main>

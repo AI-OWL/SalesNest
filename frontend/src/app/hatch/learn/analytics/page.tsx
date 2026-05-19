@@ -54,8 +54,6 @@ import {
 } from '@/components/ui/dialog';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { WorkspaceNotificationsIconLink } from '@/components/layout/WorkspaceNotificationsIconLink';
-import { WorkspaceSettingsIconLink } from '@/components/layout/WorkspaceSettingsIconLink';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
@@ -888,8 +886,6 @@ export default function HatchLearnAnalyticsPage() {
                 </div>
               </div>
               <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
-                <WorkspaceNotificationsIconLink />
-                <WorkspaceSettingsIconLink />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button type="button" variant="outline"

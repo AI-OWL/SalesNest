@@ -8,7 +8,15 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.features.auth import AuthContext, require_admin
 
-from .monitoring_schemas import AllRepsProgressResponse, RepDetailedProgress, TeamAnalyticsResponse
+from .monitoring_schemas import (
+    AdminCohortsResponse,
+    AllRepsProgressResponse,
+    RepDetailedProgress,
+    RepFlagCreateRequest,
+    RepFlagsListResponse,
+    RepSkillAnalyticsResponse,
+    TeamAnalyticsResponse,
+)
 from .monitoring_service import HatchMonitoringService
 
 logger = logging.getLogger(__name__)
@@ -40,3 +48,36 @@ async def get_rep_progress(user_id: str, auth: AuthContext = Depends(require_adm
     if not result:
         raise HTTPException(status_code=404, detail="No enrollment found for this user")
     return result
+
+
+@router.get("/cohorts", response_model=AdminCohortsResponse)
+async def get_admin_cohorts(auth: AuthContext = Depends(require_admin())):
+    """Hatch course cohorts for team skill analytics team selector."""
+    service = HatchMonitoringService()
+    return service.get_admin_cohorts(auth.org_id)
+
+
+@router.get("/reps/{user_id}/skill-analytics", response_model=RepSkillAnalyticsResponse)
+async def get_rep_skill_analytics(
+    user_id: str,
+    range_days: int = 30,
+    auth: AuthContext = Depends(require_admin()),
+):
+    service = HatchMonitoringService()
+    return service.get_rep_skill_analytics(auth.org_id, user_id, days=range_days)
+
+
+@router.get("/rep-flags", response_model=RepFlagsListResponse)
+async def list_rep_flags(auth: AuthContext = Depends(require_admin())):
+    service = HatchMonitoringService()
+    return service.list_rep_flags(auth.org_id, auth.user_id)
+
+
+@router.post("/rep-flags", status_code=201)
+async def create_rep_flag(
+    payload: RepFlagCreateRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    service = HatchMonitoringService()
+    service.create_rep_flag(auth.org_id, auth.user_id, payload.rep_id, payload.reason)
+    return {"ok": True}

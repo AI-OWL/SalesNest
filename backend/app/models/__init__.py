@@ -33,6 +33,7 @@ from .personas import Persona
 from .playground_scenarios import PlaygroundScenario
 from .profiles import Profile
 from .rbac_role_permissions import RbacRolePermission
+from .rep_flags import RepFlag
 from .rep_personal_setup import RepPersonalSetup
 from .research_cache import ResearchCache
 from .scouting_reports import ScoutingReport
@@ -96,6 +97,7 @@ __all__ = [
     "TeamInvitation",
     "TeamInviteLink",
     "RbacRolePermission",
+    "RepFlag",
     "RepPersonalSetup",
     "Subscription",
 ]

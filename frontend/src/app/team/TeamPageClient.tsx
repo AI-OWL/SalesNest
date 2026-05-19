@@ -10,6 +10,8 @@ import type { SessionsPageData } from '@/lib/types/sessions';
 import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
 import type { SessionTabId } from '@/components/sessions/sessionFilters';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
+import { TeamTabContent } from '@/features/team/TeamTabContent';
+import { TeamManagerTabBar, type TeamManagerTabId } from '@/features/team/TeamManagerTabBar';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 
@@ -41,16 +43,45 @@ const SessionTable = dynamic(
   },
 );
 
-type TabId = 'sessions' | 'rankings';
-
 function TeamPageInner({ data }: { data: SessionsPageData }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { role } = useAuthStore();
 
-  const [activeTab, setActiveTab] = useState<TabId>(
-    searchParams.get('tab') === 'rankings' ? 'rankings' : 'sessions',
+  const isManagerView = role !== 'salesrep' && role != null;
+
+  const [managerTab, setManagerTab] = useState<TeamManagerTabId>(() => {
+    const tab = searchParams.get('tab');
+    return tab === 'rankings' ? 'rankings' : 'team';
+  });
+
+  const [rankingsFocusUserId, setRankingsFocusUserId] = useState<string | null>(() =>
+    searchParams.get('rep'),
   );
+
+  const switchManagerTab = useCallback(
+    (tab: TeamManagerTabId, repId?: string | null) => {
+      setManagerTab(tab);
+      if (tab === 'rankings' && repId) {
+        setRankingsFocusUserId(repId);
+        router.replace(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`, { scroll: false });
+      } else if (tab === 'rankings') {
+        router.replace('/team?tab=rankings', { scroll: false });
+      } else {
+        setRankingsFocusUserId(null);
+        router.replace('/team?tab=team', { scroll: false });
+      }
+    },
+    [router],
+  );
+
+  const handleViewRankings = useCallback(
+    (userId: string) => {
+      switchManagerTab('rankings', userId);
+    },
+    [switchManagerTab],
+  );
+
   const [filterTab, setFilterTab] = useState<SessionTabId>('all');
   const exportRef = useRef(() => {});
 
@@ -58,21 +89,23 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     exportRef.current = fn;
   }, []);
 
-  const showRankingsTab = role !== 'salesrep';
-
   return (
     <ProtectedRoute>
       <AppShell enterpriseFrame>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg)]">
-          {/* Sticky header — does not scroll */}
+        {/* Single scroll region: header, tabs, and tab content scroll together */}
+        <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
             overline="Team"
-            title="Practice & rankings"
-            description="Track who's practicing, how they're performing, and where they stand on the board."
+            title={isManagerView ? 'Team & rankings' : 'Practice sessions'}
+            description={
+              isManagerView
+                ? 'Manage your roster, invite reps, and see how everyone ranks on the practice board.'
+                : 'Review your practice sessions and track how you are performing.'
+            }
             backHref="/workspace"
             backLabel="Back to workspace"
             actions={
-              activeTab === 'sessions' ? (
+              !isManagerView ? (
                 <>
                   <button
                     type="button"
@@ -93,38 +126,24 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             }
           />
 
-          {showRankingsTab && (
-            <div className="shrink-0 px-7 pb-4 pt-4">
-              <div
-                className="inline-flex rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s2)] p-0.5"
-                role="tablist"
-                aria-label="Team view"
-              >
-                {(['sessions', 'rankings'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab}
-                    onClick={() => setActiveTab(tab)}
-                    className={cn(
-                      'rounded-[calc(var(--r-md)-2px)] px-4 py-1.5 text-[12px] font-semibold transition-all capitalize',
-                      activeTab === tab
-                        ? 'bg-[var(--bg)] text-[color:var(--t1)] shadow-sm'
-                        : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                    )}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
-            </div>
+          {isManagerView && (
+            <TeamManagerTabBar active={managerTab} onChange={(tab) => switchManagerTab(tab)} />
           )}
 
-          {/* Scrollable content area */}
-          <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto">
-            {/* Sessions tab — always mounted while tab bar is visible */}
-            <div className={cn('mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-7 pt-1', activeTab !== 'sessions' && 'hidden')}>
+          {isManagerView ? (
+            <>
+              <div className={cn(managerTab !== 'team' && 'hidden')} aria-hidden={managerTab !== 'team'}>
+                <TeamTabContent onViewRankings={handleViewRankings} />
+              </div>
+              <div className={cn(managerTab !== 'rankings' && 'hidden')} aria-hidden={managerTab !== 'rankings'}>
+                <RankingsTabContent
+                  focusUserId={rankingsFocusUserId}
+                  onFocusConsumed={() => setRankingsFocusUserId(null)}
+                />
+              </div>
+            </>
+          ) : (
+            <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-10 pt-2">
               <SessionsMetrics
                 metrics={data.metrics}
                 onViewNeedsSessions={() => setFilterTab('needs')}
@@ -152,14 +171,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                 listContext="team"
               />
             </div>
-
-            {/* Rankings tab — pre-mounted so data fetches immediately in background */}
-            {showRankingsTab && (
-              <div className={cn(activeTab !== 'rankings' && 'hidden')}>
-                <RankingsTabContent />
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </AppShell>
     </ProtectedRoute>

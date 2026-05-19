@@ -56,6 +56,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     pathname === '/workspace' ||
     pathname === '/dashboard' ||
     pathname === '/analytics' ||
+    Boolean(pathname?.startsWith('/analytics/')) ||
     pathname === '/hatch/admin' ||
     pathname === '/leaderboard' ||
     Boolean(pathname?.startsWith('/library')) ||

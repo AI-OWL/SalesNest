@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { LibraryCourse, TrainingModule, LearningTrack } from '@/types/module'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import { LibraryTabs, type LibraryMainTab } from '@/components/library/LibraryTabs'
 import { TracksSection } from '@/components/library/TracksSection'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
@@ -149,7 +148,6 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
               >
                 + New course
               </button>
-              <GlobalChromeActions />
             </>
           }
         />

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
+  ArrowLeft,
   ArrowUpRight,
   BarChart2,
   CalendarDays,
@@ -199,17 +200,15 @@ function WeeklyReportInner() {
           {/* ── Header ── */}
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[color:var(--line2)] pb-6">
             <div>
-              {/* Breadcrumb */}
-              <div className="mb-3 flex items-center gap-1.5">
-                <Link
-                  href="/analytics/skills"
-                  className="text-[11px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
-                >
-                  Skills
-                </Link>
-                <ChevronRight className="size-3 text-[color:var(--t3)]" />
-                <span className="text-[11px] font-medium text-[color:var(--t2)]">Weekly Report</span>
-              </div>
+              {/* Back button */}
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                Back
+              </button>
 
               {/* Title row */}
               <div className="flex items-center gap-3">

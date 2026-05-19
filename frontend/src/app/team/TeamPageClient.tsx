@@ -102,8 +102,6 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                 ? 'Manage your roster, invite reps, and see how everyone ranks on the practice board.'
                 : 'Review your practice sessions and track how you are performing.'
             }
-            backHref="/workspace"
-            backLabel="Back to workspace"
             actions={
               !isManagerView ? (
                 <>

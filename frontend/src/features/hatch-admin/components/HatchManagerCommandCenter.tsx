@@ -14,7 +14,6 @@ import { QuickCourseCreate } from '@/features/hatch-admin/components/QuickCourse
 import { RepDetailDrawer } from '@/features/hatch-admin/components/RepDetailDrawer';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { WorkspaceDashboard } from '@/components/workspace/WorkspaceDashboard';
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { SkillMatrixBarCell } from '@/components/dashboard/SkillMatrixBarCell';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
@@ -168,7 +167,6 @@ export function HatchManagerCommandCenter({
                         </button>
                       ))}
                     </div>
-                    <GlobalChromeActions />
                   </div>
                 </div>
                 <div className="hidden shrink-0 items-center gap-2 sm:flex">
@@ -189,7 +187,6 @@ export function HatchManagerCommandCenter({
                       </button>
                     ))}
                   </div>
-                  <GlobalChromeActions />
                 </div>
               </div>
             </header>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { AppShell } from '@/components/layout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -26,6 +27,7 @@ import {
   Lock,
   Activity,
   AlertCircle,
+  ArrowLeft,
 } from 'lucide-react';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -97,6 +99,7 @@ function Pill({
 
 /* ─── Page ───────────────────────────────────────────────────────── */
 export default function ProfilePage() {
+  const router = useRouter();
   const { user } = useAuthStore();
   const [summary, setSummary] = useState<GamificationSummary | null>(null);
   const [achievements, setAchievements] = useState<AchievementItem[]>([]);
@@ -221,7 +224,16 @@ export default function ProfilePage() {
           <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-[22px] px-10 pb-12 pt-0">
 
             {/* ─── Page header ─────────────────────────────────────── */}
-            <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-6 pt-7">
+            <header className="flex w-full min-w-0 shrink-0 flex-col gap-4 pt-7">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="inline-flex w-fit items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                Back
+              </button>
+              <div className="flex w-full min-w-0 items-start justify-between gap-6">
               <div className="flex min-w-0 items-center gap-5">
                 {/* Avatar with level badge */}
                 <div className="relative shrink-0">
@@ -317,6 +329,7 @@ export default function ProfilePage() {
                 <Edit className="h-3.5 w-3.5" />
                 Edit Profile
               </button>
+              </div>
             </header>
 
             {/* ─── Divider ─────────────────────────────────────────── */}

@@ -14,6 +14,7 @@ import {
   addHatchModule,
   generateHatchModuleContent,
   waitForHatchGeneration,
+  waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
@@ -106,9 +107,11 @@ export function LibraryCourseCurriculum({
       setBusy(null)
       return
     }
-    await waitForHatchGeneration(courseId)
+    const ok = moduleId
+      ? await waitForModuleLessons(courseId, moduleId)
+      : await waitForHatchGeneration(courseId)
     setBusy(null)
-    showToast('Done')
+    showToast(ok ? 'Done' : 'Generation is still running — refresh in a moment')
     onChanged()
   }
 

@@ -105,3 +105,24 @@ export async function waitForHatchGeneration(
   }
   return false
 }
+
+/** Poll until a single module has at least one content block (for per-module Generate). */
+export async function waitForModuleLessons(
+  courseId: string,
+  moduleId: string,
+  opts?: { maxAttempts?: number; intervalMs?: number },
+): Promise<boolean> {
+  const max = opts?.maxAttempts ?? 60
+  const interval = opts?.intervalMs ?? 2000
+  for (let i = 0; i < max; i++) {
+    const res = await authFetch<{
+      modules?: { id: string; content_blocks?: { id: string }[] }[]
+    }>(`/api/library/courses/${encodeURIComponent(courseId)}`)
+    if (!res.error && res.data?.modules) {
+      const mod = res.data.modules.find((m) => m.id === moduleId)
+      if (mod && (mod.content_blocks?.length ?? 0) > 0) return true
+    }
+    await new Promise((r) => setTimeout(r, interval))
+  }
+  return false
+}

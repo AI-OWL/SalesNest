@@ -1,6 +1,10 @@
 "use client";
 
-import type { Screen } from "../screenFlowTypes";
+import type {
+  CompanyExamplesPayload,
+  CompanyMissionValuesPayload,
+  Screen,
+} from "../screenFlowTypes";
 import { IntroCard } from "./IntroCard";
 import { ReadCard } from "./ReadCard";
 import { MCQ } from "./MCQ";
@@ -30,6 +34,8 @@ import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
 import { CompanyWhoWeAreLesson } from "./CompanyWhoWeAreLesson";
 import { CompanyExamplesLesson } from "./CompanyExamplesLesson";
 import { CompanyMissionValuesLesson } from "./CompanyMissionValuesLesson";
+import { IcpPersonalityLesson } from "./IcpPersonalityLesson";
+import { isSalesRampReadScreenType } from "../salesRampReadTypes";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -64,6 +70,32 @@ export function ScreenContent({
   moduleAssessmentSessionId,
   onModuleAssessmentCallFinished,
 }: ScreenContentProps) {
+  if (isSalesRampReadScreenType(screen.type)) {
+    const rampPayload = screen.payload as CompanyMissionValuesPayload | CompanyExamplesPayload;
+    if (screen.type.endsWith("_examples")) {
+      return (
+        <CompanyExamplesLesson
+          screen={{
+            type: "read_company_examples",
+            id: screen.id,
+            payload: rampPayload as CompanyExamplesPayload,
+          }}
+          onComplete={onStepComplete}
+        />
+      );
+    }
+    return (
+      <CompanyMissionValuesLesson
+        screen={{
+          type: "read_company_mission_values",
+          id: screen.id,
+          payload: rampPayload as CompanyMissionValuesPayload,
+        }}
+        onComplete={onStepComplete}
+      />
+    );
+  }
+
   switch (screen.type) {
     case "intro":
       return (
@@ -74,7 +106,32 @@ export function ScreenContent({
           showModuleLabelBadge={variant !== "admin"}
         />
       );
-    case "read":
+    case "read": {
+      const payload = screen.payload as unknown as Record<string, unknown>;
+      if (Array.isArray(payload?.sections) && payload.sections.length > 0) {
+        return (
+          <CompanyMissionValuesLesson
+            screen={{
+              type: "read_company_mission_values",
+              id: screen.id,
+              payload: screen.payload as CompanyMissionValuesPayload,
+            }}
+            onComplete={onStepComplete}
+          />
+        );
+      }
+      if (Array.isArray(payload?.cards) && payload.cards.length > 0) {
+        return (
+          <CompanyExamplesLesson
+            screen={{
+              type: "read_company_examples",
+              id: screen.id,
+              payload: screen.payload as CompanyExamplesPayload,
+            }}
+            onComplete={onStepComplete}
+          />
+        );
+      }
       return (
         <ReadCard
           screen={screen}
@@ -82,6 +139,7 @@ export function ScreenContent({
           showSectionTag={variant !== "admin"}
         />
       );
+    }
     case "read_company_who_we_are":
       return <CompanyWhoWeAreLesson screen={screen} onComplete={onStepComplete} />;
     case "read_company_examples":
@@ -108,6 +166,59 @@ export function ScreenContent({
       return (
         <CompanyMissionValuesLesson
           screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
+    case "read_icp_prospect":
+      return (
+        <CompanyWhoWeAreLesson
+          screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
+    case "read_icp_examples":
+    case "read_icp_pain_examples":
+    case "read_icp_motivation_examples":
+      return (
+        <CompanyExamplesLesson
+          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
+    case "read_icp_pain":
+    case "read_icp_emotions":
+    case "read_icp_motivations":
+    case "read_icp_communication":
+      return (
+        <CompanyMissionValuesLesson
+          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
+    case "read_icp_personality_conscientious":
+    case "read_icp_personality_dominant":
+    case "read_icp_personality_influencer":
+    case "read_icp_personality_skeptical":
+    case "read_icp_personality_steady":
+      return <IcpPersonalityLesson screen={screen} onComplete={onStepComplete} />;
+    case "read_pitch_structure":
+    case "read_pitch_practice_intro":
+    case "read_pitch_delivery":
+    case "read_pitch_delivery_practice":
+    case "read_pitch_customer_focus":
+    case "read_pitch_engagement_practice":
+      return (
+        <CompanyMissionValuesLesson
+          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
+    case "read_pitch_examples":
+    case "read_pitch_delivery_examples":
+    case "read_pitch_customer_examples":
+      return (
+        <CompanyExamplesLesson
+          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
         />
       );

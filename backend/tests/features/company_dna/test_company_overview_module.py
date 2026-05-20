@@ -15,7 +15,9 @@ def test_is_company_overview_module_titles():
 
 
 def test_heuristic_intro_includes_company_overview_payload():
-    payload = _heuristic_intro("Acme Labs", "WEBSITE: https://acme.example\nPRODUCT / OFFER: AI coaching")
+    payload = _heuristic_intro(
+        "Acme Labs", "WEBSITE: https://acme.example\nPRODUCT / OFFER: AI coaching"
+    )
     assert payload.get("companyOverview")
     assert len(payload["companyOverview"]["learnItems"]) >= 4
     assert payload["companyOverview"]["certificationCriteria"]

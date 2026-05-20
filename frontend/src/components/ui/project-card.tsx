@@ -67,6 +67,7 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
           {headerSlot ? (
             headerSlot
           ) : imgSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element -- arbitrary external URLs from library cards
             <img
               src={imgSrc}
               alt={imgAlt ?? title}

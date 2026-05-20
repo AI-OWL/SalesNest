@@ -23,6 +23,7 @@ Null bytes from OpenAI are stripped before DB writes (_strip_null_bytes).
 import asyncio
 import json
 import logging
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -32,6 +33,21 @@ from app.config import settings
 from app.database import get_db_session
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
+
+
+@dataclass(frozen=True)
+class _ModuleGenPlan:
+    """In-memory module snapshot — avoids holding a DB session during LLM calls."""
+
+    id: UUID
+    title: str
+    description: str
+    block_flow: List[str]
+    source_document: Optional[str]
+    has_milestone_call: bool
+    has_assessment_quiz: bool
+    module_metadata: Dict[str, Any]
+
 
 from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
@@ -373,46 +389,50 @@ async def generate_single_screen(
     semaphore: Optional[asyncio.Semaphore] = None,
     source_document: Optional[str] = None,
     organization_id: Optional[UUID] = None,
+    *,
+    block_flow: Optional[List[str]] = None,
+    block_index: int = 0,
+    module_metadata: Optional[Dict[str, Any]] = None,
+    module_description: str = "",
 ) -> Dict[str, Any]:
     """
     Pass 2: Generate content for a single screen.
     Returns the payload dict.
     """
-    if block_type == "intro" and organization_id is not None:
-        from app.features.company_dna.company_overview_module import (
-            build_company_overview_intro_payload,
-            is_company_overview_module,
-        )
-        from app.features.company_dna.role_impact_module import (
-            build_role_impact_intro_payload,
-            is_role_impact_module,
-        )
-
-        if is_company_overview_module(module_title):
-            return await build_company_overview_intro_payload(organization_id)
-        if is_role_impact_module(module_title):
-            return await build_role_impact_intro_payload(organization_id)
+    meta = module_metadata if isinstance(module_metadata, dict) else {}
 
     if organization_id is not None:
-        from app.features.company_dna.company_overview_module import is_company_overview_module
-        from app.features.company_dna.role_impact_module import is_role_impact_module
-        from app.ai_orchestrator.hatch.company_dna import (
-            COMPANY_DNA_BLOCK_TYPES,
-            payload_for_company_dna_block,
-        )
-        from app.ai_orchestrator.hatch.role_impact import (
-            ROLE_IMPACT_BLOCK_TYPES,
-            payload_for_role_impact_block,
+        from app.features.hatch_courses.course_pedagogy import module_uses_sales_ramp_pedagogy
+
+        if module_uses_sales_ramp_pedagogy(meta):
+            from app.ai_orchestrator.hatch.custom_course import payload_for_pedagogy_block
+
+            pedagogy_payload = await payload_for_pedagogy_block(
+                organization_id,
+                module_title,
+                module_description,
+                block_type,
+                block_flow or [],
+                block_index,
+                meta,
+                brief=brief,
+            )
+            if pedagogy_payload is not None:
+                return pedagogy_payload
+
+        from app.ai_orchestrator.hatch.new_hire_bundles.registry import (
+            is_dna_backed_module,
+            payload_for_module_block,
         )
 
-        if is_company_overview_module(module_title) and block_type in COMPANY_DNA_BLOCK_TYPES:
-            dna_payload = await payload_for_company_dna_block(organization_id, block_type)
+        if is_dna_backed_module(module_title):
+            if block_type == "intro":
+                from app.ai_orchestrator.hatch.new_hire_bundles.registry import build_module_intro
+
+                return await build_module_intro(organization_id, module_title)
+            dna_payload = await payload_for_module_block(organization_id, module_title, block_type)
             if dna_payload:
                 return dna_payload
-        if is_role_impact_module(module_title) and block_type in ROLE_IMPACT_BLOCK_TYPES:
-            role_payload = await payload_for_role_impact_block(organization_id, block_type)
-            if role_payload:
-                return role_payload
 
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
@@ -782,11 +802,9 @@ class ContentGenerator:
 
         Expected total: ~35-40s for a 10-module course.
         """
-        from app.ai_orchestrator.hatch.company_dna import clear_company_dna_bundle_cache
-        from app.ai_orchestrator.hatch.role_impact import clear_role_impact_bundle_cache
+        from app.ai_orchestrator.hatch.new_hire_bundles.registry import clear_module_bundle_cache
 
-        clear_company_dna_bundle_cache(self.organization_id)
-        clear_role_impact_bundle_cache(self.organization_id)
+        clear_module_bundle_cache(self.organization_id)
 
         from collections import defaultdict
 
@@ -815,7 +833,6 @@ class ContentGenerator:
                     .all()
                 )
 
-            # Snapshot before regenerating
             service = HatchCourseService()
             for m in modules:
                 if m.content_blocks:
@@ -824,116 +841,145 @@ class ContentGenerator:
                     except Exception as e:
                         logger.warning(f"Failed to snapshot module: {e}")
 
-            # ── PHASE 1: Plan all modules simultaneously ──────────────────────
-            logger.info(f"[Phase 1] Planning {len(modules)} modules in parallel...")
-
-            async def _plan_module(module: HatchModule):
-                block_flow = self._get_block_flow(module)
-                source_document = getattr(module, "source_document", None)
-                briefs = await plan_module_content(
-                    api_key=self.api_key,
-                    module_title=module.title,
-                    module_description=module.description or "",
-                    block_flow=block_flow,
-                    company_context=company_context,
-                    source_document=source_document,
+            module_plans = [
+                _ModuleGenPlan(
+                    id=m.id,
+                    title=m.title or "",
+                    description=m.description or "",
+                    block_flow=self._get_block_flow(m),
+                    source_document=getattr(m, "source_document", None),
+                    has_milestone_call=bool(getattr(m, "has_milestone_call", False)),
+                    has_assessment_quiz=bool(getattr(m, "has_assessment_quiz", False)),
+                    module_metadata=(
+                        dict(m.module_metadata or {}) if isinstance(m.module_metadata, dict) else {}
+                    ),
                 )
-                return module, block_flow, briefs, source_document
+                for m in modules
+            ]
 
-            plan_results = await asyncio.gather(
-                *[_plan_module(m) for m in modules],
-                return_exceptions=True,
+        # ── PHASE 1 & 2: LLM work without holding a DB connection ─────────────
+        logger.info(f"[Phase 1] Planning {len(module_plans)} modules in parallel...")
+
+        async def _plan_module(plan: _ModuleGenPlan):
+            briefs = await plan_module_content(
+                api_key=self.api_key,
+                module_title=plan.title,
+                module_description=plan.description,
+                block_flow=plan.block_flow,
+                company_context=company_context,
+                source_document=plan.source_document,
             )
+            return plan, plan.block_flow, briefs, plan.source_document
 
-            planned_count = sum(1 for r in plan_results if not isinstance(r, Exception))
-            logger.info(f"[Phase 1] Done — {planned_count}/{len(modules)} modules planned")
+        plan_results = await asyncio.gather(
+            *[_plan_module(p) for p in module_plans],
+            return_exceptions=True,
+        )
 
-            # ── PHASE 2: Generate ALL screens across ALL modules in one flat batch ──
-            global_semaphore = asyncio.Semaphore(8)
+        planned_count = sum(1 for r in plan_results if not isinstance(r, Exception))
+        logger.info(f"[Phase 1] Done — {planned_count}/{len(module_plans)} modules planned")
 
-            screen_tasks = []
+        global_semaphore = asyncio.Semaphore(8)
+        screen_tasks = []
+        for plan_result in plan_results:
+            if isinstance(plan_result, Exception):
+                logger.error(f"Module planning failed: {plan_result}")
+                continue
+            plan, block_flow, briefs, source_document = plan_result
+            for idx, (block_type, brief) in enumerate(zip(block_flow, briefs)):
+                preceding = "\n".join(
+                    f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
+                    for i in range(max(0, idx - 3), idx)
+                )
+                screen_tasks.append(
+                    (
+                        plan,
+                        block_flow,
+                        briefs,
+                        idx,
+                        block_type,
+                        brief,
+                        preceding,
+                        source_document,
+                    )
+                )
+
+        logger.info(
+            f"[Phase 2] Generating {len(screen_tasks)} screens across "
+            f"{planned_count} modules in parallel (semaphore=8)..."
+        )
+
+        async def _gen_one_screen(
+            plan: _ModuleGenPlan,
+            block_flow: List[str],
+            briefs: List[dict],
+            idx: int,
+            block_type: str,
+            brief: dict,
+            preceding: str,
+            source_doc: Optional[str],
+        ):
+            payload = await generate_single_screen(
+                api_key=self.api_key,
+                block_type=block_type,
+                brief=brief,
+                company_context=company_context,
+                module_title=plan.title,
+                module_description=plan.description,
+                block_flow=block_flow,
+                block_index=idx,
+                module_metadata=plan.module_metadata,
+                preceding_context=preceding,
+                semaphore=global_semaphore,
+                source_document=source_doc,
+                organization_id=self.organization_id,
+            )
+            return plan.id, idx, block_type, brief, payload
+
+        all_screen_results = await asyncio.gather(
+            *[_gen_one_screen(*task) for task in screen_tasks],
+            return_exceptions=True,
+        )
+
+        results_by_module: Dict[Any, List] = defaultdict(list)
+        for result in all_screen_results:
+            if isinstance(result, Exception):
+                logger.error(f"Screen generation failed: {result}")
+                continue
+            module_id_key, idx, block_type, brief, payload = result
+            results_by_module[module_id_key].append((idx, block_type, brief, payload))
+
+        success_screens = sum(len(v) for v in results_by_module.values())
+        logger.info(f"[Phase 2] Done — {success_screens}/{len(screen_tasks)} screens generated")
+
+        # ── PHASE 3: DB writes only ───────────────────────────────────────────
+        logger.info(f"[Phase 3] Writing results to DB for {len(plan_results)} modules...")
+        generated_modules = []
+
+        with get_db_session() as db:
             for plan_result in plan_results:
                 if isinstance(plan_result, Exception):
-                    logger.error(f"Module planning failed: {plan_result}")
                     continue
-                module, block_flow, briefs, source_document = plan_result
-                for idx, (block_type, brief) in enumerate(zip(block_flow, briefs)):
-                    preceding = "\n".join(
-                        f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
-                        for i in range(max(0, idx - 3), idx)
-                    )
-                    screen_tasks.append(
-                        (
-                            module,
-                            block_flow,
-                            briefs,
-                            idx,
-                            block_type,
-                            brief,
-                            preceding,
-                            source_document,
-                        )
-                    )
+                plan, block_flow, briefs, source_document = plan_result
 
-            logger.info(
-                f"[Phase 2] Generating {len(screen_tasks)} screens across "
-                f"{planned_count} modules in parallel (semaphore=8)..."
-            )
-
-            async def _gen_one_screen(
-                module: HatchModule,
-                block_flow: List[str],
-                briefs: List[dict],
-                idx: int,
-                block_type: str,
-                brief: dict,
-                preceding: str,
-                source_doc: Optional[str],
-            ):
-                payload = await generate_single_screen(
-                    api_key=self.api_key,
-                    block_type=block_type,
-                    brief=brief,
-                    company_context=company_context,
-                    module_title=module.title,
-                    preceding_context=preceding,
-                    semaphore=global_semaphore,
-                    source_document=source_doc,
-                    organization_id=self.organization_id,
-                )
-                return module.id, idx, block_type, brief, payload
-
-            all_screen_results = await asyncio.gather(
-                *[_gen_one_screen(*task) for task in screen_tasks],
-                return_exceptions=True,
-            )
-
-            results_by_module: Dict[Any, List] = defaultdict(list)
-            for result in all_screen_results:
-                if isinstance(result, Exception):
-                    logger.error(f"Screen generation failed: {result}")
-                    continue
-                module_id_key, idx, block_type, brief, payload = result
-                results_by_module[module_id_key].append((idx, block_type, brief, payload))
-
-            success_screens = sum(len(v) for v in results_by_module.values())
-            logger.info(f"[Phase 2] Done — {success_screens}/{len(screen_tasks)} screens generated")
-
-            # ── PHASE 3: Write to DB sequentially ────────────────────────────
-            logger.info(f"[Phase 3] Writing results to DB for {len(plan_results)} modules...")
-            generated_modules = []
-
-            for plan_result in plan_results:
-                if isinstance(plan_result, Exception):
-                    continue
-                module, block_flow, briefs, source_document = plan_result
-
-                screens = sorted(results_by_module.get(module.id, []), key=lambda x: x[0])
+                screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
 
                 if not screens:
                     logger.warning(
-                        f"[Phase 3] No screens for module '{module.title}' — skipping DB write"
+                        f"[Phase 3] No screens for module '{plan.title}' — skipping DB write"
                     )
+                    continue
+
+                module = (
+                    db.query(HatchModule)
+                    .filter(
+                        HatchModule.id == plan.id,
+                        HatchModule.course_id == self.course_id,
+                    )
+                    .first()
+                )
+                if not module:
+                    logger.warning(f"[Phase 3] Module {plan.id} not found — skipping DB write")
                     continue
 
                 blocks_data = [
@@ -951,21 +997,25 @@ class ContentGenerator:
                 milestone_config: Optional[dict] = None
                 assessment_config: Optional[dict] = None
                 extra_tasks = []
-                if getattr(module, "has_milestone_call", False):
-                    extra_tasks.append(self._generate_milestone_config(module, company_context))
-                if getattr(module, "has_assessment_quiz", False):
-                    extra_tasks.append(self._generate_assessment_config(module, company_context))
+                if plan.has_milestone_call:
+                    extra_tasks.append(
+                        self._generate_milestone_config_for_plan(plan, company_context)
+                    )
+                if plan.has_assessment_quiz:
+                    extra_tasks.append(
+                        self._generate_assessment_config_for_plan(plan, company_context)
+                    )
                 if extra_tasks:
                     extra_results = await asyncio.gather(*extra_tasks, return_exceptions=True)
                     ci = 0
-                    if getattr(module, "has_milestone_call", False):
+                    if plan.has_milestone_call:
                         milestone_config = (
                             extra_results[ci]
                             if not isinstance(extra_results[ci], Exception)
                             else None
                         )
                         ci += 1
-                    if getattr(module, "has_assessment_quiz", False):
+                    if plan.has_assessment_quiz:
                         assessment_config = (
                             extra_results[ci]
                             if not isinstance(extra_results[ci], Exception)
@@ -979,11 +1029,13 @@ class ContentGenerator:
 
             db.flush()
 
-            for module in modules:
-                db.refresh(module)
-                generated_modules.append(HatchCourseService._serialize_module(module))
+            for plan in module_plans:
+                module = db.query(HatchModule).filter(HatchModule.id == plan.id).first()
+                if module:
+                    db.refresh(module)
+                    generated_modules.append(HatchCourseService._serialize_module(module))
 
-            logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
+        logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
 
         return {
             "modules_generated": len(generated_modules),
@@ -1021,6 +1073,10 @@ class ContentGenerator:
         logger.info(f"[{module.title}] Pass 2: Generating {len(block_flow)} screens in parallel")
         screen_semaphore = asyncio.Semaphore(5)
 
+        mod_meta = (
+            dict(module.module_metadata or {}) if isinstance(module.module_metadata, dict) else {}
+        )
+
         async def _gen_screen(idx: int, block_type: str, brief: dict) -> dict:
             preceding = "\n".join(
                 f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
@@ -1032,6 +1088,10 @@ class ContentGenerator:
                 brief=brief,
                 company_context=company_context,
                 module_title=module.title,
+                module_description=module.description or "",
+                block_flow=block_flow,
+                block_index=idx,
+                module_metadata=mod_meta,
                 preceding_context=preceding,
                 semaphore=screen_semaphore,
                 source_document=source_document,
@@ -1175,6 +1235,12 @@ class ContentGenerator:
                 briefs[0] if briefs else {"topic": f"Content for {block_type}", "key_points": []}
             )
 
+            mod_meta = (
+                dict(module.module_metadata or {})
+                if isinstance(module.module_metadata, dict)
+                else {}
+            )
+            flow = self._get_block_flow(module)
             semaphore = asyncio.Semaphore(3)
             payload = await generate_single_screen(
                 api_key=self.api_key,
@@ -1182,6 +1248,10 @@ class ContentGenerator:
                 brief=brief,
                 company_context=company_context,
                 module_title=module.title,
+                module_description=module.description or "",
+                block_flow=flow,
+                block_index=idx,
+                module_metadata=mod_meta,
                 preceding_context=preceding,
                 semaphore=semaphore,
                 organization_id=self.organization_id,
@@ -1216,11 +1286,29 @@ class ContentGenerator:
         self._write_module_to_db(db, module, blocks_data, milestone_config, assessment_config)
 
     def _get_block_flow(self, module: HatchModule) -> List[str]:
+        from app.features.hatch_courses.new_hire_course import default_content_types_for_title
+
+        title = module.title or ""
+        flow = default_content_types_for_title(title)
+        if flow:
+            return list(flow)
         if getattr(module, "block_flow", None):
             flow = module.block_flow
             if isinstance(flow, list) and len(flow) > 0:
                 return flow
         return ["intro", "read", "read", "quiz", "complete"]
+
+    async def _generate_milestone_config_for_plan(
+        self, plan: _ModuleGenPlan, company_context: str
+    ) -> dict:
+        shim = HatchModule(title=plan.title, description=plan.description)
+        return await self._generate_milestone_config(shim, company_context)
+
+    async def _generate_assessment_config_for_plan(
+        self, plan: _ModuleGenPlan, company_context: str
+    ) -> dict:
+        shim = HatchModule(title=plan.title, description=plan.description)
+        return await self._generate_assessment_config(shim, company_context)
 
     async def _generate_milestone_config(self, module: HatchModule, company_context: str) -> dict:
         prompt = f"""Generate a milestone call scenario for a sales training module.

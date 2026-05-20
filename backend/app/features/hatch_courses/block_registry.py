@@ -111,10 +111,13 @@ BLOCK_CATALOG = {
         "generation_guidelines": "Populated by Company DNA orchestrator.",
         "example": {"title": "Lesson 2 — Our Mission and Values", "sections": []},
     },
-  # ── MODULE 2: YOUR ROLE AND IMPACT (orchestrator.hatch.role_impact) ──
+    # ── MODULE 2: YOUR ROLE AND IMPACT (orchestrator.hatch.role_impact) ──
     "read_role_understanding": {
         "description": "Lesson 1 — three-column role on team / responsibilities / customer experience.",
-        "content_schema": {"title": "string", "columns": "array (same shape as read_company_who_we_are)"},
+        "content_schema": {
+            "title": "string",
+            "columns": "array (same shape as read_company_who_we_are)",
+        },
         "generation_guidelines": "Populated by Role Impact orchestrator.",
         "example": {"title": "Lesson 1 — Understanding Your Role", "columns": []},
     },
@@ -141,6 +144,173 @@ BLOCK_CATALOG = {
         "content_schema": {"title": "string", "cards": "array"},
         "generation_guidelines": "Populated by Role Impact orchestrator.",
         "example": {"title": "Examples", "cards": []},
+    },
+    # ── MODULE 3: UNDERSTANDING YOUR ICP (orchestrator.hatch.icp_understanding) ──
+    "read_icp_prospect": {
+        "description": "Lesson 1 — ICP definition, qualification, and customer fit (3 columns).",
+        "content_schema": {
+            "title": "string",
+            "columns": "array (same shape as read_company_who_we_are)",
+        },
+        "generation_guidelines": "Populated by ICP orchestrator from Company DNA.",
+        "example": {"title": "Lesson 1 — Understanding Your Prospect", "columns": []},
+    },
+    "read_icp_examples": {
+        "description": "Strong vs weak ICP statement examples.",
+        "content_schema": {"title": "string", "cards": "array"},
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
+    "read_icp_pain": {
+        "description": "Lesson 2 — common customer pain types.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "body": "string"},
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "Lesson 2 — Customer Pain Points", "learningContentItems": []},
+    },
+    "read_icp_emotions": {
+        "description": "Lesson 2 continued — emotions and decision influence.",
+        "content_schema": {"title": "string", "sections": "array"},
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "Lesson 2 — Learning Content Continued", "sections": []},
+    },
+    "read_icp_pain_examples": {
+        "description": "Good vs bad responses to emotional customer statements.",
+        "content_schema": {"title": "string", "cards": "array"},
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
+    "read_icp_motivations": {
+        "description": "Lesson 3 — customer motivations and buying priorities.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "sections": "array"},
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "Lesson 3 — Understanding Customer Motivations", "sections": []},
+    },
+    "read_icp_motivation_examples": {
+        "description": "Good vs bad responses when customer states motivations.",
+        "content_schema": {"title": "string", "cards": "array"},
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
+    "read_icp_communication": {
+        "description": "Lesson 4 intro — communication adaptability and five buyer styles.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "body": "string"},
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "Lesson 4 — Communication Adaptability"},
+    },
+    "read_icp_personality_conscientious": {
+        "description": "Lesson 4 — The Conscientious (analytical) buyer profile.",
+        "content_schema": {
+            "title": "string",
+            "traits": "array",
+            "oftenPrioritizes": "array",
+            "whatThisSoundsLike": "array",
+            "communicationTips": "array",
+        },
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "The Conscientious", "traits": []},
+    },
+    "read_icp_personality_dominant": {
+        "description": "Lesson 4 — The Dominant buyer profile.",
+        "content_schema": {
+            "title": "string",
+            "traits": "array",
+            "oftenPrioritizes": "array",
+            "whatThisSoundsLike": "array",
+            "communicationTips": "array",
+        },
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "The Dominant", "traits": []},
+    },
+    "read_icp_personality_influencer": {
+        "description": "Lesson 4 — The Influencer buyer profile.",
+        "content_schema": {
+            "title": "string",
+            "traits": "array",
+            "oftenPrioritizes": "array",
+            "whatThisSoundsLike": "array",
+            "communicationTips": "array",
+        },
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "The Influencer", "traits": []},
+    },
+    "read_icp_personality_skeptical": {
+        "description": "Lesson 4 — The Skeptical Customer profile.",
+        "content_schema": {
+            "title": "string",
+            "traits": "array",
+            "oftenPrioritizes": "array",
+            "whatThisSoundsLike": "array",
+            "communicationTips": "array",
+        },
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "The Skeptical Customer", "traits": []},
+    },
+    "read_icp_personality_steady": {
+        "description": "Lesson 4 — The Steady Customer profile.",
+        "content_schema": {
+            "title": "string",
+            "traits": "array",
+            "oftenPrioritizes": "array",
+            "whatThisSoundsLike": "array",
+            "communicationTips": "array",
+        },
+        "generation_guidelines": "Populated by ICP orchestrator.",
+        "example": {"title": "The Steady Customer", "traits": []},
+    },
+    # ── MODULE 4: YOUR PITCH (orchestrator.hatch.pitch) ──
+    "read_pitch_structure": {
+        "description": "Lesson 1 — pitch structure, admin messaging, avoid list.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "sections": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator from Company DNA.",
+        "example": {"title": "Lesson 1 — Pitch Structure"},
+    },
+    "read_pitch_examples": {
+        "description": "Good vs bad opening pitch scripts.",
+        "content_schema": {"title": "string", "cards": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
+    "read_pitch_practice_intro": {
+        "description": "Guided practice intro — opening scenarios.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "sections": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Guided Practice"},
+    },
+    "read_pitch_delivery": {
+        "description": "Lesson 3 — tone, pacing, and delivery.",
+        "content_schema": {"title": "string", "sections": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Lesson 3 — Tone, Pacing & Delivery"},
+    },
+    "read_pitch_delivery_examples": {
+        "description": "Good vs bad delivery examples.",
+        "content_schema": {"title": "string", "cards": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
+    "read_pitch_delivery_practice": {
+        "description": "Guided practice — delivery evaluation criteria.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "sections": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Guided Practice"},
+    },
+    "read_pitch_customer_focus": {
+        "description": "Lesson 4 — customer-focused pitching.",
+        "content_schema": {"title": "string", "sections": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Lesson 4 — Keeping the Pitch Customer-Focused"},
+    },
+    "read_pitch_customer_examples": {
+        "description": "Customer-focused vs self-focused pitch examples.",
+        "content_schema": {"title": "string", "cards": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
+    "read_pitch_engagement_practice": {
+        "description": "Guided practice — keeping buyers engaged.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "sections": "array"},
+        "generation_guidelines": "Populated by Pitch orchestrator.",
+        "example": {"title": "Guided Practice"},
     },
     # ── READ: PERSONALITY TYPES (same payload as read) ─────
     "read_personality_types": {

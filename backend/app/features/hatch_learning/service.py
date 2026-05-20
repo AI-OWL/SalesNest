@@ -945,12 +945,12 @@ class HatchLearningService:
             db.flush()
 
             try:
-                from app.features.company_dna.company_overview_module import (
-                    is_company_overview_module,
-                )
                 from app.ai_orchestrator.hatch.notifications.admin_module_complete import (
                     notify_admins_module_completed,
                     performance_from_assessment,
+                )
+                from app.features.company_dna.company_overview_module import (
+                    is_company_overview_module,
                 )
                 from app.models.profiles import Profile
 
@@ -960,6 +960,7 @@ class HatchLearningService:
                         best = None
                         from sqlalchemy import text
                         from sqlalchemy.orm import joinedload
+
                         from app.models.training_sessions import TrainingSession
 
                         mid = str(module_id)

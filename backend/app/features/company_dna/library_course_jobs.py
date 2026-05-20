@@ -77,6 +77,8 @@ async def run_library_course_job(
     library_audience_override: Optional[str] = None,
     audience_type: str = "",
     team: str = "",
+    difficulty: str = "standard",
+    expectations: str = "",
 ) -> None:
     job = _LIBRARY_COURSE_JOBS.get(job_id)
     if not job:
@@ -117,6 +119,9 @@ async def run_library_course_job(
                 user_id,
                 outline,
                 library_audience=la,
+                creation_brief=wizard_brief or "",
+                difficulty=(difficulty or "standard").strip()[:32],
+                expectations=(expectations or "").strip(),
             )
 
         result = await run_in_threadpool(_persist)

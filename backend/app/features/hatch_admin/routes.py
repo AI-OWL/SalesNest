@@ -113,7 +113,6 @@ async def get_new_hire_program_route(
 ):
     """Return the org new-hire program course (Sales Ramp) if it exists."""
     from app.ai_orchestrator.hatch.new_hire_program.service import _find_new_hire_course
-
     from app.features.hatch_courses.service import HatchCourseService
 
     with get_db_session() as db:

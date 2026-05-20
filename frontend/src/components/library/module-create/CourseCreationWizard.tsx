@@ -34,6 +34,8 @@ interface WizardState {
   teamCustom: string
   courseName: string
   courseGoal: string
+  expectations: string
+  difficulty: 'foundational' | 'standard' | 'advanced'
   numModules: number
   lessonsPerModule: number
   durationPerLesson: number
@@ -48,6 +50,8 @@ const INITIAL: WizardState = {
   teamCustom: '',
   courseName: '',
   courseGoal: '',
+  expectations: '',
+  difficulty: 'standard',
   numModules: 3,
   lessonsPerModule: 3,
   durationPerLesson: 10,
@@ -567,6 +571,8 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
     const brief = [
       state.courseName && `Course: ${state.courseName}`,
       state.courseGoal && `Goal: ${state.courseGoal}`,
+      state.expectations && `Expected outcomes: ${state.expectations}`,
+      `Difficulty: ${state.difficulty}`,
       `Audience: ${aud}`,
       `Team: ${tm}`,
       `${state.numModules} modules · ${state.lessonsPerModule} lessons each · ${state.durationPerLesson} min/lesson`,
@@ -584,6 +590,8 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
     fd.set('pasted_text', state.extraNotes || '')
     fd.set('format', 'mixed')
     fd.set('library_audience', aud)
+    fd.set('difficulty', state.difficulty)
+    fd.set('expectations', state.expectations || state.courseGoal || '')
 
     try {
       const res = await postStartLibraryCourseJob(fd)
@@ -690,6 +698,44 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
             className={cn(fieldBase, 'resize-none')}
           />
         </div>
+        <div>
+          <FieldLabel>Expected outcomes</FieldLabel>
+          <textarea
+            value={state.expectations}
+            onChange={(e) => upd('expectations', e.target.value)}
+            placeholder="What should reps be able to do on live calls after this course?"
+            maxLength={600}
+            rows={2}
+            className={cn(fieldBase, 'resize-none')}
+          />
+        </div>
+        <div>
+          <FieldLabel>Difficulty & pace</FieldLabel>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'foundational', label: 'Foundational', desc: 'More guidance, simpler language' },
+                { id: 'standard', label: 'Standard', desc: 'Balanced depth' },
+                { id: 'advanced', label: 'Advanced', desc: 'Higher bar, more pushback' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => upd('difficulty', opt.id)}
+                className={cn(
+                  'rounded-[var(--r-lg)] border px-4 py-2.5 text-left transition-colors',
+                  state.difficulty === opt.id
+                    ? 'border-[color:var(--blue)] bg-[color:var(--bt)]'
+                    : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
+                )}
+              >
+                <p className="text-[13px] font-semibold text-[color:var(--t1)]">{opt.label}</p>
+                <p className="text-[11px] text-[color:var(--t3)]">{opt.desc}</p>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     )
 
@@ -740,7 +786,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
             <span className="font-semibold text-[color:var(--t1)]">
               {Math.round(state.numModules * state.lessonsPerModule * state.durationPerLesson / 60 * 10) / 10}h
             </span>
-            {' of content · voice-bot practice drill at the end of every lesson'}
+            {' of content · each module ends with guided practice and a voice readiness check'}
           </p>
         </div>
       </div>

@@ -858,6 +858,17 @@ class HatchCourseService:
                 course.title = scaffolding["title"]
                 course.description = scaffolding.get("description", "")
 
+                from app.features.hatch_courses.course_pedagogy import (
+                    build_module_block_flow,
+                    lesson_titles_from_module,
+                    pedagogy_module_metadata,
+                    pick_module_activity,
+                )
+
+                admin_brief = str(scaffolding.get("admin_brief") or "")[:12000]
+                difficulty = str(scaffolding.get("difficulty") or "standard")[:32]
+                expectations = str(scaffolding.get("expectations") or "")[:4000]
+
                 for idx, mod_data in enumerate(scaffolding.get("modules", [])):
                     block_flow = mod_data.get("content_types")
                     if block_flow is not None and not isinstance(block_flow, list):
@@ -865,6 +876,13 @@ class HatchCourseService:
                     archetype = mod_data.get("archetype")
                     meta_shell: dict = {}
                     mod_title = str(mod_data["title"])[:255]
+                    lesson_topics = lesson_titles_from_module(mod_data)
+                    if not lesson_topics:
+                        lesson_topics = [
+                            f"Foundations — {mod_title}",
+                            f"Application — {mod_title}",
+                            f"Readiness — {mod_title}",
+                        ]
                     if archetype != "arena":
                         from app.features.company_dna.company_overview_module import (
                             is_company_overview_module,
@@ -878,6 +896,20 @@ class HatchCourseService:
                                 {},
                                 module_title=mod_title,
                             )
+                        if not block_flow or "module_assessment" not in (block_flow or []):
+                            block_flow = build_module_block_flow(
+                                len(lesson_topics),
+                                activity=pick_module_activity(mod_title),
+                                module_title=mod_title,
+                            )
+                        meta_shell.update(
+                            pedagogy_module_metadata(
+                                creation_brief=admin_brief,
+                                lesson_topics=lesson_topics,
+                                difficulty=difficulty,
+                                expectations=expectations,
+                            )
+                        )
                     module = HatchModule(
                         course_id=course.id,
                         title=mod_data["title"],

@@ -19,6 +19,7 @@ import {
   BarChart3,
   GraduationCap,
   History,
+  Plus,
   Sparkles,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -280,6 +281,9 @@ export function Sidebar() {
     if (href === '/team')
       return pathname.startsWith('/team') || pathname.startsWith('/sessions') || pathname === '/leaderboard';
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
+    if (href === '/library/create') {
+      return pathname === '/library/create' || pathname.startsWith('/library/create?')
+    }
     if (href === '/library') {
       const onLibraryBrowse =
         pathname === '/library' ||
@@ -344,7 +348,16 @@ export function Sidebar() {
       ];
     }
 
-    return [
+    const items: Array<{
+      label: string
+      href: string
+      icon: NavIcon
+      badge?: number
+    }> = []
+    if (canCreateModules) {
+      items.push({ label: 'New course', href: '/library/create', icon: Plus })
+    }
+    items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Team', href: '/team', icon: Users },
@@ -358,7 +371,8 @@ export function Sidebar() {
         badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
       },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
-    ];
+    )
+    return items
   }, [workspaceHref, workspaceLabel, role, libraryModuleCount, canCreateModules]);
 
   /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */

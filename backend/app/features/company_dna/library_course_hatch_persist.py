@@ -7,7 +7,12 @@ from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from app.features.company_dna.schemas import LibraryCourseGenResponse
-from app.features.hatch_courses.document_module_generator import _default_block_flow
+from app.features.hatch_courses.course_pedagogy import (
+    build_module_block_flow,
+    lesson_titles_from_module,
+    pedagogy_module_metadata,
+    pick_module_activity,
+)
 from app.features.hatch_courses.service import HatchCourseService
 
 logger = logging.getLogger(__name__)
@@ -37,6 +42,9 @@ def persist_outline_to_hatch(
     outline: LibraryCourseGenResponse,
     *,
     library_audience: Optional[str] = None,
+    creation_brief: str = "",
+    difficulty: str = "standard",
+    expectations: str = "",
 ) -> Dict[str, Any]:
     """
     Create a HatchCourse and one HatchModule per outline module.
@@ -53,10 +61,24 @@ def persist_outline_to_hatch(
         library_audience=la,
     )
     course_id = UUID(str(course["id"]))
-    block_flow = _default_block_flow(7)
     count = 0
+    brief = (creation_brief or "").strip()
     for i, mod in enumerate(outline.modules):
         md = (mod.description or "").strip()
+        titles = lesson_titles_from_module(mod)
+        num_lessons = len(titles) if titles else 3
+        activity = pick_module_activity(mod.title or "")
+        flow = build_module_block_flow(
+            num_lessons,
+            activity=activity,
+            module_title=mod.title or "",
+        )
+        meta = pedagogy_module_metadata(
+            creation_brief=brief,
+            lesson_topics=titles,
+            difficulty=difficulty,
+            expectations=expectations,
+        )
         svc.add_module(
             course_id,
             organization_id,
@@ -65,9 +87,10 @@ def persist_outline_to_hatch(
                 "description": md[:8000] if md else None,
                 "order_index": i + 1,
                 "status": "draft",
-                "block_flow": block_flow,
+                "block_flow": flow,
                 "has_milestone_call": False,
                 "has_assessment_quiz": False,
+                "module_metadata": meta,
             },
         )
         count += 1

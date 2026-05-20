@@ -9,10 +9,14 @@ import logging
 from typing import Any, Dict, Optional
 from uuid import UUID
 
+from app.ai_orchestrator.hatch.new_hire_bundles.registry import (
+    is_dna_backed_module,
+    module_needs_regen,
+)
 from app.database import get_db_session
 from app.features.company_dna.company_overview_module import is_company_overview_module
-from app.features.company_dna.role_impact_module import is_role_impact_module
 from app.features.company_dna.dna_generation_context import build_full_generation_context
+from app.features.company_dna.role_impact_module import is_role_impact_module
 from app.features.hatch_courses.new_hire_course import (
     NEW_HIRE_COURSE_META,
     NEW_HIRE_MODULE_SPECS,
@@ -42,27 +46,6 @@ def _course_title_from_dna(organization_id: UUID) -> str:
             name = line.replace("COMPANY:", "").strip() or name
             break
     return f"{name} {PROGRAM_TITLE_SUFFIX}"
-
-
-def _role_module_needs_regen(db, module_id: UUID) -> bool:
-    """True when Module 2 is empty or still on the legacy generic read/read flow."""
-    from app.models.hatch_module_content_blocks import HatchModuleContentBlock
-
-    expected = default_content_types_for_title("Your Role and Impact") or []
-    rows = (
-        db.query(HatchModuleContentBlock)
-        .filter(HatchModuleContentBlock.module_id == module_id)
-        .all()
-    )
-    if len(rows) < max(6, len(expected) - 4):
-        return True
-    have = {r.block_type for r in rows}
-    role_reads = {t for t in expected if t.startswith("read_role_")}
-    if role_reads and not role_reads.issubset(have):
-        return True
-    if have == {"intro", "read", "quiz", "module_assessment", "module_assessment_report", "complete"}:
-        return True
-    return False
 
 
 def _find_new_hire_course(db, organization_id: UUID) -> Optional[HatchCourse]:
@@ -101,10 +84,13 @@ async def ensure_new_hire_program(
     *,
     regenerate_module_one: bool = True,
     regenerate_module_two: bool = False,
+    regenerate_module_three: bool = False,
+    regenerate_module_four: bool = False,
+    regenerate_all_dna_modules: bool = False,
 ) -> Dict[str, Any]:
     """
-    Create or refresh the org new-hire course (13 modules). By default regenerates
-    Company DNA (module 1) and Your Role and Impact (module 2) from current DNA.
+    Create or refresh the org new-hire course (13 modules). Regenerates DNA-backed
+    modules when empty/stale or when explicit regenerate_* flags are set.
     """
     course_service = HatchCourseService()
     fingerprint = dna_content_fingerprint(organization_id)
@@ -134,16 +120,13 @@ async def ensure_new_hire_program(
         course_id = UUID(str(created["id"]))
 
     with get_db_session() as db:
-        module_count = (
-            db.query(HatchModule).filter(HatchModule.course_id == course_id).count()
-        )
+        module_count = db.query(HatchModule).filter(HatchModule.course_id == course_id).count()
 
     if module_count != len(NEW_HIRE_MODULE_SPECS):
         scaffolding = await _build_full_scaffolding(organization_id)
         course_service.create_modules_from_scaffolding(course_id, organization_id, scaffolding)
 
-    company_dna_module_id: Optional[UUID] = None
-    role_impact_module_id: Optional[UUID] = None
+    module_ids_by_title: Dict[str, UUID] = {}
     with get_db_session() as db:
         mods = (
             db.query(HatchModule)
@@ -152,10 +135,9 @@ async def ensure_new_hire_program(
             .all()
         )
         for m in mods:
-            if is_company_overview_module(m.title or ""):
-                company_dna_module_id = m.id
-            if is_role_impact_module(m.title or ""):
-                role_impact_module_id = m.id
+            title = (m.title or "").strip()
+            if title:
+                module_ids_by_title[title.lower()] = m.id
 
         course_row = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
         if course_row:
@@ -171,79 +153,91 @@ async def ensure_new_hire_program(
             cfg.curriculum_generated = True
         db.flush()
 
-    if regenerate_module_one and company_dna_module_id:
-        await regenerate_company_dna_module(organization_id, company_dna_module_id)
+    force_flags = {
+        "company dna": regenerate_module_one,
+        "your role and impact": regenerate_module_two,
+        "understanding your icp": regenerate_module_three,
+        "your pitch": regenerate_module_four,
+    }
 
-    if role_impact_module_id:
+    for m in mods:
+        title = (m.title or "").strip()
+        if not is_dna_backed_module(title):
+            continue
         with get_db_session() as db:
-            needs_m2 = _role_module_needs_regen(db, role_impact_module_id)
-        if regenerate_module_two or needs_m2:
-            await regenerate_role_impact_module(organization_id, role_impact_module_id)
+            needs = module_needs_regen(db, m.id, title)
+        force = regenerate_all_dna_modules or force_flags.get(title.lower(), False)
+        if needs or force:
+            await regenerate_dna_backed_module(organization_id, m.id)
 
     refreshed = course_service.get_course(course_id)
     return {
         "course_id": str(course_id),
         "course": refreshed,
-        "company_dna_module_id": str(company_dna_module_id) if company_dna_module_id else None,
-        "role_impact_module_id": str(role_impact_module_id) if role_impact_module_id else None,
+        "company_dna_module_id": str(module_ids_by_title.get("company dna", "")) or None,
+        "role_impact_module_id": str(module_ids_by_title.get("your role and impact", "")) or None,
+        "icp_module_id": str(module_ids_by_title.get("understanding your icp", "")) or None,
+        "pitch_module_id": str(module_ids_by_title.get("your pitch", "")) or None,
         "dna_fingerprint": fingerprint,
         "module_count": len(refreshed.get("modules") or []) if refreshed else 0,
     }
 
 
-async def regenerate_company_dna_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
-    """Regenerate all content blocks for the Company DNA module from current DNA."""
-    from app.ai_orchestrator.hatch.company_dna import clear_company_dna_bundle_cache
+async def regenerate_dna_backed_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
+    """Regenerate any DNA-backed new-hire module (modules 1–13)."""
+    from app.ai_orchestrator.hatch.new_hire_bundles.registry import clear_module_bundle_cache
     from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-    clear_company_dna_bundle_cache(organization_id)
 
     with get_db_session() as db:
         mod = db.query(HatchModule).filter(HatchModule.id == module_id).first()
         if not mod:
             raise ValueError("Module not found")
+        title = mod.title or ""
         course_id: UUID = mod.course_id
-        meta = dict(mod.module_metadata or {}) if isinstance(mod.module_metadata, dict) else {}
-        meta["dna_stale"] = False
-        meta["company_dna_module"] = True
-        meta["end_of_module_practice"] = {"enabled": False}
-        meta["dna_context_at"] = dna_content_fingerprint(organization_id)
-        mod.module_metadata = meta
-        db.flush()
-
-    generator = ContentGenerator(course_id, organization_id)
-    result = await generator.generate_content(module_id=module_id)
-    return result
-
-
-async def regenerate_role_impact_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
-    """Regenerate Module 2 — Your Role and Impact from DNA + role pedagogy bundle."""
-    from app.ai_orchestrator.hatch.role_impact import clear_role_impact_bundle_cache
-    from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-    clear_role_impact_bundle_cache(organization_id)
-
-    flow = default_content_types_for_title("Your Role and Impact") or []
-    spec = next((s for s in NEW_HIRE_MODULE_SPECS if s["order_index"] == 2), None)
-
-    with get_db_session() as db:
-        mod = db.query(HatchModule).filter(HatchModule.id == module_id).first()
-        if not mod:
-            raise ValueError("Module not found")
-        course_id: UUID = mod.course_id
+        flow = default_content_types_for_title(title) or []
         if flow:
             mod.block_flow = flow
+        spec = next(
+            (s for s in NEW_HIRE_MODULE_SPECS if s["title"].lower() == title.strip().lower()),
+            None,
+        )
         if spec and spec.get("description"):
             mod.description = spec["description"]
         meta = dict(mod.module_metadata or {}) if isinstance(mod.module_metadata, dict) else {}
         meta["dna_stale"] = False
-        meta["role_impact_module"] = True
+        meta["dna_backed_module"] = True
         meta["dna_context_at"] = dna_content_fingerprint(organization_id)
         mod.module_metadata = meta
         db.flush()
 
+    clear_module_bundle_cache(organization_id, title)
     generator = ContentGenerator(course_id, organization_id)
     return await generator.generate_content(module_id=module_id)
+
+
+async def regenerate_company_dna_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
+    """Regenerate Module 1 — Company DNA."""
+    with get_db_session() as db:
+        mod = db.query(HatchModule).filter(HatchModule.id == module_id).first()
+        if mod:
+            meta = dict(mod.module_metadata or {}) if isinstance(mod.module_metadata, dict) else {}
+            meta["company_dna_module"] = True
+            meta["end_of_module_practice"] = {"enabled": False}
+            mod.module_metadata = meta
+            db.flush()
+    return await regenerate_dna_backed_module(organization_id, module_id)
+
+
+async def regenerate_role_impact_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
+    return await regenerate_dna_backed_module(organization_id, module_id)
+
+
+async def regenerate_icp_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
+    return await regenerate_dna_backed_module(organization_id, module_id)
+
+
+async def regenerate_pitch_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
+    return await regenerate_dna_backed_module(organization_id, module_id)
 
 
 async def sync_program_on_dna_change(organization_id: UUID, user_id: UUID) -> Dict[str, Any]:
@@ -267,6 +261,9 @@ async def sync_program_on_dna_change(organization_id: UUID, user_id: UUID) -> Di
         user_id,
         regenerate_module_one=needs_regen,
         regenerate_module_two=needs_regen,
+        regenerate_module_three=needs_regen,
+        regenerate_module_four=needs_regen,
+        regenerate_all_dna_modules=needs_regen,
     )
     result["dna_changed"] = needs_regen
     return result

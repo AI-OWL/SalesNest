@@ -14,6 +14,10 @@ import type {
   ModulePracticeProgress,
 } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
+import {
+  isSalesRampReadScreenType,
+  SALES_RAMP_READ_SCREEN_TYPES,
+} from './screenFlow/salesRampReadTypes';
 
 // ---------------------------------------------------------------------------
 // Backend API shapes
@@ -80,6 +84,28 @@ const SCREEN_TYPES: ScreenType[] = [
   'read_role_business_impact',
   'read_role_performance',
   'read_role_kpi_examples',
+  'read_icp_prospect',
+  'read_icp_examples',
+  'read_icp_pain',
+  'read_icp_emotions',
+  'read_icp_pain_examples',
+  'read_icp_motivations',
+  'read_icp_motivation_examples',
+  'read_icp_communication',
+  'read_icp_personality_conscientious',
+  'read_icp_personality_dominant',
+  'read_icp_personality_influencer',
+  'read_icp_personality_skeptical',
+  'read_icp_personality_steady',
+  'read_pitch_structure',
+  'read_pitch_examples',
+  'read_pitch_practice_intro',
+  'read_pitch_delivery',
+  'read_pitch_delivery_examples',
+  'read_pitch_delivery_practice',
+  'read_pitch_customer_focus',
+  'read_pitch_customer_examples',
+  'read_pitch_engagement_practice',
   'quiz',
   'complete',
   'activity_so_what',
@@ -106,10 +132,11 @@ const SCREEN_TYPES: ScreenType[] = [
   'arena_mentor',
   'module_assessment',
   'module_assessment_report',
+  ...SALES_RAMP_READ_SCREEN_TYPES,
 ];
 
 function isScreenType(raw: string): raw is ScreenType {
-  return SCREEN_TYPES.includes(raw as ScreenType);
+  return SCREEN_TYPES.includes(raw as ScreenType) || isSalesRampReadScreenType(raw);
 }
 
 /** Map legacy block_type to screen type (for backward compat with old DB rows). */

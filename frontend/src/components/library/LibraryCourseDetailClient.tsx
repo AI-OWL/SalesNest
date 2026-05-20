@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, Calendar, UserPlus } from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
@@ -14,6 +14,7 @@ import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollMo
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
+import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
 import { cn } from '@/lib/utils'
 
 type HatchCourseDetailPayload = {
@@ -83,6 +84,22 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   useEffect(() => {
     void load()
   }, [load])
+
+  const newHireEnsureRef = useRef(false)
+  useEffect(() => {
+    if (!data || data.library_audience !== 'new_hire' || newHireEnsureRef.current) return
+    const dnaBackedEmpty = [...(data.modules ?? [])].some((m) => {
+      const idx = m.order_index ?? 0
+      const isNewHireModule = idx >= 1 && idx <= 13
+      return isNewHireModule && (m.content_blocks?.length ?? 0) === 0
+    })
+    if (!dnaBackedEmpty) return
+    newHireEnsureRef.current = true
+    void (async () => {
+      await ensureNewHireProgram()
+      await load()
+    })()
+  }, [data, load])
 
   const sortedMods = useMemo(
     () => [...(data?.modules ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),

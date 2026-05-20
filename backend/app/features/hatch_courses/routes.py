@@ -81,10 +81,39 @@ async def _run_course_content_generation(
 ) -> None:
     """Background task: create AI content blocks (full course or one module)."""
     try:
-        from app.features.hatch_courses.ai_content_generator import ContentGenerator
+        if module_id:
+            from app.ai_orchestrator.hatch.new_hire_bundles.registry import is_dna_backed_module
+            from app.database import get_db_session
+            from app.models.hatch_modules import HatchModule
 
-        generator = ContentGenerator(course_id, organization_id)
-        result = await generator.generate_content(module_id=module_id)
+            mod = None
+            with get_db_session() as db:
+                mod = (
+                    db.query(HatchModule)
+                    .filter(
+                        HatchModule.id == module_id,
+                        HatchModule.course_id == course_id,
+                    )
+                    .first()
+                )
+            title = (mod.title or "") if mod else ""
+
+            if mod and is_dna_backed_module(title):
+                from app.ai_orchestrator.hatch.new_hire_program.service import (
+                    regenerate_dna_backed_module,
+                )
+
+                result = await regenerate_dna_backed_module(organization_id, module_id)
+            else:
+                from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+                generator = ContentGenerator(course_id, organization_id)
+                result = await generator.generate_content(module_id=module_id)
+        else:
+            from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+            generator = ContentGenerator(course_id, organization_id)
+            result = await generator.generate_content(module_id=module_id)
         from app.features.company_dna.crm_refresh import clear_module_dna_stale
 
         if module_id:

@@ -343,7 +343,11 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
             "title": "Lesson 1 — Understanding Your Role",
             "lessonLabel": "Lesson 1",
             "adminCustomizationArea": True,
-            "columns": [{**c, "adminCustomizationArea": True} for c in u["columns"][:3] if isinstance(c, dict)],
+            "columns": [
+                {**c, "adminCustomizationArea": True}
+                for c in u["columns"][:3]
+                if isinstance(c, dict)
+            ],
         }
 
     ex = parsed.get("roleExamples")
@@ -361,7 +365,11 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
             "title": "Lesson 2 — How Your Role Impacts the Business",
             "lessonLabel": "Lesson 2",
             "adminCustomizationArea": True,
-            "columns": [{**c, "adminCustomizationArea": True} for c in bi["columns"][:3] if isinstance(c, dict)],
+            "columns": [
+                {**c, "adminCustomizationArea": True}
+                for c in bi["columns"][:3]
+                if isinstance(c, dict)
+            ],
         }
 
     perf = parsed.get("performance")

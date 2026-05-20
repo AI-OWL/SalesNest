@@ -22,9 +22,7 @@ async def enrich_module_detail_with_dynamic_quizzes(
     if not is_company_overview_module(detail.title or ""):
         return detail
 
-    from app.ai_orchestrator.hatch.company_dna.dynamic_quiz import (
-        resolve_quiz_payload_for_learner,
-    )
+    from app.ai_orchestrator.hatch.company_dna.dynamic_quiz import resolve_quiz_payload_for_learner
     from app.ai_orchestrator.hatch.module_assessment.voice_digest import build_module_lesson_digest
     from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 

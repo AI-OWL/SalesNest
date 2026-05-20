@@ -209,7 +209,7 @@ async def _llm_course_one_shot(
 ) -> Dict[str, Any]:
     """Single compact LLM call — faster than skeleton + fill for typical outlines."""
     system = """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
-Design a training COURSE with 3 or 4 MODULES. Each module has exactly 2 lessons (keep JSON small)."""
+Design a training COURSE with 3 to 6 MODULES. Each module has 3 to 5 LESSON TOPICS (learning content only)."""
     wb = (wizard_brief or "").strip()
     extra = f"\n--- WIZARD SUMMARY ---\n{wb[:6000]}\n" if wb else ""
     user_prompt = f"""Company / DNA (may be partial):
@@ -229,18 +229,19 @@ Return JSON:
       "title": "string",
       "description": "string",
       "lessons": [
-        {{"title": "string", "type": "voice_drill|ai_scored|reading", "duration_minutes": 8, "order": 0}},
-        {{"title": "string", "type": "voice_drill|ai_scored|reading", "duration_minutes": 10, "order": 1}}
+        {{"title": "Lesson topic — specific skill", "type": "reading", "duration_minutes": 8, "order": 0}}
       ]
     }}
   ]
 }}
 
 Rules:
-- 3 or 4 modules (prefer 3 unless material clearly needs 4).
-- FIRST module title MUST be "Company DNA — Overview" (company identity, culture, how to explain the company, certification prep).
-- Each module: exactly 2 lessons; use only voice_drill, ai_scored, reading; vary types across the course.
-- 5–20 minutes per lesson.
+- 3 to 6 modules; match module count from the admin brief when specified.
+- FIRST module title MUST be "Company DNA" or "Company DNA — Overview" for onboarding audiences.
+- Each module: 3 to 5 lesson topics (type "reading"); topics are learning objectives, not activities.
+- Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
+- 5–15 minutes per lesson.
+- Honor difficulty and time constraints from the admin brief.
 - Titles and descriptions MUST use specifics from Company DNA and web sources — never generic placeholders."""
     parsed = await openai_chat_json(system, user_prompt, temperature=0.28, timeout=52.0)
     if not isinstance(parsed, dict):

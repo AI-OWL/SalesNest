@@ -175,8 +175,7 @@ Return JSON with this shape:
                 "description": desc,
                 "order_index": spec["order_index"],
                 "content_types": list(
-                    default_content_types_for_title(spec["title"])
-                    or spec["default_content_types"]
+                    default_content_types_for_title(spec["title"]) or spec["default_content_types"]
                 ),
                 "has_milestone_call": False,
                 "has_assessment_quiz": False,

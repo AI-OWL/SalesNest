@@ -67,6 +67,19 @@ class HatchLearningData:
     def get_enrollment_by_id(self, enrollment_id: UUID) -> Optional[HatchEnrollment]:
         return self.db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
 
+    def list_user_enrollments(self, user_id: str) -> list[HatchEnrollment]:
+        """All non-graduated enrollments for the user (newest activity first)."""
+        return (
+            self.db.query(HatchEnrollment)
+            .filter(
+                HatchEnrollment.user_id == user_id,
+                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
+            )
+            .options(joinedload(HatchEnrollment.course))
+            .order_by(HatchEnrollment.updated_at.desc())
+            .all()
+        )
+
     # --- Course & Modules ---
 
     def get_course_modules(self, course_id: UUID) -> list[HatchModule]:

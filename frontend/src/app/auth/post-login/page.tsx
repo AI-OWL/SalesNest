@@ -34,12 +34,13 @@ export default function AuthPostLoginPage() {
         st = useAuthStore.getState();
       }
 
-      if (!st.profile?.onboarding_completed) {
+      if (!st.profile?.onboarding_completed && st.role !== 'salesrep') {
         const next = resolvePostAuthOnboardingHref({
           redirectFromQuery: null,
           profile: st.profile,
           user: st.user,
           defaultHomeForRole: defaultAppHomeForRole(st.role),
+          role: st.role,
         });
         router.replace(next);
         return;

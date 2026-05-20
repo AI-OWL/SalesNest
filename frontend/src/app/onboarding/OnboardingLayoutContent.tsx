@@ -1,15 +1,24 @@
 'use client';
-import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useAuthStore } from '@/store/authStore';
 import { OnboardingLogoutControl } from '@/app/onboarding/components/OnboardingLogoutControl';
 
 /** Path picker: fill viewport column without page scroll; nested flows unchanged. */
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
+  const router = useRouter();
   const { initialized, role } = useAuthStore();
   const isTeamFullScreen = pathname === '/onboarding/team';
   const isPathPickerLanding = pathname === '/onboarding';
+
+  useEffect(() => {
+    if (initialized && role === 'salesrep') {
+      router.replace(defaultAppHomeForRole(role));
+    }
+  }, [initialized, role, router]);
 
   // Don't flash onboarding UI for sales reps while redirect fires
   if (initialized && role === 'salesrep') return null;

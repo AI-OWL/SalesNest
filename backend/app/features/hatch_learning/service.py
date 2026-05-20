@@ -26,6 +26,7 @@ from .schemas import (
     CallStartResponse,
     CoachingNudgeResponse,
     ContentBlockResponse,
+    EnrollmentListItemResponse,
     EnrollmentResponse,
     GraduateResponse,
     ModuleCompleteResponse,
@@ -1025,12 +1026,36 @@ class HatchLearningService:
 
     # --- Progress Overview ---
 
-    def get_progress(self, user_id: str) -> Optional[ProgressOverviewResponse]:
+    def list_enrollments(self, user_id: str) -> list[EnrollmentListItemResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
-            enrollment = data.get_active_enrollment(user_id)
-            if not enrollment:
-                return None
+            rows = data.list_user_enrollments(user_id)
+            return [
+                EnrollmentListItemResponse(
+                    enrollment_id=e.id,
+                    course_id=e.course_id,
+                    course_title=(e.course.title if e.course else "") or "Course",
+                    status=e.status,
+                    updated_at=e.updated_at,
+                )
+                for e in rows
+            ]
+
+    def get_progress(
+        self, user_id: str, enrollment_id: Optional[UUID] = None
+    ) -> Optional[ProgressOverviewResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            if enrollment_id is not None:
+                enrollment = data.get_enrollment_by_id(enrollment_id)
+                if not enrollment or str(enrollment.user_id) != str(user_id):
+                    return None
+                if enrollment.status not in ("enrolled", "in_progress", "completed"):
+                    return None
+            else:
+                enrollment = data.get_active_enrollment(user_id)
+                if not enrollment:
+                    return None
 
             modules = data.get_course_modules(enrollment.course_id)
             all_progress = data.get_all_module_progress(enrollment.id)

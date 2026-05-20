@@ -195,6 +195,14 @@ class ModuleCompleteResponse(BaseModel):
     course_completed: bool = False
 
 
+class EnrollmentListItemResponse(BaseModel):
+    enrollment_id: UUID
+    course_id: UUID
+    course_title: str
+    status: str
+    updated_at: datetime
+
+
 # --- Progress Overview ---
 
 

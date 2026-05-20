@@ -243,7 +243,7 @@ export function RepHomeCourseMapRow() {
         ))}
       </div>
 
-      <div className="pt-5">
+      <div className="pt-8">
         {showCourseMapSkeleton ? (
           <CourseMapSkeleton tall />
         ) : !hasModules ? (
@@ -265,7 +265,6 @@ export function RepHomeCourseMapRow() {
             modules={filteredModules}
             allModules={sortedModules}
             showRoad={moduleFilter === 'all'}
-            compact
             onOpenModule={(moduleId) =>
               router.push(`/hatch/learn?section=${encodeURIComponent(moduleId)}`)
             }

@@ -7,7 +7,6 @@ import Link from 'next/link';
 import {
   Bell,
   Briefcase,
-  ChartColumn,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -17,10 +16,10 @@ import {
   Wand2,
   X,
   BarChart3,
-  GraduationCap,
   History,
   Plus,
   Sparkles,
+  Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -32,7 +31,6 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
   HATCH_LEARN_NAV_BASE,
-  HATCH_LEARN_NAV_REP_LEADERBOARD,
   isHatchLearnNavActive,
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -92,10 +90,8 @@ function IconModulesStaggered({ className }: { className?: string }) {
 }
 
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
-  learnOverview: GraduationCap,
   learnScenarios: Wand2,
   history: History,
-  learnLb: ChartColumn,
 };
 
 const MANAGER_ITEMS = [{ label: 'Team insights', href: '/analytics/team', icon: Users }] as const;
@@ -261,12 +257,7 @@ export function Sidebar() {
     role === 'admin' ||
     (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
 
-  const learnNavItems = useMemo(() => {
-    if (role === 'salesrep') {
-      return [...HATCH_LEARN_NAV_BASE, HATCH_LEARN_NAV_REP_LEADERBOARD];
-    }
-    return [...HATCH_LEARN_NAV_BASE];
-  }, [role]);
+  const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
   const brandHomeHref = defaultAppHomeForRole(role);
 
@@ -335,16 +326,7 @@ export function Sidebar() {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-        { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: ChartColumn },
-        {
-          label: 'Library',
-          href: '/library',
-          icon: 'modulesLines' as const,
-          badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
-        },
-        ...(canCreateModules
-          ? [{ label: 'History', href: '/library/history', icon: History }]
-          : []),
+        { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
       ];
     }
 

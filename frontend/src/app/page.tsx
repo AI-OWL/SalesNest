@@ -20,7 +20,7 @@ export default function LandingPage() {
     if (!initialized) return
     if (!user || user.is_anonymous) return
     if (profile === null) return
-    if (profile.onboarding_completed) {
+    if (role === 'salesrep' || profile.onboarding_completed) {
       router.replace(defaultAppHomeForRole(role))
       return
     }

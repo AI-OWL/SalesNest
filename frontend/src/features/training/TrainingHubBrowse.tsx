@@ -315,21 +315,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       <div id="training-hub-practice" className="space-y-5">
         {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
 
-        <section className={cn(HUB_SECTION_CLASS, 'p-6 sm:p-7')}>
-          <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            Custom practice
-          </p>
-          <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
-            Describe your own client
-          </h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Type a buyer or situation and jump straight into a voice session.
-          </p>
-          <div className="mt-4">
-            <CustomInput onSubmit={handleCustomSubmit} />
-          </div>
-        </section>
-
         <section className={cn(HUB_SECTION_CLASS, 'flex items-center gap-5 p-6 sm:p-7')}>
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] text-[color:var(--blue)]">
             <Building2 className="h-5 w-5" />
@@ -348,6 +333,21 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             Set up <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </section>
+
+        <section className={cn(HUB_SECTION_CLASS, 'p-6 sm:p-7')}>
+          <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Custom practice
+          </p>
+          <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
+            Describe your own client
+          </h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            Type a buyer or situation and jump straight into a voice session.
+          </p>
+          <div className="mt-4">
+            <CustomInput onSubmit={handleCustomSubmit} />
+          </div>
+        </section>
       </div>
     );
   }
@@ -357,22 +357,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   return (
     <div id="training-hub-practice" className="space-y-5">
       {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
-
-      {/* ── Custom practice ─────────────────────────────────────────────── */}
-      <section className={cn(HUB_SECTION_CLASS, 'p-6 sm:p-7')}>
-        <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-          Custom practice
-        </p>
-        <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
-          Describe your own client
-        </h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
-          Or skip the grid — type a situation and start immediately.
-        </p>
-        <div className="mt-4">
-          <CustomInput onSubmit={handleCustomSubmit} />
-        </div>
-      </section>
 
       {/* ── Scenario library (floating on canvas) ───────────────────────── */}
       <section className="space-y-5">
@@ -498,7 +482,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             <div className="rounded-xl border border-dashed border-[color:var(--line2)] py-14 text-center">
               <p className="text-[13px] font-medium text-[color:var(--t1)]">No scenarios for this focus yet</p>
               <p className="mx-auto mt-1 max-w-sm text-[13px] text-[color:var(--t2)]">
-                Try another focus, regenerate, or use custom practice above.
+                Try another focus, regenerate, or use custom practice below.
               </p>
             </div>
           ) : (
@@ -568,6 +552,22 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               )}
             </>
           )}
+        </div>
+      </section>
+
+      {/* ── Custom practice ─────────────────────────────────────────────── */}
+      <section className={cn(HUB_SECTION_CLASS, 'p-6 sm:p-7')}>
+        <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+          Custom practice
+        </p>
+        <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
+          Describe your own client
+        </h2>
+        <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          Or skip the grid — type a situation and start immediately.
+        </p>
+        <div className="mt-4">
+          <CustomInput onSubmit={handleCustomSubmit} />
         </div>
       </section>
 

@@ -22,6 +22,7 @@ import {
 } from '@/features/home/repHomeLearningResumeStripVisibility';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
 import { SettingsModal } from '@/components/settings/SettingsModal';
+import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
@@ -175,6 +176,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         <RepHomeLearningResumeStrip />
         <CompanyDnaResumeStrip />
         {mainInner}
+        {enterpriseFrame && <HatchAdminFooter />}
       </main>
     </div>
   );

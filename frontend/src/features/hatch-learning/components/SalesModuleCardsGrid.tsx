@@ -89,7 +89,7 @@ export function SalesModuleCardsGrid({
   let roadPathStr = '';
 
   const startX = pathLeft;
-  const startY = -112;
+  const startY = -128;
 
   let finishX = pathEndRight;
   let finishY = 0;
@@ -124,7 +124,7 @@ export function SalesModuleCardsGrid({
   }
 
   return (
-    <div className={cn('relative isolate', showRoad && 'mx-auto w-full max-w-[1080px] mt-[122px] mb-[100px]')}>
+    <div className={cn('relative isolate', showRoad && 'mx-auto w-full max-w-[1080px] mt-[160px] mb-[100px]')}>
       {showRoad ? (
         <div
           className="pointer-events-none absolute inset-0 z-0 hidden lg:block"

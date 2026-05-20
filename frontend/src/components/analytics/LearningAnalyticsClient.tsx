@@ -62,7 +62,6 @@ import {
   type HatchRepProgressRow,
 } from '@/features/hatch-admin/api';
 import { cn } from '@/lib/utils';
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 
 // ─── Data loaders ─────────────────────────────────────────────────────────────
 
@@ -1240,7 +1239,6 @@ export default function LearningAnalyticsClient() {
                       </button>
                     ))}
                   </div>
-                  <GlobalChromeActions />
                 </div>
               </div>
             </header>

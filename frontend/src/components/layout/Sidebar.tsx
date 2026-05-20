@@ -5,12 +5,14 @@ import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  Bell,
   Briefcase,
   ChartColumn,
   ChevronLeft,
   ChevronRight,
   LogOut,
   Menu,
+  Settings,
   Users,
   Wand2,
   X,
@@ -36,6 +38,7 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
+import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -171,6 +174,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, role, profile, signOut } = useAuthStore();
   useGamificationStore();
+  const { data: unreadCount = 0 } = useNotificationsUnreadCountQuery(Boolean(user));
 
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -540,6 +544,30 @@ export function Sidebar() {
             />
           ))}
         </nav>
+
+        <div className="sn-sidebar__utility-section">
+          <div className="sn-sidebar__divider" />
+          <div className="px-[7px] pb-1">
+            <SidebarNavLink
+              href="/notifications"
+              label="Notifications"
+              icon={Bell}
+              active={isActiveHref('/notifications')}
+              collapsed={effectiveCollapsed}
+              onNavigate={isMobile ? closeMobileMenu : undefined}
+              badge={unreadCount > 0 ? unreadCount : undefined}
+              badgeVariant="alert"
+            />
+            <SidebarNavLink
+              href="/settings"
+              label="Settings"
+              icon={Settings}
+              active={isActiveHref('/settings')}
+              collapsed={effectiveCollapsed}
+              onNavigate={isMobile ? closeMobileMenu : undefined}
+            />
+          </div>
+        </div>
 
         <div className="sn-sidebar__user-footer">
           <button

@@ -1,7 +1,6 @@
 'use client';
 
 import { RangeSegmentedControl, type RangeSegmentOption } from '@/components/ui/range-segmented-control';
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 
 const RANGE_OPTIONS: readonly RangeSegmentOption[] = [
   { key: '7d', value: 7, label: '7D' },
@@ -53,7 +52,6 @@ export function WorkspacePageHeader({
           ariaLabel="Dashboard time range"
           className="shrink-0"
         />
-        <GlobalChromeActions />
       </div>
     </header>
   );

@@ -9,8 +9,6 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { WorkspaceNotificationsIconLink } from '@/components/layout/WorkspaceNotificationsIconLink';
-import { WorkspaceSettingsIconLink } from '@/components/layout/WorkspaceSettingsIconLink';
 import { SalesModuleCardsGrid } from '@/features/hatch-learning/components/SalesModuleCardsGrid';
 
 const DASH_BLUE_TEXT = 'var(--sn-dash-text-brand)';
@@ -149,10 +147,6 @@ export default function HatchLearnOverviewPage() {
             <h1 className="mt-1.5 text-balance text-[26px] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[30px]">
               {progress?.course_title || 'Sales Fundamentals'}
             </h1>
-          </div>
-          <div className="mt-0.5 flex shrink-0 items-center gap-2">
-            <WorkspaceNotificationsIconLink />
-            <WorkspaceSettingsIconLink />
           </div>
         </div>
 

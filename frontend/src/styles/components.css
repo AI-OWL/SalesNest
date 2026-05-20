@@ -303,6 +303,10 @@
   flex-shrink: 0;
 }
 
+.sn-sidebar__utility-section {
+  flex-shrink: 0;
+}
+
 /* Shared with DashboardAppFooter, AppLegalDisclaimer, integrations merged footer.
    Height grows with wrapped legal copy — fixed height previously clipped text at ~65px. */
 .sn-app-footer-rail {

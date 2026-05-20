@@ -54,7 +54,6 @@ import {
   ENTERPRISE_SURFACE_PANEL,
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome'
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import type { ModuleProgressInfo } from '@/components/company-dna/dashboard/CompanyDnaDashboardShell'
 
 export { type ModuleProgressInfo }
@@ -240,7 +239,6 @@ function DnaPageHeader({
             <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} aria-hidden />
           </button>
 
-          <GlobalChromeActions />
         </div>
       </div>
 
@@ -901,7 +899,6 @@ export function CompanyDnaPageClient() {
                 <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">Company DNA</h1>
                 <p className="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-[color:var(--t2)]">Complete onboarding to generate your profile.</p>
               </div>
-              <GlobalChromeActions />
             </div>
           </header>
           <div className="py-10">
@@ -940,7 +937,7 @@ export function CompanyDnaPageClient() {
           isRefreshing={isRefreshing}
           onRefresh={() => void refresh()}
           onPickAddSource={(choice) => {
-            if (choice === 'integrations') router.push('/settings/integrations')
+            if (choice === 'integrations') router.push('/settings/integrations?from=/companydna')
             else if (choice === 'file') openSourceModal('file', { fileSubview: 'upload' })
             else openSourceModal('url')
           }}
@@ -995,15 +992,15 @@ export function CompanyDnaPageClient() {
           drawerSourceActions={{
             onAddDocument: () => openSourceModal('file', { fileSubview: 'upload' }),
             onAddWebsite: () => openSourceModal('url'),
-            onConnectCrm: () => router.push('/settings/integrations'),
+            onConnectCrm: () => router.push('/settings/integrations?from=/companydna'),
           }}
         />
 
         <DnaCanvas
           dna={dna}
-          onConnectCrm={() => router.push('/settings/integrations')}
+          onConnectCrm={() => router.push('/settings/integrations?from=/companydna')}
           onAdd={(tab) => {
-            if (tab === 'crm') router.push('/settings/integrations')
+            if (tab === 'crm') router.push('/settings/integrations?from=/companydna')
             else openSourceModal(tab)
           }}
         />

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions'
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
 import { CRMSyncProgress } from '@/features/crm/components/CRMSyncProgress'
 import { updateConnectionSettings } from '@/features/crm/api'
@@ -20,7 +20,7 @@ import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { AlertCircle, CheckCircle2, Eye, EyeOff, Key, Loader2 } from 'lucide-react'
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Key, Loader2 } from 'lucide-react'
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -36,6 +36,8 @@ function useToast() {
 type SyncUiState = 'idle' | 'syncing' | 'done'
 
 export default function IntegrationsPage() {
+  const router = useRouter()
+  const [fromPath, setFromPath] = useState<string | null>(null)
   const { getToken } = useAuthStore()
   const { toast, showToast } = useToast()
 
@@ -77,6 +79,14 @@ export default function IntegrationsPage() {
       }),
     [providers, connections, connecting, isConnecting, manualSyncingId],
   )
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const from = params.get('from')
+      if (from) setFromPath(from)
+    }
+  }, [])
 
   useEffect(() => {
     const prev = prevSyncingRef.current
@@ -390,6 +400,16 @@ export default function IntegrationsPage() {
 
             <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-6 bg-[color:var(--bg)] pb-6 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
               <div className="min-w-0 flex-1">
+                {fromPath ? (
+                  <button
+                    type="button"
+                    onClick={() => router.back()}
+                    className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    Back
+                  </button>
+                ) : null}
                 <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Workspace · Data Layer</p>
                 <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">Integrations</h1>
                 <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
@@ -397,7 +417,6 @@ export default function IntegrationsPage() {
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-3 pt-1">
-                <GlobalChromeActions />
                 {!isInitializing ? (
                   <div className="flex items-center gap-2">
                     <div className={cn(

@@ -2,7 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Calendar, UserPlus } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Award,
+  BookOpen,
+  Calendar,
+  Clock,
+  FileText,
+  Mic,
+  Pencil,
+  UserPlus,
+  Users,
+} from 'lucide-react'
 import { authFetch } from '@/lib/api/authFetch'
 import {
   countLessons,
@@ -50,7 +62,6 @@ function statusPill(status: string) {
 
 type TabId = 'curriculum' | 'about'
 
-/** Scrollable course detail — required inside AppShell `overflow-hidden` + 100dvh. */
 const PAGE_SHELL = 'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]'
 const PAGE_SCROLL = cn(
   ENTERPRISE_MAIN_SCROLL_CLASS,
@@ -59,6 +70,31 @@ const PAGE_SCROLL = cn(
 
 function CourseDetailShell({ children }: { children: ReactNode }) {
   return <div className={PAGE_SHELL}>{children}</div>
+}
+
+/** Inline stat chip used in the header meta row */
+function StatChip({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[13px] tracking-[-0.01em] text-[color:var(--t2)]">
+      <span className="text-[color:var(--t3)]" aria-hidden="true">{icon}</span>
+      {label}
+    </span>
+  )
+}
+
+/** KPI-style stat card matching the workspace tile surface */
+function StatCard({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex min-h-[120px] flex-col justify-between rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.22)] transition-[box-shadow,border-color] duration-200 hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]">
+      <div className="flex size-9 items-center justify-center rounded-xl bg-[color:var(--s4)] ring-1 ring-inset ring-[color:var(--line2)] text-[color:var(--t2)]" aria-hidden="true">
+        {icon}
+      </div>
+      <div>
+        <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</dt>
+        <dd className="mt-0.5 text-[22px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">{value}</dd>
+      </div>
+    </div>
+  )
 }
 
 export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
@@ -81,24 +117,18 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
     setLoading(false)
   }, [courseId])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useEffect(() => { void load() }, [load])
 
   const newHireEnsureRef = useRef(false)
   useEffect(() => {
     if (!data || data.library_audience !== 'new_hire' || newHireEnsureRef.current) return
     const dnaBackedEmpty = [...(data.modules ?? [])].some((m) => {
       const idx = m.order_index ?? 0
-      const isNewHireModule = idx >= 1 && idx <= 13
-      return isNewHireModule && (m.content_blocks?.length ?? 0) === 0
+      return idx >= 1 && idx <= 13 && (m.content_blocks?.length ?? 0) === 0
     })
     if (!dnaBackedEmpty) return
     newHireEnsureRef.current = true
-    void (async () => {
-      await ensureNewHireProgram()
-      await load()
-    })()
+    void (async () => { await ensureNewHireProgram(); await load() })()
   }, [data, load])
 
   const sortedMods = useMemo(
@@ -114,9 +144,9 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
     return (
       <CourseDetailShell>
         <div className={PAGE_SCROLL} aria-busy="true">
-          <div className={cn('mx-auto w-full space-y-4 px-5 pt-6 sm:px-8', WORKSPACE_CONTENT_MAX)}>
-            <div className="sn-sk h-24 rounded-xl" />
-            <div className="sn-sk h-[480px] rounded-xl" />
+          <div className={cn('mx-auto w-full space-y-4 px-7 pt-7', WORKSPACE_CONTENT_MAX)}>
+            <div className="sn-sk h-36 rounded-[12px]" />
+            <div className="sn-sk h-[480px] rounded-[12px]" />
           </div>
         </div>
       </CourseDetailShell>
@@ -145,145 +175,162 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
 
   return (
     <CourseDetailShell>
-    <div className={PAGE_SCROLL}>
-      {/* Header — scrolls with page (no nested scroll trap) */}
-      <header className="shrink-0 border-b border-[color:var(--line)] bg-[color:var(--s1)]">
-        <div className={cn('mx-auto w-full px-5 py-4 sm:px-8 sm:py-5', WORKSPACE_CONTENT_MAX)}>
-          <Link
-            href="/library?tab=courses"
-            className="text-[12px] font-medium text-[color:var(--blue)] hover:underline"
-          >
-            ← Library
-          </Link>
+      <div className={PAGE_SCROLL}>
 
-          <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                {isNewHire ? (
-                  <span className="rounded-full bg-[color:var(--put)] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[color:var(--pu)]">
-                    Sales ramp
-                  </span>
-                ) : null}
-                <span className={cn('rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase', pill.className)}>
-                  {pill.label}
-                </span>
-              </div>
-              <h1 className="text-xl font-bold text-[color:var(--t1)] sm:text-2xl">{data.title}</h1>
-              <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
-                {sortedMods.length} modules · {totalLessons} lessons · {formatCourseDuration(totalMinutes)}
-                {aud ? ` · ${aud}` : ''}
-              </p>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <button
-                type="button"
-                className="h-9 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)]"
-                onClick={() => setEnrollOpen(true)}
-              >
-                <UserPlus className="mr-1.5 inline size-4 align-text-bottom" aria-hidden />
-                Assign
-              </button>
-              <Link
-                href={hatchEdit}
-                className="inline-flex h-9 items-center rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
-              >
-                Hatch
-              </Link>
-            </div>
-          </div>
+        {/* ─── Hero header — matches WorkspacePageHeader cadence ─── */}
+        <header className="shrink-0 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+          <div className={cn('mx-auto w-full px-7 pb-0 pt-7', WORKSPACE_CONTENT_MAX)}>
 
-          {(emptyLessonModules > 0 || staleCount > 0) && (
-            <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
-              {emptyLessonModules > 0 ? (
-                <span className="rounded-md bg-[color:var(--bt)] px-2 py-1 text-[color:var(--blue)]">
-                  {emptyLessonModules} modules without lessons
-                </span>
-              ) : null}
-              {staleCount > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--at)] px-2 py-1 text-[color:var(--a)]">
-                  <AlertTriangle className="size-3" aria-hidden />
-                  {staleCount} stale
-                </span>
-              ) : null}
-            </div>
-          )}
+            {/* Back breadcrumb */}
+            <Link
+              href="/library?tab=courses"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Library
+            </Link>
 
-          <div className="mt-4 flex border-b border-[color:var(--line)]">
-            {(
-              [
-                ['curriculum', 'Curriculum'],
-                ['about', 'About'],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={cn(
-                  '-mb-px border-b-2 px-4 py-2.5 text-[13px] font-semibold',
-                  tab === id
-                    ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
-                    : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+            {/* Title + actions */}
+            <div className="mt-5 flex items-start justify-between gap-6 pb-4">
+              <div className="min-w-0 flex-1">
+                {/* Eyebrow — mirrors workspace role label */}
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+                  {isNewHire ? 'Sales ramp program' : 'Training program'}
+                </p>
+
+                {/* Title */}
+                <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                  {data.title}
+                </h1>
+
+                {/* Description */}
+                {data.description?.trim() && (
+                  <p className="mb-3 max-w-2xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+                    {data.description.trim()}
+                  </p>
                 )}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
 
-      <div className={cn('mx-auto w-full px-5 py-5 sm:px-8 sm:py-6', WORKSPACE_CONTENT_MAX)}>
-        {tab === 'curriculum' ? (
-          <LibraryCourseCurriculum
+                {/* Meta row: stats + status badge */}
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <StatChip icon={<BookOpen className="size-3.5" />} label={`${sortedMods.length} modules`} />
+                  <StatChip icon={<FileText className="size-3.5" />} label={`${totalLessons} lessons`} />
+                  <StatChip icon={<Clock className="size-3.5" />} label={formatCourseDuration(totalMinutes)} />
+                  {aud && <StatChip icon={<Users className="size-3.5" />} label={aud} />}
+                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', pill.className)}>
+                    <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                    {pill.label}
+                  </span>
+                </div>
+              </div>
+
+              {/* CTA buttons */}
+              <div className="flex shrink-0 items-center gap-2 pt-1">
+                <Link
+                  href={hatchEdit}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
+                >
+                  <Pencil className="size-3.5" aria-hidden="true" />
+                  Edit
+                </Link>
+                <button
+                  type="button"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
+                  onClick={() => setEnrollOpen(true)}
+                >
+                  <UserPlus className="size-4" aria-hidden="true" />
+                  Assign
+                </button>
+              </div>
+            </div>
+
+            {/* Warnings */}
+            {(emptyLessonModules > 0 || staleCount > 0) && (
+              <div className="mb-5 flex flex-wrap gap-2">
+                {emptyLessonModules > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)]">
+                    <BookOpen className="size-3.5" aria-hidden="true" />
+                    {emptyLessonModules} {emptyLessonModules === 1 ? 'module' : 'modules'} without lessons
+                  </span>
+                )}
+                {staleCount > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--a)]">
+                    <AlertTriangle className="size-3.5" aria-hidden="true" />
+                    {staleCount} stale {staleCount === 1 ? 'module' : 'modules'}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Tab bar */}
+            <div className="flex border-b border-[color:var(--line)]">
+              {(['curriculum', 'about'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className={cn(
+                    '-mb-px border-b-2 px-5 pb-2.5 pt-1 text-[13px] font-semibold capitalize transition-colors duration-150',
+                    tab === id
+                      ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
+                      : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {id === 'curriculum' ? 'Curriculum' : 'About'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        {/* ─── Tab content ─── */}
+        <div className={cn('mx-auto w-full px-7 pb-8 pt-3', WORKSPACE_CONTENT_MAX)}>
+          {tab === 'curriculum' ? (
+            <LibraryCourseCurriculum
+              courseId={courseId}
+              hatchEditHref={hatchEdit}
+              modules={sortedMods}
+              onChanged={() => void load()}
+            />
+          ) : (
+            <section className="space-y-5">
+              {/* Description panel */}
+              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
+                <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Overview</p>
+                <h2 className="mb-3 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">About this program</h2>
+                <p className="text-[14px] leading-relaxed text-[color:var(--t2)]">
+                  {data.description?.trim() ||
+                    'Built from Company DNA with lessons, practice activities, and voice certification per module.'}
+                </p>
+                {data.updated_at && (
+                  <p className="mt-5 flex items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
+                    <Calendar className="size-3.5" aria-hidden="true" />
+                    Last updated {new Date(data.updated_at).toLocaleDateString()}
+                  </p>
+                )}
+              </div>
+
+              {/* KPI stat grid — matches workspace tile surface */}
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <StatCard icon={<BookOpen className="size-4" />} label="Modules" value={String(sortedMods.length)} />
+                <StatCard icon={<FileText className="size-4" />} label="Lessons" value={String(totalLessons)} />
+                <StatCard icon={<Clock className="size-4" />} label="Duration" value={formatCourseDuration(totalMinutes)} />
+                <StatCard icon={<Users className="size-4" />} label="Audience" value={aud ?? 'All reps'} />
+                <StatCard icon={<Mic className="size-4" />} label="Role plays" value={String(includes.rolePlays)} />
+                <StatCard icon={<Award className="size-4" />} label="Certifications" value={String(includes.assessments)} />
+              </dl>
+            </section>
+          )}
+        </div>
+
+        {enrollOpen && (
+          <HatchCourseEnrollModal
             courseId={courseId}
-            hatchEditHref={hatchEdit}
-            modules={sortedMods}
-            onChanged={() => void load()}
+            courseTitle={data.title}
+            onClose={() => setEnrollOpen(false)}
+            onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
           />
-        ) : (
-          <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 sm:p-6">
-            <h2 className="text-base font-bold text-[color:var(--t1)]">About this program</h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
-              {data.description?.trim() ||
-                'Built from Company DNA with lessons, practice activities, and voice certification per module.'}
-            </p>
-            <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-              <SummaryItem label="Audience" value={aud ?? 'All reps'} />
-              <SummaryItem label="Modules" value={String(sortedMods.length)} />
-              <SummaryItem label="Lessons" value={String(totalLessons)} />
-              <SummaryItem label="Duration" value={formatCourseDuration(totalMinutes)} />
-              <SummaryItem label="Role plays" value={String(includes.rolePlays)} />
-              <SummaryItem label="Certifications" value={String(includes.assessments)} />
-            </dl>
-            {data.updated_at ? (
-              <p className="mt-4 flex items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
-                <Calendar className="size-3.5" aria-hidden />
-                Last updated {new Date(data.updated_at).toLocaleDateString()}
-              </p>
-            ) : null}
-          </section>
         )}
       </div>
-
-      {enrollOpen ? (
-        <HatchCourseEnrollModal
-          courseId={courseId}
-          courseTitle={data.title}
-          onClose={() => setEnrollOpen(false)}
-          onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
-        />
-      ) : null}
-    </div>
     </CourseDetailShell>
-  )
-}
-
-function SummaryItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">{label}</dt>
-      <dd className="mt-0.5 text-[15px] font-semibold text-[color:var(--t1)]">{value}</dd>
-    </div>
   )
 }

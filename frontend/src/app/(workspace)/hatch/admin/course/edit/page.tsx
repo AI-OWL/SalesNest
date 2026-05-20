@@ -3,12 +3,25 @@
 import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, Users } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
-import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
-import { cn } from '@/lib/utils';
 import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+import { cn } from '@/lib/utils';
+
+function moduleStatusStyle(status: string): string {
+  const s = status.toLowerCase();
+  if (s === 'ready' || s === 'published') return 'bg-[color:var(--gt)] text-[color:var(--g)]';
+  if (s === 'draft') return 'bg-[color:var(--at)] text-[color:var(--a)]';
+  return 'bg-[color:var(--s4)] text-[color:var(--t2)]';
+}
+
+function moduleStatusDot(status: string): string {
+  const s = status.toLowerCase();
+  if (s === 'ready' || s === 'published') return 'bg-[color:var(--g)]';
+  if (s === 'draft') return 'bg-[color:var(--a)]';
+  return 'bg-[color:var(--t3)]';
+}
 
 function CourseEditWithAiInner() {
   const router = useRouter();
@@ -34,90 +47,119 @@ function CourseEditWithAiInner() {
 
   if (!course) {
     return (
-      <div className="text-center py-20">
-        <p className="text-muted-foreground mb-4">No course found to edit.</p>
-        <Button onClick={() => router.push('/library')}>
-          Back to The Lab
-        </Button>
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <p className="mb-4 text-[14px] text-[color:var(--t2)]">No course found to edit.</p>
+        <button
+          type="button"
+          onClick={() => router.push('/library')}
+          className="inline-flex h-9 items-center rounded-lg border border-[color:var(--line2)] px-4 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+        >
+          Back to Library
+        </button>
       </div>
     );
   }
 
-  const handleChangesApplied = () => {
-    fetchCourse(course.id);
-  };
+  const handleChangesApplied = () => { fetchCourse(course.id); };
+  const sortedModules = [...course.modules].sort((a, b) => a.order_index - b.order_index);
 
   return (
-    <div className="space-y-6">
-      <HatchPageHeader
-        badge="AI assist"
-        badgeClassName="border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]"
-        title="Edit with AI"
-        description="Review structure and apply AI-suggested updates to your Hatch course."
-        backHref="/library"
-        backLabel="Back to library"
-      />
-      <p className="-mt-2 mb-4 text-sm text-muted-foreground">
-        <Link
-          href="/hatch/admin/team"
-          className="font-medium text-[color:var(--blue)] underline-offset-4 hover:underline hover:text-[color:var(--blue-h)]"
-        >
-          Assign teammates
-        </Link>{' '}
-        from Team admin when you are ready.
-      </p>
+    <div className="space-y-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
 
-      {/* Split Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Left: Current Course Structure */}
-        <div
-          className={cn(
-            'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s3)] p-6 shadow-sm',
-            'text-[color:var(--t1)]'
-          )}
+      {/* ── Header — workspace cadence ── */}
+      <header>
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
         >
-          <h2 className="mb-4 text-lg font-semibold text-[color:var(--t1)]">Current Course Structure</h2>
-          <div className="space-y-3">
-            <div>
-              <span className="text-sm text-[color:var(--t2)]">Title</span>
-              <p className="font-medium text-[color:var(--t1)]">{course.title}</p>
-            </div>
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          Back
+        </button>
+
+        <div className="mt-5 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              AI Assist
+            </p>
+            <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+              Edit with AI
+            </h1>
+            <p className="text-[13px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+              Review your course structure and apply AI-suggested updates.
+            </p>
+          </div>
+          <Link
+            href="/hatch/admin/team"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
+          >
+            <Users className="size-3.5" aria-hidden="true" />
+            Assign team
+          </Link>
+        </div>
+      </header>
+
+      {/* ── Two-column layout ── */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+
+        {/* ── Left: Course Structure ── */}
+        <div className="flex flex-col gap-4 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+
+          {/* Panel header */}
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Current structure</p>
+            <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              {course.title}
+            </h2>
             {course.description && (
-              <div>
-                <span className="text-sm text-[color:var(--t2)]">Description</span>
-                <p className="text-sm text-[color:var(--t1)]">{course.description}</p>
-              </div>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                {course.description}
+              </p>
             )}
-            <div>
-              <span className="text-sm text-[color:var(--t2)]">Modules ({course.modules.length})</span>
-              <div className="mt-2 space-y-2">
-                {course.modules
-                  .sort((a, b) => a.order_index - b.order_index)
-                  .map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 px-3 py-2.5 text-sm text-[color:var(--t1)]"
-                    >
-                      <span className="w-6 font-mono text-[color:var(--t3)]">{m.order_index}.</span>
-                      <span className="flex-1 truncate">{m.title}</span>
-                      <span
-                        className={
-                          m.status === 'ready'
-                            ? 'rounded-lg bg-[color:var(--bt)] px-2 py-0.5 text-xs font-medium text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]'
-                            : 'rounded-lg bg-[color:var(--s2)] px-2 py-0.5 text-xs text-[color:var(--t2)] ring-1 ring-[color:var(--line)]'
-                        }
-                      >
-                        {m.status}
-                      </span>
-                      <span className="text-xs text-[color:var(--t2)]">{m.content_blocks.length} blocks</span>
-                    </div>
-                  ))}
+          </div>
+
+          {/* Module count */}
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            {sortedModules.length} {sortedModules.length === 1 ? 'Module' : 'Modules'}
+          </p>
+
+          {/* Module list */}
+          <div className="space-y-2">
+            {sortedModules.map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-3"
+              >
+                {/* Index badge */}
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--bt)] text-[12px] font-bold text-[color:var(--blue)]">
+                  {m.order_index}
+                </span>
+
+                {/* Title */}
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+                  {m.title}
+                </span>
+
+                {/* Block count */}
+                <span className="shrink-0 text-[11px] tabular-nums text-[color:var(--t3)]">
+                  {m.content_blocks.length}b
+                </span>
+
+                {/* Status */}
+                <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide', moduleStatusStyle(m.status))}>
+                  <span className={cn('size-1.5 rounded-full', moduleStatusDot(m.status))} aria-hidden="true" />
+                  {m.status}
+                </span>
               </div>
-            </div>
+            ))}
+
+            {sortedModules.length === 0 && (
+              <p className="py-6 text-center text-[13px] text-[color:var(--t2)]">No modules yet.</p>
+            )}
           </div>
         </div>
 
-        {/* Right: AI Edit Panel */}
+        {/* ── Right: AI Edit Panel ── */}
         <AiEditPanel
           courseId={course.id}
           course={course}

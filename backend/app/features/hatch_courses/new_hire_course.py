@@ -58,11 +58,19 @@ NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
         "order_index": 2,
         "title": "Your Role and Impact",
         "description": (
-            "Your scope on the team, how your work ties to revenue, and what good looks "
-            "like day to day."
+            "Your role on the team, how your work impacts customers and revenue, how "
+            "performance is measured, and a voice certification on explaining your role."
         ),
         "activities": ["activity_so_what"],
-        "default_content_types": _flow("read", "read", "quiz", "activity_so_what"),
+        "default_content_types": _flow(
+            "read_role_understanding",
+            "read_role_examples",
+            "quiz",
+            "read_role_business_impact",
+            "read_role_performance",
+            "read_role_kpi_examples",
+            "activity_so_what",
+        ),
     },
     {
         "order_index": 3,

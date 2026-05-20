@@ -111,6 +111,37 @@ BLOCK_CATALOG = {
         "generation_guidelines": "Populated by Company DNA orchestrator.",
         "example": {"title": "Lesson 2 — Our Mission and Values", "sections": []},
     },
+  # ── MODULE 2: YOUR ROLE AND IMPACT (orchestrator.hatch.role_impact) ──
+    "read_role_understanding": {
+        "description": "Lesson 1 — three-column role on team / responsibilities / customer experience.",
+        "content_schema": {"title": "string", "columns": "array (same shape as read_company_who_we_are)"},
+        "generation_guidelines": "Populated by Role Impact orchestrator.",
+        "example": {"title": "Lesson 1 — Understanding Your Role", "columns": []},
+    },
+    "read_role_examples": {
+        "description": "Good vs bad examples explaining the rep's role.",
+        "content_schema": {"title": "string", "cards": "array (same as read_company_examples)"},
+        "generation_guidelines": "Populated by Role Impact orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
+    "read_role_business_impact": {
+        "description": "Lesson 2 — how role impacts business and customer experience.",
+        "content_schema": {"title": "string", "columns": "array"},
+        "generation_guidelines": "Populated by Role Impact orchestrator.",
+        "example": {"title": "Lesson 2 — How Your Role Impacts the Business", "columns": []},
+    },
+    "read_role_performance": {
+        "description": "Lesson 3 — KPIs, inputs vs outputs, consistency.",
+        "content_schema": {"title": "string", "learningContentItems": "array", "sections": "array"},
+        "generation_guidelines": "Populated by Role Impact orchestrator.",
+        "example": {"title": "Lesson 3 — How Performance Is Measured", "sections": []},
+    },
+    "read_role_kpi_examples": {
+        "description": "Strong vs weak KPI examples.",
+        "content_schema": {"title": "string", "cards": "array"},
+        "generation_guidelines": "Populated by Role Impact orchestrator.",
+        "example": {"title": "Examples", "cards": []},
+    },
     # ── READ: PERSONALITY TYPES (same payload as read) ─────
     "read_personality_types": {
         "description": (

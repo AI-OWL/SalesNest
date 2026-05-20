@@ -88,6 +88,29 @@ export function ScreenContent({
       return <CompanyExamplesLesson screen={screen} onComplete={onStepComplete} />;
     case "read_company_mission_values":
       return <CompanyMissionValuesLesson screen={screen} onComplete={onStepComplete} />;
+    case "read_role_understanding":
+    case "read_role_business_impact":
+      return (
+        <CompanyWhoWeAreLesson
+          screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
+    case "read_role_examples":
+    case "read_role_kpi_examples":
+      return (
+        <CompanyExamplesLesson
+          screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
+    case "read_role_performance":
+      return (
+        <CompanyMissionValuesLesson
+          screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
+          onComplete={onStepComplete}
+        />
+      );
     case "read_personality_types":
       return (
         <ReadCard

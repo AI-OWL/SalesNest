@@ -383,21 +383,36 @@ async def generate_single_screen(
             build_company_overview_intro_payload,
             is_company_overview_module,
         )
+        from app.features.company_dna.role_impact_module import (
+            build_role_impact_intro_payload,
+            is_role_impact_module,
+        )
 
         if is_company_overview_module(module_title):
             return await build_company_overview_intro_payload(organization_id)
+        if is_role_impact_module(module_title):
+            return await build_role_impact_intro_payload(organization_id)
 
     if organization_id is not None:
         from app.features.company_dna.company_overview_module import is_company_overview_module
+        from app.features.company_dna.role_impact_module import is_role_impact_module
         from app.ai_orchestrator.hatch.company_dna import (
             COMPANY_DNA_BLOCK_TYPES,
             payload_for_company_dna_block,
+        )
+        from app.ai_orchestrator.hatch.role_impact import (
+            ROLE_IMPACT_BLOCK_TYPES,
+            payload_for_role_impact_block,
         )
 
         if is_company_overview_module(module_title) and block_type in COMPANY_DNA_BLOCK_TYPES:
             dna_payload = await payload_for_company_dna_block(organization_id, block_type)
             if dna_payload:
                 return dna_payload
+        if is_role_impact_module(module_title) and block_type in ROLE_IMPACT_BLOCK_TYPES:
+            role_payload = await payload_for_role_impact_block(organization_id, block_type)
+            if role_payload:
+                return role_payload
 
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
@@ -768,8 +783,10 @@ class ContentGenerator:
         Expected total: ~35-40s for a 10-module course.
         """
         from app.ai_orchestrator.hatch.company_dna import clear_company_dna_bundle_cache
+        from app.ai_orchestrator.hatch.role_impact import clear_role_impact_bundle_cache
 
         clear_company_dna_bundle_cache(self.organization_id)
+        clear_role_impact_bundle_cache(self.organization_id)
 
         from collections import defaultdict
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -10,17 +10,10 @@ import {
   Check,
   Sparkles,
   X,
-  Pencil,
-  Eye,
-  ChevronLeft,
-  ChevronRight,
-  LayoutList,
-  SquareStack,
-  Info,
   ChevronDown,
-  Layers,
-  HelpCircle,
+  Users,
 } from 'lucide-react';
+import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,19 +22,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { cn } from '@/lib/utils';
 import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
-import { adaptBlock } from '@/features/hatch-course-rooms/adapter';
 import { AdminBlockWrapper } from './AdminBlockWrapper';
-import { BlockPreview } from './BlockPreview';
 import { ContentBlockEditor } from './ContentBlockEditor';
+import { blockLabel } from './moduleStepLabels';
 import { ModuleAiChat } from './ModuleAiChat';
-import { VersionHistoryPanel } from './VersionHistoryPanel';
 import { AdminModuleLearnerView } from './AdminModuleLearnerView';
-import { motion, AnimatePresence } from 'framer-motion';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import UniqueLoading from '@/components/ui/morph-loading';
 
@@ -75,8 +64,6 @@ const ADD_BLOCK_TYPES = [
 /** Module editor chrome — use app blue tokens, not shadcn `primary` (reads teal/off in dark). */
 const MODULE_EDITOR_ICON_WELL =
   'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]';
-const MODULE_EDITOR_STEP_BADGE =
-  'flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[color:var(--bt)] text-xs font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]';
 /** Softer than `Button` outline (`dark:border-input` hairline). */
 const MODULE_EDITOR_OUTLINE_BTN =
   'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 text-[color:var(--t1)] shadow-none hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)] dark:bg-[color:var(--s3)]/50';
@@ -84,62 +71,45 @@ const MODULE_EDITOR_OUTLINE_BTN =
 // ─── Add Block Dropdown ───────────────────────────────────────────────────────
 function AddBlockDropdown({
   onAdd,
+  label = 'Add step',
 }: {
   onAdd: (blockType: string) => void;
+  label?: string;
 }) {
   return (
-    <div className="relative flex w-full items-center justify-center py-3">
-      {/* pointer-events-none so the full-bleed hit area never blocks the Add block trigger */}
-      <div className="pointer-events-none absolute inset-0 flex items-center" aria-hidden>
-        <div className="h-px w-full bg-[color:var(--line)]" />
-      </div>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className={cn(
-              MODULE_EDITOR_OUTLINE_BTN,
-              'group relative z-10 gap-2 border-dashed hover:text-[color:var(--t1)] hover:shadow-md',
-              'data-[state=open]:bg-[color:var(--s2)] data-[state=open]:shadow-md'
-            )}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size="sm" className={cn(MODULE_EDITOR_OUTLINE_BTN, 'gap-2')}>
+          <Plus className="h-4 w-4" />
+          {label}
+          <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side="bottom"
+        align="start"
+        sideOffset={8}
+        collisionPadding={16}
+        className={cn(
+          'z-[500] w-[min(360px,calc(100vw-1.5rem))]',
+          'grid grid-cols-2 gap-1 border-[color:var(--line)] bg-[color:var(--s3)] p-2 text-[color:var(--t1)] shadow-lg',
+          'max-h-[min(420px,70vh)] overflow-y-auto rounded-xl sn-scrollbar-none',
+        )}
+      >
+        <DropdownMenuLabel className="col-span-2 px-1 pb-1 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+          Step type
+        </DropdownMenuLabel>
+        {ADD_BLOCK_TYPES.map(({ type, label: blockLabel }) => (
+          <DropdownMenuItem
+            key={type}
+            className="cursor-pointer rounded-lg px-3 py-2 text-xs font-medium"
+            onSelect={() => onAdd(type)}
           >
-            <Plus className="h-4 w-4" />
-            Add block
-            <ChevronDown className="h-3.5 w-3.5 transition-transform group-data-[state=open]:rotate-180" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          side="bottom"
-          align="center"
-          sideOffset={8}
-          collisionPadding={16}
-          className={cn(
-            'z-[500] w-[min(360px,calc(100vw-1.5rem))] max-w-[min(360px,calc(100vw-1.5rem))]',
-            'grid grid-cols-2 gap-1 border-[color:var(--line)] bg-[color:var(--s3)] p-2 text-[color:var(--t1)] shadow-lg',
-            'max-h-[min(420px,70vh)] overflow-y-auto rounded-2xl dark:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.72)]',
-            'sn-scrollbar-none'
-          )}
-        >
-          <DropdownMenuLabel className="col-span-2 border-b border-[color:var(--line)] px-1 pb-2 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
-            Select block type
-          </DropdownMenuLabel>
-          {ADD_BLOCK_TYPES.map(({ type, label }) => (
-            <DropdownMenuItem
-              key={type}
-              className="cursor-pointer rounded-2xl px-3 py-2.5 text-xs font-medium text-[color:var(--t1)] focus:bg-[color:var(--s2)]/90 focus:text-[color:var(--t1)]"
-              onSelect={() => {
-                onAdd(type);
-              }}
-            >
-              {label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+            {blockLabel}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -193,6 +163,7 @@ interface AdminModuleViewProps {
 
 export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const {
+    course,
     currentModule,
     saving,
     generatingContent,
@@ -207,14 +178,14 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState('draft');
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [showSaved, setShowSaved] = useState(false);
   const [adminView, setAdminView] = useState<'editor' | 'learner'>('editor');
-  const [blocksLayout, setBlocksLayout] = useState<'all' | 'single'>('all');
-  const [singleBlockIndex, setSingleBlockIndex] = useState(0);
+  const [enrollOpen, setEnrollOpen] = useState(false);
   /** While POST /blocks runs — show overlay (store also syncs currentModule on success). */
   const [addBlockPending, setAddBlockPending] = useState<{ label: string } | null>(null);
+
+  const courseDetailHref = `/library/courses/${encodeURIComponent(courseId)}`;
 
   const debouncedTitle = useDebounce(title, 800);
   const debouncedDescription = useDebounce(description, 800);
@@ -278,28 +249,20 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
     [currentModule?.content_blocks]
   );
 
-  const adaptedBlocks = useMemo(
-    () =>
-      sortedBlocks.map((cb) => ({
-        original: cb,
-        adapted: adaptBlock({
-          id: cb.id,
-          block_type: cb.block_type,
-          order_index: cb.order_index,
-          title: null,
-          content: cb.content,
-        }),
-      })),
-    [sortedBlocks]
+  const activeBlock = useMemo(
+    () => sortedBlocks.find((b) => b.id === editingBlockId) ?? null,
+    [sortedBlocks, editingBlockId],
   );
 
   useEffect(() => {
-    if (adaptedBlocks.length === 0) {
-      setSingleBlockIndex(0);
+    if (sortedBlocks.length === 0) {
+      setEditingBlockId(null);
       return;
     }
-    setSingleBlockIndex((i) => Math.min(Math.max(0, i), adaptedBlocks.length - 1));
-  }, [adaptedBlocks.length]);
+    if (!editingBlockId || !sortedBlocks.some((b) => b.id === editingBlockId)) {
+      setEditingBlockId(sortedBlocks[0]!.id);
+    }
+  }, [moduleId, sortedBlocks, editingBlockId]);
 
   const handleStatusToggle = async () => {
     const next = status === 'ready' ? 'draft' : 'ready';
@@ -313,11 +276,16 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         ADD_BLOCK_TYPES.find((t) => t.type === blockType)?.label ?? blockType;
       setAddBlockPending({ label });
       try {
-        await addContentBlock(moduleId, {
+        const ok = await addContentBlock(moduleId, {
           block_type: blockType,
           order_index: afterIndex + 1,
           content: {},
         });
+        if (ok) {
+          const blocks = useHatchCourseStore.getState().currentModule?.content_blocks ?? [];
+          const newest = [...blocks].sort((a, b) => b.order_index - a.order_index)[0];
+          if (newest) setEditingBlockId(newest.id);
+        }
       } finally {
         setAddBlockPending(null);
       }
@@ -334,41 +302,8 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
   );
 
   const handleRegenerate = useCallback(() => {
-    if (blocksLayout === 'single' && adaptedBlocks.length > 0) {
-      const row = adaptedBlocks[singleBlockIndex];
-      if (!row) return;
-      void generateContent(courseId, moduleId, row.original.id);
-    } else {
-      void generateContent(courseId, moduleId);
-    }
-  }, [blocksLayout, adaptedBlocks, singleBlockIndex, courseId, moduleId, generateContent]);
-
-  const editorBlockAt = (index: number) => {
-    const row = adaptedBlocks[index];
-    if (!row) return null;
-    const { original, adapted } = row;
-    const isEditing = editingBlockId === original.id;
-
-    return (
-      <AdminBlockWrapper
-        blockId={original.id}
-        blockType={original.block_type}
-        onEdit={() => setEditingBlockId((prev) => (prev === original.id ? null : original.id))}
-        onDelete={() => handleDeleteBlock(original.id)}
-        isEditing={isEditing}
-        onCancelEdit={() => setEditingBlockId(null)}
-        onAiEdit={() => {
-          const prompt = `Edit the '${original.block_type}' block (block_id=${original.id}) in module '${currentModule?.title ?? ''}'. Keep the same structure but improve clarity.`;
-          window.dispatchEvent(new CustomEvent('hatch-ai-draft', { detail: { text: prompt } }));
-          setAiOpen(true);
-        }}
-        onAddBelow={() => handleAddBlock(original.block_type, index)}
-        editPanel={<ContentBlockEditor block={original} moduleId={moduleId} courseId={courseId} />}
-      >
-        <BlockPreview block={adapted} />
-      </AdminBlockWrapper>
-    );
-  };
+    void generateContent(courseId, moduleId);
+  }, [courseId, moduleId, generateContent]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -446,50 +381,37 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
           </div>
         </div>
       )}
-      {/* ── TOP BAR ─────────────────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 shrink-0 border-b border-[color:var(--line)] bg-[color:var(--bg)]">
-        {/* Top row: Back, Title, Mode Toggle, Actions */}
-        <div className="flex items-center gap-4 px-6 py-4">
-          {/* Left: Back button */}
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
           <Link
-            href="/library"
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[color:var(--t2)] transition-all hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+            href={courseDetailHref}
+            className="inline-flex items-center gap-1 text-[13px] font-medium text-[color:var(--blue)] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Course</span>
+            Course
           </Link>
-
-          {/* Center area: Title + View Mode Toggle + Guide */}
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-4">
-            {/* Title */}
-            <div className="hidden min-w-0 max-w-md flex-1 lg:block">
-              <textarea
-                ref={titleRef}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Module title"
-                rows={1}
-                className="w-full resize-none bg-transparent text-center text-base font-bold leading-tight text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-              />
-            </div>
-
-            {/* View Mode Toggle */}
-            <div className="inline-flex shrink-0 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/55 p-1">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {saving ? (
+              <span className="flex items-center gap-1 text-[11px] text-[color:var(--t2)]">
+                <Loader2 className="size-3 animate-spin text-[color:var(--blue)]" />
+                Saving
+              </span>
+            ) : showSaved ? (
+              <span className="flex items-center gap-1 text-[11px] text-[color:var(--blue)]">
+                <Check className="size-3" />
+                Saved
+              </span>
+            ) : null}
+            <div className="inline-flex rounded-lg border border-[color:var(--line)] p-0.5">
               <button
                 type="button"
-                onClick={() => {
-                  setAdminView('editor');
-                  setEditingBlockId(null);
-                }}
+                onClick={() => setAdminView('editor')}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
-                  adminView === 'editor'
-                    ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-1 ring-[color:var(--bb)]'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]'
+                  'rounded-md px-2.5 py-1 text-[12px] font-semibold',
+                  adminView === 'editor' ? 'bg-[color:var(--s3)] text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
                 )}
               >
-                <Pencil className="h-4 w-4" />
-                <span className="hidden sm:inline">Editor</span>
+                Edit
               </button>
               <button
                 type="button"
@@ -498,152 +420,30 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                   setEditingBlockId(null);
                 }}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
-                  adminView === 'learner'
-                    ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-1 ring-[color:var(--bb)]'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]'
+                  'rounded-md px-2.5 py-1 text-[12px] font-semibold',
+                  adminView === 'learner' ? 'bg-[color:var(--s3)] text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
                 )}
               >
-                <Eye className="h-4 w-4" />
-                <span className="hidden sm:inline">Learner</span>
+                Preview
               </button>
             </div>
-
-            {/* Quick Guide Popover */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-sm font-medium text-[color:var(--t2)] transition-all hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]"
-                >
-                  <HelpCircle className="h-4 w-4" />
-                  <span className="hidden sm:inline">Guide</span>
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[420px] border-[color:var(--line)] bg-[color:var(--s3)] p-0 text-[color:var(--t1)]" align="center" sideOffset={12}>
-                <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s3)] shadow-lg">
-                  <div className="border-b border-[color:var(--line)] bg-[color:var(--bt)] px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className={MODULE_EDITOR_ICON_WELL}>
-                        <Info className="h-5 w-5 text-[color:var(--blue)]" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[color:var(--t1)]">Quick Guide</h3>
-                        <p className="text-xs text-[color:var(--t2)]">How this editor works</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-4 p-5">
-                    <div className="flex gap-3">
-                      <div className={MODULE_EDITOR_STEP_BADGE}>1</div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[color:var(--t1)]">Set the summary</p>
-                        <p className="text-xs leading-relaxed text-[color:var(--t2)]">
-                          Describe what learners will do in the "Learner Summary" section
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <div className={MODULE_EDITOR_STEP_BADGE}>2</div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[color:var(--t1)]">Choose your view</p>
-                        <p className="text-xs leading-relaxed text-[color:var(--t2)]">
-                          Use "All blocks" to see everything, or "One at a time" to focus on a single step
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <div className={MODULE_EDITOR_STEP_BADGE}>3</div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[color:var(--t1)]">Edit individual blocks</p>
-                        <p className="text-xs leading-relaxed text-[color:var(--t2)]">
-                          Click "Edit" on any block to modify its content. Changes save automatically
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <div className={MODULE_EDITOR_STEP_BADGE}>4</div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[color:var(--t1)]">Preview & publish</p>
-                        <p className="text-xs leading-relaxed text-[color:var(--t2)]">
-                          Switch to "Learner" to preview, then "Mark ready" when done
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {/* Right: Actions */}
-          <div className="flex shrink-0 items-center gap-2">
-            {/* Auto-save indicator */}
-            {saving && (
-              <span className="flex items-center gap-2 text-xs text-[color:var(--t2)]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[color:var(--blue)]" />
-                <span className="hidden sm:inline">Saving</span>
-              </span>
-            )}
-            {!saving && showSaved && (
-              <span className="flex items-center gap-2 text-xs font-medium text-[color:var(--blue)]">
-                <Check className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Saved</span>
-              </span>
-            )}
-
-            <Button
-              type="button"
-              variant={showHistory ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={() => setShowHistory((s) => !s)}
-              disabled={adminView === 'learner'}
-              className={cn(
-                'h-9',
-                !showHistory && 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]'
-              )}
-            >
-              History
+            <Button type="button" variant="outline" size="sm" onClick={() => setEnrollOpen(true)} className={cn('h-8 gap-1', MODULE_EDITOR_OUTLINE_BTN)}>
+              <Users className="h-3.5 w-3.5" />
+              Assign
             </Button>
             <Button
               type="button"
               variant={status === 'ready' ? 'success' : 'outline'}
               size="sm"
               onClick={handleStatusToggle}
-              className={cn(
-                'h-9 gap-2',
-                status !== 'ready' && MODULE_EDITOR_OUTLINE_BTN,
-                status !== 'ready' && 'hover:text-[color:var(--t1)]'
-              )}
+              className={cn('h-8', status !== 'ready' && MODULE_EDITOR_OUTLINE_BTN)}
             >
-              {status === 'ready' && <Check className="h-4 w-4" />}
               {status === 'ready' ? 'Ready' : 'Mark ready'}
             </Button>
-            <Button
-              type="button"
-              variant={aiOpen ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={() => setAiOpen((o) => !o)}
-              className={cn(
-                'h-9 gap-2',
-                !aiOpen && 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]'
-              )}
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={() => setAiOpen((o) => !o)} className="h-8 w-8 p-0" aria-label="AI">
               <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
-              AI
             </Button>
           </div>
-        </div>
-
-        {/* Mobile title (shows below on small screens) */}
-        <div className="border-t border-[color:var(--line)] px-6 py-3 lg:hidden">
-          <textarea
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Module title"
-            rows={1}
-            className="w-full resize-none bg-transparent text-lg font-bold leading-tight text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-          />
         </div>
       </header>
 
@@ -666,169 +466,106 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
               onExitLearnerView={() => setAdminView('editor')}
             />
           ) : (
-            <div className="mx-auto max-w-4xl px-6 py-8 pb-32">
-              {/* Module summary section */}
-              <section className={cn(WORKSPACE_CARD_CLASS, 'mb-8 rounded-2xl border-[color:var(--line)] shadow-sm')}>
-                <div className="border-b border-[color:var(--line)] bg-[color:var(--s2)]/50 px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className={MODULE_EDITOR_ICON_WELL}>
-                      <Layers className="h-5 w-5 text-[color:var(--blue)]" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-semibold text-[color:var(--t1)]">Learner Summary</h2>
-                      <p className="text-xs text-[color:var(--t2)]">What reps see before starting</p>
-                    </div>
-                  </div>
-                </div>
-                <div className="p-6">
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe what learners will gain from this module..."
-                    rows={3}
-                    className="w-full resize-y rounded-2xl border border-[color:var(--line)] bg-[color:var(--bg)] px-4 py-3 text-sm leading-relaxed text-[color:var(--t1)] outline-none ring-offset-[color:var(--bg)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--bb)] focus:ring-2 focus:ring-[color:var(--blue)]/20"
-                  />
-                </div>
-              </section>
+            <div className="mx-auto flex h-full max-w-6xl flex-col px-4 py-5 pb-8 sm:px-6">
+              <textarea
+                ref={titleRef}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Module title"
+                rows={1}
+                className="w-full resize-none bg-transparent text-xl font-bold text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] sm:text-2xl"
+              />
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="What reps learn in this module…"
+                rows={2}
+                className="mt-2 w-full resize-y rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] px-3 py-2 text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--bb)]"
+              />
 
-              {/* Blocks control section */}
-              <section className={cn(WORKSPACE_CARD_CLASS, 'mb-8 rounded-2xl border-[color:var(--line)] shadow-sm')}>
-                <div className="flex items-center justify-between border-b border-[color:var(--line)] bg-[color:var(--s2)]/50 px-6 py-4">
-                  <div className="flex items-center gap-3">
-                    <div className={MODULE_EDITOR_ICON_WELL}>
-                      <LayoutList className="h-5 w-5 text-[color:var(--blue)]" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-semibold text-[color:var(--t1)]">Module Blocks</h2>
-                      <p className="text-xs text-[color:var(--t2)]">
-                        {blocksLayout === 'single' ? 'Viewing one at a time' : 'Viewing all blocks'}
-                      </p>
-                    </div>
-                  </div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12px] text-[color:var(--t2)]">
+                  {sortedBlocks.length} steps · auto-save on
+                </p>
+                <div className="flex gap-2">
+                  <AddBlockDropdown onAdd={(type) => handleAddBlock(type, -1)} />
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={handleRegenerate}
-                    disabled={generatingContent || (blocksLayout === 'single' && adaptedBlocks.length === 0)}
-                    className={cn('gap-2', MODULE_EDITOR_OUTLINE_BTN)}
+                    disabled={generatingContent || sortedBlocks.length === 0}
+                    className={cn('h-8 gap-1', MODULE_EDITOR_OUTLINE_BTN)}
                   >
-                    <RefreshCw className={cn('h-4 w-4', generatingContent && 'animate-spin')} />
-                    {generatingContent
-                      ? 'Regenerating...'
-                      : blocksLayout === 'single'
-                      ? 'Regenerate this'
-                      : 'Regenerate all'}
+                    <RefreshCw className={cn('h-3.5 w-3.5', generatingContent && 'animate-spin')} />
+                    Regenerate
                   </Button>
                 </div>
-                <div className="p-6">
-                  <div className="inline-flex w-full max-w-md rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/55 p-1">
-                    <button
-                      type="button"
-                      onClick={() => setBlocksLayout('all')}
-                      className={cn(
-                        'inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all',
-                        blocksLayout === 'all'
-                          ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-1 ring-[color:var(--bb)]'
-                          : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]'
-                      )}
-                    >
-                      <LayoutList className="h-4 w-4" />
-                      All blocks
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBlocksLayout('single')}
-                      className={cn(
-                        'inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all',
-                        blocksLayout === 'single'
-                          ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-1 ring-[color:var(--bb)]'
-                          : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]'
-                      )}
-                    >
-                      <SquareStack className="h-4 w-4" />
-                      One at a time
-                    </button>
+              </div>
+
+              {sortedBlocks.length === 0 ? (
+                <div className="mt-10 flex flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--line)] py-16 text-center">
+                  <p className="text-[15px] font-medium text-[color:var(--t1)]">No steps yet</p>
+                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">Add your first lesson, quiz, or certification.</p>
+                  <div className="mt-4">
+                    <AddBlockDropdown onAdd={(type) => handleAddBlock(type, -1)} label="Add first step" />
                   </div>
                 </div>
-              </section>
+              ) : (
+                <div className="mt-4 flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
+                  <aside className="lg:w-64 lg:shrink-0">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Steps</p>
+                    <nav className="flex max-h-[min(420px,50vh)] flex-col gap-0.5 overflow-y-auto rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] p-1.5 sn-scrollbar-none lg:max-h-[calc(100dvh-280px)]">
+                      {sortedBlocks.map((block, index) => (
+                        <AdminBlockWrapper
+                          key={block.id}
+                          stepIndex={index + 1}
+                          blockType={block.block_type}
+                          content={block.content}
+                          isActive={editingBlockId === block.id}
+                          onSelect={() => setEditingBlockId(block.id)}
+                          onDelete={() => void handleDeleteBlock(block.id)}
+                        />
+                      ))}
+                    </nav>
+                  </aside>
 
-              {/* Version history */}
-              {showHistory && (
-                <div className="mb-8">
-                  <VersionHistoryPanel courseId={courseId} moduleId={moduleId} />
+                  <section className="min-w-0 flex-1 rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)]">
+                    {activeBlock ? (
+                      <>
+                        <div className="flex items-center justify-between border-b border-[color:var(--line)] px-4 py-3">
+                          <div>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Editing</p>
+                            <p className="text-[15px] font-semibold text-[color:var(--t1)]">{blockLabel(activeBlock.block_type)}</p>
+                          </div>
+                          <button
+                            type="button"
+                            className="text-[12px] font-medium text-[color:var(--blue)] hover:underline"
+                            onClick={() => {
+                              const prompt = `Edit the '${activeBlock.block_type}' block in module '${currentModule?.title ?? ''}'. Improve clarity while keeping structure.`;
+                              window.dispatchEvent(new CustomEvent('hatch-ai-draft', { detail: { text: prompt } }));
+                              setAiOpen(true);
+                            }}
+                          >
+                            <Sparkles className="mr-1 inline size-3.5" />
+                            AI help
+                          </button>
+                        </div>
+                        <div className="sn-scrollbar-none max-h-[min(640px,calc(100dvh-240px))] overflow-y-auto p-4">
+                          <ContentBlockEditor block={activeBlock} moduleId={moduleId} courseId={courseId} />
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex min-h-[280px] flex-col items-center justify-center px-6 py-12 text-center">
+                        <p className="text-[15px] font-medium text-[color:var(--t1)]">Select a step</p>
+                        <p className="mt-1 max-w-xs text-[13px] text-[color:var(--t2)]">
+                          Choose a step on the left to edit. Use Preview in the header to see the learner experience.
+                        </p>
+                      </div>
+                    )}
+                  </section>
                 </div>
               )}
-
-              {/* Blocks area */}
-              <div>
-                <h2 className="mb-6 text-lg font-semibold text-[color:var(--t1)]">Module Steps</h2>
-
-                {/* Empty state */}
-                {adaptedBlocks.length === 0 && (
-                  <div className="mb-8 flex min-h-[240px] flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-[color:var(--line)] bg-[color:var(--s2)]/30 px-6 py-12 text-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-3xl ring-1 ring-[color:var(--line)]">
-                      📦
-                    </div>
-                    <div className="max-w-md space-y-2">
-                      <p className="text-sm font-semibold text-[color:var(--t1)]">No blocks yet</p>
-                      <p className="text-sm text-[color:var(--t2)]">
-                        Add introduction, readings, activities, or wrap-up steps to build your module
-                      </p>
-                    </div>
-                    <AddBlockDropdown onAdd={(type) => handleAddBlock(type, -1)} />
-                  </div>
-                )}
-
-                {/* Single block view */}
-                {blocksLayout === 'single' && adaptedBlocks.length > 0 && (
-                  <div className="space-y-6">
-                    {editorBlockAt(singleBlockIndex)}
-
-                    {/* Navigation */}
-                    <div className="flex items-center justify-between rounded-2xl border border-[color:var(--line)] bg-[color:var(--s3)] px-6 py-4 shadow-sm dark:shadow-none">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={singleBlockIndex <= 0}
-                        onClick={() => setSingleBlockIndex((i) => Math.max(0, i - 1))}
-                        className={cn('gap-2', MODULE_EDITOR_OUTLINE_BTN)}
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                        Previous
-                      </Button>
-                      <span className="text-sm font-semibold tabular-nums text-[color:var(--t2)]">
-                        Step {singleBlockIndex + 1} of {adaptedBlocks.length}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={singleBlockIndex >= adaptedBlocks.length - 1}
-                        onClick={() => setSingleBlockIndex((i) => Math.min(adaptedBlocks.length - 1, i + 1))}
-                        className={cn('gap-2', MODULE_EDITOR_OUTLINE_BTN)}
-                      >
-                        Next
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {/* All blocks view */}
-                {blocksLayout === 'all' && (
-                  <div>
-                    {adaptedBlocks.length > 0 && <AddBlockDropdown onAdd={(type) => handleAddBlock(type, -1)} />}
-                    {adaptedBlocks.map((row, index) => (
-                      <Fragment key={row.original.id}>
-                        {editorBlockAt(index)}
-                        <AddBlockDropdown onAdd={(type) => handleAddBlock(type, index)} />
-                      </Fragment>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
           )}
         </main>
@@ -839,17 +576,14 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
         )}
       </div>
 
-      {/* Floating AI button */}
-      {adminView === 'editor' && !aiOpen && (
-        <button
-          type="button"
-          onClick={() => setAiOpen(true)}
-          className="fixed bottom-8 right-8 z-50 flex items-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--s3)] px-5 py-3 text-sm font-semibold text-[color:var(--t1)] shadow-lg transition-all hover:scale-[1.02] hover:border-[color:var(--bb)] active:scale-[0.98] dark:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.65)]"
-        >
-          <Sparkles className="h-4 w-4 text-[color:var(--blue)]" />
-          <span className="hidden sm:inline">Open AI</span>
-        </button>
-      )}
+      {enrollOpen ? (
+        <HatchCourseEnrollModal
+          courseId={courseId}
+          courseTitle={course?.title ?? currentModule.title}
+          onClose={() => setEnrollOpen(false)}
+          onEnrolled={() => window.dispatchEvent(new CustomEvent('hatch-enrollments-changed'))}
+        />
+      ) : null}
     </div>
   );
 }

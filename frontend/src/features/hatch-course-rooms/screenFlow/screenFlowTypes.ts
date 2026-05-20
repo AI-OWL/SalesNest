@@ -19,6 +19,11 @@ export type ScreenType =
   | "read_company_who_we_are"
   | "read_company_examples"
   | "read_company_mission_values"
+  | "read_role_understanding"
+  | "read_role_examples"
+  | "read_role_business_impact"
+  | "read_role_performance"
+  | "read_role_kpi_examples"
   | "quiz"
   | "activity_so_what"
   | "activity_pitch_judge"
@@ -192,6 +197,14 @@ export interface CompanyMissionValuesScreen {
   id: string;
   payload: CompanyMissionValuesPayload;
 }
+
+/** Module 2 — reuses Company DNA lesson layouts with role-specific payloads. */
+export type RoleLessonScreen =
+  | { type: "read_role_understanding"; id: string; payload: CompanyWhoWeArePayload }
+  | { type: "read_role_business_impact"; id: string; payload: CompanyWhoWeArePayload }
+  | { type: "read_role_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_role_kpi_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_role_performance"; id: string; payload: CompanyMissionValuesPayload };
 
 /** Same payload as read; distinct block type for AI-generated personality-type copy. */
 export interface ReadPersonalityTypesScreen {
@@ -689,6 +702,7 @@ export type Screen =
   | CompanyWhoWeAreScreen
   | CompanyExamplesScreen
   | CompanyMissionValuesScreen
+  | RoleLessonScreen
   | ReadPersonalityTypesScreen
   | NoteIcpVerifyScreen
   | NotePersonalityAdaptScreen

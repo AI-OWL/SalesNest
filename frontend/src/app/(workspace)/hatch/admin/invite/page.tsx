@@ -169,19 +169,13 @@ export default function InvitePage() {
           </div>
         )}
 
-        <div className="mt-6 flex items-center justify-between border-t border-[color:var(--line2)] pt-5">
-          <button
-            type="button"
-            onClick={() => router.push(paths.configure)}
-            className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)]"
-          >
-            Back
-          </button>
+        <div className="mt-6 text-center">
           <Link
             href={paths.dashboard}
-            className="text-[12px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+            className="inline-flex items-center gap-1 text-[12px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
           >
-            Dashboard
+            Go to Dashboard
+            <ChevronRight className="size-3.5 shrink-0" aria-hidden />
           </Link>
         </div>
       </div>

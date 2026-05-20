@@ -1,15 +1,17 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { BookOpen, LayoutDashboard } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { getProgress, type ProgressOverview } from '@/features/hatch-learning/api';
+import { isModuleUnlocked } from '@/features/hatch-learning/sequentialAccess';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { HatchLearnHomeSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { SalesModuleCardsGrid } from '@/features/hatch-learning/components/SalesModuleCardsGrid';
+import { HATCH_LEARN_DASHBOARD_INNER } from '@/lib/hatchLearnDashboardChrome';
+import { HatchLearnCourseLanding } from '@/features/hatch-learning/components';
 
 const DASH_BLUE_TEXT = 'var(--sn-dash-text-brand)';
 const DASH_BLUE_SUBTLE = 'var(--sn-dash-brand-subtle)';
@@ -22,16 +24,15 @@ const DASH_BUTTON_CLASS = cn(
   'focus-visible:ring-[color:var(--sn-dash-brand)]',
 );
 
-// Adjust this to match whatever value your API returns for a completed module.
-// Add a console.log(sortedModules) to check if unsure.
-const COMPLETED_STATUS = 'completed';
-
-export default function HatchLearnOverviewPage() {
+function HatchLearnOverviewInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const sectionFromUrl = searchParams.get('section')?.trim() || null;
+
   const [progress, setProgress] = useState<ProgressOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [moduleFilter, setModuleFilter] = useState<'all' | 'new' | 'completed' | 'left'>('all');
+  const [accessMessage, setAccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,63 +62,43 @@ export default function HatchLearnOverviewPage() {
     [progress?.modules],
   );
 
-  // DEBUG — remove once fixed
-  useEffect(() => {
-    if (sortedModules.length === 0) return;
-    console.log('full module 1:', JSON.stringify(sortedModules[0], null, 2));
-    console.log('full module 2:', JSON.stringify(sortedModules[1], null, 2));
-    console.log(
-      'left modules:',
-      sortedModules
-        .filter((m) => m.progress_status !== 'completed')
-        .map((m) => ({ title: m.title, status: m.progress_status })),
-    );
-  }, [sortedModules]);
-
   const hasCourse = Boolean(progress && progress.total_modules > 0);
 
-  // "Newly added" = last 4 modules by order_index that are NOT yet completed
-  const recentlyAddedModules = useMemo(() => {
-    return [...sortedModules]
-      .sort((a, b) => b.order_index - a.order_index)
-      .slice(0, 4)
-      .filter((m) => m.progress_status !== COMPLETED_STATUS)
-      .sort((a, b) => a.order_index - b.order_index);
-  }, [sortedModules]);
+  const openModulePlayer = (moduleId: string, opts?: { blockId?: string; focus?: 'voice' }) => {
+    const mod = sortedModules.find((m) => m.id === moduleId);
+    if (mod && !isModuleUnlocked(mod, sortedModules)) {
+      setAccessMessage('Complete the previous section before opening this one.');
+      return;
+    }
+    setAccessMessage(null);
+    const q = new URLSearchParams();
+    if (opts?.blockId) q.set('block', opts.blockId);
+    if (opts?.focus) q.set('focus', opts.focus);
+    const qs = q.toString();
+    router.push(`/hatch/learn/modules/${moduleId}${qs ? `?${qs}` : ''}`);
+  };
 
-  const filteredModules = useMemo(() => {
-    if (moduleFilter === 'all') {
-      return sortedModules;
-    }
-    if (moduleFilter === 'completed') {
-      return sortedModules.filter((m) => m.progress_status === COMPLETED_STATUS);
-    }
-    if (moduleFilter === 'new') {
-      return recentlyAddedModules;
-    }
-    // 'left' — all modules not yet completed
-    return sortedModules.filter((m) => m.progress_status !== COMPLETED_STATUS);
-  }, [moduleFilter, sortedModules, recentlyAddedModules]);
-
-  if (loading)
+  if (loading) {
     return (
-      <HatchLearnDashboardShell innerClassName="py-6">
+      <HatchLearnDashboardShell innerClassName={cn(HATCH_LEARN_DASHBOARD_INNER, 'py-6')}>
         <HatchLearnHomeSkeleton />
       </HatchLearnDashboardShell>
     );
+  }
 
-  if (error)
+  if (error) {
     return (
-      <HatchLearnDashboardShell innerClassName="py-6">
+      <HatchLearnDashboardShell innerClassName={cn(HATCH_LEARN_DASHBOARD_INNER, 'py-6')}>
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       </HatchLearnDashboardShell>
     );
+  }
 
-  if (!hasCourse)
+  if (!hasCourse) {
     return (
-      <HatchLearnDashboardShell innerClassName="flex items-center justify-center py-20">
+      <HatchLearnDashboardShell innerClassName={cn(HATCH_LEARN_DASHBOARD_INNER, 'flex items-center justify-center py-20')}>
         <div className="max-w-sm text-center">
           <div
             className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border"
@@ -127,67 +108,49 @@ export default function HatchLearnOverviewPage() {
           </div>
           <p className="text-lg font-semibold text-foreground">No modules assigned yet</p>
           <p className="mx-auto mt-2 text-sm leading-relaxed text-muted-foreground">
-            Training is assigned by your admin. Once enrolled, modules appear here.
+            Training is assigned by your admin. Once enrolled, your course will appear here.
           </p>
           <Button asChild className={cn('mt-6 rounded-xl', DASH_BUTTON_CLASS)}>
-            <Link href="/hatch/learn/training">
-              <LayoutDashboard className="mr-2 h-4 w-4" />My training
+            <Link href="/home#rep-course-map">
+              <LayoutDashboard className="mr-2 h-4 w-4" />
+              Back to course map
             </Link>
           </Button>
         </div>
       </HatchLearnDashboardShell>
     );
+  }
 
   return (
-    <HatchLearnDashboardShell innerClassName="pb-10">
-      <div className="w-full space-y-4 pt-0">
-        <div className="flex flex-wrap items-start justify-between gap-3 px-1">
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Course</p>
-            <h1 className="mt-1.5 text-balance text-[26px] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[30px]">
-              {progress?.course_title || 'Sales Fundamentals'}
-            </h1>
-          </div>
+    <HatchLearnDashboardShell innerClassName={cn(HATCH_LEARN_DASHBOARD_INNER, '!pb-12')}>
+      {accessMessage ? (
+        <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px] text-[color:var(--t1)]">
+          {accessMessage}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2 px-1">
-          {[
-            { id: 'all' as const, label: 'Course map' },
-            { id: 'new' as const, label: 'Newly Added' },
-            { id: 'completed' as const, label: 'Completed' },
-            { id: 'left' as const, label: 'Remaining' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setModuleFilter(tab.id)}
-              className={cn(
-                'rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors',
-                moduleFilter === tab.id
-                  ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/14 text-[color:var(--t1)]'
-                  : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {filteredModules.length ? (
-          <div className="pt-5">
-            <SalesModuleCardsGrid
-              modules={filteredModules}
-              allModules={sortedModules}
-              showRoad={moduleFilter === 'all'}
-              onOpenModule={(moduleId) => router.push(`/hatch/learn/modules/${moduleId}`)}
-            />
-          </div>
-        ) : (
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-8 text-center text-[12px] text-[color:var(--t3)]">
-            No modules in this filter.
-          </div>
-        )}
-      </div>
+      ) : null}
+      {progress ? (
+        <HatchLearnCourseLanding
+          progress={progress}
+          modules={sortedModules}
+          initialExpandedModuleId={sectionFromUrl}
+          onOpenModule={openModulePlayer}
+          backHref="/home#rep-course-map"
+        />
+      ) : null}
     </HatchLearnDashboardShell>
+  );
+}
+
+export default function HatchLearnOverviewPage() {
+  return (
+    <Suspense
+      fallback={
+        <HatchLearnDashboardShell innerClassName={cn(HATCH_LEARN_DASHBOARD_INNER, 'py-6')}>
+          <HatchLearnHomeSkeleton />
+        </HatchLearnDashboardShell>
+      }
+    >
+      <HatchLearnOverviewInner />
+    </Suspense>
   );
 }

@@ -1021,7 +1021,7 @@ export function ManagerHomeContent() {
                 className={`${DASHBOARD_CARD_HEADER_CLASS} flex items-center justify-between px-6 py-3.5`}
               >
                 <h3 className="section-label mb-0 text-muted-foreground">Leaderboard</h3>
-                <button type="button" onClick={() => router.push('/team?tab=rankings')} className="dashboard-link">
+                <button type="button" onClick={() => router.push('/leaderboard')} className="dashboard-link">
                   Full →
                 </button>
               </div>

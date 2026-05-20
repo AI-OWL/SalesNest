@@ -141,6 +141,11 @@ MODULE_PURPOSES: Dict[str, str] = {
         "Reads and quizzes should use real product, category, and mission detail from company context. "
         "When activities appear, they should reinforce outcome-led framing and credible differentiation, not internal jargon or feature lists without 'so what'."
     ),
+    "Company DNA — Overview": (
+        "Goal: New reps understand who the company is, what it sells, how the team communicates, and can explain the company in buyer language before certification.\n"
+        "Every read and quiz must cite specifics from COMPANY CONTEXT — website summary, one-pager, value props, ICP, sales methodology. "
+        "No generic 'we help businesses grow' copy."
+    ),
     "Your Role & Impact": (
         "Goal: Clarify this rep's scope, daily motions, and how their work ties to revenue and customer outcomes.\n"
         "Screens should connect role expectations to behaviors on calls (prep, discovery, follow-through) and to how customers experience the company."
@@ -176,6 +181,55 @@ MODULE_PURPOSES: Dict[str, str] = {
     "Conversation Arena": (
         "Goal: End-to-end conversation practice — pitch, discovery, objections, closing, capstone call with brief → call → mentor debrief per stage."
     ),
+    "Company DNA": (
+        "Goal: New reps understand who the company is, what it sells, how the team communicates, and can explain the company in buyer language before certification.\n"
+        "Every read and quiz must cite specifics from COMPANY CONTEXT — website summary, one-pager, value props, ICP, sales methodology. "
+        "Include strong vs weak examples of how reps explain the company on a call."
+    ),
+    "Your Role and Impact": (
+        "Goal: Clarify this rep's scope, daily motions, and how their work ties to revenue and customer outcomes.\n"
+        "Connect role expectations to behaviors on calls (prep, discovery, follow-through)."
+    ),
+    "Understanding Your ICP": (
+        "Goal: Define the ideal customer by problem, situation, and fit signals so the rep can recognize and prioritize good opportunities.\n"
+        "Qualification practice should anchor on person-level pain, buying style, and stakes."
+    ),
+    "Discovery": (
+        "Goal: A question plan that surfaces pain, context, urgency, and the buyer's own words — before pitching.\n"
+        "Progressive screens build from open exploration to sharper follow-ups; tie questions to this company's ICP."
+    ),
+    "Presenting Solutions": (
+        "Goal: Map what the buyer said in discovery to specific capabilities, proof, and next steps — explicit pain-to-solution bridges.\n"
+        "Use buyer language echoed from discovery; avoid feature dumps."
+    ),
+    "Objection Handling": (
+        "Goal: Hear concerns, clarify what is behind them, and respond with a credible path forward.\n"
+        "Good/bad examples should show reframe + proof, not argument."
+    ),
+    "Your Close": (
+        "Goal: Clear asks, appropriate urgency, and handling late-stage concerns at the decision point.\n"
+        "Distinguish real blockers from smoke; use company-specific proof and risk reducers."
+    ),
+    "Leaving a Voicemail": (
+        "Goal: Short, credible voicemails that reference the buyer's world and earn a callback.\n"
+        "Contrast monologue pitches with tight, relevant hooks tied to ICP pain."
+    ),
+    "Follow-up": (
+        "Goal: Follow-up that references the last conversation, adds value, and proposes a concrete next step.\n"
+        "Reinforce timing judgment (when to push vs pause) without hollow check-ins."
+    ),
+    "Mindset and Performance": (
+        "Goal: Read social and communication cues, adapt pace and style, and stay resilient through rejection.\n"
+        "Tie personality and signal-reading activities to observable buyer behaviors."
+    ),
+    "Advanced Sales Conversations": (
+        "Goal: Multi-stakeholder tension, layered objections, and keeping control without losing rapport.\n"
+        "Scenarios should feel like late-stage deals with real company proof."
+    ),
+    "Live Readiness": (
+        "Goal: Capstone readiness — run a realistic call that proves the rep can execute the full process.\n"
+        "Assessment scenarios should combine pitch, discovery, objection, and close in one buyer conversation."
+    ),
 }
 
 
@@ -194,6 +248,13 @@ async def plan_module_content(
     flow_list = "\n".join(f"  {i+1}. {bt}" for i, bt in enumerate(block_flow))
 
     module_purpose = MODULE_PURPOSES.get(module_title)
+    if not module_purpose:
+        from app.features.company_dna.company_overview_module import is_company_overview_module
+
+        if is_company_overview_module(module_title):
+            module_purpose = MODULE_PURPOSES.get("Company DNA — Overview") or MODULE_PURPOSES.get(
+                "Company Info"
+            )
 
     user_lines: List[str] = [
         f"MODULE: {module_title}",
@@ -311,11 +372,33 @@ async def generate_single_screen(
     preceding_context: str = "",
     semaphore: Optional[asyncio.Semaphore] = None,
     source_document: Optional[str] = None,
+    organization_id: Optional[UUID] = None,
 ) -> Dict[str, Any]:
     """
     Pass 2: Generate content for a single screen.
     Returns the payload dict.
     """
+    if block_type == "intro" and organization_id is not None:
+        from app.features.company_dna.company_overview_module import (
+            build_company_overview_intro_payload,
+            is_company_overview_module,
+        )
+
+        if is_company_overview_module(module_title):
+            return await build_company_overview_intro_payload(organization_id)
+
+    if organization_id is not None:
+        from app.features.company_dna.company_overview_module import is_company_overview_module
+        from app.ai_orchestrator.hatch.company_dna import (
+            COMPANY_DNA_BLOCK_TYPES,
+            payload_for_company_dna_block,
+        )
+
+        if is_company_overview_module(module_title) and block_type in COMPANY_DNA_BLOCK_TYPES:
+            dna_payload = await payload_for_company_dna_block(organization_id, block_type)
+            if dna_payload:
+                return dna_payload
+
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
 
@@ -684,6 +767,10 @@ class ContentGenerator:
 
         Expected total: ~35-40s for a 10-module course.
         """
+        from app.ai_orchestrator.hatch.company_dna import clear_company_dna_bundle_cache
+
+        clear_company_dna_bundle_cache(self.organization_id)
+
         from collections import defaultdict
 
         from app.features.hatch_courses.service import HatchCourseService
@@ -795,6 +882,7 @@ class ContentGenerator:
                     preceding_context=preceding,
                     semaphore=global_semaphore,
                     source_document=source_doc,
+                    organization_id=self.organization_id,
                 )
                 return module.id, idx, block_type, brief, payload
 
@@ -930,6 +1018,7 @@ class ContentGenerator:
                 preceding_context=preceding,
                 semaphore=screen_semaphore,
                 source_document=source_document,
+                organization_id=self.organization_id,
             )
 
         payloads = await asyncio.gather(
@@ -1078,6 +1167,7 @@ class ContentGenerator:
                 module_title=module.title,
                 preceding_context=preceding,
                 semaphore=semaphore,
+                organization_id=self.organization_id,
             )
 
             block.content = _strip_null_bytes(payload)

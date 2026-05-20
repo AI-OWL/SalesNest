@@ -72,6 +72,9 @@ interface BackendEnrollment {
 const SCREEN_TYPES: ScreenType[] = [
   'intro',
   'read',
+  'read_company_who_we_are',
+  'read_company_examples',
+  'read_company_mission_values',
   'quiz',
   'complete',
   'activity_so_what',

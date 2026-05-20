@@ -2,61 +2,88 @@
 
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, MoreVertical, Pencil, Trash2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { AlertTriangle, MoreVertical, Pencil, Trash2, UserPlus } from 'lucide-react'
 import type { LibraryCourse } from '@/types/module'
+import { CourseCardHero } from '@/components/library/CourseCardHero'
+import { ProjectCard } from '@/components/ui/project-card'
 import { cn } from '@/lib/utils'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
   const map: Record<string, string> = {
-    new_hire:    'New hires',
+    new_hire: 'New hires',
     experienced: 'Experienced reps',
-    existing:    'Existing reps',
-    manager:     'Managers',
-    all_reps:    'All reps',
-    mixed:       'Mixed audience',
+    existing: 'Existing reps',
+    manager: 'Managers',
+    all_reps: 'All reps',
+    mixed: 'Mixed audience',
   }
   return map[tag] ?? tag.replace(/_/g, ' ')
 }
 
-// Restored the color palette specifically for the tags
-const PALETTE = [
-  { pillBg: '#25204a', pillText: '#8b7cf8' }, // muted violet
-  { pillBg: '#2e1c0a', pillText: '#c47a3a' }, // muted amber-orange
-  { pillBg: '#0e2233', pillText: '#4a90b8' }, // muted sky
-  { pillBg: '#2a1e0a', pillText: '#b8864a' }, // muted amber
-  { pillBg: '#2a1020', pillText: '#b06090' }, // muted pink
-  { pillBg: '#181d3a', pillText: '#6b7fc4' }, // muted indigo
-]
-
-function hashIndex(str: string): number {
-  let h = 0
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0
-  return h % PALETTE.length
+function formatDurationMinutes(moduleCount: number): string {
+  const mins = Math.max(moduleCount * 35, 35)
+  if (mins < 60) return `~${mins} min`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return m > 0 ? `~${h}h ${m}m` : `~${h}h`
 }
 
-function getColors(tag: string | null | undefined) {
-  if (!tag) return PALETTE[0]
-  return PALETTE[hashIndex(tag)]
+function statusBadge(status: string | undefined) {
+  const s = (status || 'draft').toLowerCase()
+  if (s === 'published') {
+    return {
+      label: 'Live',
+      className:
+        'bg-[color:var(--gt)] text-[color:var(--g)] ring-1 ring-[color:var(--gb)]',
+    }
+  }
+  if (s === 'archived') {
+    return {
+      label: 'Archived',
+      className: 'bg-[color:var(--s4)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)]',
+    }
+  }
+  return {
+    label: 'Draft',
+    className:
+      'bg-[color:var(--at)] text-[color:var(--a)] ring-1 ring-[color:var(--ab)]',
+  }
 }
 
 type LibraryCourseGridCardProps = {
   course: LibraryCourse
   moduleCount: number
+  moduleOutline?: { id: string; title: string }[]
+  outlineIsPlanned?: boolean
   onRequestAssign: () => void
   onRequestDelete?: () => void
+  selected?: boolean
+  onToggleSelect?: () => void
+  selectionDisabled?: boolean
+  selectionDisabledReason?: string
 }
 
 export function LibraryCourseGridCard({
   course: c,
   moduleCount,
+  moduleOutline,
+  outlineIsPlanned = false,
   onRequestAssign,
   onRequestDelete,
+  selected = false,
+  onToggleSelect,
+  selectionDisabled = false,
+  selectionDisabledReason,
 }: LibraryCourseGridCardProps) {
   const audLabel = libraryAudienceLabel(c.library_audience)
-  const audTag   = c.library_audience?.trim() ?? ''
-  const colors   = getColors(audTag)
+  const audTag = c.library_audience?.trim() ?? ''
+  const status = statusBadge(c.status)
+  const isNewHire = audTag === 'new_hire'
+  const showSelect = typeof onToggleSelect === 'function'
 
+  const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -71,126 +98,172 @@ export function LibraryCourseGridCard({
   }, [menuOpen])
 
   const detailHref = `/library/courses/${encodeURIComponent(c.id)}`
-  const hatchEdit  = `/hatch/admin/course/edit?courseId=${encodeURIComponent(c.id)}`
+  const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(c.id)}`
+
+  const modulePreview =
+    moduleOutline && moduleOutline.length > 0
+      ? `Includes ${moduleOutline
+          .slice(0, 3)
+          .map((m) => m.title)
+          .join(', ')}${moduleOutline.length > 3 ? `, and ${moduleOutline.length - 3} more` : ''}.`
+      : outlineIsPlanned
+        ? 'Module outline is being generated for this program.'
+        : null
+
+  const description =
+    modulePreview ||
+    c.description?.trim() ||
+    'Hatch training program with guided lessons, practice, and certification.'
+
+  const meta = [
+    audLabel || 'Training program',
+    `${moduleCount} module${moduleCount === 1 ? '' : 's'}`,
+    formatDurationMinutes(moduleCount),
+    c.dna_stale && c.status === 'draft' ? 'DNA update needed' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <div
-      className={cn(
-        'group relative flex h-full flex-col overflow-hidden rounded-xl', // h-full ensures equal height in a grid
-        'bg-[color:var(--s2)] border border-[color:var(--line)]',
-        'shadow-sm transition-all duration-200',
-        'hover:border-[color:var(--line2)] hover:shadow-md'
-      )}
-    >
-      {/* ── HEADER & BODY ──────────────────────────────────── */}
-      <div className="flex flex-1 flex-col p-5">
-        
-        {/* Top Row: Colored Tag & Menu */}
-        <div className="mb-4 flex items-start justify-between">
-          {audLabel ? (
-            <span 
-              className="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm"
-              style={{ backgroundColor: colors.pillBg, color: colors.pillText }}
-            >
+    <ProjectCard
+      className={cn('h-full', selected && 'ring-2 ring-[color:var(--blue)]')}
+      role="link"
+      tabIndex={0}
+      onClick={() => router.push(detailHref)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          router.push(detailHref)
+        }
+      }}
+      headerSlot={<CourseCardHero audienceTag={audTag || null} moduleCount={moduleCount} />}
+      title={c.title}
+      meta={meta}
+      description={description}
+      link={detailHref}
+      linkText="View course"
+      headerOverlay={
+        <>
+          <div className="flex items-start justify-between gap-2">
+            {showSelect ? (
+              <label
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_88%,transparent)] shadow-sm backdrop-blur-sm"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  disabled={selectionDisabled}
+                  title={selectionDisabled ? selectionDisabledReason : 'Select course'}
+                  className="size-4 rounded border-[color:var(--line2)] accent-[color:var(--blue)]"
+                  onChange={() => {
+                    if (!selectionDisabled) onToggleSelect?.()
+                  }}
+                />
+              </label>
+            ) : (
+              <span />
+            )}
+            <div ref={menuRef} className="relative">
+              <button
+                type="button"
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-lg border border-[color:var(--line)]',
+                  'bg-[color:color-mix(in_oklab,var(--s1)_88%,transparent)] text-[color:var(--t1)] shadow-sm backdrop-blur-sm',
+                  'opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100',
+                  menuOpen && 'opacity-100',
+                )}
+                aria-label="Course options"
+                onClick={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  setMenuOpen((v) => !v)
+                }}
+              >
+                <MoreVertical className="size-4" />
+              </button>
+              {menuOpen ? (
+                <div className="absolute right-0 top-9 z-20 w-36 overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] p-1 shadow-lg">
+                  <Link
+                    href={hatchEdit}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setMenuOpen(false)
+                    }}
+                  >
+                    <Pencil className="size-3.5 text-[color:var(--t2)]" />
+                    Edit
+                  </Link>
+                  <div className="my-1 h-px bg-[color:var(--line)]" />
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm text-[color:var(--r)] hover:bg-[color:var(--rt)]"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      setMenuOpen(false)
+                      onRequestDelete?.()
+                    }}
+                  >
+                    <Trash2 className="size-3.5" />
+                    Delete
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {isNewHire ? (
+              <span className="rounded-md bg-[color:var(--put)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--pu)] ring-1 ring-[color:color-mix(in_oklab,var(--pu)_35%,transparent)]">
+                Sales ramp
+              </span>
+            ) : null}
+            {c.dna_stale && c.status === 'draft' ? (
+              <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--at)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--a)] ring-1 ring-[color:var(--ab)]">
+                <AlertTriangle className="size-3" aria-hidden />
+                DNA stale
+              </span>
+            ) : null}
+          </div>
+        </>
+      }
+      badges={
+        <>
+          {audLabel && !isNewHire ? (
+            <span className="rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]">
               {audLabel}
             </span>
-          ) : (
-             <div className="h-5" /> // Spacer to keep title aligned if no tag exists
-          )}
-
-          {/* Three-dot menu */}
-          <div ref={menuRef} className="relative -mr-2 -mt-2">
-            <button
-              type="button"
-              className={cn(
-                'flex size-8 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-                menuOpen && 'bg-[color:var(--s3)] text-[color:var(--t1)]'
-              )}
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenuOpen(v => !v) }}
-            >
-              <MoreVertical className="size-4" />
-            </button>
-
-            {menuOpen && (
-              <div className="absolute right-0 top-9 z-20 w-36 overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] p-1 shadow-lg backdrop-blur-sm animate-in fade-in zoom-in-95 duration-100">
-                <Link
-                  href={hatchEdit}
-                  className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-[12px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
-                  onClick={(e) => { e.stopPropagation(); setMenuOpen(false) }}
-                >
-                  <Pencil className="size-3.5 text-[color:var(--t2)]" />
-                  Edit
-                </Link>
-                <div className="my-1 h-px bg-[color:var(--line)]" />
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-[12px] font-medium text-red-500 hover:bg-red-500/10"
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); setMenuOpen(false); onRequestDelete?.() }}
-                >
-                  <Trash2 className="size-3.5" />
-                  Delete
-                </button>
-              </div>
+          ) : null}
+          <span
+            className={cn(
+              'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+              status.className,
             )}
-          </div>
-        </div>
-
-        {/* Title & Description */}
-        <div className="mb-2 flex flex-wrap items-start gap-2">
-          <h3 className="line-clamp-2 min-w-0 flex-1 text-[15px] font-semibold leading-snug text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
-            {c.title}
-          </h3>
-          {c.dna_stale && c.status === 'draft' ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[color:color-mix(in_oklab,var(--a)_14%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--a)]">
-              <AlertTriangle className="size-3" aria-hidden />
-              DNA stale
+          >
+            {status.label}
+          </span>
+          {c.status === 'published' ? (
+            <span className="rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]">
+              Assignable
             </span>
           ) : null}
-        </div>
-
-        <p className="mb-4 line-clamp-2 flex-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
-          {c.description || <span className="italic text-[color:var(--t3)]">No description provided.</span>}
-        </p>
-      </div>
-
-      {/* ── FOOTER: METADATA & ACTIONS ─────────────────────── */}
-      <div className="mt-auto flex flex-col border-t border-[color:var(--line)] bg-[color:var(--s1)]/50 p-5">
-        
-        {/* Metadata */}
-        <div className="mb-5 flex items-center justify-between text-[12px] font-medium text-[color:var(--t2)]">
-          <div className="flex items-center gap-2">
-            <span>{moduleCount} module{moduleCount === 1 ? '' : 's'}</span>
-          </div>
-          
-          <div className="flex items-center gap-1.5">
-            {/* Status Indicator */}
-            <span 
-              className={cn(
-                "size-1.5 rounded-full",
-                c.status?.toLowerCase() === 'draft' ? "bg-amber-500" : "bg-emerald-500"
-              )} 
-            />
-            <span className="text-[11px] uppercase tracking-wider text-[color:var(--t2)]">{c.status}</span>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-3">
-          <Link
-            href={detailHref}
-            className="flex flex-1 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2 text-[13px] font-medium text-[color:var(--t1)] shadow-sm transition-colors hover:bg-[color:var(--s3)] hover:border-[color:var(--line2)] active:scale-[0.98]"
-          >
-            Open
-          </Link>
-          <button
-            type="button"
-            className="flex flex-1 items-center justify-center rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-all hover:brightness-110 active:scale-[0.98]"
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onRequestAssign() }}
-          >
-            Assign
-          </button>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+      footerSlot={
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] hover:underline"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            onRequestAssign()
+          }}
+        >
+          <UserPlus className="size-4" aria-hidden />
+          Assign reps
+        </button>
+      }
+    />
   )
 }

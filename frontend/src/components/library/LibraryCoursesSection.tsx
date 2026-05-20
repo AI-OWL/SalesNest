@@ -16,6 +16,23 @@ import {
 import { LibraryCourseGridCard } from '@/components/library/LibraryCourseGridCard'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { DeleteConfirmModal } from '@/components/library/DeleteConfirmModal'
+import { LibraryCourseListToolbar } from '@/components/library/LibraryCourseListToolbar'
+import { LibraryBulkActionBar } from '@/components/library/LibraryBulkActionBar'
+import { BulkDeleteCoursesModal } from '@/components/library/BulkDeleteCoursesModal'
+import {
+  courseMatchesSearch,
+  isLibraryCourseDeletable,
+} from '@/components/library/libraryCourseSearch'
+import {
+  courseMatchesAudienceScope,
+  LIBRARY_AUDIENCE_FILTER_OPTIONS,
+  type LibraryAudienceScope,
+} from '@/lib/library/libraryAudienceFilters'
+import {
+  courseOutlineIsPlanned,
+  resolveLibraryCourseModuleCount,
+  resolveLibraryCourseModuleOutline,
+} from '@/lib/library/resolveCourseModuleOutline'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -55,22 +72,27 @@ type LibraryCoursesSectionProps = {
 function LibraryCoursesGridSkeleton() {
   const bar = (className: string) => <div className={cn('sn-sk', className)} aria-hidden />
   return (
-    <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading courses">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
+    <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" aria-busy="true" aria-label="Loading courses">
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
         <li key={i} className="list-none">
           <div
-            className="flex flex-col overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]"
+            className="flex min-h-[320px] flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-card"
             aria-hidden
           >
-            {bar('h-32 w-full shrink-0 border-b border-[color:var(--line)]')}
-            <div className="flex flex-1 flex-col gap-3 p-5">
-              {bar('h-4 w-[85%] rounded-md')}
-              {bar('h-4 w-[60%] rounded-md')}
-              {bar('mt-1 h-3 w-full rounded-md')}
-              {bar('h-3 w-[75%] rounded-md')}
-              <div className="mt-auto flex items-center justify-between border-t border-[color:var(--line)] pt-4">
-                {bar('h-3 w-24 rounded-md')}
-                {bar('h-8 w-20 rounded-lg')}
+            {bar('aspect-video w-full shrink-0')}
+            <div className="flex flex-1 flex-col gap-2.5 p-4 pt-3">
+              {bar('h-3 w-20 rounded')}
+              {bar('h-4 w-[90%] rounded-md')}
+              {bar('h-4 w-[70%] rounded-md')}
+              {bar('h-3 w-[55%] rounded')}
+              {bar('h-3 w-full rounded')}
+              <div className="mt-auto flex gap-2 pt-2">
+                {bar('h-5 w-16 rounded')}
+                {bar('h-5 w-14 rounded')}
+              </div>
+              <div className="flex gap-3 border-t border-[color:var(--line)] pt-3">
+                {bar('h-3 w-20 rounded')}
+                {bar('h-3 w-24 rounded')}
               </div>
             </div>
           </div>
@@ -92,12 +114,13 @@ export function LibraryCoursesSection({
   const [busy, setBusy] = useState(false)
   const [attachFor, setAttachFor] = useState<string | null>(null)
   const [statusScope, setStatusScope] = useState<'all' | 'draft' | 'published'>('all')
-  const [audienceScope, setAudienceScope] = useState<
-    'all' | 'new_hire' | 'experienced' | 'existing' | 'manager' | 'all_reps' | 'mixed' | 'none'
-  >('all')
+  const [audienceScope, setAudienceScope] = useState<LibraryAudienceScope>('all')
   const [showEmptyShells, setShowEmptyShells] = useState(false)
   const [enrollCourse, setEnrollCourse] = useState<LibraryCourse | null>(null)
   const [courseToDelete, setCourseToDelete] = useState<LibraryCourse | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
 
   useEffect(() => {
     setCourses(initialCourses)
@@ -176,27 +199,70 @@ export function LibraryCoursesSection({
       if (statusScope === 'draft') list = list.filter((c) => c.status === 'draft')
       if (statusScope === 'published') list = list.filter((c) => c.status === 'published')
     }
-    if (audienceScope === 'none') list = list.filter((c) => !c.library_audience)
-    else if (audienceScope !== 'all') list = list.filter((c) => c.library_audience === audienceScope)
+    if (audienceScope !== 'all') {
+      list = list.filter((c) => courseMatchesAudienceScope(c, audienceScope))
+    }
     return list
   }, [coursesForBrowse, statusScope, audienceScope, libraryCourseView])
+
+  const audienceCounts = useMemo(() => {
+    const counts: Partial<Record<LibraryAudienceScope, number>> = {
+      all: coursesForBrowse.length,
+    }
+    for (const opt of LIBRARY_AUDIENCE_FILTER_OPTIONS) {
+      if (opt.key === 'all') continue
+      counts[opt.key] = coursesForBrowse.filter((c) => courseMatchesAudienceScope(c, opt.key)).length
+    }
+    return counts
+  }, [coursesForBrowse])
+
+  const searchedCourses = useMemo(
+    () => visibleCourses.filter((c) => courseMatchesSearch(c, searchQuery)),
+    [visibleCourses, searchQuery],
+  )
+
+  const selectableInView = useMemo(
+    () => searchedCourses.filter(isLibraryCourseDeletable),
+    [searchedCourses],
+  )
+
+  const selectedCourses = useMemo(
+    () => courses.filter((c) => selectedIds.has(c.id)),
+    [courses, selectedIds],
+  )
+
+  const selectedDeletableCount = useMemo(
+    () => selectedCourses.filter(isLibraryCourseDeletable).length,
+    [selectedCourses],
+  )
+
+  const selectedPublishedCount = selectedCourses.length - selectedDeletableCount
+
+  const toggleCourseSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const clearSelection = useCallback(() => setSelectedIds(new Set()), [])
+
+  const selectAllInView = useCallback(() => {
+    setSelectedIds(new Set(selectableInView.map((c) => c.id)))
+  }, [selectableInView])
+
+  const selectedInViewCount = useMemo(
+    () => searchedCourses.filter((c) => selectedIds.has(c.id)).length,
+    [searchedCourses, selectedIds],
+  )
 
   const STATUS_PILLS: { key: typeof statusScope; label: string }[] = [
     { key: 'all', label: 'All' },
     { key: 'draft', label: 'Drafts' },
     { key: 'published', label: 'Published' },
   ]
-  const AUDIENCE_PILLS: { key: typeof audienceScope; label: string }[] = [
-    { key: 'all', label: 'All audiences' },
-    { key: 'new_hire', label: 'New hires' },
-    { key: 'experienced', label: 'Experienced' },
-    { key: 'existing', label: 'Existing reps' },
-    { key: 'manager', label: 'Managers' },
-    { key: 'all_reps', label: 'All reps' },
-    { key: 'mixed', label: 'Mixed' },
-    { key: 'none', label: 'Unlabeled' },
-  ]
-
   const sectionTitle =
     libraryCourseView === 'catalog'
       ? 'Programs & paths'
@@ -228,7 +294,12 @@ export function LibraryCoursesSection({
     )
 
   return (
-    <div className="flex flex-col gap-6 px-8 pb-14 pt-4">
+    <div
+      className={cn(
+        'flex flex-col gap-6 px-8 pt-4',
+        selectedIds.size > 0 ? 'pb-28' : 'pb-14',
+      )}
+    >
       {/* HEADER */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[color:var(--line)] pb-5">
         <div>
@@ -250,54 +321,28 @@ export function LibraryCoursesSection({
       {/* CATALOG FILTERS */}
       {courses.length > 0 && libraryCourseView === 'catalog' ? (
         <div className="flex flex-col gap-6 pt-2">
-          <div className="flex flex-col gap-6 sm:flex-row sm:gap-10">
-            <div>
-              <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
-                Course Status
-              </span>
-              <div className="flex flex-wrap gap-2.5">
-                {STATUS_PILLS.map((p) => {
-                  const on = statusScope === p.key
-                  return (
-                    <button
-                      key={p.key}
-                      type="button"
-                      className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
-                        on
-                          ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
-                          : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
-                      }`}
-                      onClick={() => setStatusScope(p.key)}
-                    >
-                      {p.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-            <div>
-              <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
-                Audience
-              </span>
-              <div className="flex flex-wrap gap-2.5">
-                {AUDIENCE_PILLS.map((p) => {
-                  const on = audienceScope === p.key
-                  return (
-                    <button
-                      key={p.key}
-                      type="button"
-                      className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
-                        on
-                          ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
-                          : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
-                      }`}
-                      onClick={() => setAudienceScope(p.key)}
-                    >
-                      {p.label}
-                    </button>
-                  )
-                })}
-              </div>
+          <div>
+            <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
+              Course Status
+            </span>
+            <div className="flex flex-wrap gap-2.5">
+              {STATUS_PILLS.map((p) => {
+                const on = statusScope === p.key
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
+                      on
+                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
+                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
+                    }`}
+                    onClick={() => setStatusScope(p.key)}
+                  >
+                    {p.label}
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -335,41 +380,30 @@ export function LibraryCoursesSection({
         </div>
       ) : null}
 
-      {/* NON-CATALOG FILTERS */}
-      {courses.length > 0 && libraryCourseView !== 'catalog' ? (
-        <div className="flex flex-col gap-6 pt-2">
-          <div>
-            <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
-              Audience
-            </span>
-            <div className="flex flex-wrap gap-2.5">
-              {AUDIENCE_PILLS.map((p) => {
-                const on = audienceScope === p.key
-                return (
-                  <button
-                    key={p.key}
-                    type="button"
-                    className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
-                      on
-                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
-                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
-                    }`}
-                    onClick={() => setAudienceScope(p.key)}
-                  >
-                    {p.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {libraryCourseView === 'catalog' && tracks.length > 0 ? (
         <p className="text-[13px] text-[color:var(--t3)]">
           <span className="font-semibold text-[color:var(--t2)]">Tracks</span> remain for legacy ordering; prefer courses for
           new work.
         </p>
+      ) : null}
+
+      {courses.length > 0 && !coursesLoading ? (
+        <LibraryCourseListToolbar
+          search={searchQuery}
+          onSearchChange={setSearchQuery}
+          totalInView={visibleCourses.length}
+          filteredCount={searchedCourses.length}
+          selectedCount={selectedCourses.length}
+          selectableCount={selectableInView.length}
+          allInViewSelected={
+            selectableInView.length > 0 && selectedInViewCount === selectableInView.length
+          }
+          onSelectAll={selectAllInView}
+          onClearSelection={clearSelection}
+          audienceScope={audienceScope}
+          onAudienceScopeChange={setAudienceScope}
+          audienceCounts={audienceCounts}
+        />
       ) : null}
 
       {/* LOADING / EMPTY / GRID */}
@@ -401,6 +435,22 @@ export function LibraryCoursesSection({
           </p>
           <Button type="button" variant="outline" className="mt-6 rounded-lg font-medium shadow-sm" onClick={() => setShowEmptyShells(true)}>
             Show {hiddenShellCount} hidden shell{hiddenShellCount === 1 ? '' : 's'}
+          </Button>
+        </div>
+      ) : visibleCourses.length > 0 && searchedCourses.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-6 py-14 text-center">
+          <h3 className="text-[16px] font-bold text-[color:var(--t1)]">No courses match your search</h3>
+          <p className="mx-auto mt-2 max-w-[50ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+            Try a different title or description, or clear the search to see all {visibleCourses.length} course
+            {visibleCourses.length === 1 ? '' : 's'} in this tab.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-6 rounded-lg font-medium shadow-sm"
+            onClick={() => setSearchQuery('')}
+          >
+            Clear search
           </Button>
         </div>
       ) : visibleCourses.length === 0 ? (
@@ -441,13 +491,13 @@ export function LibraryCoursesSection({
         </div>
       ) : (
         /* COURSE GRID */
-        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {visibleCourses.map((c) => {
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {searchedCourses.map((c) => {
             const isHatch = c.course_source === 'hatch'
             const showMockAttach = !isHatch
-            const outline = c.hatch_module_outline
-            const modCount =
-              outline && outline.length > 0 ? outline.length : c.module_ids.length
+            const moduleOutline = resolveLibraryCourseModuleOutline(c)
+            const modCount = resolveLibraryCourseModuleCount(c)
+            const plannedOutline = courseOutlineIsPlanned(c)
 
             if (isHatch) {
               return (
@@ -455,8 +505,14 @@ export function LibraryCoursesSection({
                   <LibraryCourseGridCard
                     course={c}
                     moduleCount={modCount}
+                    moduleOutline={moduleOutline}
+                    outlineIsPlanned={plannedOutline}
                     onRequestAssign={() => setEnrollCourse(c)}
                     onRequestDelete={() => setCourseToDelete(c)}
+                    selected={selectedIds.has(c.id)}
+                    onToggleSelect={() => toggleCourseSelect(c.id)}
+                    selectionDisabled={!isLibraryCourseDeletable(c)}
+                    selectionDisabledReason="Published courses must be unpublished before deleting"
                   />
                 </li>
               )
@@ -574,8 +630,43 @@ export function LibraryCoursesSection({
           onConfirmed={() => {
             const removedId = courseToDelete.id
             setCourseToDelete(null)
+            setSelectedIds((prev) => {
+              const next = new Set(prev)
+              next.delete(removedId)
+              return next
+            })
             setCourses((prev) => {
               const next = prev.filter((x) => x.id !== removedId)
+              onCoursesChange?.(next)
+              return next
+            })
+            void refresh()
+            window.dispatchEvent(new CustomEvent('library-modules-changed'))
+          }}
+        />
+      ) : null}
+
+      <LibraryBulkActionBar
+        selectedCount={selectedCourses.length}
+        deletableCount={selectedDeletableCount}
+        publishedSkippedCount={selectedPublishedCount}
+        onClear={clearSelection}
+        onDelete={() => setBulkDeleteOpen(true)}
+      />
+
+      {bulkDeleteOpen ? (
+        <BulkDeleteCoursesModal
+          courses={selectedCourses}
+          onClose={() => setBulkDeleteOpen(false)}
+          onConfirmed={(removedIds) => {
+            setBulkDeleteOpen(false)
+            setSelectedIds((prev) => {
+              const next = new Set(prev)
+              for (const id of removedIds) next.delete(id)
+              return next
+            })
+            setCourses((prev) => {
+              const next = prev.filter((c) => !removedIds.includes(c.id))
               onCoursesChange?.(next)
               return next
             })

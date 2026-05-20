@@ -37,9 +37,26 @@ export function IntroCard({
   const buildingSvg = p.buildingSvg;
   const isBlue = accentColor === "cyan";
 
+  const overview = p.companyOverview;
+
   useEffect(() => {
     onComplete();
   }, [onComplete]);
+
+  if (overview && overview.learnItems?.length) {
+    return (
+      <CompanyOverviewIntro
+        title={title}
+        titleAccent={titleAccent}
+        subtitle={subtitle || p.body}
+        overview={overview}
+        onEnter={() => {
+          p.onEnter?.();
+          onEnterBuilding?.();
+        }}
+      />
+    );
+  }
 
   const accent = isBlue ? "var(--blue)" : "hsl(var(--hatch-flow-accent))";
   const accentGlow = isBlue
@@ -377,6 +394,103 @@ function DefaultBookIcon({ accent }: { accent: string }) {
       <path d="M68 24 C81 18, 93 18, 106 24" stroke={accent} strokeOpacity="0.55" strokeWidth="1.6" />
       <path d="M68 34 C81 28, 93 28, 106 34" stroke={accent} strokeOpacity="0.45" strokeWidth="1.4" />
     </svg>
+  );
+}
+
+function CompanyOverviewIntro({
+  title,
+  titleAccent,
+  subtitle,
+  overview,
+  onEnter,
+}: {
+  title: string;
+  titleAccent?: string;
+  subtitle?: string;
+  overview: NonNullable<IntroScreen["payload"]["companyOverview"]>;
+  onEnter: () => void;
+}) {
+  const colClass =
+    "rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 text-left";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35 }}
+      className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[color:var(--s1)] p-6 sm:p-8"
+    >
+      <header className="mb-6 shrink-0">
+        <h1 className="text-2xl font-bold tracking-tight text-[color:var(--t1)] sm:text-3xl">
+          {title}
+          {titleAccent ? (
+            <span className="mt-1 block text-[color:var(--blue)]">{titleAccent}</span>
+          ) : null}
+        </h1>
+        {subtitle ? (
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
+        ) : null}
+      </header>
+
+      <motion.div
+        className="grid flex-1 gap-4 md:grid-cols-3"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.08 }}
+      >
+        <section className={colClass}>
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[color:var(--t1)]">
+            {overview.learnHeading ?? "Understanding the company you represent"}
+          </h2>
+          <p className="mb-2 text-xs text-[color:var(--t3)]">In this module, you&apos;ll learn:</p>
+          <ul className="list-inside list-disc space-y-2 text-sm leading-relaxed text-[color:var(--t2)]">
+            {overview.learnItems.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={colClass}>
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[color:var(--t1)]">
+            {overview.outcomesHeading ?? "By the end of this module you should be able to"}
+          </h2>
+          <ul className="list-inside list-disc space-y-2 text-sm leading-relaxed text-[color:var(--t2)]">
+            {overview.outcomes.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={colClass}>
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-[color:var(--t1)]">
+            {overview.certificationHeading ?? "Certification preview"}
+          </h2>
+          <p className="mb-3 text-sm leading-relaxed text-[color:var(--t2)]">
+            {overview.certificationIntro ??
+              "At the end of this module, you'll complete a live voice certification where you explain the company in your own words."}
+          </p>
+          <p className="mb-2 text-xs font-medium text-[color:var(--t3)]">
+            {overview.certificationCriteriaHeading ??
+              "Hatch will evaluate and provide constructive feedback on:"}
+          </p>
+          <ul className="list-inside list-disc space-y-1.5 text-sm text-[color:var(--t2)]">
+            {overview.certificationCriteria.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      </motion.div>
+
+      <div className="mt-6 flex shrink-0 justify-center sm:justify-end">
+        <button
+          type="button"
+          onClick={onEnter}
+          className="rounded-xl bg-[color:var(--blue)] px-8 py-3 text-sm font-semibold text-white shadow-none transition-opacity hover:opacity-90"
+        >
+          Enter module
+        </button>
+      </div>
+    </motion.div>
   );
 }
 

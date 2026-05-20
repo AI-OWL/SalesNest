@@ -6,6 +6,7 @@ import json
 import logging
 from typing import List
 from urllib.parse import urlparse
+from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
@@ -65,6 +66,24 @@ def _require_manager():
     return require_minimum_role_ctx(UserRole.MANAGER)
 
 
+def _schedule_new_hire_program_sync(
+    background_tasks: BackgroundTasks,
+    organization_id: UUID,
+    user_id: UUID,
+) -> None:
+    """Keep Sales Ramp (new-hire course) in sync after Company DNA changes."""
+
+    async def _run() -> None:
+        from app.ai_orchestrator.hatch.new_hire_program import sync_program_on_dna_change
+
+        try:
+            await sync_program_on_dna_change(organization_id, user_id)
+        except Exception:
+            logger.exception("new-hire program sync after Company DNA update failed")
+
+    background_tasks.add_task(_run)
+
+
 @router.get("", response_model=CompanyDnaWire)
 async def get_company_dna(auth: AuthContext = Depends(_require_manager())):
     if not auth.org_id:
@@ -75,11 +94,14 @@ async def get_company_dna(auth: AuthContext = Depends(_require_manager())):
 @router.patch("", response_model=CompanyDnaWire)
 async def patch_company_dna(
     body: CompanyDnaPatch,
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(_require_manager()),
 ):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
-    return await run_in_threadpool(_service.patch, auth.org_id, body)
+    wire = await run_in_threadpool(_service.patch, auth.org_id, body)
+    _schedule_new_hire_program_sync(background_tasks, auth.org_id, auth.user_id)
+    return wire
 
 
 @router.post("/refresh-from-crm", response_model=RefreshDnaFromCrmResponse)

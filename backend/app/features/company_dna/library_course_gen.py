@@ -10,6 +10,7 @@ import logging
 from typing import Any, Dict, List
 
 from app.features.company_dna.crm_intelligence import format_wire_crm_supplement
+from app.features.company_dna.dna_generation_context import build_generation_context_from_wire
 from app.features.company_dna.schemas import (
     CompanyDnaWire,
     LibraryCourseGenResponse,
@@ -32,40 +33,19 @@ def _clip(s: str | None, n: int) -> str:
 
 
 def _dna_context_block(wire: CompanyDnaWire) -> str:
+    """Full DNA + web + documents + CRM context for curriculum generation."""
+    base = build_generation_context_from_wire(wire)
     icp = wire.icp
-    objections = wire.objections or []
-    obj_bits = []
-    for o in objections[:5]:
-        t = str(o.text or "").strip()
-        if t:
-            obj_bits.append(t[:320])
-    vps = " | ".join((wire.value_propositions or [])[:6])[:1200]
-    comp_bits = []
-    for c in (wire.competitors or [])[:5]:
-        n = str(getattr(c, "name", "") or "").strip()
-        if n:
-            comp_bits.append(n[:120])
-
-    parts = [
-        f"Company: {wire.company_name}",
-        f"Industry: {_clip(wire.industry, 200)}",
-        f"Product / offer: {_clip(wire.product_description, 1800)}",
-        f"Value props: {_clip(vps, 1200)}",
-        f"ICP summary: {_clip(icp.description if hasattr(icp, 'description') else str(icp), 900)}",
-        f"Buyer role: {_clip(icp.buyer_role if hasattr(icp, 'buyer_role') else '', 200)}",
-        f"Objections we know: {'; '.join(obj_bits) if obj_bits else '(none yet)'}",
-        f"Competitors: {'; '.join(comp_bits) if comp_bits else '(none yet)'}",
-        f"Pricing notes: {_clip(wire.pricing_context, 600)}",
-        f"DNA overall health %: {getattr(wire.health_scores, 'overall', 0) if wire.health_scores else 0}",
-    ]
     crm_extra = format_wire_crm_supplement(
         deal_size_avg=wire.deal_size_avg,
         sales_cycle_days=wire.sales_cycle_days,
         winning_patterns=wire.winning_patterns,
     )
-    if crm_extra:
-        parts.append(crm_extra)
-    return "\n".join(parts)
+    if crm_extra and crm_extra not in base:
+        return base + "\n\n" + crm_extra
+    if wire.health_scores and getattr(wire.health_scores, "overall", 0):
+        return base + f"\n\nDNA completeness score: {wire.health_scores.overall}%"
+    return base
 
 
 def _normalize_lesson(raw: Dict[str, Any], idx: int) -> LibraryCourseLessonOutline:
@@ -181,7 +161,13 @@ def _default_skeleton(wire: CompanyDnaWire, meta: Dict[str, Any], head: str) -> 
         "course_title": f"{cn} enablement sprint",
         "course_description": outcome or hint or f"Practice track tailored for {cn}.",
         "modules": [
-            {"title": f"{cn}: foundations", "description": "Baseline discovery and talk tracks."},
+            {
+                "title": "Company DNA — Overview",
+                "description": (
+                    f"Who {cn} is, what you sell, how you communicate, and how to represent "
+                    "the brand on calls — grounded in your Company DNA and web sources."
+                ),
+            },
             {
                 "title": f"{cn}: live scenarios",
                 "description": "Voice drills grounded in your material.",
@@ -252,9 +238,10 @@ Return JSON:
 
 Rules:
 - 3 or 4 modules (prefer 3 unless material clearly needs 4).
+- FIRST module title MUST be "Company DNA — Overview" (company identity, culture, how to explain the company, certification prep).
 - Each module: exactly 2 lessons; use only voice_drill, ai_scored, reading; vary types across the course.
 - 5–20 minutes per lesson.
-- Titles specific to the company/material."""
+- Titles and descriptions MUST use specifics from Company DNA and web sources — never generic placeholders."""
     parsed = await openai_chat_json(system, user_prompt, temperature=0.28, timeout=52.0)
     if not isinstance(parsed, dict):
         raise ValueError("Model returned non-object JSON")
@@ -291,8 +278,9 @@ Return JSON:
 
 Rules:
 - 3 to 6 modules (prefer 4 when material is rich).
+- FIRST module MUST be titled "Company DNA — Overview" when audience is new hires or onboarding.
 - Titles must be specific to the company/material (not generic placeholders).
-- Descriptions: one sentence each on what reps practice."""
+- Descriptions: one sentence each on what reps practice; pull facts from DNA and web context."""
 
     parsed = await openai_chat_json(system, user_prompt, temperature=0.35, timeout=42.0)
     if not isinstance(parsed, dict):

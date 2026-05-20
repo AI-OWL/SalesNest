@@ -10,6 +10,7 @@ import { LibraryTabs, type LibraryMainTab } from '@/components/library/LibraryTa
 import { TracksSection } from '@/components/library/TracksSection'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
 import { LibraryCoursesSection } from '@/components/library/LibraryCoursesSection'
+import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
 import { fetchHatchCoursesForLibrary, filterCatalogLibraryCourses } from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
 
@@ -38,6 +39,7 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
   const [coursesLoading, setCoursesLoading] = useState(true)
   const coursesLoadedOnce = useRef(false)
+  const newHireEnsureAttempted = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
   const [activeTab, setActiveTab] = useState<LibraryMainTab>('courses')
 
@@ -81,10 +83,14 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
     if (res.ok) setModules((await res.json()) as TrainingModule[])
   }, [])
 
-  const refreshCoursesFromApi = useCallback(async () => {
+  const refreshCoursesFromApi = useCallback(async (opts?: { skipEnsure?: boolean }) => {
     const isInitial = !coursesLoadedOnce.current
     if (isInitial) setCoursesLoading(true)
     try {
+      if (!opts?.skipEnsure && !newHireEnsureAttempted.current) {
+        newHireEnsureAttempted.current = true
+        await ensureNewHireProgram()
+      }
       const next = await fetchHatchCoursesForLibrary()
       setCourses(next)
       coursesLoadedOnce.current = true
@@ -100,7 +106,7 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   useEffect(() => {
     const onModulesChanged = () => {
       void refreshModulesFromApi()
-      void refreshCoursesFromApi()
+      void refreshCoursesFromApi({ skipEnsure: true })
       void refreshTracks()
     }
     window.addEventListener('library-modules-changed', onModulesChanged)

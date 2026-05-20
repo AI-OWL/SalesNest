@@ -42,6 +42,13 @@ async def execute_dna_course_module_generation(org_id: UUID, user_id: UUID) -> D
             user_id,
             title=scaffolding.get("title") or "Generated course",
             description=scaffolding.get("description"),
+            library_audience="new_hire",
+        )
+    else:
+        course_service.update_course(
+            UUID(str(draft["id"])),
+            org_id,
+            {"library_audience": "new_hire"},
         )
 
     course_id = UUID(str(draft["id"]))

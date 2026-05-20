@@ -247,10 +247,20 @@ async def get_static_scaffolding_preview(
                 )
                 wizard_signals = None
 
+    library_audience: Optional[str] = None
+    if cache_course_id is not None:
+        try:
+            cached_course = service.get_course_for_org(cache_course_id, auth.org_id)
+            if cached_course:
+                library_audience = cached_course.get("library_audience")
+        except Exception:
+            library_audience = None
+
     try:
         scaffolding = await get_static_scaffolding(
             organization_id=auth.org_id,
             wizard_signals=wizard_signals,
+            library_audience=library_audience,
         )
     except Exception:
         logger.exception("Static scaffolding preview failed")
@@ -456,6 +466,11 @@ async def approve_scaffolding(
                     course_title=payload.title if payload else None,
                     course_description=payload.description if payload else None,
                     wizard_signals=wizard_signals,
+                    library_audience=(
+                        course.get("library_audience")
+                        if isinstance(course, dict)
+                        else getattr(course, "library_audience", None)
+                    ),
                 )
             except Exception:
                 logger.exception("approve-scaffolding static flow planning failed")

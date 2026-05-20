@@ -101,6 +101,20 @@ async def get_module(module_id: UUID, user=Depends(get_current_user)):
     result = service.get_module_detail(str(user.id), module_id)
     if not result:
         raise HTTPException(status_code=404, detail="Module not found")
+    from app.features.hatch_learning.dynamic_content import (
+        enrich_module_detail_with_dynamic_quizzes,
+    )
+
+    org_id = None
+    with get_db_session() as db:
+        from app.models.profiles import Profile
+
+        prof = db.query(Profile).filter(Profile.id == user.id).first()
+        org_id = prof.organization_id if prof else None
+    if org_id:
+        result = await enrich_module_detail_with_dynamic_quizzes(
+            str(user.id), module_id, result, org_id
+        )
     return result
 
 
@@ -313,6 +327,11 @@ async def complete_module(
             raise HTTPException(
                 status_code=400,
                 detail="Complete the Apply What You Learned practice call first.",
+            ) from e
+        if str(e) == "module_assessment_required":
+            raise HTTPException(
+                status_code=400,
+                detail="Pass the live voice certification before completing this module.",
             ) from e
         raise
     if not result:
@@ -777,14 +796,15 @@ async def hatch_module_assessment_voice_session(
                 status_code=404,
                 detail="No active enrollment for this course",
             )
-        assessment_block = (
+        all_blocks = (
             db.query(HatchModuleContentBlock)
-            .filter(
-                HatchModuleContentBlock.module_id == module_id,
-                HatchModuleContentBlock.block_type == "module_assessment",
-            )
+            .filter(HatchModuleContentBlock.module_id == module_id)
             .order_by(HatchModuleContentBlock.order_index.asc())
-            .first()
+            .all()
+        )
+        assessment_block = next(
+            (b for b in all_blocks if b.block_type == "module_assessment"),
+            None,
         )
         if not assessment_block or not assessment_block.content:
             raise HTTPException(
@@ -793,6 +813,14 @@ async def hatch_module_assessment_voice_session(
             )
         raw_payload = assessment_block.content
         payload = dict(raw_payload) if isinstance(raw_payload, dict) else {}
+
+        from app.ai_orchestrator.hatch.module_assessment.certification import (
+            build_certification_voice_instructions,
+            default_opening_line,
+        )
+        from app.ai_orchestrator.hatch.module_assessment.voice_digest import (
+            build_module_lesson_digest,
+        )
 
         module_title = module.title
         scenario_title = str(payload.get("scenarioTitle") or "").strip() or (
@@ -806,11 +834,17 @@ async def hatch_module_assessment_voice_session(
                     obj_lines.append(o.strip())
         obj_block = "\n".join(f"- {line}" for line in obj_lines) if obj_lines else ""
         brief = str(payload.get("scenarioBrief") or "").strip()
+        lesson_digest = build_module_lesson_digest(all_blocks)
         digest_parts: list[str] = []
+        if lesson_digest:
+            digest_parts.append("What the rep studied in this module:\n" + lesson_digest)
         if brief:
             digest_parts.append(brief)
         if obj_block:
             digest_parts.append("Demonstration objectives:\n" + obj_block)
+        cert_extra = build_certification_voice_instructions(payload, lesson_digest)
+        if cert_extra:
+            digest_parts.append(cert_extra)
         digest = "\n\n".join(digest_parts) if digest_parts else _module_assessment_digest(module)
 
         try:
@@ -833,8 +867,15 @@ async def hatch_module_assessment_voice_session(
             "prospect_name": prospect_nm,
             "prospect_role": prospect_rl,
             "opening_line": (
-                "Hey — glad you picked up, I had a few questions before I made a decision. Got a minute?"
+                default_opening_line()
+                if isinstance(getattr(module, "module_metadata", None), dict)
+                and (module.module_metadata or {}).get("company_dna_module")
+                else (
+                    "Hey — glad you picked up, I had a few questions before I made a decision. Got a minute?"
+                )
             ),
+            "lesson_digest": lesson_digest[:8000] if lesson_digest else None,
+            "certification_questions": payload.get("certificationQuestions"),
         }
 
     engine = TrainingEngine(token=token)

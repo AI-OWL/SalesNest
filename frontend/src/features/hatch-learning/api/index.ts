@@ -214,6 +214,32 @@ export async function submitInlineQuiz(moduleId: string, blockId: string, answer
   );
 }
 
+export interface PersonalizedQuizPayload {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  feedbackRight?: string | null;
+  feedbackWrong?: string | null;
+  dynamicPerLearner?: boolean;
+}
+
+export async function fetchPersonalizedQuiz(moduleId: string, blockId: string) {
+  return api.get<PersonalizedQuizPayload>(
+    `/api/hatch/learn/modules/${moduleId}/blocks/${blockId}/personalized-quiz`
+  );
+}
+
+export async function submitPersonalizedQuiz(
+  moduleId: string,
+  blockId: string,
+  selectedIndex: number
+) {
+  return api.post<QuizResult>(
+    `/api/hatch/learn/modules/${moduleId}/blocks/${blockId}/personalized-quiz/submit`,
+    { selected_index: selectedIndex }
+  );
+}
+
 export async function submitAssessmentQuiz(moduleId: string, answers: QuizAnswer[]) {
   return api.post<QuizResult>(
     `/api/hatch/learn/modules/${moduleId}/quiz/submit`,

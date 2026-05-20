@@ -864,11 +864,20 @@ class HatchCourseService:
                         block_flow = None
                     archetype = mod_data.get("archetype")
                     meta_shell: dict = {}
+                    mod_title = str(mod_data["title"])[:255]
                     if archetype != "arena":
-                        meta_shell = ensure_end_of_module_voice_practice(
-                            {},
-                            module_title=str(mod_data["title"])[:255],
+                        from app.features.company_dna.company_overview_module import (
+                            is_company_overview_module,
                         )
+
+                        if is_company_overview_module(mod_title):
+                            meta_shell["end_of_module_practice"] = {"enabled": False}
+                            meta_shell["company_dna_module"] = True
+                        else:
+                            meta_shell = ensure_end_of_module_voice_practice(
+                                {},
+                                module_title=mod_title,
+                            )
                     module = HatchModule(
                         course_id=course.id,
                         title=mod_data["title"],

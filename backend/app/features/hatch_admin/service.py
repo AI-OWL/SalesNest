@@ -377,13 +377,26 @@ class HatchAdminService:
             )
             org = db.query(Organization).filter(Organization.id == organization_id).first()
 
-            # Get active course summary
+            # Prefer new-hire Sales Ramp program for admin dashboard
             course = (
                 db.query(HatchCourse)
-                .filter(HatchCourse.organization_id == organization_id)
-                .filter(HatchCourse.is_active == True)
+                .filter(
+                    HatchCourse.organization_id == organization_id,
+                    HatchCourse.library_audience == "new_hire",
+                )
+                .order_by(HatchCourse.updated_at.desc())
                 .first()
             )
+            if not course:
+                course = (
+                    db.query(HatchCourse)
+                    .filter(
+                        HatchCourse.organization_id == organization_id,
+                        HatchCourse.is_active == True,
+                    )
+                    .order_by(HatchCourse.updated_at.desc())
+                    .first()
+                )
 
             course_summary = CourseSummary()
             if course:

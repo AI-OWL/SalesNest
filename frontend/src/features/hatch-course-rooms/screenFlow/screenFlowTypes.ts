@@ -16,6 +16,9 @@ import type { ReactNode } from "react";
 export type ScreenType =
   | "intro"
   | "read"
+  | "read_company_who_we_are"
+  | "read_company_examples"
+  | "read_company_mission_values"
   | "quiz"
   | "activity_so_what"
   | "activity_pitch_judge"
@@ -47,6 +50,18 @@ export type ScreenType =
 // Intro screen (first screen of every module)
 // ---------------------------------------------------------------------------
 
+/** Three-column Company DNA overview (learn / outcomes / certification). */
+export interface CompanyOverviewBrief {
+  learnHeading?: string;
+  learnItems: string[];
+  outcomesHeading?: string;
+  outcomes: string[];
+  certificationHeading?: string;
+  certificationIntro?: string;
+  certificationCriteriaHeading?: string;
+  certificationCriteria: string[];
+}
+
 export interface IntroScreenPayload {
   title: string;
   body: string;
@@ -62,6 +77,8 @@ export interface IntroScreenPayload {
   accentColor?: "red" | "cyan";
   buildingSvg?: ReactNode;
   onEnter?: () => void;
+  /** When set, intro renders the Company DNA — Overview three-column layout */
+  companyOverview?: CompanyOverviewBrief;
 }
 
 export interface IntroScreen {
@@ -98,6 +115,82 @@ export interface ReadScreen {
   type: "read";
   id: string;
   payload: ReadScreenPayload;
+}
+
+/** Lesson 1 — Who We Are (three-column Company DNA layout). */
+export interface CompanyWhoWeAreColumn {
+  heading: string;
+  introduceLabel?: string;
+  introduceItems?: string[];
+  explainLabel?: string;
+  explainItems?: string[];
+  focusLabel?: string;
+  focusItems?: string[];
+  body?: string;
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyWhoWeArePayload {
+  title: string;
+  lessonLabel?: string;
+  columns: CompanyWhoWeAreColumn[];
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyWhoWeAreScreen {
+  type: "read_company_who_we_are";
+  id: string;
+  payload: CompanyWhoWeArePayload;
+}
+
+export interface CompanyExampleCard {
+  topic?: string;
+  prospectQuestion: string;
+  goodResponse: string;
+  goodWhyItems?: string[];
+  badResponse: string;
+  badWhyItems?: string[];
+}
+
+export interface CompanyExamplesPayload {
+  title: string;
+  lessonLabel?: string;
+  /** Wireframe cards (preferred). */
+  cards?: CompanyExampleCard[];
+  /** Legacy single-pair layout. */
+  goodExample?: string;
+  goodWhy?: string;
+  badExample?: string;
+  badWhyItems?: string[];
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyExamplesScreen {
+  type: "read_company_examples";
+  id: string;
+  payload: CompanyExamplesPayload;
+}
+
+export interface CompanyMissionSection {
+  heading: string;
+  items?: string[];
+  body?: string;
+}
+
+export interface CompanyMissionValuesPayload {
+  title: string;
+  lessonLabel?: string;
+  learningContentHeading?: string;
+  learningContentItems?: string[];
+  body?: string;
+  sections?: CompanyMissionSection[];
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyMissionValuesScreen {
+  type: "read_company_mission_values";
+  id: string;
+  payload: CompanyMissionValuesPayload;
 }
 
 /** Same payload as read; distinct block type for AI-generated personality-type copy. */
@@ -139,16 +232,21 @@ export interface NotePersonalityAdaptScreen {
 // Quiz (MCQ) screen
 // ---------------------------------------------------------------------------
 
+export interface QuizScreenPayload {
+  question: string;
+  options: string[] | Array<{ text: string; correct?: boolean }>;
+  correctIndex?: number;
+  feedbackRight?: string;
+  feedbackWrong?: string;
+  /** When true, MCQ fetches a fresh LLM question per learner (Company DNA). */
+  dynamicPerLearner?: boolean;
+  dynamic?: boolean;
+}
+
 export interface QuizScreen {
   type: "quiz";
   id: string;
-  payload: {
-    question: string;
-    options: string[] | Array<{ text: string; correct?: boolean }>;
-    correctIndex?: number;
-    feedbackRight?: string;
-    feedbackWrong?: string;
-  };
+  payload: QuizScreenPayload;
 }
 
 // ---------------------------------------------------------------------------
@@ -588,6 +686,9 @@ export interface CompleteScreen {
 export type Screen =
   | IntroScreen
   | ReadScreen
+  | CompanyWhoWeAreScreen
+  | CompanyExamplesScreen
+  | CompanyMissionValuesScreen
   | ReadPersonalityTypesScreen
   | NoteIcpVerifyScreen
   | NotePersonalityAdaptScreen

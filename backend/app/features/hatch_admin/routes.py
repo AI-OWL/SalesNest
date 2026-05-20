@@ -69,13 +69,60 @@ router = APIRouter()
 @router.post("/company-dna", response_model=CompanyDnaResponse)
 async def upsert_company_dna(
     payload: CompanyDnaCreate,
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
 ):
     """Create or update Company DNA for the organization."""
     service = HatchAdminService()
     dna = service.upsert_company_dna(auth.org_id, payload.model_dump(exclude_none=True))
     service.compute_checklist_progress(auth.org_id)
+
+    async def _sync_new_hire():
+        from app.ai_orchestrator.hatch.new_hire_program import sync_program_on_dna_change
+
+        try:
+            await sync_program_on_dna_change(auth.org_id, auth.user_id)
+        except Exception:
+            logger.exception("new-hire program sync after DNA upsert failed")
+
+    background_tasks.add_task(_sync_new_hire)
     return dna
+
+
+@router.post("/new-hire-program/ensure")
+async def ensure_new_hire_program_route(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """
+    Create or refresh the org Sales Ramp (new-hire) course from Company DNA.
+    Regenerates Module 1 (Company DNA) when DNA changed.
+    """
+    from app.ai_orchestrator.hatch.new_hire_program import ensure_new_hire_program
+
+    try:
+        result = await ensure_new_hire_program(auth.org_id, auth.user_id)
+    except Exception as e:
+        logger.exception("ensure_new_hire_program failed")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+    return result
+
+
+@router.get("/new-hire-program")
+async def get_new_hire_program_route(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Return the org new-hire program course (Sales Ramp) if it exists."""
+    from app.ai_orchestrator.hatch.new_hire_program.service import _find_new_hire_course
+
+    from app.features.hatch_courses.service import HatchCourseService
+
+    with get_db_session() as db:
+        row = _find_new_hire_course(db, auth.org_id)
+        course_id = row.id if row else None
+    if not course_id:
+        raise HTTPException(status_code=404, detail="New hire program not created yet")
+    course = HatchCourseService().get_course(course_id)
+    return course
 
 
 @router.get("/company-dna", response_model=CompanyDnaResponse)

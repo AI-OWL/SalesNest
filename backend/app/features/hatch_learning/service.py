@@ -866,6 +866,34 @@ class HatchLearningService:
                 passed=bool(passed), attempts=attempts, last_score=float(score)
             )
 
+    def _module_assessment_passed(
+        self, db, user_id: str, module_id: UUID, passing: int = 65
+    ) -> bool:
+        from sqlalchemy import text
+        from sqlalchemy.orm import joinedload
+
+        from app.models.training_sessions import TrainingSession
+
+        mid = str(module_id)
+        sessions = (
+            db.query(TrainingSession)
+            .options(joinedload(TrainingSession.scores))
+            .filter(TrainingSession.user_id == user_id)
+            .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
+            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
+            .all()
+        )
+        for s in sessions:
+            row_score = getattr(s.scores, "overall_score", None) if s.scores else None
+            if row_score is None:
+                continue
+            try:
+                if int(round(float(row_score))) >= passing:
+                    return True
+            except (TypeError, ValueError):
+                continue
+        return False
+
     def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -883,10 +911,13 @@ class HatchLearningService:
             meta = getattr(module, "module_metadata", None) or {}
             if isinstance(meta, dict):
                 eomp = meta.get("end_of_module_practice") or {}
+                company_dna = meta.get("company_dna_module") is True
                 if isinstance(eomp, dict) and eomp.get("enabled"):
                     mp = getattr(progress, "module_practice", None) or {}
                     if not isinstance(mp, dict) or not mp.get("passed"):
                         raise ValueError("module_practice_required")
+                elif company_dna and not self._module_assessment_passed(db, user_id, module_id):
+                    raise ValueError("module_assessment_required")
 
             # Mark module as completed
             progress.status = "completed"
@@ -912,6 +943,75 @@ class HatchLearningService:
             is_last = next_module is None
 
             db.flush()
+
+            try:
+                from app.features.company_dna.company_overview_module import (
+                    is_company_overview_module,
+                )
+                from app.ai_orchestrator.hatch.notifications.admin_module_complete import (
+                    notify_admins_module_completed,
+                    performance_from_assessment,
+                )
+                from app.models.profiles import Profile
+
+                if is_company_overview_module(module.title or ""):
+                    rep = db.query(Profile).filter(Profile.id == user_id).first()
+                    if rep and rep.organization_id:
+                        best = None
+                        from sqlalchemy import text
+                        from sqlalchemy.orm import joinedload
+                        from app.models.training_sessions import TrainingSession
+
+                        mid = str(module_id)
+                        sessions = (
+                            db.query(TrainingSession)
+                            .options(joinedload(TrainingSession.scores))
+                            .filter(TrainingSession.user_id == user_id)
+                            .filter(
+                                text(
+                                    "(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"
+                                )
+                            )
+                            .filter(
+                                text(
+                                    "(training_sessions.metadata->>'module_id') = :mid"
+                                ).bindparams(mid=mid)
+                            )
+                            .all()
+                        )
+                        for s in sessions:
+                            sc = getattr(s.scores, "overall_score", None) if s.scores else None
+                            if sc is not None:
+                                try:
+                                    val = int(round(float(sc)))
+                                    if best is None or val > best:
+                                        best = val
+                                except (TypeError, ValueError):
+                                    pass
+                        perf = performance_from_assessment(
+                            best_score=best,
+                            passing_score=65,
+                            mentor_summary=(
+                                "Certification call completed. See Hatch monitoring for transcript."
+                            ),
+                            rubric=[
+                                "Communication clarity",
+                                "Professionalism",
+                                "Confidence",
+                                "Brand understanding",
+                                "Flow",
+                            ],
+                        )
+                        notify_admins_module_completed(
+                            db,
+                            organization_id=rep.organization_id,
+                            rep_profile=rep,
+                            module_title=module.title or "Company DNA",
+                            module_id=str(module_id),
+                            performance=perf,
+                        )
+            except Exception as e:
+                logger.warning("Admin module completion notification failed: %s", e)
 
             return ModuleCompleteResponse(
                 module_id=module_id,

@@ -1,13 +1,19 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { motion } from "framer-motion";
+import { Loader2 } from "lucide-react";
+import {
+  fetchPersonalizedQuiz,
+  submitPersonalizedQuiz,
+} from "@/features/hatch-learning/api";
 import type { QuizScreen } from "../screenFlowTypes";
 
 type OptionItem = { text: string; correct?: boolean };
 
 export interface MCQProps {
   screen: QuizScreen;
+  moduleId?: string;
   /** Called when step is done. Pass false when user picked wrong (nav bar shows red). */
   onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
@@ -30,8 +36,53 @@ export interface MCQProps {
  *   --white, --muted, --border, --border2, --mono
  *   font: 'Barlow Condensed', 'Share Tech Mono'
  */
-export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
-  const { question, options: rawOptions, correctIndex = 0, feedbackRight, feedbackWrong } = screen.payload;
+export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
+  const isDynamic = Boolean(screen.payload.dynamicPerLearner);
+  const [loading, setLoading] = useState(isDynamic);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [liveQuiz, setLiveQuiz] = useState<{
+    question: string;
+    options: string[];
+    correctIndex: number;
+    feedbackRight?: string;
+    feedbackWrong?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!isDynamic || !moduleId?.trim()) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    fetchPersonalizedQuiz(moduleId, screen.id)
+      .then((res) => {
+        if (cancelled || !res.data) return;
+        setLiveQuiz({
+          question: res.data.question,
+          options: res.data.options ?? [],
+          correctIndex: res.data.correctIndex ?? 0,
+          feedbackRight: res.data.feedbackRight ?? undefined,
+          feedbackWrong: res.data.feedbackWrong ?? undefined,
+        });
+        setLoadError(null);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("Could not load your quiz. Try refreshing.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDynamic, moduleId, screen.id]);
+
+  const question = liveQuiz?.question ?? screen.payload.question;
+  const rawOptions = liveQuiz?.options ?? screen.payload.options;
+  const correctIndex = liveQuiz?.correctIndex ?? screen.payload.correctIndex ?? 0;
+  const feedbackRight = liveQuiz?.feedbackRight ?? screen.payload.feedbackRight;
+  const feedbackWrong = liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong;
 
   const options = useMemo((): OptionItem[] => {
     if (!rawOptions?.length) return [];
@@ -59,6 +110,9 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
 
     if (options[idx].correct) {
       setChosen(idx);
+      if (isDynamic && moduleId?.trim()) {
+        void submitPersonalizedQuiz(moduleId, screen.id, idx).catch(() => undefined);
+      }
       onComplete();
     } else {
       setChosen(idx);
@@ -69,6 +123,23 @@ export function MCQ({ screen, onComplete, onWrong }: MCQProps) {
   }
 
   const answered = answeredCorrect || answeredWrongReveal;
+
+  if (loading) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-[color:var(--muted-foreground)]">
+        <Loader2 className="h-8 w-8 animate-spin text-[color:var(--blue)]" />
+        <p className="text-sm">Generating your personalized question…</p>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-24 text-center text-sm text-red-400">
+        {loadError}
+      </div>
+    );
+  }
 
   return (
     <motion.div

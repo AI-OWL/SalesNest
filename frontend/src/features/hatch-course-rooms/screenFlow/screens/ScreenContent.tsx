@@ -27,6 +27,9 @@ import { ArenaMentor } from "./ArenaMentor";
 import { CompleteScreen } from "./CompleteScreen";
 import { ModuleAssessment } from "./ModuleAssessment";
 import { ModuleAssessmentReport } from "./ModuleAssessmentReport";
+import { CompanyWhoWeAreLesson } from "./CompanyWhoWeAreLesson";
+import { CompanyExamplesLesson } from "./CompanyExamplesLesson";
+import { CompanyMissionValuesLesson } from "./CompanyMissionValuesLesson";
 
 export interface ScreenContentProps {
   screen: Screen;
@@ -79,6 +82,12 @@ export function ScreenContent({
           showSectionTag={variant !== "admin"}
         />
       );
+    case "read_company_who_we_are":
+      return <CompanyWhoWeAreLesson screen={screen} onComplete={onStepComplete} />;
+    case "read_company_examples":
+      return <CompanyExamplesLesson screen={screen} onComplete={onStepComplete} />;
+    case "read_company_mission_values":
+      return <CompanyMissionValuesLesson screen={screen} onComplete={onStepComplete} />;
     case "read_personality_types":
       return (
         <ReadCard

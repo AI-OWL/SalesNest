@@ -1,6 +1,9 @@
 """
 Module manifest for Hatch courses: fixed titles/descriptions and required activities.
 Block flows are planned by AI; bridging screens (intro/read/quiz/complete) are not listed here.
+
+New-hire onboarding uses `new_hire_module_manifest()` (13 modules). This file keeps the
+legacy Sales Fundamentals manifest (9 sales modules + Conversation Arena).
 """
 
 # Mirrors frontend `ScreenType` in
@@ -8,6 +11,9 @@ Block flows are planned by AI; bridging screens (intro/read/quiz/complete) are n
 VALID_BLOCK_TYPES = (
     "intro",
     "read",
+    "read_company_who_we_are",
+    "read_company_examples",
+    "read_company_mission_values",
     "quiz",
     "activity_so_what",
     "activity_pitch_judge",
@@ -116,3 +122,12 @@ MODULE_MANIFEST = [
         "archetype": "arena",
     },
 ]
+
+
+def manifest_for_course_profile(course_profile: str) -> list:
+    """Return MODULE_MANIFEST slice for legacy or new-hire profile."""
+    if course_profile == "legacy":
+        return list(MODULE_MANIFEST)
+    from app.features.hatch_courses.new_hire_course import new_hire_module_manifest
+
+    return new_hire_module_manifest()

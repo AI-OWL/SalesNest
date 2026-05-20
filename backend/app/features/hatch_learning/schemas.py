@@ -148,6 +148,17 @@ class QuizResultResponse(BaseModel):
     feedback: Optional[dict] = None
 
 
+class PersonalizedQuizResponse(BaseModel):
+    """Per-learner MCQ payload (Company DNA and other dynamicPerLearner blocks)."""
+
+    question: str
+    options: list[str]
+    correctIndex: int = 0
+    feedbackRight: Optional[str] = None
+    feedbackWrong: Optional[str] = None
+    dynamicPerLearner: bool = True
+
+
 # --- Call Schemas ---
 
 

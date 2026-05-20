@@ -15,6 +15,7 @@ import {
 import { Sidebar } from './Sidebar';
 import { CompanyDnaResumeStrip } from '@/components/company-dna/CompanyDnaResumeStrip';
 import { SettingsModal } from '@/components/settings/SettingsModal';
+import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
 import { getLeaderboard } from '@/features/gamification/api';
@@ -135,6 +136,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       >
         <CompanyDnaResumeStrip />
         {mainInner}
+        {enterpriseFrame && <HatchAdminFooter />}
       </main>
     </div>
   );

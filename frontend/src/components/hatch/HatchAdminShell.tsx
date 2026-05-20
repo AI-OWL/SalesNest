@@ -49,20 +49,18 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
             ? 'h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none'
             : innerAppCanvas
               ? 'min-h-0 flex-1 overflow-hidden'
-              : 'min-h-screen overflow-y-auto',
+              : 'min-h-0 flex-1 overflow-y-auto',
         )}
       >
         {isModuleEditor ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
         ) : (
-          <>
-            <SnHatchPageCanvas
-              fullBleed={innerAppCanvas}
-              className={cn(HATCH_ADMIN_CANVAS_CLASS, innerAppCanvas && 'min-h-0 flex-1 pb-0')}
-            >
-              {children}
-            </SnHatchPageCanvas>
-          </>
+          <SnHatchPageCanvas
+            fullBleed={innerAppCanvas}
+            className={cn(HATCH_ADMIN_CANVAS_CLASS, innerAppCanvas && 'min-h-0 flex-1 pb-0')}
+          >
+            {children}
+          </SnHatchPageCanvas>
         )}
       </div>
     </div>

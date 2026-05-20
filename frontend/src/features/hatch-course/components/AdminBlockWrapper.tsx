@@ -41,33 +41,38 @@ export function AdminBlockWrapper({
       type="button"
       onClick={onSelect}
       className={cn(
-        'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors',
+        'group flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors duration-150',
         isActive
-          ? 'bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]'
-          : 'hover:bg-[color:var(--s2)]',
+          ? 'bg-[color:var(--bt)] ring-1 ring-inset ring-[color:var(--bb)]'
+          : 'hover:bg-[color:var(--s3)]',
       )}
     >
+      {/* Step number badge */}
       <span
         className={cn(
-          'flex size-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold tabular-nums',
+          'flex size-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold tabular-nums',
           isActive
-            ? 'bg-[color:var(--blue)] text-white'
+            ? 'bg-[color:var(--blue)] text-white shadow-[0_1px_4px_rgba(79,142,247,0.4)]'
             : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
         )}
       >
         {stepIndex}
       </span>
+
+      {/* Label + kind + summary */}
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{label}</span>
-          <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[color:var(--t3)] bg-[color:var(--s3)]">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-[12px] font-semibold text-[color:var(--t1)]">{label}</span>
+          <span className="shrink-0 rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[color:var(--t3)]">
             {kind}
           </span>
         </span>
         {summary && summary !== label ? (
-          <span className="mt-0.5 block truncate text-[12px] text-[color:var(--t3)]">{summary}</span>
+          <span className="mt-0.5 block truncate text-[11px] text-[color:var(--t3)]">{summary}</span>
         ) : null}
       </span>
+
+      {/* Delete control */}
       <span
         role="button"
         tabIndex={0}
@@ -79,9 +84,9 @@ export function AdminBlockWrapper({
           }
         }}
         className={cn(
-          'shrink-0 rounded px-2 py-1 text-[11px] font-medium',
+          'shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium opacity-0 transition-opacity group-hover:opacity-100',
           confirmDelete
-            ? 'bg-[color:var(--r)]/15 text-[color:var(--r)]'
+            ? 'bg-[color:var(--r)]/15 text-[color:var(--r)] opacity-100'
             : 'text-[color:var(--t3)] hover:text-[color:var(--r)]',
         )}
       >

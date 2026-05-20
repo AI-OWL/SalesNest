@@ -273,24 +273,15 @@ export function HatchCourseEnrollModal({
         </div>
 
         <footer className="shrink-0 space-y-3 border-t border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] px-5 py-4 sm:px-6">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.14)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.20)] hover:bg-[color:var(--s4)]"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={selectedRepIds.length === 0 || loading}
-              aria-describedby="hatch-enroll-sr-hint"
-              className="ml-auto min-w-[9.5rem] rounded-[var(--r-lg)] bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-8px_rgba(79,142,247,0.45)] transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:shadow-none disabled:opacity-40"
-              onClick={() => void submit()}
-            >
-              {loading ? <Loader2 className="mx-auto size-4 animate-spin text-white" aria-hidden /> : assignLabel}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={selectedRepIds.length === 0 || loading}
+            aria-describedby="hatch-enroll-sr-hint"
+            className="w-full rounded-[var(--r-lg)] bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-8px_rgba(79,142,247,0.45)] transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:shadow-none disabled:opacity-40"
+            onClick={() => void submit()}
+          >
+            {loading ? <Loader2 className="mx-auto size-4 animate-spin text-white" aria-hidden /> : assignLabel}
+          </button>
           <p className="text-center text-[12px] text-[color:var(--t2)] sm:text-left">
             <Link
               href="/hatch/admin/invite"

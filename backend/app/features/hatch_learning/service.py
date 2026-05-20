@@ -1042,7 +1042,10 @@ class HatchLearningService:
             ]
 
     def get_progress(
-        self, user_id: str, enrollment_id: Optional[UUID] = None
+        self,
+        user_id: str,
+        enrollment_id: Optional[UUID] = None,
+        course_id: Optional[UUID] = None,
     ) -> Optional[ProgressOverviewResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -1051,6 +1054,10 @@ class HatchLearningService:
                 if not enrollment or str(enrollment.user_id) != str(user_id):
                     return None
                 if enrollment.status not in ("enrolled", "in_progress", "completed"):
+                    return None
+            elif course_id is not None:
+                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
+                if not enrollment:
                     return None
             else:
                 enrollment = data.get_active_enrollment(user_id)
@@ -1107,9 +1114,12 @@ class HatchLearningService:
             total_modules = len(modules)
             progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
 
+            course = enrollment.course
             return ProgressOverviewResponse(
                 enrollment_id=enrollment.id,
-                course_title=enrollment.course.title if enrollment.course else "",
+                course_id=enrollment.course_id,
+                course_title=course.title if course else "",
+                course_description=course.description if course else None,
                 status=enrollment.status,
                 modules=module_summaries,
                 completed_modules=completed_count,

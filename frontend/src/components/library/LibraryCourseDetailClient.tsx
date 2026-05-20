@@ -5,17 +5,13 @@ import Link from 'next/link'
 import {
   AlertTriangle,
   ArrowLeft,
-  Award,
   BookOpen,
-  Calendar,
   Clock,
   FileText,
-  Mic,
   Pencil,
   UserPlus,
   Users,
 } from 'lucide-react'
-import { authFetch } from '@/lib/api/authFetch'
 import {
   countLessons,
   deriveCourseIncludes,
@@ -23,22 +19,22 @@ import {
   formatCourseDuration,
 } from '@/lib/library/courseDetailDerivations'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
-import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
+import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
+import { LibraryCourseCurriculum } from '@/components/library/LibraryCourseCurriculum'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
+import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
-
-type HatchCourseDetailPayload = {
-  id: string
-  title: string
-  description?: string | null
-  status: string
-  library_audience?: string | null
-  modules: CurriculumModule[]
-  updated_at?: string
-  stale_module_count?: number
-}
+import {
+  getDevMockProgressMode,
+  isDevMockLibraryCourseId,
+} from '@/lib/library/devMockLibraryCourse'
+import {
+  fetchLibraryCourseDetailBundle,
+  type LibraryCourseDetailData,
+} from '@/lib/library/fetchLibraryCourseDetail'
+import type { ProgressOverview } from '@/features/hatch-learning/api'
 
 function audienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -49,6 +45,7 @@ function audienceLabel(tag: string | null | undefined): string | null {
     manager: 'Managers',
     all_reps: 'All reps',
     mixed: 'Mixed audience',
+    custom: 'Custom program',
   }
   return map[tag] ?? tag.replace(/_/g, ' ')
 }
@@ -82,23 +79,13 @@ function StatChip({ icon, label }: { icon: ReactNode; label: string }) {
   )
 }
 
-/** KPI-style stat card matching the workspace tile surface */
-function StatCard({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return (
-    <div className="flex min-h-[120px] flex-col justify-between rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.22)] transition-[box-shadow,border-color] duration-200 hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]">
-      <div className="flex size-9 items-center justify-center rounded-xl bg-[color:var(--s4)] ring-1 ring-inset ring-[color:var(--line2)] text-[color:var(--t2)]" aria-hidden="true">
-        {icon}
-      </div>
-      <div>
-        <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</dt>
-        <dd className="mt-0.5 text-[22px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">{value}</dd>
-      </div>
-    </div>
-  )
-}
-
 export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
-  const [data, setData] = useState<HatchCourseDetailPayload | null>(null)
+  const role = useAuthStore((s) => s.role)
+  const isRep = role === 'salesrep'
+  const backHref = isRep ? '/home' : '/library?tab=courses'
+  const backLabel = isRep ? 'Home' : 'Library'
+  const [data, setData] = useState<LibraryCourseDetailData | null>(null)
+  const [progress, setProgress] = useState<ProgressOverview | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState<string | null>(null)
   const [tab, setTab] = useState<TabId>('curriculum')
@@ -107,21 +94,38 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   const load = useCallback(async () => {
     setLoading(true)
     setErr(null)
-    const res = await authFetch<HatchCourseDetailPayload>(`/api/library/courses/${encodeURIComponent(courseId)}`)
-    if (res.error || !res.data) {
-      setErr(res.error || 'Could not load course')
+    try {
+      const bundle = await fetchLibraryCourseDetailBundle(courseId, {
+        loadProgress: isRep && !isDevMockLibraryCourseId(courseId),
+        repView: isRep,
+      })
+      setData(bundle.course)
+      setProgress(bundle.progress)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not load course')
       setData(null)
-    } else {
-      setData(res.data)
+      setProgress(null)
     }
     setLoading(false)
-  }, [courseId])
+  }, [courseId, isRep])
 
   useEffect(() => { void load() }, [load])
 
+  useEffect(() => {
+    const refresh = () => {
+      void load()
+    }
+    window.addEventListener('hatch-enrollments-changed', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.removeEventListener('hatch-enrollments-changed', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [load])
+
   const newHireEnsureRef = useRef(false)
   useEffect(() => {
-    if (!data || data.library_audience !== 'new_hire' || newHireEnsureRef.current) return
+    if (isRep || !data || data.library_audience !== 'new_hire' || newHireEnsureRef.current) return
     const dnaBackedEmpty = [...(data.modules ?? [])].some((m) => {
       const idx = m.order_index ?? 0
       return idx >= 1 && idx <= 13 && (m.content_blocks?.length ?? 0) === 0
@@ -129,7 +133,7 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
     if (!dnaBackedEmpty) return
     newHireEnsureRef.current = true
     void (async () => { await ensureNewHireProgram(); await load() })()
-  }, [data, load])
+  }, [data, load, isRep])
 
   const sortedMods = useMemo(
     () => [...(data?.modules ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
@@ -139,6 +143,13 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   const totalMinutes = useMemo(() => estimateCourseMinutes(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
   const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
+  const isDevMock = isDevMockLibraryCourseId(courseId)
+  const devMockProgressMode = getDevMockProgressMode(courseId)
+  const progressModules = progress?.modules ?? []
+  const displayDescription =
+    data?.description?.trim() ||
+    progress?.course_description?.trim() ||
+    null
 
   if (loading) {
     return (
@@ -158,8 +169,11 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
       <CourseDetailShell>
         <div className={cn(PAGE_SCROLL, 'items-center justify-center')}>
           <p className="text-[15px] font-medium text-[color:var(--t1)]">{err ?? 'Course not found'}</p>
-          <Link href="/library?tab=courses" className="mt-3 text-[13px] font-semibold text-[color:var(--blue)] hover:underline">
-            ← Back to library
+          <Link
+            href={backHref}
+            className="mt-3 text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+          >
+            ← Back to {backLabel.toLowerCase()}
           </Link>
         </div>
       </CourseDetailShell>
@@ -177,17 +191,26 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
     <CourseDetailShell>
       <div className={PAGE_SCROLL}>
 
+        {isDevMock ? (
+          <div className={cn('mx-auto w-full px-7 pt-4', WORKSPACE_CONTENT_MAX)}>
+            <p className="rounded-lg border border-dashed border-[color:var(--ab)] bg-[color:var(--at)] px-4 py-2.5 text-[12px] font-medium text-[color:var(--a)]">
+              UI test course — mock data only. Remove{' '}
+              <code className="text-[11px]">devMockLibraryCourse.ts</code> when done.
+            </p>
+          </div>
+        ) : null}
+
         {/* ─── Hero header — matches WorkspacePageHeader cadence ─── */}
         <header className="shrink-0 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
           <div className={cn('mx-auto w-full px-7 pb-0 pt-7', WORKSPACE_CONTENT_MAX)}>
 
             {/* Back breadcrumb */}
             <Link
-              href="/library?tab=courses"
+              href={backHref}
               className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
-              Library
+              {backLabel}
             </Link>
 
             {/* Title + actions */}
@@ -204,11 +227,11 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
                 </h1>
 
                 {/* Description */}
-                {data.description?.trim() && (
+                {displayDescription ? (
                   <p className="mb-3 max-w-2xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-                    {data.description.trim()}
+                    {displayDescription}
                   </p>
-                )}
+                ) : null}
 
                 {/* Meta row: stats + status badge */}
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -223,28 +246,29 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
                 </div>
               </div>
 
-              {/* CTA buttons */}
-              <div className="flex shrink-0 items-center gap-2 pt-1">
-                <Link
-                  href={hatchEdit}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
-                >
-                  <Pencil className="size-3.5" aria-hidden="true" />
-                  Edit
-                </Link>
-                <button
-                  type="button"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
-                  onClick={() => setEnrollOpen(true)}
-                >
-                  <UserPlus className="size-4" aria-hidden="true" />
-                  Assign
-                </button>
-              </div>
+              {!isRep ? (
+                <div className="flex shrink-0 items-center gap-2 pt-1">
+                  <Link
+                    href={hatchEdit}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
+                  >
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
+                    onClick={() => setEnrollOpen(true)}
+                  >
+                    <UserPlus className="size-4" aria-hidden="true" />
+                    Assign
+                  </button>
+                </div>
+              ) : null}
             </div>
 
             {/* Warnings */}
-            {(emptyLessonModules > 0 || staleCount > 0) && (
+            {!isRep && (emptyLessonModules > 0 || staleCount > 0) && (
               <div className="mb-5 flex flex-wrap gap-2">
                 {emptyLessonModules > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)]">
@@ -290,39 +314,35 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
               hatchEditHref={hatchEdit}
               modules={sortedMods}
               onChanged={() => void load()}
+              readOnly={isRep}
+              progressModules={progressModules}
+              progressLoading={loading && isRep && !isDevMock}
+              devMockProgressMode={devMockProgressMode}
             />
           ) : (
-            <section className="space-y-5">
-              {/* Description panel */}
-              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
-                <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Overview</p>
-                <h2 className="mb-3 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">About this program</h2>
-                <p className="text-[14px] leading-relaxed text-[color:var(--t2)]">
-                  {data.description?.trim() ||
-                    'Built from Company DNA with lessons, practice activities, and voice certification per module.'}
-                </p>
-                {data.updated_at && (
-                  <p className="mt-5 flex items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
-                    <Calendar className="size-3.5" aria-hidden="true" />
-                    Last updated {new Date(data.updated_at).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-
-              {/* KPI stat grid — matches workspace tile surface */}
-              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <StatCard icon={<BookOpen className="size-4" />} label="Modules" value={String(sortedMods.length)} />
-                <StatCard icon={<FileText className="size-4" />} label="Lessons" value={String(totalLessons)} />
-                <StatCard icon={<Clock className="size-4" />} label="Duration" value={formatCourseDuration(totalMinutes)} />
-                <StatCard icon={<Users className="size-4" />} label="Audience" value={aud ?? 'All reps'} />
-                <StatCard icon={<Mic className="size-4" />} label="Role plays" value={String(includes.rolePlays)} />
-                <StatCard icon={<Award className="size-4" />} label="Certifications" value={String(includes.assessments)} />
-              </dl>
-            </section>
+            <LibraryCourseAboutTab
+              description={
+                displayDescription ||
+                'Built from Company DNA with lessons, practice activities, and voice certification per module.'
+              }
+              updatedAt={data.updated_at}
+              audienceLabel={aud}
+              isNewHire={isNewHire}
+              statusLabel={pill.label}
+              statusClassName={pill.className}
+              modules={sortedMods}
+              totalLessons={totalLessons}
+              totalMinutes={totalMinutes}
+              includes={includes}
+              isRep={isRep}
+              progress={progress}
+              progressModules={progressModules}
+              progressLoading={loading && isRep && !isDevMock}
+            />
           )}
         </div>
 
-        {enrollOpen && (
+        {!isRep && enrollOpen && (
           <HatchCourseEnrollModal
             courseId={courseId}
             courseTitle={data.title}

@@ -14,7 +14,7 @@ type LibraryPageGateProps = {
 export function LibraryPageGate({ initialModules, initialTracks, initialCourses }: LibraryPageGateProps) {
   const role = useAuthStore((s) => s.role);
   if (role === 'salesrep') {
-    return <SalesRepLibraryPage />;
+    return <SalesRepLibraryPage initialCourses={initialCourses} />;
   }
   return <LibraryBody initialModules={initialModules} initialTracks={initialTracks} initialCourses={initialCourses} />;
 }

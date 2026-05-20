@@ -124,6 +124,7 @@ export interface ModuleCompleteResult {
 
 export interface ProgressOverview {
   enrollment_id: string;
+  course_id: string;
   course_title: string;
   course_description?: string | null;
   status: string;
@@ -323,11 +324,16 @@ export async function listHatchEnrollments() {
   return api.get<HatchEnrollmentListItem[]>('/api/hatch/learn/enrollments');
 }
 
-export async function getProgress(enrollmentId?: string | null) {
-  const q =
-    enrollmentId && enrollmentId.length > 0
-      ? `?enrollment_id=${encodeURIComponent(enrollmentId)}`
-      : '';
+export async function getProgress(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  const params = new URLSearchParams();
+  const enrollmentId = options?.enrollmentId?.trim();
+  const courseId = options?.courseId?.trim();
+  if (enrollmentId) params.set('enrollment_id', enrollmentId);
+  if (courseId) params.set('course_id', courseId);
+  const q = params.toString() ? `?${params.toString()}` : '';
   return api.get<ProgressOverview>(`/api/hatch/learn/progress${q}`);
 }
 

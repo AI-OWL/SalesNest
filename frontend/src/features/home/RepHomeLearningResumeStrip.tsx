@@ -107,7 +107,12 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
 
   const progressQuery = useQuery({
     queryKey: repHomeProgressQueryKey(user?.id, effectiveEnrollmentId),
-    queryFn: async () => parseLearnProgress(await getProgress(effectiveEnrollmentId)),
+    queryFn: async () =>
+      parseLearnProgress(
+        await getProgress(
+          effectiveEnrollmentId ? { enrollmentId: effectiveEnrollmentId } : undefined,
+        ),
+      ),
     enabled: Boolean(stripEnabled && user?.id && authInitialized && effectiveEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
     gcTime: 10 * 60_000,

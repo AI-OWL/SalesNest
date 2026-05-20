@@ -1,152 +1,87 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen } from 'lucide-react';
-import { SalesModuleCardsGrid } from '@/features/hatch-learning/components/SalesModuleCardsGrid';
+import { RepHomeCoursesPathGrid } from '@/features/home/RepHomeCoursesPathGrid';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
-import { REP_HOME_ENROLLMENT_EVENT, dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
+import { dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
 import {
   REP_HOME_STALE_MS,
-  getStoredRepHomeEnrollmentId,
-  parseEnrollmentsList,
-  parseLearnProgress,
-  repHomeEnrollmentsQueryKey,
-  repHomeProgressQueryKey,
+  repHomeEnrolledCoursesQueryKey,
   setStoredRepHomeEnrollmentId,
 } from '@/features/home/repHomeQueries';
-import { getProgress, listHatchEnrollments } from '@/features/hatch-learning/api';
-
-const COMPLETED_STATUS = 'completed';
+import {
+  fetchRepHomeEnrolledCourses,
+  filterRepHomeCourses,
+  isEnrollmentCompleted,
+} from '@/features/home/repHomeEnrolledCourses';
 
 const SECTION_CLASS =
-  'mx-auto w-full max-w-[min(100%,72rem)] shrink-0 scroll-mt-[calc(52px+1.25rem)] px-6 pb-10 pt-2 sm:px-8 sm:scroll-mt-28';
+  'mx-auto w-full max-w-[min(100%,72rem)] shrink-0 scroll-mt-[calc(52px+1.25rem)] px-6 pb-10 pt-8 sm:px-8 sm:pt-10 sm:scroll-mt-28';
 
 function CourseMapSkeleton({ tall = false }: { tall?: boolean }) {
   return (
     <Skeleton
       className={cn(
-        'w-full rounded-2xl bg-[color:var(--s2)]/90',
+        'mx-auto w-full rounded-2xl bg-[color:var(--s2)]/90',
         tall ? 'h-[min(360px,50vh)] max-w-[1080px]' : 'h-[min(220px,38vh)]',
       )}
+      aria-busy="true"
+      aria-label="Loading course map"
     />
   );
 }
 
+type CourseFilter = 'all' | 'new' | 'completed' | 'left';
+
 export function RepHomeCourseMapRow() {
   const router = useRouter();
   const { user, initialized: authInitialized } = useAuthStore();
-  const [moduleFilter, setModuleFilter] = useState<'all' | 'new' | 'completed' | 'left'>('all');
-  const [eventEnrollmentId, setEventEnrollmentId] = useState<string | null>(null);
-  const seedEnrollmentId = useMemo(
-    () => getStoredRepHomeEnrollmentId(user?.id),
-    [user?.id],
-  );
+  const [courseFilter, setCourseFilter] = useState<CourseFilter>('all');
 
-  useEffect(() => {
-    const onChanged = (e: Event) => {
-      const id = (e as CustomEvent<{ enrollmentId?: string }>).detail?.enrollmentId;
-      if (typeof id === 'string' && id.length > 0) setEventEnrollmentId(id);
-    };
-    window.addEventListener(REP_HOME_ENROLLMENT_EVENT, onChanged);
-    return () => window.removeEventListener(REP_HOME_ENROLLMENT_EVENT, onChanged);
-  }, []);
-
-  const enrollmentsQuery = useQuery({
-    queryKey: repHomeEnrollmentsQueryKey(user?.id),
-    queryFn: async () => parseEnrollmentsList(await listHatchEnrollments()),
+  const coursesQuery = useQuery({
+    queryKey: repHomeEnrolledCoursesQueryKey(user?.id),
+    queryFn: fetchRepHomeEnrolledCourses,
     enabled: Boolean(user?.id && authInitialized),
     staleTime: REP_HOME_STALE_MS,
     gcTime: 10 * 60_000,
     refetchOnWindowFocus: false,
   });
 
-  const enrollments = useMemo(
-    () => enrollmentsQuery.data ?? [],
-    [enrollmentsQuery.data],
+  const enrolledCourses = useMemo(
+    () => coursesQuery.data ?? [],
+    [coursesQuery.data],
   );
 
-  const effectiveEnrollmentId = useMemo(() => {
-    if (!enrollments.length) {
-      return seedEnrollmentId;
-    }
-    if (eventEnrollmentId && enrollments.some((e) => e.enrollment_id === eventEnrollmentId)) {
-      return eventEnrollmentId;
-    }
-    const stored = getStoredRepHomeEnrollmentId(user?.id);
-    if (stored && enrollments.some((e) => e.enrollment_id === stored)) return stored;
-    return enrollments[0]?.enrollment_id ?? null;
-  }, [enrollments, eventEnrollmentId, user?.id, seedEnrollmentId]);
+  const filteredCourses = useMemo(
+    () => filterRepHomeCourses(enrolledCourses, courseFilter),
+    [enrolledCourses, courseFilter],
+  );
 
-  const progressQuery = useQuery({
-    queryKey: repHomeProgressQueryKey(user?.id, effectiveEnrollmentId),
-    queryFn: async () => parseLearnProgress(await getProgress(effectiveEnrollmentId)),
-    enabled: Boolean(user?.id && authInitialized && effectiveEnrollmentId),
-    staleTime: REP_HOME_STALE_MS,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
-    placeholderData: (prev) => prev,
-  });
-
-  const learn = progressQuery.data ?? null;
-
-  const selectEnrollment = (id: string) => {
-    if (user?.id) setStoredRepHomeEnrollmentId(user.id, id);
-    setEventEnrollmentId(id);
-    dispatchRepHomeEnrollmentChanged(id);
+  const openCourse = (enrollmentId: string, courseId: string) => {
+    if (user?.id) setStoredRepHomeEnrollmentId(user.id, enrollmentId);
+    dispatchRepHomeEnrollmentChanged(enrollmentId);
+    router.push(`/library/courses/${encodeURIComponent(courseId)}`);
   };
-
-  const sortedModules = useMemo(
-    () => [...(learn?.modules ?? [])].sort((a, b) => a.order_index - b.order_index),
-    [learn?.modules],
-  );
-
-  const recentlyAddedModules = useMemo(() => {
-    return [...sortedModules]
-      .sort((a, b) => b.order_index - a.order_index)
-      .slice(0, 4)
-      .filter((m) => m.progress_status !== COMPLETED_STATUS)
-      .sort((a, b) => a.order_index - b.order_index);
-  }, [sortedModules]);
-
-  const filteredModules = useMemo(() => {
-    if (moduleFilter === 'all') return sortedModules;
-    if (moduleFilter === 'completed') return sortedModules.filter((m) => m.progress_status === COMPLETED_STATUS);
-    if (moduleFilter === 'new') return recentlyAddedModules;
-    return sortedModules.filter((m) => m.progress_status !== COMPLETED_STATUS);
-  }, [moduleFilter, sortedModules, recentlyAddedModules]);
-
-  const enrollmentsReady = enrollmentsQuery.data !== undefined || enrollmentsQuery.isError;
-  const progressReady =
-    !effectiveEnrollmentId || progressQuery.data !== undefined || progressQuery.isError;
-  const showCourseMapSkeleton =
-    Boolean(user?.id && authInitialized) &&
-    (!enrollmentsReady || (effectiveEnrollmentId && !progressReady));
 
   if (!authInitialized || !user?.id) {
     return (
-      <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
+      <section id="rep-course-map" className={SECTION_CLASS} aria-label="Your courses">
         <CourseMapSkeleton />
       </section>
     );
   }
 
-  if (enrollmentsQuery.isError) return null;
+  if (coursesQuery.isError) return null;
 
-  if (enrollmentsReady && !enrollments.length) {
+  if (coursesQuery.isSuccess && !enrolledCourses.length) {
     return (
-      <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
+      <section id="rep-course-map" className={SECTION_CLASS} aria-label="Your courses">
         <div
           className={cn(
             'rounded-2xl bg-[color:var(--s2)] p-6 sm:p-8',
@@ -158,8 +93,8 @@ export function RepHomeCourseMapRow() {
             No assigned course yet
           </h2>
           <p className="mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
-            When your admin enrolls you in a course, your path will show here. You can still use the Training Hub for
-            practice.
+            When your admin enrolls you in a program, it will appear here as a course card. Open any program to
+            see its modules and lessons.
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             <Link
@@ -174,66 +109,33 @@ export function RepHomeCourseMapRow() {
     );
   }
 
-  const hasModules = Boolean(learn && learn.total_modules > 0);
-
   return (
-    <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
-      {enrollments.length > 1 && effectiveEnrollmentId ? (
-        <div className="mb-4 flex w-full sm:mb-5 sm:justify-end">
-          <div className="w-full sm:w-auto sm:min-w-[14rem] sm:max-w-[22rem]">
-            <Select value={effectiveEnrollmentId} onValueChange={selectEnrollment}>
-              <SelectTrigger
-                aria-label="Choose course enrollment"
-                className={cn(
-                  'min-h-[3.25rem] w-full min-w-0 justify-between rounded-xl border border-white/[0.12] bg-[color:var(--s3)]',
-                  'py-2.5 pl-3 pr-3 text-left text-[13px] font-semibold text-[color:var(--t1)] shadow-none',
-                  'whitespace-normal [&>span]:line-clamp-2',
-                  'hover:border-white/[0.18] hover:bg-[color:var(--s2)]',
-                  'focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/28',
-                  'data-[state=open]:border-[color:var(--blue)]/40',
-                )}
-              >
-                <SelectValue placeholder="Select a course" />
-              </SelectTrigger>
-              <SelectContent
-                position="popper"
-                sideOffset={6}
-                className={cn(
-                  'z-[80] max-h-[min(320px,70vh)] rounded-xl border border-white/[0.12]',
-                  'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-xl',
-                )}
-              >
-                {enrollments.map((e) => (
-                  <SelectItem
-                    key={e.enrollment_id}
-                    value={e.enrollment_id}
-                    className="cursor-pointer rounded-lg py-2.5 pr-9 text-[13px] focus:bg-[color:var(--blue)]/12 focus:text-[color:var(--t1)]"
-                  >
-                    {e.course_title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      ) : null}
+    <section id="rep-course-map" className={SECTION_CLASS} aria-label="Your courses">
+      <div className="mb-5">
+        <h2 className="text-[1.0625rem] font-semibold tracking-[-0.022em] text-[color:var(--t1)] sm:text-[1.125rem]">
+          Your programs
+        </h2>
+        <p className="mt-2.5 max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+          Pick up where you left off, or open any program to see your modules and lessons.
+        </p>
+      </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         {(
           [
             { id: 'all' as const, label: 'Course map' },
-            { id: 'new' as const, label: 'Newly added' },
+            { id: 'new' as const, label: 'Recently updated' },
             { id: 'completed' as const, label: 'Completed' },
-            { id: 'left' as const, label: 'Remaining' },
+            { id: 'left' as const, label: 'In progress' },
           ] as const
         ).map((tab) => (
           <button
             key={tab.id}
             type="button"
-            onClick={() => setModuleFilter(tab.id)}
+            onClick={() => setCourseFilter(tab.id)}
             className={cn(
               'rounded-full border px-3.5 py-2 text-[11px] font-semibold transition-colors',
-              moduleFilter === tab.id
+              courseFilter === tab.id
                 ? 'border-[color:var(--blue)]/50 bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]'
                 : 'border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:border-white/[0.14] hover:text-[color:var(--t1)]',
             )}
@@ -243,10 +145,17 @@ export function RepHomeCourseMapRow() {
         ))}
       </div>
 
-      <div className="pt-8">
-        {showCourseMapSkeleton ? (
+      <div className="pt-10 sm:pt-12">
+        {coursesQuery.isLoading ? (
           <CourseMapSkeleton tall />
-        ) : !hasModules ? (
+        ) : filteredCourses.length ? (
+          <RepHomeCoursesPathGrid
+            courses={filteredCourses}
+            allCourses={enrolledCourses}
+            showRoad={courseFilter === 'all'}
+            onOpenCourse={openCourse}
+          />
+        ) : (
           <div
             className={cn(
               'flex flex-col items-center justify-center gap-3 rounded-2xl px-6 py-14 text-center',
@@ -257,21 +166,8 @@ export function RepHomeCourseMapRow() {
               <BookOpen className="h-6 w-6" strokeWidth={1.5} />
             </div>
             <p className="max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
-              No published modules for this enrollment yet. Check back here when your admin adds content to the path.
+              No courses match this filter.
             </p>
-          </div>
-        ) : filteredModules.length ? (
-          <SalesModuleCardsGrid
-            modules={filteredModules}
-            allModules={sortedModules}
-            showRoad={moduleFilter === 'all'}
-            onOpenModule={(moduleId) =>
-              router.push(`/hatch/learn?section=${encodeURIComponent(moduleId)}`)
-            }
-          />
-        ) : (
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-8 text-center text-[12px] text-[color:var(--t3)]">
-            No modules in this filter.
           </div>
         )}
       </div>

@@ -208,7 +208,9 @@ class EnrollmentListItemResponse(BaseModel):
 
 class ProgressOverviewResponse(BaseModel):
     enrollment_id: UUID
+    course_id: UUID
     course_title: str
+    course_description: Optional[str] = None
     status: str
     modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0

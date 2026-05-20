@@ -33,6 +33,7 @@ import {
   resolveLibraryCourseModuleCount,
   resolveLibraryCourseModuleOutline,
 } from '@/lib/library/resolveCourseModuleOutline'
+import { isDevMockLibraryCourseId } from '@/lib/library/devMockLibraryCourse'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -67,6 +68,8 @@ type LibraryCoursesSectionProps = {
   onCoursesChange?: (courses: LibraryCourse[]) => void
   /** When set (e.g. from Library tabs), status pills are hidden and the list is scoped to this course status. */
   libraryCourseView?: LibraryCourseListView
+  /** Sales rep: published programs only, same cards, no admin actions. */
+  mode?: 'admin' | 'rep'
 }
 
 function LibraryCoursesGridSkeleton() {
@@ -109,7 +112,10 @@ export function LibraryCoursesSection({
   tracks,
   onCoursesChange,
   libraryCourseView = 'catalog',
+  mode = 'admin',
 }: LibraryCoursesSectionProps) {
+  const isRep = mode === 'rep'
+  const effectiveView: LibraryCourseListView = isRep ? 'published' : libraryCourseView
   const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
   const [busy, setBusy] = useState(false)
   const [attachFor, setAttachFor] = useState<string | null>(null)
@@ -177,25 +183,25 @@ export function LibraryCoursesSection({
   const hiddenShellCount = useMemo(() => countHiddenEmptyDraftShells(courses), [courses])
 
   const coursesForBrowse = useMemo(() => {
-    if (libraryCourseView === 'catalog') {
+    if (effectiveView === 'catalog') {
       return showEmptyShells ? courses : filterCatalogLibraryCourses(courses)
     }
-    if (libraryCourseView === 'published') {
+    if (effectiveView === 'published') {
       return courses.filter((c) => c.status === 'published')
     }
-    if (libraryCourseView === 'draft') {
+    if (effectiveView === 'draft') {
       const base = showEmptyShells ? courses : filterCatalogLibraryCourses(courses)
       return base.filter((c) => c.status === 'draft')
     }
-    if (libraryCourseView === 'archived') {
+    if (effectiveView === 'archived') {
       return courses.filter((c) => c.status === 'archived')
     }
     return courses
-  }, [courses, showEmptyShells, libraryCourseView])
+  }, [courses, showEmptyShells, effectiveView])
 
   const visibleCourses = useMemo(() => {
     let list = [...coursesForBrowse]
-    if (libraryCourseView === 'catalog') {
+    if (effectiveView === 'catalog') {
       if (statusScope === 'draft') list = list.filter((c) => c.status === 'draft')
       if (statusScope === 'published') list = list.filter((c) => c.status === 'published')
     }
@@ -203,7 +209,7 @@ export function LibraryCoursesSection({
       list = list.filter((c) => courseMatchesAudienceScope(c, audienceScope))
     }
     return list
-  }, [coursesForBrowse, statusScope, audienceScope, libraryCourseView])
+  }, [coursesForBrowse, statusScope, audienceScope, effectiveView])
 
   const audienceCounts = useMemo(() => {
     const counts: Partial<Record<LibraryAudienceScope, number>> = {
@@ -263,27 +269,31 @@ export function LibraryCoursesSection({
     { key: 'draft', label: 'Drafts' },
     { key: 'published', label: 'Published' },
   ]
-  const sectionTitle =
-    libraryCourseView === 'catalog'
+  const sectionTitle = isRep
+    ? 'Training programs'
+    : effectiveView === 'catalog'
       ? 'Programs & paths'
-      : libraryCourseView === 'published'
+      : effectiveView === 'published'
         ? 'Published courses'
-        : libraryCourseView === 'draft'
+        : effectiveView === 'draft'
           ? 'Draft courses'
           : 'Archived courses'
 
-  const sectionBlurb =
-    libraryCourseView === 'catalog' ? (
+  const sectionBlurb = isRep ? (
+    <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+      Assigned and open programs for your team. Open a program to see its modules and lessons.
+    </p>
+  ) : effectiveView === 'catalog' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
         A <span className="font-semibold text-[color:var(--t1)]">program</span> is the container (e.g. “New hire week 1”).
         These are your live <span className="font-semibold text-[color:var(--t1)]">Hatch</span> programs — open a course to
         edit blocks, or use Team admin to assign reps.
       </p>
-    ) : libraryCourseView === 'published' ? (
+    ) : effectiveView === 'published' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
         Courses that are published and available for assignment.
       </p>
-    ) : libraryCourseView === 'draft' ? (
+    ) : effectiveView === 'draft' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
         Courses still in draft. Empty placeholder rows can be shown with “Show shells” when present.
       </p>
@@ -307,19 +317,21 @@ export function LibraryCoursesSection({
           <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-[color:var(--t1)]">{sectionTitle}</h2>
           {sectionBlurb}
         </div>
-        <Button
-          type="button"
-          className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-white shadow-sm transition-all hover:opacity-90 active:scale-95"
-          disabled={busy}
-          onClick={() => void createCourse()}
-        >
-          <Plus className="mr-2 size-4" aria-hidden />
-          New course
-        </Button>
+        {!isRep ? (
+          <Button
+            type="button"
+            className="rounded-lg bg-[color:var(--blue)] px-4 py-2 text-white shadow-sm transition-all hover:opacity-90 active:scale-95"
+            disabled={busy}
+            onClick={() => void createCourse()}
+          >
+            <Plus className="mr-2 size-4" aria-hidden />
+            New course
+          </Button>
+        ) : null}
       </div>
 
       {/* CATALOG FILTERS */}
-      {courses.length > 0 && libraryCourseView === 'catalog' ? (
+      {!isRep && courses.length > 0 && effectiveView === 'catalog' ? (
         <div className="flex flex-col gap-6 pt-2">
           <div>
             <span className="mb-3 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
@@ -363,7 +375,7 @@ export function LibraryCoursesSection({
             </div>
           ) : null}
         </div>
-      ) : courses.length > 0 && libraryCourseView === 'draft' && hiddenShellCount > 0 ? (
+      ) : !isRep && courses.length > 0 && effectiveView === 'draft' && hiddenShellCount > 0 ? (
         <div className="flex max-w-fit flex-wrap items-center justify-between gap-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3 shadow-sm">
           <p className="text-[13px] leading-snug text-[color:var(--t2)]">
             {showEmptyShells
@@ -380,7 +392,7 @@ export function LibraryCoursesSection({
         </div>
       ) : null}
 
-      {libraryCourseView === 'catalog' && tracks.length > 0 ? (
+      {!isRep && effectiveView === 'catalog' && tracks.length > 0 ? (
         <p className="text-[13px] text-[color:var(--t3)]">
           <span className="font-semibold text-[color:var(--t2)]">Tracks</span> remain for legacy ordering; prefer courses for
           new work.
@@ -393,13 +405,14 @@ export function LibraryCoursesSection({
           onSearchChange={setSearchQuery}
           totalInView={visibleCourses.length}
           filteredCount={searchedCourses.length}
-          selectedCount={selectedCourses.length}
-          selectableCount={selectableInView.length}
+          selectedCount={isRep ? 0 : selectedCourses.length}
+          selectableCount={isRep ? 0 : selectableInView.length}
           allInViewSelected={
-            selectableInView.length > 0 && selectedInViewCount === selectableInView.length
+            !isRep && selectableInView.length > 0 && selectedInViewCount === selectableInView.length
           }
-          onSelectAll={selectAllInView}
-          onClearSelection={clearSelection}
+          onSelectAll={isRep ? () => {} : selectAllInView}
+          onClearSelection={isRep ? () => {} : clearSelection}
+          showBulkSelect={!isRep}
           audienceScope={audienceScope}
           onAudienceScopeChange={setAudienceScope}
           audienceCounts={audienceCounts}
@@ -424,7 +437,8 @@ export function LibraryCoursesSection({
           </Button>
         </div>
       ) : courses.length > 0 &&
-        libraryCourseView === 'catalog' &&
+        !isRep &&
+        effectiveView === 'catalog' &&
         coursesForBrowse.length === 0 &&
         !showEmptyShells &&
         hiddenShellCount > 0 ? (
@@ -457,31 +471,35 @@ export function LibraryCoursesSection({
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-6 py-14 text-center">
           <h3 className="text-[16px] font-bold text-[color:var(--t1)]">
             {audienceScope === 'all' && coursesForBrowse.length === 0
-              ? libraryCourseView === 'published'
+              ? isRep
+                ? 'No programs available yet'
+                : effectiveView === 'published'
                 ? 'No published courses yet'
-                : libraryCourseView === 'draft'
+                : effectiveView === 'draft'
                   ? 'No draft courses in this view'
-                  : libraryCourseView === 'archived'
+                  : effectiveView === 'archived'
                     ? 'No archived courses'
                     : 'Nothing to show here'
               : 'No courses match these filters'}
           </h3>
           <p className="mx-auto mt-2 max-w-[50ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
             {audienceScope === 'all' && coursesForBrowse.length === 0
-              ? libraryCourseView === 'catalog'
+              ? isRep
+                ? 'When your manager publishes a program, it will show up here.'
+                : effectiveView === 'catalog'
                 ? 'Try creating a course or adjusting filters.'
                 : 'Create or publish a course from the Courses tab, or switch tabs to see other statuses.'
               : `Try another audience, or clear filters to see all ${coursesForBrowse.length} course${
                   coursesForBrowse.length === 1 ? '' : 's'
                 } in this view.`}
           </p>
-          {audienceScope !== 'all' || (libraryCourseView === 'catalog' && coursesForBrowse.length > 0) ? (
+          {audienceScope !== 'all' || (effectiveView === 'catalog' && coursesForBrowse.length > 0) ? (
             <Button
               type="button"
               variant="outline"
               className="mt-6 rounded-lg font-medium shadow-sm"
               onClick={() => {
-                if (libraryCourseView === 'catalog') setStatusScope('all')
+                if (effectiveView === 'catalog') setStatusScope('all')
                 setAudienceScope('all')
               }}
             >
@@ -493,7 +511,7 @@ export function LibraryCoursesSection({
         /* COURSE GRID */
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {searchedCourses.map((c) => {
-            const isHatch = c.course_source === 'hatch'
+            const isHatch = c.course_source === 'hatch' || isDevMockLibraryCourseId(c.id)
             const showMockAttach = !isHatch
             const moduleOutline = resolveLibraryCourseModuleOutline(c)
             const modCount = resolveLibraryCourseModuleCount(c)
@@ -507,10 +525,11 @@ export function LibraryCoursesSection({
                     moduleCount={modCount}
                     moduleOutline={moduleOutline}
                     outlineIsPlanned={plannedOutline}
-                    onRequestAssign={() => setEnrollCourse(c)}
-                    onRequestDelete={() => setCourseToDelete(c)}
-                    selected={selectedIds.has(c.id)}
-                    onToggleSelect={() => toggleCourseSelect(c.id)}
+                    variant={isRep ? 'rep' : 'admin'}
+                    onRequestAssign={isRep ? undefined : () => setEnrollCourse(c)}
+                    onRequestDelete={isRep ? undefined : () => setCourseToDelete(c)}
+                    selected={isRep ? false : selectedIds.has(c.id)}
+                    onToggleSelect={isRep ? undefined : () => toggleCourseSelect(c.id)}
                     selectionDisabled={!isLibraryCourseDeletable(c)}
                     selectionDisabledReason="Published courses must be unpublished before deleting"
                   />
@@ -609,7 +628,7 @@ export function LibraryCoursesSection({
       )}
 
       {/* MODALS */}
-      {enrollCourse ? (
+      {!isRep && enrollCourse ? (
         <HatchCourseEnrollModal
           courseId={enrollCourse.id}
           courseTitle={enrollCourse.title}
@@ -620,7 +639,7 @@ export function LibraryCoursesSection({
         />
       ) : null}
 
-      {courseToDelete ? (
+      {!isRep && courseToDelete ? (
         <DeleteConfirmModal
           target="course"
           courseId={courseToDelete.id}
@@ -646,15 +665,17 @@ export function LibraryCoursesSection({
         />
       ) : null}
 
-      <LibraryBulkActionBar
-        selectedCount={selectedCourses.length}
-        deletableCount={selectedDeletableCount}
-        publishedSkippedCount={selectedPublishedCount}
-        onClear={clearSelection}
-        onDelete={() => setBulkDeleteOpen(true)}
-      />
+      {!isRep ? (
+        <LibraryBulkActionBar
+          selectedCount={selectedCourses.length}
+          deletableCount={selectedDeletableCount}
+          publishedSkippedCount={selectedPublishedCount}
+          onClear={clearSelection}
+          onDelete={() => setBulkDeleteOpen(true)}
+        />
+      ) : null}
 
-      {bulkDeleteOpen ? (
+      {!isRep && bulkDeleteOpen ? (
         <BulkDeleteCoursesModal
           courses={selectedCourses}
           onClose={() => setBulkDeleteOpen(false)}

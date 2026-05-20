@@ -16,7 +16,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from app.database import get_db_session
-from app.features.auth import AuthContext, require_admin
+from app.features.auth import AuthContext, get_auth_context, require_admin
+from app.features.auth.rbac import UserRole, has_minimum_role
+from app.features.hatch_learning.data import HatchLearningData
 
 from .schemas import (
     AiEditRequest,
@@ -47,6 +49,26 @@ from .service import HatchCourseService
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+async def require_course_read_access(
+    course_id: str,
+    auth: AuthContext = Depends(get_auth_context),
+) -> AuthContext:
+    """Admins/managers may read any org course; reps only if enrolled."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    if auth.is_admin or has_minimum_role(auth.role, UserRole.MANAGER):
+        return auth
+    if auth.role == "salesrep":
+        cid = _require_uuid(course_id, "course_id")
+        with get_db_session() as db:
+            enrolled = HatchLearningData(db).get_active_enrollment_for_course(
+                str(auth.user_id), cid
+            )
+        if enrolled:
+            return auth
+    raise HTTPException(status_code=403, detail="Admin access required")
 
 
 def _require_uuid(raw: str, field: str) -> UUID:
@@ -330,7 +352,7 @@ async def list_courses(
 @router.get("/{course_id}", response_model=CourseResponse)
 async def get_course(
     course_id: str,
-    auth: AuthContext = Depends(require_admin()),
+    auth: AuthContext = Depends(require_course_read_access),
 ):
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)

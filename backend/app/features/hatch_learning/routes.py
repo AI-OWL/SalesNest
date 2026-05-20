@@ -357,10 +357,14 @@ async def get_progress(
         None,
         description="Enrollment to load; omit to use the user's primary active enrollment.",
     ),
+    course_id: Optional[UUID] = Query(
+        None,
+        description="Resolve enrollment by course (library / multi-course home).",
+    ),
 ):
     """Get overall learning progress for one enrollment (defaults to active)."""
     service = HatchLearningService()
-    result = service.get_progress(str(user.id), enrollment_id)
+    result = service.get_progress(str(user.id), enrollment_id, course_id)
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result

@@ -14,6 +14,7 @@ export interface ProjectCardProps extends React.HTMLAttributes<HTMLDivElement> {
   linkText?: string
   meta?: string
   headerSlot?: React.ReactNode
+  headerClassName?: string
   headerOverlay?: React.ReactNode
   badges?: React.ReactNode
   footerSlot?: React.ReactNode
@@ -32,6 +33,7 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
       linkText = 'View Project',
       meta,
       headerSlot,
+      headerClassName,
       headerOverlay,
       badges,
       footerSlot,
@@ -63,7 +65,12 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
         )}
         {...props}
       >
-        <div className="relative aspect-video overflow-hidden bg-[color:var(--s3)]">
+        <div
+          className={cn(
+            'relative aspect-[16/9] overflow-hidden bg-[color:var(--s3)]',
+            headerClassName,
+          )}
+        >
           {headerSlot ? (
             headerSlot
           ) : imgSrc ? (
@@ -75,18 +82,23 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
               loading="lazy"
             />
           ) : (
-            <div
-              className="h-full w-full bg-gradient-to-br from-[color:var(--bt)] via-[color:var(--s3)] to-[color:var(--s2)]"
-              aria-hidden
-            />
+            <div className="h-full w-full bg-[color:var(--s3)]" aria-hidden />
           )}
           {headerOverlay ? (
-            <div className="absolute inset-0 flex flex-col justify-between p-3">{headerOverlay}</div>
+            <>
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[color:color-mix(in_oklab,var(--s2)_72%,transparent)] to-transparent"
+                aria-hidden
+              />
+              <div className="absolute inset-0 z-[1] flex flex-col justify-between p-3.5">
+                {headerOverlay}
+              </div>
+            </>
           ) : null}
         </div>
 
         <div className="flex flex-1 flex-col p-6">
-          <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-[color:var(--t1)] transition-colors duration-300 group-hover:text-[color:var(--blue)]">
+          <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-[color:var(--t1)]">
             {title}
           </h3>
           {meta ? (

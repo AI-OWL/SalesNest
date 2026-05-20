@@ -5,8 +5,10 @@ import {
   type HatchEnrollmentListItem,
   type ProgressOverview,
 } from '@/features/hatch-learning/api';
+import { fetchRepHomeEnrolledCourses } from '@/features/home/repHomeEnrolledCourses';
 
 export const REP_HOME_ENROLLMENTS_KEY = 'hatch-enrollments' as const;
+export const REP_HOME_ENROLLED_COURSES_KEY = 'rep-home-enrolled-courses' as const;
 export const REP_HOME_PROGRESS_KEY = 'hatch-learn-progress' as const;
 export const REP_HOME_STALE_MS = 60_000;
 
@@ -14,6 +16,10 @@ const STORAGE_PREFIX = 'sn.repHome.enrollment.';
 
 export function repHomeEnrollmentsQueryKey(userId: string | undefined) {
   return [REP_HOME_ENROLLMENTS_KEY, userId] as const;
+}
+
+export function repHomeEnrolledCoursesQueryKey(userId: string | undefined) {
+  return [REP_HOME_ENROLLED_COURSES_KEY, userId] as const;
 }
 
 export function repHomeProgressQueryKey(userId: string | undefined, enrollmentId: string | null) {
@@ -53,28 +59,14 @@ export function parseLearnProgress(res: {
   return res.data;
 }
 
-/** Warm home course map — run from AppShell for sales reps. */
+/** Warm home course map — enrolled courses for card grid (not per-module progress). */
 export async function prefetchRepHomeCourseData(
   queryClient: QueryClient,
   userId: string,
 ): Promise<void> {
-  const enrollments = await queryClient.fetchQuery({
-    queryKey: repHomeEnrollmentsQueryKey(userId),
-    queryFn: async () => parseEnrollmentsList(await listHatchEnrollments()),
-    staleTime: REP_HOME_STALE_MS,
-  });
-
-  const stored = getStoredRepHomeEnrollmentId(userId);
-  const enrollmentId =
-    (stored && enrollments.some((e) => e.enrollment_id === stored) ? stored : null) ??
-    enrollments[0]?.enrollment_id ??
-    null;
-
-  if (!enrollmentId) return;
-
   await queryClient.fetchQuery({
-    queryKey: repHomeProgressQueryKey(userId, enrollmentId),
-    queryFn: async () => parseLearnProgress(await getProgress(enrollmentId)),
+    queryKey: repHomeEnrolledCoursesQueryKey(userId),
+    queryFn: fetchRepHomeEnrolledCourses,
     staleTime: REP_HOME_STALE_MS,
   });
 }

@@ -43,7 +43,9 @@ function HatchLearnOverviewInner() {
     (async () => {
       setLoading(true);
       setError(null);
-      const res = await getProgress(enrollmentId);
+      const res = await getProgress(
+        enrollmentId ? { enrollmentId } : undefined,
+      );
       if (cancelled) return;
       if (res.status === 404 || (res.error && res.error.includes('No active enrollment'))) {
         setProgress(null);

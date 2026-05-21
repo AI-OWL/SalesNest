@@ -79,7 +79,7 @@ export function buildDashboardCoachingBrief(params: {
   let subhead: string
 
   if (callsAnalyzed === 0 || totalSessions < 1) {
-    headline = 'Your Hatch coaching layer is live — one scored call unlocks the full picture'
+    headline = 'Your AI coaching layer is live — one scored call unlocks the full picture'
     subhead =
       'We will pinpoint weakest skills, tailor drills, and stack XP — start with any practice scenario or a lead you already imported.'
   } else if (weakest && weakest.value < 45) {
@@ -92,7 +92,7 @@ export function buildDashboardCoachingBrief(params: {
     headline = 'Strong baseline — protect streaks and rotate personas so skills stay honest'
     subhead =
       skillAverage > 0
-        ? `Skill composite around ${skillAverage}% — keep mixing Hatch scenarios with real leads so strengths generalize.`
+        ? `Skill composite around ${skillAverage}% — keep mixing AI scenarios with real leads so strengths generalize.`
         : 'Keep logging scored calls so the radar stays calibrated to how you actually sell.'
   }
 

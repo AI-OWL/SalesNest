@@ -679,7 +679,7 @@ export function ManagerHomeContent() {
               </h1>
               <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-primary/35 bg-primary/12 px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-primary sm:text-[13px]">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
-                Hatch coaching
+                AI coaching
               </span>
               <p className="max-w-2xl text-pretty font-normal leading-relaxed" style={{ color: 'var(--sn-text-2)', fontSize: 'clamp(0.9375rem, 0.88rem + 0.2vw, 1.0625rem)' }}>
                 Your home base for scored practice, lead intel, and what to do next — we surface leverage so you rehearse
@@ -1254,7 +1254,7 @@ export function ManagerHomeContent() {
                     <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden />
                     <div className="min-w-0">
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-fuchsia-900/90 dark:text-fuchsia-200/90">
-                        Hatch rhythm note
+                        AI rhythm note
                       </p>
                       <p className="text-xs leading-relaxed text-muted-foreground">{streakWeekTip}</p>
                     </div>

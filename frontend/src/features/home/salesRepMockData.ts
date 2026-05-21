@@ -96,7 +96,7 @@ const recentSessions: DashboardSessionItem[] = [
   {
     id: 'sess-mock-2',
     name: 'Scenario: pricing pushback',
-    company: 'Hatch Practice',
+    company: 'AI Practice',
     score: 71,
     xpEarned: 53,
     date: new Date(Date.now() - 86400000).toISOString(),

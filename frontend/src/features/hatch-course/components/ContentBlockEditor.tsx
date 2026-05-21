@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef } from 'react';
 import { Loader2, Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { useHatchCourseStore, type ContentBlock } from '@/store/hatchCourseStore';

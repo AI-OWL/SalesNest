@@ -45,12 +45,6 @@ const HUB_SECTION_CLASS = cn(
   'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
 );
 
-function trainingCaseLabel(c: TrainingHubCoachPreset['trainingPracticeCase']): string {
-  if (c === 'worst_case') return 'Worst case';
-  if (c === 'best_case') return 'Best case';
-  return 'Typical';
-}
-
 // ─── Select dropdown ──────────────────────────────────────────────────────────
 
 function Select<T extends string>({
@@ -247,8 +241,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     const sub = cat?.subcategories.find((s) => s.id === coachPreset.focusId);
     setCoachBanner(
       cat && sub
-        ? `${cat.label} · ${sub.label} · ${trainingCaseLabel(coachPreset.trainingPracticeCase)} · ${coachPreset.callPracticeDirection}`
-        : `${trainingCaseLabel(coachPreset.trainingPracticeCase)} · ${coachPreset.callPracticeDirection} (from your history)`,
+        ? `${cat.label} · ${sub.label} · ${coachPreset.callPracticeDirection}`
+        : `${coachPreset.callPracticeDirection} (from your history)`,
     );
   }, [coachPreset]);
 
@@ -369,7 +363,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </p>
             <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">Predefined scenarios</h2>
             <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-              Tune direction, difficulty, and focus — then open a card to preview and start.
+              Tune direction and focus — then open a card to preview and start.
             </p>
           </div>
 
@@ -396,16 +390,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             options={[
               { value: 'outbound', label: 'Outbound' },
               { value: 'inbound', label: 'Inbound' },
-            ]}
-          />
-          <Select
-            label="Difficulty"
-            value={trainingPracticeCase}
-            onChange={setTrainingPracticeCase}
-            options={[
-              { value: 'best_case', label: 'Best case' },
-              { value: 'typical', label: 'Typical' },
-              { value: 'worst_case', label: 'Worst case' },
             ]}
           />
         </div>

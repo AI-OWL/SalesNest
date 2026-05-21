@@ -6,55 +6,29 @@ import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearningResumeStripVisibility';
-import {
-  getProgress,
-  listHatchEnrollments,
-  type HatchEnrollmentListItem,
-  type ModuleSummary,
-  type ProgressOverview,
-} from '@/features/hatch-learning/api';
+import { getProgress } from '@/features/hatch-learning/api';
 import {
   REP_HOME_STALE_MS,
   getStoredRepHomeEnrollmentId,
-  parseEnrollmentsList,
   parseLearnProgress,
-  repHomeEnrollmentsQueryKey,
-  repHomeProgressQueryKey,
 } from '@/features/home/repHomeQueries';
+import {
+  repHomeEnrolledCoursesQueryKey,
+  repHomeProgressQueryKey,
+} from '@/features/home/repHomeQueryKeys';
+import { fetchRepHomeEnrolledCourses } from '@/features/home/repHomeEnrolledCourses';
+import {
+  buildDevMockRepHomeProgress,
+  isDevMockRepHomeEnrollmentId,
+} from '@/features/home/repHomeDevMockProgress';
+import {
+  moduleBlockPct,
+  orderedModules,
+  pickResumeModule,
+} from '@/features/home/repHomeResumeUtils';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { REP_HOME_ENROLLMENT_EVENT } from '@/features/home/repHomeEnrollmentSync';
-
-function orderedModules(progress: ProgressOverview | null): ModuleSummary[] {
-  if (!progress?.modules?.length) return [];
-  return [...progress.modules].sort((a, b) => a.order_index - b.order_index);
-}
-
-function sortRecentFirst(modules: ModuleSummary[]): ModuleSummary[] {
-  return [...modules].sort((a, b) => {
-    const ta = a.last_touched_at ? new Date(a.last_touched_at).getTime() : 0;
-    const tb = b.last_touched_at ? new Date(b.last_touched_at).getTime() : 0;
-    if (tb !== ta) return tb - ta;
-    return a.order_index - b.order_index;
-  });
-}
-
-function pickResumeModule(sorted: ModuleSummary[]): ModuleSummary | null {
-  if (!sorted.length) return null;
-  const inProg = sorted.find((m) => m.progress_status === 'in_progress');
-  if (inProg) return inProg;
-  const recent = sortRecentFirst(sorted);
-  const touched = recent.find((m) => (m.blocks_completed ?? 0) > 0);
-  if (touched) return touched;
-  return sorted.find((m) => m.progress_status !== 'completed') ?? sorted[0] ?? null;
-}
-
-function moduleBlockPct(mod: ModuleSummary): number {
-  if (mod.progress_status === 'completed') return 100;
-  const t = mod.blocks_total ?? 0;
-  if (t <= 0) return 0;
-  return Math.round(((mod.blocks_completed ?? 0) / t) * 100);
-}
 
 export type RepHomeLearningResumeStripProps = {
   className?: string;
@@ -62,7 +36,7 @@ export type RepHomeLearningResumeStripProps = {
 
 /**
  * Global “continue learning” bar for sales reps (mirrors {@link CompanyDnaResumeStrip}).
- * Rendered in {@link AppShell} so it stays above page chrome on every rep route.
+ * Rendered in {@link AppShell} above page content (including `/home`).
  */
 export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeStripProps) {
   const pathname = usePathname() ?? '';
@@ -80,9 +54,9 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
     return () => window.removeEventListener(REP_HOME_ENROLLMENT_EVENT, onChanged);
   }, []);
 
-  const enrollmentsQuery = useQuery({
-    queryKey: repHomeEnrollmentsQueryKey(user?.id),
-    queryFn: async () => parseEnrollmentsList(await listHatchEnrollments()),
+  const enrolledCoursesQuery = useQuery({
+    queryKey: repHomeEnrolledCoursesQueryKey(user?.id),
+    queryFn: fetchRepHomeEnrolledCourses,
     enabled: Boolean(stripEnabled && user?.id && authInitialized),
     staleTime: REP_HOME_STALE_MS,
     gcTime: 10 * 60_000,
@@ -90,29 +64,34 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
     refetchOnReconnect: true,
   });
 
-  const enrollments = useMemo(() => {
-    const raw = enrollmentsQuery.data ?? [];
-    return raw.filter((e) => typeof e.enrollment_id === 'string' && e.enrollment_id.trim().length > 0);
-  }, [enrollmentsQuery.data]);
+  const enrollmentIds = useMemo(() => {
+    return (enrolledCoursesQuery.data ?? [])
+      .map((row) => row.enrollmentId?.trim())
+      .filter((id): id is string => Boolean(id));
+  }, [enrolledCoursesQuery.data]);
 
   const effectiveEnrollmentId = useMemo(() => {
-    if (!enrollments.length) return null;
-    if (eventEnrollmentId && enrollments.some((e) => e.enrollment_id === eventEnrollmentId)) {
+    if (!enrollmentIds.length) return null;
+    if (eventEnrollmentId && enrollmentIds.includes(eventEnrollmentId)) {
       return eventEnrollmentId;
     }
     const stored = getStoredRepHomeEnrollmentId(user?.id);
-    if (stored && enrollments.some((e) => e.enrollment_id === stored)) return stored;
-    return enrollments[0]?.enrollment_id ?? null;
-  }, [enrollments, eventEnrollmentId, user?.id]);
+    if (stored && enrollmentIds.includes(stored)) return stored;
+    return enrollmentIds[0] ?? null;
+  }, [enrollmentIds, eventEnrollmentId, user?.id]);
 
   const progressQuery = useQuery({
     queryKey: repHomeProgressQueryKey(user?.id, effectiveEnrollmentId),
-    queryFn: async () =>
-      parseLearnProgress(
+    queryFn: async () => {
+      if (effectiveEnrollmentId && isDevMockRepHomeEnrollmentId(effectiveEnrollmentId)) {
+        return buildDevMockRepHomeProgress(effectiveEnrollmentId);
+      }
+      return parseLearnProgress(
         await getProgress(
           effectiveEnrollmentId ? { enrollmentId: effectiveEnrollmentId } : undefined,
         ),
-      ),
+      );
+    },
     enabled: Boolean(stripEnabled && user?.id && authInitialized && effectiveEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
     gcTime: 10 * 60_000,
@@ -148,9 +127,11 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
   if (!stripEnabled) return null;
 
   if (!authInitialized || !user?.id) return null;
-  if (enrollmentsQuery.isFetching && enrollmentsQuery.data === undefined && !enrollmentsQuery.isError) return null;
-  if (enrollmentsQuery.isError) return null;
-  if (!enrollments.length) return null;
+  if (enrolledCoursesQuery.isFetching && enrolledCoursesQuery.data === undefined && !enrolledCoursesQuery.isError) {
+    return null;
+  }
+  if (enrolledCoursesQuery.isError) return null;
+  if (!enrollmentIds.length) return null;
   if (progressQuery.isFetching && progressQuery.data === undefined && !progressQuery.isError) return null;
   if (progressQuery.isError) return null;
 

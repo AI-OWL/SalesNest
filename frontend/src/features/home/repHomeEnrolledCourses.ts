@@ -1,7 +1,7 @@
 import type { LibraryCourse } from '@/types/module'
 import type { HatchEnrollmentListItem } from '@/features/hatch-learning/api'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
-import { parseEnrollmentsList } from '@/features/home/repHomeQueries'
+import { parseEnrollmentsList } from '@/features/home/repHomeEnrollmentParsers'
 import { listHatchEnrollments } from '@/features/hatch-learning/api'
 import { appendDevMockRepHomeEnrollment } from '@/lib/library/devMockLibraryCourse'
 

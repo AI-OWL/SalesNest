@@ -10,11 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { dispatchRepHomeEnrollmentChanged } from '@/features/home/repHomeEnrollmentSync';
-import {
-  REP_HOME_STALE_MS,
-  repHomeEnrolledCoursesQueryKey,
-  setStoredRepHomeEnrollmentId,
-} from '@/features/home/repHomeQueries';
+import { REP_HOME_STALE_MS, repHomeEnrolledCoursesQueryKey } from '@/features/home/repHomeQueryKeys';
+import { setStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
 import {
   fetchRepHomeEnrolledCourses,
   filterRepHomeCourses,

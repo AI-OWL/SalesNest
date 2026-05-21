@@ -42,7 +42,10 @@ class StartScenarioBody(BaseModel):
     )
     call_direction: Literal["inbound", "outbound"] = Field(
         "outbound",
-        description="outbound = you are the callee; inbound = you dialed the rep.",
+        description=(
+            "outbound = trainee called the catalog persona (persona answers the phone); "
+            "inbound = catalog persona called the trainee (persona opens with motive)."
+        ),
     )
     training_case: Literal["worst_case", "typical", "best_case"] = Field(
         "typical",

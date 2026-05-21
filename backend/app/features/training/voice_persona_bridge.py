@@ -79,6 +79,27 @@ def _apply_prospect_identity_from_session_metadata(
 _MAX_SCENARIO_TTS_OPENING_CHARS = 160
 
 
+def resolve_scenario_opening_line_override(session_metadata: Dict[str, Any]) -> Optional[str]:
+    """
+    TTS first line for predefined / hatch voice sessions.
+
+    Inbound: persona called the trainee — may use a short catalog opening_line.
+    Outbound: trainee called persona — use generated callee pickup (no catalog monologue).
+    """
+    mode = session_metadata.get("mode")
+    if mode not in ("scenario_practice", "hatch_module_assessment"):
+        return None
+    if normalize_call_direction(session_metadata.get("call_direction")) != "inbound":
+        return None
+    raw_ol = session_metadata.get("opening_line")
+    if not isinstance(raw_ol, str) or not raw_ol.strip():
+        return None
+    ol = raw_ol.strip()
+    if len(ol) > _MAX_SCENARIO_TTS_OPENING_CHARS:
+        return None
+    return ol
+
+
 def decode_jwt_sub(token: str) -> Optional[str]:
     """Return Supabase user id (sub) or None."""
     secret = settings.SUPABASE_JWT_SECRET
@@ -455,19 +476,20 @@ async def prepare_human_agent_session(
         get_all_voice_params_enhanced(ocean, emotion_profile, gender_result)
     )
 
-    opening_line_override: Optional[str] = None
-    if session_metadata.get("mode") in ("scenario_practice", "hatch_module_assessment"):
+    opening_line_override = resolve_scenario_opening_line_override(session_metadata)
+    if opening_line_override is None and session_metadata.get("mode") in (
+        "scenario_practice",
+        "hatch_module_assessment",
+    ):
         raw_ol = session_metadata.get("opening_line")
-        if isinstance(raw_ol, str) and raw_ol.strip():
-            ol = raw_ol.strip()
-            if len(ol) <= _MAX_SCENARIO_TTS_OPENING_CHARS:
-                opening_line_override = ol
-            else:
-                log.info(
-                    "voice_persona.opening_line_skipped_long",
-                    chars=len(ol),
-                    max=_MAX_SCENARIO_TTS_OPENING_CHARS,
-                )
+        if isinstance(raw_ol, str) and raw_ol.strip() and len(raw_ol.strip()) > _MAX_SCENARIO_TTS_OPENING_CHARS:
+            log.info(
+                "voice_persona.opening_line_skipped_long",
+                chars=len(raw_ol.strip()),
+                max=_MAX_SCENARIO_TTS_OPENING_CHARS,
+                call_direction=normalize_call_direction(session_metadata.get("call_direction")),
+            )
+    if session_metadata.get("mode") in ("scenario_practice", "hatch_module_assessment"):
         pvoice = session_metadata.get("preferred_openai_voice")
         if isinstance(pvoice, str) and pvoice.strip():
             voice_params["openai_voice"] = pvoice.strip().lower()

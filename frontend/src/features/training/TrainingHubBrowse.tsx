@@ -363,7 +363,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </p>
             <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">Predefined scenarios</h2>
             <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-              Tune direction and focus — then open a card to preview and start.
+              Pick call direction and focus — then open a card to preview and start.
             </p>
           </div>
 
@@ -388,8 +388,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             value={callPracticeDirection}
             onChange={setCallPracticeDirection}
             options={[
-              { value: 'outbound', label: 'Outbound' },
-              { value: 'inbound', label: 'Inbound' },
+              { value: 'outbound', label: 'Outbound — you call the prospect' },
+              { value: 'inbound', label: 'Inbound — prospect calls you' },
             ]}
           />
         </div>

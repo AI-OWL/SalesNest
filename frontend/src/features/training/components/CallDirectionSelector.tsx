@@ -107,7 +107,8 @@ export function CallDirectionSelector({
     <fieldset className={cn('space-y-2', className)}>
       <SectionRule>Practice call type</SectionRule>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Outbound: you dialed them (cold or warm). Inbound: they called you after your marketing or a referral.
+        Outbound: you call the scenario persona (they answer the phone). Inbound: the persona calls you (they open
+        with their reason).
       </p>
       <div
         className={cn(
@@ -120,7 +121,7 @@ export function CallDirectionSelector({
           name={name}
           selected={value === 'outbound'}
           title="Outbound"
-          description="Prospect answers your call — guarded, time-pressed, may ask who is calling."
+          description="You dial the persona in this scenario — they pick up (brief hello, who is this)."
           icon={PhoneOutgoing}
           onSelect={() => onChange('outbound')}
         />
@@ -129,7 +130,7 @@ export function CallDirectionSelector({
           name={name}
           selected={value === 'inbound'}
           title="Inbound"
-          description="Prospect reached out to you — they have intent; still play your full persona."
+          description="The persona in this scenario calls you — they open with why they reached out."
           icon={PhoneIncoming}
           onSelect={() => onChange('inbound')}
         />

@@ -426,31 +426,82 @@ function PersonaMatrix({ personas }: { personas: PersonaCompatibilityItem[] }) {
 
 // ─── Friction Cloud ───────────────────────────────────────────────────────────
 
-function FrictionCloud({ objections }: { objections: FrictionObjectionItem[] }) {
-  const pillClass = {
-    hot: 'border-red-400/50 bg-red-400/10 text-red-400 shadow-[0_0_8px_rgba(248,113,113,0.2)]',
-    warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
-    cold: 'border-[color:var(--line)] bg-transparent text-[color:var(--t2)]',
-  };
+function FrictionCloud({ objections, variant = 'default' }: { objections: FrictionObjectionItem[]; variant?: 'default' | 'neutral' }) {
+  const pillClass =
+    variant === 'neutral'
+      ? {
+          hot: 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]',
+          warm: 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
+          cold: 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
+        }
+      : {
+          hot: 'border-red-400/50 bg-red-400/10 text-red-400 shadow-[0_0_8px_rgba(248,113,113,0.2)]',
+          warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
+          cold: 'border-[color:var(--line)] bg-transparent text-[color:var(--t2)]',
+        };
   return (
     <div className="space-y-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+        Common objections
+      </p>
       <div className="flex flex-wrap gap-2">
         {objections.map((o) => (
-          <span key={o.text} className={cn('rounded-full border px-3.5 py-1.5 text-[12px] font-medium', pillClass[o.severity])}>
+          <span
+            key={o.text}
+            className={cn(
+              'rounded-md border px-3 py-1.5 text-[12px] font-medium',
+              pillClass[o.severity],
+            )}
+          >
             {o.text}
           </span>
         ))}
       </div>
-      <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-        Hotter tags mean that phrase showed up more often when your score was lower — use them as cues for what to practice next.
-      </div>
+      <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+        Phrases that appeared more often when scores were lower — useful cues for your next practice focus.
+      </p>
     </div>
   );
 }
 
 // ─── Golden Patterns ─────────────────────────────────────────────────────────
 
-function GoldenPatterns({ patterns }: { patterns: GoldenPatternItem[] }) {
+function GoldenPatterns({
+  patterns,
+  variant = 'default',
+}: {
+  patterns: GoldenPatternItem[];
+  variant?: 'default' | 'neutral';
+}) {
+  if (variant === 'neutral') {
+    return (
+      <div className="space-y-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+          Recurring patterns
+        </p>
+        <ul className="space-y-2.5">
+          {patterns.map((p) => (
+            <li
+              key={p.title}
+              className="rounded-lg border border-[color:var(--line2)] border-l-[3px] border-l-emerald-500/70 bg-[color:var(--s1)] px-4 py-3.5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{p.title}</p>
+                {p.badge ? (
+                  <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                    {p.badge}
+                  </span>
+                ) : null}
+              </div>
+              {p.body ? (
+                <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{p.body}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       {patterns.map((p) => (
@@ -470,51 +521,63 @@ type InsightAiWeakTheme = { label: string; severity: 'hot' | 'warm' | 'cold'; wh
 type InsightAiStrengthTheme = { title: string; body: string; badge: string };
 
 function AiWeakThemesList({ themes }: { themes: InsightAiWeakTheme[] }) {
-  const sevClass = {
-    hot: 'border-red-400/40 bg-red-500/8 text-red-300',
-    warm: 'border-amber-400/35 bg-amber-500/8 text-amber-200',
-    cold: 'border-[color:var(--line)] bg-[color:var(--s3)]/50 text-[color:var(--t2)]',
+  const accentBorder = {
+    hot: 'border-l-red-500/80',
+    warm: 'border-l-amber-500/70',
+    cold: 'border-l-[color:var(--line2)]',
   };
   const sevLabel: Record<InsightAiWeakTheme['severity'], string> = {
-    hot: 'Hits scores hardest',
-    warm: 'Worth extra reps',
-    cold: 'Watch over time',
+    hot: 'Priority',
+    warm: 'Focus',
+    cold: 'Monitor',
   };
   return (
-    <div className="space-y-3">
+    <ul className="space-y-2.5">
       {themes.map((t, i) => (
-        <div
+        <li
           key={`${i}-${t.label.slice(0, 48)}`}
-          className={cn('rounded-xl border px-4 py-3.5', sevClass[t.severity] ?? sevClass.warm)}
+          className={cn(
+            'rounded-lg border border-[color:var(--line2)] border-l-[3px] bg-[color:var(--s1)] px-4 py-3.5',
+            accentBorder[t.severity] ?? accentBorder.warm,
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.label}</p>
-            <span className="shrink-0 rounded-full border border-[color:var(--line)] bg-black/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
+            <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
               {sevLabel[t.severity] ?? sevLabel.warm}
             </span>
           </div>
           {t.why ? (
             <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.why}</p>
           ) : null}
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
 function AiStrengthThemesList({ themes }: { themes: InsightAiStrengthTheme[] }) {
   return (
-    <div className="space-y-3">
+    <ul className="space-y-2.5">
       {themes.map((t, i) => (
-        <div key={`${i}-${t.title.slice(0, 48)}`} className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/40 px-4 py-3.5">
-          <p className="text-[13px] font-semibold text-amber-300">✦ {t.title}</p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.body}</p>
-          <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-400/70">
-            ⭐ {t.badge}
-          </span>
-        </div>
+        <li
+          key={`${i}-${t.title.slice(0, 48)}`}
+          className="rounded-lg border border-[color:var(--line2)] border-l-[3px] border-l-emerald-500/70 bg-[color:var(--s1)] px-4 py-3.5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.title}</p>
+            {t.badge ? (
+              <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                {t.badge}
+              </span>
+            ) : null}
+          </div>
+          {t.body ? (
+            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.body}</p>
+          ) : null}
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -572,11 +635,19 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
             title: 'Preparing your snapshot…',
             body: 'We’re lining up how you’ve scored across the buyer styles you’ve practiced with lately.',
           };
+  const polishedModal = kind === 'weakSpots' || kind === 'strengths';
+  const loadingBoxClass = polishedModal
+    ? 'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-5'
+    : 'rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)]/35 p-5';
+
   return (
-    <div className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)]/35 p-5">
+    <div className={loadingBoxClass}>
       <div className="flex items-start gap-3">
         <Loader2
-          className="mt-0.5 size-5 shrink-0 animate-spin text-[color:var(--blue)]"
+          className={cn(
+            'mt-0.5 size-5 shrink-0 animate-spin',
+            polishedModal ? 'text-[color:var(--t2)]' : 'text-[color:var(--blue)]',
+          )}
           aria-hidden
         />
         <div className="min-w-0">
@@ -1246,8 +1317,8 @@ export default function HatchLearnAnalyticsPage() {
                   className={cn(
                     'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
                     insightModal === 'weakSpots'
-                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
-                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
+                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
                   )}
                 >
                   <AlertTriangle className="size-[17px] shrink-0 text-red-400/90" aria-hidden />
@@ -1259,8 +1330,8 @@ export default function HatchLearnAnalyticsPage() {
                   className={cn(
                     'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
                     insightModal === 'strengths'
-                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
-                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
+                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
                   )}
                 >
                   <Sparkles className="size-[17px] shrink-0 text-amber-300/90" aria-hidden />
@@ -1271,27 +1342,71 @@ export default function HatchLearnAnalyticsPage() {
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>
               <DialogContent
-                overlayClassName="bg-black/75 backdrop-blur-sm"
+                overlayClassName="bg-black/60 backdrop-blur-md"
                 className={cn(
                   'max-h-[min(88vh,720px)] max-w-[min(calc(100%-2rem),640px)] gap-0 overflow-y-auto p-0 sm:max-w-[720px]',
-                  'border border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-lg',
+                  'border bg-[color:var(--s1)] text-[color:var(--t1)] shadow-xl',
+                  insightModal === 'weakSpots' || insightModal === 'strengths'
+                    ? 'rounded-2xl border-[color:var(--line2)]'
+                    : 'rounded-xl border-[color:var(--line)] shadow-lg',
                   'ring-0 ring-offset-0 outline-none focus:ring-0',
                 )}
               >
-                <DialogHeader className="border-b border-[color:var(--line)] px-5 py-4 sm:px-6">
-                  <DialogTitle className="text-left text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
-                    {insightModal === 'styleFit' && 'How you show up by buyer style'}
-                    {insightModal === 'weakSpots' && 'Your growth areas'}
-                    {insightModal === 'strengths' && 'Your strengths'}
-                  </DialogTitle>
-                  <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
-                    {insightModal === 'styleFit' &&
-                      'Your average scores when you practice with Dominant, Influential, Steady, or Conscientious buyer personas — so you know where you shine and where to add reps.'}
-                    {insightModal === 'weakSpots' &&
-                      'These themes highlight where your practice scores tend to slip and which objections show up alongside them — so you can focus your next sessions on what actually moves the needle for you.'}
-                    {insightModal === 'strengths' &&
-                      'Here’s what your own debriefs say you do well, again and again — strengths you can lean on with confidence on your next live calls.'}
-                  </DialogDescription>
+                <DialogHeader
+                  className={cn(
+                    'border-b px-5 sm:px-6',
+                    insightModal === 'weakSpots' || insightModal === 'strengths'
+                      ? 'border-[color:var(--line2)] py-5'
+                      : 'border-[color:var(--line)] py-4',
+                  )}
+                >
+                  {insightModal === 'weakSpots' ? (
+                    <div className="flex items-start gap-3.5 pr-8">
+                      <div
+                        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]"
+                        aria-hidden
+                      >
+                        <AlertTriangle className="size-5 text-amber-500/90" strokeWidth={2} />
+                      </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                          Growth areas
+                        </DialogTitle>
+                        <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                          Where your practice scores tend to slip, and which objections often show up alongside them —
+                          so you know what to work on next.
+                        </DialogDescription>
+                      </div>
+                    </div>
+                  ) : insightModal === 'strengths' ? (
+                    <div className="flex items-start gap-3.5 pr-8">
+                      <div
+                        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]"
+                        aria-hidden
+                      >
+                        <Sparkles className="size-5 text-emerald-500/90" strokeWidth={2} />
+                      </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                          Your strengths
+                        </DialogTitle>
+                        <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                          What your debriefs say you do well, again and again — patterns you can lean on with confidence on
+                          your next calls.
+                        </DialogDescription>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <DialogTitle className="text-left text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+                        How you show up by buyer style
+                      </DialogTitle>
+                      <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        Your average scores when you practice with Dominant, Influential, Steady, or Conscientious buyer
+                        personas — so you know where you shine and where to add reps.
+                      </DialogDescription>
+                    </>
+                  )}
                 </DialogHeader>
                 <div className="px-5 py-5 sm:px-6">
                   <div className="mb-5">
@@ -1326,8 +1441,15 @@ export default function HatchLearnAnalyticsPage() {
                               ? 'Your growth areas'
                               : 'What you’re great at';
                         return (
-                        <div className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)]/40 p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                        <div
+                          className={cn(
+                            'rounded-lg border p-4',
+                            insightModal === 'weakSpots' || insightModal === 'strengths'
+                              ? 'border-[color:var(--line2)] bg-[color:var(--s2)]'
+                              : 'border-[color:var(--line)] bg-[color:var(--s3)]/40',
+                          )}
+                        >
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                             {coachEyebrow}
                           </p>
                           {insightAi.headline ? (
@@ -1346,8 +1468,8 @@ export default function HatchLearnAnalyticsPage() {
                             </ul>
                           ) : null}
                           {insightModal === 'weakSpots' && nWeak > 0 ? (
-                            <div className="mt-4 border-t border-[color:var(--line)] pt-4">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                            <div className="mt-4 border-t border-[color:var(--line2)] pt-4">
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                                 Themes to focus on
                               </p>
                               <div className="mt-3">
@@ -1356,9 +1478,9 @@ export default function HatchLearnAnalyticsPage() {
                             </div>
                           ) : null}
                           {insightModal === 'strengths' && nStrong > 0 ? (
-                            <div className="mt-4 border-t border-[color:var(--line)] pt-4">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
-                                Your standout patterns
+                            <div className="mt-4 border-t border-[color:var(--line2)] pt-4">
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                                Standout patterns
                               </p>
                               <div className="mt-3">
                                 <AiStrengthThemesList themes={insightAi.strength_themes ?? []} />
@@ -1397,31 +1519,46 @@ export default function HatchLearnAnalyticsPage() {
                     </>
                   )}
                   {insightModal === 'weakSpots' && !insightAiPending && (
-                    <>
+                    <div className="space-y-5">
                       {frictionData?.objections?.length ? (
                         !(insightAi?.used_llm && (insightAi.weak_themes?.length ?? 0) > 0) ? (
-                          <FrictionCloud objections={frictionData.objections} />
+                          <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4">
+                            <FrictionCloud objections={frictionData.objections} variant="neutral" />
+                          </div>
                         ) : null
                       ) : (
                         <EmptyInsight message="Once you’ve logged a few more scored practice calls, we’ll be able to point to the objections and moments that most often line up with lower scores for you." />
                       )}
-                    </>
+                    </div>
                   )}
                   {insightModal === 'strengths' && !insightAiPending && (
-                    <>
+                    <div className="space-y-5">
                       {goldenData?.patterns?.length ? (
                         !(insightAi?.used_llm && (insightAi.strength_themes?.length ?? 0) > 0) ? (
-                          <GoldenPatterns patterns={goldenData.patterns} />
+                          <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4">
+                            <GoldenPatterns patterns={goldenData.patterns} variant="neutral" />
+                          </div>
                         ) : null
                       ) : (
                         <EmptyInsight message="Keep practicing with scoring turned on — as the same strengths show up in your debriefs, they’ll appear here so you can build on what already works for you." />
                       )}
-                    </>
+                    </div>
                   )}
-                  <p className="mt-6 border-t border-[color:var(--line)] pt-4 text-[11px] leading-relaxed text-[color:var(--t2)]">
+                  <p
+                    className={cn(
+                      'mt-6 border-t pt-4 text-[11px] leading-relaxed text-[color:var(--t2)]',
+                      insightModal === 'weakSpots' || insightModal === 'strengths'
+                        ? 'border-[color:var(--line2)]'
+                        : 'border-[color:var(--line)]',
+                    )}
+                  >
                     {insightModal === 'styleFit'
                       ? 'Scores reflect your saved persona-tagged practice. Open this card again later to refresh the snapshot after more sessions.'
-                      : 'Everything here is based on your own saved scored sessions. Open this card again after more practice to see how your themes shift.'}
+                      : insightModal === 'weakSpots'
+                        ? 'Based on your saved scored sessions. Open again after more practice to refresh these themes.'
+                        : insightModal === 'strengths'
+                          ? 'Based on your saved scored sessions. Open again after more practice to refresh these strengths.'
+                          : 'Everything here is based on your own saved scored sessions. Open this card again after more practice to see how your themes shift.'}
                   </p>
                 </div>
               </DialogContent>

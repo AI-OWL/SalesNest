@@ -77,7 +77,7 @@ export default function HatchCapstonePage() {
           Voice certification call
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          You are the <strong className="text-foreground">sales rep</strong>. The AI plays a realistic{' '}
+          You are the <strong className="text-foreground">sales rep</strong>. Hatch plays a realistic{' '}
           <strong className="text-foreground">customer</strong> who knows the themes from your Hatch modules — so
           you can prove how you apply discovery, positioning, and objection handling on a live call.
         </p>

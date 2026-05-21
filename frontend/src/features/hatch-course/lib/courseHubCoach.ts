@@ -47,7 +47,7 @@ export function getCourseOverviewCoach(input: {
         `You already have ${draftCount} saved draft${draftCount === 1 ? '' : 's'} — open one in Saved drafts or start fresh with the wizard.`
       );
     } else {
-      bullets.push('Try the AI Course Wizard for a full outline in minutes, or generate from Company DNA.');
+      bullets.push('Try the Hatch Course Wizard for a full outline in minutes, or generate from Company DNA.');
     }
     if (input.untitledDraftCount > 0) {
       bullets.push(
@@ -175,7 +175,7 @@ export function getBuildSectionCoachLine(input: { hasDraft: boolean; courseTitle
   if (input.hasDraft) {
     return `You’re editing “${input.courseTitle || 'your draft'}”. Use the wizard only when you want a brand-new outline.`;
   }
-  return 'Pick AI Course Wizard for a guided outline, or Company DNA when your profile already reflects how you sell.';
+  return 'Pick Hatch Course Wizard for a guided outline, or Company DNA when your profile already reflects how you sell.';
 }
 
 export function getDraftModulesCoachLine(input: {

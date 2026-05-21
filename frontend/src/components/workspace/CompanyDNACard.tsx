@@ -151,7 +151,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
             {data.company_name || 'Your workspace'}
           </p>
           <p className="line-clamp-2 text-[11px] leading-snug text-[color:var(--t3)]">
-            {(data.admin_tagline || '').trim() || 'Powers every AI module'}
+            {(data.admin_tagline || '').trim() || 'Powers every Hatch module'}
           </p>
         </div>
 
@@ -218,7 +218,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
           <div className="flex min-w-0 items-center gap-[7px]">
             <span className="size-[5px] shrink-0 rounded-full bg-[color:var(--a)]" aria-hidden />
             <p className="text-[11px] leading-snug text-[rgba(255,159,10,0.65)]">
-              {zeroCount} {zeroCount === 1 ? 'section' : 'sections'} missing — fill them to unlock sharper AI modules
+              {zeroCount} {zeroCount === 1 ? 'section' : 'sections'} missing — fill them to unlock sharper Hatch modules
             </p>
           </div>
           <button

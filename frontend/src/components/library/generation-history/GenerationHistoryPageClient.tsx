@@ -29,7 +29,7 @@ const TABS: {
   Icon: typeof LayoutGrid
 }[] = [
   { key: 'all', label: 'All', hint: 'Modules, courses & workspace activity', Icon: LayoutGrid },
-  { key: 'modules', label: 'Modules', hint: 'AI-assisted & imported module bodies', Icon: BookOpen },
+  { key: 'modules', label: 'Modules', hint: 'Hatch-assisted & imported module bodies', Icon: BookOpen },
   { key: 'courses', label: 'Courses', hint: 'Hatch programs and versions', Icon: Folder },
   { key: 'practice', label: 'Practice', hint: 'Coach flows, voice milestones, drills', Icon: Target },
   { key: 'challenges', label: 'Challenges', hint: 'Quizzes & assessments', Icon: Trophy },
@@ -268,7 +268,7 @@ export function GenerationHistoryPageClient() {
                 <strong className="font-semibold text-[color:var(--t1)]">All</strong> together with courses and activity.
               </p>
               <Link href="/library/create" className="btn-primary mt-6 text-[13px] font-semibold">
-                Create with AI coach
+                Create with Hatch
               </Link>
             </div>
           ) : filtered.length === 0 ? (
@@ -280,7 +280,7 @@ export function GenerationHistoryPageClient() {
                 No generated content yet
               </h2>
               <p className="mt-2 max-w-[40ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-                Start generating modules with the AI coach, scaffold multi-module courses, or publish programs — they will
+                Start generating modules with Hatch, scaffold multi-module courses, or publish programs — they will
                 appear here with timestamps and quick links.
               </p>
               <Link

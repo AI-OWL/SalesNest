@@ -70,7 +70,7 @@ export function IndustryVerticalPicker({
           </span>
           <span className="mt-2 text-sm font-semibold text-foreground">Other</span>
           <span className="mt-1 text-xs text-muted-foreground">
-            Tell us your niche — we&apos;ll classify it with AI to match our training tracks.
+            Tell us your niche — we&apos;ll classify it with Hatch to match our training tracks.
           </span>
         </button>
       </div>

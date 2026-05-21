@@ -256,7 +256,7 @@ export function CompanyDnaGuideCard({
           icon: <Sparkles className="size-3.5" strokeWidth={2} aria-hidden />,
           text: (
             <span className="text-[color:var(--t3)]">
-              <span className="font-medium text-[color:var(--t2)]">AI keeps the profile fresh</span> — product, buyers, and objections stay aligned.
+              <span className="font-medium text-[color:var(--t2)]">Hatch keeps the profile fresh</span> — product, buyers, and objections stay aligned.
             </span>
           ),
         },
@@ -283,7 +283,7 @@ export function CompanyDnaGuideCard({
           icon: <Sparkles className="size-3.5" strokeWidth={2} aria-hidden />,
           text: (
             <>
-              <span className="font-medium text-[color:var(--t2)]">AI updates your profile</span> — product, buyers,
+              <span className="font-medium text-[color:var(--t2)]">Hatch updates your profile</span> — product, buyers,
               objections, and competitors stay in sync.
             </>
           ),

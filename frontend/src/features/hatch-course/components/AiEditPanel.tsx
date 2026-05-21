@@ -72,7 +72,7 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
           <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden="true" />
         </div>
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">AI Assist</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Hatch Assist</p>
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Course Editor</h2>
         </div>
       </div>
@@ -89,7 +89,7 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void handleApply();
           }}
-          placeholder="Tell the AI what to change about the course structure…"
+          placeholder="Tell Hatch what to change about the course structure…"
           rows={4}
           disabled={editingWithAi}
           className="sn-scrollbar-none w-full resize-none rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3 text-[14px] text-[color:var(--t1)] transition-colors duration-150 placeholder:text-[color:var(--t3)] hover:border-[color:rgba(255,255,255,0.12)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-2 focus:ring-[color:var(--bt)] disabled:cursor-not-allowed disabled:opacity-50"
@@ -125,7 +125,7 @@ export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
         {editingWithAi ? (
           <>
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            AI is thinking…
+            Hatch is thinking…
           </>
         ) : (
           <>

@@ -164,7 +164,7 @@ export default function SalesRepSessionsPage() {
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-white mb-1">My Sessions</h1>
-            <p className="text-sm text-slate-400">Review your practice recordings and AI coaching insights.</p>
+            <p className="text-sm text-slate-400">Review your practice recordings and Hatch coaching insights.</p>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">

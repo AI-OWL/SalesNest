@@ -156,7 +156,7 @@ export default function PracticeHubPage() {
               <HubCard
                 icon={BookOpen}
                 title="Deal Debrief"
-                description="Connect real deal outcomes to your practice data for AI insights."
+                description="Connect real deal outcomes to your practice data for Hatch insights."
                 href="/deals/debrief"
                 accent="var(--sn-blue)"
                 tag="INSIGHTS"

@@ -144,13 +144,13 @@ export function QuickAnswerCard({
             {isSubmitting ? (
               <>
                 {" "}
-                <Loader2 className="w-5 h-5 animate-spin" /> AI is
+                <Loader2 className="w-5 h-5 animate-spin" /> Hatch is
                 evaluating...{" "}
               </>
             ) : (
               <>
                 {" "}
-                <Sparkles className="w-5 h-5" /> Submit for AI Feedback{" "}
+                <Sparkles className="w-5 h-5" /> Submit for Hatch Feedback{" "}
               </>
             )}{" "}
           </motion.button>

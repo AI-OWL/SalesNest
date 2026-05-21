@@ -131,7 +131,7 @@ export function CellDetailDrawer({
                             </div>
                             <div>
                               <div className="flex justify-between mb-1">
-                                <span className="text-sm">AI Analysis</span>
+                                <span className="text-sm">Hatch Analysis</span>
                                 <span className="text-sm font-semibold">
                                   {Math.round(data.contributors.ai)}%
                                 </span>
@@ -248,7 +248,7 @@ export function CellDetailDrawer({
                                     {new Date(session.date).toLocaleDateString()}
                                   </div>
                                   <div className="text-sm text-muted-foreground">
-                                    Training: {Math.round(session.training_norm)}% | AI: {Math.round(session.ai_norm)}%
+                                    Training: {Math.round(session.training_norm)}% | Hatch: {Math.round(session.ai_norm)}%
                                   </div>
                                 </div>
                                 <Button

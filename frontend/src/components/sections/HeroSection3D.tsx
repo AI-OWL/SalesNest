@@ -17,7 +17,7 @@ export function HeroSection3D() {
               Train reps before they touch real leads.
             </>
           }
-          subtitle="SalesNest turns your company knowledge into AI practice modules, voice role-plays, and manager-ready proof so every new hire can rehearse before real pipeline is on the line."
+          subtitle="SalesNest turns your company knowledge into Hatch practice modules, voice role-plays, and manager-ready proof so every new hire can rehearse before real pipeline is on the line."
           infoBadgeText={null}
           ctaButtonText="Book a demo"
           proofPoints={['Reps practice first', 'Managers coach what matters', 'Leaders see readiness']}

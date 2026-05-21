@@ -72,7 +72,7 @@ export function PricingPlansContent() {
               Choose your plan
             </p>
             <p className="text-muted-foreground mt-1 max-w-xl">
-              Unlock your full sales potential with AI-powered practice. Switch billing period anytime before
+              Unlock your full sales potential with Hatch-powered practice. Switch billing period anytime before
               checkout.
             </p>
           </div>

@@ -12,7 +12,7 @@ const FIRST_ACTIONS = [
     id: 'practice',
     icon: <Dumbbell className="h-5 w-5" />,
     title: 'Start a Practice Session',
-    description: 'Jump into a roleplay with an AI prospect.',
+    description: 'Jump into a roleplay with a Hatch prospect.',
     route: '/training',
   },
   {

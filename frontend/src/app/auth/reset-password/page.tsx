@@ -116,13 +116,13 @@ function ResetPasswordContent() {
               Level Up Your Sales Game
             </h1>
             <p className="text-xl text-white/80">
-              Train with AI, track progress, compete with your team.
+              Train with Hatch, track progress, compete with your team.
             </p>
           </div>
 
           <div className="space-y-6">
             {[
-              { icon: Target, title: "AI-Powered Practice", desc: "Train with realistic buyer personas" },
+              { icon: Target, title: "Hatch-Powered Practice", desc: "Train with realistic buyer personas" },
               { icon: TrendingUp, title: "Track Progress", desc: "See your improvement over time" },
               { icon: Trophy, title: "Compete & Win", desc: "Climb the team leaderboard" },
             ].map((feature, index) => (
@@ -170,7 +170,7 @@ function ResetPasswordContent() {
               </div>
               <h1 className="text-3xl font-bold text-gradient-primary">SalesNest</h1>
             </div>
-            <p className="text-muted-foreground">AI-powered sales training platform</p>
+            <p className="text-muted-foreground">Hatch-powered sales training platform</p>
           </div>
 
           <Card variant="elevated" className="border-0">

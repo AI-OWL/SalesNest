@@ -16,7 +16,7 @@ const useCases = [
   },
   {
     icon: Mic2,
-    label: 'AI roleplay',
+    label: 'Hatch roleplay',
     title: 'Let reps practice the moments that lose deals',
     problem: 'Discovery, pricing, and objection handling get practiced on real buyers.',
     how: ['Simulate buyer personas', 'Score voice practice', 'Retry weak moments until confident'],
@@ -59,7 +59,7 @@ const useCases = [
 const flow = [
   { icon: BrainCircuit, title: 'Ingest', body: 'Upload docs, URLs, call notes, and CRM context into Company DNA.' },
   { icon: BookOpenCheck, title: 'Generate', body: 'Create role-specific onboarding, drills, quizzes, and roleplays.' },
-  { icon: Mic2, title: 'Practice', body: 'Reps rehearse with AI buyers and get scored on real skills.' },
+  { icon: Mic2, title: 'Practice', body: 'Reps rehearse with Hatch buyers and get scored on real skills.' },
   { icon: ShieldCheck, title: 'Prove', body: 'Managers see readiness, gaps, and what to coach next.' },
 ]
 
@@ -84,7 +84,7 @@ export function Journey() {
             What SalesNest helps your team solve
           </motion.h2>
           <motion.p variants={fadeUp} className={styles.sub}>
-            SalesNest connects Company DNA, AI modules, voice roleplay, tactical feedback, and manager reporting into
+            SalesNest connects Company DNA, Hatch modules, voice roleplay, tactical feedback, and manager reporting into
             one training system.
           </motion.p>
         </motion.div>

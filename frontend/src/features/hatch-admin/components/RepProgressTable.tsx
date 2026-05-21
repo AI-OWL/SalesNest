@@ -24,12 +24,13 @@ interface RepProgressTableProps {
 type SortField = 'name' | 'progress';
 type SortDirection = 'asc' | 'desc';
 
-const STATUS_STYLES: Record<string, string> = {
-  enrolled: 'bg-muted text-muted-foreground',
-  in_progress:
-    'border border-nestAccent/30 bg-nestAccent/10 text-nestAccent dark:border-nestAccent/40',
-  completed: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  graduated: 'bg-amber-500/10 text-amber-800 dark:text-amber-200',
+type StatusStyle = { bg: string; color: string; border?: string };
+
+const STATUS_STYLES: Record<string, StatusStyle> = {
+  enrolled: { bg: 'var(--s3)', color: 'var(--t2)' },
+  in_progress: { bg: 'rgba(79,142,247,0.12)', color: 'var(--blue)', border: '1px solid rgba(79,142,247,0.3)' },
+  completed: { bg: 'rgba(48,209,88,0.1)', color: 'var(--g)' },
+  graduated: { bg: 'rgba(255,159,10,0.12)', color: 'var(--a)' },
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -89,6 +90,14 @@ function formatDate(dateString: string): string {
   });
 }
 
+function getInitials(name: string | null, email: string | null): string {
+  if (name) {
+    const parts = name.trim().split(/\s+/);
+    return parts.length >= 2 ? `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase() : name.slice(0, 2).toUpperCase();
+  }
+  return email ? email.slice(0, 2).toUpperCase() : '??';
+}
+
 export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepProgressTableProps) {
   const enhancedDashboard = useHatchAdminStore((s) => s.enhancedDashboard);
   const repsFromDashboard = useMemo(
@@ -120,101 +129,121 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
   });
 
   const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) {
-      return <ChevronDown className="h-4 w-4 text-muted-foreground/50" />;
-    }
-    return sortDirection === 'asc' ? (
-      <ChevronUp className="h-4 w-4 text-foreground" />
-    ) : (
-      <ChevronDown className="h-4 w-4 text-foreground" />
-    );
+    if (sortField !== field) return <ChevronDown className="h-3.5 w-3.5" style={{ color: 'var(--t3)' }} />;
+    return sortDirection === 'asc'
+      ? <ChevronUp className="h-3.5 w-3.5" style={{ color: 'var(--t1)' }} />
+      : <ChevronDown className="h-3.5 w-3.5" style={{ color: 'var(--t1)' }} />;
   };
 
   if (reps.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-border/70 bg-muted/10 px-6 py-10 text-center dark:bg-muted/5 sm:py-12">
-        <Users className="mx-auto mb-3 h-9 w-9 text-muted-foreground/70" aria-hidden />
-        <p className="text-sm text-muted-foreground">No reps enrolled yet.</p>
+      <div className="px-[18px] py-10 text-center">
+        <Users className="mx-auto mb-3 h-9 w-9" style={{ color: 'var(--t3)' }} aria-hidden />
+        <p className="text-[12px]" style={{ color: 'var(--t3)' }}>No reps enrolled yet.</p>
       </div>
     );
   }
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-sm">
+      <table className="w-full min-w-[560px] text-sm [font-family:var(--font-inter),system-ui,sans-serif]">
         <thead>
-          <tr className="border-b border-border/70 bg-muted/25 dark:border-white/10 dark:bg-white/[0.04]">
-            <th className="px-4 py-3 text-left sm:px-5">
+          <tr className="border-b border-[color:var(--line)]" style={{ background: 'var(--s3)' }}>
+            <th className="px-[18px] py-2.5 text-left">
               <button
                 type="button"
                 onClick={() => handleSort('name')}
-                className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground"
+                className={cn(
+                  'flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-150',
+                  sortField === 'name' ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]',
+                )}
               >
                 Name
                 <SortIcon field="name" />
               </button>
             </th>
-            <th className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+            <th className="px-[18px] py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
               Email
             </th>
-            <th className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+            <th className="px-[18px] py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
               Status
             </th>
-            <th className="px-4 py-3 text-left sm:px-5">
+            <th className="px-[18px] py-2.5 text-left">
               <button
                 type="button"
                 onClick={() => handleSort('progress')}
-                className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground"
+                className={cn(
+                  'flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-150',
+                  sortField === 'progress' ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]',
+                )}
               >
                 Progress
                 <SortIcon field="progress" />
               </button>
             </th>
-            <th className="px-4 py-3 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+            <th className="px-[18px] py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
               Enrolled
             </th>
           </tr>
         </thead>
         <tbody>
-          {sortedReps.map((rep) => (
-            <tr
-              key={rep.user_id}
-              onClick={() => onRepClick(rep.user_id)}
-              className="cursor-pointer border-b border-border/50 transition-colors last:border-0 hover:bg-muted/20 dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
-            >
-              <td className="px-4 py-3 sm:px-5">
-                <span className="font-medium text-foreground">{rep.full_name || 'Unnamed'}</span>
-              </td>
-              <td className="px-4 py-3 text-muted-foreground sm:px-5">{rep.email || '—'}</td>
-              <td className="px-4 py-3 sm:px-5">
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-                    STATUS_STYLES[rep.enrollment_status] || STATUS_STYLES.enrolled,
-                  )}
-                >
-                  {STATUS_LABELS[rep.enrollment_status] || rep.enrollment_status}
-                </span>
-              </td>
-              <td className="px-4 py-3 sm:px-5">
-                <div className="flex max-w-[140px] items-center gap-2 sm:max-w-[160px] sm:gap-3">
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className={cn(
-                        'h-full rounded-full transition-all duration-500',
-                        rep.progress_percent >= 100 ? 'bg-emerald-500' : 'bg-nestAccent',
-                      )}
-                      style={{ width: `${Math.min(rep.progress_percent, 100)}%` }}
-                    />
+          {sortedReps.map((rep) => {
+            const statusStyle = STATUS_STYLES[rep.enrollment_status] ?? STATUS_STYLES.enrolled!;
+            const initials = getInitials(rep.full_name, rep.email);
+            const fillColor = rep.progress_percent >= 100 ? 'var(--g)' : 'var(--blue)';
+            return (
+              <tr
+                key={rep.user_id}
+                onClick={() => onRepClick(rep.user_id)}
+                className="cursor-pointer border-b border-[color:var(--line)] transition-colors duration-150 last:border-0 hover:bg-[color:var(--s3)]"
+              >
+                <td className="px-[18px] py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className="flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                      style={{ background: 'rgba(79,142,247,0.12)', color: 'var(--blue)' }}
+                    >
+                      {initials}
+                    </span>
+                    <span className="truncate text-[12px] font-medium" style={{ color: 'var(--t1)' }}>
+                      {rep.full_name || 'Unnamed'}
+                    </span>
                   </div>
-                  <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">
-                    {Math.round(rep.progress_percent)}%
+                </td>
+                <td className="px-[18px] py-2.5">
+                  <span className="text-[12px]" style={{ color: 'var(--t2)' }}>{rep.email || '—'}</span>
+                </td>
+                <td className="px-[18px] py-2.5">
+                  <span
+                    className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                    style={{
+                      background: statusStyle.bg,
+                      color: statusStyle.color,
+                      border: statusStyle.border ?? 'none',
+                    }}
+                  >
+                    {STATUS_LABELS[rep.enrollment_status] || rep.enrollment_status}
                   </span>
-                </div>
-              </td>
-              <td className="px-4 py-3 text-muted-foreground sm:px-5">{formatDate(rep.enrolled_at)}</td>
-            </tr>
-          ))}
+                </td>
+                <td className="px-[18px] py-2.5">
+                  <div className="flex max-w-[160px] items-center gap-2.5">
+                    <div className="h-[3px] flex-1 overflow-hidden rounded-sm" style={{ background: 'var(--s4)' }}>
+                      <div
+                        className="h-full rounded-sm transition-all duration-500"
+                        style={{ width: `${Math.min(rep.progress_percent, 100)}%`, background: fillColor }}
+                      />
+                    </div>
+                    <span className="w-10 text-right text-[11px] tabular-nums" style={{ color: 'var(--t2)' }}>
+                      {Math.round(rep.progress_percent)}%
+                    </span>
+                  </div>
+                </td>
+                <td className="px-[18px] py-2.5">
+                  <span className="text-[12px]" style={{ color: 'var(--t2)' }}>{formatDate(rep.enrolled_at)}</span>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

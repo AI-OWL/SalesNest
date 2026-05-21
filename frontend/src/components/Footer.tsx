@@ -6,7 +6,7 @@ const columns = [
     title: 'Platform',
     links: [
       { label: 'Company DNA', href: '/lp/product' },
-      { label: 'AI Modules', href: '/lp/product' },
+      { label: 'Hatch Modules', href: '/lp/product' },
       { label: 'Voice role-play', href: '/lp/product' },
       { label: 'Performance reporting', href: '/lp/product' },
       { label: 'CRM context', href: '/lp/product' },
@@ -16,7 +16,7 @@ const columns = [
     title: 'Use Cases',
     links: [
       { label: 'New-hire ramp', href: '/lp/product' },
-      { label: 'AI roleplay', href: '/lp/product' },
+      { label: 'Hatch roleplay', href: '/lp/product' },
       { label: 'Tactical feedback', href: '/lp/product' },
       { label: 'Manager coaching', href: '/lp/product' },
     ],
@@ -52,7 +52,7 @@ export function Footer() {
               manager-ready proof.
             </p>
             <div className={styles.trustBadges} aria-label="Trust signals">
-              <span>AI practice</span>
+              <span>Hatch practice</span>
               <span>CRM context</span>
               <span>Readiness proof</span>
             </div>

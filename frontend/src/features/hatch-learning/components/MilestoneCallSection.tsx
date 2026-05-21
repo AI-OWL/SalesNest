@@ -183,7 +183,7 @@ export function MilestoneCallSection({
           isOpen={isModalOpen}
           sessionId={callSession.training_session_id}
           wsUrl={callSession.ws_url}
-          personaName={callSession.persona_name || 'AI Prospect'}
+          personaName={callSession.persona_name || 'Hatch Prospect'}
           objectives={callSession.objectives}
           onClose={handleModalClose}
           onComplete={handleCallComplete}

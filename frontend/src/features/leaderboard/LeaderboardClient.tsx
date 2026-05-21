@@ -501,7 +501,7 @@ function PodiumCard({
         </div>
       </div>
       <p className="mt-3 text-center text-[10px] font-medium text-muted-foreground/80">
-        {showYouBadge ? 'Tap for AI profile' : 'Tap for coaching profile'}
+        {showYouBadge ? 'Tap for Hatch profile' : 'Tap for coaching profile'}
       </p>
     </button>
   )
@@ -771,7 +771,7 @@ export function LeaderboardClient({
           description={
             isOwnerLeaderboard
               ? 'Rep order by lifetime XP from scored practice. Open a row for a tight coaching brief; select two reps to compare shapes side by side.'
-              : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short AI profile — no essays, just leverage points.'
+              : 'XP sets the ladder; average score reflects call quality. Open any peer row for a short Hatch profile — no essays, just leverage points.'
           }
           backHref={pageLayout === 'learn' ? '/hatch/learn' : '/workspace'}
           backLabel={pageLayout === 'learn' ? 'Back to course' : 'Back to workspace'}
@@ -963,7 +963,7 @@ export function LeaderboardClient({
                   <p className="mt-1 text-sm text-muted-foreground/90 dark:text-zinc-400">
                     {isOwnerLeaderboard
                       ? 'Center = #1 on your team. Open a rep for objections, playbook notes, and coaching ideas.'
-                      : 'Center = rank #1. Open any card for an AI breakdown of their edge and your playbook.'}
+                      : 'Center = rank #1. Open any card for a Hatch breakdown of their edge and your playbook.'}
                   </p>
                 </div>
               </div>
@@ -1051,7 +1051,7 @@ export function LeaderboardClient({
                 <UserCircle className="mr-1 inline h-3.5 w-3.5 align-text-bottom opacity-70" />
                 {isOwnerLeaderboard
                   ? 'Row opens a coaching brief. Check two reps, then Compare for a side-by-side skill map.'
-                  : 'Row opens a short peer profile — radar vs team mix, then AI bullets.'}
+                  : 'Row opens a short peer profile — radar vs team mix, then Hatch bullets.'}
               </p>
             </div>
 
@@ -1261,7 +1261,7 @@ export function LeaderboardClient({
                       ? `Team #${coachInsight.target_team_rank} · Manager snapshot`
                       : !isOwnerLeaderboard && peerInsight?.target_rank != null
                         ? `Global #${peerInsight.target_rank} · Peer snapshot`
-                        : 'Training signals & AI notes'}
+                        : 'Training signals & Hatch notes'}
                 </DialogDescription>
               </DialogHeader>
 
@@ -1500,7 +1500,7 @@ export function LeaderboardClient({
                         )}
                       </>
                     ) : (
-                      <p className="py-6 text-center text-sm text-muted-foreground">Couldn&apos;t load AI notes.</p>
+                      <p className="py-6 text-center text-sm text-muted-foreground">Couldn&apos;t load Hatch notes.</p>
                     )}
                   </>
                 ) : (

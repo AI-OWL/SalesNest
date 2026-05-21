@@ -83,7 +83,7 @@ export default function DebriefPage({ params }: PageProps) {
           </Link>
           <div>
             <h1 className="text-xl font-bold text-foreground">Call Debrief</h1>
-            <p className="text-sm text-muted-foreground">AI-powered coaching for your practice session</p>
+            <p className="text-sm text-muted-foreground">Hatch-powered coaching for your practice session</p>
           </div>
           <Link href={`/sessions/${sessionId}`} className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
             <ExternalLink className="w-3.5 h-3.5" />

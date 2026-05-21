@@ -71,7 +71,7 @@ export default function PracticeHubPage() {
                   Practice
                 </h1>
                 <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
-                  Voice reps with AI buyers — start from a scenario or describe your own.
+                  Voice reps with Hatch buyers — start from a scenario or describe your own.
                 </p>
               </div>
             </header>

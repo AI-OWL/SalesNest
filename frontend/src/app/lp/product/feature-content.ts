@@ -14,7 +14,7 @@ export const productFeatures = [
     how: [
       'Add URL, document, and CRM sources',
       'SalesNest maps products, buyers, objections, proof, and talk tracks',
-      'AI modules and roleplays use that context automatically',
+      'Hatch modules and roleplays use that context automatically',
       'Managers see a readiness report card instead of raw content folders',
     ],
     outcomes: ['On-brand modules', 'Better objection drills', 'Faster new-hire ramp', 'Reusable training memory'],
@@ -24,8 +24,8 @@ export const productFeatures = [
   },
   {
     slug: 'ai-module-builder',
-    navTitle: 'AI module builder',
-    eyebrow: 'AI Modules',
+    navTitle: 'Hatch module builder',
+    eyebrow: 'Hatch Modules',
     title: 'Generate role-specific training modules without starting from a blank page.',
     description:
       'SalesNest turns Company DNA into onboarding paths, quizzes, objection drills, coaching prompts, and practice assignments for each role and cohort.',

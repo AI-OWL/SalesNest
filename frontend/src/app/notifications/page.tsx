@@ -179,7 +179,7 @@ const MOCK_NOTIFICATIONS: Notification[] = [
   {
     id: 'm8',
     type: 'system',
-    title: 'SalesNest AI v2.0 is here',
+    title: 'SalesNest Hatch v2.0 is here',
     body: 'New voice modulation, OCEAN-based personas, and real-time sentiment tracking are live.',
     action_url: '/home',
     action_label: "See What's New",

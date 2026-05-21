@@ -28,7 +28,7 @@ const paths = [
     highlight: false,
   },
   {
-    tag: 'AI-generated',
+    tag: 'Hatch-generated',
     icon: Plus,
     title: 'Create custom module',
     desc: 'Start from Company DNA, a playbook upload, or a guided wizard.',
@@ -55,7 +55,7 @@ export function PathCards({ className }: { className?: string }) {
           <Link key={p.href} href={p.href} className={CARD_BASE}>
             {p.highlight ? (
               <span className="absolute right-4 top-4 rounded-md border border-[color:var(--bb)] bg-[color:var(--bt)] px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
-                AI suggested
+                Hatch suggested
               </span>
             ) : null}
 

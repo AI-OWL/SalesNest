@@ -214,7 +214,7 @@ export function ArenaMentorDebrief({
               🧠
             </motion.div>
             <div>
-              <h2 className="text-xl font-bold m-0 leading-tight text-foreground">AI Mentor · {stageTitle}</h2>
+              <h2 className="text-xl font-bold m-0 leading-tight text-foreground">Hatch Mentor · {stageTitle}</h2>
               {typeof score === "number" && (
                 <div className="mt-1 flex items-center gap-2">
                   <span

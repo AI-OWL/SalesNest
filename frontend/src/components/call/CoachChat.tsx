@@ -48,7 +48,7 @@ function MessageBubble({ msg, onSpeak }: { msg: Message; onSpeak?: (text: string
       {isCoach && (
         <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-bold"
              style={{ background: 'var(--sn-red-soft)', color: 'var(--sn-red)' }}>
-          AI
+          H
         </div>
       )}
       <div

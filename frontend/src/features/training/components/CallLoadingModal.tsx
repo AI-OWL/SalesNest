@@ -322,7 +322,7 @@ export function CallLoadingModal({
         <p className="text-center text-xs pb-2" style={{ color: 'hsl(var(--muted-foreground))' }}>
           {phase === 'connecting' && 'Setting up secure channel…'}
           {phase === 'ringing'    && 'Waiting for prospect to answer…'}
-          {phase === 'active'     && (isMuted ? 'Microphone muted' : 'Speak naturally — AI is listening')}
+          {phase === 'active'     && (isMuted ? 'Microphone muted' : 'Speak naturally — Hatch is listening')}
         </p>
 
         {/* Action buttons */}

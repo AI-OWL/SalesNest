@@ -41,7 +41,7 @@ export function Hero() {
           transition={{ delay: 0.2, duration: 0.9, ease }}
         >
           <span className={styles.badgeDot} />
-          AI-powered sales training · Built for 2026
+          Hatch-powered sales training · Built for 2026
         </motion.div>
 
         <motion.h1
@@ -67,7 +67,7 @@ export function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.68, duration: 0.9, ease }}
         >
-          AI roleplay, real-time scoring, and gamified practice — so your team is always getting better. Upload your
+          Hatch roleplay, real-time scoring, and gamified practice — so your team is always getting better. Upload your
           company DNA and we build the rest.
         </motion.p>
 
@@ -132,7 +132,7 @@ export function Hero() {
                     </div>
                     <div className={styles.liveBadge}>
                       <span className={styles.liveDot} />
-                      AI Live
+                      Hatch Live
                     </div>
                   </div>
 
@@ -174,9 +174,9 @@ export function Hero() {
                   </div>
 
                   <div>
-                    <div className={styles.chatLabel}>Live AI Coach</div>
+                    <div className={styles.chatLabel}>Live Hatch Coach</div>
                     <div className={styles.chatMsg}>
-                      <div className={`${styles.avatar} ${styles.avatarAi}`}>AI</div>
+                      <div className={`${styles.avatar} ${styles.avatarAi}`}>H</div>
                       <div className={styles.bubble}>
                         Great pacing! Try anchoring the value prop before your discovery question.
                       </div>

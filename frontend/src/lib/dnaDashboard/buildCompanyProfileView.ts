@@ -55,7 +55,7 @@ function buildGaps(dna: CompanyDnaWire, hs: CompanyDnaWire['health_scores']): Dn
     gaps.push({
       id: 'gap-product',
       title: 'Offer & narrative depth',
-      description: 'Add your website or a product deck so AI captures how you describe the solution.',
+      description: 'Add your website or a product deck so Hatch captures how you describe the solution.',
       priority: 'high',
       resolveAction: 'url',
     })
@@ -153,7 +153,7 @@ export function buildCompanyProfileView(dna: CompanyDnaWire): CompanyProfileView
       ? String(dna.admin_highlights[0]).trim().slice(0, 280)
       : '') ||
     (dna.product_description || '').trim().slice(0, 900) ||
-    'Add websites, documents, or CRM connections to build a concise profile for AI modules.'
+    'Add websites, documents, or CRM connections to build a concise profile for Hatch modules.'
 
   const intelSummary =
     overview.length > 160 ? `${overview.slice(0, 157).trimEnd()}…` : overview

@@ -135,7 +135,7 @@ export const CompanyDnaHeroCard = React.forwardRef<HTMLDivElement, CompanyDnaHer
               className="border-0 bg-[color:color-mix(in_oklab\,var(--blue)_16%\,transparent)] text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab\,var(--blue)_22%\,transparent)]"
             >
               <Sparkles className="mr-1 size-3.5" aria-hidden />
-              AI-ready
+              Hatch-ready
             </Badge>
             {tags.slice(0, 5).map((tag) => (
               <Badge

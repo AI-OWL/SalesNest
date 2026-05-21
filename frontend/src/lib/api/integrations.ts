@@ -252,7 +252,7 @@ function mapProviderToIntegration(
     features,
     syncWarning:
       stale && liveConnected
-        ? `Sync is stale — ${staleDays ?? 'several'} days old. Fresh data improves AI coaching quality. Run a sync now to update objections and pipeline data.`
+        ? `Sync is stale — ${staleDays ?? 'several'} days old. Fresh data improves Hatch coaching quality. Run a sync now to update objections and pipeline data.`
         : undefined,
     isStale: !!(liveConnected && stale),
     statsExplainer,

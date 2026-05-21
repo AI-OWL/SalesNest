@@ -45,7 +45,7 @@ export function GamePlanBlockEditor({ content, onChange }: GamePlanBlockEditorPr
   return (
     <div className="space-y-4">
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No comparisons yet. Use Regenerate or AI to add content.</p>
+        <p className="text-sm text-muted-foreground">No comparisons yet. Use Regenerate or Hatch to add content.</p>
       ) : (
         items.map((item, i) => (
           <div key={i} className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">

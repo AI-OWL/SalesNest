@@ -42,7 +42,7 @@ const ROW_ONE: TestimonialCard[] = [
     name: 'James Gordon',
     handle: '@jamesgtm',
     role: 'CRO, Apex Fintech',
-    quote: 'We replaced manual coaching follow-up with AI summaries managers can act on immediately.',
+    quote: 'We replaced manual coaching follow-up with Hatch summaries managers can act on immediately.',
     metric: '23pt score gain',
   },
 ]

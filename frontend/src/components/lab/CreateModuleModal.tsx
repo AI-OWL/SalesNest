@@ -179,7 +179,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
         <DialogHeader className="space-y-1 border-b border-border px-5 pb-4 pt-5">
           <DialogTitle className="font-[family-name:var(--font-display)] text-lg">New module</DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            Four quick steps — AI drafts structure you can refine in the editor.
+            Four quick steps — Hatch drafts structure you can refine in the editor.
           </DialogDescription>
         </DialogHeader>
 
@@ -251,7 +251,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
 
           {step === 1 && (
             <div className="mt-4 space-y-3">
-              <p className="text-sm font-semibold text-foreground">How should AI generate the content?</p>
+              <p className="text-sm font-semibold text-foreground">How should Hatch generate the content?</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(
                   [

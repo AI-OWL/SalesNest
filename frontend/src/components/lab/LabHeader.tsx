@@ -95,7 +95,7 @@ export function LabHeader({ stats, workspace, onNewModule }: LabHeaderProps) {
               Module workspace
             </h1>
             <p className="mt-1 max-w-2xl text-[13px] leading-snug text-muted-foreground">
-              Build, manage, and publish training modules — your content powers the AI coach.
+              Build, manage, and publish training modules — your content powers the Hatch coach.
             </p>
             <p className="mt-2 text-[11px] text-muted-foreground">
               <span className="font-medium text-foreground">{workspace.name}</span>

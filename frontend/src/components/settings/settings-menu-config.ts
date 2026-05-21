@@ -41,7 +41,7 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
     rows: [
       { kind: 'tab', id: 'notifications', label: 'Notifications', icon: Bell },
       { kind: 'tab', id: 'appearance', label: 'Appearance', icon: Palette },
-      { kind: 'tab', id: 'assistant', label: 'AI assistant', icon: Bot },
+      { kind: 'tab', id: 'assistant', label: 'Hatch assistant', icon: Bot },
     ],
   },
   {

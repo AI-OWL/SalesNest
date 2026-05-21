@@ -27,7 +27,7 @@ export function VoiceShowcase() {
     },
     {
       title: 'Next-best response cues',
-      subtitle: 'AI nudges for stronger framing',
+      subtitle: 'Hatch nudges for stronger framing',
       icon: <Sparkles className="h-4 w-4" />,
     },
   ]

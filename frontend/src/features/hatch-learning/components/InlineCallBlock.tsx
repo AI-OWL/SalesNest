@@ -90,7 +90,7 @@ export function InlineCallBlock({
           <div className="flex-1 min-w-0">
             {/* Title */}
             <h3 className="text-lg font-semibold text-foreground">
-              {block.title ?? 'AI Call Practice'}
+              {block.title ?? 'Hatch Call Practice'}
             </h3>
 
             {/* Objectives */}
@@ -144,7 +144,7 @@ export function InlineCallBlock({
           isOpen={isModalOpen}
           sessionId={callSession.training_session_id}
           wsUrl={callSession.ws_url}
-          personaName={callSession.persona_name || 'AI Prospect'}
+          personaName={callSession.persona_name || 'Hatch Prospect'}
           objectives={callSession.objectives}
           onClose={handleModalClose}
           onComplete={handleCallComplete}

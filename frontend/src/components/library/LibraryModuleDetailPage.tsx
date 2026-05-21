@@ -57,7 +57,7 @@ const CATEGORY_LABEL: Record<ModuleCategory, string> = {
 function lessonTypeLabel(t: string): string {
   const m: Record<string, string> = {
     voice_drill: 'Voice drill',
-    ai_scored: 'AI scored',
+    ai_scored: 'Hatch scored',
     reading: 'Reading',
   }
   return m[t] ?? t.replace(/_/g, ' ')

@@ -9,7 +9,7 @@ import { RouteLoadingFallback } from '@/components/ui/route-morph-loading';
 
 export default function AIPracticePage() {
   return (
-    <Suspense fallback={<RouteLoadingFallback label="Loading AI practice" />}>
+    <Suspense fallback={<RouteLoadingFallback label="Loading Hatch practice" />}>
       <ProtectedRoute>
         <AppShell>
           <div className="flex-1 overflow-y-auto px-8 py-8 font-sans not-italic">
@@ -19,7 +19,7 @@ export default function AIPracticePage() {
 
                 <div className="min-w-0">
                   <h1 className="text-3xl font-bold text-primary tracking-wide uppercase not-italic">
-                    AI PRACTICE
+                    HATCH PRACTICE
                   </h1>
                   <p className="text-sm text-muted-foreground mt-1 not-italic font-normal">
                     Pick a scenario and jump into a call

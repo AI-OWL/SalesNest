@@ -957,7 +957,7 @@ export function RankingsTabContent({
                   ? `Team #${coachInsight.target_team_rank} · Coaching snapshot`
                   : !isOwner && peerInsight?.target_rank != null
                     ? `#${peerInsight.target_rank} on the board · Peer snapshot`
-                    : 'Training signals & AI notes'}
+                        : 'Training signals & Hatch notes'}
             </DialogDescription>
           </DialogHeader>
 
@@ -1054,7 +1054,7 @@ export function RankingsTabContent({
                     )}
                   </>
                 ) : (
-                  <p className="py-6 text-center text-[12px] text-[color:var(--t2)]">Couldn't load AI notes.</p>
+                  <p className="py-6 text-center text-[12px] text-[color:var(--t2)]">Couldn't load Hatch notes.</p>
                 )}
               </>
             ) : (

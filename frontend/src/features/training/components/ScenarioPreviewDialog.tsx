@@ -90,7 +90,7 @@ export function ScenarioPreviewDialog({
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3 py-2 text-xs text-[color:var(--t2)]">
-              When you connect, the AI plays this prospect — follow your call direction and difficulty settings below.
+              When you connect, Hatch plays this prospect — follow your call direction and difficulty settings below.
             </p>
           )}
 

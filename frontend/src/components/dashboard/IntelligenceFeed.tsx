@@ -128,7 +128,7 @@ export function IntelligenceFeed({
       id: 'dna',
       tone: 'info',
       title: 'Company DNA missing',
-      body: 'Define buyer context so AI briefs and scenarios stay on-brand.',
+      body: 'Define buyer context so Hatch briefs and scenarios stay on-brand.',
       href: '/hatch/admin/company-dna',
       cta: 'Define Company DNA',
     });

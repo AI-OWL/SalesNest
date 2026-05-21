@@ -168,7 +168,7 @@ export function buildTrainingCoachPlan(
     },
   ];
 
-  let headline = 'Your AI coach is ready';
+  let headline = 'Your Hatch coach is ready';
   let subline =
     'We read your last runs so you spend energy on reps, not decisions. Scroll to practice — filters match what you need next.';
 

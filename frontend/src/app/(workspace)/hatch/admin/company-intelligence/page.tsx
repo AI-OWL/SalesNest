@@ -935,7 +935,7 @@ export default function CompanyIntelligencePage() {
               {typeof report.financial_narrative === 'string' && report.financial_narrative.length > 0 && (
                 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    AI commentary
+                    Hatch commentary
                   </h2>
                   <p className="mt-3 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
                     {report.financial_narrative}
@@ -972,7 +972,7 @@ export default function CompanyIntelligencePage() {
               {typeof report.products_narrative === 'string' && report.products_narrative.length > 0 && (
                 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    AI commentary — lineup &amp; mix
+                    Hatch commentary — lineup &amp; mix
                   </h2>
                   <p className="mt-3 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
                     {report.products_narrative}
@@ -1004,7 +1004,7 @@ export default function CompanyIntelligencePage() {
 
               {productDetailRows.length > 0 && (
                 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
-                  <h2 className="mb-3 text-lg font-semibold">Full model table + AI showroom signals</h2>
+                  <h2 className="mb-3 text-lg font-semibold">Full model table + Hatch showroom signals</h2>
                   <div className="overflow-x-auto rounded-lg border border-border dark:border-white/10">
                     <table className="w-full min-w-[920px] text-left text-sm">
                       <thead>
@@ -1047,7 +1047,7 @@ export default function CompanyIntelligencePage() {
               {productDetailRows.some((r) => r.managerActions.length > 0 || r.suburbanFit || r.riskWatch) && (
                 <section className="space-y-3">
                   <h3 className="text-sm font-semibold uppercase tracking-wide text-primary">
-                    Per-model manager playbook (AI)
+                    Per-model manager playbook (Hatch)
                   </h3>
                   <div className="grid gap-3 md:grid-cols-2">
                     {productDetailRows.map((row) => (
@@ -1090,7 +1090,7 @@ export default function CompanyIntelligencePage() {
 
             <TabsContent value="market" className="mt-4 space-y-4">
               {typeof report.us_share_narrative === 'string' && report.us_share_narrative.length > 0 && (
-                <IntelCard eyebrow="Narrative" title="U.S. share — AI read">
+                <IntelCard eyebrow="Narrative" title="U.S. share — Hatch read">
                   <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
                     {report.us_share_narrative}
                   </p>

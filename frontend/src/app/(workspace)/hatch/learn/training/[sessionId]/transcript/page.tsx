@@ -74,7 +74,7 @@ export default function HatchLearnTranscriptPage() {
   const handleDownload = () => {
     if (!transcript) return;
     const content = transcript.transcript
-      .map((msg) => `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'AI'}: ${msg.text}`)
+      .map((msg) => `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`)
       .join('\n\n');
     const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -160,7 +160,7 @@ export default function HatchLearnTranscriptPage() {
                   <div className={`max-w-[min(78%,42rem)] rounded-2xl border p-4 shadow-sm ${message.speaker === 'user' ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white' : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]'}`}>
                     <div className="mb-2 flex items-center justify-between">
                       <span className={`text-xs font-semibold uppercase tracking-wide ${message.speaker === 'user' ? 'text-white/80' : 'text-[color:var(--t2)]'}`}>
-                        {message.speaker === 'user' ? 'You' : 'AI Persona'}
+                        {message.speaker === 'user' ? 'You' : 'Hatch Persona'}
                       </span>
                       <span className={`text-xs ${message.speaker === 'user' ? 'text-white/70' : 'text-[color:var(--t2)]'}`}>
                         {formatTimestamp(message.timestamp)}

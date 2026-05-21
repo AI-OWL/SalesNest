@@ -337,7 +337,7 @@ export function HatchManagerCommandCenter({
                             </div>
                             <div className="min-w-0 flex-1 pb-6">
                               <p className="text-[11px] text-zinc-400">
-                                <strong className="text-zinc-200">AI Simulation</strong> completed · {ev.time}
+                                <strong className="text-zinc-200">Hatch Simulation</strong> completed · {ev.time}
                               </p>
                               <div className="mt-2 rounded-xl border border-white/[0.07] bg-zinc-900/50 p-3 text-[11px] shadow-inner">
                                 <div className="flex flex-wrap items-center justify-between gap-2">

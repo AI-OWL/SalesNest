@@ -109,7 +109,7 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
   if (overall < 78) {
     return {
       headline: 'Raise your company profile score',
-      detail: 'Small additions to sources and sections compound into stronger AI practice.',
+      detail: 'Small additions to sources and sections compound into stronger Hatch practice.',
     }
   }
 

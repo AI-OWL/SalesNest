@@ -400,7 +400,7 @@ export default function AIPracticeResultsPage() {
 
                   <div className="bg-primary/10 rounded-xl p-4 border border-primary/10">
                     <h3 className="font-bold text-primary mb-2">Strength Point 2</h3>
-                    <p className="text-sm text-foreground">Engaged with the AI persona effectively</p>
+                    <p className="text-sm text-foreground">Engaged with the Hatch persona effectively</p>
                   </div>
                 </div>
               </div>

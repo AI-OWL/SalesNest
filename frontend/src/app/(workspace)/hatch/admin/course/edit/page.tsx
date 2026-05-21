@@ -40,7 +40,7 @@ function CourseEditWithAiInner() {
   if (loading) {
     return (
       <div className="py-10">
-        <HatchFullPageSkeleton page="AI-assisted editor" detail="loading program content for editing" />
+        <HatchFullPageSkeleton page="Hatch-assisted editor" detail="loading program content for editing" />
       </div>
     );
   }
@@ -80,13 +80,13 @@ function CourseEditWithAiInner() {
         <div className="mt-5 flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-              AI Assist
+              Hatch Assist
             </p>
             <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
-              Edit with AI
+              Edit with Hatch
             </h1>
             <p className="text-[13px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Review your course structure and apply AI-suggested updates.
+              Review your course structure and apply Hatch-suggested updates.
             </p>
           </div>
           <Link
@@ -175,7 +175,7 @@ export default function CourseEditWithAiPage() {
     <Suspense
       fallback={
         <div className="py-10">
-          <HatchFullPageSkeleton page="AI-assisted editor" detail="loading program content for editing" />
+          <HatchFullPageSkeleton page="Hatch-assisted editor" detail="loading program content for editing" />
         </div>
       }
     >

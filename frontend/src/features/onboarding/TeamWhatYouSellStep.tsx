@@ -302,7 +302,7 @@ export function TeamWhatYouSellStep({
                   value={oneLinePitch}
                   onChange={(e) => onOneLinePitchChange(e.target.value)}
                   className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="e.g. State-funded AI training for workforce teams."
+                  placeholder="e.g. State-funded Hatch training for workforce teams."
                   aria-invalid={oneLinePitch.trim().length > 0 && oneLinePitch.trim().length < 3}
                 />
                 <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />

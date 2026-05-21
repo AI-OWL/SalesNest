@@ -303,7 +303,7 @@ export function LibraryCourseCurriculum({
                       <button
                         type="button"
                         disabled={busy !== null}
-                        title="Generate lessons with AI"
+                        title="Generate lessons with Hatch"
                         className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-2.5 text-[11px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
                         onClick={() => void runGenerate(mod.id)}
                       >
@@ -330,7 +330,7 @@ export function LibraryCourseCurriculum({
                   <div className="border-t border-[color:var(--line)] bg-[color:var(--s2)]">
                     {empty ? (
                       <p className="px-[72px] py-5 text-[13px] text-[color:var(--t2)]">
-                        No lessons yet — use <strong className="font-semibold text-[color:var(--t1)]">Generate</strong> to create AI-powered content.
+                        No lessons yet — use <strong className="font-semibold text-[color:var(--t1)]">Generate</strong> to create Hatch-powered content.
                       </p>
                     ) : (
                       <ul>

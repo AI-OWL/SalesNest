@@ -192,7 +192,7 @@ export default function HistoryPage() {
                           <div className="flex items-center gap-4 flex-1">
                             <Avatar className="w-12 h-12 border-2 border-border">
                               <AvatarFallback className="bg-cyan-700 text-white font-bold">
-                                AI
+                                Hatch
                               </AvatarFallback>
                             </Avatar>
 

@@ -434,7 +434,7 @@ LANGUAGE THEY USE
 
 LANGUAGE TO AVOID
 • "Synergies", "leverage", "best-of-breed" — corporate speak
-• "AI-powered" without specifics — they've heard it 100x
+• "Hatch-powered" without specifics — they've heard it 100x
 • Anything that sounds like a marketing landing page`,
     tags: ['ICP', 'RevOps', 'mid-market', 'persona'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
@@ -796,7 +796,7 @@ Don't open the product. Confirm one more time: "Before I show this — what's th
 
 MIN 2–6: FORECASTING DASHBOARD (THE NEW STAR)
 Lead here. This is where we beat everyone now.
-Walk through: real-time pipeline → AI-flagged at-risk deals → roll-up view.
+Walk through: real-time pipeline → Hatch-flagged at-risk deals → roll-up view.
 Pause for reactions every 90 seconds.
 
 MIN 6–10: DEAL DETAIL VIEW

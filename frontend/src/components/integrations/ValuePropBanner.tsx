@@ -72,7 +72,7 @@ export function ValuePropBanner({ hasActiveConnection, lastSyncSummary }: ValueP
         <div className={styles.body}>
           <h2 className={styles.title}>Why connect your CRM?</h2>
           <p className={styles.desc}>
-            SalesNest uses CRM context to ground AI coaching in your real pipeline: lost reasons, deal stages, and how
+            SalesNest uses CRM context to ground Hatch coaching in your real pipeline: lost reasons, deal stages, and how
             reps actually talk to buyers — not generic scripts.
           </p>
           <ul className={styles.chips}>

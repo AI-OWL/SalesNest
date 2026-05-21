@@ -158,7 +158,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
               <section className="mt-8 rounded-xl border border-border bg-muted/20 p-4">
                 <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                   <Bot className="h-4 w-4 text-primary" aria-hidden />
-                  AI coaching notes
+                  Hatch coaching notes
                 </div>
                 <p className="text-sm italic leading-relaxed text-muted-foreground">{rep.ai_coaching_notes}</p>
               </section>

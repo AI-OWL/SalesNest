@@ -18,11 +18,11 @@ export function HatchAdminFooter({ className }: HatchAdminFooterProps) {
         className,
       )}
       role="contentinfo"
-      aria-label="AI-generated content disclaimer"
+      aria-label="Hatch-generated content disclaimer"
     >
       <p className="m-0 truncate text-[10px] leading-relaxed text-[color:color-mix(in_oklab,var(--t3)_75%,transparent)]">
-        <span className="font-medium text-[color:var(--t3)]">AI-generated content —</span>{' '}
-        Training modules and materials are created with AI assistance and may contain errors or
+        <span className="font-medium text-[color:var(--t3)]">Hatch-generated content —</span>{' '}
+        Training modules and materials are created with Hatch assistance and may contain errors or
         inaccuracies. Review and validate all content before deployment. Not professional advice.
       </p>
     </footer>

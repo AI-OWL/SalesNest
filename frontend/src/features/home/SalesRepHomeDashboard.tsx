@@ -225,7 +225,7 @@ function AiCoachNudgeCard({
           REP_NUDGE_CARD_CLASS,
           'flex min-h-[300px] w-full flex-col p-6 text-left transition-colors hover:bg-[color:var(--s3)]/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
         )}
-        aria-label="Open your AI coaching plan"
+        aria-label="Open your Hatch coaching plan"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -237,7 +237,7 @@ function AiCoachNudgeCard({
             </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-                Your AI coach
+                Your Hatch coach
               </p>
               <p className="text-[10.5px] text-[color:var(--t2)]">Suggested practice for you</p>
             </div>
@@ -312,7 +312,7 @@ function AiCoachNudgeCard({
           ? 'hover:bg-[color:var(--s3)]/35'
           : 'cursor-default opacity-60',
       )}
-      aria-label="Open your AI coaching plan"
+      aria-label="Open your Hatch coaching plan"
     >
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -324,7 +324,7 @@ function AiCoachNudgeCard({
         </div>
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-              Your AI coach
+              Your Hatch coach
             </p>
             <p className="text-[10.5px] text-[color:var(--t2)]">Personal practice guidance</p>
     </div>
@@ -420,7 +420,7 @@ export const MODULE_METAS: ModuleMeta[] = [
   },
   {
     name: 'Conversation Arena',
-    role: 'Put it together in a realistic AI-powered sales conversation.',
+    role: 'Put it together in a realistic Hatch-powered sales conversation.',
     desc: 'You own the full cycle. Step into any high-stakes conversation, set up a seamless CS handoff, and prime accounts for expansion.',
     estimatedMin: 35,
     artId: 'arena',
@@ -1092,7 +1092,7 @@ function buildCoachVoiceSessionPrompt(
   diffLabel: string,
 ): string {
   const parts = [
-    'SalesNest AI coach voice practice.',
+    'SalesNest Hatch coach voice practice.',
     `Skill focus: ${plan.weak_module}.`,
     `Practice intensity: ${diffLabel}.`,
     `Buyer DISC style: ${discLabel} (${discTagline}).`,
@@ -1383,7 +1383,7 @@ function RepHomeCoachPlanModal({
                 {isStarting ? 'Starting your call…' : 'Start voice practice'}
               </button>
               <p className="mt-3 text-center text-[11px] leading-relaxed text-[color:var(--t2)]">
-                Opens your live AI buyer in a new practice call, using this scenario — no need to pick from the hub first.
+                Opens your live Hatch buyer in a new practice call, using this scenario — no need to pick from the hub first.
               </p>
             </div>
           </div>

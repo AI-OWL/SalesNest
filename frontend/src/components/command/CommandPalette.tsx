@@ -46,7 +46,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
 
   const navigation: PaletteItem[] = [
     nav('Dashboard', LayoutDashboard, '/home', 'Overview & stats'),
-    ...(role === 'salesrep' ? [nav('Training Hub', Users, '/training', 'AI practice & scenarios')] : []),
+    ...(role === 'salesrep' ? [nav('Training Hub', Users, '/training', 'Hatch practice & scenarios')] : []),
     nav('Team', Trophy, '/team?tab=rankings', 'Team rankings'),
     nav('Analytics', BarChart2, '/analytics', 'Skills & performance trends'),
     nav('Skill Radar', BarChart2, '/analytics/skills', 'Your 8-axis skill profile'),
@@ -56,7 +56,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     nav('Power-Up Shop', ShoppingBag, '/shop', 'Spend XP on power-ups'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
     nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
-    nav('Training courses', GraduationCap, '/hatch/learn', 'AI-powered learning'),
+    nav('Training courses', GraduationCap, '/hatch/learn', 'Hatch-powered learning'),
   ]
 
   const actions: PaletteItem[] = [
@@ -64,7 +64,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     ...(role === 'salesrep'
       ? [action('battle', 'Challenge a Teammate', Swords, '/training?mode=battle', 'Live battle mode')]
       : []),
-    action('ai-coach', 'Open AI Coach Chat', MessageSquare, '/team', 'Post-call debrief'),
+    action('ai-coach', 'Open Hatch Coach Chat', MessageSquare, '/team', 'Post-call debrief'),
   ]
 
   const settingsShortcuts: PaletteItem[] = [

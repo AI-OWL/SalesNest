@@ -1089,7 +1089,7 @@ function NotificationsSection({
       label: 'Activity Alerts', icon: Bell,
       items: [
         { key: 'call_completed', label: 'Call completed', desc: 'After every practice call' },
-        { key: 'call_score_ready', label: 'Call score breakdown ready', desc: 'When AI finishes scoring' },
+        { key: 'call_score_ready', label: 'Call score breakdown ready', desc: 'When Hatch finishes scoring' },
         { key: 'perfect_call', label: 'Perfect call achievement', desc: 'When you hit 100% score' },
         { key: 'badge_earned', label: 'New badge earned', desc: 'Achievement unlocked' },
       ],

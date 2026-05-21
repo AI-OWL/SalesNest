@@ -628,7 +628,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {!str(sb.strategic_thesis) && !str(sb.end_to_end_deal_motion) ? (
               <p className="text-sm text-muted-foreground">
-                Regenerate the AI brief to populate the senior analyst layer (requires latest backend).
+                Regenerate the Hatch brief to populate the senior analyst layer (requires latest backend).
               </p>
             ) : null}
           </div>
@@ -730,7 +730,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {!str(mk.brand_positioning) && !arrStr(mk.channel_mix).length ? (
               <p className="mt-4 text-sm text-muted-foreground">
-                Regenerate the AI brief to populate the marketing deep dive (requires latest backend).
+                Regenerate the Hatch brief to populate the marketing deep dive (requires latest backend).
               </p>
             ) : null}
           </div>
@@ -750,7 +750,7 @@ export function ResearchOwnerBrief({
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Upload PDF or DOCX decks, product sheets, finance excerpts, or positioning notes. We extract full text and
-              fold it into the next <strong className="text-foreground">AI research brief</strong> so recommendations match
+              fold it into the next <strong className="text-foreground">Hatch research brief</strong> so recommendations match
               your real story — not only public market intel.
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
@@ -816,7 +816,7 @@ export function ResearchOwnerBrief({
                 'dark:border-amber-400/25 dark:bg-amber-950/25 dark:text-amber-50',
               )}
             >
-              After uploading or clearing, use <strong>Regenerate AI brief</strong> in the page header so the model
+              After uploading or clearing, use <strong>Regenerate Hatch brief</strong> in the page header so the model
               re-synthesizes with your documents.
             </div>
           </div>

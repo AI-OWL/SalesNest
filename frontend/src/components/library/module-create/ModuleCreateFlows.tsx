@@ -322,7 +322,7 @@ export function DnaCreateFlow({
         <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-white sm:text-[26px]">Building your module…</h2>
         <p className="mt-2 text-[14px] text-[#B0B7C0]">Usually about a minute. You can close this and come back.</p>
         <div className="mt-6 rounded-xl border border-[#32343A] bg-[#2A2B2F] p-6">
-          <p className="text-[14px] font-medium text-white">AI is building “{label}”…</p>
+          <p className="text-[14px] font-medium text-white">Hatch is building “{label}”…</p>
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[#32343A]">
             <div className="h-full bg-[#3772FF] transition-all duration-300" style={{ width: `${progress.pct}%` }} />
           </div>
@@ -376,10 +376,10 @@ export function DnaCreateFlow({
             className="border-[#32343A] bg-[#1C1D21] text-white focus:border-[#3772FF] focus:ring-2 focus:ring-[#3772FF]/25"
           />
           <p className="mt-2 text-[11px] text-[#B0B7C0]">
-            {mod.lesson_count} lessons · ~{mod.estimated_minutes} min · Voice AI scored
+            {mod.lesson_count} lessons · ~{mod.estimated_minutes} min · Voice Hatch scored
           </p>
           <span className="mt-2 inline-block rounded-md bg-[#123A31] px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
-            AI generated
+            Hatch generated
           </span>
         </div>
         <ul className="divide-y divide-[#32343A]/90">
@@ -388,7 +388,7 @@ export function DnaCreateFlow({
               <span className="w-5 text-[11px] font-semibold text-[#B0B7C0]">{i + 1}</span>
               <span className="flex-1 text-[12px] font-medium text-white">{lesson.title}</span>
               <span className="rounded bg-[#1B2F55] px-1.5 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
-                {lesson.type === 'voice_drill' ? 'Voice drill' : lesson.type === 'ai_scored' ? 'AI scored' : 'Reading'}
+                {lesson.type === 'voice_drill' ? 'Voice drill' : lesson.type === 'ai_scored' ? 'Hatch scored' : 'Reading'}
               </span>
               <span className="text-[11px] text-[#B0B7C0]">{lesson.duration_minutes}m</span>
             </li>
@@ -1514,7 +1514,7 @@ export function WizardCreateFlow({
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Building</p>
           <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Creating your Hatch course…</h2>
           <p className="text-[13px] text-[color:var(--t2)]">
-            Designing the outline with AI, then saving draft modules. Usually under two minutes — you can close this view.
+            Designing the outline with Hatch, then saving draft modules. Usually under two minutes — you can close this view.
           </p>
         </div>
         <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
@@ -1772,7 +1772,7 @@ export function UploadCreateFlow({
           <RadioOption
             selected={method === 'file'}
             onSelect={() => setMethod('file')}
-            title="Upload a file — AI processes it"
+            title="Upload a file — Hatch processes it"
             sub="PDF, Word, PowerPoint, or text."
           />
           {method === 'file' ? (
@@ -1847,16 +1847,16 @@ export function UploadCreateFlow({
     return (
       <>
         <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 2 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Shape how AI uses your content</h2>
+        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Shape how Hatch uses your content</h2>
         <StepBar labels={[...uploadStepLabels]} current={2} />
         {method === 'file' && file ? (
           <InfoBanner>
-            AI found {pageCount || '…'} pages in {file.name}. Adjust goals below.
+            Hatch found {pageCount || '…'} pages in {file.name}. Adjust goals below.
           </InfoBanner>
         ) : (
-          <InfoBanner>AI detected key sections in your pasted content.</InfoBanner>
+          <InfoBanner>Hatch detected key sections in your pasted content.</InfoBanner>
         )}
-        <SectionCard title="What should AI extract?" sub="Select all that apply.">
+        <SectionCard title="What should Hatch extract?" sub="Select all that apply.">
           <div className="flex flex-wrap gap-1.5">
             {UPLOAD_GOALS.map((g) => (
               <TagPill key={g} label={g} selected={goals.includes(g)} onToggle={() => setGoals((p) => (p.includes(g) ? p.filter((x) => x !== g) : [...p, g]))} />

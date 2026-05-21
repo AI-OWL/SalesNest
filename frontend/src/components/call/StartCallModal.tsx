@@ -113,7 +113,7 @@ export function StartCallModal({ isOpen, onClose, leadName = 'John Doe', onStart
                       defaultChecked
                     />
                     <label htmlFor="coaching-tips" className="flex-1">
-                      <span className="mb-2 block font-semibold text-foreground">AI Coaching Tips</span>
+                      <span className="mb-2 block font-semibold text-foreground">Hatch Coaching Tips</span>
                       <ul className="space-y-1 text-sm text-muted-foreground">
                         <li>• Speak clearly and confidently</li>
                         <li>• Address objections directly</li>

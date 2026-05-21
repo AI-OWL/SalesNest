@@ -28,7 +28,7 @@ const topicCards = [
   {
     title: 'Training & scoring',
     description:
-      'Start a practice session, read your debrief, and understand how AI scoring maps to your talk tracks.',
+      'Start a practice session, read your debrief, and understand how Hatch scoring maps to your talk tracks.',
     icon: BookOpen,
   },
   {

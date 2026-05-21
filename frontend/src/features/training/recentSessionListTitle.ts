@@ -25,13 +25,13 @@ export function recentSessionListTitle(s: RecentSessionTitleInput): string {
   const persona = trimStr(s.persona_name)
 
   if (isPlayground) {
-    return scenarioTitle || persona || 'AI Practice Session'
+    return scenarioTitle || persona || 'Hatch Practice Session'
   }
   if (isAiPracticeLead) {
-    return scenarioTitle || apiName || persona || 'AI Practice Session'
+    return scenarioTitle || apiName || persona || 'Hatch Practice Session'
   }
   if (leadId) {
     return apiName || persona || 'Lead session'
   }
-  return scenarioTitle || persona || 'AI Practice Session'
+  return scenarioTitle || persona || 'Hatch Practice Session'
 }

@@ -612,7 +612,7 @@ export default function HatchTeamProgressPage() {
 
               {analysis ? (
                 <div className="space-y-3">
-                  <p className="font-medium">AI analysis</p>
+                  <p className="font-medium">Hatch analysis</p>
                   <div>
                     <p className="text-xs font-semibold text-muted-foreground uppercase">Strengths</p>
                     <ul className="list-disc pl-4 mt-1 space-y-0.5">

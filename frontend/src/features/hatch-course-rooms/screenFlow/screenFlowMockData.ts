@@ -297,7 +297,7 @@ export const productFlow: ModuleFlowConfig = {
           },
           {
             type: "example_pair",
-            bad: "We have AI, roleplay, and an analytics dashboard. Want to see a demo?",
+            bad: "We have Hatch, roleplay, and an analytics dashboard. Want to see a demo?",
             good: "We help sales leaders get new reps productive in half the time. Do you have 15 minutes to see if that's relevant for you?",
           },
           {
@@ -410,7 +410,7 @@ export const productFlow: ModuleFlowConfig = {
       type: "activity_so_what",
       id: "product-so-what",
       payload: {
-        featurePrompt: "Enter a feature your product has (e.g. AI roleplay, analytics dashboard):",
+        featurePrompt: "Enter a feature your product has (e.g. Hatch roleplay, analytics dashboard):",
         soWhatPrompts: [
           "So what does that mean for the buyer?",
           "So what happens if they don't have that?",
@@ -432,7 +432,7 @@ export const productFlow: ModuleFlowConfig = {
           },
           {
             type: "example_pair",
-            bad: "We have AI, roleplay, and analytics — want a demo?",
+            bad: "We have Hatch, roleplay, and analytics — want a demo?",
             good: "We help sales leaders get new reps productive in half the time. Do you have 15 minutes to see if that's relevant for you?",
           },
           {
@@ -459,7 +459,7 @@ export const productFlow: ModuleFlowConfig = {
             feedback: "Clear outcome + permission ask.",
           },
           {
-            text: "We have AI, roleplay, and analytics — want a demo?",
+            text: "We have Hatch, roleplay, and analytics — want a demo?",
             isStrong: false,
             feedback: "Features first. Lead with outcome and who it's for.",
           },

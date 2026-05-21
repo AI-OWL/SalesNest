@@ -131,7 +131,7 @@ export function NewModuleMethodModal({
                 Upload or build manually
               </span>
               <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
-                Bring a file or paste content — or start blank with AI suggestions along the way.
+                Bring a file or paste content — or start blank with Hatch suggestions along the way.
               </span>
               <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
             </button>

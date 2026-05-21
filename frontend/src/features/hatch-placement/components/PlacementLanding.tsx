@@ -53,7 +53,7 @@ export function PlacementLanding({
             Take Placement Assessment
           </h2>
           <p className="text-sm text-muted-foreground">
-            Complete a {quizCount}-question quiz and {callCount} AI voice calls.
+            Complete a {quizCount}-question quiz and {callCount} Hatch voice calls.
             Modules where you score above{' '}
             {Math.round((config?.placement_threshold ?? 0.8) * 100)}% will be
             skipped.

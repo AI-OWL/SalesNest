@@ -27,7 +27,7 @@ export function HatchLearnMoreModal({ open, onClose }: HatchLearnMoreModalProps)
             <DialogTitle className="text-xl">What is Hatch?</DialogTitle>
           </div>
           <DialogDescription className="text-base">
-            Hatch is SalesNest's AI-powered onboarding and coaching program designed to
+            Hatch is SalesNest's intelligent onboarding and coaching program designed to
             get your new sales reps productive faster.
           </DialogDescription>
         </DialogHeader>
@@ -47,7 +47,7 @@ export function HatchLearnMoreModal({ open, onClose }: HatchLearnMoreModalProps)
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-sm font-medium">AI Coaching</p>
+              <p className="text-sm font-medium">Hatch Coaching</p>
               <p className="text-xs text-muted-foreground">
                 Personalized feedback and practice scenarios
               </p>

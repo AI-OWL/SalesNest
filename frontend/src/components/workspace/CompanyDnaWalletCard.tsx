@@ -59,7 +59,7 @@ function completionTone(overall: number) {
       text: 'text-[color:var(--g)]',
       bg: 'bg-[color:var(--gt)]',
       border: 'border-[color:var(--gb)]',
-      message: 'You are in a strong range for AI-assisted content.',
+      message: 'You are in a strong range for Hatch-assisted content.',
     };
   }
   if (overall >= 45) {
@@ -69,7 +69,7 @@ function completionTone(overall: number) {
       text: 'text-[color:var(--blue)]',
       bg: 'bg-[color:var(--bt)]',
       border: 'border-[color:var(--bb)]',
-      message: 'A few more details will make AI drafts sharper and more on-brand.',
+      message: 'A few more details will make Hatch drafts sharper and more on-brand.',
     };
   }
   return {

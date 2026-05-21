@@ -65,7 +65,7 @@ type TabId = 'curriculum' | 'about'
 const PAGE_SHELL = 'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip bg-[color:var(--bg)]'
 const PAGE_SCROLL = cn(
   ENTERPRISE_MAIN_SCROLL_CLASS,
-  'sn-v3-scrollbar gap-0 px-0 pb-12 pt-0 sm:pb-14',
+  'sn-v3-scrollbar gap-0 px-0 pb-12 pt-0 sm:pt-0 sm:pb-14',
 )
 
 function CourseDetailShell({ children }: { children: ReactNode }) {

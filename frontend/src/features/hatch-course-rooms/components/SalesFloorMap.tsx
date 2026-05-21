@@ -224,7 +224,7 @@ function ActiveModuleActivities({ module }: { module: ModuleSummary }) {
               ACTIVITY_STATUS_BADGES[isDone ? 'done' : activity.type] ??
               'border border-border/40 bg-muted/30 text-muted-foreground';
             const badgeLabel =
-              isDone ? 'Done' : activity.type === 'roleplay' ? 'AI roleplay' : activity.type.charAt(0).toUpperCase() + activity.type.slice(1);
+              isDone ? 'Done' : activity.type === 'roleplay' ? 'Hatch roleplay' : activity.type.charAt(0).toUpperCase() + activity.type.slice(1);
             return (
               <div key={activity.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="flex min-w-0 items-center gap-3">

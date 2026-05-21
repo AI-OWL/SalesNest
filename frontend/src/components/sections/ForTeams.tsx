@@ -45,7 +45,7 @@ const teamTimelineData: TimelineItem[] = [
     category: 'Coaching',
     icon: Sparkles,
     title: 'Adaptive coaching loops',
-    content: 'Use AI-guided feedback loops to tighten weak talk tracks before they become missed opportunities.',
+    content: 'Use Hatch-guided feedback loops to tighten weak talk tracks before they become missed opportunities.',
     relatedIds: [2, 5],
     status: 'in-progress',
     energy: 68,

@@ -56,12 +56,12 @@ const capabilities: Capability[] = [
   },
   {
     id: 'ai-roleplay',
-    label: 'AI Roleplay',
+    label: 'Hatch Roleplay',
     eyebrow: 'Train with clarity',
     title: 'Practice realistic buyer conversations before real pipeline is at risk',
     description:
-      'Reps run discovery, objection handling, and follow-up conversations with AI buyers that reflect your market, product, and deal scenarios.',
-    features: ['AI buyer personas', 'Voice practice', 'Objection drills', 'Transcript review', 'Instant scoring'],
+      'Reps run discovery, objection handling, and follow-up conversations with Hatch buyers that reflect your market, product, and deal scenarios.',
+    features: ['Hatch buyer personas', 'Voice practice', 'Objection drills', 'Transcript review', 'Instant scoring'],
     icon: Mic2,
     accent: '#6FA3FF',
     stats: [
@@ -122,12 +122,12 @@ const capabilities: Capability[] = [
   },
   {
     id: 'ai-sales-coaching',
-    label: 'AI Sales Coaching',
+    label: 'Hatch Sales Coaching',
     eyebrow: 'Close more',
     title: 'Coach the exact behaviors that help reps close consistently',
     description:
       'SalesNest recommends what to coach next based on Company DNA, roleplay performance, and the gaps that show up across the team.',
-    features: ['AI coaching plan', 'Personalized drills', 'Manager prompts', 'Skill trends', 'Rep follow-through'],
+    features: ['Hatch coaching plan', 'Personalized drills', 'Manager prompts', 'Skill trends', 'Rep follow-through'],
     icon: Bot,
     accent: '#7AA7F8',
     stats: [
@@ -359,7 +359,7 @@ export function Features() {
                         <span className="flex size-7 items-center justify-center rounded-full bg-[#4F8EF7] text-white">
                           <Target className="size-3.5" aria-hidden />
                         </span>
-                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6297]">AI next move</span>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6297]">Hatch next move</span>
                       </div>
                       <p className="text-[13px] font-semibold leading-relaxed">
                         {active.moduleNote}

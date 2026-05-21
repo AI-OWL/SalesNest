@@ -10,7 +10,7 @@ const features = [
   },
   {
     icon: Library,
-    title: 'AI module creation',
+    title: 'Hatch module creation',
     href: '/lp/product/ai-module-builder',
     body: 'Generate onboarding paths, quizzes, objection drills, and coaching prompts for every new hire.',
   },
@@ -45,7 +45,7 @@ export default function MarketingProductPage() {
     <div className="lp-page">
       <header className="lp-page-header">
         <p className="section-eyebrow">Product</p>
-        <h1 className="lp-h1">AI sales training built from your real company context</h1>
+        <h1 className="lp-h1">Hatch sales training built from your real company context</h1>
         <p className="lp-lead">
           SalesNest helps teams turn Company DNA into modules, voice practice, and manager-ready proof of readiness.
         </p>

@@ -766,7 +766,7 @@ export default function HatchLeaderboardPage() {
                 </div>
               </>
             ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t load AI notes.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t load Hatch notes.</p>
             )}
           </div>
         </DialogContent>

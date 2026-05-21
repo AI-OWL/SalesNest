@@ -298,7 +298,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     (showRegeneratingBanner && regenerate.isPending);
   const slowScenarioBannerText =
     regenerate.isPending && showRegeneratingBanner
-      ? 'Regenerating your AI scenario set…'
+      ? 'Regenerating your Hatch scenario set…'
       : 'Generating scenarios for your industry…';
 
   const focusPills = useMemo(
@@ -474,7 +474,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               <p className="text-[12px] text-[color:var(--t2)]">
                 {regenerate.isPending && showRegeneratingBanner
                   ? 'Hang tight — the list will refresh when the new set is ready.'
-                  : 'AI is building cards for your signup vertical. This can take up to a minute on first visit.'}
+                  : 'Hatch is building cards for your signup vertical. This can take up to a minute on first visit.'}
               </p>
             </div>
           </div>

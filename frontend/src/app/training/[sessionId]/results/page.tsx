@@ -337,7 +337,7 @@ function TranscriptAICoachBlock({ row }: { row: UserTurnCoaching }) {
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="rounded-md px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white"
           style={{ background: 'var(--blue)' }}>
-          AI coaching
+          Hatch coaching
         </span>
         <span className="text-[10px] text-[color:var(--t2)]">Sharper line · stronger pull-in</span>
       </div>
@@ -396,7 +396,7 @@ function buildDebriefNarrative(
   }
   if (userTurns + aiTurns > 0) {
     lines.push(
-      `Conversation shape: about **${userTurns}** of your turns and **${aiTurns}** from the AI — use this page (and the radar) to see how tone, pacing, objections, and talk/listen balance showed up together.`,
+      `Conversation shape: about **${userTurns}** of your turns and **${aiTurns}** from Hatch — use this page (and the radar) to see how tone, pacing, objections, and talk/listen balance showed up together.`,
     );
   }
   if (strengths.length) {
@@ -459,7 +459,7 @@ function AISessionDebriefSection({
             <Brain className="h-6 w-6 text-[color:var(--blue)]" aria-hidden />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--blue)]">AI session debrief</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[color:var(--blue)]">Hatch session debrief</p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
               Everything you need to know from this call
             </h2>
@@ -872,7 +872,7 @@ function PerformanceStatsStrip({
       >
         <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-200/90">
           <Mic2 className="h-3 w-3" />
-          Voice AI layer
+          Voice Hatch layer
         </p>
         {hasVoiceAi ? (
           <>
@@ -1278,7 +1278,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const handleDownloadTranscript = () => {
     if (!transcript.length) return;
     const txt = transcript
-      .map(m => `[${fmt(m.timestamp)}] ${m.speaker === 'user' ? 'You' : 'AI Persona'}: ${m.text}`)
+      .map(m => `[${fmt(m.timestamp)}] ${m.speaker === 'user' ? 'You' : 'Hatch Persona'}: ${m.text}`)
       .join('\n\n');
     const blob = new Blob([txt], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -1372,7 +1372,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               <ArrowLeft className="h-4 w-4 shrink-0" />
               {safeReturnTo ? 'Back to module' : 'Back to Training'}
             </button>
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">AI practice</p>
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Hatch practice</p>
             <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[color:var(--t1)]">
               Your practice analysis
             </h1>
@@ -1415,10 +1415,10 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                   'rounded-lg border-[color:var(--bb)] bg-[color:var(--blue)]/8 font-semibold text-[color:var(--t1)]',
                   'hover:bg-[color:var(--blue)]/14 disabled:opacity-50',
                 )}
-                title="Re-runs full AI scoring and debrief from your transcript"
+                title="Re-runs full Hatch scoring and debrief from your transcript"
               >
                 <Sparkles className="mr-2 h-4 w-4 text-[color:var(--blue)]" />
-                Re-run AI analysis
+                Re-run Hatch analysis
               </Button>
             )}
           </div>
@@ -1428,7 +1428,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {isGenerating && (
           <div className="flex items-center gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3 text-[color:var(--t1)]">
             <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-            <span className="text-[13px] font-medium text-[color:var(--t2)]">Analysing your performance with AI…</span>
+            <span className="text-[13px] font-medium text-[color:var(--t2)]">Analysing your performance with Hatch…</span>
           </div>
         )}
 
@@ -1482,7 +1482,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     Session, voice, and objection spokes
                   </p>
                   <p className="mx-auto mt-1 max-w-[min(100%,22rem)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-                    Nine spokes: session skills, voice AI when recorded, and live objection outcomes. Dashed ring ≈{' '}
+                    Nine spokes: session skills, voice Hatch when recorded, and live objection outcomes. Dashed ring ≈{' '}
                     {BENCH} stretch goal.
                   </p>
                 </div>
@@ -1832,9 +1832,9 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                     <div
                       className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3 text-sm text-[color:var(--t2)]"
                     >
-                      <span className="font-semibold text-[color:var(--blue)]">Line-by-line AI coaching</span> will appear here
+                      <span className="font-semibold text-[color:var(--blue)]">Line-by-line Hatch coaching</span> will appear here
                       after analysis finishes. If you don&apos;t see cards under your lines, tap{' '}
-                      <span className="font-semibold text-[color:var(--t1)]">Re-run AI analysis</span>.
+                      <span className="font-semibold text-[color:var(--t1)]">Re-run Hatch analysis</span>.
                     </div>
                   )}
                   {transcript.map((msg, i) => {
@@ -1866,7 +1866,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                                   ? 'You'
                                   : isHatchModuleAssessment && hatchProspectName
                                     ? hatchProspectName
-                                    : persona?.name || 'AI Persona'}
+                                    : persona?.name || 'Hatch Persona'}
                               </span>
                               <span className="text-[10px] opacity-50">{fmt(msg.timestamp)}</span>
                             </div>

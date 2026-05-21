@@ -237,7 +237,7 @@ export function mergeChannelUiTitle(channel: MergeResourceChannel): string {
     case 'icp_analyzer':
       return 'Ideal customer (suggested)'
     case 'web_and_ai_note':
-      return 'Website and AI notes'
+      return 'Website and Hatch notes'
     case 'wizard_snippet':
       return 'Additional context'
     default:

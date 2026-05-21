@@ -32,7 +32,7 @@ export default function MarketingCompanyPage() {
       <div className="mx-auto mt-10 max-w-4xl lp-surface p-6 sm:p-8">
         <h2 className="lp-surface-title text-2xl">Built for modern revenue teams</h2>
         <p className="lp-surface-body mt-3 sm:text-base">
-          We are focused on the workflow from Company DNA to AI-generated modules to voice role-play to manager
+          We are focused on the workflow from Company DNA to Hatch-generated modules to voice role-play to manager
           analytics. The goal is simple: every rep gets safer, sharper practice before touching real leads.
         </p>
         <Link href="/lp/request-demo" className="lp-cta mt-6">

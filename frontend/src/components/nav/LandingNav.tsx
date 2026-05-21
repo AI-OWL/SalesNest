@@ -31,7 +31,7 @@ const MEGA_MENUS = {
           },
           {
             icon: Library,
-            title: 'AI module builder',
+            title: 'Hatch module builder',
             body: 'Generate role-based onboarding and practice modules.',
             href: '/lp/product/ai-module-builder',
           },
@@ -72,7 +72,7 @@ const MEGA_MENUS = {
         label: 'Company',
         items: [
           { icon: Users, title: 'Our mission', body: 'Make every rep safer and sharper before pipeline is at risk.' },
-          { icon: ShieldCheck, title: 'Trust and privacy', body: 'Designed for responsible AI practice and manager visibility.' },
+          { icon: ShieldCheck, title: 'Trust and privacy', body: 'Designed for responsible Hatch practice and manager visibility.' },
         ],
       },
     ],
@@ -88,7 +88,7 @@ const MEGA_MENUS = {
         items: [
           { icon: Library, title: 'Resource center', body: 'Playbooks, setup guidance, and rollout ideas.' },
           { icon: BarChart3, title: 'Readiness guides', body: 'How to measure whether training is working.' },
-          { icon: BrainCircuit, title: 'AI training notes', body: 'Best practices for Company DNA and module creation.' },
+          { icon: BrainCircuit, title: 'Hatch training notes', body: 'Best practices for Company DNA and module creation.' },
         ],
       },
     ],

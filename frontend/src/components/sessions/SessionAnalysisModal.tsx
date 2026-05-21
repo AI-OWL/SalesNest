@@ -148,7 +148,7 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
             </section>
           ) : session.status === 'in_progress' ? (
             <p className="rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:var(--bt)] px-3 py-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-              Session in progress — full AI analysis lands when the rep finishes the run.
+              Session in progress — full Hatch analysis lands when the rep finishes the run.
             </p>
           ) : null}
 

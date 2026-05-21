@@ -90,7 +90,7 @@ export default function TranscriptPage() {
     if (!transcript) return;
 
     const content = transcript.transcript.map((msg, idx) => 
-      `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'AI'}: ${msg.text}`
+      `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`
     ).join('\n\n');
 
     const blob = new Blob([content], { type: 'text/plain' });
@@ -209,7 +209,7 @@ export default function TranscriptPage() {
                         <span className={`text-xs font-semibold uppercase tracking-wide ${
                           message.speaker === 'user' ? 'text-primary-foreground/80' : 'text-muted-foreground'
                         }`}>
-                          {message.speaker === 'user' ? 'You' : 'AI Persona'}
+                          {message.speaker === 'user' ? 'You' : 'Hatch Persona'}
                         </span>
                         <span className={`text-xs ${
                           message.speaker === 'user' ? 'text-primary-foreground/60' : 'text-muted-foreground'

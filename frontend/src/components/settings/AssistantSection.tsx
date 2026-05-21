@@ -190,7 +190,7 @@ export function SettingsAssistantSection({
     try {
       if (isLocalMode) {
         writeLocalAssistant(body);
-        showToast('AI settings saved locally (dev mode).');
+        showToast('Hatch settings saved locally (dev mode).');
         return;
       }
       const { error } = await api.patch<{ ok?: boolean; assistant?: Record<string, unknown> }>(
@@ -202,7 +202,7 @@ export function SettingsAssistantSection({
         return;
       }
       writeLocalAssistant(body);
-      showToast('AI settings saved!');
+      showToast('Hatch settings saved!');
     } finally {
       setSaving(false);
     }
@@ -215,9 +215,9 @@ export function SettingsAssistantSection({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground tracking-tight">AI Assistant</h1>
+        <h1 className="text-2xl font-bold text-foreground tracking-tight">Hatch Assistant</h1>
         <p className="text-muted-foreground mt-1">
-          Configure your AI roleplay partner&apos;s behaviour and voice.
+          Configure your Hatch roleplay partner&apos;s behaviour and voice.
         </p>
       </div>
       <div className="h-px bg-border" />
@@ -228,7 +228,7 @@ export function SettingsAssistantSection({
             <Sliders className="w-4 h-4 text-primary shrink-0" />
             Persona Behaviour
           </CardTitle>
-          <CardDescription>Choose how your AI prospect behaves during calls</CardDescription>
+          <CardDescription>Choose how your Hatch prospect behaves during calls</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-3">
@@ -295,26 +295,26 @@ export function SettingsAssistantSection({
         <CardContent>
           <PushToggleRow
             label="Auto-start conversation"
-            description="AI begins speaking when call starts"
+            description="Hatch begins speaking when call starts"
             checked={autoStart}
             onChange={setAutoStart}
           />
           <PushToggleRow
             label="Barge-in enabled"
-            description="You can interrupt the AI mid-sentence"
+            description="You can interrupt Hatch mid-sentence"
             checked={bargeIn}
             onChange={setBargeIn}
           />
           <PushToggleRow
             label="Filler words"
-            description="AI uses natural fillers (um, you know, like)"
+            description="Hatch uses natural fillers (um, you know, like)"
             checked={fillerWords}
             onChange={setFillerWords}
           />
           <div className="flex items-center justify-between py-4 border-b border-border last:border-0">
             <div>
               <p className="text-sm font-semibold text-foreground">Response length</p>
-              <p className="text-xs text-muted-foreground mt-0.5">How long AI responses are</p>
+              <p className="text-xs text-muted-foreground mt-0.5">How long Hatch responses are</p>
             </div>
             <Select value={responseLength} onValueChange={(v) => setResponseLength(v as typeof responseLength)}>
               <SelectTrigger className={cn(SETTINGS_SELECT_TRIGGER, 'w-32 shrink-0')}>
@@ -340,7 +340,7 @@ export function SettingsAssistantSection({
         <CardContent>
           <PushToggleRow
             label="Remember conversation context"
-            description="AI remembers previous turns in the call"
+            description="Hatch remembers previous turns in the call"
             checked={memoryEnabled}
             onChange={setMemoryEnabled}
           />
@@ -356,7 +356,7 @@ export function SettingsAssistantSection({
         ) : (
           <>
             <Check className="w-4 h-4" />
-            Save AI Settings
+            Save Hatch Settings
           </>
         )}
       </Button>

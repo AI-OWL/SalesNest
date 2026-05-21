@@ -167,10 +167,10 @@ export function AdminScreenFlowRenderer({
         type="button"
         onClick={onOpenAi}
         className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        aria-label="Open AI assistant"
+        aria-label="Open Hatch assistant"
       >
         <Sparkles className="h-4 w-4 shrink-0" />
-        <span className="hidden sm:inline">AI</span>
+        <span className="hidden sm:inline">Hatch</span>
       </button>
     </div>
   ) : null;

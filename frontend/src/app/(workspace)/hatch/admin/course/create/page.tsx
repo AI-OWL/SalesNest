@@ -62,7 +62,7 @@ export default function CreateCoursePage() {
             <div className="space-y-3">
               <p className="text-sm font-semibold tracking-tight text-foreground">Fast path</p>
               <p className="text-[13px] font-normal leading-snug text-muted-foreground">
-                Creates six modules from your saved DNA, then runs the standard AI content pass.
+                Creates six modules from your saved DNA, then runs the standard Hatch content pass.
               </p>
               <DnaCourseGeneratePanel />
             </div>

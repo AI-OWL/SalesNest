@@ -279,7 +279,7 @@ export function ReportCard({
       {report.full_report_pending && report.report_source === 'snapshot' && (
         <div className={cn('mx-auto px-4 pt-4', wideLayout ? 'max-w-none' : 'max-w-2xl')}>
           <p className="rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 text-center text-sm text-foreground">
-            Quick summary — your full AI report will appear automatically when ready (usually under a minute).
+            Quick summary — your full Hatch report will appear automatically when ready (usually under a minute).
           </p>
         </div>
       )}
@@ -331,7 +331,7 @@ export function ReportCard({
               disabled={regenerating}
               onClick={() => void handleRegenerateFullReport()}
             >
-              {regenerating ? 'Scheduling…' : 'Regenerate full AI coaching'}
+              {regenerating ? 'Scheduling…' : 'Regenerate full Hatch coaching'}
             </Button>
             {regenerateMessage ? (
               <p className="text-center text-xs text-muted-foreground sm:text-left">{regenerateMessage}</p>
@@ -505,7 +505,7 @@ export function ReportCard({
               Transcript — what to fix
             </h3>
             <p className="mb-4 text-sm text-muted-foreground">
-              AI review of lines you actually said: what was off and how to say it better.
+              Hatch review of lines you actually said: what was off and how to say it better.
             </p>
             <div className="flex flex-col gap-2.5">
               {report.transcript_corrections.map((c, i) => (

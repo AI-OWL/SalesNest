@@ -86,7 +86,7 @@ function ModuleAssessmentInner({
   const prospectRole = p.prospectRole?.trim() || "";
   const scenarioBrief =
     p.scenarioBrief?.trim() ||
-    "You are the sales rep. The AI plays a realistic prospect — apply what you learned in this module.";
+    "You are the sales rep. Hatch plays a realistic prospect — apply what you learned in this module.";
   const durationSec = typeof p.durationSeconds === "number" ? p.durationSeconds : 180;
   const durationLabel =
     durationSec >= 60 ? `${Math.round(durationSec / 60)} min call` : `${durationSec}s call`;

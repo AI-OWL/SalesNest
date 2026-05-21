@@ -950,7 +950,7 @@ export default function HatchLearnAnalyticsPage() {
                   <Zap className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">AI Coach Summary</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Hatch Coach Summary</p>
                   {weeklyIntel?.narrative ? (
                     <>
                       <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
@@ -966,15 +966,15 @@ export default function HatchLearnAnalyticsPage() {
                     </>
                   ) : weeklyIntel?.narrative_pending ? (
                     <>
-                      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">Generating your AI coaching summary...</p>
+                      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">Generating your Hatch coaching summary...</p>
                       <p className="mt-1 text-[13px] text-[color:var(--t2)]">We are analyzing your latest performance data. Refresh in a moment.</p>
                     </>
                   ) : (
                     <>
                       <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">
                         {isNewToAnalytics
-                          ? 'Welcome — your AI coaching summary appears after your first scored runs'
-                          : 'Complete scored sessions to unlock your AI coaching summary'}
+                          ? 'Welcome — your Hatch coaching summary appears after your first scored runs'
+                          : 'Complete scored sessions to unlock your Hatch coaching summary'}
                       </p>
                       <p className="mt-1 text-[13px] text-[color:var(--t2)]">
                         {isNewToAnalytics

@@ -23,7 +23,7 @@ export function GeneratingScenarioModal({ isOpen }: GeneratingScenarioModalProps
         </h2>
 
         <p className="text-muted-foreground mb-8">
-          AI is creating your personalized training session...
+          Hatch is creating your personalized training session...
         </p>
 
         <div className="space-y-3 text-left">

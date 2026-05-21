@@ -24,7 +24,7 @@ import {
 
 const FLOW = [
   { step: 1, label: 'Theory', detail: 'Modules & checkpoints', icon: BookOpen },
-  { step: 2, label: 'Voice practice', detail: 'AI uses full module context', icon: Headphones },
+  { step: 2, label: 'Voice practice', detail: 'Hatch uses full module context', icon: Headphones },
   { step: 3, label: 'Report', detail: 'Same quality as Training Hub', icon: LineChart },
 ] as const;
 

@@ -54,7 +54,7 @@ export const mockCourseSalesFundamentals = {
             tip: 'See all cards to unlock the key takeaway. Say the answer out loud before you flip.',
             cards: [
               { front: 'What one problem does your product solve?', back: 'State it in one sentence. Example: "We help sales teams get new reps productive faster."' },
-              { front: 'What’s the one outcome or result you deliver?', back: 'One sentence. Example: "Reps get consistent onboarding and can practice with AI before live calls."' },
+              { front: 'What’s the one outcome or result you deliver?', back: 'One sentence. Example: "Reps get consistent onboarding and can practice with Hatch before live calls."' },
               { front: 'What makes you different from doing nothing (or from alternatives)?', back: 'One sentence. Example: "Training is built around their actual product and their real objections."' },
             ],
           },
@@ -126,7 +126,7 @@ export const mockCourseSalesFundamentals = {
               },
               {
                 prospectLine: '"What do you sell?"',
-                weakReply: 'We have AI, roleplay, and analytics — want a demo?',
+                weakReply: 'We have Hatch, roleplay, and analytics — want a demo?',
                 strongReply: 'We help [role] get [one outcome]. We’re different because [differentiator]. What’s going on with [their area] for you right now?',
                 why: 'One problem, one outcome, one differentiator — then one question about them.',
               },
@@ -449,7 +449,7 @@ export const mockCourseSalesFundamentals = {
     {
       id: 'mod-perfect-process-arena',
       title: 'Conversation Arena',
-      description: 'Immersive practice: scenario → voice call with AI prospect → AI mentor debrief. Pass each stage (Opening, Discovery, Overcoming objections, Closing) to advance.',
+      description: 'Immersive practice: scenario → voice call with Hatch prospect → Hatch mentor debrief. Pass each stage (Opening, Discovery, Overcoming objections, Closing) to advance.',
       difficulty: 'hard',
       estMinutes: 45,
       blocks: [
@@ -458,11 +458,11 @@ export const mockCourseSalesFundamentals = {
           id: 'arena-intro',
           title: 'Conversation Arena',
           content: {
-            body: 'Practice the full sales process with a voice bot. For each stage — Opening, Discovery, Overcoming objections, Closing — you’ll get a scenario, run a practice call, then receive AI mentor feedback. You need a passing grade to unlock the next stage.',
+            body: 'Practice the full sales process with a voice bot. For each stage — Opening, Discovery, Overcoming objections, Closing — you’ll get a scenario, run a practice call, then receive Hatch mentor feedback. You need a passing grade to unlock the next stage.',
             whatYoullDo: [
               'Read the scenario for the current stage',
-              'Practice the call with a voice bot (AI prospect)',
-              'Get debrief and feedback from your AI mentor',
+              'Practice the call with a voice bot (Hatch prospect)',
+              'Get debrief and feedback from your Hatch mentor',
               'Pass the stage to move on; repeat until you pass',
             ],
           },
@@ -525,7 +525,7 @@ export const mockCourseDealSimulation = {
             tip: 'See all cards to unlock the key takeaway. Say the answer out loud before you flip.',
             cards: [
               { front: 'What one problem does your product solve for TechFlow?', back: 'Uneven CRM adoption and pipeline visibility — reps need to get productive faster.' },
-              { front: 'What\'s the one outcome you deliver?', back: 'Consistent onboarding and AI roleplay so they don\'t mess up with real leads.' },
+              { front: 'What\'s the one outcome you deliver?', back: 'Consistent onboarding and Hatch roleplay so they don\'t mess up with real leads.' },
               { front: 'What makes you different from doing nothing (or alternatives)?', back: 'Training built around their actual product and their real objections.' },
             ],
           },
@@ -675,7 +675,7 @@ export const mockCourseFullCurriculum: Course = {
               {
                 scenario: 'A prospect asks: "So what do you guys do?" What should you lead with?',
                 options: [
-                  'Our platform has AI and analytics.',
+                  'Our platform has Hatch and analytics.',
                   'We help [role] at [company size] solve [problem] so they can [outcome].',
                   'We’re the best in the space.',
                 ],
@@ -734,7 +734,7 @@ export const mockCourseFullCurriculum: Course = {
               {
                 scenario: 'They say: "We’ve tried training before and it didn’t stick." Which response is strongest?',
                 options: [
-                  'Our training is different — we use AI.',
+                  'Our training is different — we use Hatch.',
                   'What made it not stick last time? That’ll help me see if we’re a fit.',
                   'We have a 90% completion rate.',
                 ],
@@ -776,7 +776,7 @@ export const mockCourseFullCurriculum: Course = {
               {
                 scenario: 'You have 30 seconds. What do you say?',
                 options: [
-                  'We have AI, roleplay, and analytics — want a demo?',
+                  'We have Hatch, roleplay, and analytics — want a demo?',
                   'We help [role] solve [problem] so they get [outcome]. We’re different because [differentiator].',
                   'We’re the leading solution in the space.',
                 ],

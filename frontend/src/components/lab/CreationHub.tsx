@@ -19,7 +19,7 @@ export function CreationHub({ dnaAvailable, onChoosePath }: CreationHubProps) {
           How would you like to build?
         </h2>
         <p className="mt-1 max-w-3xl text-[13px] text-muted-foreground">
-          Choose a method — AI does the heavy lifting in all three paths.
+          Choose a method — Hatch does the heavy lifting in all three paths.
         </p>
       </div>
 
@@ -52,7 +52,7 @@ export function CreationHub({ dnaAvailable, onChoosePath }: CreationHubProps) {
           </p>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold">
             <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 text-muted-foreground">~60 seconds</span>
-            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 text-foreground/80">AI-assisted</span>
+            <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 text-foreground/80">Hatch-assisted</span>
           </div>
           <span className="mt-4 text-sm font-semibold text-primary">{dnaAvailable ? 'Generate now →' : 'Set up Company DNA first →'}</span>
           {!dnaAvailable ? (
@@ -79,7 +79,7 @@ export function CreationHub({ dnaAvailable, onChoosePath }: CreationHubProps) {
           </div>
           <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">Hatch</h3>
           <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-            Answer 3 focused questions about your target objection, rep level, and product area. The AI builds a
+            Answer 3 focused questions about your target objection, rep level, and product area. Hatch builds a
             complete, structured module from your answers.
           </p>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold">

@@ -345,7 +345,7 @@ export default function TrainingPreparationPage() {
                 ))}
                 <div className="pt-3 mt-3 border-t" style={{ borderColor: "hsl(var(--border))" }}>
                   <p className="text-[10px] font-semibold uppercase tracking-widest mb-2"
-                    style={{ color: "hsl(var(--muted-foreground))" }}>AI Findings</p>
+                    style={{ color: "hsl(var(--muted-foreground))" }}>Hatch Findings</p>
                   <div className="rounded-lg p-3 text-sm leading-relaxed"
                     style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>
                     {scenario.customer.aiFindings}
@@ -509,7 +509,7 @@ export default function TrainingPreparationPage() {
                         style={{ color: "hsl(var(--muted-foreground))" }}>Voice:</span>
                       <span className="px-2.5 py-1 rounded-lg text-xs font-semibold"
                         style={{ background: "rgba(59,130,246,0.1)", color: "#3B82F6", border: "1px solid rgba(59,130,246,0.2)" }}>
-                        {(loadedPersona?.gender || scenario.customer.gender)?.toUpperCase()} — AI modulated
+                        {(loadedPersona?.gender || scenario.customer.gender)?.toUpperCase()} — Hatch modulated
                       </span>
                     </div>
                   )}

@@ -71,7 +71,7 @@ export function InlineModuleEditor({
           )}
         >
           <Sparkles className="w-4 h-4" />
-          AI Edit
+          Hatch Edit
         </button>
         <button
           type="button"
@@ -131,7 +131,7 @@ export function InlineModuleEditor({
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                Apply with AI
+                Apply with Hatch
               </>
             )}
           </Button>

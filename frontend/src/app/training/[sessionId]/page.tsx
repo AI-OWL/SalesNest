@@ -231,7 +231,7 @@ export default function TrainingSessionPage() {
 
   // Get persona initial from name
   const getInitials = (name: string | null) => {
-    if (!name) return 'AI';
+    if (!name) return 'H';
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   };
 
@@ -480,7 +480,7 @@ export default function TrainingSessionPage() {
         {/* Persona name */}
         <div className="text-center">
           <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
-            {personaName || 'AI Sales Persona'}
+            {personaName || 'Hatch Sales Persona'}
           </h1>
 
           {/* Status indicator */}
@@ -530,7 +530,7 @@ export default function TrainingSessionPage() {
         {/* Headphones note - reduce echo */}
         <p className="text-sm text-muted-foreground max-w-md text-center flex items-center justify-center gap-2 flex-wrap">
           <Headphones className="w-4 h-4 shrink-0" />
-          Headphones are optional — keep speaker volume moderate so browser echo cancellation can separate your voice from the AI.
+          Headphones are optional — keep speaker volume moderate so browser echo cancellation can separate your voice from Hatch.
         </p>
 
         {/* Tip Card */}
@@ -543,7 +543,7 @@ export default function TrainingSessionPage() {
               <div>
                 <p className="text-sm text-muted-foreground">
                   <span className="font-semibold text-foreground">Pro Tip:</span>{' '}
-                  Speak naturally like you&apos;re on a real sales call. The AI will respond and challenge you just like a real prospect!
+                  Speak naturally like you&apos;re on a real sales call. Hatch will respond and challenge you just like a real prospect!
                 </p>
               </div>
             </div>

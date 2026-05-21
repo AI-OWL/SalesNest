@@ -367,7 +367,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
 
       {/* Top bar */}
       <header className="z-40 shrink-0 border-b border-[color:var(--line)] bg-[color:var(--bg)]/95 backdrop-blur-sm">
-        <div className="flex flex-wrap items-center gap-2 px-5 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 px-7 py-2.5">
           <Link
             href={courseDetailHref}
             className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t1)]"
@@ -483,7 +483,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
           ) : (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {/* Module info card — fixed, non-scrolling */}
-              <div className="shrink-0 bg-[color:var(--bg)] px-5 pb-3 pt-4">
+              <div className="shrink-0 bg-[color:var(--bg)] px-7 pb-3 pt-4">
                 <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
                   <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.07em] text-[color:var(--blue)]">
                     Module
@@ -508,7 +508,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
 
               {sortedBlocks.length === 0 ? (
                 /* Empty state */
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-7 py-16 text-center">
                   <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
                     <Plus className="size-5 text-[color:var(--t3)]" aria-hidden />
                   </div>
@@ -522,7 +522,7 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
                 </div>
               ) : (
                 /* Split pane: step nav (left) + editor (right) */
-                <div className="flex min-h-0 flex-1 gap-4 overflow-hidden px-4 py-3 pb-4">
+                <div className="flex min-h-0 flex-1 gap-4 overflow-hidden px-7 py-3 pb-4">
                   {/* Left sidebar — step nav */}
                   <aside className="flex w-[250px] shrink-0 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
                     {/* Sidebar header: label + add button */}

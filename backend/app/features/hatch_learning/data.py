@@ -68,12 +68,18 @@ class HatchLearningData:
         return self.db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
 
     def list_user_enrollments(self, user_id: str) -> list[HatchEnrollment]:
-        """All non-graduated enrollments for the user (newest activity first)."""
+        """All enrollments visible on rep home / programs (newest activity first).
+
+        Includes graduated rows so completed paths appear under “Your programs”.
+        Excludes only invalid legacy statuses (e.g. manual SQL ``not_started`` on enrollments).
+        """
         return (
             self.db.query(HatchEnrollment)
             .filter(
                 HatchEnrollment.user_id == user_id,
-                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed"]),
+                HatchEnrollment.status.in_(
+                    ["enrolled", "in_progress", "completed", "graduated"]
+                ),
             )
             .options(joinedload(HatchEnrollment.course))
             .order_by(HatchEnrollment.updated_at.desc())

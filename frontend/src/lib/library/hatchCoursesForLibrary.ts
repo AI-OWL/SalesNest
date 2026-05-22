@@ -1,5 +1,4 @@
 import { authFetch } from '@/lib/api/authFetch'
-import { appendDevMockLibraryCourses } from '@/lib/library/devMockLibraryCourse'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
 /** Draft Hatch rows with no modules and a generic title (org churn) — hidden from default library catalog. */
@@ -89,8 +88,8 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
 /** Loads Hatch-backed courses for the Library “Courses” tab via Next `GET /api/library/courses`. */
 export async function fetchHatchCoursesForLibrary(): Promise<LibraryCourse[]> {
   const res = await authFetch<unknown>(`/api/library/courses`)
-  if (res.error || !res.data) return appendDevMockLibraryCourses([])
-  return appendDevMockLibraryCourses(hatchCourseListRowsToLibraryCourses(res.data))
+  if (res.error || !res.data) return []
+  return hatchCourseListRowsToLibraryCourses(res.data)
 }
 
 export function countHiddenEmptyDraftShells(courses: LibraryCourse[]): number {

@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
+import { useGamificationStore } from '@/store/gamificationStore';
 import { AppShell } from '@/components/layout';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ActivityHeatmap } from '@/components/profile/ActivityHeatmap';
 import {
@@ -16,97 +18,73 @@ import {
   type UserActivityResponse,
 } from '@/features/gamification/api';
 import {
-  Trophy,
   Award,
   Target,
   Flame,
-  Edit,
   Zap,
-  Star,
   CheckCircle,
   Lock,
   Activity,
   AlertCircle,
-  ArrowLeft,
+  BarChart3,
+  Phone,
+  ChevronRight,
+  TrendingUp,
 } from 'lucide-react';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
+import { displayNameFromAuth } from '@/lib/utils/display';
 import { cn } from '@/lib/utils';
 
-/* ─── Design tokens (mirror dashboard/workspace) ─────────────────── */
-const WORKSPACE_CARD =
-  'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm';
+const SURFACE = ENTERPRISE_SURFACE_PANEL;
 
-const FLAT_PANEL = cn(
-  'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm',
+const KPI_TILE = cn(
+  'isolate flex min-h-[152px] min-w-0 flex-col overflow-hidden',
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
+  'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
+  'transition-[transform,border-color,box-shadow] duration-200',
+  'motion-safe:hover:-translate-y-px',
+  'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
 );
 
-/* ─── Sub-components ─────────────────────────────────────────────── */
-function SectionHeader({
-  eyebrow,
-  title,
-  subtitle,
-  right,
-}: {
-  eyebrow: string;
-  title: string;
-  subtitle?: string;
-  right?: React.ReactNode;
-}) {
-  return (
-    <div className="mb-3 flex items-start justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-          {eyebrow}
-        </p>
-        <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
-          {title}
-        </h2>
-        {subtitle && (
-          <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {subtitle}
-          </p>
-        )}
-      </div>
-      {right}
-    </div>
-  );
+const NAV_LINK = cn(
+  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3',
+  'text-[12px] font-semibold text-[color:var(--t1)] transition-colors',
+  'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+);
+
+const NAV_LINK_GHOST = cn(
+  'inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)]',
+  'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]',
+);
+
+function formatRoleLabel(raw: string | undefined | null): string {
+  if (raw == null || String(raw).trim() === '') return 'Sales rep';
+  let t = String(raw).trim();
+  if (/^salesrep$/i.test(t)) return 'Sales rep';
+  t = t.replace(/[_-]+/g, ' ');
+  return t
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
 }
 
-function Pill({
-  icon: Icon,
-  label,
-  color,
-  bg,
-  border,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  color: string;
-  bg: string;
-  border: string;
-}) {
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-      style={{ background: bg, color, border: `1px solid ${border}` }}
-    >
-      <Icon className="h-3 w-3" />
-      {label}
-    </span>
-  );
-}
-
-/* ─── Page ───────────────────────────────────────────────────────── */
 export default function ProfilePage() {
-  const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, profile, role } = useAuthStore();
+  const { summary: storeSummary, initialize: initGamification, initialized: gamInitialized } =
+    useGamificationStore();
+
   const [summary, setSummary] = useState<GamificationSummary | null>(null);
   const [achievements, setAchievements] = useState<AchievementItem[]>([]);
   const [activity, setActivity] = useState<UserActivityResponse | null>(null);
   const [mainLoading, setMainLoading] = useState(true);
   const [activityLoading, setActivityLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user && !gamInitialized) void initGamification();
+  }, [user, gamInitialized, initGamification]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -120,77 +98,68 @@ export default function ProfilePage() {
       setError(null);
       try {
         const [summaryData, achievementsData] = await Promise.all([
-          getMyGamification().catch((err) => {
-            console.error('Failed to load gamification summary:', err);
-            return null;
-          }),
-          getAchievements().catch((err) => {
-            console.error('Failed to load achievements:', err);
-            return [];
-          }),
+          getMyGamification().catch(() => null),
+          getAchievements().catch(() => []),
         ]);
         setSummary(summaryData);
         setAchievements(achievementsData || []);
       } catch (err) {
-        console.error('Error loading profile data:', err);
         setError(err instanceof Error ? err.message : 'Failed to load profile data');
       } finally {
         setMainLoading(false);
       }
 
-      // Heatmap activity is the heaviest call; load it after main content renders.
       try {
-        const activityData = await getUserActivity(365).catch((err) => {
-          console.error('Failed to load activity:', err);
-          return null;
-        });
+        const activityData = await getUserActivity(365).catch(() => null);
         setActivity(activityData);
-      } catch (err) {
-        // Keep UI usable even if heatmap fails
-        console.error('Error loading activity:', err);
       } finally {
         setActivityLoading(false);
       }
     };
-    loadData();
+    void loadData();
   }, [user]);
 
+  const displayName = displayNameFromAuth(user, profile);
+  const fullName =
+    profile?.full_name?.trim() && !profile.full_name.includes('@')
+      ? profile.full_name.trim()
+      : displayName;
   const userInitials =
-    user?.email?.split('@')[0].slice(0, 2).toUpperCase() ?? 'SN';
-  const userName = user?.email?.split('@')[0] ?? 'User';
+    fullName
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p.charAt(0).toUpperCase())
+      .join('') || 'SN';
 
-  const userRank = summary?.rank ?? null;
-
-  const xpPct = summary
-    ? Math.round((summary.xp_in_level / Math.max(summary.xp_to_next, 1)) * 100)
-    : 0;
-
+  const g = summary ?? storeSummary;
+  const level = g?.level ?? 1;
+  const userRank = g?.rank ?? null;
+  const xpPct = g ? Math.round((g.xp_in_level / Math.max(g.xp_to_next, 1)) * 100) : 0;
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const streakDays = g?.streak_current ?? 0;
+  const roleLabel = formatRoleLabel(profile?.role ?? role);
 
-  /* ── Error / unauthenticated ── */
   if (!user) {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
-            <div className="mx-auto w-full max-w-[1400px] px-10 py-8">
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>Please log in to view your profile.</AlertDescription>
-              </Alert>
-            </div>
+          <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
+            <Alert variant="destructive" className="max-w-md">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>Please log in to view your profile.</AlertDescription>
+            </Alert>
           </div>
         </AppShell>
       </ProtectedRoute>
     );
   }
 
-  /* ── Loading (main content) ── */
-  if (mainLoading) {
+  if (mainLoading && !g && achievements.length === 0) {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="sn-dashboard-readable flex min-h-screen flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif] bg-[color:var(--bg)] text-[color:var(--t1)]">
+          <div className="sn-dashboard-readable flex min-h-[50vh] flex-col bg-[color:var(--bg)]">
             <RouteMorphLoading label="Loading profile" variant="embedded" />
           </div>
         </AppShell>
@@ -198,307 +167,291 @@ export default function ProfilePage() {
     );
   }
 
-  /* ── Hard error ── */
-  if (error && !summary && achievements.length === 0) {
+  if (error && !g && achievements.length === 0) {
     return (
       <ProtectedRoute>
         <AppShell>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
-            <div className="mx-auto w-full max-w-[1400px] px-10 py-8">
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            </div>
+          <div className="flex min-h-[50vh] items-center justify-center bg-[color:var(--bg)] px-6">
+            <Alert variant="destructive" className="max-w-md">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           </div>
         </AppShell>
       </ProtectedRoute>
     );
   }
 
-  /* ── Main render ── */
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className="sn-dashboard-readable flex min-h-screen flex-col antialiased [font-family:var(--font-inter),system-ui,sans-serif] bg-[color:var(--bg)] text-[color:var(--t1)]">
-          <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-[22px] px-10 pb-12 pt-0">
-
-            {/* ─── Page header ─────────────────────────────────────── */}
-            <header className="flex w-full min-w-0 shrink-0 flex-col gap-4 pt-7">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="inline-flex w-fit items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                Back
-              </button>
-              <div className="flex w-full min-w-0 items-start justify-between gap-6">
-              <div className="flex min-w-0 items-center gap-5">
-                {/* Avatar with level badge */}
-                <div className="relative shrink-0">
-                  <Avatar
-                    className="h-[72px] w-[72px] ring-2 ring-offset-2"
-                    style={
-                      {
-                        '--tw-ring-color': 'var(--blue)',
-                        '--tw-ring-offset-color': 'var(--bg)',
-                      } as React.CSSProperties
-                    }
-                  >
-                    <AvatarImage src="" />
-                    <AvatarFallback
-                      className="text-xl font-bold text-white"
-                      style={{
-                        background: 'linear-gradient(135deg, var(--blue) 0%, var(--pu) 100%)',
-                      }}
-                    >
-                      {userInitials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div
-                    className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold text-white shadow-md"
-                    style={{ background: 'var(--blue)' }}
-                  >
-                    {summary?.level ?? 1}
-                  </div>
-                </div>
-
-                {/* Name + meta */}
-                <div className="min-w-0">
-                  <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
-                    Sales Rep
-                  </p>
-                  <h1 className="mb-1 text-[26px] font-bold leading-[1.05] tracking-[-0.035em] text-[color:var(--t1)] capitalize">
-                    {userName}
-                  </h1>
-                  <p className="mb-2 text-[13px] leading-snug text-[color:var(--t2)]">{user.email}</p>
-
-                  {/* Status pills */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {userRank && userRank > 0 && (
-                      <Pill
-                        icon={Trophy}
-                        label={`Rank #${userRank}`}
-                        color="var(--a)"
-                        bg="rgba(255,159,10,0.12)"
-                        border="rgba(255,159,10,0.22)"
-                      />
-                    )}
-                    {summary && (
-                      <Pill
-                        icon={Zap}
-                        label={`${summary.xp_total.toLocaleString()} XP`}
-                        color="var(--blue)"
-                        bg="var(--bt)"
-                        border="var(--bb)"
-                      />
-                    )}
-                    {summary?.streak_current ? (
-                      <Pill
-                        icon={Flame}
-                        label={`${summary.streak_current}d streak`}
-                        color="var(--r)"
-                        bg="rgba(255,69,58,0.1)"
-                        border="rgba(255,69,58,0.2)"
-                      />
-                    ) : null}
-                    {unlockedCount > 0 && (
-                      <Pill
-                        icon={Award}
-                        label={`${unlockedCount} badges`}
-                        color="var(--pu)"
-                        bg="rgba(167,139,250,0.1)"
-                        border="rgba(167,139,250,0.2)"
-                      />
-                    )}
-                  </div>
+        <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+          <div className="sn-dashboard-readable w-full space-y-8">
+            {/* ── Header (matches analytics) ───────────────────────────── */}
+            <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                  Level {level}
+                </p>
+                <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                  {fullName}
+                </h1>
+                <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
+                  {roleLabel}
+                  {user.email ? (
+                    <>
+                      {' '}
+                      · <span className="text-[color:var(--t3)]">{user.email}</span>
+                    </>
+                  ) : null}
+                  . XP, practice streaks, and badges from your Hatch sessions.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Link href="/training" className={NAV_LINK}>
+                    <Phone className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                    Practice hub
+                    <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
+                  </Link>
+                  <Link href="/hatch/learn/analytics" className={NAV_LINK_GHOST}>
+                    Analytics
+                  </Link>
+                  <Link href="/hatch/learn/leaderboard" className={NAV_LINK_GHOST}>
+                    Leaderboard
+                  </Link>
+                  <Link href="/settings" className={NAV_LINK_GHOST}>
+                    Settings
+                  </Link>
                 </div>
               </div>
 
-              {/* Edit profile button */}
-              <button
-                type="button"
-                className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-[12px] font-medium transition-colors duration-150 hover:border-[color:var(--bb)] hover:text-[color:var(--blue)]"
-                style={{
-                  background: 'var(--s2)',
-                  border: '1px solid var(--line2)',
-                  color: 'var(--t1)',
-                }}
-              >
-                <Edit className="h-3.5 w-3.5" />
-                Edit Profile
-              </button>
+              <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:min-w-[220px] sm:items-end">
+                <div className="text-left sm:text-right">
+                  <p className="text-[clamp(2.25rem,4.5vw,3rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
+                    {level}
+                  </p>
+                  <p className="mt-1 text-[11px] font-medium text-[color:var(--t2)]">current level</p>
+                  {g ? (
+                    <p className="mt-1 text-[12px] font-semibold text-[color:var(--blue)]">
+                      {xpPct}% to level {level + 1}
+                    </p>
+                  ) : null}
+                </div>
+                {g ? (
+                  <div className="w-full sm:max-w-[280px]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
+                      <div
+                        className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-700"
+                        style={{ width: `${xpPct}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-[color:var(--t3)]">
+                      <span>{g.xp_in_level.toLocaleString()} XP</span>
+                      <span>{g.xp_to_next.toLocaleString()} to go</span>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </header>
 
-            {/* ─── Divider ─────────────────────────────────────────── */}
-            <div className="h-px w-full shrink-0" style={{ background: 'var(--line)' }} />
-
-            {/* ─── Stat cards ──────────────────────────────────────── */}
-            <section aria-label="Performance stats">
-              <SectionHeader eyebrow="Overview" title="Your Stats" />
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(
-                  [
-                    {
-                      label: 'Total XP',
-                      value: summary?.xp_total?.toLocaleString() ?? '0',
-                      icon: Zap,
-                      color: 'var(--blue)',
-                      bg: 'var(--bt)',
-                      ring: 'var(--bb)',
-                    },
-                    {
-                      label: 'Sessions',
-                      value: summary?.total_sessions?.toLocaleString() ?? '0',
-                      icon: Activity,
-                      color: 'var(--g)',
-                      bg: 'var(--gt)',
-                      ring: 'var(--gb)',
-                    },
-                    {
-                      label: 'Avg Score',
-                      value: String(summary?.average_score ?? 0),
-                      icon: Target,
-                      color: 'var(--pu)',
-                      bg: 'rgba(167,139,250,0.09)',
-                      ring: 'rgba(167,139,250,0.2)',
-                    },
-                    {
-                      label: 'Best Score',
-                      value: String(summary?.best_score ?? 0),
-                      icon: Star,
-                      color: 'var(--a)',
-                      bg: 'var(--at)',
-                      ring: 'var(--ab)',
-                    },
-                  ] as {
-                    label: string;
-                    value: string;
-                    icon: React.ComponentType<{ className?: string }>;
-                    color: string;
-                    bg: string;
-                    ring: string;
-                  }[]
-                ).map(({ label, value, icon: Icon, color, bg, ring }) => (
-                  <div key={label} className={cn(WORKSPACE_CARD, 'p-5')}>
-                    <div
-                      className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-lg"
-                      style={{ background: bg, border: `1px solid ${ring}`, color }}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div
-                      className="text-[22px] font-bold leading-none tracking-[-0.03em]"
-                      style={{ color }}
-                    >
-                      {value}
-                    </div>
-                    <div className="mt-1 text-[11px] font-medium text-[color:var(--t2)]">{label}</div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* ─── XP Progress ─────────────────────────────────────── */}
-            {summary && (
-              <section aria-label="XP Progress">
-                <SectionHeader
-                  eyebrow="Progression"
-                  title="XP & Level Progress"
-                  subtitle={`Level ${summary.level} · ${summary.xp_in_level.toLocaleString()} / ${summary.xp_to_next.toLocaleString()} XP to next level`}
-                />
-                <div className={cn(FLAT_PANEL, 'p-5')}>
-                  <div className="mb-3 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div
-                        className="flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold text-white"
-                        style={{ background: 'var(--blue)' }}
-                      >
-                        {summary.level}
-                      </div>
-                      <span className="text-[13px] font-semibold text-[color:var(--t1)]">
-                        Level {summary.level}
-                      </span>
-                    </div>
-                    <span className="text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
-                      {xpPct}% to next
-                    </span>
-                  </div>
-                  <div
-                    className="h-2 w-full overflow-hidden rounded-full"
-                    style={{ background: 'var(--s4)' }}
-                  >
-                    <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{
-                        width: `${xpPct}%`,
-                        background: 'linear-gradient(90deg, var(--blue) 0%, var(--pu) 100%)',
-                      }}
-                    />
-                  </div>
-                  <div className="mt-2 flex justify-between text-[11px] tabular-nums text-[color:var(--t3)]">
-                    <span>{summary.xp_in_level.toLocaleString()} XP</span>
-                    <span>{summary.xp_to_next.toLocaleString()} XP</span>
-                  </div>
+            {/* ── Identity + streak (analytics coach panel pattern) ───── */}
+            <section className={cn(SURFACE, 'border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6')}>
+              <div className="flex items-start gap-4">
+                <Avatar className="h-12 w-12 shrink-0 border border-[color:var(--line2)]">
+                  <AvatarImage src={user.user_metadata?.avatar_url as string | undefined} />
+                  <AvatarFallback className="bg-gradient-to-br from-[color:var(--blue)] to-[color:var(--pu)] text-sm font-bold text-white">
+                    {userInitials}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+                    Your progress
+                  </p>
+                  <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
+                    {(g?.xp_total ?? 0).toLocaleString()} total XP
+                    {streakDays > 0 ? (
+                      <>
+                        {' '}
+                        ·{' '}
+                        <span className="inline-flex items-center gap-1 text-orange-300/90">
+                          <Flame className="size-3.5 shrink-0" aria-hidden />
+                          {streakDays}-day streak
+                        </span>
+                      </>
+                    ) : null}
+                  </p>
+                  <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    {unlockedCount > 0
+                      ? `${unlockedCount} badge${unlockedCount === 1 ? '' : 's'} unlocked — keep practicing to level up and climb the leaderboard.`
+                      : 'Complete practice sessions to earn XP, unlock badges, and fill in your activity calendar.'}
+                  </p>
                 </div>
-              </section>
-            )}
-
-            {/* ─── Activity heatmap ────────────────────────────────── */}
-            <section aria-label="Activity heatmap">
-              <SectionHeader
-                eyebrow="Consistency"
-                title="Activity Heatmap"
-                subtitle={
-                  activity
-                    ? `${activity.total_active_days} active days in the past year · Max streak: ${activity.max_streak} days`
-                    : 'Daily training and login activity over the past year'
-                }
-              />
-              <div className={cn(FLAT_PANEL, 'overflow-x-auto p-5')}>
-                {activity ? (
-                  <ActivityHeatmap
-                    activities={activity.activities}
-                    startDate={activity.start_date}
-                    endDate={activity.end_date}
-                  />
-                ) : (
-                  <div className="py-10 text-center text-[13px] text-[color:var(--t2)]">
-                    {activityLoading
-                      ? 'Loading activity data…'
-                      : 'No activity yet. Start training to see your heatmap!'}
+                {userRank != null && userRank > 0 ? (
+                  <div className="hidden shrink-0 text-right sm:block">
+                    <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                      #{userRank}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[color:var(--t2)]">team rank</p>
                   </div>
-                )}
+                ) : null}
               </div>
             </section>
 
-            {/* ─── Achievements ────────────────────────────────────── */}
-            <section aria-label="Achievements" className="pb-2">
-              <SectionHeader
-                eyebrow="Achievements"
-                title="All Badges & Milestones"
-                subtitle={`${unlockedCount} of ${achievements.length} unlocked — keep training to earn more`}
-                right={
-                  <span
-                    className="mt-1 shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums"
-                    style={{
-                      background: 'var(--bt)',
-                      color: 'var(--blue)',
-                      border: '1px solid var(--bb)',
-                    }}
-                  >
-                    {unlockedCount} / {achievements.length}
-                  </span>
-                }
-              />
+            {/* ── KPI tiles (analytics grid) ───────────────────────────── */}
+            <section aria-label="Summary metrics">
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+                {[
+                  {
+                    name: 'Total XP',
+                    value: (g?.xp_total ?? 0).toLocaleString(),
+                    change: g ? `Level ${level}` : 'Start practicing',
+                    deltaClass: 'text-[color:var(--blue)]',
+                    Icon: Zap,
+                    iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+                    href: '/training',
+                    cta: 'Practice hub',
+                  },
+                  {
+                    name: 'Sessions',
+                    value: String(g?.total_sessions ?? 0),
+                    change: streakDays > 0 ? `${streakDays}d streak` : 'Build consistency',
+                    deltaClass: streakDays > 0 ? 'text-orange-300/90' : 'text-[color:var(--t2)]',
+                    Icon: Activity,
+                    iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+                    href: '/hatch/learn/history',
+                    cta: 'History',
+                  },
+                  {
+                    name: 'Avg call score',
+                    value: String(g?.average_score ?? 0),
+                    change: g?.best_score ? `Best ${g.best_score}` : 'Scored practice',
+                    deltaClass: 'text-[color:var(--t2)]',
+                    Icon: Target,
+                    iconShell: 'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
+                    href: '/hatch/learn/analytics',
+                    cta: 'Analytics',
+                  },
+                  {
+                    name: 'Badges',
+                    value: `${unlockedCount}/${achievements.length || 0}`,
+                    change:
+                      achievements.length > 0
+                        ? `${Math.round((unlockedCount / achievements.length) * 100)}% unlocked`
+                        : 'Earn your first',
+                    deltaClass: 'text-[color:var(--t2)]',
+                    Icon: Award,
+                    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+                    href: '#achievements',
+                    cta: 'View badges',
+                  },
+                ].map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <article key={item.name} className={KPI_TILE}>
+                      <div className="flex flex-1 flex-col justify-between gap-3 p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                            {item.name}
+                          </dt>
+                          <div
+                            className={cn(
+                              'flex size-9 shrink-0 items-center justify-center rounded-xl',
+                              item.iconShell,
+                            )}
+                            aria-hidden
+                          >
+                            <Icon className="size-[18px]" strokeWidth={2} />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-baseline gap-2.5">
+                          <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
+                            {item.value}
+                          </dd>
+                          <span
+                            className={cn(
+                              'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+                              item.deltaClass,
+                            )}
+                          >
+                            {item.change}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
+                        <Link
+                          href={item.href}
+                          className="flex items-center justify-end px-5 py-3 text-[13px] font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
+                        >
+                          {item.cta} →
+                        </Link>
+                      </div>
+                    </article>
+                  );
+                })}
+              </dl>
+            </section>
+
+            {/* ── Activity heatmap ───────────────────────────────────── */}
+            <section aria-label="Practice calendar" className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
+              <div className="mb-4 flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
+                  <TrendingUp className="size-[18px]" aria-hidden />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Practice calendar</h2>
+                  <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                    {activity
+                      ? `${activity.total_active_days} active days · Longest streak ${activity.max_streak} days`
+                      : 'Daily logins and training over the past year'}
+                  </p>
+                </div>
+              </div>
+              {activity ? (
+                <ActivityHeatmap
+                  activities={activity.activities}
+                  startDate={activity.start_date}
+                  endDate={activity.end_date}
+                />
+              ) : (
+                <div className="py-10 text-center">
+                  <BarChart3 className="mx-auto mb-3 h-8 w-8 text-[color:var(--t3)]" aria-hidden />
+                  <p className="text-[13px] text-[color:var(--t2)]">
+                    {activityLoading
+                      ? 'Loading activity…'
+                      : 'No activity yet. Complete a practice call to start your calendar.'}
+                  </p>
+                  {!activityLoading ? (
+                    <Link href="/training" className={cn(NAV_LINK, 'mt-4 inline-flex')}>
+                      <Phone className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                      Practice hub
+                      <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
+                    </Link>
+                  ) : null}
+                </div>
+              )}
+            </section>
+
+            {/* ── Achievements ───────────────────────────────────────── */}
+            <section id="achievements" aria-label="Achievements" className="pb-4">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                    Achievements
+                  </p>
+                  <h2 className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">Badges & milestones</h2>
+                  <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                    {unlockedCount} of {achievements.length} unlocked
+                  </p>
+                </div>
+                <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--line2)]">
+                  {unlockedCount}/{achievements.length}
+                </span>
+              </div>
 
               {achievements.length === 0 ? (
-                <div className={cn(FLAT_PANEL, 'p-10 text-center')}>
-                  <Award className="mx-auto mb-3 h-8 w-8 text-[color:var(--t3)]" />
+                <div className={cn(SURFACE, 'p-10 text-center')}>
+                  <Award className="mx-auto mb-3 h-8 w-8 text-[color:var(--t3)]" aria-hidden />
                   <p className="text-[13px] text-[color:var(--t2)]">
-                    No achievements yet — keep training to earn your first badge!
+                    No badges yet — finish practice sessions to earn your first milestone.
                   </p>
                 </div>
               ) : (
@@ -507,74 +460,58 @@ export default function ProfilePage() {
                   if (!list.length) return null;
 
                   const LABELS: Record<string, string> = {
-                    streak: 'Streak Badges',
-                    training: 'Training Badges',
-                    performance: 'Performance Badges',
-                    general: 'General Achievements',
+                    streak: 'Streak',
+                    training: 'Training',
+                    performance: 'Performance',
+                    general: 'General',
                   };
 
                   return (
                     <div key={category} className="mb-6 last:mb-0">
-                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                         {LABELS[category] ?? category}
                       </p>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         {list.map((achievement) => (
-                          <div
+                          <article
                             key={achievement.code}
                             className={cn(
-                              WORKSPACE_CARD,
-                              'relative overflow-hidden p-4 transition-all duration-200',
-                              achievement.unlocked
-                                ? 'hover:border-[color:var(--bb)]'
-                                : 'opacity-50',
+                              SURFACE,
+                              'p-4 transition-[border-color,opacity] duration-200',
+                              achievement.unlocked ? '' : 'opacity-55',
                             )}
                           >
-                            {achievement.unlocked && (
+                            <div className="flex items-start gap-3">
                               <div
-                                className="pointer-events-none absolute inset-0"
-                                style={{
-                                  background:
-                                    'radial-gradient(ellipse 80% 60% at 0% 0%, rgba(79,142,247,0.07), transparent 60%)',
-                                }}
-                              />
-                            )}
-                            <div className="relative flex items-start gap-3">
-                              {/* Icon well */}
-                              <div
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                                style={{
-                                  background: achievement.unlocked ? 'var(--bt)' : 'var(--s4)',
-                                  border: `1px solid ${achievement.unlocked ? 'var(--bb)' : 'var(--line)'}`,
-                                  color: achievement.unlocked ? 'var(--blue)' : 'var(--t3)',
-                                }}
+                                className={cn(
+                                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+                                  achievement.unlocked
+                                    ? 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20'
+                                    : 'bg-white/[0.06] text-[color:var(--t3)] ring-1 ring-inset ring-[color:var(--line2)]',
+                                )}
                               >
                                 {achievement.unlocked ? (
-                                  <Award className="h-4 w-4" />
+                                  <Award className="size-[18px]" aria-hidden />
                                 ) : (
-                                  <Lock className="h-4 w-4" />
+                                  <Lock className="size-[18px]" aria-hidden />
                                 )}
                               </div>
-
-                              {/* Content */}
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-2">
-                                  <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                                <div className="flex items-start justify-between gap-2">
+                                  <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
                                     {achievement.title}
                                   </p>
-                                  {achievement.unlocked && (
+                                  {achievement.unlocked ? (
                                     <CheckCircle
-                                      className="h-3.5 w-3.5 shrink-0"
-                                      style={{ color: 'var(--g)' }}
+                                      className="h-3.5 w-3.5 shrink-0 text-[color:var(--g)]"
+                                      aria-hidden
                                     />
-                                  )}
+                                  ) : null}
                                 </div>
                                 <p className="mt-0.5 text-[11px] leading-relaxed text-[color:var(--t2)]">
                                   {achievement.description}
                                 </p>
-
-                                {/* Progress */}
-                                {achievement.max_progress > 0 && (
+                                {achievement.max_progress > 0 ? (
                                   <div className="mt-2.5">
                                     <div className="mb-1 flex justify-between text-[10px] tabular-nums text-[color:var(--t3)]">
                                       <span>Progress</span>
@@ -582,39 +519,39 @@ export default function ProfilePage() {
                                         {achievement.progress} / {achievement.max_progress}
                                       </span>
                                     </div>
-                                    <div
-                                      className="h-1.5 w-full overflow-hidden rounded-full"
-                                      style={{ background: 'var(--s4)' }}
-                                    >
+                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s4)]">
                                       <div
-                                        className="h-full rounded-full"
+                                        className={cn(
+                                          'h-full rounded-full',
+                                          achievement.unlocked
+                                            ? 'bg-[color:var(--blue)]'
+                                            : 'bg-[color:var(--t3)]',
+                                        )}
                                         style={{
                                           width: `${Math.min(
                                             100,
                                             (achievement.progress / achievement.max_progress) * 100,
                                           )}%`,
-                                          background: achievement.unlocked
-                                            ? 'linear-gradient(90deg, var(--blue) 0%, var(--g) 100%)'
-                                            : 'var(--t3)',
                                         }}
                                       />
                                     </div>
                                   </div>
-                                )}
-
-                                {achievement.xp_reward > 0 && (
+                                ) : null}
+                                {achievement.xp_reward > 0 ? (
                                   <p
-                                    className="mt-2 text-[10px] font-medium"
-                                    style={{
-                                      color: achievement.unlocked ? 'var(--blue)' : 'var(--t3)',
-                                    }}
+                                    className={cn(
+                                      'mt-2 text-[10px] font-medium',
+                                      achievement.unlocked
+                                        ? 'text-[color:var(--blue)]'
+                                        : 'text-[color:var(--t3)]',
+                                    )}
                                   >
                                     +{achievement.xp_reward} XP
                                   </p>
-                                )}
+                                ) : null}
                               </div>
                             </div>
-                          </div>
+                          </article>
                         ))}
                       </div>
                     </div>
@@ -623,7 +560,7 @@ export default function ProfilePage() {
               )}
             </section>
           </div>
-        </div>
+        </HatchLearnDashboardShell>
       </AppShell>
     </ProtectedRoute>
   );

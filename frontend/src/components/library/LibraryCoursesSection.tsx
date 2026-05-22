@@ -33,7 +33,6 @@ import {
   resolveLibraryCourseModuleCount,
   resolveLibraryCourseModuleOutline,
 } from '@/lib/library/resolveCourseModuleOutline'
-import { isDevMockLibraryCourseId } from '@/lib/library/devMockLibraryCourse'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -511,7 +510,7 @@ export function LibraryCoursesSection({
         /* COURSE GRID */
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {searchedCourses.map((c) => {
-            const isHatch = c.course_source === 'hatch' || isDevMockLibraryCourseId(c.id)
+            const isHatch = c.course_source === 'hatch'
             const showMockAttach = !isHatch
             const moduleOutline = resolveLibraryCourseModuleOutline(c)
             const modCount = resolveLibraryCourseModuleCount(c)

@@ -57,23 +57,15 @@ export function ActivityHeatmap({
     return weeks;
   }, [startDate, endDate]);
 
-  // Get color for activity level
-  const getColor = (level: number) => {
-    switch (level) {
-      case 0:
-        return 'bg-muted dark:bg-secondary'; // No activity
-      case 1:
-        return 'bg-green-200 dark:bg-green-900'; // Very light green (login only)
-      case 2:
-        return 'bg-green-400 dark:bg-green-700'; // Light green (0.5-1h)
-      case 3:
-        return 'bg-green-600 dark:bg-green-600'; // Medium green (1-2h)
-      case 4:
-        return 'bg-green-800 dark:bg-green-500'; // Dark green (>2h)
-      default:
-        return 'bg-muted dark:bg-secondary';
-    }
+  const LEVEL_CLASS: Record<number, string> = {
+    0: 'bg-[color:var(--s4)]',
+    1: 'bg-[color:color-mix(in_oklab,var(--blue)_22%,var(--s4))]',
+    2: 'bg-[color:color-mix(in_oklab,var(--blue)_42%,var(--s4))]',
+    3: 'bg-[color:color-mix(in_oklab,var(--blue)_62%,var(--s4))]',
+    4: 'bg-[color:var(--blue)]',
   };
+
+  const getColor = (level: number) => LEVEL_CLASS[level] ?? LEVEL_CLASS[0];
 
   // Get tooltip text
   const getTooltip = (activity: ActivityData | undefined, date: Date) => {
@@ -117,7 +109,7 @@ export function ActivityHeatmap({
         {monthLabels.map(({ month, weekIndex }) => (
           <div
             key={`${month}-${weekIndex}`}
-            className="text-xs text-muted-foreground"
+            className="text-[10px] font-medium text-[color:var(--t3)]"
             style={{ marginLeft: weekIndex === 0 ? 0 : `${weekIndex * 14}px` }}
           >
             {month}
@@ -130,7 +122,7 @@ export function ActivityHeatmap({
         {/* Day labels */}
         <div className="flex flex-col gap-1 pt-2">
           {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((day, idx) => (
-            <div key={idx} className="h-3 text-xs text-muted-foreground w-8 text-right">
+            <div key={idx} className="h-3 w-8 text-right text-[10px] font-medium text-[color:var(--t3)]">
               {day}
             </div>
           ))}
@@ -151,7 +143,7 @@ export function ActivityHeatmap({
                     key={`${weekIndex}-${dayIndex}`}
                     className={cn(
                       'w-3 h-3 rounded-sm transition-all hover:scale-125 cursor-pointer',
-                      isFuture ? 'bg-muted dark:bg-foreground' : getColor(level)
+                      isFuture ? 'bg-[color:var(--s3)] opacity-40' : getColor(level)
                     )}
                     title={getTooltip(activity, date)}
                   />
@@ -163,14 +155,12 @@ export function ActivityHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+      <div className="flex items-center gap-3 text-[10px] font-medium text-[color:var(--t3)]">
         <span>Less</span>
         <div className="flex gap-1">
-          <div className="w-3 h-3 rounded-sm bg-muted dark:bg-secondary" />
-          <div className="w-3 h-3 rounded-sm bg-green-200 dark:bg-green-900" />
-          <div className="w-3 h-3 rounded-sm bg-green-400 dark:bg-green-700" />
-          <div className="w-3 h-3 rounded-sm bg-green-600 dark:bg-green-600" />
-          <div className="w-3 h-3 rounded-sm bg-green-800 dark:bg-green-500" />
+          {[0, 1, 2, 3, 4].map((lvl) => (
+            <div key={lvl} className={cn('h-3 w-3 rounded-sm', getColor(lvl))} />
+          ))}
         </div>
         <span>More</span>
       </div>

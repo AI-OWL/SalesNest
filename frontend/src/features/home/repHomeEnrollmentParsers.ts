@@ -9,9 +9,13 @@ export function parseEnrollmentsList(res: {
   data: HatchEnrollmentListItem[] | null;
 }): HatchEnrollmentListItem[] {
   if (res.error) throw new Error(res.error);
-  return (res.data ?? []).filter(
-    (e) => typeof e.enrollment_id === 'string' && e.enrollment_id.trim().length > 0,
-  );
+  return (res.data ?? [])
+    .map((e) => {
+      const raw = typeof e.enrollment_id === 'string' ? e.enrollment_id.trim() : '';
+      const enrollment_id = raw.split('?')[0]?.split('#')[0]?.trim() ?? '';
+      return enrollment_id ? { ...e, enrollment_id } : null;
+    })
+    .filter((e): e is HatchEnrollmentListItem => e !== null);
 }
 
 export function parseLearnProgress(res: {

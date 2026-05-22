@@ -9,18 +9,15 @@ import { repHomeLearningResumeStripVisible } from '@/features/home/repHomeLearni
 import { getProgress } from '@/features/hatch-learning/api';
 import {
   REP_HOME_STALE_MS,
-  getStoredRepHomeEnrollmentId,
   parseLearnProgress,
+  resolveRepHomeProgressEnrollmentId,
 } from '@/features/home/repHomeQueries';
 import {
+  REP_HOME_GC_MS,
   repHomeEnrolledCoursesQueryKey,
   repHomeProgressQueryKey,
 } from '@/features/home/repHomeQueryKeys';
 import { fetchRepHomeEnrolledCourses } from '@/features/home/repHomeEnrolledCourses';
-import {
-  buildDevMockRepHomeProgress,
-  isDevMockRepHomeEnrollmentId,
-} from '@/features/home/repHomeDevMockProgress';
 import {
   moduleBlockPct,
   orderedModules,
@@ -36,7 +33,7 @@ export type RepHomeLearningResumeStripProps = {
 
 /**
  * Global “continue learning” bar for sales reps (mirrors {@link CompanyDnaResumeStrip}).
- * Rendered in {@link AppShell} above page content (including `/home`).
+ * Rendered in {@link AppShell} at the top of the main column on every rep route (including `/home`).
  */
 export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeStripProps) {
   const pathname = usePathname() ?? '';
@@ -59,9 +56,10 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
     queryFn: fetchRepHomeEnrolledCourses,
     enabled: Boolean(stripEnabled && user?.id && authInitialized),
     staleTime: REP_HOME_STALE_MS,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
+    gcTime: REP_HOME_GC_MS,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const enrollmentIds = useMemo(() => {
@@ -70,33 +68,31 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
       .filter((id): id is string => Boolean(id));
   }, [enrolledCoursesQuery.data]);
 
-  const effectiveEnrollmentId = useMemo(() => {
-    if (!enrollmentIds.length) return null;
-    if (eventEnrollmentId && enrollmentIds.includes(eventEnrollmentId)) {
-      return eventEnrollmentId;
-    }
-    const stored = getStoredRepHomeEnrollmentId(user?.id);
-    if (stored && enrollmentIds.includes(stored)) return stored;
-    return enrollmentIds[0] ?? null;
-  }, [enrollmentIds, eventEnrollmentId, user?.id]);
+  const progressEnrollmentId = useMemo(
+    () =>
+      resolveRepHomeProgressEnrollmentId({
+        enrollmentIds,
+        eventEnrollmentId,
+        userId: user?.id,
+      }),
+    [enrollmentIds, eventEnrollmentId, user?.id],
+  );
 
   const progressQuery = useQuery({
-    queryKey: repHomeProgressQueryKey(user?.id, effectiveEnrollmentId),
-    queryFn: async () => {
-      if (effectiveEnrollmentId && isDevMockRepHomeEnrollmentId(effectiveEnrollmentId)) {
-        return buildDevMockRepHomeProgress(effectiveEnrollmentId);
-      }
-      return parseLearnProgress(
+    queryKey: repHomeProgressQueryKey(user?.id, progressEnrollmentId),
+    queryFn: async () =>
+      parseLearnProgress(
         await getProgress(
-          effectiveEnrollmentId ? { enrollmentId: effectiveEnrollmentId } : undefined,
+          progressEnrollmentId ? { enrollmentId: progressEnrollmentId } : undefined,
         ),
-      );
-    },
-    enabled: Boolean(stripEnabled && user?.id && authInitialized && effectiveEnrollmentId),
+      ),
+    enabled: Boolean(stripEnabled && user?.id && authInitialized && progressEnrollmentId),
     staleTime: REP_HOME_STALE_MS,
-    gcTime: 10 * 60_000,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
+    gcTime: REP_HOME_GC_MS,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    placeholderData: (prev) => prev,
   });
 
   const learn = progressQuery.data ?? null;

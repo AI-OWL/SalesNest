@@ -73,8 +73,8 @@ export function SalesModuleCardsGrid({
   // --- DYNAMIC PATH CALCULATION ---
   const rowCount = Math.max(1, Math.ceil(display.length / 3));
   
-  const cardHeight = compact ? 154 : 220;
-  const gapY = 44;
+  const cardHeight = compact ? 180 : 240;
+  const gapY = compact && showRoad ? 56 : showRoad ? 44 : compact ? 32 : 44;
   
   const totalHeight = (cardHeight * rowCount) + (gapY * (rowCount - 1));
   const arcRy = (cardHeight + gapY) / 2;
@@ -167,8 +167,10 @@ export function SalesModuleCardsGrid({
       <div
         className={cn(
           'relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4',
-          showRoad ? 'lg:grid-cols-3 lg:gap-x-10 lg:gap-y-11' : 'lg:grid-cols-4 lg:gap-6',
-          compact && 'gap-3 sm:gap-4 lg:gap-4',
+          showRoad ? 'lg:grid-cols-3 lg:gap-x-10' : 'lg:grid-cols-4 lg:gap-6',
+          showRoad && (compact ? 'lg:gap-y-14' : 'lg:gap-y-11'),
+          compact && 'gap-3 sm:gap-4',
+          compact && !showRoad && 'lg:gap-4',
         )}
       >
         {display.map((index) => {
@@ -213,9 +215,10 @@ export function SalesModuleCardsGrid({
               disabled={isLocked}
               onClick={() => onOpenModule(mod.id)}
               className={cn(
-                'group relative flex w-full flex-col overflow-hidden rounded-xl border bg-[color:var(--s1)] text-left transition-all',
+                'group relative flex w-full flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-left transition-all',
+                'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
                 showRoad && 'max-w-[292px] justify-self-center',
-                compact ? 'h-[154px]' : 'h-[220px]',
+                compact ? 'h-[180px]' : 'h-[240px]',
                 'border-[color:var(--line2)]',
                 !isLocked && 'hover:border-[color:var(--bb)] hover:-translate-y-0.5',
                 isLocked && 'cursor-default',
@@ -225,7 +228,7 @@ export function SalesModuleCardsGrid({
               <div
                 className={cn(
                   'relative w-full shrink-0 overflow-hidden',
-                  compact ? 'h-[86px]' : 'h-[100px]',
+                  compact ? 'h-[100px]' : 'h-[108px]',
                 )}
                 style={moduleArtBgStyle(status)}
               >
@@ -274,7 +277,7 @@ export function SalesModuleCardsGrid({
                   <div
                     className={cn(
                       'transition-transform duration-300 ease-out group-hover:scale-[1.04]',
-                      compact ? 'h-[68px] w-[132px]' : 'h-[80px] w-[160px]',
+                      compact ? 'h-[76px] w-[148px]' : 'h-[88px] w-[176px]',
                     )}
                   >
                     <ModuleArt artId={meta.artId} status={status} />
@@ -285,7 +288,7 @@ export function SalesModuleCardsGrid({
               <div
                 className={cn(
                   'flex flex-1 flex-col justify-between gap-2 p-3.5',
-                  compact && 'min-h-[92px] p-3',
+                  compact && 'min-h-[80px] p-3',
                 )}
               >
                 <div>

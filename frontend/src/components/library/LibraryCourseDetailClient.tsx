@@ -27,10 +27,6 @@ import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
 import {
-  getDevMockProgressMode,
-  isDevMockLibraryCourseId,
-} from '@/lib/library/devMockLibraryCourse'
-import {
   fetchLibraryCourseDetailBundle,
   type LibraryCourseDetailData,
 } from '@/lib/library/fetchLibraryCourseDetail'
@@ -96,7 +92,7 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
     setErr(null)
     try {
       const bundle = await fetchLibraryCourseDetailBundle(courseId, {
-        loadProgress: isRep && !isDevMockLibraryCourseId(courseId),
+        loadProgress: isRep,
         repView: isRep,
       })
       setData(bundle.course)
@@ -143,8 +139,6 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   const totalMinutes = useMemo(() => estimateCourseMinutes(sortedMods), [sortedMods])
   const includes = useMemo(() => deriveCourseIncludes(sortedMods), [sortedMods])
   const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
-  const isDevMock = isDevMockLibraryCourseId(courseId)
-  const devMockProgressMode = getDevMockProgressMode(courseId)
   const progressModules = progress?.modules ?? []
   const displayDescription =
     data?.description?.trim() ||
@@ -190,15 +184,6 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   return (
     <CourseDetailShell>
       <div className={PAGE_SCROLL}>
-
-        {isDevMock ? (
-          <div className={cn('mx-auto w-full px-7 pt-4', WORKSPACE_CONTENT_MAX)}>
-            <p className="rounded-lg border border-dashed border-[color:var(--ab)] bg-[color:var(--at)] px-4 py-2.5 text-[12px] font-medium text-[color:var(--a)]">
-              UI test course — mock data only. Remove{' '}
-              <code className="text-[11px]">devMockLibraryCourse.ts</code> when done.
-            </p>
-          </div>
-        ) : null}
 
         {/* ─── Hero header — matches WorkspacePageHeader cadence ─── */}
         <header className="shrink-0 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -316,8 +301,7 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
               onChanged={() => void load()}
               readOnly={isRep}
               progressModules={progressModules}
-              progressLoading={loading && isRep && !isDevMock}
-              devMockProgressMode={devMockProgressMode}
+              progressLoading={loading && isRep}
             />
           ) : (
             <LibraryCourseAboutTab
@@ -337,7 +321,7 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
               isRep={isRep}
               progress={progress}
               progressModules={progressModules}
-              progressLoading={loading && isRep && !isDevMock}
+              progressLoading={loading && isRep}
             />
           )}
         </div>

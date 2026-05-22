@@ -1030,16 +1030,28 @@ class HatchLearningService:
         with get_db_session() as db:
             data = HatchLearningData(db)
             rows = data.list_user_enrollments(user_id)
-            return [
-                EnrollmentListItemResponse(
-                    enrollment_id=e.id,
-                    course_id=e.course_id,
-                    course_title=(e.course.title if e.course else "") or "Course",
-                    status=e.status,
-                    updated_at=e.updated_at,
+            out: list[EnrollmentListItemResponse] = []
+            for e in rows:
+                mods = data.get_course_modules(e.course_id)
+                outline = [
+                    {
+                        "id": m.id,
+                        "title": (m.title or "Module")[:255],
+                    }
+                    for m in mods
+                ]
+                out.append(
+                    EnrollmentListItemResponse(
+                        enrollment_id=e.id,
+                        course_id=e.course_id,
+                        course_title=(e.course.title if e.course else "") or "Course",
+                        status=e.status,
+                        updated_at=e.updated_at,
+                        module_count=len(mods),
+                        modules=outline,
+                    )
                 )
-                for e in rows
-            ]
+            return out
 
     def get_progress(
         self,
@@ -1053,7 +1065,12 @@ class HatchLearningService:
                 enrollment = data.get_enrollment_by_id(enrollment_id)
                 if not enrollment or str(enrollment.user_id) != str(user_id):
                     return None
-                if enrollment.status not in ("enrolled", "in_progress", "completed"):
+                if enrollment.status not in (
+                    "enrolled",
+                    "in_progress",
+                    "completed",
+                    "graduated",
+                ):
                     return None
             elif course_id is not None:
                 enrollment = data.get_active_enrollment_for_course(user_id, course_id)

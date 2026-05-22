@@ -4,11 +4,6 @@ import {
   getProgress,
   type ProgressOverview,
 } from '@/features/hatch-learning/api'
-import {
-  getDevMockLibraryCourseDetail,
-  isDevMockLibraryCourseId,
-} from '@/lib/library/devMockLibraryCourse'
-
 export type LibraryCourseDetailData = {
   id: string
   title: string
@@ -106,25 +101,6 @@ export async function fetchLibraryCourseDetailBundle(
   options: { loadProgress?: boolean; repView?: boolean } = {},
 ): Promise<LibraryCourseDetailBundle> {
   const { loadProgress = false, repView = false } = options
-
-  if (isDevMockLibraryCourseId(courseId)) {
-    const mock = getDevMockLibraryCourseDetail(courseId)
-    if (!mock) throw new Error('Mock course not found')
-    const course = normalizeHatchCourseDetail(
-      {
-        id: mock.id,
-        title: mock.title,
-        description: mock.description,
-        status: mock.status,
-        library_audience: mock.library_audience,
-        updated_at: mock.updated_at,
-        modules: mock.modules,
-        stale_module_count: mock.stale_module_count,
-      },
-      { repView },
-    )
-    return { course, progress: null }
-  }
 
   const courseRes = await authFetch<HatchCourseWire>(
     `/api/library/courses/${encodeURIComponent(courseId)}`,

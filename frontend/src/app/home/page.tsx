@@ -33,13 +33,14 @@ export default function Home() {
 
   const homeLoadingFallback =
     role === 'salesrep' ? (
-      <div className="min-h-screen bg-[color:var(--bg)]">
-        <div className="border-b border-white/[0.06] px-6 py-9 sm:px-8">
-          <Skeleton className="h-8 w-48 rounded-lg bg-[color:var(--s2)]" />
-          <Skeleton className="mt-3 h-4 w-64 rounded bg-[color:var(--s2)]/80" />
-        </div>
-        <div className="mx-auto max-w-[72rem] px-6 py-6 sm:px-8">
-          <Skeleton className="h-[min(280px,45vh)] w-full rounded-2xl bg-[color:var(--s2)]/90" />
+      <div className="sn-dashboard relative min-h-screen bg-background">
+        <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 pb-16 pt-7">
+          <div className="space-y-8 border-b border-[color:var(--line2)] pb-7">
+            <Skeleton className="h-3 w-24 rounded bg-[color:var(--s2)]" />
+            <Skeleton className="h-9 w-64 max-w-full rounded-lg bg-[color:var(--s2)]" />
+            <Skeleton className="h-4 w-80 max-w-full rounded bg-[color:var(--s2)]/80" />
+          </div>
+          <Skeleton className="mt-8 h-[min(320px,45vh)] w-full rounded-[12px] bg-[color:var(--s2)]/90" />
         </div>
       </div>
     ) : undefined

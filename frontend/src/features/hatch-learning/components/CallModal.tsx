@@ -170,7 +170,7 @@ export function CallModal({
           {/* Connection status */}
           {isConnecting && (
             <div className="flex items-center gap-3 mb-8">
-              <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />
+              <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
               <span className="text-muted-foreground">Connecting...</span>
             </div>
           )}
@@ -185,12 +185,12 @@ export function CallModal({
           <div className="relative mb-6">
             <div
               className={cn(
-                'w-28 h-28 rounded-full bg-primary/20 flex items-center justify-center transition-all duration-300',
-                isAISpeaking && 'ring-4 ring-primary ring-opacity-50 animate-pulse',
-                isAIThinking && 'ring-2 ring-accent ring-opacity-50'
+                'w-28 h-28 rounded-full bg-muted flex items-center justify-center transition-all duration-300',
+                isAISpeaking && 'ring-4 ring-muted-foreground/25 animate-pulse',
+                isAIThinking && 'ring-2 ring-muted-foreground/20',
               )}
             >
-              <Phone className="w-10 h-10 text-primary" />
+              <Phone className="w-10 h-10 text-muted-foreground" />
             </div>
             {isAIThinking && (
               <motion.div
@@ -226,7 +226,7 @@ export function CallModal({
                     key={i}
                     className="text-sm text-muted-foreground flex items-start gap-2"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground mt-1.5 shrink-0" />
                     {obj}
                   </li>
                 ))}
@@ -234,38 +234,40 @@ export function CallModal({
             </div>
           )}
 
-          {/* Controls */}
-          <div className="flex items-center gap-4">
-            {/* Mute toggle */}
+          {/* Controls — mute and end call side by side */}
+          <div className="flex items-center justify-center gap-4">
             <Button
+              type="button"
               variant="outline"
-              size="lg"
+              size="icon"
               className={cn(
-                'rounded-full w-14 h-14',
-                isMuted && 'bg-muted'
+                'h-14 w-14 rounded-full border-2',
+                isMuted && 'border-amber-500/45 bg-amber-500/10 text-amber-700 dark:text-amber-200',
               )}
               onClick={() => setIsMuted(!isMuted)}
-              disabled={!isConnected}
+              disabled={!isConnected || isEnding}
+              aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
             >
               {isMuted ? (
-                <MicOff className="w-6 h-6 text-destructive" />
+                <MicOff className="h-6 w-6" />
               ) : (
-                <Mic className="w-6 h-6" />
+                <Mic className="h-6 w-6 text-muted-foreground" />
               )}
             </Button>
 
-            {/* End call */}
             <Button
+              type="button"
               variant="destructive"
-              size="lg"
-              className="rounded-full w-16 h-16"
+              size="icon"
+              className="h-14 w-14 rounded-full shadow-md"
               onClick={handleEndCall}
-              disabled={!isConnected || isEnding}
+              disabled={isEnding}
+              aria-label="End call"
             >
               {isEnding ? (
-                <Loader2 className="w-6 h-6 animate-spin" />
+                <Loader2 className="h-6 w-6 animate-spin text-destructive-foreground" />
               ) : (
-                <PhoneOff className="w-6 h-6" />
+                <PhoneOff className="h-6 w-6" />
               )}
             </Button>
           </div>

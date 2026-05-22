@@ -312,16 +312,32 @@ export async function completeModuleApi(moduleId: string) {
   );
 }
 
+export interface HatchEnrollmentModuleOutlineItem {
+  id: string;
+  title: string;
+}
+
 export interface HatchEnrollmentListItem {
   enrollment_id: string;
   course_id: string;
   course_title: string;
   status: string;
   updated_at: string;
+  module_count?: number;
+  modules?: HatchEnrollmentModuleOutlineItem[];
 }
 
 export async function listHatchEnrollments() {
   return api.get<HatchEnrollmentListItem[]>('/api/hatch/learn/enrollments');
+}
+
+/** Strip accidental query/hash suffixes (e.g. bad localStorage or double-proxied URLs). */
+export function sanitizeHatchEnrollmentId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const id = trimmed.split('?')[0]?.split('#')[0]?.trim() ?? '';
+  return id.length > 0 ? id : null;
 }
 
 export async function getProgress(options?: {
@@ -329,8 +345,8 @@ export async function getProgress(options?: {
   courseId?: string | null;
 }) {
   const params = new URLSearchParams();
-  const enrollmentId = options?.enrollmentId?.trim();
-  const courseId = options?.courseId?.trim();
+  const enrollmentId = sanitizeHatchEnrollmentId(options?.enrollmentId);
+  const courseId = options?.courseId?.trim().split('?')[0]?.split('#')[0]?.trim();
   if (enrollmentId) params.set('enrollment_id', enrollmentId);
   if (courseId) params.set('course_id', courseId);
   const q = params.toString() ? `?${params.toString()}` : '';

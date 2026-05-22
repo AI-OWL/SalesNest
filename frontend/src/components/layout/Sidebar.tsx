@@ -13,9 +13,10 @@ import {
   Menu,
   Settings,
   Users,
-  Wand2,
+  Phone,
   X,
   BarChart3,
+  BookOpen,
   History,
   Plus,
   Sparkles,
@@ -90,7 +91,7 @@ function IconModulesStaggered({ className }: { className?: string }) {
 }
 
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
-  learnScenarios: Wand2,
+  learnScenarios: Phone,
   history: History,
 };
 
@@ -263,6 +264,9 @@ export function Sidebar() {
 
   const isActiveHref = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
+    if (href === '/home/programs') {
+      return pathname === '/home/programs' || pathname.startsWith('/home/programs/');
+    }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
@@ -325,6 +329,7 @@ export function Sidebar() {
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+        { label: 'Courses', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
         { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
       ];

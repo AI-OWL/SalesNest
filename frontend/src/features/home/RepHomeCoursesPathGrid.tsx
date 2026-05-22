@@ -5,11 +5,9 @@ import { cn } from '@/lib/utils';
 import { CourseCardHero } from '@/components/library/CourseCardHero';
 import {
   isEnrollmentCompleted,
+  resolveRepHomeProgramModuleCount,
   type RepHomeEnrolledCourse,
 } from '@/features/home/repHomeEnrolledCourses';
-import {
-  resolveLibraryCourseModuleCount,
-} from '@/lib/library/resolveCourseModuleOutline';
 
 type PathStatus = 'completed' | 'active' | 'locked';
 
@@ -83,6 +81,8 @@ type RepHomeCoursesPathGridProps = {
   courses: RepHomeEnrolledCourse[];
   allCourses: RepHomeEnrolledCourse[];
   showRoad?: boolean;
+  /** 0-based index of the first card (for paginated lists). */
+  cardNumberOffset?: number;
   onOpenCourse: (enrollmentId: string, courseId: string) => void;
 };
 
@@ -90,10 +90,11 @@ export function RepHomeCoursesPathGrid({
   courses,
   allCourses,
   showRoad = true,
+  cardNumberOffset = 0,
   onOpenCourse,
 }: RepHomeCoursesPathGridProps) {
   const cardHeight = 220;
-  const gapY = 44;
+  const gapY = showRoad ? 48 : 36;
   const count = courses.length;
   const display = buildSnakeOrder(count, 3);
 
@@ -285,8 +286,10 @@ export function RepHomeCoursesPathGrid({
 
       <div
         className={cn(
-          'relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4',
-          showRoad ? 'lg:grid-cols-3 lg:gap-x-10 lg:gap-y-11' : 'lg:grid-cols-4 lg:gap-6',
+          'relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4',
+          showRoad
+            ? 'gap-4 gap-y-8 sm:gap-5 sm:gap-y-10 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-16'
+            : 'gap-4 gap-y-6 sm:gap-5 lg:grid-cols-4 lg:gap-6',
         )}
       >
         {display.map((index, pathIndex) => {
@@ -298,7 +301,7 @@ export function RepHomeCoursesPathGrid({
           const isLocked = status === 'locked';
           const isActive = status === 'active';
           const isCompleted = status === 'completed';
-          const modCount = resolveLibraryCourseModuleCount(course);
+          const modCount = resolveRepHomeProgramModuleCount(item);
           const audTag = course.library_audience?.trim() ?? '';
 
           const fullIndex = allCourses.findIndex((c) => c.course.id === course.id);
@@ -322,9 +325,10 @@ export function RepHomeCoursesPathGrid({
               disabled={isLocked}
               onClick={() => onOpenCourse(enrollmentId, course.id)}
               className={cn(
-                'group relative flex w-full flex-col overflow-hidden rounded-xl border bg-[color:var(--s1)] text-left transition-all',
+                'group relative flex w-full flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-left transition-all',
+                'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
                 showRoad && 'max-w-[292px] justify-self-center',
-                'h-[220px] border-[color:var(--line2)]',
+                'h-[220px]',
                 !isLocked && 'hover:border-[color:var(--bb)] hover:-translate-y-0.5',
                 isLocked && 'cursor-default opacity-90',
                 isActive && 'ring-1 ring-[color:var(--bb)]',
@@ -338,7 +342,7 @@ export function RepHomeCoursesPathGrid({
                     numberColor,
                   )}
                 >
-                  {String(pathIndex + 1).padStart(2, '0')}
+                  {String(pathIndex + 1 + cardNumberOffset).padStart(2, '0')}
                 </span>
                 <div className="absolute right-2.5 top-2.5 z-[2]">
                   {isCompleted ? (

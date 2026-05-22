@@ -113,11 +113,14 @@ async def llm_json_for_module(
 ) -> Optional[dict]:
     ctx = build_full_generation_context(organization_id)
     chunk = build_chunked_prompt(ctx, focus=focus)
+    from app.features.hatch_courses.generation_prompts import build_senior_rep_persona
+
+    persona = build_senior_rep_persona(organization_id)
     system = (
         f"You are a sales enablement writer for Module: {module_name}. "
         "Return ONLY valid JSON. Use Company DNA — no generic methodology. "
         "Tone: clear, simple, conversational, customer-focused. "
-        f"{system_extra}"
+        f"{persona}\n{system_extra}"
     )
     user = f"COMPANY DNA (chunked):\n{chunk}\n\n{user_schema}"
     try:

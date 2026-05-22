@@ -182,6 +182,8 @@ class LibraryCourseJobStatusResponse(BaseModel):
     error: Optional[str] = None
     course_id: Optional[str] = None
     module_count: Optional[int] = None
+    modules_with_lessons: Optional[int] = None
+    content_warning: Optional[str] = None
 
 
 class LibraryHatchWizardMessage(BaseModel):

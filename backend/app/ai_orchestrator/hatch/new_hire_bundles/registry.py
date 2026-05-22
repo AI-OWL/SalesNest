@@ -66,14 +66,21 @@ def block_types_for_module(module_title: str) -> FrozenSet[str]:
 
 def module_needs_regen(db, module_id: UUID, module_title: str) -> bool:
     from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+    from app.models.hatch_modules import HatchModule
 
     expected = default_content_types_for_title(module_title) or []
+    mod = db.query(HatchModule).filter(HatchModule.id == module_id).first()
+    if mod and mod.block_flow:
+        expected = list(mod.block_flow)
     rows = (
         db.query(HatchModuleContentBlock)
         .filter(HatchModuleContentBlock.module_id == module_id)
         .all()
     )
-    if len(rows) < max(6, len(expected) - 4):
+    if not rows:
+        return True
+    min_blocks = max(3, int(len(expected) * 0.85)) if expected else 6
+    if len(rows) < min_blocks:
         return True
     have = {r.block_type for r in rows}
     custom_reads = {t for t in expected if t.startswith("read_") and t not in ("read",)}
@@ -91,8 +98,14 @@ def module_needs_regen(db, module_id: UUID, module_title: str) -> bool:
     return False
 
 
-async def _generate_bundle_slug(slug: str, organization_id: UUID) -> Dict[str, Any]:
+async def _generate_bundle_slug(
+    slug: str,
+    organization_id: UUID,
+    *,
+    module_title: str = "",
+) -> Dict[str, Any]:
     from app.features.company_dna.dna_generation_context import build_full_generation_context
+    from app.features.hatch_courses.generation_prompts import dna_bundle_enhancement_extra
 
     ctx = build_full_generation_context(organization_id)
     name = company_name(ctx)
@@ -100,13 +113,20 @@ async def _generate_bundle_slug(slug: str, organization_id: UUID) -> Dict[str, A
     if not factory:
         return {}
     bundle = factory(name)
+    title = module_title or slug.replace("_", " ").title()
+    keys = list(bundle.keys())
+    schema = (
+        'Return JSON: {"lessons": {' + ", ".join(f'"{k}": {{...}}' for k in keys[:24]) + "}}}. "
+        "Each lesson value must be a complete block payload (sections, cards, quiz fields, etc.) "
+        f"for module «{title}». Include every key: {', '.join(keys)}."
+    )
     parsed = await llm_json_for_module(
         organization_id,
-        module_name=slug,
-        focus="certification",
-        user_schema='Return {"lessons": {}} — optional enhancement only.',
-        system_extra="Enhance lesson copy using DNA; keep JSON keys matching lesson block types.",
-        timeout=60.0,
+        module_name=title,
+        focus="full_module_lessons",
+        user_schema=schema,
+        system_extra=dna_bundle_enhancement_extra(title),
+        timeout=180.0,
     )
     if parsed and isinstance(parsed.get("lessons"), dict):
         for key, val in parsed["lessons"].items():
@@ -142,7 +162,7 @@ async def generate_module_bundle(organization_id: UUID, module_title: str) -> Di
     if cache_key in _BUNDLE_CACHE:
         return _BUNDLE_CACHE[cache_key]
 
-    bundle = await _generate_bundle_slug(slug, organization_id)
+    bundle = await _generate_bundle_slug(slug, organization_id, module_title=module_title)
     _BUNDLE_CACHE[cache_key] = bundle
     return bundle
 

@@ -46,30 +46,54 @@ function clearSavedFlowIndex(moduleId: string): void {
   }
 }
 
+function resolveInitialFlowIndex(
+  moduleId: string,
+  screens: Screen[],
+  initialBlockId?: string | null,
+): number {
+  if (initialBlockId) {
+    const idx = screens.findIndex((s) => s.id === initialBlockId);
+    if (idx >= 0) return idx;
+  }
+  return loadSavedFlowIndex(moduleId);
+}
+
 export interface ScreenFlowRendererProps {
   flow: ModuleFlowConfig;
   onBack: () => void;
   onCompleteModule: () => void;
+  /** Open directly on this content block (library lesson preview). */
+  initialBlockId?: string | null;
 }
 
 export function ScreenFlowRenderer({
   flow,
   onBack,
   onCompleteModule,
+  initialBlockId = null,
 }: ScreenFlowRendererProps) {
-  const [currentIndex, setCurrentIndex] = useState(() => loadSavedFlowIndex(flow.moduleId));
+  const screens = flow.screens;
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    resolveInitialFlowIndex(flow.moduleId, screens, initialBlockId),
+  );
   const [stepComplete, setStepComplete] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [failFlash, setFailFlash] = useState(false);
   /** Passed to module_assessment_report when call ends in-module (no URL query). */
   const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
 
-  const screens = flow.screens;
   const total = screens.length;
   useEffect(() => {
     if (total <= 0) return;
+    if (initialBlockId) {
+      const idx = screens.findIndex((s) => s.id === initialBlockId);
+      if (idx >= 0) {
+        setCurrentIndex(idx);
+        return;
+      }
+    }
     setCurrentIndex((prev) => Math.min(Math.max(prev, 0), total - 1));
-  }, [total, flow.moduleId]);
+  }, [total, flow.moduleId, initialBlockId, screens]);
 
   useEffect(() => {
     if (total <= 0) return;

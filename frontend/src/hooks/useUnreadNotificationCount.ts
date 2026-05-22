@@ -1,14 +1,18 @@
 'use client';
 
 import type { QueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/authFetch';
+import { NOTIFICATION_POLL_EVENT } from '@/lib/notifications/inboxEvents';
 
 /** React Query cache key — invalidate or setData when inbox changes. */
 export const notificationsUnreadCountQueryKey = ['notifications', 'unread-count'] as const;
 
+const POLL_MS = 15_000;
+
 export function useNotificationsUnreadCountQuery(enabled = true) {
-  return useQuery({
+  const query = useQuery({
     queryKey: notificationsUnreadCountQueryKey,
     queryFn: async () => {
       const { data, error } = await api.get<{ count: number }>('/api/notifications/unread-count');
@@ -16,19 +20,29 @@ export function useNotificationsUnreadCountQuery(enabled = true) {
       return data.count;
     },
     enabled,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    staleTime: 5_000,
+    refetchInterval: POLL_MS,
     refetchOnWindowFocus: true,
   });
+
+  useEffect(() => {
+    if (!enabled) return;
+    const onPoll = () => {
+      void query.refetch();
+    };
+    window.addEventListener(NOTIFICATION_POLL_EVENT, onPoll);
+    return () => window.removeEventListener(NOTIFICATION_POLL_EVENT, onPoll);
+  }, [enabled, query]);
+
+  return query;
 }
 
-/** Numeric unread count for compact consumers (e.g. sidebar). */
+/** Numeric unread count (sidebar badges removed — kept for cache sync). */
 export function useUnreadNotificationCount(enabled = true) {
   const { data } = useNotificationsUnreadCountQuery(enabled);
   return data ?? 0;
 }
 
-/** Updates sidebar badge immediately (e.g. mock inbox or after mark-read). */
 export function setNotificationsUnreadCountCache(queryClient: QueryClient, count: number) {
   queryClient.setQueryData(notificationsUnreadCountQueryKey, count);
 }

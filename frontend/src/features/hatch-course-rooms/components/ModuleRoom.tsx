@@ -35,6 +35,8 @@ export interface ModuleRoomProps {
   onCompleteModule?: (completedModuleId: string) => void | Promise<void>;
   /** Refresh module detail from the server (e.g. after recording practice progress). */
   onRefreshModule?: () => Promise<void>;
+  /** Jump to a specific lesson block (from library lesson preview). */
+  initialBlockId?: string | null;
 }
 
 export function ModuleRoom({
@@ -43,6 +45,7 @@ export function ModuleRoom({
   onBack,
   onCompleteModule,
   onRefreshModule,
+  initialBlockId = null,
 }: ModuleRoomProps) {
   const { setHideNav } = useHatchLearnTheme();
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
@@ -176,10 +179,11 @@ export function ModuleRoom({
   return (
     <>
       <ScreenFlowRenderer
-        key={module.id}
+        key={initialBlockId ? `${module.id}-${initialBlockId}` : module.id}
         flow={flow}
         onBack={onBack}
         onCompleteModule={afterLearningContentDone}
+        initialBlockId={initialBlockId}
       />
 
       {showPracticeGate && module.endOfModulePractice && (

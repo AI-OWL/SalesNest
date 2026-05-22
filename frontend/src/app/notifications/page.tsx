@@ -43,6 +43,10 @@ import {
   setNotificationsUnreadCountCache,
   notificationsUnreadCountQueryKey,
 } from '@/hooks/useUnreadNotificationCount';
+import {
+  NOTIFICATION_POLL_EVENT,
+  requestNotificationsRefresh,
+} from '@/lib/notifications/inboxEvents';
 import { useAuthStore } from '@/store/authStore';
 
 interface Notification {
@@ -107,96 +111,7 @@ function absoluteTime(isoString: string): string {
   });
 }
 
-const MOCK_NOTIFICATIONS: Notification[] = [
-  {
-    id: 'm1',
-    type: 'streak',
-    title: '🔥 Day 7 Streak — Keep it going!',
-    body: "You've practiced for 7 days in a row. Your 2x streak multiplier is active.",
-    action_url: '/training',
-    action_label: 'Make a Call',
-    is_read: false,
-    created_at: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'm2',
-    type: 'achievement',
-    title: 'Badge Unlocked: Week Warrior 🏅',
-    body: 'You maintained a 7-day practice streak. Incredible consistency!',
-    action_url: '/achievements',
-    action_label: 'View Badges',
-    is_read: false,
-    created_at: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
-  },
-  {
-    id: 'm3',
-    type: 'points',
-    title: '+150 points — Perfect Communication',
-    body: 'You scored 97% on your last call. Outstanding performance!',
-    is_read: false,
-    created_at: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'm4',
-    type: 'leaderboard',
-    title: 'You moved up to #12 on the leaderboard ▲5',
-    body: 'Keep making calls to climb higher this week.',
-    action_url: '/leaderboard',
-    action_label: 'View Leaderboard',
-    is_read: true,
-    created_at: new Date(Date.now() - 5 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'm5',
-    type: 'team',
-    title: 'Jane Smith accepted your invitation',
-    body: 'Your team now has 4 members.',
-    action_url: '/settings?tab=team',
-    action_label: 'View Team',
-    is_read: true,
-    created_at: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'm6',
-    type: 'research',
-    title: 'Persona research complete: Elon Musk',
-    body: 'OCEAN profile and voice parameters are ready for practice.',
-    action_url: '/training',
-    action_label: 'View Persona',
-    is_read: true,
-    created_at: new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'm7',
-    type: 'streak_risk',
-    title: '⚠️ Your streak ends in 2 hours',
-    body: 'Complete any action before midnight to keep your 23-day streak.',
-    action_url: '/training',
-    action_label: 'Make a Call',
-    is_read: true,
-    created_at: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'm8',
-    type: 'system',
-    title: 'SalesNest Hatch v2.0 is here',
-    body: 'New voice modulation, OCEAN-based personas, and real-time sentiment tracking are live.',
-    action_url: '/home',
-    action_label: "See What's New",
-    is_read: true,
-    created_at: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
-  },
-  {
-    id: 'm9',
-    type: 'security',
-    title: 'New sign-in from Austin, TX',
-    body: "A new device signed into your account. If this wasn't you, secure your account.",
-    action_url: '/settings?tab=security',
-    action_label: 'Review Sessions',
-    is_read: true,
-    created_at: new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString(),
-  },
-];
+const INBOX_POLL_MS = 15_000;
 
 const SALES_REP_ALLOWED_TYPES = new Set([
   'achievement',
@@ -289,9 +204,8 @@ function NotificationsContent() {
   const [hasMore, setHasMore] = useState(false); // kept for backend compatibility
   const [totalCount, setTotalCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [tabCounts, setTabCounts] = useState<Record<string, number>>({});
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
-  const [useMock, setUseMock] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [starredIds, setStarredIds] = useState<Set<string>>(() => loadStarredNotificationIds());
   const bottomRef = useRef<HTMLDivElement>(null);
   const role = useAuthStore((s) => s.role);
@@ -300,13 +214,9 @@ function NotificationsContent() {
 
   const displayList = useMemo(() => {
     let list = notifications;
-    if (useMock) {
-      if (inboxTab === 'unread') list = list.filter((n) => !n.is_read);
-      if (inboxTab === 'read') list = list.filter((n) => n.is_read);
-    }
     if (inboxTab === 'starred') list = list.filter((n) => starredIds.has(n.id));
     return list;
-  }, [notifications, inboxTab, starredIds, useMock]);
+  }, [notifications, inboxTab, starredIds]);
 
   const syncUnreadBadge = useCallback(
     (n: number) => {
@@ -332,25 +242,18 @@ function NotificationsContent() {
       }>(`/api/notifications?page=${pg}&limit=20&filter=${filter}`);
 
       if (error || !data) {
-        setUseMock(true);
-        const filteredMock = filterNotificationsForRole(MOCK_NOTIFICATIONS, role);
-        setNotifications(filteredMock);
-        setTotalCount(filteredMock.length);
-        const unreadList = filteredMock.filter((n) => !n.is_read);
-        setUnreadCount(unreadList.length);
-        setTabCounts({
-          all: filteredMock.length,
-          unread: unreadList.length,
-        });
+        setFetchError(error ?? 'Could not load notifications');
+        setNotifications([]);
+        setTotalCount(0);
+        setUnreadCount(0);
         setHasMore(false);
       } else {
-        setUseMock(false);
-        const filteredLive = filterNotificationsForRole(data.notifications, role);
+        setFetchError(null);
+        const filteredLive = filterNotificationsForRole(data.notifications ?? [], role);
         setNotifications(filteredLive);
-        setTotalCount(filteredLive.length);
-        setUnreadCount(filteredLive.filter((n) => !n.is_read).length);
-        if (data.counts) setTabCounts(data.counts);
-        setHasMore(data.has_more);
+        setTotalCount(data.total ?? filteredLive.length);
+        setUnreadCount(typeof data.unread_count === 'number' ? data.unread_count : 0);
+        setHasMore(Boolean(data.has_more));
       }
 
       setLoading(false);
@@ -363,15 +266,28 @@ function NotificationsContent() {
     fetchNotifications(apiFilter, 1);
   }, [apiFilter, fetchNotifications]);
 
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      void fetchNotifications(apiFilter, page);
+    }, INBOX_POLL_MS);
+    const onPoll = () => {
+      void fetchNotifications(apiFilter, page);
+    };
+    window.addEventListener(NOTIFICATION_POLL_EVENT, onPoll);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener(NOTIFICATION_POLL_EVENT, onPoll);
+    };
+  }, [apiFilter, page, fetchNotifications]);
+
   const markAllRead = async () => {
     const previous = notifications;
     const prevCount = unreadCount;
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     setUnreadCount(0);
     syncUnreadBadge(0);
-    if (!useMock) {
-      await api.post('/api/notifications/read-all');
-    }
+    await api.post('/api/notifications/read-all');
+    requestNotificationsRefresh();
     setUndoToast({
       message: 'Marked all as read.',
       onUndo: () => {
@@ -389,7 +305,8 @@ function NotificationsContent() {
   const markRead = async (id: string) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
     setUnreadCount((c) => Math.max(0, c - 1));
-    if (!useMock) await api.post(`/api/notifications/${id}/read`);
+    await api.post(`/api/notifications/${id}/read`);
+    requestNotificationsRefresh();
     void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
   };
 
@@ -397,7 +314,8 @@ function NotificationsContent() {
     const n = notifications.find((x) => x.id === id);
     setNotifications((prev) => prev.filter((x) => x.id !== id));
     if (n && !n.is_read) setUnreadCount((c) => Math.max(0, c - 1));
-    if (!useMock) await api.delete(`/api/notifications/${id}`);
+    await api.delete(`/api/notifications/${id}`);
+    requestNotificationsRefresh();
     void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
   };
 
@@ -418,25 +336,10 @@ function NotificationsContent() {
     setStarredIds(new Set(next));
   };
 
-  const inboxBadge = (tab: InboxTab) => {
-    if (useMock) {
-      const base = filterNotificationsForRole(MOCK_NOTIFICATIONS, role);
-      if (tab === 'all') return base.length;
-      if (tab === 'unread') return base.filter((n) => !n.is_read).length;
-      if (tab === 'read') return base.filter((n) => n.is_read).length;
-      return base.filter((n) => starredIds.has(n.id)).length;
-    }
-    if (tab === 'unread') return tabCounts.unread ?? unreadCount;
-    if (tab === 'all') return tabCounts.all ?? unreadCount;
-    if (tab === 'read') return notifications.filter((n) => n.is_read).length;
-    return notifications.filter((n) => starredIds.has(n.id)).length;
-  };
-
   const activeUnreadInView = list.filter((n) => !n.is_read).length;
   const totalPages = useMemo(() => {
-    if (useMock) return 1;
     return Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
-  }, [list.length, totalCount, useMock]);
+  }, [list.length, totalCount]);
 
   const visiblePages = useMemo(() => {
     const windowSize = 5;
@@ -462,11 +365,6 @@ function NotificationsContent() {
               <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                 Notifications
               </h1>
-              {unreadCount > 0 ? (
-                <span className="rounded-[8px] bg-[color:color-mix(in_oklab,var(--s2)_82%,var(--s3)_18%)] px-2.5 py-1 text-xs font-medium tabular-nums text-[color:var(--t2)] ring-1 ring-[color:color-mix(in_oklab,var(--line2)_75%,transparent)]">
-                  {unreadCount > 99 ? '99+' : unreadCount} new
-                </span>
-              ) : null}
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
               Track rep progress, streak momentum, invite activity, and critical system alerts in one clean inbox.
@@ -507,37 +405,30 @@ function NotificationsContent() {
                     { id: 'read' as const, label: 'Read' },
                     { id: 'starred' as const, label: 'Starred' },
                   ] as const
-                ).map((t) => {
-                  const c = inboxBadge(t.id);
-                  return (
+                ).map((t) => (
                     <TabsTrigger
                       key={t.id}
                       value={t.id}
-                      className="group rounded-[10px] border-0 bg-transparent px-3 py-2 text-[15px] font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:color-mix(in_oklab,var(--blue)_13%,transparent)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
+                      className="rounded-[10px] border-0 bg-transparent px-3 py-2 text-[15px] font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:color-mix(in_oklab,var(--blue)_13%,transparent)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
                     >
-                      <span>{t.label}</span>
-                      {c > 0 ? (
-                        <span className="ml-1.5 min-w-[1.25rem] tabular-nums text-[13px] font-medium text-[color:var(--t3)] group-data-[state=active]:text-[color:var(--t2)]">
-                          {c > 99 ? '99+' : c}
-                        </span>
-                      ) : null}
+                      {t.label}
                     </TabsTrigger>
-                  );
-                })}
+                  ))}
               </TabsList>
             </Tabs>
             </div>
           </section>
 
-          {useMock ? (
+          {fetchError && !loading ? (
             <div
               className={cn(
-                'flex items-start gap-3 rounded-[12px] border border-dashed border-[color:color-mix(in_oklab,white_14%,var(--line2))]',
+                'flex items-start gap-3 rounded-[12px] border border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))]',
                 'bg-[color:var(--s1)] px-4 py-3 text-[13px] leading-snug text-[color:var(--t2)]',
               )}
+              role="alert"
             >
-              <Info className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-              <span>Sample notifications — connect backend notifications to load your team’s real inbox. Stars are saved in this browser.</span>
+              <Info className="mt-0.5 size-4 shrink-0 text-[color:var(--r)]" aria-hidden />
+              <span>{fetchError}</span>
             </div>
           ) : null}
 
@@ -583,7 +474,7 @@ function NotificationsContent() {
                 })}
               </ul>
 
-              {!useMock ? (
+              {totalPages > 1 ? (
                 <div ref={bottomRef} className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3 py-3 sm:px-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-[12px] text-[color:var(--t3)]">
@@ -625,9 +516,6 @@ function NotificationsContent() {
                       </button>
                     </div>
                   </div>
-                  {totalPages === 1 ? (
-                    <p className="pt-2 text-center text-[11px] text-[color:var(--t3)]">All notifications fit on one page</p>
-                  ) : null}
                 </div>
               ) : null}
             </div>

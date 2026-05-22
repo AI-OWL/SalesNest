@@ -33,6 +33,8 @@ from .schemas import (
     CreateSnapshotRequest,
     GenerateContentRequest,
     GenerateContentResponse,
+    LessonHatchAssistRequest,
+    LessonHatchAssistResponse,
     ModuleCreate,
     ModuleReorderRequest,
     ModuleResponse,
@@ -622,20 +624,12 @@ async def generation_status(
         raise HTTPException(status_code=404, detail="Course not found")
 
     with get_db_session() as db:
-        from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+        from app.features.hatch_courses.content_completion import module_has_complete_content
         from app.models.hatch_modules import HatchModule
 
         modules = db.query(HatchModule).filter(HatchModule.course_id == cid).all()
         total = len(modules)
-        ready = 0
-        for m in modules:
-            block_count = (
-                db.query(HatchModuleContentBlock)
-                .filter(HatchModuleContentBlock.module_id == m.id)
-                .count()
-            )
-            if m.status == "ready" and block_count > 0:
-                ready += 1
+        ready = sum(1 for m in modules if module_has_complete_content(db, m))
 
     percent = round((ready / total) * 100) if total > 0 else 0
     status = "complete" if (ready >= total and total > 0) else "generating"
@@ -772,6 +766,46 @@ async def update_content_block(
         UUID(module_id), UUID(block_id), payload.model_dump(exclude_none=True)
     )
     return block
+
+
+@router.post(
+    "/{course_id}/modules/{module_id}/blocks/{block_id}/hatch-assist",
+    response_model=LessonHatchAssistResponse,
+)
+async def lesson_hatch_assist_route(
+    course_id: str,
+    module_id: str,
+    block_id: str,
+    payload: LessonHatchAssistRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Ask Hatch about selected lesson text, or rewrite/insert copy and save the block."""
+    from app.features.hatch_courses.lesson_hatch_assist import lesson_hatch_assist
+
+    service = HatchCourseService()
+    cid = _require_uuid(course_id, "course_id")
+    mid = _require_uuid(module_id, "module_id")
+    bid = _require_uuid(block_id, "block_id")
+    course = service.get_course_for_org(cid, auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    try:
+        result = await lesson_hatch_assist(
+            auth.org_id,
+            cid,
+            mid,
+            bid,
+            mode=payload.mode,
+            selected_text=payload.selected_text,
+            user_message=payload.message or "",
+            save=payload.save,
+        )
+        return LessonHatchAssistResponse(**result)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("lesson_hatch_assist failed")
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.delete("/modules/{module_id}/blocks/{block_id}")

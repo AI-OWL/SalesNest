@@ -77,34 +77,61 @@ async def upsert_company_dna(
     dna = service.upsert_company_dna(auth.org_id, payload.model_dump(exclude_none=True))
     service.compute_checklist_progress(auth.org_id)
 
-    async def _sync_new_hire():
-        from app.ai_orchestrator.hatch.new_hire_program import sync_program_on_dna_change
+    from app.ai_orchestrator.hatch.new_hire_program import schedule_new_hire_program_sync
 
-        try:
-            await sync_program_on_dna_change(auth.org_id, auth.user_id)
-        except Exception:
-            logger.exception("new-hire program sync after DNA upsert failed")
-
-    background_tasks.add_task(_sync_new_hire)
+    schedule_new_hire_program_sync(background_tasks, auth.org_id, auth.user_id)
     return dna
 
 
 @router.post("/new-hire-program/ensure")
 async def ensure_new_hire_program_route(
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
 ):
     """
     Create or refresh the org Sales Ramp (new-hire) course from Company DNA.
-    Regenerates Module 1 (Company DNA) when DNA changed.
+    Scaffolding is synchronous; lesson content for all 13 modules runs in the background.
     """
-    from app.ai_orchestrator.hatch.new_hire_program import ensure_new_hire_program
+    from app.ai_orchestrator.hatch.new_hire_program import (
+        ensure_new_hire_program,
+        schedule_new_hire_content_from_result,
+    )
 
     try:
-        result = await ensure_new_hire_program(auth.org_id, auth.user_id)
+        result = await ensure_new_hire_program(
+            auth.org_id,
+            auth.user_id,
+            background_content=True,
+        )
     except Exception as e:
         logger.exception("ensure_new_hire_program failed")
         raise HTTPException(status_code=500, detail=str(e)) from e
+
+    schedule_new_hire_content_from_result(background_tasks, auth.org_id, result)
     return result
+
+
+@router.get("/new-hire-program/content-status")
+async def new_hire_content_status_route(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Poll background new-hire lesson content generation (first login / DNA sync)."""
+    from app.ai_orchestrator.hatch.new_hire_program.service import get_new_hire_content_job
+
+    job = get_new_hire_content_job(auth.org_id)
+    if not job:
+        return {"status": "idle", "modules_done": 0, "modules_total": 0, "percent": 0}
+    total = int(job.get("modules_total") or 0)
+    done = int(job.get("modules_done") or 0)
+    percent = round((done / total) * 100) if total > 0 else 0
+    return {
+        "status": job.get("status") or "idle",
+        "course_id": job.get("course_id"),
+        "modules_done": done,
+        "modules_total": total,
+        "percent": percent,
+        "error": job.get("error"),
+    }
 
 
 @router.get("/new-hire-program")

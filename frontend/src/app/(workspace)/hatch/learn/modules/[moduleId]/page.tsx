@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useCallback, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { ModuleRoom } from '@/features/hatch-course-rooms';
 import { HatchLearnModuleRoomSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
@@ -9,7 +9,9 @@ import { HatchLearnModuleRoomSkeleton } from '@/components/hatch/HatchFullPageSk
 export default function ModuleLearningPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const moduleId = params.moduleId as string;
+  const initialBlockId = searchParams.get('blockId');
 
   const {
     course,
@@ -80,13 +82,15 @@ export default function ModuleLearningPage() {
     );
   }
 
-  if (!currentModule || !course) {
+  if (!currentModule) {
     return (
       <div className="rounded-lg border border-border bg-card p-6 text-center">
         <p className="text-muted-foreground">Module not found.</p>
       </div>
     );
   }
+
+  const courseIdForRoom = course?.id ?? '';
 
   return (
     <div className="space-y-4">
@@ -103,11 +107,12 @@ export default function ModuleLearningPage() {
         </div>
       )}
       <ModuleRoom
-        courseId={course.id}
+        courseId={courseIdForRoom}
         module={currentModule}
         onBack={handleBack}
         onCompleteModule={handleCompleteModule}
         onRefreshModule={() => fetchModule(moduleId)}
+        initialBlockId={initialBlockId}
       />
     </div>
   );

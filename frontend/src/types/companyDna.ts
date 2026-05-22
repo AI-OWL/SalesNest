@@ -117,6 +117,8 @@ export interface LibraryCourseJobStatusWire {
   error?: string | null
   course_id?: string | null
   module_count?: number | null
+  modules_with_lessons?: number | null
+  content_warning?: string | null
 }
 
 export type LibraryHatchWizardModeWire = 'goals' | 'document'

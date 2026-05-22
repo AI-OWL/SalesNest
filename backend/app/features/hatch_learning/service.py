@@ -257,13 +257,28 @@ class HatchLearningService:
 
     # --- Module Detail ---
 
+    def _enrollment_for_module(
+        self, data: HatchLearningData, user_id: str, module: HatchModule
+    ) -> Optional[HatchEnrollment]:
+        enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+        if enrollment:
+            return enrollment
+        profile = data.get_profile(user_id)
+        if profile and profile.organization_id:
+            return data.ensure_enrollment_for_course(
+                user_id,
+                module.course_id,
+                profile.organization_id,
+            )
+        return None
+
     def get_module_detail(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             module = data.get_module_by_id(module_id)
             if not module:
                 return None
-            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            enrollment = self._enrollment_for_module(data, user_id, module)
             if not enrollment:
                 return None
 
@@ -329,7 +344,7 @@ class HatchLearningService:
             module = data.get_module_by_id(module_id)
             if not module:
                 return None
-            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            enrollment = self._enrollment_for_module(data, user_id, module)
             if not enrollment:
                 return None
 

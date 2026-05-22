@@ -67,6 +67,48 @@ class HatchLearningData:
     def get_enrollment_by_id(self, enrollment_id: UUID) -> Optional[HatchEnrollment]:
         return self.db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
 
+    def get_profile(self, user_id: str) -> Optional[Profile]:
+        return self.db.query(Profile).filter(Profile.id == user_id).first()
+
+    def ensure_enrollment_for_course(
+        self,
+        user_id: str,
+        course_id: UUID,
+        organization_id: UUID,
+    ) -> Optional[HatchEnrollment]:
+        """
+        Create an enrollment when the user belongs to the course org but is not yet
+        enrolled (e.g. admin preview from Library, or new-hire course before publish enroll).
+        """
+        existing = self.get_active_enrollment_for_course(user_id, course_id)
+        if existing:
+            return existing
+
+        course = self.db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
+        if not course or course.organization_id != organization_id:
+            return None
+
+        profile = self.get_profile(user_id)
+        if not profile or profile.organization_id != organization_id:
+            return None
+
+        enrollment = HatchEnrollment(
+            user_id=user_id,
+            organization_id=organization_id,
+            course_id=course_id,
+            course_version=str(course.version or "1"),
+            status="enrolled",
+        )
+        self.db.add(enrollment)
+        self.db.flush()
+        logger.info(
+            "Auto-enrolled user %s in course %s for org %s",
+            user_id,
+            course_id,
+            organization_id,
+        )
+        return enrollment
+
     # --- Course & Modules ---
 
     def get_course_modules(self, course_id: UUID) -> list[HatchModule]:

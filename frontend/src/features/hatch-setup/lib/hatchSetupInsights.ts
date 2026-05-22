@@ -38,7 +38,7 @@ export function getDnaLiveAiTipLines(input: {
       } else if (!input.companyOnePager.trim()) {
         lines.push('“What makes you different?” is the line reps repeat on calls — make it concrete.');
       } else {
-        lines.push('Use “Improve with AI” to tighten wording without losing your voice.');
+        lines.push('Use “Improve with Hatch” to tighten wording without losing your voice.');
       }
       break;
     }

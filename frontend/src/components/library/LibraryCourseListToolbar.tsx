@@ -7,9 +7,33 @@ import {
   type LibraryAudienceScope,
 } from '@/lib/library/libraryAudienceFilters'
 
+type LibraryCourseSearchInputProps = {
+  value: string
+  onChange: (value: string) => void
+  className?: string
+}
+
+export function LibraryCourseSearchInput({ value, onChange, className }: LibraryCourseSearchInputProps) {
+  return (
+    <div className={cn('relative min-w-[12rem] flex-1 sm:max-w-md sm:basis-64', className)}>
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]"
+        aria-hidden
+      />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Search courses…"
+        className="w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] py-2 pl-10 pr-4 text-[13px] text-[color:var(--t1)] shadow-sm outline-none focus:ring-2 focus:ring-[color:var(--blue)]"
+        aria-label="Search courses"
+      />
+    </div>
+  )
+}
+
 type LibraryCourseListToolbarProps = {
-  search: string
-  onSearchChange: (value: string) => void
+  showResultsCount?: boolean
   totalInView: number
   filteredCount: number
   selectedCount: number
@@ -23,8 +47,7 @@ type LibraryCourseListToolbarProps = {
 }
 
 export function LibraryCourseListToolbar({
-  search,
-  onSearchChange,
+  showResultsCount = true,
   totalInView,
   filteredCount,
   selectedCount,
@@ -38,21 +61,6 @@ export function LibraryCourseListToolbar({
 }: LibraryCourseListToolbarProps) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative max-w-md">
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]"
-          aria-hidden
-        />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search courses…"
-          className="w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] py-2.5 pl-10 pr-4 text-[13px] text-[color:var(--t1)] shadow-sm outline-none focus:ring-2 focus:ring-[color:var(--blue)]"
-          aria-label="Search courses"
-        />
-      </div>
-
       <div>
         <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
           Audience
@@ -83,9 +91,12 @@ export function LibraryCourseListToolbar({
         </div>
       </div>
 
+      {showResultsCount && totalInView > 0 ? (
       <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] text-[color:var(--t2)]">
         <span>
-          Showing {filteredCount} of {totalInView} course{totalInView === 1 ? '' : 's'}
+          {filteredCount === totalInView
+            ? `${filteredCount} course${filteredCount === 1 ? '' : 's'}`
+            : `${filteredCount} of ${totalInView} course${totalInView === 1 ? '' : 's'}`}
           {selectedCount > 0 ? ` · ${selectedCount} selected` : ''}
         </span>
         {selectableCount > 0 ? (
@@ -109,6 +120,7 @@ export function LibraryCourseListToolbar({
           </div>
         ) : null}
       </div>
+      ) : null}
     </div>
   )
 }

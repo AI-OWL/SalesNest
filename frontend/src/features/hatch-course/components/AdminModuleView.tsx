@@ -148,9 +148,10 @@ function AISidePanel({
 interface AdminModuleViewProps {
   moduleId: string;
   courseId: string;
+  initialBlockId?: string;
 }
 
-export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
+export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminModuleViewProps) {
   const {
     course,
     currentModule,
@@ -242,15 +243,30 @@ export function AdminModuleView({ moduleId, courseId }: AdminModuleViewProps) {
     [sortedBlocks, editingBlockId],
   );
 
+  const appliedInitialBlock = useRef(false);
+
+  useEffect(() => {
+    appliedInitialBlock.current = false;
+  }, [moduleId, initialBlockId]);
+
   useEffect(() => {
     if (sortedBlocks.length === 0) {
       setEditingBlockId(null);
       return;
     }
+    if (
+      initialBlockId &&
+      !appliedInitialBlock.current &&
+      sortedBlocks.some((b) => b.id === initialBlockId)
+    ) {
+      setEditingBlockId(initialBlockId);
+      appliedInitialBlock.current = true;
+      return;
+    }
     if (!editingBlockId || !sortedBlocks.some((b) => b.id === editingBlockId)) {
       setEditingBlockId(sortedBlocks[0]!.id);
     }
-  }, [moduleId, sortedBlocks, editingBlockId]);
+  }, [moduleId, sortedBlocks, editingBlockId, initialBlockId]);
 
   const handleStatusToggle = async () => {
     const next = status === 'ready' ? 'draft' : 'ready';

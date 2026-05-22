@@ -71,17 +71,10 @@ def _schedule_new_hire_program_sync(
     organization_id: UUID,
     user_id: UUID,
 ) -> None:
-    """Keep Sales Ramp (new-hire course) in sync after Company DNA changes."""
+    """Keep Sales Ramp in sync after Company DNA changes (shell fast, content in background)."""
+    from app.ai_orchestrator.hatch.new_hire_program import schedule_new_hire_program_sync
 
-    async def _run() -> None:
-        from app.ai_orchestrator.hatch.new_hire_program import sync_program_on_dna_change
-
-        try:
-            await sync_program_on_dna_change(organization_id, user_id)
-        except Exception:
-            logger.exception("new-hire program sync after Company DNA update failed")
-
-    background_tasks.add_task(_run)
+    schedule_new_hire_program_sync(background_tasks, organization_id, user_id)
 
 
 @router.get("", response_model=CompanyDnaWire)
@@ -374,6 +367,8 @@ async def library_course_job_status(job_id: str, auth: AuthContext = Depends(_re
             "error": job.get("error"),
             "course_id": job.get("course_id"),
             "module_count": job.get("module_count"),
+            "modules_with_lessons": job.get("modules_with_lessons"),
+            "content_warning": job.get("content_warning"),
         }
     )
 

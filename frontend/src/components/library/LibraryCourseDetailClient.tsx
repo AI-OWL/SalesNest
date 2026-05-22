@@ -26,7 +26,12 @@ import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollMo
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
+import {
+  generateHatchModuleContent,
+  waitForHatchGeneration,
+} from '@/lib/library/courseAdminApi'
 import { cn } from '@/lib/utils'
 
 type HatchCourseDetailPayload = {
@@ -119,17 +124,41 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
 
   useEffect(() => { void load() }, [load])
 
-  const newHireEnsureRef = useRef(false)
+  const contentEnsureRef = useRef(false)
   useEffect(() => {
-    if (!data || data.library_audience !== 'new_hire' || newHireEnsureRef.current) return
-    const dnaBackedEmpty = [...(data.modules ?? [])].some((m) => {
-      const idx = m.order_index ?? 0
-      return idx >= 1 && idx <= 13 && (m.content_blocks?.length ?? 0) === 0
-    })
-    if (!dnaBackedEmpty) return
-    newHireEnsureRef.current = true
-    void (async () => { await ensureNewHireProgram(); await load() })()
-  }, [data, load])
+    if (!data || contentEnsureRef.current) return
+
+    const isNewHire = data.library_audience === 'new_hire'
+    const emptyModules = [...(data.modules ?? [])].filter(
+      (m) => (m.content_blocks?.length ?? 0) === 0,
+    )
+
+    if (isNewHire) {
+      const dnaBackedEmpty = emptyModules.some((m) => {
+        const idx = m.order_index ?? 0
+        return idx >= 1 && idx <= 13
+      })
+      if (!dnaBackedEmpty) return
+      contentEnsureRef.current = true
+      void (async () => {
+        const ensured = await ensureNewHireProgram()
+        if (ensured.contentQueued) {
+          const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
+          await waitForNewHireContent()
+        }
+        await load()
+      })()
+      return
+    }
+
+    if (emptyModules.length === 0) return
+    contentEnsureRef.current = true
+    void (async () => {
+      const { error } = await generateHatchModuleContent(courseId)
+      if (!error) await waitForHatchGeneration(courseId)
+      await load()
+    })()
+  }, [data, courseId, load])
 
   const sortedMods = useMemo(
     () => [...(data?.modules ?? [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
@@ -143,11 +172,8 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   if (loading) {
     return (
       <CourseDetailShell>
-        <div className={PAGE_SCROLL} aria-busy="true">
-          <div className={cn('mx-auto w-full space-y-4 px-7 pt-7', WORKSPACE_CONTENT_MAX)}>
-            <div className="sn-sk h-36 rounded-[12px]" />
-            <div className="sn-sk h-[480px] rounded-[12px]" />
-          </div>
+        <div className={cn(PAGE_SCROLL, 'flex min-h-0 flex-1')} aria-busy="true">
+          <RouteMorphLoading label="Loading course" variant="embedded" />
         </div>
       </CourseDetailShell>
     )

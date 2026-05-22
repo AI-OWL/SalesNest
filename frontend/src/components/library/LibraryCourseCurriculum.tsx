@@ -17,6 +17,7 @@ import {
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
+import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { cn } from '@/lib/utils'
 
@@ -43,10 +44,32 @@ type LibraryCourseCurriculumProps = {
   onChanged: () => void
 }
 
-function lessonLabel(b: CurriculumModule['content_blocks'][0]): string {
-  const t = typeof b.title === 'string' ? b.title.trim() : ''
-  if (t) return t.length > 72 ? `${t.slice(0, 69)}…` : t
-  return b.block_type.replace(/_/g, ' ')
+const KIND_LABEL: Record<string, string> = {
+  intro: 'Introduction',
+  read: 'Reading',
+  quiz: 'Quiz',
+  complete: 'Completion',
+}
+
+function lessonKindName(blockType: string): string {
+  const t = blockType.toLowerCase()
+  if (KIND_LABEL[t]) return KIND_LABEL[t]
+  if (t.startsWith('read')) return 'Reading'
+  if (t.startsWith('activity_')) return 'Practice'
+  if (t.includes('assessment')) return 'Certification'
+  if (t.includes('quiz')) return 'Quiz'
+  return 'Lesson'
+}
+
+/** Short row title — avoids harsh long AI topic strings in the list. */
+function lessonRowTitle(block: CurriculumModule['content_blocks'][0], index: number): string {
+  return `Lesson ${index + 1} · ${lessonKindName(block.block_type)}`
+}
+
+function lessonRowHint(block: CurriculumModule['content_blocks'][0]): string | null {
+  const t = typeof block.title === 'string' ? block.title.trim() : ''
+  if (!t || t.length < 16) return null
+  return t.length > 64 ? `${t.slice(0, 61)}…` : t
 }
 
 function kindShort(blockType: string): string {
@@ -59,21 +82,22 @@ function kindShort(blockType: string): string {
   return 'Step'
 }
 
-function kindStyle(blockType: string): string {
+function kindPill(blockType: string): string {
   const t = blockType.toLowerCase()
   if (t === 'intro') return 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-  if (t.startsWith('read')) return 'bg-[color:var(--s4)] text-[color:var(--t2)]'
   if (t.includes('quiz')) return 'bg-[color:var(--at)] text-[color:var(--a)]'
   if (t.startsWith('activity_')) return 'bg-[color:var(--put)] text-[color:var(--pu)]'
   if (t.includes('assessment')) return 'bg-[color:var(--gt)] text-[color:var(--g)]'
-  return 'bg-[color:var(--s4)] text-[color:var(--t3)]'
+  return 'bg-[color:var(--s3)] text-[color:var(--t3)]'
 }
 
-function moduleStatusColor(status: string): string {
-  const s = status.toLowerCase()
-  if (s === 'published') return 'bg-[color:var(--g)]'
-  if (s === 'archived') return 'bg-[color:var(--t3)]'
-  return 'bg-[color:var(--a)]'
+function statusMeta(mod: CurriculumModule, empty: boolean): { label: string; dot: string } {
+  const s = mod.status.toLowerCase()
+  if (empty) return { label: 'Needs lessons', dot: 'bg-[color:var(--a)]' }
+  if (mod.dna_stale) return { label: 'Needs refresh', dot: 'bg-[color:var(--a)]' }
+  if (s === 'published') return { label: 'Live', dot: 'bg-[color:var(--g)]' }
+  if (s === 'archived') return { label: 'Archived', dot: 'bg-[color:var(--t3)]' }
+  return { label: 'Ready', dot: 'bg-[color:var(--blue)]' }
 }
 
 export function LibraryCourseCurriculum({
@@ -120,7 +144,11 @@ export function LibraryCourseCurriculum({
     setBusy(key)
     showToast(moduleId ? 'Generating module…' : 'Generating all empty modules…')
     const start = await generateHatchModuleContent(courseId, moduleId)
-    if (start.error) { showToast(start.error); setBusy(null); return }
+    if (start.error) {
+      showToast(start.error)
+      setBusy(null)
+      return
+    }
     const ok = moduleId
       ? await waitForModuleLessons(courseId, moduleId)
       : await waitForHatchGeneration(courseId)
@@ -134,7 +162,11 @@ export function LibraryCourseCurriculum({
     if (!title) return
     setBusy('add')
     const { module, error } = await addHatchModule(courseId, { title })
-    if (error || !module) { showToast(error ?? 'Failed to add module'); setBusy(null); return }
+    if (error || !module) {
+      showToast(error ?? 'Failed to add module')
+      setBusy(null)
+      return
+    }
     setAddOpen(false)
     setNewTitle('')
     setOpenId(module.id)
@@ -145,64 +177,66 @@ export function LibraryCourseCurriculum({
 
   return (
     <div className="space-y-5">
-
-      {/* ── Toolbar ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Course content</p>
-          <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
-            <span className="font-semibold text-[color:var(--t1)]">{sorted.length}</span> modules ·{' '}
-            <span className="font-semibold text-[color:var(--t1)]">{lessonTotal}</span> lessons
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+            Curriculum
+          </p>
+          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+            <span className="font-medium text-[color:var(--t1)]">{sorted.length}</span> modules ·{' '}
+            <span className="font-medium text-[color:var(--t1)]">{lessonTotal}</span> lessons
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
             onClick={() => setAddOpen((v) => !v)}
           >
             <Plus className="size-3.5" aria-hidden="true" />
             Add module
           </button>
-          {emptyCount > 0 && (
+          {emptyCount > 0 ? (
             <button
               type="button"
               disabled={busy !== null}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               onClick={() => void runGenerate()}
             >
-              {busy === 'all'
-                ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                : <Sparkles className="size-3.5" aria-hidden="true" />
-              }
+              {busy === 'all' ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Sparkles className="size-3.5" aria-hidden="true" />
+              )}
               Generate {emptyCount} empty
             </button>
-          )}
+          ) : null}
           <Link
             href={hatchEditHref}
-            className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors duration-150 hover:bg-[color:var(--bt)]"
+            className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
           >
             Hatch editor
           </Link>
         </div>
       </div>
 
-      {/* Toast notification */}
-      {toast && (
-        <div className="rounded-[10px] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 text-[12px] font-medium text-[color:var(--blue)]">
+      {toast ? (
+        <p
+          className="rounded-lg bg-[color:var(--bt)] px-4 py-2.5 text-[12px] font-medium text-[color:var(--blue)]"
+          role="status"
+        >
           {toast}
-        </div>
-      )}
+        </p>
+      ) : null}
 
-      {/* Add module form */}
-      {addOpen && (
-        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
-          <p className="text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">New module</p>
+      {addOpen ? (
+        <div className="rounded-xl bg-[color:var(--s2)] p-5">
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">New module</p>
           <input
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             placeholder="Module title"
-            className="mt-3 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bt)]"
+            className="mt-3 w-full rounded-lg bg-[color:var(--bg)] px-3.5 py-2.5 text-[14px] text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line)]/80 placeholder:text-[color:var(--t3)] focus:ring-[color:var(--blue)]/40"
           />
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-[12px] text-[color:var(--t2)]">
             <input
@@ -217,160 +251,230 @@ export function LibraryCourseCurriculum({
             <button
               type="button"
               disabled={!newTitle.trim() || busy !== null}
-              className="inline-flex h-8 items-center rounded-lg bg-[color:var(--blue)] px-4 text-[12px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+              className="inline-flex h-8 items-center rounded-lg bg-[color:var(--blue)] px-4 text-[12px] font-semibold text-white disabled:opacity-50"
               onClick={() => void submitAdd()}
             >
               Create
             </button>
             <button
               type="button"
-              className="h-8 px-3 text-[12px] text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--t1)]"
+              className="h-8 px-3 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
               onClick={() => setAddOpen(false)}
             >
               Cancel
             </button>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {/* ── Module cards — one elevated card per module ── */}
       {sorted.length === 0 ? (
-        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-14 text-center shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
-          <p className="text-[14px] font-medium text-[color:var(--t2)]">No modules yet.</p>
-          <p className="mt-1 text-[12px] text-[color:var(--t3)]">Use the Add module button above to get started.</p>
+        <div className="rounded-xl bg-[color:var(--s2)] px-6 py-14 text-center">
+          <p className="text-[14px] font-medium text-[color:var(--t1)]">No modules yet</p>
+          <p className="mt-1 text-[12px] text-[color:var(--t3)]">Use Add module above to get started.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <ul className="space-y-2.5">
           {sorted.map((mod, index) => {
             const open = openId === mod.id
             const blocks = [...(mod.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index)
             const empty = blocks.length === 0
+            const meta = statusMeta(mod, empty)
 
             return (
-              <div
+              <li
                 key={mod.id}
                 className={cn(
-                  'overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-                  'transition-[box-shadow,border-color] duration-200',
+                  'overflow-hidden rounded-xl transition-[background-color,box-shadow] duration-200',
                   open
-                    ? 'border-[color:rgba(255,255,255,0.10)] shadow-[0_4px_18px_rgba(0,0,0,0.28)]'
-                    : 'hover:border-[color:rgba(255,255,255,0.10)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
+                    ? 'bg-[color:var(--s2)] shadow-[0_8px_24px_rgba(0,0,0,0.22)] ring-1 ring-[color:var(--blue)]/25'
+                    : 'bg-[color:var(--s2)]/55 hover:bg-[color:var(--s2)]',
                 )}
               >
-                {/* ── Module header row ── */}
-                <div className="flex items-center gap-3 px-5 py-4">
+                {/* Module header — open modules use stronger surface + accent */}
+                <div
+                  className={cn(
+                    'flex items-center gap-3 px-4 py-3.5 sm:px-5',
+                    open ? 'bg-[color:var(--bt)]/12' : 'bg-transparent',
+                  )}
+                >
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     onClick={() => setOpenId(open ? null : mod.id)}
                     aria-expanded={open}
                   >
-                    {/* Chevron */}
-                    <span className="flex size-5 shrink-0 items-center justify-center text-[color:var(--t3)]">
-                      {open
-                        ? <ChevronDown className="size-4" aria-hidden="true" />
-                        : <ChevronRight className="size-4" aria-hidden="true" />
-                      }
+                    <span
+                      className={cn(
+                        'flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors',
+                        open
+                          ? 'bg-[color:var(--blue)] text-white'
+                          : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
+                      )}
+                    >
+                      {open ? (
+                        <ChevronDown className="size-4" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="size-4" aria-hidden="true" />
+                      )}
                     </span>
 
-                    {/* Index badge */}
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--bt)] text-[12px] font-bold tracking-tight text-[color:var(--blue)]">
+                    <span
+                      className={cn(
+                        'flex size-7 shrink-0 items-center justify-center rounded-md text-[12px] font-bold tabular-nums',
+                        open
+                          ? 'bg-[color:var(--blue)]/20 text-[color:var(--blue)]'
+                          : 'bg-[color:var(--s3)] text-[color:var(--t3)]',
+                      )}
+                    >
                       {index + 1}
                     </span>
 
-                    {/* Title + meta */}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                      <span
+                        className={cn(
+                          'block truncate text-[15px] font-semibold leading-snug',
+                          open ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
+                        )}
+                      >
                         {mod.title}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-2 text-[11px] text-[color:var(--t3)]">
-                        {empty
-                          ? <span className="font-medium text-[color:var(--a)]">No lessons</span>
-                          : `${blocks.length} ${blocks.length === 1 ? 'lesson' : 'lessons'}`
-                        }
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className={cn('size-1.5 rounded-full', moduleStatusColor(mod.status))} aria-hidden="true" />
-                          <span className="capitalize">{mod.status}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
+                        <span className={open ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]'}>
+                          {empty ? 'No lessons' : `${blocks.length} lessons`}
                         </span>
+                        <span className="text-[color:var(--t3)]" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[color:var(--t3)]">
+                          <span className={cn('size-1.5 rounded-full', meta.dot)} aria-hidden="true" />
+                          {meta.label}
+                        </span>
+                        {open ? (
+                          <span className="rounded-md bg-[color:var(--blue)]/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+                            Expanded
+                          </span>
+                        ) : null}
                       </span>
                     </span>
                   </button>
 
-                  {/* Row actions */}
                   <div className="flex shrink-0 items-center gap-2">
                     {(empty || mod.dna_stale) && (
                       <button
                         type="button"
                         disabled={busy !== null}
-                        title="Generate lessons with Hatch"
-                        className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-2.5 text-[11px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
-                        onClick={() => void runGenerate(mod.id)}
+                        title="Generate lessons"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--blue)] px-2.5 text-[11px] font-semibold text-white disabled:opacity-50"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          void runGenerate(mod.id)
+                        }}
                       >
-                        {busy === mod.id
-                          ? <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                          : <>
-                              <Wand2 className="size-3" aria-hidden="true" />
-                              <span className="hidden sm:inline">Generate</span>
-                            </>
-                        }
+                        {busy === mod.id ? (
+                          <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Wand2 className="size-3" aria-hidden="true" />
+                        )}
+                        <span className="hidden sm:inline">Generate</span>
                       </button>
                     )}
                     <Link
                       href={libraryModuleEditorHref(mod.id, courseId)}
-                      className="inline-flex h-7 items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s4)] px-2.5 text-[11px] font-medium text-[color:var(--t2)] transition-colors duration-150 hover:border-[color:rgba(255,255,255,0.12)] hover:text-[color:var(--t1)]"
+                      className={cn(
+                        'inline-flex h-7 items-center rounded-lg px-2.5 text-[11px] font-medium transition-colors',
+                        open
+                          ? 'bg-[color:var(--s3)] text-[color:var(--t1)] hover:bg-[color:var(--s4)]'
+                          : 'bg-[color:var(--s3)]/80 text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                      )}
+                      onClick={(e) => e.stopPropagation()}
                     >
                       Edit
                     </Link>
                   </div>
                 </div>
 
-                {/* ── Expanded lesson list ── */}
-                {open && (
-                  <div className="border-t border-[color:var(--line)] bg-[color:var(--s2)]">
+                {open ? (
+                  <div className="bg-[color:var(--bg)] px-3 pb-3 pt-1 sm:px-4">
                     {empty ? (
-                      <p className="px-[72px] py-5 text-[13px] text-[color:var(--t2)]">
-                        No lessons yet — use <strong className="font-semibold text-[color:var(--t1)]">Generate</strong> to create Hatch-powered content.
+                      <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-[13px] text-[color:var(--t2)]">
+                        No lessons yet — use{' '}
+                        <button
+                          type="button"
+                          className="font-semibold text-[color:var(--blue)] hover:underline"
+                          onClick={() => void runGenerate(mod.id)}
+                        >
+                          Generate
+                        </button>{' '}
+                        to create content.
                       </p>
                     ) : (
-                      <ul>
-                        {blocks.map((b, bi) => (
-                          <li
-                            key={b.id}
-                            className="flex items-center gap-3 border-b border-[color:var(--line)] px-[72px] py-3 last:border-0"
-                          >
-                            {/* Lesson index */}
-                            <span className="w-5 shrink-0 text-center text-[11px] tabular-nums text-[color:var(--t3)]">
-                              {bi + 1}
-                            </span>
+                      <>
+                        <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+                          Lessons
+                        </p>
+                        <ul className="space-y-1">
+                          {blocks.map((b, bi) => {
+                            const hint = lessonRowHint(b)
+                            const lessonHref = libraryLessonDetailHref(courseId, mod.id, b.id)
+                            return (
+                              <li key={b.id}>
+                                <Link
+                                  href={lessonHref}
+                                  className={cn(
+                                    'group flex items-center gap-3 rounded-lg bg-[color:var(--s2)]/90 px-3 py-2.5 transition-all duration-150',
+                                    'hover:bg-[color:var(--s3)] hover:shadow-[0_2px_12px_rgba(0,0,0,0.18)]',
+                                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+                                    'sm:gap-4 sm:px-4',
+                                  )}
+                                >
+                                  <span className="flex w-6 shrink-0 justify-center text-[12px] font-medium tabular-nums text-[color:var(--t3)] group-hover:text-[color:var(--t2)]">
+                                    {bi + 1}
+                                  </span>
 
-                            {/* Title */}
-                            <span className="min-w-0 flex-1 truncate text-[13px] tracking-[-0.01em] text-[color:var(--t1)]">
-                              {lessonLabel(b)}
-                            </span>
+                                  <div className="grid min-w-0 flex-1 gap-0.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+                                    <div className="min-w-0">
+                                      <p className="text-[13px] font-medium leading-snug text-[color:var(--t2)] group-hover:text-[color:var(--t1)]">
+                                        {lessonRowTitle(b, bi)}
+                                      </p>
+                                      {hint ? (
+                                        <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t3)]">
+                                          {hint}
+                                        </p>
+                                      ) : null}
+                                    </div>
 
-                            {/* Type badge */}
-                            <span className={cn(
-                              'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
-                              kindStyle(b.block_type),
-                            )}>
-                              {kindShort(b.block_type)}
-                            </span>
+                                    <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                                      <span
+                                        className={cn(
+                                          'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                                          kindPill(b.block_type),
+                                        )}
+                                      >
+                                        {kindShort(b.block_type)}
+                                      </span>
+                                      <span className="w-9 text-right text-[11px] tabular-nums text-[color:var(--t3)]">
+                                        {blockMinutes(b.block_type)}m
+                                      </span>
+                                    </div>
+                                  </div>
 
-                            {/* Duration */}
-                            <span className="w-8 shrink-0 text-right text-[11px] tabular-nums text-[color:var(--t3)]">
-                              {blockMinutes(b.block_type)}m
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                                  <ChevronRight
+                                    className="size-4 shrink-0 text-[color:var(--t3)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[color:var(--blue)]"
+                                    aria-hidden="true"
+                                  />
+                                </Link>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </>
                     )}
                   </div>
-                )}
-              </div>
+                ) : null}
+              </li>
             )
           })}
-        </div>
+        </ul>
       )}
     </div>
   )

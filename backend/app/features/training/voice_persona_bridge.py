@@ -482,7 +482,11 @@ async def prepare_human_agent_session(
         "hatch_module_assessment",
     ):
         raw_ol = session_metadata.get("opening_line")
-        if isinstance(raw_ol, str) and raw_ol.strip() and len(raw_ol.strip()) > _MAX_SCENARIO_TTS_OPENING_CHARS:
+        if (
+            isinstance(raw_ol, str)
+            and raw_ol.strip()
+            and len(raw_ol.strip()) > _MAX_SCENARIO_TTS_OPENING_CHARS
+        ):
             log.info(
                 "voice_persona.opening_line_skipped_long",
                 chars=len(raw_ol.strip()),

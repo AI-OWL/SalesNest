@@ -172,9 +172,7 @@ def _resolve_viewer_leaderboard_enrollment(
         .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
         .filter(
             HatchEnrollment.user_id == user_id,
-            HatchEnrollment.status.in_(
-                ["in_progress", "enrolled", "completed", "graduated"]
-            ),
+            HatchEnrollment.status.in_(["in_progress", "enrolled", "completed", "graduated"]),
             HatchCourse.status == "published",
         )
         .options(joinedload(HatchEnrollment.course))

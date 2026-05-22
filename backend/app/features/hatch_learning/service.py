@@ -1046,13 +1046,9 @@ class HatchLearningService:
                     progress_percent = 100.0 if total_modules > 0 else 0.0
                 else:
                     all_progress = data.get_all_module_progress(e.id)
-                    completed_count = sum(
-                        1 for p in all_progress if p.status == "completed"
-                    )
+                    completed_count = sum(1 for p in all_progress if p.status == "completed")
                     progress_percent = (
-                        (completed_count / total_modules * 100)
-                        if total_modules > 0
-                        else 0.0
+                        (completed_count / total_modules * 100) if total_modules > 0 else 0.0
                     )
                 out.append(
                     EnrollmentListItemResponse(

@@ -77,9 +77,7 @@ class HatchLearningData:
             self.db.query(HatchEnrollment)
             .filter(
                 HatchEnrollment.user_id == user_id,
-                HatchEnrollment.status.in_(
-                    ["enrolled", "in_progress", "completed", "graduated"]
-                ),
+                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed", "graduated"]),
             )
             .options(joinedload(HatchEnrollment.course))
             .order_by(HatchEnrollment.updated_at.desc())

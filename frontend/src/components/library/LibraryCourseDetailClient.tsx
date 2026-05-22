@@ -255,10 +255,11 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
     [progress?.modules],
   )
 
+  const firstModuleId = data?.modules?.[0]?.id
+
   useEffect(() => {
-    const first = data?.modules?.[0]?.id
-    if (first) setOpenIds(new Set([first]))
-  }, [courseId, data?.modules?.[0]?.id])
+    if (firstModuleId) setOpenIds(new Set([firstModuleId]))
+  }, [courseId, firstModuleId])
 
   useEffect(() => {
     const invalidate = () => {

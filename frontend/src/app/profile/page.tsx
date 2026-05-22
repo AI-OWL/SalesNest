@@ -120,16 +120,16 @@ export default function ProfilePage() {
   }, [user]);
 
   const displayName = displayNameFromAuth(user, profile);
-  const fullName =
-    profile?.full_name?.trim() && !profile.full_name.includes('@')
-      ? profile.full_name.trim()
-      : displayName;
+  const profileFullName =
+    typeof profile?.full_name === 'string' ? profile.full_name.trim() : '';
+  const fullName: string =
+    profileFullName && !profileFullName.includes('@') ? profileFullName : displayName;
   const userInitials =
     fullName
       .split(' ')
-      .filter(Boolean)
+      .filter((part) => part.length > 0)
       .slice(0, 2)
-      .map((p) => p.charAt(0).toUpperCase())
+      .map((part) => part.charAt(0).toUpperCase())
       .join('') || 'SN';
 
   const g = summary ?? storeSummary;

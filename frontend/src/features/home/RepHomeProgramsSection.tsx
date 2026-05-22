@@ -22,6 +22,7 @@ export type RepHomeProgramsSectionProps = {
   courses: RepHomeEnrolledCourse[];
   allCourses: RepHomeEnrolledCourse[];
   onOpenCourse: (enrollmentId: string, courseId: string) => void;
+  onViewCourseDetails?: (courseId: string) => void;
   pageSize?: number;
   /** Show “View all programs” when more than one page of results. */
   showViewAllLink?: boolean;
@@ -32,6 +33,7 @@ export function RepHomeProgramsSection({
   courses,
   allCourses,
   onOpenCourse,
+  onViewCourseDetails,
   pageSize = REP_HOME_PROGRAMS_PREVIEW_PAGE_SIZE,
   showViewAllLink = true,
   className,
@@ -79,6 +81,7 @@ export function RepHomeProgramsSection({
         showRoad={false}
         cardNumberOffset={cardNumberOffset}
         onOpenCourse={onOpenCourse}
+        onViewCourseDetails={onViewCourseDetails}
       />
 
       <LibraryModulePagination

@@ -180,9 +180,16 @@ export function RepHomeCourseMapRow() {
     dispatchRepHomeEnrollmentChanged(id);
   };
 
+  const courseDetailPath = (courseId: string) =>
+    `/library/courses/${encodeURIComponent(courseId)}`;
+
   const openCourse = (enrollmentId: string, courseId: string) => {
     selectEnrollment(enrollmentId);
-    router.push(`/library/courses/${encodeURIComponent(courseId)}`);
+    router.push(courseDetailPath(courseId));
+  };
+
+  const viewCourseDetails = (courseId: string) => {
+    router.push(courseDetailPath(courseId));
   };
 
   const sortedModules = useMemo(() => {
@@ -361,6 +368,7 @@ export function RepHomeCourseMapRow() {
           courses={enrolledCourses}
           allCourses={enrolledCourses}
           onOpenCourse={openCourse}
+          onViewCourseDetails={viewCourseDetails}
           showViewAllLink
         />
       ) : null}

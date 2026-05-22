@@ -2,6 +2,7 @@ import { authFetch } from '@/lib/api/authFetch'
 import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import {
   getProgress,
+  type ModuleSummary,
   type ProgressOverview,
 } from '@/features/hatch-learning/api'
 export type LibraryCourseDetailData = {
@@ -47,6 +48,12 @@ type HatchCourseWire = {
   }[]
 }
 
+/** Module statuses reps can see when not using enrollment progress alignment. */
+function isRepLearnerVisibleModuleStatus(status: string | undefined): boolean {
+  const s = String(status ?? '').toLowerCase()
+  return s === 'published' || s === 'ready'
+}
+
 function normalizeModules(
   raw: HatchCourseWire['modules'],
   repView: boolean,
@@ -55,7 +62,7 @@ function normalizeModules(
     (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
   )
   const filtered = repView
-    ? rows.filter((m) => String(m.status ?? '').toLowerCase() === 'published')
+    ? rows.filter((m) => isRepLearnerVisibleModuleStatus(m.status))
     : rows
 
   return filtered.map((m) => ({
@@ -69,6 +76,53 @@ function normalizeModules(
       (a, b) => a.order_index - b.order_index,
     ),
   }))
+}
+
+function curriculumFromProgressSummaries(
+  summaries: ModuleSummary[],
+  rawById: Map<string, NonNullable<HatchCourseWire['modules']>[number]>,
+): CurriculumModule[] {
+  return [...summaries]
+    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+    .map((pm, idx) => {
+      const raw = rawById.get(String(pm.id))
+      if (raw) {
+        return normalizeModules([raw], false)[0]!
+      }
+      return {
+        id: String(pm.id),
+        title: pm.title || 'Module',
+        description: pm.description ?? null,
+        order_index: pm.order_index ?? idx,
+        status: pm.status ?? 'published',
+        dna_stale: false,
+        content_blocks: [],
+      }
+    })
+}
+
+/**
+ * Reps should see the same module path as GET /hatch/learn/progress — not only
+ * library modules tagged `published` (many programs use `ready` until publish).
+ */
+function alignRepCourseModulesWithProgress(
+  course: LibraryCourseDetailData,
+  rawModules: HatchCourseWire['modules'],
+  progress: ProgressOverview | null,
+): LibraryCourseDetailData {
+  const rawById = new Map(
+    [...(rawModules ?? [])].map((m) => [String(m.id), m] as const),
+  )
+
+  if (progress?.modules?.length) {
+    const aligned = curriculumFromProgressSummaries(progress.modules, rawById)
+    if (aligned.length > 0) {
+      return { ...course, modules: aligned }
+    }
+  }
+
+  const fallback = normalizeModules(rawModules, true)
+  return fallback.length > 0 ? { ...course, modules: fallback } : course
 }
 
 export function normalizeHatchCourseDetail(
@@ -109,7 +163,7 @@ export async function fetchLibraryCourseDetailBundle(
     throw new Error(courseRes.error || 'Could not load course')
   }
 
-  const course = normalizeHatchCourseDetail(courseRes.data, { repView })
+  let course = normalizeHatchCourseDetail(courseRes.data, { repView })
 
   if (!loadProgress) {
     return { course, progress: null }
@@ -117,11 +171,19 @@ export async function fetchLibraryCourseDetailBundle(
 
   const progRes = await getProgress({ courseId })
   if (progRes.status === 404) {
+    if (repView) {
+      course = alignRepCourseModulesWithProgress(course, courseRes.data.modules, null)
+    }
     return { course, progress: null }
   }
   if (progRes.error) {
     throw new Error(progRes.error)
   }
 
-  return { course, progress: progRes.data ?? null }
+  const progress = progRes.data ?? null
+  if (repView) {
+    course = alignRepCourseModulesWithProgress(course, courseRes.data.modules, progress)
+  }
+
+  return { course, progress }
 }

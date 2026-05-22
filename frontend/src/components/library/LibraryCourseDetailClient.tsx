@@ -21,8 +21,11 @@ import {
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum } from '@/components/library/LibraryCourseCurriculum'
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
+import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants'
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
@@ -78,8 +81,8 @@ function StatChip({ icon, label }: { icon: ReactNode; label: string }) {
 export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   const role = useAuthStore((s) => s.role)
   const isRep = role === 'salesrep'
-  const backHref = isRep ? '/home' : '/library?tab=courses'
-  const backLabel = isRep ? 'Home' : 'Library'
+  const backHref = isRep ? REP_HOME_PROGRAMS_PATH : '/library?tab=courses'
+  const backLabel = isRep ? 'Courses' : 'Library'
   const [data, setData] = useState<LibraryCourseDetailData | null>(null)
   const [progress, setProgress] = useState<ProgressOverview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -145,7 +148,34 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
     progress?.course_description?.trim() ||
     null
 
+  const courseProgressPct = useMemo(() => {
+    if (!progress) return 0
+    const total = progress.total_modules ?? sortedMods.length
+    const completed =
+      progress.completed_modules ??
+      progressModules.filter((m) => m.progress_status === 'completed').length
+    if (typeof progress.progress_percent === 'number') {
+      return Math.min(100, Math.max(0, Math.round(progress.progress_percent)))
+    }
+    if (total <= 0) return 0
+    return Math.min(100, Math.max(0, Math.round((completed / total) * 100)))
+  }, [progress, sortedMods.length, progressModules])
+
+  const completedModules =
+    progress?.completed_modules ??
+    progressModules.filter((m) => m.progress_status === 'completed').length
+  const totalModules = progress?.total_modules ?? sortedMods.length
+
   if (loading) {
+    if (isRep) {
+      return (
+        <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+          <div className="sn-dashboard-readable flex min-h-[50vh] flex-col">
+            <RouteMorphLoading label="Loading course" variant="embedded" />
+          </div>
+        </HatchLearnDashboardShell>
+      )
+    }
     return (
       <CourseDetailShell>
         <div className={PAGE_SCROLL} aria-busy="true">
@@ -159,6 +189,22 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   }
 
   if (err || !data) {
+    if (isRep) {
+      return (
+        <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+          <div className="sn-dashboard-readable flex min-h-[40vh] flex-col items-center justify-center gap-3 px-6 text-center">
+            <p className="text-[15px] font-medium text-[color:var(--t1)]">{err ?? 'Course not found'}</p>
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden />
+              Back to courses
+            </Link>
+          </div>
+        </HatchLearnDashboardShell>
+      )
+    }
     return (
       <CourseDetailShell>
         <div className={cn(PAGE_SCROLL, 'items-center justify-center')}>
@@ -180,6 +226,108 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
   const staleCount =
     data.stale_module_count ?? sortedMods.filter((m) => m.status === 'draft' && m.dna_stale).length
   const emptyLessonModules = sortedMods.filter((m) => (m.content_blocks?.length ?? 0) === 0).length
+
+  const tabContent = (
+    <>
+      {tab === 'curriculum' ? (
+        <LibraryCourseCurriculum
+          courseId={courseId}
+          hatchEditHref={hatchEdit}
+          modules={sortedMods}
+          onChanged={() => void load()}
+          readOnly={isRep}
+          progressModules={progressModules}
+          progressLoading={loading && isRep}
+        />
+      ) : (
+        <LibraryCourseAboutTab
+          description={
+            displayDescription ||
+            'Built from Company DNA with lessons, practice activities, and voice certification per module.'
+          }
+          updatedAt={data.updated_at}
+          audienceLabel={aud}
+          isNewHire={isNewHire}
+          statusLabel={pill.label}
+          statusClassName={pill.className}
+          modules={sortedMods}
+          totalLessons={totalLessons}
+          totalMinutes={totalMinutes}
+          includes={includes}
+          isRep={isRep}
+          progress={progress}
+          progressModules={progressModules}
+          progressLoading={loading && isRep}
+        />
+      )}
+    </>
+  )
+
+  if (isRep) {
+    return (
+      <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+        <div className="sn-dashboard-readable w-full space-y-8">
+          <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-7 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Link
+                href={backHref}
+                className="inline-flex w-fit items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+              >
+                <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
+                Courses
+              </Link>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                {isNewHire ? 'Sales ramp' : 'Training program'}
+              </p>
+              <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                {data.title}
+              </h1>
+              {displayDescription ? (
+                <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">{displayDescription}</p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[12px] text-[color:var(--t2)]">
+                <StatChip icon={<BookOpen className="size-3.5" />} label={`${sortedMods.length} modules`} />
+                <StatChip icon={<FileText className="size-3.5" />} label={`${totalLessons} lessons`} />
+                <StatChip icon={<Clock className="size-3.5" />} label={formatCourseDuration(totalMinutes)} />
+                {aud ? <StatChip icon={<Users className="size-3.5" />} label={aud} /> : null}
+              </div>
+            </div>
+            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end sm:text-right">
+              <p className="text-[clamp(2rem,4vw,2.75rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
+                {courseProgressPct}%
+              </p>
+              <p className="text-[11px] font-medium text-[color:var(--t2)]">course progress</p>
+              {totalModules > 0 ? (
+                <p className="text-[12px] font-semibold text-[color:var(--blue)]">
+                  {completedModules} of {totalModules} modules
+                </p>
+              ) : null}
+            </div>
+          </header>
+
+          <div className="flex border-b border-[color:var(--line2)]">
+            {(['curriculum', 'about'] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={cn(
+                  '-mb-px border-b-2 px-5 pb-2.5 pt-1 text-[13px] font-semibold capitalize transition-colors duration-150',
+                  tab === id
+                    ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
+                    : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                )}
+              >
+                {id === 'curriculum' ? 'Curriculum' : 'About'}
+              </button>
+            ))}
+          </div>
+
+          <div>{tabContent}</div>
+        </div>
+      </HatchLearnDashboardShell>
+    )
+  }
 
   return (
     <CourseDetailShell>
@@ -292,39 +440,7 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
         </header>
 
         {/* ─── Tab content ─── */}
-        <div className={cn('mx-auto w-full px-7 pb-8 pt-3', WORKSPACE_CONTENT_MAX)}>
-          {tab === 'curriculum' ? (
-            <LibraryCourseCurriculum
-              courseId={courseId}
-              hatchEditHref={hatchEdit}
-              modules={sortedMods}
-              onChanged={() => void load()}
-              readOnly={isRep}
-              progressModules={progressModules}
-              progressLoading={loading && isRep}
-            />
-          ) : (
-            <LibraryCourseAboutTab
-              description={
-                displayDescription ||
-                'Built from Company DNA with lessons, practice activities, and voice certification per module.'
-              }
-              updatedAt={data.updated_at}
-              audienceLabel={aud}
-              isNewHire={isNewHire}
-              statusLabel={pill.label}
-              statusClassName={pill.className}
-              modules={sortedMods}
-              totalLessons={totalLessons}
-              totalMinutes={totalMinutes}
-              includes={includes}
-              isRep={isRep}
-              progress={progress}
-              progressModules={progressModules}
-              progressLoading={loading && isRep}
-            />
-          )}
-        </div>
+        <div className={cn('mx-auto w-full px-7 pb-8 pt-3', WORKSPACE_CONTENT_MAX)}>{tabContent}</div>
 
         {!isRep && enrollOpen && (
           <HatchCourseEnrollModal

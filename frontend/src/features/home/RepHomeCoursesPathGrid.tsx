@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Clock, Lock } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CourseCardHero } from '@/components/library/CourseCardHero';
 import {
@@ -84,6 +84,8 @@ type RepHomeCoursesPathGridProps = {
   /** 0-based index of the first card (for paginated lists). */
   cardNumberOffset?: number;
   onOpenCourse: (enrollmentId: string, courseId: string) => void;
+  /** Locked cards open course detail without changing active enrollment (view-only). */
+  onViewCourseDetails?: (courseId: string) => void;
 };
 
 export function RepHomeCoursesPathGrid({
@@ -92,6 +94,7 @@ export function RepHomeCoursesPathGrid({
   showRoad = true,
   cardNumberOffset = 0,
   onOpenCourse,
+  onViewCourseDetails,
 }: RepHomeCoursesPathGridProps) {
   const cardHeight = 220;
   const gapY = showRoad ? 48 : 36;
@@ -304,34 +307,30 @@ export function RepHomeCoursesPathGrid({
           const modCount = resolveRepHomeProgramModuleCount(item);
           const audTag = course.library_audience?.trim() ?? '';
 
-          const fullIndex = allCourses.findIndex((c) => c.course.id === course.id);
-          const lockHint =
-            fullIndex === nextIncompleteIndex + 1
-              ? 'Finish current program first'
-              : fullIndex > nextIncompleteIndex + 1
-                ? 'Complete earlier programs first'
-                : 'Unavailable';
-
           const numberColor = isCompleted
             ? 'text-[color:var(--g)]'
             : isActive
               ? 'text-[color:var(--blue)]'
               : 'text-[color:var(--t3)]';
 
+          const openCourse = () => {
+            if (isLocked && onViewCourseDetails) {
+              onViewCourseDetails(course.id);
+            } else {
+              onOpenCourse(enrollmentId, course.id);
+            }
+          };
+
           return (
-            <button
+            <article
               key={`${enrollmentId}-${course.id}`}
-              type="button"
-              disabled={isLocked}
-              onClick={() => onOpenCourse(enrollmentId, course.id)}
               className={cn(
-                'group relative flex w-full flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-left transition-all',
+                'group relative flex w-full flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
                 'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
                 showRoad && 'max-w-[292px] justify-self-center',
                 'h-[220px]',
-                !isLocked && 'hover:border-[color:var(--bb)] hover:-translate-y-0.5',
-                isLocked && 'cursor-default opacity-90',
                 isActive && 'ring-1 ring-[color:var(--bb)]',
+                isLocked && 'opacity-90',
               )}
             >
               <div className="relative h-[100px] w-full shrink-0 overflow-hidden">
@@ -380,17 +379,21 @@ export function RepHomeCoursesPathGrid({
                     {modCount} module{modCount === 1 ? '' : 's'}
                   </p>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-[color:var(--t3)]">
-                    <Clock className="h-3 w-3" strokeWidth={1.8} />
-                    Course
-                  </span>
-                  <span className="text-[10px] text-[color:var(--t3)]">
-                    {isLocked ? lockHint : isCompleted ? 'Complete' : 'Open'}
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  onClick={openCourse}
+                  className={cn(
+                    'mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[12px] font-semibold transition-colors',
+                    isActive
+                      ? 'border-[color:var(--bb)] bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]'
+                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:border-[color:var(--bb)] hover:text-[color:var(--blue)]',
+                  )}
+                >
+                  View course
+                  <ChevronRight className="size-3.5 opacity-70" aria-hidden />
+                </button>
               </div>
-            </button>
+            </article>
           );
         })}
       </div>

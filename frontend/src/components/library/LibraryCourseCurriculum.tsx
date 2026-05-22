@@ -3,13 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Loader2,
+  Lock,
   Plus,
+  Play,
   Sparkles,
   Wand2,
 } from 'lucide-react'
+import type { ModuleSummary } from '@/features/hatch-learning/api'
 import {
   addHatchModule,
   generateHatchModuleContent,
@@ -41,6 +45,10 @@ type LibraryCourseCurriculumProps = {
   hatchEditHref: string
   modules: CurriculumModule[]
   onChanged: () => void
+  /** Sales rep: browse-only — no add, generate, or edit controls. */
+  readOnly?: boolean
+  progressModules?: ModuleSummary[]
+  progressLoading?: boolean
 }
 
 function lessonLabel(b: CurriculumModule['content_blocks'][0]): string {
@@ -76,11 +84,25 @@ function moduleStatusColor(status: string): string {
   return 'bg-[color:var(--a)]'
 }
 
+function repProgressLabel(status: string | undefined): { text: string; className: string } {
+  const s = (status ?? '').toLowerCase()
+  if (s === 'completed') {
+    return { text: 'Completed', className: 'text-[color:var(--g)]' }
+  }
+  if (s === 'in_progress') {
+    return { text: 'In progress', className: 'text-[color:var(--blue)]' }
+  }
+  return { text: 'Not started', className: 'text-[color:var(--t3)]' }
+}
+
 export function LibraryCourseCurriculum({
   courseId,
   hatchEditHref,
   modules,
   onChanged,
+  readOnly = false,
+  progressModules = [],
+  progressLoading = false,
 }: LibraryCourseCurriculumProps) {
   const sorted = useMemo(
     () => [...modules].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
@@ -109,6 +131,10 @@ export function LibraryCourseCurriculum({
 
   const emptyCount = sorted.filter((m) => (m.content_blocks?.length ?? 0) === 0).length
   const lessonTotal = sorted.reduce((n, m) => n + (m.content_blocks?.length ?? 0), 0)
+  const progressById = useMemo(
+    () => new Map(progressModules.map((m) => [String(m.id), m])),
+    [progressModules],
+  )
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -149,43 +175,56 @@ export function LibraryCourseCurriculum({
       {/* ── Toolbar ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Course content</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            {readOnly ? 'Your path' : 'Course content'}
+          </p>
           <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
             <span className="font-semibold text-[color:var(--t1)]">{sorted.length}</span> modules ·{' '}
             <span className="font-semibold text-[color:var(--t1)]">{lessonTotal}</span> lessons
+            {readOnly ? (
+              <span className="text-[color:var(--t3)]"> — open a module to continue learning</span>
+            ) : null}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
-            onClick={() => setAddOpen((v) => !v)}
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            Add module
-          </button>
-          {emptyCount > 0 && (
+        {!readOnly ? (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={busy !== null}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
-              onClick={() => void runGenerate()}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]"
+              onClick={() => setAddOpen((v) => !v)}
             >
-              {busy === 'all'
-                ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                : <Sparkles className="size-3.5" aria-hidden="true" />
-              }
-              Generate {emptyCount} empty
+              <Plus className="size-3.5" aria-hidden="true" />
+              Add module
             </button>
-          )}
-          <Link
-            href={hatchEditHref}
-            className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors duration-150 hover:bg-[color:var(--bt)]"
-          >
-            Hatch editor
-          </Link>
-        </div>
+            {emptyCount > 0 && (
+              <button
+                type="button"
+                disabled={busy !== null}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+                onClick={() => void runGenerate()}
+              >
+                {busy === 'all'
+                  ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  : <Sparkles className="size-3.5" aria-hidden="true" />
+                }
+                Generate {emptyCount} empty
+              </button>
+            )}
+            <Link
+              href={hatchEditHref}
+              className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors duration-150 hover:bg-[color:var(--bt)]"
+            >
+              Hatch editor
+            </Link>
+          </div>
+        ) : null}
       </div>
+
+      {readOnly && progressLoading ? (
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-8 text-center text-[13px] text-[color:var(--t2)]">
+          Loading your progress…
+        </div>
+      ) : null}
 
       {/* Toast notification */}
       {toast && (
@@ -194,8 +233,8 @@ export function LibraryCourseCurriculum({
         </div>
       )}
 
-      {/* Add module form */}
-      {addOpen && (
+      {/* Add module form (admin only) */}
+      {!readOnly && addOpen && (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
           <p className="text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">New module</p>
           <input
@@ -237,7 +276,11 @@ export function LibraryCourseCurriculum({
       {sorted.length === 0 ? (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-14 text-center shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
           <p className="text-[14px] font-medium text-[color:var(--t2)]">No modules yet.</p>
-          <p className="mt-1 text-[12px] text-[color:var(--t3)]">Use the Add module button above to get started.</p>
+          <p className="mt-1 text-[12px] text-[color:var(--t3)]">
+            {readOnly
+              ? 'Modules for this program are not available on your path yet. Check back soon or contact your admin.'
+              : 'Use the Add module button above to get started.'}
+          </p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -245,6 +288,10 @@ export function LibraryCourseCurriculum({
             const open = openId === mod.id
             const blocks = [...(mod.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index)
             const empty = blocks.length === 0
+            const prog = progressById.get(mod.id)
+            const repLocked = readOnly && Boolean(prog?.is_locked)
+            const repLabel = readOnly ? repProgressLabel(prog?.progress_status) : null
+            const learnHref = `/hatch/learn/modules/${encodeURIComponent(mod.id)}`
 
             return (
               <div
@@ -299,29 +346,63 @@ export function LibraryCourseCurriculum({
 
                   {/* Row actions */}
                   <div className="flex shrink-0 items-center gap-2">
-                    {(empty || mod.dna_stale) && (
-                      <button
-                        type="button"
-                        disabled={busy !== null}
-                        title="Generate lessons with Hatch"
-                        className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-2.5 text-[11px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
-                        onClick={() => void runGenerate(mod.id)}
-                      >
-                        {busy === mod.id
-                          ? <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                          : <>
-                              <Wand2 className="size-3" aria-hidden="true" />
-                              <span className="hidden sm:inline">Generate</span>
-                            </>
-                        }
-                      </button>
+                    {readOnly ? (
+                      <>
+                        {repLabel ? (
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 text-[11px] font-semibold',
+                              repLabel.className,
+                            )}
+                          >
+                            {prog?.progress_status === 'completed' ? (
+                              <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
+                            ) : null}
+                            {repLabel.text}
+                          </span>
+                        ) : null}
+                        {repLocked ? (
+                          <span className="inline-flex h-7 items-center gap-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s4)] px-2.5 text-[11px] font-medium text-[color:var(--t3)]">
+                            <Lock className="size-3 shrink-0" aria-hidden />
+                            Locked
+                          </span>
+                        ) : (
+                          <Link
+                            href={learnHref}
+                            className="inline-flex h-7 items-center gap-1 rounded-lg bg-[color:var(--blue)] px-2.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+                          >
+                            <Play className="size-3 shrink-0" aria-hidden />
+                            Open module
+                          </Link>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {(empty || mod.dna_stale) && (
+                          <button
+                            type="button"
+                            disabled={busy !== null}
+                            title="Generate lessons with Hatch"
+                            className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-2.5 text-[11px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:opacity-50"
+                            onClick={() => void runGenerate(mod.id)}
+                          >
+                            {busy === mod.id
+                              ? <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+                              : <>
+                                  <Wand2 className="size-3" aria-hidden="true" />
+                                  <span className="hidden sm:inline">Generate</span>
+                                </>
+                            }
+                          </button>
+                        )}
+                        <Link
+                          href={libraryModuleEditorHref(mod.id, courseId)}
+                          className="inline-flex h-7 items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s4)] px-2.5 text-[11px] font-medium text-[color:var(--t2)] transition-colors duration-150 hover:border-[color:rgba(255,255,255,0.12)] hover:text-[color:var(--t1)]"
+                        >
+                          Edit
+                        </Link>
+                      </>
                     )}
-                    <Link
-                      href={libraryModuleEditorHref(mod.id, courseId)}
-                      className="inline-flex h-7 items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s4)] px-2.5 text-[11px] font-medium text-[color:var(--t2)] transition-colors duration-150 hover:border-[color:rgba(255,255,255,0.12)] hover:text-[color:var(--t1)]"
-                    >
-                      Edit
-                    </Link>
                   </div>
                 </div>
 
@@ -330,7 +411,15 @@ export function LibraryCourseCurriculum({
                   <div className="border-t border-[color:var(--line)] bg-[color:var(--s2)]">
                     {empty ? (
                       <p className="px-[72px] py-5 text-[13px] text-[color:var(--t2)]">
-                        No lessons yet — use <strong className="font-semibold text-[color:var(--t1)]">Generate</strong> to create Hatch-powered content.
+                        {readOnly
+                          ? 'Lessons for this module are not published yet.'
+                          : (
+                            <>
+                              No lessons yet — use{' '}
+                              <strong className="font-semibold text-[color:var(--t1)]">Generate</strong> to
+                              create Hatch-powered content.
+                            </>
+                          )}
                       </p>
                     ) : (
                       <ul>

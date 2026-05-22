@@ -38,6 +38,7 @@ import {
   repHomeEnrollmentCourseTitle,
 } from '@/features/home/repHomeEnrolledCourses';
 import { resolveRepHomeCourseMapModules } from '@/features/home/repHomeModuleFallback';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import {
   REP_HOME_NAV_LINK,
@@ -54,33 +55,16 @@ const COMPLETED_STATUS = 'completed';
 
 const SECTION_CLASS = 'w-full shrink-0 scroll-mt-[calc(52px+1.25rem)] sm:scroll-mt-28';
 
-function CourseMapSkeleton({ showHeader = true }: { showHeader?: boolean }) {
-  return (
-    <div aria-busy="true" aria-label="Loading course map" className="animate-pulse">
-      {showHeader ? (
-        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <div className="flex min-h-[3.25rem] min-w-0 flex-1 flex-col justify-center gap-2.5">
-            <div className="h-5 w-[min(100%,14rem)] rounded-md sn-skeleton" />
-            <div className="flex max-w-md items-center gap-3">
-              <div className="h-1 min-w-0 flex-1 rounded-full sn-skeleton" />
-              <div className="h-3 w-8 shrink-0 rounded sn-skeleton" />
-            </div>
-          </div>
-        </div>
-      ) : null}
+const COURSE_MAP_LOADING_MIN_H = 'min-h-[min(420px,55vh)]';
 
-      <div className="grid grid-cols-1 gap-y-14 gap-x-4 pt-2 sm:grid-cols-3 sm:gap-y-[3.5rem]">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className={cn(
-              'h-[208px] rounded-xl sn-skeleton',
-              i === 1 && 'sm:col-start-2',
-              i === 2 && 'sm:col-start-3',
-            )}
-          />
-        ))}
-      </div>
+function CourseMapLoading({ label = 'Loading your course map' }: { label?: string }) {
+  return (
+    <div
+      className={cn(COURSE_MAP_LOADING_MIN_H, 'flex w-full flex-col items-center justify-center')}
+      aria-busy="true"
+      aria-label={label}
+    >
+      <RouteMorphLoading label={label} variant="embedded" />
     </div>
   );
 }
@@ -186,10 +170,12 @@ export function RepHomeCourseMapRow() {
     return [...modules].sort((a, b) => a.order_index - b.order_index);
   }, [learn?.modules, activeEnrollment]);
 
-  /** Only show skeleton on first fetch (no cached data). Background refetch must not flash loading. */
+  /** First fetch only — keep cached course map visible during background refetch. */
   const showCourseMapLoading =
-    coursesQuery.isLoading ||
-    Boolean(progressEnrollmentId && progressQuery.isLoading);
+    !authInitialized ||
+    !user?.id ||
+    coursesQuery.isPending ||
+    Boolean(progressEnrollmentId && progressQuery.isPending && progressQuery.data === undefined);
 
   const courseProgress = useMemo(() => {
     const total = learn?.total_modules ?? sortedModules.length;
@@ -209,9 +195,33 @@ export function RepHomeCourseMapRow() {
 
   const { pct: courseProgressPct, completed: completedModules, total: totalModules } = courseProgress;
 
-  if (!authInitialized || !user?.id) return null;
+  if (!authInitialized || !user?.id) {
+    return (
+      <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
+        <CourseMapLoading />
+      </section>
+    );
+  }
 
-  if (coursesQuery.isError) return null;
+  if (coursesQuery.isError) {
+    return (
+      <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
+        <div className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-8 text-center sm:px-6')}>
+          <p className={REP_HOME_SECTION_TITLE}>Could not load your courses</p>
+          <p className={cn(REP_HOME_SECTION_DESC, 'mt-2')}>
+            Refresh the page or try again in a moment.
+          </p>
+          <button
+            type="button"
+            className={cn(REP_HOME_NAV_LINK, 'mt-4')}
+            onClick={() => void coursesQuery.refetch()}
+          >
+            Try again
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   if (coursesQuery.isSuccess && !enrolledCourses.length) {
     return (
@@ -253,19 +263,18 @@ export function RepHomeCourseMapRow() {
     </Link>
   );
 
+  if (showCourseMapLoading) {
+    return (
+      <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
+        <CourseMapLoading />
+      </section>
+    );
+  }
+
   return (
     <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
       <div className="mb-6">
-        {showCourseMapLoading ? (
-          <div className="animate-pulse space-y-3">
-            <div className="h-7 w-56 max-w-full rounded-md sn-skeleton" />
-            <div className="flex max-w-md items-center gap-3">
-              <div className="h-1.5 min-w-0 flex-1 rounded-full sn-skeleton" />
-              <div className="h-4 w-10 shrink-0 rounded sn-skeleton" />
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
             <div className="min-w-0 flex-1 space-y-2.5">
               <h2 className="text-[clamp(1.2rem,2.4vw,1.5rem)] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
                 {activeCourseTitle}
@@ -324,14 +333,11 @@ export function RepHomeCourseMapRow() {
               ) : null}
               {viewCoursesLink}
             </div>
-          </div>
-        )}
+        </div>
       </div>
 
       <div className="pt-2 pb-4 sm:pt-4 sm:pb-8">
-        {showCourseMapLoading ? (
-          <CourseMapSkeleton showHeader={false} />
-        ) : !hasModules ? (
+        {!hasModules ? (
           <div
             className={cn(
               ENTERPRISE_SURFACE_PANEL,

@@ -95,7 +95,7 @@ export async function waitForHatchGeneration(
   courseId: string,
   opts?: { maxAttempts?: number; intervalMs?: number },
 ): Promise<boolean> {
-  const max = opts?.maxAttempts ?? 45
+  const max = opts?.maxAttempts ?? 90
   const interval = opts?.intervalMs ?? 2000
   for (let i = 0; i < max; i++) {
     const st = await pollHatchGenerationStatus(courseId)
@@ -104,6 +104,45 @@ export async function waitForHatchGeneration(
     await new Promise((r) => setTimeout(r, interval))
   }
   return false
+}
+
+export async function saveLessonAdminContext(
+  moduleId: string,
+  blockId: string,
+  existingContent: unknown,
+  notes: string,
+): Promise<{ error: string | null }> {
+  const base =
+    typeof existingContent === 'object' && existingContent !== null && !Array.isArray(existingContent)
+      ? { ...(existingContent as Record<string, unknown>) }
+      : {}
+  const content = {
+    ...base,
+    library_admin_context: notes.trim() || null,
+  }
+  const res = await authFetch<{ id: string }>(
+    `/api/hatch/courses/modules/${encodeURIComponent(moduleId)}/blocks/${encodeURIComponent(blockId)}`,
+    { method: 'PUT', body: JSON.stringify({ content }) },
+  )
+  if (res.error) return { error: res.error }
+  return { error: null }
+}
+
+export async function generateHatchBlockContent(
+  courseId: string,
+  moduleId: string,
+  blockId: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  const res = await authFetch<{ status?: string }>(
+    `/api/hatch/courses/${encodeURIComponent(courseId)}/generate-content`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ module_id: moduleId, block_id: blockId }),
+      timeoutMs: 120_000,
+    },
+  )
+  if (res.error) return { ok: false, error: res.error }
+  return { ok: true, error: null }
 }
 
 /** Poll until a single module has at least one content block (for per-module Generate). */

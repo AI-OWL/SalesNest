@@ -510,6 +510,9 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
           clearInterval(pollRef.current!)
           setBuilding(false)
           const courseId = j.course_id?.trim()
+          if (j.content_warning) {
+            setError(j.content_warning)
+          }
           router.push(
             courseId
               ? `/library/courses/${encodeURIComponent(courseId)}`

@@ -48,7 +48,7 @@ interface BackendModuleDetail {
   id: string;
   title: string;
   description: string | null;
-  order_index: number;
+  order_index?: number;
   content_blocks: Array<{
     id: string;
     block_type: string;
@@ -147,10 +147,15 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
     fetchModule: async (moduleId: string) => {
       set({ moduleLoading: true, error: null });
       try {
-        // Start the module (marks it as in-progress on backend)
-        const result = await api.post<BackendModuleDetail>(
+        // Start the module (marks in-progress; auto-enrolls org members for library preview)
+        let result = await api.post<BackendModuleDetail>(
           `/api/hatch/learn/modules/${moduleId}/start`
         );
+        if (result.error && result.status === 404) {
+          result = await api.get<BackendModuleDetail>(
+            `/api/hatch/learn/modules/${moduleId}`
+          );
+        }
         if (result.error) {
           set({ error: result.error, moduleLoading: false });
           return;
@@ -161,7 +166,10 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
         }
         const { course } = get();
         const totalModules = course?.modules.length ?? 1;
-        const adapted = adaptModuleDetail(result.data, totalModules);
+        const adapted = adaptModuleDetail(
+          { ...result.data, order_index: result.data.order_index ?? 0 },
+          totalModules,
+        );
 
         // Hydrate localStorage from backend progress (additive merge)
         if (course) {
@@ -180,7 +188,16 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
             moduleLoading: false,
           });
         } else {
-          set({ currentModule: adapted, moduleLoading: false });
+          set({
+            currentModule: adapted,
+            moduleLoading: false,
+            course: {
+              id: '',
+              title: adapted.title,
+              description: adapted.description ?? '',
+              modules: [adapted],
+            },
+          });
         }
       } catch {
         set({ error: 'Failed to load module', moduleLoading: false });

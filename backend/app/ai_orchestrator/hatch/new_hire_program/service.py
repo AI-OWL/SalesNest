@@ -32,6 +32,9 @@ logger = logging.getLogger(__name__)
 
 PROGRAM_TITLE_SUFFIX = "Sales Ramp"
 
+# In-process org → course content jobs (first-login / DNA sync)
+_NEW_HIRE_CONTENT_JOBS: Dict[str, Dict[str, Any]] = {}
+
 
 def dna_content_fingerprint(organization_id: UUID) -> str:
     ctx = build_full_generation_context(organization_id)
@@ -78,6 +81,65 @@ async def _build_full_scaffolding(organization_id: UUID) -> Dict[str, Any]:
         return static
 
 
+def get_new_hire_content_job(organization_id: UUID) -> Optional[Dict[str, Any]]:
+    return _NEW_HIRE_CONTENT_JOBS.get(str(organization_id))
+
+
+async def run_new_hire_content_generation(
+    organization_id: UUID,
+    course_id: UUID,
+    *,
+    module_ids: Optional[list[UUID]] = None,
+) -> None:
+    """Background: regenerate DNA-backed modules (all 13 on first login)."""
+    job_key = str(organization_id)
+    job = _NEW_HIRE_CONTENT_JOBS.setdefault(
+        job_key,
+        {
+            "status": "running",
+            "course_id": str(course_id),
+            "modules_total": 0,
+            "modules_done": 0,
+            "error": None,
+        },
+    )
+    try:
+        with get_db_session() as db:
+            q = (
+                db.query(HatchModule)
+                .filter(HatchModule.course_id == course_id)
+                .order_by(HatchModule.order_index)
+            )
+            if module_ids:
+                q = q.filter(HatchModule.id.in_(module_ids))
+            mods = q.all()
+            targets = [
+                (m.id, (m.title or "").strip())
+                for m in mods
+                if is_dna_backed_module((m.title or "").strip())
+            ]
+
+        job["modules_total"] = len(targets)
+        job["modules_done"] = 0
+
+        for mid, title in targets:
+            try:
+                await regenerate_dna_backed_module(organization_id, mid)
+            except Exception:
+                logger.exception(
+                    "new_hire content generation failed for module %s (%s)",
+                    mid,
+                    title,
+                )
+            job["modules_done"] = int(job.get("modules_done") or 0) + 1
+
+        job["status"] = "complete"
+    except Exception as e:
+        logger.exception("run_new_hire_content_generation failed for org %s", organization_id)
+        job["status"] = "failed"
+        job["error"] = str(e)[:500]
+
+
 async def ensure_new_hire_program(
     organization_id: UUID,
     user_id: UUID,
@@ -87,6 +149,7 @@ async def ensure_new_hire_program(
     regenerate_module_three: bool = False,
     regenerate_module_four: bool = False,
     regenerate_all_dna_modules: bool = False,
+    background_content: bool = True,
 ) -> Dict[str, Any]:
     """
     Create or refresh the org new-hire course (13 modules). Regenerates DNA-backed
@@ -160,15 +223,31 @@ async def ensure_new_hire_program(
         "your pitch": regenerate_module_four,
     }
 
-    for m in mods:
-        title = (m.title or "").strip()
-        if not is_dna_backed_module(title):
+    modules_to_generate: list[UUID] = []
+    for title_key, module_id in module_ids_by_title.items():
+        if not is_dna_backed_module(title_key):
             continue
         with get_db_session() as db:
-            needs = module_needs_regen(db, m.id, title)
-        force = regenerate_all_dna_modules or force_flags.get(title.lower(), False)
+            needs = module_needs_regen(db, module_id, title_key)
+        force = regenerate_all_dna_modules or force_flags.get(title_key, False)
         if needs or force:
-            await regenerate_dna_backed_module(organization_id, m.id)
+            modules_to_generate.append(module_id)
+
+    content_status = "idle"
+    if modules_to_generate:
+        if background_content:
+            content_status = "generating"
+            _NEW_HIRE_CONTENT_JOBS[str(organization_id)] = {
+                "status": "queued",
+                "course_id": str(course_id),
+                "modules_total": len(modules_to_generate),
+                "modules_done": 0,
+                "error": None,
+            }
+        else:
+            for module_id in modules_to_generate:
+                await regenerate_dna_backed_module(organization_id, module_id)
+            content_status = "complete"
 
     refreshed = course_service.get_course(course_id)
     return {
@@ -180,6 +259,10 @@ async def ensure_new_hire_program(
         "pitch_module_id": str(module_ids_by_title.get("your pitch", "")) or None,
         "dna_fingerprint": fingerprint,
         "module_count": len(refreshed.get("modules") or []) if refreshed else 0,
+        "content_generation_status": content_status,
+        "modules_queued_for_generation": len(modules_to_generate),
+        "background_content": background_content,
+        "module_ids_to_generate": [str(x) for x in modules_to_generate],
     }
 
 
@@ -241,7 +324,11 @@ async def regenerate_pitch_module(organization_id: UUID, module_id: UUID) -> Dic
 
 
 async def sync_program_on_dna_change(organization_id: UUID, user_id: UUID) -> Dict[str, Any]:
-    """Called after Company DNA save — refresh module 1 if DNA fingerprint changed."""
+    """
+    Called after Company DNA save — refresh Sales Ramp scaffolding and queue lesson
+    regeneration when the DNA fingerprint changed (non-blocking; use
+    schedule_new_hire_content_from_result for the heavy generation pass).
+    """
     from app.features.company_dna.crm_refresh import mark_draft_modules_dna_stale
 
     new_fp = dna_content_fingerprint(organization_id)
@@ -264,6 +351,49 @@ async def sync_program_on_dna_change(organization_id: UUID, user_id: UUID) -> Di
         regenerate_module_three=needs_regen,
         regenerate_module_four=needs_regen,
         regenerate_all_dna_modules=needs_regen,
+        background_content=True,
     )
     result["dna_changed"] = needs_regen
     return result
+
+
+def schedule_new_hire_content_from_result(
+    background_tasks: Any,
+    organization_id: UUID,
+    ensure_result: Dict[str, Any],
+) -> None:
+    """Queue background lesson generation after ensure/sync (second background task)."""
+    if ensure_result.get("content_generation_status") != "generating":
+        return
+    course_id_raw = ensure_result.get("course_id")
+    module_ids_raw = ensure_result.get("module_ids_to_generate") or []
+    if not course_id_raw or not module_ids_raw:
+        return
+    course_id = UUID(str(course_id_raw))
+    module_ids = [UUID(x) for x in module_ids_raw]
+    background_tasks.add_task(
+        run_new_hire_content_generation,
+        organization_id,
+        course_id,
+        module_ids=module_ids,
+    )
+
+
+def schedule_new_hire_program_sync(
+    background_tasks: Any,
+    organization_id: UUID,
+    user_id: UUID,
+) -> None:
+    """
+    Fast DNA → Sales Ramp sync in background, then a separate task for lesson content.
+    DNA HTTP handlers return immediately; poll /new-hire-program/content-status for progress.
+    """
+
+    async def _run() -> None:
+        try:
+            result = await sync_program_on_dna_change(organization_id, user_id)
+            schedule_new_hire_content_from_result(background_tasks, organization_id, result)
+        except Exception:
+            logger.exception("new-hire program sync after Company DNA update failed")
+
+    background_tasks.add_task(_run)

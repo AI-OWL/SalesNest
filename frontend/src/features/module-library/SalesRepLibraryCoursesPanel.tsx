@@ -34,7 +34,6 @@ export function SalesRepLibraryCoursesPanel({ initialCourses }: SalesRepLibraryC
 
   return (
     <LibraryCoursesSection
-      mode="rep"
       initialCourses={courses}
       coursesLoading={loading}
       modules={[]}

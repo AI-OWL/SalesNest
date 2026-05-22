@@ -88,7 +88,11 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
     try {
       if (!opts?.skipEnsure && !newHireEnsureAttempted.current) {
         newHireEnsureAttempted.current = true
-        await ensureNewHireProgram()
+        const ensured = await ensureNewHireProgram()
+        if (ensured.contentQueued) {
+          const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
+          await waitForNewHireContent()
+        }
       }
       const next = await fetchHatchCoursesForLibrary()
       setCourses(next)

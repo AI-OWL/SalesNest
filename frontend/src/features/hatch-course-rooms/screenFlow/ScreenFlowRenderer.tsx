@@ -1,13 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
-import {
-  clampFlowIndex,
-  completedIdSet,
-  isContentScreenId,
-  maxAccessibleScreenIndex,
-  resolveSequentialInitialIndex,
-} from "./sequentialFlow";
+import { useState, useCallback, useEffect } from "react";
 import { ChevronLeft } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { LessonShell } from "./components/LessonShell";
@@ -22,13 +15,6 @@ const FLOW_PROGRESS_KEY_PREFIX = "hatch-module-flow-index-";
 function flowProgressKey(moduleId: string): string {
   return `${FLOW_PROGRESS_KEY_PREFIX}${moduleId}`;
 }
-
-export type FlowInitialNavigation = {
-  /** Content block UUID — opens that lesson/screen when it exists in the flow. */
-  blockId?: string;
-  /** `voice` jumps to module assessment (voice bot) or the last practice-call screen. */
-  focus?: "voice" | string;
-};
 
 function loadSavedFlowIndex(moduleId: string): number {
   if (typeof window === "undefined") return 0;
@@ -60,26 +46,14 @@ function clearSavedFlowIndex(moduleId: string): void {
   }
 }
 
-/** Curriculum deep-link: prefer explicit block, then voice/milestone focus, then saved progress. */
 function resolveInitialFlowIndex(
   moduleId: string,
   screens: Screen[],
-  initialNavigation?: FlowInitialNavigation | null,
+  initialBlockId?: string | null,
 ): number {
-  if (!screens.length) return 0;
-  if (initialNavigation?.blockId) {
-    const i = screens.findIndex((s) => s.id === initialNavigation.blockId);
-    if (i >= 0) return i;
-  }
-  const f = initialNavigation?.focus;
-  if (f === "voice" || f === "milestone") {
-    const assessment = screens.findIndex((s) => s.type === "module_assessment");
-    if (assessment >= 0) return assessment;
-    const calls = screens
-      .map((s, idx) => ({ s, idx }))
-      .filter((x) => x.s.type === "arena_call");
-    const last = calls[calls.length - 1];
-    if (last) return last.idx;
+  if (initialBlockId) {
+    const idx = screens.findIndex((s) => s.id === initialBlockId);
+    if (idx >= 0) return idx;
   }
   return loadSavedFlowIndex(moduleId);
 }
@@ -88,58 +62,38 @@ export interface ScreenFlowRendererProps {
   flow: ModuleFlowConfig;
   onBack: () => void;
   onCompleteModule: () => void;
-  /** Open a specific lesson or the voice-training step (from course overview links). */
-  initialNavigation?: FlowInitialNavigation | null;
-  /** Server-backed block completions — enables sequential lesson locking. */
-  completedBlockIds?: string[];
-  /** Persist block completion when the learner finishes a step. */
-  onBlockComplete?: (blockId: string) => void;
+  /** Open directly on this content block (library lesson preview). */
+  initialBlockId?: string | null;
 }
 
 export function ScreenFlowRenderer({
   flow,
   onBack,
   onCompleteModule,
-  initialNavigation = null,
-  completedBlockIds,
-  onBlockComplete,
+  initialBlockId = null,
 }: ScreenFlowRendererProps) {
-  const sequentialEnabled = Boolean(completedBlockIds);
-  const completedSet = useMemo(
-    () => completedIdSet(completedBlockIds),
-    [completedBlockIds],
+  const screens = flow.screens;
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    resolveInitialFlowIndex(flow.moduleId, screens, initialBlockId),
   );
-
-  const [currentIndex, setCurrentIndex] = useState(() => {
-    if (sequentialEnabled) {
-      return resolveSequentialInitialIndex(
-        flow.moduleId,
-        flow.screens,
-        completedSet,
-        initialNavigation,
-      );
-    }
-    return resolveInitialFlowIndex(flow.moduleId, flow.screens, initialNavigation);
-  });
   const [stepComplete, setStepComplete] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [failFlash, setFailFlash] = useState(false);
   /** Passed to module_assessment_report when call ends in-module (no URL query). */
   const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
 
-  const screens = flow.screens;
   const total = screens.length;
   useEffect(() => {
     if (total <= 0) return;
-    setCurrentIndex((prev) => {
-      const bounded = Math.min(Math.max(prev, 0), total - 1);
-      if (!sequentialEnabled) return bounded;
-      return clampFlowIndex(bounded, screens, completedSet, {
-        voiceFocus:
-          initialNavigation?.focus === "voice" || initialNavigation?.focus === "milestone",
-      });
-    });
-  }, [total, flow.moduleId, sequentialEnabled, screens, completedSet, initialNavigation]);
+    if (initialBlockId) {
+      const idx = screens.findIndex((s) => s.id === initialBlockId);
+      if (idx >= 0) {
+        setCurrentIndex(idx);
+        return;
+      }
+    }
+    setCurrentIndex((prev) => Math.min(Math.max(prev, 0), total - 1));
+  }, [total, flow.moduleId, initialBlockId, screens]);
 
   useEffect(() => {
     if (total <= 0) return;
@@ -223,18 +177,6 @@ export function ScreenFlowRenderer({
     setSuccessFlash(false);
     setFailFlash(false);
     const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
-    const currentScreen = screens[currentIndex];
-
-    const optimisticCompleted = new Set(completedSet);
-    if (
-      onBlockComplete &&
-      currentScreen &&
-      isContentScreenId(currentScreen.id, screens)
-    ) {
-      onBlockComplete(currentScreen.id);
-      optimisticCompleted.add(currentScreen.id);
-    }
-
     if (currentIndex >= total - 1) {
       if (leavingReport) setModuleAssessmentSessionId(null);
       clearSavedFlowIndex(flow.moduleId);
@@ -242,29 +184,9 @@ export function ScreenFlowRenderer({
       return;
     }
     if (leavingReport) setModuleAssessmentSessionId(null);
-
-    const nextRaw = currentIndex + 1;
-    if (sequentialEnabled) {
-      const next = clampFlowIndex(nextRaw, screens, optimisticCompleted);
-      if (next <= currentIndex) {
-        setStepComplete(false);
-        return;
-      }
-      setCurrentIndex(next);
-    } else {
-      setCurrentIndex(nextRaw);
-    }
+    setCurrentIndex((i) => i + 1);
     setStepComplete(false);
-  }, [
-    currentIndex,
-    total,
-    onCompleteModule,
-    screens,
-    flow.moduleId,
-    sequentialEnabled,
-    completedSet,
-    onBlockComplete,
-  ]);
+  }, [currentIndex, total, onCompleteModule, screens, flow.moduleId]); // <-- Added flow.moduleId here
 
   // Clear success flash after 2.5s only while the step is not yet complete (e.g. wrong-answer hint).
   // When stepComplete is true, keep green footer until the user clicks Continue.

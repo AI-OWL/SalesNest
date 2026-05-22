@@ -38,7 +38,6 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
-import { useNotificationsUnreadCountQuery } from '@/hooks/useUnreadNotificationCount';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -172,8 +171,6 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, role, profile, signOut } = useAuthStore();
   useGamificationStore();
-  const { data: unreadCount = 0 } = useNotificationsUnreadCountQuery(Boolean(user));
-
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -556,8 +553,6 @@ export function Sidebar() {
               active={isActiveHref('/notifications')}
               collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
-              badge={unreadCount > 0 ? unreadCount : undefined}
-              badgeVariant="alert"
             />
             <SidebarNavLink
               href="/settings"

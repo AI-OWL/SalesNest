@@ -208,8 +208,11 @@ async def _llm_course_one_shot(
     wizard_brief: str,
 ) -> Dict[str, Any]:
     """Single compact LLM call — faster than skeleton + fill for typical outlines."""
-    system = """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
+    system = (
+        """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
 Design a training COURSE with 3 to 6 MODULES. Each module has 3 to 5 LESSON TOPICS (learning content only)."""
+        + _SENIOR_REP_OUTLINE_RULES
+    )
     wb = (wizard_brief or "").strip()
     extra = f"\n--- WIZARD SUMMARY ---\n{wb[:6000]}\n" if wb else ""
     user_prompt = f"""Company / DNA (may be partial):
@@ -236,7 +239,8 @@ Return JSON:
 }}
 
 Rules:
-- 3 to 6 modules; match module count from the admin brief when specified.
+- 3 to 12 modules when the admin brief requests more; no artificial cap below what the admin selected.
+- Match module count from the admin brief when specified (e.g. 5, 7, or 10 modules).
 - FIRST module title MUST be "Company DNA" or "Company DNA — Overview" for onboarding audiences.
 - Each module: 3 to 5 lesson topics (type "reading"); topics are learning objectives, not activities.
 - Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
@@ -255,8 +259,11 @@ async def _llm_course_skeleton(
     meta: Dict[str, Any],
     wizard_brief: str,
 ) -> Dict[str, Any]:
-    system = """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
+    system = (
+        """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
 Design a cohesive training COURSE outline: titles and module blurbs only — no lessons yet."""
+        + _SENIOR_REP_OUTLINE_RULES
+    )
     wb = (wizard_brief or "").strip()
     extra = f"\n--- HATCH / UPLOAD WIZARD SUMMARY ---\n{wb[:8000]}\n" if wb else ""
     user_prompt = f"""Company / DNA context (may be partial):
@@ -278,7 +285,7 @@ Return JSON:
 }}
 
 Rules:
-- 3 to 6 modules (prefer 4 when material is rich).
+- 3 to 12 modules when the admin brief requests more (prefer 4–6 when unspecified).
 - FIRST module MUST be titled "Company DNA — Overview" when audience is new hires or onboarding.
 - Titles must be specific to the company/material (not generic placeholders).
 - Descriptions: one sentence each on what reps practice; pull facts from DNA and web context."""
@@ -335,8 +342,10 @@ Return JSON with the SAME modules array length and same each "title", each objec
 }}
 
 Rules:
-- 2 to 4 lessons per module; mix at least two lesson types across the course.
-- Durations 3–30 minutes; orders 0..n-1."""
+- 3 to 5 lesson topics per module (prefer count from admin brief when given).
+- Lesson titles = specific skills reps practice on calls (from Company DNA), not "Lesson 1" placeholders.
+- type "reading" for learning topics; durations 5–15 minutes; orders 0..n-1.
+- Honor module count and lessons-per-module from the admin brief when specified."""
 
     parsed = await openai_chat_json(system, user_prompt, temperature=0.3, timeout=48.0)
     if not isinstance(parsed, dict):
@@ -388,6 +397,13 @@ def _audience_guidance_block(audience_type: str, team: str) -> str:
     if lines:
         return "\n".join(lines)
     return ""
+
+
+_SENIOR_REP_OUTLINE_RULES = """
+Write the course outline as a senior sales rep with 10+ years in the learner's industry (from Company DNA).
+Each module must support: learning reads → good/bad examples → guided practice → voice certification.
+Lessons should teach skills reps use on live calls this week — not generic methodology filler.
+"""
 
 
 async def generate_library_course_outline(

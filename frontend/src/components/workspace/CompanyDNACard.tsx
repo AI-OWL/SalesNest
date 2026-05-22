@@ -56,7 +56,6 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
     queryKey: companyDnaQueryKeys.workspace,
     queryFn: loadCompanyDnaWire,
     staleTime: companyDnaStaleMs,
-    refetchOnMount: 'always',
   });
 
   const goToDna = useCallback(() => {

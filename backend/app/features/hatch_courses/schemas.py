@@ -102,6 +102,23 @@ class ContentBlockUpdate(BaseModel):
     content: Optional[Dict[str, Any]] = None
 
 
+class LessonHatchAssistRequest(BaseModel):
+    """Ask Hatch about a text selection or rewrite/insert copy in one lesson block."""
+
+    mode: Literal["ask", "rewrite", "insert"] = "ask"
+    selected_text: str = Field(..., min_length=2, max_length=8000)
+    message: str = Field("", max_length=4000)
+    save: bool = True
+
+
+class LessonHatchAssistResponse(BaseModel):
+    mode: str
+    answer: Optional[str] = None
+    content: Optional[Dict[str, Any]] = None
+    summary: Optional[str] = None
+    saved: bool = False
+
+
 class ContentBlockResponse(BaseModel):
     id: str
     module_id: str

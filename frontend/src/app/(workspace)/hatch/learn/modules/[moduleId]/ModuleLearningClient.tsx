@@ -5,7 +5,6 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { useAuthStore } from '@/store/authStore';
 import { ModuleRoom } from '@/features/hatch-course-rooms';
-import type { FlowInitialNavigation } from '@/features/hatch-course-rooms/screenFlow';
 import { HatchLearnModuleRoomSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 function ModuleLearningInner() {
@@ -16,12 +15,10 @@ function ModuleLearningInner() {
   const moduleId = params.moduleId as string;
   const courseHubHref = role === 'salesrep' ? '/home#rep-course-map' : '/hatch/learn/training';
 
-  const initialNavigation = useMemo((): FlowInitialNavigation | null => {
-    const blockId = searchParams.get('block')?.trim();
-    const focus = searchParams.get('focus')?.trim();
-    if (blockId) return { blockId };
-    if (focus === 'voice' || focus === 'milestone') return { focus };
-    return null;
+  const initialBlockId = useMemo(() => {
+    const fromBlockId = searchParams.get('blockId')?.trim();
+    if (fromBlockId) return fromBlockId;
+    return searchParams.get('block')?.trim() || null;
   }, [searchParams]);
 
   const {
@@ -127,7 +124,7 @@ function ModuleLearningInner() {
         onBack={handleBack}
         onCompleteModule={handleCompleteModule}
         onRefreshModule={() => fetchModule(moduleId)}
-        initialNavigation={initialNavigation}
+        initialBlockId={initialBlockId}
       />
     </div>
   );

@@ -6,7 +6,10 @@ export function courseMatchesSearch(course: LibraryCourse, query: string): boole
   const title = (course.title || '').toLowerCase()
   const desc = (course.description || '').toLowerCase()
   const aud = (course.library_audience || '').toLowerCase().replace(/_/g, ' ')
-  return title.includes(q) || desc.includes(q) || aud.includes(q)
+  const moduleTitles = (course.hatch_module_outline ?? [])
+    .map((m) => (m.title || '').toLowerCase())
+    .join(' ')
+  return title.includes(q) || desc.includes(q) || aud.includes(q) || moduleTitles.includes(q)
 }
 
 /** Only draft Hatch courses can be deleted from the library UI. */

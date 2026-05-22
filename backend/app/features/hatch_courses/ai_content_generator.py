@@ -51,6 +51,7 @@ class _ModuleGenPlan:
 
 from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
+from .generation_prompts import planner_system_prompt, screen_system_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -119,36 +120,7 @@ async def _call_llm(
 # PASS 1: PLANNER
 # ============================================================
 
-PLANNER_SYSTEM_PROMPT = """You are a sales training curriculum planner.
-Given a module topic, its block flow (ordered screen types), an optional module purpose,
-and company context, generate a content brief for each screen.
-
-Return JSON:
-{
-    "briefs": [
-        {
-            "block_type": "intro",
-            "topic": "One sentence describing what this specific screen should cover",
-            "key_points": ["point 1", "point 2"]
-        },
-        ...
-    ]
-}
-
-Rules:
-- One entry per screen in the block flow, in order
-- topic: a specific, actionable description (NOT generic like "introduction to the module")
-- key_points: 2-3 specific things this screen should teach or test
-- Use the company's actual product, ICP, and objections — not generic examples
-- For quiz screens, specify what scenario or concept to test
-- For activity screens, specify the specific product feature, objection, or prospect to use
-- Each screen should build on the previous ones — don't repeat content
-- When a block type appears multiple times in a module, use the MODULE PURPOSE (if provided)
-  to distinguish them (e.g. first attempt is simpler or raw, second is harder or informed
-  by earlier reads/quizzes).
-- For "module_assessment_report", the UI runs an AI mentor debrief grounded in the completed
-  call transcript; keep the brief minimal (this block is mostly runtime wiring).
-"""
+PLANNER_SYSTEM_PROMPT = planner_system_prompt(new_hire=False)
 
 
 MODULE_PURPOSES: Dict[str, str] = {
@@ -365,18 +337,26 @@ async def plan_module_content(
 # PASS 2: PER-SCREEN GENERATOR
 # ============================================================
 
-SCREEN_SYSTEM_PROMPT = """You are a sales training content creator for Hatch,
-a gamified sales onboarding platform.
+SCREEN_SYSTEM_PROMPT = screen_system_prompt(new_hire=False)
 
-You generate content for ONE specific screen type. Follow the schema exactly.
-Use the company context to make content specific and realistic.
 
-Rules:
-- Return ONLY valid JSON matching the payload schema
-- No markdown backticks, no explanation, just the JSON object
-- Content must be specific to the company's product, not generic
-- Use realistic names, companies, and scenarios
-"""
+def _library_admin_note_from_content(content: Any) -> str:
+    if not isinstance(content, dict):
+        return ""
+    note = content.get("library_admin_context")
+    return note.strip() if isinstance(note, str) else ""
+
+
+def _library_admin_note_for_index(existing_blocks: Optional[List[Any]], block_index: int) -> str:
+    if not existing_blocks:
+        return ""
+    try:
+        sorted_blocks = sorted(existing_blocks, key=lambda b: getattr(b, "order_index", 0))
+    except Exception:
+        return ""
+    if block_index >= len(sorted_blocks):
+        return ""
+    return _library_admin_note_from_content(getattr(sorted_blocks[block_index], "content", None))
 
 
 async def generate_single_screen(
@@ -394,6 +374,7 @@ async def generate_single_screen(
     block_index: int = 0,
     module_metadata: Optional[Dict[str, Any]] = None,
     module_description: str = "",
+    admin_lesson_note: str = "",
 ) -> Dict[str, Any]:
     """
     Pass 2: Generate content for a single screen.
@@ -454,8 +435,16 @@ appear in the document. Do not substitute generic examples when the document pro
 COMPANY CONTEXT (sales tone and framing only — document above is the subject matter):
 {company_context}"""
     else:
-        context_section = f"""COMPANY CONTEXT:
+        context_section = f"""COMPANY CONTEXT (Company DNA — products, ICP, objections, value prop; all copy must align):
 {company_context}"""
+
+    admin_note_section = ""
+    note = (admin_lesson_note or "").strip()
+    if note:
+        admin_note_section = (
+            "\nHATCH EDITOR NOTES FOR THIS LESSON (must shape generated copy; combine with Company DNA above):\n"
+            f"{note}\n"
+        )
 
     module_purpose_section = ""
     if block_type == "module_assessment":
@@ -476,7 +465,7 @@ THIS SCREEN'S PURPOSE:
 
 KEY POINTS TO COVER:
 {kp_text}
-
+{admin_note_section}
 {f"WHAT CAME BEFORE IN THIS MODULE:{chr(10)}{preceding_context}" if preceding_context else "This is the first screen in the module."}
 
 {screen_prompt}"""
@@ -963,6 +952,54 @@ class ContentGenerator:
                 plan, block_flow, briefs, source_document = plan_result
 
                 screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
+                generated_indices = {idx for idx, _, _, _ in screens}
+
+                if len(generated_indices) < len(block_flow):
+                    for idx, block_type in enumerate(block_flow):
+                        if idx in generated_indices:
+                            continue
+                        brief = (
+                            briefs[idx]
+                            if idx < len(briefs)
+                            else {
+                                "block_type": block_type,
+                                "topic": f"Content for {block_type}",
+                                "key_points": [],
+                            }
+                        )
+                        try:
+                            payload = await generate_single_screen(
+                                api_key=self.api_key,
+                                block_type=block_type,
+                                brief=brief,
+                                company_context=company_context,
+                                module_title=plan.title,
+                                module_description=plan.description,
+                                block_flow=block_flow,
+                                block_index=idx,
+                                module_metadata=plan.module_metadata,
+                                preceding_context="",
+                                semaphore=None,
+                                source_document=source_document,
+                                organization_id=self.organization_id,
+                            )
+                            screens.append((idx, block_type, brief, payload))
+                        except Exception as e:
+                            logger.error(
+                                "[Phase 3] Retry screen %s for %s failed: %s",
+                                block_type,
+                                plan.title,
+                                e,
+                            )
+                            screens.append(
+                                (
+                                    idx,
+                                    block_type,
+                                    brief,
+                                    _get_placeholder(block_type, plan.title),
+                                )
+                            )
+                    screens = sorted(screens, key=lambda x: x[0])
 
                 if not screens:
                     logger.warning(
@@ -1077,12 +1114,15 @@ class ContentGenerator:
             dict(module.module_metadata or {}) if isinstance(module.module_metadata, dict) else {}
         )
 
+        existing_blocks = list(module.content_blocks or [])
+
         async def _gen_screen(idx: int, block_type: str, brief: dict) -> dict:
             preceding = "\n".join(
                 f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
                 for i in range(max(0, idx - 3), idx)
             )
-            return await generate_single_screen(
+            admin_note = _library_admin_note_for_index(existing_blocks, idx)
+            payload = await generate_single_screen(
                 api_key=self.api_key,
                 block_type=block_type,
                 brief=brief,
@@ -1096,7 +1136,12 @@ class ContentGenerator:
                 semaphore=screen_semaphore,
                 source_document=source_document,
                 organization_id=self.organization_id,
+                admin_lesson_note=admin_note,
             )
+            if admin_note:
+                payload = dict(payload)
+                payload["library_admin_context"] = admin_note
+            return payload
 
         payloads = await asyncio.gather(
             *[
@@ -1242,6 +1287,12 @@ class ContentGenerator:
             )
             flow = self._get_block_flow(module)
             semaphore = asyncio.Semaphore(3)
+            existing_content = block.content if isinstance(block.content, dict) else {}
+            admin_note = _library_admin_note_from_content(existing_content)
+            if admin_note:
+                kps = list(brief.get("key_points") or [])
+                kps.append(f"Admin guidance: {admin_note}")
+                brief = {**brief, "key_points": kps}
             payload = await generate_single_screen(
                 api_key=self.api_key,
                 block_type=block_type,
@@ -1255,7 +1306,11 @@ class ContentGenerator:
                 preceding_context=preceding,
                 semaphore=semaphore,
                 organization_id=self.organization_id,
+                admin_lesson_note=admin_note,
             )
+            if admin_note:
+                payload = dict(payload)
+                payload["library_admin_context"] = admin_note
 
             block.content = _strip_null_bytes(payload)
             if isinstance(payload, dict):

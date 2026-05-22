@@ -12,6 +12,7 @@ function ModuleEditorPageInner() {
   const searchParams = useSearchParams();
   const moduleId = params.moduleId as string;
   const courseIdFromQuery = searchParams.get('courseId')?.trim() ?? '';
+  const lessonFromQuery = searchParams.get('lesson')?.trim() ?? '';
 
   const { course, loading, initialized, error, fetchCourseWithFallback, fetchCourse } = useHatchCourseStore();
 
@@ -62,7 +63,13 @@ function ModuleEditorPageInner() {
     );
   }
 
-  return <AdminModuleView moduleId={moduleId} courseId={course.id} />;
+  return (
+    <AdminModuleView
+      moduleId={moduleId}
+      courseId={course.id}
+      initialBlockId={lessonFromQuery || undefined}
+    />
+  );
 }
 
 export default function ModuleEditorPage() {

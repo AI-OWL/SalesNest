@@ -49,6 +49,25 @@ type LibraryCourseCurriculumProps = {
   readOnly?: boolean
   progressModules?: ModuleSummary[]
   progressLoading?: boolean
+  /** Renders inside course detail panel — matches owner/admin outline styling. */
+  embedded?: boolean
+  openIds?: Set<string>
+  onOpenIdsChange?: (ids: Set<string>) => void
+}
+
+function embeddedBlockTitle(b: CurriculumModule['content_blocks'][0]): string {
+  const t = typeof b.title === 'string' ? b.title.trim() : ''
+  if (t) return t
+  return b.block_type.replace(/_/g, ' ')
+}
+
+function embeddedBlockKind(blockType: string): string {
+  const t = blockType.toLowerCase()
+  if (t.includes('video') || t.includes('playback')) return 'Video'
+  if (t.includes('read') || t.includes('article') || t.includes('text')) return 'Reading'
+  if (t.includes('quiz') || t.includes('assessment')) return 'Quiz'
+  if (t.includes('voice') || t.includes('drill')) return 'Practice'
+  return 'Lesson'
 }
 
 function lessonLabel(b: CurriculumModule['content_blocks'][0]): string {
@@ -103,6 +122,9 @@ export function LibraryCourseCurriculum({
   readOnly = false,
   progressModules = [],
   progressLoading = false,
+  embedded = false,
+  openIds: controlledOpenIds,
+  onOpenIdsChange,
 }: LibraryCourseCurriculumProps) {
   const sorted = useMemo(
     () => [...modules].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
@@ -112,6 +134,11 @@ export function LibraryCourseCurriculum({
   const moduleIdsKey = sorted.map((m) => m.id).join(',')
   const initRef = useRef(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [internalOpenIds, setInternalOpenIds] = useState<Set<string>>(() => new Set())
+  const openIds = embedded ? (controlledOpenIds ?? internalOpenIds) : null
+  const setOpenIds = embedded
+    ? (onOpenIdsChange ?? setInternalOpenIds)
+    : null
   const [busy, setBusy] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -121,13 +148,25 @@ export function LibraryCourseCurriculum({
   useEffect(() => {
     initRef.current = false
     setOpenId(null)
-  }, [courseId])
+    if (embedded && setOpenIds) {
+      const first = sorted[0]?.id
+      setOpenIds(first ? new Set([first]) : new Set())
+    }
+  }, [courseId, embedded, setOpenIds, sorted])
 
   useEffect(() => {
-    if (initRef.current || sorted.length === 0) return
+    if (embedded || initRef.current || sorted.length === 0) return
     setOpenId(sorted[0].id)
     initRef.current = true
-  }, [moduleIdsKey, sorted])
+  }, [embedded, moduleIdsKey, sorted])
+
+  const toggleEmbedded = (id: string) => {
+    if (!openIds || !setOpenIds) return
+    const next = new Set(openIds)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setOpenIds(next)
+  }
 
   const emptyCount = sorted.filter((m) => (m.content_blocks?.length ?? 0) === 0).length
   const lessonTotal = sorted.reduce((n, m) => n + (m.content_blocks?.length ?? 0), 0)
@@ -167,6 +206,127 @@ export function LibraryCourseCurriculum({
     onChanged()
     if (genAfterAdd) await runGenerate(module.id)
     else setBusy(null)
+  }
+
+  if (embedded && readOnly) {
+    if (progressLoading) {
+      return (
+        <p className="rounded-[var(--r-lg)] px-3 py-8 text-center text-[13px] text-[color:var(--t1)]/72">
+          Loading your progress…
+        </p>
+      )
+    }
+    if (sorted.length === 0) {
+      return (
+        <div className="rounded-[var(--r-lg)] border border-dashed border-[color:rgba(255,255,255,0.12)] bg-[color:var(--s1)] px-5 py-10 text-center">
+          <p className="text-[15px] font-semibold text-[color:var(--t1)]">No modules yet</p>
+          <p className="mx-auto mt-2 max-w-[40ch] text-[14px] leading-relaxed text-[color:var(--t1)]/75">
+            Modules for this program are not available on your path yet. Check back soon or contact your admin.
+          </p>
+        </div>
+      )
+    }
+    return (
+      <ul className="flex flex-col gap-2">
+        {sorted.map((mod) => {
+          const open = openIds?.has(mod.id) ?? false
+          const blocks = [...(mod.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index)
+          const prog = progressById.get(mod.id)
+          const repLocked = Boolean(prog?.is_locked)
+          const learnHref = `/hatch/learn/modules/${encodeURIComponent(mod.id)}`
+          const repLabel = repProgressLabel(prog?.progress_status)
+
+          return (
+            <li
+              key={mod.id}
+              className="overflow-hidden rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)]"
+            >
+              <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
+                <button
+                  type="button"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-[var(--r-md)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                  onClick={() => toggleEmbedded(mod.id)}
+                  aria-expanded={open}
+                  aria-controls={`module-panel-${mod.id}`}
+                  aria-label={open ? `Collapse ${mod.title}` : `Expand ${mod.title}`}
+                >
+                  {open ? (
+                    <ChevronDown className="size-4" aria-hidden />
+                  ) : (
+                    <ChevronRight className="size-4" aria-hidden />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="min-w-0 text-left"
+                  onClick={() => toggleEmbedded(mod.id)}
+                  aria-expanded={open}
+                >
+                  <span className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">{mod.title}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-[color:var(--t1)]/65">
+                    <span>
+                      {blocks.length} lesson{blocks.length === 1 ? '' : 's'}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span className={cn('font-medium', repLabel.className)}>{repLabel.text}</span>
+                  </span>
+                </button>
+                {repLocked ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-[12px] font-semibold text-[color:var(--t3)]">
+                    <Lock className="size-3.5 shrink-0" aria-hidden />
+                    Locked
+                  </span>
+                ) : (
+                  <Link
+                    href={learnHref}
+                    className="shrink-0 rounded-[var(--r-md)] px-2.5 py-1.5 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    Open module
+                  </Link>
+                )}
+              </div>
+              {open ? (
+                <div
+                  id={`module-panel-${mod.id}`}
+                  className="border-t border-[color:rgba(255,255,255,0.08)] bg-[color:var(--s2)] px-2 py-2 sm:px-3"
+                >
+                  {blocks.length === 0 ? (
+                    <p className="rounded-[var(--r-md)] px-3 py-4 text-center text-[13px] leading-relaxed text-[color:var(--t1)]/72">
+                      No lessons in this module yet.
+                    </p>
+                  ) : (
+                    <ul className="space-y-0.5">
+                      {blocks.map((b) => (
+                        <li
+                          key={b.id}
+                          className="flex items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 transition-colors hover:bg-[color:var(--s3)]"
+                        >
+                          <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t1)]/55">
+                            {embeddedBlockKind(b.block_type)}
+                          </span>
+                          <span className="min-w-0 flex-1 text-[14px] text-[color:var(--t1)]">
+                            {embeddedBlockTitle(b)}
+                          </span>
+                          {!repLocked ? (
+                            <Link
+                              href={learnHref}
+                              className="shrink-0 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+                            >
+                              Open
+                            </Link>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+    )
   }
 
   return (

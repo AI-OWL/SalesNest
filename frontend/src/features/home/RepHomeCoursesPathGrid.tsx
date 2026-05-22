@@ -3,6 +3,7 @@
 import { CheckCircle2, ChevronRight, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CourseCardHero } from '@/components/library/CourseCardHero';
+import { REP_HOME_CARD_BTN } from '@/features/home/repHomePageChrome';
 import {
   isEnrollmentCompleted,
   resolveRepHomeProgramModuleCount,
@@ -379,18 +380,9 @@ export function RepHomeCoursesPathGrid({
                     {modCount} module{modCount === 1 ? '' : 's'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={openCourse}
-                  className={cn(
-                    'mt-1 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border text-[12px] font-semibold transition-colors',
-                    isActive
-                      ? 'border-[color:var(--bb)] bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]'
-                      : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:border-[color:var(--bb)] hover:text-[color:var(--blue)]',
-                  )}
-                >
+                <button type="button" onClick={openCourse} className={REP_HOME_CARD_BTN}>
                   View course
-                  <ChevronRight className="size-3.5 opacity-70" aria-hidden />
+                  <ChevronRight className="size-3.5 opacity-90" aria-hidden />
                 </button>
               </div>
             </article>

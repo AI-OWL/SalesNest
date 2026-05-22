@@ -28,6 +28,20 @@ export const REP_HOME_NAV_LINK_GHOST = cn(
   'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]',
 );
 
+/** Primary CTA on program cards and course detail — matches analytics / learn landing. */
+export const REP_HOME_PRIMARY_BTN = cn(
+  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-4',
+  'bg-[color:var(--blue)] text-[12px] font-semibold text-white',
+  'shadow-[0_1px_0_rgba(255,255,255,0.14)_inset]',
+  'transition-colors hover:bg-[color:var(--blue-h)]',
+);
+
+/** Full-width card action (programs grid). */
+export const REP_HOME_CARD_BTN = cn(
+  REP_HOME_PRIMARY_BTN,
+  'mt-auto h-8 w-full px-3',
+);
+
 export const REP_HOME_SECTION_EYEBROW = REP_HOME_HEADER_EYEBROW;
 
 export const REP_HOME_SECTION_TITLE =

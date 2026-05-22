@@ -35,6 +35,8 @@ type LibraryCourseAboutTabProps = {
   progress?: ProgressOverview | null
   progressModules?: ModuleSummary[]
   progressLoading?: boolean
+  /** When nested inside course detail About panel — skip duplicate page title. */
+  inPanel?: boolean
 }
 
 function AboutMetric({
@@ -108,6 +110,7 @@ export function LibraryCourseAboutTab({
   progress = null,
   progressModules = [],
   progressLoading = false,
+  inPanel = false,
 }: LibraryCourseAboutTabProps) {
   const sorted = [...modules].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
   const progressPercent = progress?.progress_percent
@@ -133,9 +136,14 @@ export function LibraryCourseAboutTab({
   }
 
   return (
-    <div className="space-y-6 pb-2">
+    <div className={cn('space-y-6', inPanel ? 'pb-0' : 'pb-2')}>
       {/* Overview hero */}
-      <div className="relative overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_4px_24px_rgba(0,0,0,0.22)]">
+      <div
+        className={cn(
+          'relative overflow-hidden border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)]',
+          inPanel ? 'rounded-[var(--r-lg)]' : 'rounded-[14px] border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_4px_24px_rgba(0,0,0,0.22)]',
+        )}
+      >
         <div
           className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[color:var(--bt)] via-transparent to-[color:var(--s3)] opacity-80"
           aria-hidden
@@ -173,10 +181,19 @@ export function LibraryCourseAboutTab({
             ) : null}
           </div>
 
-          <h2 className="text-[22px] font-bold tracking-[-0.03em] text-[color:var(--t1)] sm:text-[24px]">
-            About this program
-          </h2>
-          <p className="mt-3 max-w-3xl text-[15px] leading-[1.65] text-[color:var(--t2)]">{description}</p>
+          {!inPanel ? (
+            <h2 className="text-[22px] font-bold tracking-[-0.03em] text-[color:var(--t1)] sm:text-[24px]">
+              About this program
+            </h2>
+          ) : null}
+          <p
+            className={cn(
+              'max-w-3xl text-[15px] leading-[1.65] text-[color:var(--t2)]',
+              inPanel ? 'mt-0' : 'mt-3',
+            )}
+          >
+            {description}
+          </p>
 
           {updatedAt ? (
             <p className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)]/80 px-3 py-1.5 text-[12px] text-[color:var(--t3)]">
@@ -190,12 +207,20 @@ export function LibraryCourseAboutTab({
       {/* Rep progress — from Hatch learn API */}
       {isRep && progressLoading ? (
         <div
-          className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 sn-sk h-[120px]"
+          className={cn(
+            'rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] p-5 sn-sk h-[120px]',
+            inPanel && 'border-[color:rgba(255,255,255,0.10)]',
+          )}
           aria-busy="true"
         />
       ) : null}
       {showProgress ? (
-        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.2)]">
+        <div
+          className={cn(
+            'rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] p-5',
+            !inPanel && 'border-[color:var(--line2)] shadow-[0_2px_12px_rgba(0,0,0,0.2)]',
+          )}
+        >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
@@ -237,7 +262,7 @@ export function LibraryCourseAboutTab({
         <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
           Program at a glance
         </p>
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <dl className={cn('grid grid-cols-2 gap-3', inPanel ? 'sm:grid-cols-2 lg:grid-cols-4' : 'lg:grid-cols-4')}>
           <AboutMetric
             icon={<BookOpen className="size-4" />}
             label="Modules"
@@ -268,7 +293,12 @@ export function LibraryCourseAboutTab({
       </div>
 
       {/* What's included */}
-      <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.18)] sm:p-6">
+      <div
+        className={cn(
+          'rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] p-5 sm:p-6',
+          !inPanel && 'border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_2px_12px_rgba(0,0,0,0.18)]',
+        )}
+      >
         <div className="mb-4 flex items-center gap-2">
           <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden />
           <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
@@ -306,7 +336,12 @@ export function LibraryCourseAboutTab({
 
       {/* Module outline */}
       {sorted.length > 0 ? (
-        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.18)] sm:p-6">
+        <div
+          className={cn(
+            'rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] p-5 sm:p-6',
+            !inPanel && 'border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_2px_12px_rgba(0,0,0,0.18)]',
+          )}
+        >
           <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Module journey
           </h3>

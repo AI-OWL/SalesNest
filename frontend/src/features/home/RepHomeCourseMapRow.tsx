@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, ChevronRight } from 'lucide-react';
 import { SalesModuleCardsGrid } from '@/features/hatch-learning/components/SalesModuleCardsGrid';
-import { RepHomeProgramsSection } from '@/features/home/RepHomeProgramsSection';
+import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import {
   Select,
   SelectContent,
@@ -41,6 +41,7 @@ import { resolveRepHomeCourseMapModules } from '@/features/home/repHomeModuleFal
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import {
   REP_HOME_NAV_LINK,
+  REP_HOME_PRIMARY_BTN,
   REP_HOME_SECTION_DESC,
   REP_HOME_SECTION_EYEBROW,
   REP_HOME_SECTION_TITLE,
@@ -73,7 +74,7 @@ function CourseMapSkeleton({ showHeader = true }: { showHeader?: boolean }) {
           <div
             key={i}
             className={cn(
-              'h-[180px] rounded-2xl sn-skeleton',
+              'h-[240px] rounded-xl sn-skeleton',
               i === 1 && 'sm:col-start-2',
               i === 2 && 'sm:col-start-3',
             )}
@@ -180,18 +181,6 @@ export function RepHomeCourseMapRow() {
     dispatchRepHomeEnrollmentChanged(id);
   };
 
-  const courseDetailPath = (courseId: string) =>
-    `/library/courses/${encodeURIComponent(courseId)}`;
-
-  const openCourse = (enrollmentId: string, courseId: string) => {
-    selectEnrollment(enrollmentId);
-    router.push(courseDetailPath(courseId));
-  };
-
-  const viewCourseDetails = (courseId: string) => {
-    router.push(courseDetailPath(courseId));
-  };
-
   const sortedModules = useMemo(() => {
     const modules = resolveRepHomeCourseMapModules(learn?.modules, activeEnrollment);
     return [...modules].sort((a, b) => a.order_index - b.order_index);
@@ -254,85 +243,92 @@ export function RepHomeCourseMapRow() {
 
   const progressLabel =
     totalModules > 0
-      ? `${completedModules} of ${totalModules} modules · ${courseProgressPct}%`
-      : `${courseProgressPct}%`;
+      ? `${completedModules} of ${totalModules} modules completed`
+      : 'Course progress';
+
+  const viewCoursesLink = (
+    <Link href={REP_HOME_PROGRAMS_PATH} className={cn(REP_HOME_PRIMARY_BTN, 'h-9 shrink-0 px-4')}>
+      View courses
+      <ChevronRight className="size-3.5 opacity-90" aria-hidden />
+    </Link>
+  );
 
   return (
     <section id="rep-course-map" className={SECTION_CLASS} aria-label="Course map">
-      <p className={REP_HOME_SECTION_EYEBROW}>Module path</p>
-
-      <div
-        className={cn(
-          'mt-3 flex flex-col gap-4',
-          showCourseSelect && 'lg:flex-row lg:items-start lg:justify-between lg:gap-8',
-        )}
-      >
-        <div className="min-w-0 flex-1 space-y-3">
-          {showCourseMapLoading ? (
-            <div className="space-y-3 pb-3 animate-pulse">
-              <div className="h-5 w-48 max-w-full rounded sn-skeleton" />
-              <div className="flex items-center gap-3">
-                <div className="h-1.5 min-w-0 flex-1 rounded-full sn-skeleton" />
-                <div className="h-4 w-10 shrink-0 rounded sn-skeleton" />
-              </div>
+      <div className="mb-6">
+        {showCourseMapLoading ? (
+          <div className="animate-pulse space-y-3">
+            <div className="h-7 w-56 max-w-full rounded-md sn-skeleton" />
+            <div className="flex max-w-md items-center gap-3">
+              <div className="h-1.5 min-w-0 flex-1 rounded-full sn-skeleton" />
+              <div className="h-4 w-10 shrink-0 rounded sn-skeleton" />
             </div>
-          ) : (
-            <>
-              <h2 className={REP_HOME_SECTION_TITLE}>{activeCourseTitle}</h2>
-              {learn ? (
-                <div className="max-w-lg pb-3">
-                  <div className="flex items-center gap-3">
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <h2 className="text-[clamp(1.2rem,2.4vw,1.5rem)] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
+                {activeCourseTitle}
+              </h2>
+              {Boolean(learn) && totalModules > 0 ? (
+                <div className="flex max-w-xl items-center gap-3">
+                  <div
+                    className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--line2)]"
+                    role="progressbar"
+                    aria-valuenow={courseProgressPct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={`${activeCourseTitle}, ${progressLabel}`}
+                  >
                     <div
-                      className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--line2)]"
-                      role="progressbar"
-                      aria-valuenow={courseProgressPct}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={`${activeCourseTitle}, ${progressLabel}`}
-                    >
-                      <div
-                        className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-300 ease-out"
-                        style={{ width: `${courseProgressPct}%` }}
-                      />
-                    </div>
-                    <span className="shrink-0 text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
-                      {courseProgressPct}%
-                    </span>
+                      className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-300 ease-out"
+                      style={{ width: `${courseProgressPct}%` }}
+                    />
                   </div>
+                  <span className="shrink-0 text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
+                    {courseProgressPct}%
+                  </span>
+                  <span className="shrink-0 text-[12px] text-[color:var(--t2)]">
+                    · {progressLabel}
+                  </span>
                 </div>
               ) : null}
-            </>
-          )}
-        </div>
+            </div>
 
-        {showCourseSelect && !showCourseMapLoading ? (
-          <div className="w-full shrink-0 lg:w-[min(100%,16rem)] lg:max-w-[18rem]">
-            <Select value={effectiveEnrollmentId} onValueChange={selectEnrollment}>
-              <SelectTrigger aria-label="Choose program" className={REP_HOME_SELECT_TRIGGER}>
-                <SelectValue placeholder="Choose a program" />
-              </SelectTrigger>
-              <SelectContent
-                position="popper"
-                sideOffset={8}
-                align="end"
-                className={cn(REP_HOME_SELECT_CONTENT, 'max-h-[min(280px,70vh)]')}
-              >
-                {enrolledCourses.map((row) => (
-                  <SelectItem
-                    key={row.enrollmentId}
-                    value={row.enrollmentId}
-                    className={REP_HOME_SELECT_ITEM}
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+              {showCourseSelect ? (
+                <Select value={effectiveEnrollmentId} onValueChange={selectEnrollment}>
+                  <SelectTrigger
+                    aria-label="Choose course"
+                    className={cn(REP_HOME_SELECT_TRIGGER, 'h-9 min-h-9 w-full sm:w-[min(100%,16rem)]')}
                   >
-                    {repHomeEnrollmentCourseTitle(row)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                    <SelectValue placeholder="Choose course" />
+                  </SelectTrigger>
+                  <SelectContent
+                    position="popper"
+                    sideOffset={8}
+                    align="end"
+                    className={cn(REP_HOME_SELECT_CONTENT, 'max-h-[min(280px,70vh)]')}
+                  >
+                    {enrolledCourses.map((row) => (
+                      <SelectItem
+                        key={row.enrollmentId}
+                        value={row.enrollmentId}
+                        className={REP_HOME_SELECT_ITEM}
+                      >
+                        {repHomeEnrollmentCourseTitle(row)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : null}
+              {viewCoursesLink}
+            </div>
           </div>
-        ) : null}
+        )}
       </div>
 
-      <div className="mt-5 pb-6 sm:mt-6 sm:pb-10">
+      <div className="pt-2 pb-4 sm:pt-4 sm:pb-8">
         {showCourseMapLoading ? (
           <CourseMapSkeleton showHeader={false} />
         ) : !hasModules ? (
@@ -342,12 +338,13 @@ export function RepHomeCourseMapRow() {
               'flex flex-col items-center justify-center gap-3 px-6 py-14 text-center',
             )}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--blue)] ring-1 ring-inset ring-white/[0.06]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--line2)]">
               <BookOpen className="h-6 w-6" strokeWidth={1.5} />
             </div>
             <p className="max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
               No published modules for this program yet. Check back when your admin adds content to the path.
             </p>
+            {viewCoursesLink}
           </div>
         ) : (
           <SalesModuleCardsGrid
@@ -361,17 +358,6 @@ export function RepHomeCourseMapRow() {
           />
         )}
       </div>
-
-      {enrolledCourses.length > 0 && !showCourseMapLoading ? (
-        <RepHomeProgramsSection
-          className="pt-2"
-          courses={enrolledCourses}
-          allCourses={enrolledCourses}
-          onOpenCourse={openCourse}
-          onViewCourseDetails={viewCourseDetails}
-          showViewAllLink
-        />
-      ) : null}
     </section>
   );
 }

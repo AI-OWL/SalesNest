@@ -4,11 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertTriangle,
-  BookOpen,
   ChevronDown,
   ChevronRight,
   ExternalLink,
-  Home,
   Lock,
   Play,
   UserPlus,
@@ -20,7 +18,6 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api'
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants'
 import {
-  REP_HOME_NAV_LINK,
   REP_HOME_NAV_LINK_GHOST,
   REP_HOME_PAGE_COLUMN,
   REP_HOME_PAGE_HEADER,
@@ -537,7 +534,7 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
                             key={b.id}
                             className="flex items-center gap-3 rounded-[var(--r-md)] px-3 py-2.5 transition-colors hover:bg-[color:var(--s3)]"
                           >
-                            <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+                            <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                               {blockIconLabel(b.block_type)}
                             </span>
                             <span className="min-w-0 flex-1 text-[14px] text-[color:var(--t1)]">
@@ -584,20 +581,6 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
                 {data.title || 'Untitled course'}
               </h1>
               <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">{headerDescription}</p>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <Link href="/home" className={REP_HOME_NAV_LINK}>
-                  <Home className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                  Home
-                  <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-                </Link>
-                <Link href={REP_HOME_PROGRAMS_PATH} className={REP_HOME_NAV_LINK}>
-                  <BookOpen className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                  Your courses
-                </Link>
-                <Link href="/hatch/learn/analytics" className={REP_HOME_NAV_LINK_GHOST}>
-                  Analytics
-                </Link>
-              </div>
               {startHref ? (
                 <div className="pt-2">
                   <Link href={startHref} className={cn(REP_HOME_PRIMARY_BTN, 'h-9 px-5')}>
@@ -605,17 +588,6 @@ export function LibraryCourseDetailClient({ courseId }: { courseId: string }) {
                     {startLabel}
                   </Link>
                 </div>
-              ) : null}
-            </div>
-            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end sm:text-right">
-              <p className="text-[clamp(2rem,4vw,2.75rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] tabular-nums">
-                {courseProgressPct}%
-              </p>
-              <p className="text-[11px] font-medium text-[color:var(--t2)]">complete</p>
-              {totalModules > 0 ? (
-                <p className="text-[12px] font-semibold text-[color:var(--blue)]">
-                  {completedModules} of {totalModules} modules
-                </p>
               ) : null}
             </div>
           </header>

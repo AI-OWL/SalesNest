@@ -21,8 +21,8 @@ import { cn } from '@/lib/utils';
 export type RepHomeProgramsSectionProps = {
   courses: RepHomeEnrolledCourse[];
   allCourses: RepHomeEnrolledCourse[];
-  onOpenCourse: (enrollmentId: string, courseId: string) => void;
-  onViewCourseDetails?: (courseId: string) => void;
+  onLearnCourse: (enrollmentId: string, courseId: string, moduleId: string) => void;
+  onViewCourseDetails: (courseId: string) => void;
   pageSize?: number;
   /** Show “View all programs” when more than one page of results. */
   showViewAllLink?: boolean;
@@ -32,7 +32,7 @@ export type RepHomeProgramsSectionProps = {
 export function RepHomeProgramsSection({
   courses,
   allCourses,
-  onOpenCourse,
+  onLearnCourse,
   onViewCourseDetails,
   pageSize = REP_HOME_PROGRAMS_PREVIEW_PAGE_SIZE,
   showViewAllLink = true,
@@ -64,7 +64,7 @@ export function RepHomeProgramsSection({
           <p className={REP_HOME_SECTION_EYEBROW}>Programs</p>
           <h3 className={cn(REP_HOME_SECTION_TITLE, 'mt-1')}>Your programs</h3>
           <p className={REP_HOME_SECTION_DESC}>
-            Open a program to review its overview, or select one to update the module path above.
+            Start or continue learning, or open a program for the full overview.
           </p>
         </div>
         {hasViewAll ? (
@@ -80,7 +80,7 @@ export function RepHomeProgramsSection({
         allCourses={allCourses}
         showRoad={false}
         cardNumberOffset={cardNumberOffset}
-        onOpenCourse={onOpenCourse}
+        onLearnCourse={onLearnCourse}
         onViewCourseDetails={onViewCourseDetails}
       />
 

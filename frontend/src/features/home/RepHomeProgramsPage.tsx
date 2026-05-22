@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  Home,
   Layers,
   Play,
 } from 'lucide-react';
@@ -44,10 +43,14 @@ const NAV_LINK_GHOST = cn(
   'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]',
 );
 
+/** Matches `/hatch/learn/analytics` KPI tiles. */
 const KPI_TILE = cn(
   'isolate flex min-h-[132px] min-w-0 flex-col overflow-hidden',
   'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
   'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
+  'transition-[transform,border-color,box-shadow] duration-200',
+  'motion-safe:hover:-translate-y-px',
+  'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
 );
 
 type ProgramFilter = 'all' | 'new' | 'completed' | 'left';
@@ -111,13 +114,71 @@ export function RepHomeProgramsPage() {
     return filteredCourses.slice(start, start + REP_HOME_PROGRAMS_PAGE_SIZE);
   }, [filteredCourses, safePage]);
 
+  const courseKpis = useMemo(
+    () => [
+      {
+        name: 'Total courses',
+        value: String(summary.total),
+        change:
+          summary.total === 0
+            ? 'No enrollments yet'
+            : summary.total === 1
+              ? '1 enrolled program'
+              : `${summary.total} enrolled programs`,
+        Icon: BookOpen,
+        iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
+      },
+      {
+        name: 'In progress',
+        value: String(summary.inProgress),
+        change:
+          summary.inProgress === 0
+            ? 'All caught up'
+            : summary.inProgress === 1
+              ? '1 active program'
+              : `${summary.inProgress} active programs`,
+        Icon: Clock,
+        iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
+      },
+      {
+        name: 'Completed',
+        value: String(summary.completed),
+        change:
+          summary.completed === 0
+            ? 'None finished yet'
+            : summary.completed === 1
+              ? '1 program done'
+              : `${summary.completed} programs done`,
+        Icon: CheckCircle2,
+        iconShell: 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--bb)]',
+      },
+      {
+        name: 'Modules',
+        value: String(summary.modules),
+        change:
+          summary.modules === 0
+            ? 'Modules appear when enrolled'
+            : summary.modules === 1
+              ? '1 module in path'
+              : `${summary.modules} modules in paths`,
+        Icon: Layers,
+        iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
+      },
+    ],
+    [summary],
+  );
+
   const courseDetailPath = (courseId: string) =>
     `/library/courses/${encodeURIComponent(courseId)}`;
 
-  const openCourse = (enrollmentId: string, courseId: string) => {
+  const selectEnrollment = (enrollmentId: string) => {
     if (user?.id) setStoredRepHomeEnrollmentId(user.id, enrollmentId);
     dispatchRepHomeEnrollmentChanged(enrollmentId);
-    router.push(courseDetailPath(courseId));
+  };
+
+  const learnCourse = (enrollmentId: string, courseId: string, moduleId: string) => {
+    selectEnrollment(enrollmentId);
+    router.push(`/hatch/learn/modules/${encodeURIComponent(moduleId)}`);
   };
 
   const viewCourseDetails = (courseId: string) => {
@@ -144,31 +205,6 @@ export function RepHomeProgramsPage() {
               Every program you are assigned to. Open any card for the full course overview, curriculum, and
               module progress.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Link href="/home" className={NAV_LINK}>
-                <Home className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                Home
-                <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-              </Link>
-              <Link href="/training" className={NAV_LINK_GHOST}>
-                Practice hub
-              </Link>
-              <Link href="/hatch/learn/analytics" className={NAV_LINK_GHOST}>
-                Analytics
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:items-end sm:text-right">
-            <p className="text-[clamp(2rem,4vw,2.75rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-              {summary.inProgress}
-            </p>
-            <p className="text-[11px] font-medium text-[color:var(--t2)]">in progress</p>
-            {summary.completed > 0 ? (
-              <p className="text-[12px] font-semibold text-[color:var(--g)]">
-                {summary.completed} completed
-              </p>
-            ) : null}
           </div>
         </header>
 
@@ -201,57 +237,40 @@ export function RepHomeProgramsPage() {
           </section>
         ) : (
           <>
-            {/* ── Summary KPIs ─────────────────────────────────────────── */}
+            {/* ── Summary KPIs (analytics shell) ───────────────────────── */}
             <section aria-label="Course summary">
-              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {[
-                  {
-                    label: 'Total courses',
-                    value: String(summary.total),
-                    Icon: BookOpen,
-                    iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
-                  },
-                  {
-                    label: 'In progress',
-                    value: String(summary.inProgress),
-                    Icon: Clock,
-                    iconShell: 'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
-                  },
-                  {
-                    label: 'Completed',
-                    value: String(summary.completed),
-                    Icon: CheckCircle2,
-                    iconShell: 'bg-emerald-500/10 text-emerald-300 ring-1 ring-inset ring-emerald-500/20',
-                  },
-                  {
-                    label: 'Modules',
-                    value: String(summary.modules),
-                    Icon: Layers,
-                    iconShell: 'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
-                  },
-                ].map(({ label, value, Icon, iconShell }) => (
-                  <article key={label} className={KPI_TILE}>
-                    <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <dt className="text-[12px] font-medium leading-snug text-[color:var(--t2)]">
-                          {label}
-                        </dt>
-                        <div
-                          className={cn(
-                            'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                            iconShell,
-                          )}
-                          aria-hidden
-                        >
-                          <Icon className="size-4" strokeWidth={2} />
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+                {courseKpis.map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <article key={item.name} className={KPI_TILE}>
+                      <div className="flex flex-1 flex-col justify-between gap-3 p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                            {item.name}
+                          </dt>
+                          <div
+                            className={cn(
+                              'flex size-9 shrink-0 items-center justify-center rounded-xl',
+                              item.iconShell,
+                            )}
+                            aria-hidden
+                          >
+                            <Icon className="size-[18px]" strokeWidth={2} />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-baseline gap-2.5">
+                          <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
+                            {item.value}
+                          </dd>
+                          <span className="inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
+                            {item.change}
+                          </span>
                         </div>
                       </div>
-                      <dd className="text-[clamp(1.5rem,3vw,1.875rem)] font-semibold leading-none tracking-[-0.04em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-                        {value}
-                      </dd>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </dl>
             </section>
 
@@ -292,13 +311,13 @@ export function RepHomeProgramsPage() {
                   );
                 })}
               </div>
-              <p className="shrink-0 text-[12px] tabular-nums text-[color:var(--t3)]">
+              <p className="shrink-0 text-[12px] tabular-nums text-[color:var(--t2)]">
                 {totalItems} course{totalItems === 1 ? '' : 's'}
               </p>
             </div>
 
             {/* ── Course grid ──────────────────────────────────────────── */}
-            <section aria-label="Course catalog">
+            <section id="programs-course-catalog" aria-label="Course catalog">
               {filteredCourses.length ? (
                 <>
                   <RepHomeCoursesPathGrid
@@ -306,7 +325,7 @@ export function RepHomeProgramsPage() {
                     allCourses={enrolledCourses}
                     showRoad={false}
                     cardNumberOffset={(safePage - 1) * REP_HOME_PROGRAMS_PAGE_SIZE}
-                    onOpenCourse={openCourse}
+                    onLearnCourse={learnCourse}
                     onViewCourseDetails={viewCourseDetails}
                   />
                   <LibraryModulePagination

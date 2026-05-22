@@ -8,6 +8,9 @@ export const REP_HOME_PAGE_HEADER = cn(
   'sm:flex-row sm:items-start sm:justify-between',
 );
 
+/** Muted copy grey — matches “My learning” eyebrow (`--t2`). Prefer over `--t3` on rep surfaces. */
+export const REP_HOME_MUTED_TEXT = 'text-[color:var(--t2)]';
+
 export const REP_HOME_HEADER_EYEBROW =
   'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
 
@@ -36,10 +39,18 @@ export const REP_HOME_PRIMARY_BTN = cn(
   'transition-colors hover:bg-[color:var(--blue-h)]',
 );
 
-/** Full-width card action (programs grid). */
+/** Compact primary card action on programs grid (Start / Continue / Review). */
 export const REP_HOME_CARD_BTN = cn(
   REP_HOME_PRIMARY_BTN,
-  'mt-auto h-8 w-full px-3',
+  'h-7 w-full gap-1 rounded-md px-2.5 text-[11px]',
+);
+
+/** Secondary card action — outline, pairs with primary learn CTA. */
+export const REP_HOME_CARD_BTN_SECONDARY = cn(
+  'inline-flex h-7 w-full items-center justify-center gap-1 rounded-md border border-[color:var(--line2)]',
+  'bg-[color:var(--s2)] px-2.5 text-[11px] font-semibold text-[color:var(--t2)]',
+  'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+  'disabled:pointer-events-none disabled:opacity-45',
 );
 
 export const REP_HOME_SECTION_EYEBROW = REP_HOME_HEADER_EYEBROW;

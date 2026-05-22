@@ -644,7 +644,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
           {firstName ? `, ${firstName}` : ''}
         </h1>
         <p className={REP_HOME_HEADER_SUBTITLE}>
-          Pick up your course where you left off—open the next module below, or switch programs when you are ready.
+          Pick up your active program below, or view all programs to browse every course you are enrolled in.
         </p>
       </div>
       <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">

@@ -151,7 +151,7 @@ export function RepHomeLearningResumeStrip({ className }: RepHomeLearningResumeS
         <div className="min-w-0 flex-1 overflow-hidden" title={stripHoverTitle}>
           <p className="truncate text-[12px] font-semibold leading-tight text-[color:var(--t1)]">
             <span className="font-semibold">Next step in your course</span>
-            <span className="mx-1 text-[color:var(--t3)]">·</span>
+            <span className="mx-1 text-[color:var(--t2)]">·</span>
             <span className="font-medium text-[color:var(--t1)]">{resumeMod.title}</span>
           </p>
         </div>

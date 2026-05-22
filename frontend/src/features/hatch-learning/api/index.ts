@@ -325,6 +325,8 @@ export interface HatchEnrollmentListItem {
   updated_at: string;
   module_count?: number;
   modules?: HatchEnrollmentModuleOutlineItem[];
+  completed_modules?: number;
+  progress_percent?: number;
 }
 
 export async function listHatchEnrollments() {

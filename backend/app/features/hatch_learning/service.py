@@ -1033,6 +1033,7 @@ class HatchLearningService:
             out: list[EnrollmentListItemResponse] = []
             for e in rows:
                 mods = data.get_course_modules(e.course_id)
+                total_modules = len(mods)
                 outline = [
                     {
                         "id": m.id,
@@ -1040,6 +1041,19 @@ class HatchLearningService:
                     }
                     for m in mods
                 ]
+                if e.status in ("completed", "graduated"):
+                    completed_count = total_modules
+                    progress_percent = 100.0 if total_modules > 0 else 0.0
+                else:
+                    all_progress = data.get_all_module_progress(e.id)
+                    completed_count = sum(
+                        1 for p in all_progress if p.status == "completed"
+                    )
+                    progress_percent = (
+                        (completed_count / total_modules * 100)
+                        if total_modules > 0
+                        else 0.0
+                    )
                 out.append(
                     EnrollmentListItemResponse(
                         enrollment_id=e.id,
@@ -1047,8 +1061,10 @@ class HatchLearningService:
                         course_title=(e.course.title if e.course else "") or "Course",
                         status=e.status,
                         updated_at=e.updated_at,
-                        module_count=len(mods),
+                        module_count=total_modules,
                         modules=outline,
+                        completed_modules=completed_count,
+                        progress_percent=round(progress_percent, 1),
                     )
                 )
             return out

@@ -12,6 +12,8 @@ export type RepHomeEnrolledCourse = {
   updatedAt: string
   /** From enrollments API — used when library merge would zero out module_ids. */
   moduleCount: number
+  completedModules: number
+  progressPercent: number
 }
 
 function normalizeEnrollmentModuleOutline(
@@ -60,10 +62,95 @@ export function resolveRepHomeProgramModuleCount(row: RepHomeEnrolledCourse): nu
   return resolveLibraryCourseModuleCount(row.course)
 }
 
+export type RepHomeProgramCardProgress = {
+  pct: number
+  completed: number
+  total: number
+  modulesLabel: string
+}
+
+/** Progress for program cards — uses enrollment API, with status fallbacks. */
+export function resolveRepHomeProgramCardProgress(
+  row: RepHomeEnrolledCourse,
+): RepHomeProgramCardProgress {
+  const total = resolveRepHomeProgramModuleCount(row)
+  const status = row.enrollmentStatus.trim().toLowerCase()
+  const completedFromApi =
+    typeof row.completedModules === 'number' && Number.isFinite(row.completedModules)
+      ? Math.max(0, Math.round(row.completedModules))
+      : null
+  const pctFromApi =
+    typeof row.progressPercent === 'number' && Number.isFinite(row.progressPercent)
+      ? Math.min(100, Math.max(0, Math.round(row.progressPercent)))
+      : null
+
+  if (isEnrollmentCompleted(status) || status === 'completed' || status === 'graduated') {
+    const completed = total > 0 ? total : completedFromApi ?? 0
+    return {
+      pct: 100,
+      completed,
+      total,
+      modulesLabel:
+        total > 0 ? `${completed} of ${total} modules` : 'Completed',
+    }
+  }
+
+  const completed = completedFromApi ?? 0
+  let pct = pctFromApi
+  if (pct == null) {
+    pct = total > 0 ? Math.min(100, Math.max(0, Math.round((completed / total) * 100))) : 0
+  }
+
+  return {
+    pct,
+    completed,
+    total,
+    modulesLabel:
+      total > 0 ? `${completed} of ${total} modules` : `${pct}% complete`,
+  }
+}
+
 const COMPLETED_ENROLLMENT = /complete|graduated/i
 
 export function isEnrollmentCompleted(status: string): boolean {
   return COMPLETED_ENROLLMENT.test(status.trim())
+}
+
+export type RepHomeProgramCardPathStatus = 'completed' | 'active' | 'locked'
+
+export type RepHomeProgramCardLearnAction = {
+  label: 'Start' | 'Continue' | 'Review'
+  moduleId: string | null
+  disabled: boolean
+}
+
+/** First module on the enrollment path — used for card Start / Continue / Review. */
+export function resolveRepHomeProgramFirstModuleId(course: LibraryCourse): string | null {
+  const fromOutline = course.hatch_module_outline?.[0]?.id
+  if (fromOutline) return fromOutline
+  const fromIds = course.module_ids?.[0]
+  return fromIds ? String(fromIds) : null
+}
+
+/** Primary learn CTA copy and availability from enrollment + path lock state. */
+export function resolveRepHomeProgramCardLearnAction(
+  item: RepHomeEnrolledCourse,
+  pathStatus: RepHomeProgramCardPathStatus,
+): RepHomeProgramCardLearnAction {
+  const status = item.enrollmentStatus.trim().toLowerCase()
+  const moduleId = resolveRepHomeProgramFirstModuleId(item.course)
+  const completed = isEnrollmentCompleted(status) || pathStatus === 'completed'
+
+  if (pathStatus === 'locked') {
+    return { label: 'Start', moduleId, disabled: true }
+  }
+  if (completed) {
+    return { label: 'Review', moduleId, disabled: !moduleId }
+  }
+  if (status === 'in_progress') {
+    return { label: 'Continue', moduleId, disabled: !moduleId }
+  }
+  return { label: 'Start', moduleId, disabled: !moduleId }
 }
 
 export function mergeEnrolledCoursesWithLibrary(
@@ -105,12 +192,25 @@ export async function fetchRepHomeEnrolledCourses(): Promise<RepHomeEnrolledCour
       outlineLen,
       course.module_ids.length,
     )
+    const completedModules =
+      typeof e.completed_modules === 'number' && Number.isFinite(e.completed_modules)
+        ? Math.max(0, Math.round(e.completed_modules))
+        : 0
+    const progressPercent =
+      typeof e.progress_percent === 'number' && Number.isFinite(e.progress_percent)
+        ? Math.min(100, Math.max(0, e.progress_percent))
+        : moduleCount > 0
+          ? (completedModules / moduleCount) * 100
+          : 0
+
     return {
       course,
       enrollmentId: e.enrollment_id,
       enrollmentStatus: e.status,
       updatedAt: e.updated_at,
       moduleCount,
+      completedModules,
+      progressPercent,
     }
   })
 }

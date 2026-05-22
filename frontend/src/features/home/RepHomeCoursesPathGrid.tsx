@@ -1,14 +1,19 @@
 'use client';
 
-import { CheckCircle2, ChevronRight, Lock } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CourseCardHero } from '@/components/library/CourseCardHero';
-import { REP_HOME_CARD_BTN } from '@/features/home/repHomePageChrome';
+import {
+  REP_HOME_CARD_BTN,
+  REP_HOME_CARD_BTN_SECONDARY,
+  REP_HOME_MUTED_TEXT,
+} from '@/features/home/repHomePageChrome';
 import {
   isEnrollmentCompleted,
-  resolveRepHomeProgramModuleCount,
+  resolveRepHomeProgramCardLearnAction,
   type RepHomeEnrolledCourse,
 } from '@/features/home/repHomeEnrolledCourses';
+import { RoadPathEndMarker } from '@/features/hatch-learning/components/roadPathMarkers';
 
 type PathStatus = 'completed' | 'active' | 'locked';
 
@@ -84,9 +89,9 @@ type RepHomeCoursesPathGridProps = {
   showRoad?: boolean;
   /** 0-based index of the first card (for paginated lists). */
   cardNumberOffset?: number;
-  onOpenCourse: (enrollmentId: string, courseId: string) => void;
-  /** Locked cards open course detail without changing active enrollment (view-only). */
-  onViewCourseDetails?: (courseId: string) => void;
+  /** Opens the first module on the path (after setting active enrollment). */
+  onLearnCourse: (enrollmentId: string, courseId: string, moduleId: string) => void;
+  onViewCourseDetails: (courseId: string) => void;
 };
 
 export function RepHomeCoursesPathGrid({
@@ -94,11 +99,11 @@ export function RepHomeCoursesPathGrid({
   allCourses,
   showRoad = true,
   cardNumberOffset = 0,
-  onOpenCourse,
+  onLearnCourse,
   onViewCourseDetails,
 }: RepHomeCoursesPathGridProps) {
-  const cardHeight = 220;
-  const gapY = showRoad ? 48 : 36;
+  const cardHeight = 340;
+  const gapY = showRoad ? 56 : 36;
   const count = courses.length;
   const display = buildSnakeOrder(count, 3);
 
@@ -179,15 +184,6 @@ export function RepHomeCoursesPathGrid({
             <path
               d={roadPathStr}
               fill="none"
-              stroke="color-mix(in oklab, var(--t1) 20%, transparent)"
-              strokeWidth="30"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.15"
-            />
-            <path
-              d={roadPathStr}
-              fill="none"
               stroke="color-mix(in oklab, var(--t1) 55%, transparent)"
               strokeWidth="2.5"
               strokeDasharray="16 10"
@@ -237,48 +233,14 @@ export function RepHomeCoursesPathGrid({
               START
             </text>
 
-            <circle
-              cx={finishX}
-              cy={finishY}
-              r="28"
-              fill="none"
-              stroke="color-mix(in oklab, var(--g) 60%, transparent)"
-              strokeWidth="8"
-              opacity="0.3"
-            />
-            <circle
-              cx={finishX}
-              cy={finishY}
-              r="20"
-              fill="color-mix(in oklab, var(--g) 22%, var(--s2))"
-              stroke="color-mix(in oklab, var(--g) 75%, transparent)"
-              strokeWidth="2"
-            />
-            <rect
-              x={finishX - 9}
-              y={finishY - 9}
-              width="9"
-              height="9"
-              fill="color-mix(in oklab, var(--g) 95%, white)"
-              rx="1"
-            />
-            <rect x={finishX} y={finishY - 9} width="9" height="9" fill="none" />
-            <rect x={finishX - 9} y={finishY} width="9" height="9" fill="none" />
-            <rect
-              x={finishX}
-              y={finishY}
-              width="9"
-              height="9"
-              fill="color-mix(in oklab, var(--g) 95%, white)"
-              rx="1"
-            />
+            <RoadPathEndMarker cx={finishX} cy={finishY} />
             <text
               x={finishX}
               y={finishY + 32}
               textAnchor="middle"
               fontSize="10"
               fontWeight="700"
-              fill="color-mix(in oklab, var(--g) 80%, white)"
+              fill="color-mix(in oklab, var(--blue-h) 75%, var(--t2))"
               fontFamily="monospace"
               letterSpacing="0.1em"
             >
@@ -292,8 +254,8 @@ export function RepHomeCoursesPathGrid({
         className={cn(
           'relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4',
           showRoad
-            ? 'gap-4 gap-y-8 sm:gap-5 sm:gap-y-10 lg:grid-cols-3 lg:gap-x-10 lg:gap-y-16'
-            : 'gap-4 gap-y-6 sm:gap-5 lg:grid-cols-4 lg:gap-6',
+            ? 'gap-5 gap-y-10 sm:gap-6 sm:gap-y-14 lg:grid-cols-3 lg:gap-x-12 lg:gap-y-14'
+            : 'gap-5 gap-y-8 sm:gap-6 lg:grid-cols-4 lg:gap-8',
         )}
       >
         {display.map((index, pathIndex) => {
@@ -305,84 +267,97 @@ export function RepHomeCoursesPathGrid({
           const isLocked = status === 'locked';
           const isActive = status === 'active';
           const isCompleted = status === 'completed';
-          const modCount = resolveRepHomeProgramModuleCount(item);
           const audTag = course.library_audience?.trim() ?? '';
 
-          const numberColor = isCompleted
-            ? 'text-[color:var(--g)]'
-            : isActive
-              ? 'text-[color:var(--blue)]'
-              : 'text-[color:var(--t3)]';
-
-          const openCourse = () => {
-            if (isLocked && onViewCourseDetails) {
-              onViewCourseDetails(course.id);
-            } else {
-              onOpenCourse(enrollmentId, course.id);
-            }
-          };
+          const pathStatus: 'completed' | 'active' | 'locked' = isCompleted
+            ? 'completed'
+            : isLocked
+              ? 'locked'
+              : 'active';
+          const learnAction = resolveRepHomeProgramCardLearnAction(item, pathStatus);
 
           return (
             <article
               key={`${enrollmentId}-${course.id}`}
               className={cn(
-                'group relative flex w-full flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
-                'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-                showRoad && 'max-w-[292px] justify-self-center',
-                'h-[220px]',
+                'group relative flex h-[340px] w-full flex-col overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]',
+                'shadow-[0_2px_10px_rgba(0,0,0,0.18)] transition-[border-color,box-shadow] duration-200',
+                'hover:border-[color:color-mix(in_oklab,var(--bb)_50%,var(--line2))] hover:shadow-[0_4px_16px_rgba(0,0,0,0.24)]',
+                showRoad && 'max-w-[300px] justify-self-center',
                 isActive && 'ring-1 ring-[color:var(--bb)]',
-                isLocked && 'opacity-90',
+                isLocked && 'opacity-[0.92]',
               )}
             >
-              <div className="relative h-[100px] w-full shrink-0 overflow-hidden">
-                <CourseCardHero audienceTag={audTag || null} className="h-full" />
-                <span
-                  className={cn(
-                    'absolute left-3 top-2.5 z-[2] font-mono text-[10px] font-bold tracking-[0.18em]',
-                    numberColor,
+              {/* Header — hero + title on one surface */}
+              <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2 px-3.5 pt-3.5">
+                  {showRoad ? (
+                    <span className={cn('font-mono text-[10px] font-semibold tabular-nums tracking-widest', REP_HOME_MUTED_TEXT)}>
+                      {String(pathIndex + 1 + cardNumberOffset).padStart(2, '0')}
+                    </span>
+                  ) : audTag ? (
+                    <span className={cn('max-w-[55%] truncate text-[10px] font-medium uppercase tracking-wide', REP_HOME_MUTED_TEXT)}>
+                      {audTag}
+                    </span>
+                  ) : (
+                    <span />
                   )}
-                >
-                  {String(pathIndex + 1 + cardNumberOffset).padStart(2, '0')}
-                </span>
-                <div className="absolute right-2.5 top-2.5 z-[2]">
                   {isCompleted ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--g)] backdrop-blur-sm">
-                      <CheckCircle2 className="h-2.5 w-2.5" strokeWidth={2.5} />
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s2)]/90 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+                      <CheckCircle2 className="h-3 w-3" strokeWidth={2.5} aria-hidden />
                       Done
                     </span>
                   ) : isActive ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--bb)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--blue)] backdrop-blur-sm">
-                      <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--blue)] opacity-60" />
-                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--blue)]" />
-                      </span>
-                      Current
-                    </span>
-                  ) : isLocked ? (
-                    <span className="inline-flex items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 p-1 backdrop-blur-sm">
-                      <Lock className="h-2.5 w-2.5 text-[color:var(--t3)]" strokeWidth={2} />
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s2)]/90 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+                      <span className="size-1.5 rounded-full bg-[color:var(--blue)]" aria-hidden />
+                      Active
                     </span>
                   ) : null}
                 </div>
-              </div>
 
-              <div className="flex flex-1 flex-col justify-between gap-2 p-3.5">
-                <div>
-                  <p
-                    className={cn(
-                      'line-clamp-2 text-[13px] font-semibold leading-snug tracking-[-0.015em]',
-                      isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]',
-                    )}
+                <div className="relative min-h-[9rem] flex-1">
+                  <CourseCardHero
+                    audienceTag={audTag || null}
+                    prominent
+                    unifiedSurface
+                    className="absolute inset-0 h-full w-full"
+                  />
+                </div>
+
+                <div className="relative z-[2] shrink-0 px-4 pb-3.5 pt-1">
+                  <h3
+                    className="line-clamp-3 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]"
+                    title={course.title}
                   >
                     {course.title}
-                  </p>
-                  <p className="mt-1 line-clamp-1 text-[11.5px] text-[color:var(--t2)]">
-                    {modCount} module{modCount === 1 ? '' : 's'}
-                  </p>
+                  </h3>
                 </div>
-                <button type="button" onClick={openCourse} className={REP_HOME_CARD_BTN}>
+              </div>
+
+              {/* Footer — compact actions */}
+              <div className="flex shrink-0 flex-col gap-2 border-t border-[color:var(--line2)] px-3.5 py-3">
+                <button
+                  type="button"
+                  disabled={learnAction.disabled}
+                  className={cn(
+                    REP_HOME_CARD_BTN,
+                    'h-8 w-full text-[12px] disabled:cursor-not-allowed disabled:opacity-50',
+                  )}
+                  onClick={() => {
+                    if (learnAction.disabled || !learnAction.moduleId) return;
+                    onLearnCourse(enrollmentId, course.id, learnAction.moduleId);
+                  }}
+                >
+                  <Play className="size-3 shrink-0" strokeWidth={2.5} aria-hidden />
+                  {learnAction.label}
+                </button>
+                <button
+                  type="button"
+                  className={cn(REP_HOME_CARD_BTN_SECONDARY, 'h-8 w-full text-[12px]')}
+                  onClick={() => onViewCourseDetails(course.id)}
+                >
                   View course
-                  <ChevronRight className="size-3.5 opacity-90" aria-hidden />
+                  <ChevronRight className="size-3 opacity-70" strokeWidth={2} aria-hidden />
                 </button>
               </div>
             </article>

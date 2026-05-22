@@ -209,8 +209,8 @@ export function RepHomeProgramsPage() {
         </header>
 
         {pending ? (
-          <div aria-busy="true" aria-label="Loading courses">
-            <RouteMorphLoading label="Loading courses" variant="embedded" />
+          <div aria-busy="true" aria-label="Loading your courses">
+            <RouteMorphLoading label="Loading your courses" variant="embedded" />
           </div>
         ) : coursesQuery.isError ? null : !enrolledCourses.length ? (
           <section

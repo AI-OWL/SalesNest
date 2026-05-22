@@ -14,7 +14,11 @@ import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
 const FLOW_TOTAL = 5
 
-export function CosmosLandingPage() {
+type CosmosLandingPageProps = {
+  heroSubtitle: string
+}
+
+export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
   useReveal('.obsidian-cosmos .reveal')
 
   useEffect(() => {
@@ -34,7 +38,7 @@ export function CosmosLandingPage() {
         <main className="cosmos-main">
           {/* ── SECTION 1: Hero + onboarding preview ── */}
           {/* No CosmosFlowBoundary here — hero owns its full viewport */}
-          <HeroSection3D />
+          <HeroSection3D subtitle={heroSubtitle} />
 
           <hr className="section-divider" />
 

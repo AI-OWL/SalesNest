@@ -22,6 +22,19 @@ export type LibraryCourseDetailBundle = {
   progress: ProgressOverview | null
 }
 
+/** In-memory cache so course detail does not skeleton on every navigation back. */
+export const LIBRARY_COURSE_DETAIL_STALE_MS = 5 * 60_000
+export const LIBRARY_COURSE_DETAIL_GC_MS = 30 * 60_000
+
+export type LibraryCourseDetailQueryMode = 'rep' | 'admin'
+
+export function libraryCourseDetailQueryKey(
+  courseId: string,
+  mode: LibraryCourseDetailQueryMode,
+) {
+  return ['library-course-detail', courseId, mode] as const
+}
+
 type HatchCourseWire = {
   id?: string
   title?: string

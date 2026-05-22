@@ -33,6 +33,7 @@ import {
   HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
   hatchLearnTableBodyRowClass,
 } from '@/components/hatch/hatchUiTokens';
+import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme';
 
 interface HatchLeaderboardEntry {
   user_id: string;
@@ -81,51 +82,6 @@ function scoreHueClass(pct: number) {
   return 'text-[color:var(--t3)]';
 }
 
-/** Gold / silver / bronze podium — readable on dark workspace canvas. */
-const PODIUM_THEME: Record<
-  1 | 2 | 3,
-  {
-    shell: string;
-    rankBadge: string;
-    placeLabel: string;
-    avatar: string;
-    xpClass: string;
-    innerWell: string;
-    youBadge: string;
-  }
-> = {
-  1: {
-    shell:
-      'border-amber-400/50 bg-gradient-to-b from-amber-500/[0.18] via-amber-500/[0.06] to-transparent shadow-[0_0_48px_-10px_rgba(245,158,11,0.35)] md:min-h-[320px] md:scale-[1.02] md:z-10',
-    rankBadge: 'border-amber-400/45 bg-amber-500/20 text-amber-100',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400/90',
-    avatar: 'bg-gradient-to-br from-amber-300 to-amber-600 text-amber-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25)]',
-    xpClass: 'text-amber-400',
-    innerWell: 'border-amber-500/25 bg-[color:var(--s2)]/90',
-    youBadge: 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/35',
-  },
-  2: {
-    shell:
-      'border-slate-400/40 bg-gradient-to-b from-slate-300/[0.14] via-slate-400/[0.05] to-transparent shadow-[0_0_36px_-12px_rgba(148,163,184,0.28)] md:min-h-[280px]',
-    rankBadge: 'border-slate-400/40 bg-slate-400/15 text-slate-100',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300/90',
-    avatar: 'bg-gradient-to-br from-slate-200 to-slate-500 text-slate-900 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]',
-    xpClass: 'text-slate-200',
-    innerWell: 'border-slate-400/25 bg-[color:var(--s2)]/90',
-    youBadge: 'bg-slate-400/20 text-slate-100 ring-1 ring-slate-400/35',
-  },
-  3: {
-    shell:
-      'border-orange-700/45 bg-gradient-to-b from-orange-800/[0.22] via-orange-900/[0.08] to-transparent shadow-[0_0_32px_-10px_rgba(234,88,12,0.25)] md:min-h-[260px]',
-    rankBadge: 'border-orange-600/40 bg-orange-900/35 text-orange-100',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-orange-400/90',
-    avatar: 'bg-gradient-to-br from-orange-600 to-orange-900 text-orange-50 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]',
-    xpClass: 'text-orange-400',
-    innerWell: 'border-orange-700/30 bg-[color:var(--s2)]/90',
-    youBadge: 'bg-orange-600/25 text-orange-100 ring-1 ring-orange-500/40',
-  },
-};
-
 function ChangeIndicator({ change }: { change: number }) {
   if (change > 0) {
     return (
@@ -169,11 +125,7 @@ function PodiumCard({
     <button
       type="button"
       onClick={onOpen}
-      className={cn(
-        'relative flex w-full flex-col justify-between rounded-2xl border bg-[color:var(--s1)]/80 p-5 text-left shadow-lg backdrop-blur-[2px] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl',
-        theme.shell,
-        isMe && 'ring-2 ring-[color:var(--bb)] ring-offset-2 ring-offset-[color:var(--bg)]',
-      )}
+      className={cn(PODIUM_CARD_BASE, theme.shell, isMe && theme.youRing)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -239,10 +191,7 @@ function EmptyPodiumCard({ place }: { place: 2 | 3 }) {
 
   return (
     <div
-      className={cn(
-        'relative flex w-full flex-col justify-center rounded-2xl border bg-[color:var(--s1)]/80 p-5 text-left shadow-lg backdrop-blur-[2px]',
-        theme.shell,
-      )}
+      className={cn(PODIUM_CARD_BASE, 'justify-center', theme.shell)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -380,8 +329,6 @@ export default function HatchLeaderboardPage() {
         Icon: Trophy,
         iconShell:
           'bg-orange-500/10 text-orange-200 ring-1 ring-inset ring-orange-400/25',
-        href: '/hatch/learn/analytics',
-        cta: 'Performance report',
       },
       {
         name: 'Hatch XP',
@@ -390,8 +337,6 @@ export default function HatchLeaderboardPage() {
         deltaClass: xpClass,
         Icon: Zap,
         iconShell: 'bg-sky-500/10 text-sky-300 ring-1 ring-inset ring-sky-500/20',
-        href: '/hatch/learn',
-        cta: 'Course hub',
       },
       {
         name: 'Readiness',
@@ -401,8 +346,6 @@ export default function HatchLeaderboardPage() {
         Icon: Gauge,
         iconShell:
           'bg-violet-500/10 text-violet-200 ring-1 ring-inset ring-violet-500/25',
-        href: '/hatch/learn/analytics',
-        cta: 'Open analytics',
       },
       {
         name: 'Scenarios done',
@@ -412,8 +355,6 @@ export default function HatchLeaderboardPage() {
         Icon: BookOpen,
         iconShell:
           'bg-white/[0.06] text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]',
-        href: '/hatch/learn',
-        cta: 'Keep learning',
       },
     ];
   }, [myEntry]);
@@ -543,7 +484,7 @@ export default function HatchLeaderboardPage() {
               const Icon = item.Icon;
               return (
                 <article key={item.name} className={KPI_TILE}>
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-5">
+                  <div className="flex flex-col gap-3 p-5">
                     <div className="flex items-start justify-between gap-3">
                       <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
                         {item.name}
@@ -571,14 +512,6 @@ export default function HatchLeaderboardPage() {
                         {item.change}
                       </span>
                     </div>
-                  </div>
-                  <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
-                    <Link
-                      href={item.href}
-                      className="flex items-center justify-end px-5 py-3 text-[13px] font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
-                    >
-                      {item.cta} →
-                    </Link>
                   </div>
                 </article>
               );

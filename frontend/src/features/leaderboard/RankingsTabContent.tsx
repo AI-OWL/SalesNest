@@ -20,6 +20,7 @@ import {
   hatchLearnTableBodyRowClass,
 } from '@/components/hatch/hatchUiTokens'
 import { api } from '@/lib/api/authFetch'
+import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
 import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
 import {
@@ -87,51 +88,6 @@ function scoreHueClass(pct: number) {
   if (pct >= 55) return 'text-[color:var(--blue-h)]'
   if (pct >= 40) return 'text-[color:var(--t2)]'
   return 'text-[color:var(--t3)]'
-}
-
-/** Gold / silver / bronze podium — same family as sales-rep Hatch leaderboard. */
-const PODIUM_THEME: Record<
-  1 | 2 | 3,
-  {
-    shell: string
-    rankBadge: string
-    placeLabel: string
-    avatar: string
-    xpClass: string
-    innerWell: string
-    youBadge: string
-  }
-> = {
-  1: {
-    shell:
-      'border-amber-400/50 bg-gradient-to-b from-amber-500/[0.18] via-amber-500/[0.06] to-transparent shadow-[0_0_48px_-10px_rgba(245,158,11,0.35)] md:min-h-[300px] md:scale-[1.02] md:z-10',
-    rankBadge: 'border-amber-400/45 bg-amber-500/20 text-amber-100',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-amber-400/90',
-    avatar: 'bg-gradient-to-br from-amber-300 to-amber-600 text-amber-950 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25)]',
-    xpClass: 'text-amber-400',
-    innerWell: 'border-amber-500/25 bg-[color:var(--s2)]/90',
-    youBadge: 'bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/35',
-  },
-  2: {
-    shell:
-      'border-slate-400/40 bg-gradient-to-b from-slate-300/[0.14] via-slate-400/[0.05] to-transparent shadow-[0_0_36px_-12px_rgba(148,163,184,0.28)] md:min-h-[260px]',
-    rankBadge: 'border-slate-400/40 bg-slate-400/15 text-slate-100',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300/90',
-    avatar: 'bg-gradient-to-br from-slate-200 to-slate-500 text-slate-900 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]',
-    xpClass: 'text-slate-200',
-    innerWell: 'border-slate-400/25 bg-[color:var(--s2)]/90',
-    youBadge: 'bg-slate-400/20 text-slate-100 ring-1 ring-slate-400/35',
-  },
-  3: {
-    shell:
-      'border-orange-700/45 bg-gradient-to-b from-orange-800/[0.22] via-orange-900/[0.08] to-transparent shadow-[0_0_32px_-10px_rgba(234,88,12,0.25)] md:min-h-[240px]',
-    rankBadge: 'border-orange-600/40 bg-orange-900/35 text-orange-100',
-    placeLabel: 'text-[10px] font-bold uppercase tracking-[0.14em] text-orange-400/90',
-    avatar: 'bg-gradient-to-br from-orange-600 to-orange-900 text-orange-50 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)]',
-    xpClass: 'text-orange-400',
-    innerWell: 'border-orange-700/30 bg-[color:var(--s2)]/90',
-    youBadge: 'bg-orange-600/25 text-orange-100 ring-1 ring-orange-500/40',
-  },
 }
 
 function ChangeIndicator({ change }: { change: number }) {
@@ -301,11 +257,7 @@ function PodiumCard({
     <button
       type="button"
       onClick={onOpen}
-      className={cn(
-        'relative flex w-full flex-col justify-between rounded-2xl border bg-[color:var(--s1)]/80 p-5 text-left shadow-lg backdrop-blur-[2px] transition-all duration-300 hover:-translate-y-1 hover:shadow-xl',
-        theme.shell,
-        isMe && !isOwner && 'ring-2 ring-[color:var(--bb)] ring-offset-2 ring-offset-[color:var(--bg)]',
-      )}
+      className={cn(PODIUM_CARD_BASE, theme.shell, isMe && !isOwner && theme.youRing)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -374,10 +326,11 @@ function TableSkeleton() {
 }
 
 function PodiumSkeleton() {
+  const heights = ['md:min-h-[272px]', 'md:min-h-[300px]', 'md:min-h-[260px]'] as const
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      {[1, 2, 3].map((i) => (
-        <div key={i} className="h-[168px] rounded-[12px] sn-skeleton" />
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
+      {heights.map((h, i) => (
+        <div key={i} className={cn('min-h-[220px] rounded-2xl sn-skeleton', h)} />
       ))}
     </div>
   )

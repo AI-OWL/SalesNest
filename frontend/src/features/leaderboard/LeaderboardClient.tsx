@@ -17,6 +17,7 @@ import { useGamificationStore } from '@/store/gamificationStore'
 import { SkeletonLeaderboard } from '@/components/ui/skeletons'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
 import { api } from '@/lib/api/authFetch'
+import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme'
 import {
   Dialog,
   DialogContent,
@@ -412,40 +413,27 @@ function PodiumCard({
   onOpen: () => void
 }) {
   const xpPerSess = p.sessions > 0 ? Math.round(p.score / p.sessions) : 0
-  const placeStyles =
-    podiumPlace === 1
-      ? 'border-amber-500/35 bg-gradient-to-b from-amber-500/[0.12] to-transparent shadow-[0_0_40px_-8px_rgba(245,158,11,0.35)] md:min-h-[320px] md:scale-[1.02] md:z-10'
-      : podiumPlace === 2
-        ? 'border-slate-500/25 bg-gradient-to-b from-slate-500/[0.08] to-transparent md:min-h-[280px]'
-        : 'border-amber-800/30 bg-gradient-to-b from-amber-950/20 to-transparent md:min-h-[260px]'
+  const theme = PODIUM_THEME[podiumPlace]
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`
-        relative flex w-full flex-col justify-between rounded-2xl border p-5 text-left shadow-lg
-        transition-all duration-300 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50
-        ${placeStyles}
-        ${isMe ? 'ring-1 ring-primary/30' : ''}
-      `}
+      className={cn(PODIUM_CARD_BASE, theme.shell, isMe && showYouBadge && theme.youRing)}
     >
       <div className="mb-4 flex items-center gap-2">
         <span
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
-            podiumPlace === 1
-              ? 'bg-amber-500/20 text-amber-300'
-              : podiumPlace === 2
-                ? 'bg-slate-500/20 text-slate-300'
-                : 'bg-amber-900/40 text-amber-600 dark:text-amber-500'
-          }`}
+          className={cn(
+            'inline-flex h-8 w-8 items-center justify-center rounded-lg',
+            theme.rankBadge,
+          )}
           aria-hidden
         >
           {podiumPlace === 1 ? <Crown className="h-4 w-4" /> : <Trophy className="h-4 w-4" />}
         </span>
         <RankBadge rank={p.rank} />
         {isMe && showYouBadge && (
-          <span className="ml-auto rounded-full bg-primary/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+          <span className={cn('ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', theme.youBadge)}>
             You
           </span>
         )}
@@ -454,9 +442,10 @@ function PodiumCard({
       <div className="mb-5 flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
           <div
-            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-white shadow-inner ${
-              podiumPlace === 1 ? 'bg-gradient-to-br from-amber-500 to-amber-700' : 'bg-gradient-to-br from-primary to-primary/80'
-            }`}
+            className={cn(
+              'flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-sm font-bold',
+              theme.avatar,
+            )}
           >
             {initials(p.name)}
           </div>
@@ -470,7 +459,7 @@ function PodiumCard({
         </div>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-border/70 dark:border-white/5 bg-muted/35 dark:bg-black/20 p-3">
+      <div className={cn('space-y-3 rounded-xl border p-3', theme.innerWell)}>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="flex items-center gap-1 font-medium text-muted-foreground">
             <Gauge className="h-3.5 w-3.5 opacity-70" /> Avg score

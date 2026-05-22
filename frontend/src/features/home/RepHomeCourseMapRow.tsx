@@ -74,7 +74,7 @@ function CourseMapSkeleton({ showHeader = true }: { showHeader?: boolean }) {
           <div
             key={i}
             className={cn(
-              'h-[240px] rounded-xl sn-skeleton',
+              'h-[208px] rounded-xl sn-skeleton',
               i === 1 && 'sm:col-start-2',
               i === 2 && 'sm:col-start-3',
             )}

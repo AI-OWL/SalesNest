@@ -75,7 +75,7 @@ export function SalesModuleCardsGrid({
   // --- DYNAMIC PATH CALCULATION ---
   const rowCount = Math.max(1, Math.ceil(display.length / 3));
   
-  const cardHeight = compact ? 240 : 272;
+  const cardHeight = compact ? 208 : 272;
   const gapY = compact && showRoad ? 56 : showRoad ? 44 : compact ? 32 : 44;
   
   const totalHeight = (cardHeight * rowCount) + (gapY * (rowCount - 1));
@@ -214,7 +214,7 @@ export function SalesModuleCardsGrid({
                 'group relative flex w-full flex-col overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-left',
                 'shadow-[0_2px_10px_rgba(0,0,0,0.18)] transition-[border-color,box-shadow] duration-200',
                 showRoad && 'max-w-[300px] justify-self-center',
-                compact ? 'h-[240px]' : 'h-[272px]',
+                compact ? 'h-[208px]' : 'h-[272px]',
                 !isLocked &&
                   'hover:border-[color:color-mix(in_oklab,var(--bb)_50%,var(--line2))] hover:shadow-[0_4px_16px_rgba(0,0,0,0.24)]',
                 isLocked && 'cursor-default opacity-[0.88]',
@@ -226,8 +226,19 @@ export function SalesModuleCardsGrid({
                 className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
                 style={moduleArtBgStyle(status)}
               >
-                <div className="absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2 px-3.5 pt-3.5">
-                  <span className={cn('font-mono text-[10px] font-semibold tabular-nums tracking-widest', REP_HOME_MUTED_TEXT)}>
+                <div
+                  className={cn(
+                    'absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2',
+                    compact ? 'px-2.5 pt-2' : 'px-3.5 pt-3.5',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'font-mono font-semibold tabular-nums tracking-widest',
+                      compact ? 'text-[9px]' : 'text-[10px]',
+                      REP_HOME_MUTED_TEXT,
+                    )}
+                  >
                     {String(mod.order_index).padStart(2, '0')}
                   </span>
                   {isCompleted ? (
@@ -249,21 +260,27 @@ export function SalesModuleCardsGrid({
 
                 <div
                   className={cn(
-                    'flex min-h-[7rem] flex-1 items-center justify-center px-3 pb-0.5 pt-8',
+                    'flex flex-1 items-center justify-center px-3 pb-0.5',
+                    compact ? 'min-h-[5.5rem] pt-4' : 'min-h-[7rem] pt-8',
                     !isLocked && 'transition-transform duration-300 group-hover:scale-[1.03]',
                     isLocked && 'opacity-45',
                   )}
                 >
-                  <div className={cn(compact ? 'h-[5rem] w-[10rem]' : 'h-[5.75rem] w-[11.5rem]')}>
+                  <div className={cn(compact ? 'h-[5.25rem] w-[10.5rem]' : 'h-[5.75rem] w-[11.5rem]')}>
                     <ModuleArt artId={meta.artId} status={status} />
                   </div>
                 </div>
 
-                <div className="relative z-[2] shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-3">
+                <div
+                  className={cn(
+                    'relative z-[2] shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s1)]',
+                    compact ? 'px-3 py-2' : 'px-3.5 py-3',
+                  )}
+                >
                   <p
                     className={cn(
-                      'line-clamp-2 text-[14px] font-semibold leading-snug tracking-[-0.02em]',
-                      compact && 'text-[13px]',
+                      'line-clamp-2 font-semibold leading-snug tracking-[-0.02em]',
+                      compact ? 'text-[12px]' : 'text-[14px]',
                       isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]',
                     )}
                     title={moduleTitle}
@@ -272,9 +289,9 @@ export function SalesModuleCardsGrid({
                   </p>
                   <p
                     className={cn(
-                      'mt-1 line-clamp-2 leading-snug',
+                      'line-clamp-2 leading-snug',
                       REP_HOME_MUTED_TEXT,
-                      compact ? 'text-[12px]' : 'text-[13px]',
+                      compact ? 'mt-0.5 text-[12px]' : 'mt-1 text-[14px]',
                     )}
                   >
                     {meta.role}

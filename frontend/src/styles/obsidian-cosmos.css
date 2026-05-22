@@ -10,12 +10,22 @@
   --bg3: #222226;
   --font-mono: var(--font-cosmos-mono, ui-monospace, 'SF Mono', Menlo, monospace);
 
-  /* Brand accent — electric teal */
+  /* Brand accent — SalesNest blue (legacy var name: --teal) */
   --teal: #4f8ef7;
   --teal-10: rgba(79, 142, 247, 0.1);
   --teal-06: rgba(79, 142, 247, 0.06);
   --teal-03: rgba(79, 142, 247, 0.03);
   --teal-glow: rgba(79, 142, 247, 0.18);
+  --brand: #4f8ef7;
+  --brand-hover: #3d7de0;
+  --brand-soft: #6fa3ff;
+
+  /* Shadcn / Tailwind on marketing — hsl(var(--primary)) must be space-separated HSL */
+  --primary: 217 91% 64%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 217 91% 64%;
+  --accent: 217 40% 18%;
+  --accent-foreground: 217 91% 75%;
 
   /* Secondary */
   --purple: #6366f1;
@@ -196,6 +206,157 @@ html.cosmos-landing-snap {
 }
 .obsidian-cosmos .section-eyebrow::before {
   display: none;
+}
+
+/* Marketing LP utilities — explicit brand blue (avoid broken oklch primary) */
+.obsidian-cosmos .lp-eyebrow {
+  color: var(--brand-soft);
+}
+
+.obsidian-cosmos .lp-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background: var(--brand);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  transition: background-color 0.18s ease;
+}
+
+.obsidian-cosmos .lp-cta:hover {
+  background: var(--brand-hover);
+}
+
+.obsidian-cosmos .lp-link {
+  color: var(--brand-soft);
+  transition: color 0.18s ease;
+}
+
+.obsidian-cosmos .lp-link:hover {
+  color: var(--brand);
+}
+
+.obsidian-cosmos .lp-icon-tile {
+  display: flex;
+  height: 2.5rem;
+  width: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background: rgba(79, 142, 247, 0.12);
+  color: var(--brand-soft);
+}
+
+/* LP interior pages — typography on cosmos canvas (no harsh shadcn borders) */
+.obsidian-cosmos .lp-page {
+  padding: clamp(4.5rem, 10vh, 7rem) clamp(1.25rem, 4vw, 3rem);
+  color: var(--text);
+}
+
+.obsidian-cosmos .lp-page-header {
+  margin-inline: auto;
+  max-width: 48rem;
+  text-align: center;
+}
+
+.obsidian-cosmos .lp-h1 {
+  margin-top: 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  color: var(--text);
+}
+
+.obsidian-cosmos .lp-lead {
+  margin-inline: auto;
+  margin-top: 1.25rem;
+  max-width: 42rem;
+  font-size: clamp(0.9375rem, 1.5vw, 1.0625rem);
+  line-height: 1.65;
+  color: var(--text-40);
+}
+
+/* Soft grey surfaces — visible separation without white stroke */
+.obsidian-cosmos .lp-surface {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 1rem;
+  background: var(--bg2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 1px 2px rgba(0, 0, 0, 0.18);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.obsidian-cosmos a.lp-surface:hover,
+.obsidian-cosmos .lp-surface-interactive:hover {
+  border-color: rgba(79, 142, 247, 0.22);
+  background: var(--bg3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 40px rgba(0, 0, 0, 0.28);
+  transform: translateY(-2px);
+}
+
+.obsidian-cosmos .lp-surface-title {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text);
+  transition: color 0.18s ease;
+}
+
+.obsidian-cosmos a.lp-surface:hover .lp-surface-title {
+  color: var(--brand-soft);
+}
+
+.obsidian-cosmos .lp-surface-body {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.62;
+  color: var(--text-40);
+}
+
+.obsidian-cosmos .lp-surface-footer {
+  margin-top: 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--brand-soft);
+}
+
+.obsidian-cosmos a.lp-surface:hover .lp-surface-footer {
+  color: var(--brand);
+}
+
+/* Legacy alias */
+.obsidian-cosmos .lp-card-hover {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 1rem;
+  background: var(--bg2);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.obsidian-cosmos .lp-card-hover:hover {
+  border-color: rgba(79, 142, 247, 0.22);
+  background: var(--bg3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 40px rgba(0, 0, 0, 0.28);
+  transform: translateY(-2px);
 }
 
 @keyframes sn-blink {

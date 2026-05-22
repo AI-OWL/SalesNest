@@ -75,7 +75,7 @@ export default function DebriefPage({ params }: PageProps) {
 
   return (
     <AppShell>
-      <div className="page-enter p-6 max-w-6xl mx-auto space-y-6">
+      <div className="page-enter p-6 max-w-[1400px] mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
           <Link href="/team" className="text-muted-foreground hover:text-foreground transition-colors">
@@ -83,7 +83,7 @@ export default function DebriefPage({ params }: PageProps) {
           </Link>
           <div>
             <h1 className="text-xl font-bold text-foreground">Call Debrief</h1>
-            <p className="text-sm text-muted-foreground">AI-powered coaching for your practice session</p>
+            <p className="text-sm text-muted-foreground">Hatch-powered coaching for your practice session</p>
           </div>
           <Link href={`/sessions/${sessionId}`} className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
             <ExternalLink className="w-3.5 h-3.5" />

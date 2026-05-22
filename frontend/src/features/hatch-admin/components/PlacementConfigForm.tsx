@@ -174,7 +174,7 @@ export function PlacementConfigForm({ className }: PlacementConfigFormProps) {
                 Assessment Content
               </p>
               <p className="text-sm text-muted-foreground">
-                AI-generated quiz questions and call scenarios
+                Hatch-generated quiz questions and call scenarios
               </p>
             </div>
             <Button

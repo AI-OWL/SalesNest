@@ -40,7 +40,7 @@ const INDUSTRIES = [
 const dna = {
   // Page root — dashboard width with comfortable reading gutter
   pageRoot:
-    'w-full max-w-[min(100%,74rem)] mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10 lg:px-8',
+    'w-full max-w-[1400px] mx-auto px-4 py-8 text-foreground sm:px-6 sm:py-10 lg:px-8',
   inner: 'w-full',
   loadSpinner: 'text-primary',
   // Header
@@ -958,7 +958,7 @@ export default function CompanyDnaPageClient() {
                 ):null}
                 <div className={dna.field}>
                   <div className={dna.fieldLabelRow}><span className={dna.label}>Competitive & market notes</span><ConfidenceBadge level={readFieldConfidence(ai,'competitive_landscape_notes')} fieldKey="competitive_landscape_notes" ai={ai} /><FieldSourceNote fieldKey="competitive_landscape_notes" level={readFieldConfidence(ai,'competitive_landscape_notes')} ai={ai} /></div>
-                  {(()=>{const comp=competitiveFromInsights(companyDna);return comp?<p className={dna.valueText}>{comp}</p>:(<div className="space-y-1.5"><p className="text-sm text-muted-foreground">When you run AI insight generation, notes can appear here.</p><div className={dna.emptyRow}><span className="text-[15px] text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div></div>)})()}
+                  {(()=>{const comp=competitiveFromInsights(companyDna);return comp?<p className={dna.valueText}>{comp}</p>:(<div className="space-y-1.5"><p className="text-sm text-muted-foreground">When you run Hatch insight generation, notes can appear here.</p><div className={dna.emptyRow}><span className="text-[15px] text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div></div>)})()}
                 </div>
               </section>
             )}

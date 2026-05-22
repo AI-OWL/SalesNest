@@ -418,6 +418,37 @@ class CRMData:
     # Helpers
     # =========================================================================
 
+    async def update_connection_settings(
+        self,
+        organization_id: UUID,
+        provider: str,
+        auto_sync_enabled: Optional[bool],
+        sync_frequency: Optional[str],
+    ) -> Optional[CRMConnectionResponse]:
+        """Persist sync preferences in field_mapping JSON."""
+        with get_db_session() as db:
+            connection = (
+                db.query(CRMConnection)
+                .filter(
+                    CRMConnection.organization_id == organization_id,
+                    CRMConnection.provider == provider,
+                )
+                .first()
+            )
+            if not connection:
+                return None
+
+            mapping = dict(connection.field_mapping or {})
+            if auto_sync_enabled is not None:
+                mapping["auto_sync_enabled"] = auto_sync_enabled
+            if sync_frequency is not None:
+                mapping["sync_frequency"] = sync_frequency
+            connection.field_mapping = mapping
+
+            db.flush()
+            db.refresh(connection)
+            return self.connection_to_response(connection)
+
     def connection_to_response(
         self,
         connection: CRMConnection,
@@ -431,6 +462,7 @@ class CRMData:
         Returns:
             CRMConnectionResponse DTO
         """
+        mapping = connection.field_mapping if isinstance(connection.field_mapping, dict) else {}
         return CRMConnectionResponse(
             id=str(connection.id),
             organization_id=str(connection.organization_id),
@@ -442,6 +474,8 @@ class CRMData:
             ),
             last_sync_leads_count=connection.last_sync_leads_count or 0,
             last_sync_error=connection.last_sync_error,
+            auto_sync_enabled=bool(mapping.get("auto_sync_enabled", False)),
+            sync_frequency=mapping.get("sync_frequency"),
             created_at=connection.created_at,
             updated_at=connection.updated_at,
         )

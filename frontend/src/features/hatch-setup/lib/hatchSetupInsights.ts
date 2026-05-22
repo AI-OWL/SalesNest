@@ -38,7 +38,7 @@ export function getDnaLiveAiTipLines(input: {
       } else if (!input.companyOnePager.trim()) {
         lines.push('“What makes you different?” is the line reps repeat on calls — make it concrete.');
       } else {
-        lines.push('Use “Improve with AI” to tighten wording without losing your voice.');
+        lines.push('Use “Improve with Hatch” to tighten wording without losing your voice.');
       }
       break;
     }
@@ -81,7 +81,7 @@ export function getDnaCoachInsight(input: {
     case 'about':
       return input.hasDescription
         ? 'Tighten your story to outcomes buyers care about — voice drills will reference this language.'
-        : 'Write 3–5 sentences on what you sell and who it’s for; AI polish is available on each field.';
+        : 'Write 3–5 sentences on what you sell and who it’s for; Hatch polish is available on each field.';
     case 'target':
       return 'List real titles and company sizes your reps pursue — the simulator will use them in drills.';
     case 'sales':

@@ -39,6 +39,12 @@ export type SkillRadarDimension = (typeof SKILL_RADAR_DIMENSIONS)[number];
 export type SkillRadarRepSeries = {
   name: string;
   initials: string;
+  /** Stable profile id when merged from heatmap / enrollment. */
+  user_id?: string;
+  /** Hatch course cohort id for team filtering. */
+  team_id?: string;
+  /** Observed average from Hatch progress / leaderboard when available. */
+  observed_skill_score?: number;
   /** subject -> score 0–100 */
   dimensions: Record<SkillRadarDimension, number>;
 };

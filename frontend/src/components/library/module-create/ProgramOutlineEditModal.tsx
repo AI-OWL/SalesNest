@@ -45,7 +45,7 @@ export function ProgramOutlineEditModal({
             Edit program outline
           </DialogTitle>
           <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Adjust course title, modules, lessons, and guardrails. Use <strong className="font-medium text-[color:var(--t1)]">Refine with coach</strong> for a fresh AI pass on the brief, or <strong className="font-medium text-[color:var(--t1)]">Reset lesson stubs</strong> to restore default lesson scaffolding.
+            Adjust course title, modules, lessons, and guardrails. Use <strong className="font-medium text-[color:var(--t1)]">Refine with coach</strong> for a fresh Hatch pass on the brief, or <strong className="font-medium text-[color:var(--t1)]">Reset lesson stubs</strong> to restore default lesson scaffolding.
           </DialogDescription>
         </DialogHeader>
 

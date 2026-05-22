@@ -16,8 +16,13 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
+import { Loader2, Mic, MicOff, Phone, PhoneOff, Sparkles, ArrowLeft, Headphones } from 'lucide-react';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
+
+const CALL_BLUE = 'var(--blue)';
+const callBlueRing = (opacity: number) =>
+  `color-mix(in oklab, ${CALL_BLUE} ${opacity}%, transparent)`;
 
 const FrustrationMeter = dynamic(
   () => import('@/components/session/FrustrationMeter').then((m) => m.FrustrationMeter),
@@ -69,6 +74,7 @@ export default function TrainingSessionPage() {
   const [micPermission, setMicPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
   const [token, setToken] = useState<string | null>(null);
   const [sessionTime, setSessionTime] = useState(0);
+  const [isEnding, setIsEnding] = useState(false);
   const sessionEndedRef = useRef(false);
   const bargeInCooldownRef = useRef(0);
   /** Ignore client barge-in right after local playback starts (speaker echo kills opening TTS). */
@@ -224,14 +230,16 @@ export default function TrainingSessionPage() {
 
   // End session
   const handleEndSession = useCallback(() => {
+    if (isEnding) return;
+    setIsEnding(true);
     stopRecording();
     clearQueue();
     endSession();
-  }, [stopRecording, clearQueue, endSession]);
+  }, [isEnding, stopRecording, clearQueue, endSession]);
 
   // Get persona initial from name
   const getInitials = (name: string | null) => {
-    if (!name) return 'AI';
+    if (!name) return 'H';
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   };
 
@@ -324,7 +332,10 @@ export default function TrainingSessionPage() {
         <div className="text-center">
           <div className="relative mb-6">
             <div className="w-20 h-20 border-4 rounded-full animate-spin mx-auto border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-            <Phone className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+            <Phone
+              className="absolute top-1/2 left-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 animate-pulse text-[color:var(--blue)]"
+              aria-hidden
+            />
           </div>
           <h2 className="text-2xl font-bold text-foreground mb-2">{phaseLabel}</h2>
           <p className="text-muted-foreground mb-4 max-w-sm mx-auto">{phaseDetail}</p>
@@ -359,20 +370,30 @@ export default function TrainingSessionPage() {
 
   // Main training UI
   return (
-    <div className="min-h-screen bg-background flex flex-col not-italic font-sans antialiased">
+    <div className="relative flex min-h-screen flex-col bg-background font-sans antialiased not-italic">
+      {isEnding && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-[color:var(--bg)]"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <RouteMorphLoading label="Ending call…" variant="embedded" />
+        </div>
+      )}
       {/* Header */}
-      <header className="p-4 flex justify-between items-center border-b border-[color:var(--line2)] bg-[color:var(--s1)]">
+      <header className="flex items-center justify-between gap-3 border-b border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => router.push('/training')}
-          className="gap-2"
+          className="shrink-0 gap-2 rounded-full"
+          disabled={isEnding}
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="h-4 w-4" />
           Exit
         </Button>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2 sm:justify-end sm:gap-3">
           {sessionCallDirection && (
             <Badge variant="secondary" className="text-xs font-medium capitalize">
               {sessionCallDirection === 'inbound' ? '📞 Inbound call' : '📤 Outbound call'} · practice
@@ -381,13 +402,13 @@ export default function TrainingSessionPage() {
           {sessionTrainingCase && (
             <Badge
               variant="outline"
-              className={`text-xs font-medium ${
-                sessionTrainingCase === 'worst_case'
-                  ? 'border-[hsl(var(--destructive)/0.4)] text-[hsl(var(--destructive))]'
-                  : sessionTrainingCase === 'best_case'
-                    ? 'border-[hsl(var(--success)/0.4)] text-[hsl(var(--success))]'
-                    : ''
-              }`}
+              className={cn(
+                'text-xs font-medium',
+                sessionTrainingCase === 'worst_case' &&
+                  'border-[hsl(var(--destructive)/0.4)] text-[hsl(var(--destructive))]',
+                sessionTrainingCase === 'best_case' &&
+                  'border-[hsl(var(--success)/0.4)] text-[hsl(var(--success))]',
+              )}
             >
               {sessionTrainingCase === 'worst_case'
                 ? 'Worst case drill'
@@ -396,32 +417,25 @@ export default function TrainingSessionPage() {
                   : 'Typical drill'}
             </Badge>
           )}
-          {/* Timer */}
-          <Badge variant="outline" className="text-sm font-mono">
+          <Badge variant="outline" className="font-mono text-sm tabular-nums">
             {formatTime(sessionTime)}
           </Badge>
-
-          {/* Recording indicator */}
-          <Badge variant="secondary" className="gap-2 border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]">
+          <Badge
+            variant="secondary"
+            className="gap-2 border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]"
+          >
             {isRecording && (
-              <span className="w-2 h-2 rounded-full animate-pulse bg-[color:var(--blue)]" />
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[color:var(--blue)]" />
             )}
             {isRecording ? 'Live' : 'Ready'}
           </Badge>
         </div>
 
-        <Button
-          size="sm"
-          onClick={handleEndSession}
-          className="gap-2 bg-[hsl(var(--destructive))] text-white hover:brightness-95"
-        >
-          <Phone className="w-4 h-4" />
-          End Call
-        </Button>
+        <div className="hidden w-[4.5rem] shrink-0 sm:block" aria-hidden />
       </header>
 
       {/* Main content - Persona Avatar */}
-      <div className="flex-1 flex flex-col items-center justify-center gap-8 px-4 py-8">
+      <div className="relative flex flex-1 flex-col items-center justify-center gap-8 px-4 py-8">
         <div className="w-full max-w-lg flex flex-col gap-2">
           <LiveEmotionPanel
             userEmotion={liveUserEmotion}
@@ -454,8 +468,14 @@ export default function TrainingSessionPage() {
           {/* Speaking animation ring */}
           {(isAISpeaking || isLocalPlaybackActive) && (
             <>
-              <div className="absolute -inset-4 rounded-full bg-gradient-primary opacity-20 animate-ping" />
-              <div className="absolute -inset-2 rounded-full bg-gradient-primary opacity-30 animate-pulse" />
+              <div
+                className="absolute -inset-4 animate-ping rounded-full opacity-25"
+                style={{ background: callBlueRing(28) }}
+              />
+              <div
+                className="absolute -inset-2 animate-pulse rounded-full opacity-35"
+                style={{ background: callBlueRing(38) }}
+              />
             </>
           )}
 
@@ -480,7 +500,7 @@ export default function TrainingSessionPage() {
         {/* Persona name */}
         <div className="text-center">
           <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
-            {personaName || 'AI Sales Persona'}
+            {personaName || 'Hatch Sales Persona'}
           </h1>
 
           {/* Status indicator */}
@@ -492,22 +512,31 @@ export default function TrainingSessionPage() {
               </div>
             )}
             {isAIThinking && !isAISpeaking && !isLocalPlaybackActive && (
-              <div className="flex items-center gap-2 text-primary">
+              <div className="flex items-center gap-2 text-[color:var(--blue)]">
                 <div className="flex gap-1">
-                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                  <span
+                    className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--blue)]"
+                    style={{ animationDelay: '0ms' }}
+                  />
+                  <span
+                    className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--blue)]"
+                    style={{ animationDelay: '150ms' }}
+                  />
+                  <span
+                    className="h-2 w-2 animate-bounce rounded-full bg-[color:var(--blue)]"
+                    style={{ animationDelay: '300ms' }}
+                  />
                 </div>
                 <span className="font-medium">Thinking...</span>
               </div>
             )}
             {(isAISpeaking || isLocalPlaybackActive) && (
-              <div className="flex items-center gap-3 text-primary">
-                <div className="flex items-end gap-0.5 h-6">
+              <div className="flex items-center gap-3 text-[color:var(--blue)]">
+                <div className="flex h-6 items-end gap-0.5">
                   {[1, 2, 3, 4, 3].map((height, i) => (
                     <div
                       key={i}
-                      className="w-1 bg-primary rounded-full animate-pulse"
+                      className="w-1 animate-pulse rounded-full bg-[color:var(--blue)]"
                       style={{
                         height: `${height * 5}px`,
                         animationDelay: `${i * 100}ms`,
@@ -530,7 +559,7 @@ export default function TrainingSessionPage() {
         {/* Headphones note - reduce echo */}
         <p className="text-sm text-muted-foreground max-w-md text-center flex items-center justify-center gap-2 flex-wrap">
           <Headphones className="w-4 h-4 shrink-0" />
-          Headphones are optional — keep speaker volume moderate so browser echo cancellation can separate your voice from the AI.
+          Headphones are optional — keep speaker volume moderate so browser echo cancellation can separate your voice from Hatch.
         </p>
 
         {/* Tip Card */}
@@ -543,7 +572,7 @@ export default function TrainingSessionPage() {
               <div>
                 <p className="text-sm text-muted-foreground">
                   <span className="font-semibold text-foreground">Pro Tip:</span>{' '}
-                  Speak naturally like you&apos;re on a real sales call. The AI will respond and challenge you just like a real prospect!
+                  Speak naturally like you&apos;re on a real sales call. Hatch will respond and challenge you just like a real prospect!
                 </p>
               </div>
             </div>
@@ -551,23 +580,46 @@ export default function TrainingSessionPage() {
         </Card>
       </div>
 
-      {/* Footer controls */}
-      <div className="p-6 flex justify-center gap-4 border-t border-[color:var(--line2)] bg-[color:var(--s1)]">
-        <Button
-          variant={isMuted ? 'destructive' : 'default'}
-          size="icon-lg"
+      {/* Footer controls — mute and end call side by side */}
+      <div className="flex items-center justify-center gap-4 border-t border-[color:var(--line2)] bg-[color:var(--s1)] p-6">
+        <button
+          type="button"
           onClick={toggleMute}
+          disabled={!isConnected || isEnding}
           className={cn(
-            "rounded-full shadow-elevated",
-            !isMuted && "bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
+            'flex h-14 w-14 items-center justify-center rounded-full border-2 transition-all',
+            isMuted
+              ? 'border-amber-500/45 bg-amber-500/10 text-amber-200'
+              : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
+            (!isConnected || isEnding) && 'cursor-not-allowed opacity-40',
           )}
+          aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
         >
           {isMuted ? (
-            <MicOff className="w-6 h-6" />
+            <MicOff className="h-6 w-6" aria-hidden />
           ) : (
-            <Mic className="w-6 h-6" />
+            <Mic className="h-6 w-6" aria-hidden />
           )}
-        </Button>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleEndSession}
+          disabled={isEnding}
+          className={cn(
+            'flex h-14 w-14 items-center justify-center rounded-full transition-all',
+            'bg-red-600 text-white shadow-[0_4px_16px_rgba(220,38,38,0.35)]',
+            'hover:bg-red-500 active:scale-[0.98]',
+            isEnding && 'cursor-wait opacity-90',
+          )}
+          aria-label="End call"
+        >
+          {isEnding ? (
+            <Loader2 className="h-6 w-6 animate-spin text-white" aria-hidden />
+          ) : (
+            <PhoneOff className="h-6 w-6" aria-hidden />
+          )}
+        </button>
       </div>
     </div>
   );

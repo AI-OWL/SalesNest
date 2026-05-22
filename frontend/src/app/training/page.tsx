@@ -62,13 +62,18 @@ export default function PracticeHubPage() {
           <div className="mx-auto w-full max-w-[min(100%,92rem)] space-y-8 px-10 pb-20 pt-7">
 
             {/* ── Header ─────────────────────────────────────────────────── */}
-            <header className="border-b border-[color:var(--line2)] pb-6">
-              <h1 className="text-[clamp(1.5rem,3vw,1.75rem)] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)]">
-                Practice
-              </h1>
-              <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-[color:var(--t2)]">
-                Pick a scenario below, or describe your own buyer at the bottom.
-              </p>
+            <header className="border-b border-[color:var(--line2)] pb-7">
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+                  Training Hub
+                </p>
+                <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                  Practice
+                </h1>
+                <p className="max-w-xl text-[13px] leading-snug text-[color:var(--t2)]">
+                  Voice reps with Hatch buyers — start from a scenario or describe your own.
+                </p>
+              </div>
             </header>
 
             <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 /**
  * After OAuth exchange, land here (no profile on the server) and route once
@@ -33,7 +34,7 @@ export default function AuthPostLoginPage() {
         st = useAuthStore.getState();
       }
 
-      if (!st.profile?.onboarding_completed) {
+      if (!st.profile?.onboarding_completed && st.role !== 'salesrep') {
         const next = resolvePostAuthOnboardingHref({
           redirectFromQuery: null,
           profile: st.profile,
@@ -53,13 +54,5 @@ export default function AuthPostLoginPage() {
     };
   }, [router]);
 
-  return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 bg-[#0a0a0b] px-4 text-center">
-      <div
-        className="h-9 w-9 animate-spin rounded-full border-2 border-zinc-600 border-t-[#4F8EF7]"
-        aria-hidden
-      />
-      <p className="text-sm text-zinc-400">Signing you in…</p>
-    </div>
-  );
+  return <RouteMorphLoading label="Signing you in" />;
 }

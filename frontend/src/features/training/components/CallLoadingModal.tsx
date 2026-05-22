@@ -12,7 +12,7 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Mic, MicOff, PhoneOff } from 'lucide-react'
+import { Loader2, Mic, MicOff, PhoneOff } from 'lucide-react'
 import { useVoiceSessionStore } from '@/store/voiceSessionStore'
 import { useAudioRecorder } from '@/lib/audio/useAudioRecorder'
 import { useAudioPlayback } from '@/lib/audio/useAudioPlayback'
@@ -40,6 +40,7 @@ export function CallLoadingModal({
 }: CallLoadingModalProps) {
   const [callDuration, setCallDuration]   = useState(0)
   const [isMuted, setIsMuted]             = useState(false)
+  const [isEnding, setIsEnding]           = useState(false)
   const [micLevel, setMicLevel]           = useState(0)
   const micLevelSmoothRef                 = useRef(0)
   const pickupFiredRef                    = useRef(false)
@@ -85,6 +86,7 @@ export function CallLoadingModal({
   useEffect(() => {
     if (!isOpen) return
     pickupFiredRef.current = false
+    setIsEnding(false)
 
     if (sessionId && token) {
       startRinging(sessionId, token)
@@ -193,6 +195,8 @@ export function CallLoadingModal({
 
   // ── End call ─────────────────────────────────────────────────────────────
   const handleClose = async () => {
+    if (isEnding) return
+    setIsEnding(true)
     if (isRecording) stopRecording()
     clearQueue()
     try {
@@ -219,9 +223,9 @@ export function CallLoadingModal({
   }[phase]
 
   const phaseDot = {
-    connecting: 'bg-yellow-400 animate-pulse',
-    ringing:    'bg-[color:var(--blue)] animate-ping',
-    active:     'bg-green-400',
+    connecting: 'bg-amber-400/90 animate-pulse',
+    ringing:    'bg-[color:var(--t2)] animate-pulse',
+    active:     'bg-emerald-500/90',
   }[phase]
 
   return (
@@ -241,9 +245,9 @@ export function CallLoadingModal({
             'relative w-24 h-24 rounded-full flex items-center justify-center mb-4',
             'border-4',
             phase === 'ringing'
-              ? 'border-[color:var(--blue)] shadow-[0_0_0_8px_color-mix(in_oklab,var(--blue)_18%,transparent)]'
+              ? 'border-[color:var(--t2)]/35 shadow-[0_0_0_6px_color-mix(in_oklab,var(--t1)_6%,transparent)]'
               : phase === 'active'
-              ? 'border-green-500/40'
+              ? 'border-emerald-500/35'
               : 'border-[color:var(--line2)]',
           )}>
             <span
@@ -255,7 +259,7 @@ export function CallLoadingModal({
 
             {/* Animated ring for ringing phase */}
             {phase === 'ringing' && (
-              <span className="absolute inset-0 rounded-full border-4 border-[color:color-mix(in_oklab,var(--blue)_38%,transparent)] animate-ping" />
+              <span className="absolute inset-0 rounded-full border-2 border-[color:var(--t2)]/25 animate-ping" />
             )}
           </div>
 
@@ -297,7 +301,7 @@ export function CallLoadingModal({
                 className="w-1.5 rounded-full transition-[height] duration-75 ease-out"
                 style={{
                   background: isAISpeaking
-                    ? `var(--blue)`
+                    ? 'color-mix(in oklab, var(--t1) 72%, transparent)'
                     : userListening
                       ? `rgb(34 197 94 / ${greenAlpha})`
                       : isConnected
@@ -322,38 +326,50 @@ export function CallLoadingModal({
         <p className="text-center text-xs pb-2" style={{ color: 'hsl(var(--muted-foreground))' }}>
           {phase === 'connecting' && 'Setting up secure channel…'}
           {phase === 'ringing'    && 'Waiting for prospect to answer…'}
-          {phase === 'active'     && (isMuted ? 'Microphone muted' : 'Speak naturally — AI is listening')}
+          {phase === 'active'     && (isMuted ? 'Microphone muted' : 'Speak naturally — Hatch is listening')}
         </p>
 
-        {/* Action buttons */}
-        <div className="flex items-center justify-center gap-6 py-6 px-8 border-t" style={{ borderColor: 'var(--line2)' }}>
-          {/* Mute button — only show when active */}
-          {isConnected && (
-            <button
-              onClick={() => setIsMuted(v => !v)}
-              className={cn(
-                'w-14 h-14 rounded-full flex items-center justify-center transition-all',
-                isMuted
-                  ? 'bg-yellow-500/20 border-2 border-yellow-500/50'
-                  : 'border-2 border-[color:var(--line2)] hover:bg-[color:var(--s2)]',
-              )}
-              aria-label={isMuted ? 'Unmute' : 'Mute'}
-            >
-              {isMuted
-                ? <MicOff className="w-6 h-6 text-yellow-400" />
-                : <Mic    className="w-6 h-6" style={{ color: 'hsl(var(--muted-foreground))' }} />
-              }
-            </button>
-          )}
-
-          {/* End call button */}
+        {/* Call controls — mute and end call side by side */}
+        <div
+          className="flex items-center justify-center gap-4 py-6 px-8 border-t border-[color:var(--line2)]"
+        >
           <button
+            type="button"
+            onClick={() => setIsMuted((v) => !v)}
+            disabled={!isConnected || isEnding}
+            className={cn(
+              'flex h-14 w-14 items-center justify-center rounded-full border-2 transition-all',
+              isMuted
+                ? 'border-amber-500/45 bg-amber-500/10 text-amber-200'
+                : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
+              (!isConnected || isEnding) && 'cursor-not-allowed opacity-40',
+            )}
+            aria-label={isMuted ? 'Unmute microphone' : 'Mute microphone'}
+          >
+            {isMuted ? (
+              <MicOff className="h-6 w-6" aria-hidden />
+            ) : (
+              <Mic className="h-6 w-6" aria-hidden />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={handleClose}
-            className="w-16 h-16 rounded-full flex items-center justify-center transition-all shadow-lg"
-            style={{ background: 'var(--blue)' }}
+            disabled={isEnding}
+            className={cn(
+              'flex h-14 w-14 items-center justify-center rounded-full transition-all',
+              'bg-red-600 text-white shadow-[0_4px_16px_rgba(220,38,38,0.35)]',
+              'hover:bg-red-500 active:scale-[0.98]',
+              isEnding && 'cursor-wait opacity-90',
+            )}
             aria-label="End call"
           >
-            <PhoneOff className="w-7 h-7 text-white" />
+            {isEnding ? (
+              <Loader2 className="h-6 w-6 animate-spin text-white" aria-hidden />
+            ) : (
+              <PhoneOff className="h-6 w-6" aria-hidden />
+            )}
           </button>
         </div>
       </div>

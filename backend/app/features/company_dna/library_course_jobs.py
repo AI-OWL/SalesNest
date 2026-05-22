@@ -15,6 +15,7 @@ from app.features.company_dna.library_course_hatch_persist import (
     persist_outline_to_hatch,
 )
 from app.features.company_dna.service import CompanyDnaSalesnestService
+from app.features.hatch_courses.content_completion import module_has_complete_content
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,8 @@ def create_library_course_job(organization_id: UUID, user_id: UUID) -> str:
         "error": None,
         "course_id": None,
         "module_count": None,
+        "modules_with_lessons": None,
+        "content_warning": None,
     }
     return job_id
 
@@ -57,7 +60,31 @@ def _job_public_view(job: Dict[str, Any]) -> Dict[str, Any]:
         "error": job.get("error"),
         "course_id": job.get("course_id"),
         "module_count": job.get("module_count"),
+        "modules_with_lessons": job.get("modules_with_lessons"),
+        "content_warning": job.get("content_warning"),
     }
+
+
+def _count_modules_with_lessons(course_id: UUID, organization_id: UUID) -> tuple[int, int]:
+    """Return (modules_with_blocks, total_modules)."""
+    from app.database import get_db_session
+    from app.features.hatch_courses.service import HatchCourseService
+    from app.models.hatch_modules import HatchModule
+
+    svc = HatchCourseService()
+    course = svc.get_course_for_org(course_id, organization_id)
+    if not course:
+        return 0, 0
+    with get_db_session() as db:
+        modules = (
+            db.query(HatchModule)
+            .filter(HatchModule.course_id == course_id)
+            .order_by(HatchModule.order_index)
+            .all()
+        )
+        total = len(modules)
+        ready = sum(1 for m in modules if module_has_complete_content(db, m))
+        return ready, total
 
 
 async def run_library_course_job(
@@ -77,6 +104,8 @@ async def run_library_course_job(
     library_audience_override: Optional[str] = None,
     audience_type: str = "",
     team: str = "",
+    difficulty: str = "standard",
+    expectations: str = "",
 ) -> None:
     job = _LIBRARY_COURSE_JOBS.get(job_id)
     if not job:
@@ -117,17 +146,62 @@ async def run_library_course_job(
                 user_id,
                 outline,
                 library_audience=la,
+                creation_brief=wizard_brief or "",
+                difficulty=(difficulty or "standard").strip()[:32],
+                expectations=(expectations or "").strip(),
             )
 
         result = await run_in_threadpool(_persist)
 
+        course_uuid = UUID(str(result["course_id"]))
+        module_count = int(result.get("module_count") or 0)
+        content_warning: Optional[str] = None
+        modules_ready = 0
+
+        _patch(
+            progress_pct=72, current_step=4, step_label="Writing lesson content for every module"
+        )
+        try:
+            from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+            gen = ContentGenerator(course_uuid, organization_id)
+            await gen.generate_content(module_id=None)
+            modules_ready, total = await run_in_threadpool(
+                _count_modules_with_lessons, course_uuid, organization_id
+            )
+            if modules_ready < total:
+                content_warning = (
+                    f"Lesson content was only generated for {modules_ready} of {total} modules. "
+                    "Open the course and use Generate on empty modules, or try again."
+                )
+                logger.warning(
+                    "library_course_job %s: partial content %s/%s modules",
+                    job_id,
+                    modules_ready,
+                    total,
+                )
+        except Exception as exc:
+            logger.exception(
+                "library_course_job %s: Hatch modules saved but AI content generation failed",
+                job_id,
+            )
+            content_warning = (
+                "Course outline was saved but lesson content generation failed. "
+                "Open the course and tap Generate on modules without lessons."
+            )
+            modules_ready, _ = await run_in_threadpool(
+                _count_modules_with_lessons, course_uuid, organization_id
+            )
+
         _patch(
             status="complete",
             progress_pct=100,
-            current_step=4,
+            current_step=5,
             step_label="Done",
             course_id=result.get("course_id"),
-            module_count=result.get("module_count"),
+            module_count=module_count,
+            modules_with_lessons=modules_ready,
+            content_warning=content_warning,
             error=None,
         )
     except Exception as e:

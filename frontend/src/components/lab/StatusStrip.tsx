@@ -88,7 +88,7 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
           : { text: 'Across published modules', tone: 'signal' },
     },
     {
-      label: 'AI quality score',
+      label: 'Hatch quality score',
       Icon: Lightbulb,
       iconClass: 'bg-muted text-foreground/80',
       valueNode: (s) =>
@@ -101,7 +101,7 @@ export function StatusStrip({ stats }: { stats: LabStats }) {
         s.aiQualityScore == null
           ? { text: 'Publish to score', tone: 'muted' }
           : { text: 'Coverage + depth', tone: 'signal' },
-      tooltip: 'AI content coverage and depth across all published modules',
+      tooltip: 'Hatch content coverage and depth across all published modules',
     },
   ];
 

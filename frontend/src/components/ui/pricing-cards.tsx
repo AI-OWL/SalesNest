@@ -54,7 +54,7 @@ const defaultPlans: PricingPlan[] = [
     features: [
       { text: "3 managers · unlimited reps" },
       { text: "Company DNA engine" },
-      { text: "AI voice simulations" },
+      { text: "Hatch voice simulations" },
       { text: "5 active training modules" },
       { text: "Session scoring & feedback" },
       { text: "Manager readiness dashboard" },
@@ -74,7 +74,7 @@ const defaultPlans: PricingPlan[] = [
       { text: "Everything in Starter" },
       { text: "Unlimited managers & modules" },
       { text: "CRM integration (HubSpot, Salesforce)" },
-      { text: "Custom AI personas" },
+      { text: "Custom Hatch personas" },
       { text: "Advanced skill gap analytics" },
       { text: "Priority support + CSM" },
       { text: "Custom onboarding" },

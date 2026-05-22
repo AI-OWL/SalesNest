@@ -20,7 +20,7 @@ export function LabActivityFeed({ activity }: { activity: LabActivity[] }) {
       <div className="flex flex-col gap-1 border-b border-border px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">Recent lab activity</h2>
-          <p className="text-[13px] text-muted-foreground">Changes, AI generations, and publish events</p>
+          <p className="text-[13px] text-muted-foreground">Changes, Hatch generations, and publish events</p>
         </div>
         <Link href="/team" className="text-[13px] font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           View all →

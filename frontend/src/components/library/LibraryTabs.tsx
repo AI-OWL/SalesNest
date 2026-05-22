@@ -2,39 +2,36 @@
 
 import { cn } from '@/lib/utils'
 
-export type LibraryMainTab = 'all' | 'live' | 'drafts' | 'courses' | 'tracks' | 'archived'
+export type LibraryMainTab = 'courses' | 'live' | 'drafts' | 'tracks' | 'archived'
 
 type LibraryTabsProps = {
-  counts: { all: number; live: number; drafts: number; courses: number }
+  counts: { courses: number; live: number; drafts: number; archived: number }
+  trackCount: number
   activeTab: LibraryMainTab
   onTabChange: (t: LibraryMainTab) => void
 }
 
-const TABS: { key: LibraryMainTab; label: string; showCount: boolean }[] = [
-  { key: 'all', label: 'All modules', showCount: true },
-  { key: 'live', label: 'Live', showCount: true },
-  { key: 'drafts', label: 'Drafts', showCount: true },
-  { key: 'courses', label: 'Courses', showCount: true },
-  { key: 'tracks', label: 'Tracks', showCount: false },
-  { key: 'archived', label: 'Archived', showCount: false },
+const TABS: { key: LibraryMainTab; label: string }[] = [
+  { key: 'courses', label: 'Courses' },
+  { key: 'live', label: 'Live' },
+  { key: 'drafts', label: 'Drafts' },
+  { key: 'tracks', label: 'Tracks' },
+  { key: 'archived', label: 'Archived' },
 ]
 
-export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps) {
+export function LibraryTabs({ counts, trackCount, activeTab, onTabChange }: LibraryTabsProps) {
   const countFor = (key: LibraryMainTab) => {
-    if (key === 'all') return counts.all
-    if (key === 'live') return counts.live
-    if (key === 'drafts') return counts.drafts
-    if (key === 'courses') return counts.courses
-    return 0
+    if (key === 'tracks') return trackCount
+    return counts[key]
   }
 
   return (
-    <div className="border-b border-[color:var(--line)] px-7" role="tablist" aria-label="Module views">
+    <div className="border-b border-[color:var(--line)] px-7" role="tablist" aria-label="Library views">
       <div className="-mb-px flex min-h-[48px] flex-wrap gap-1 sm:gap-2">
         {TABS.map((t) => {
           const active = activeTab === t.key
-          const c = t.showCount ? countFor(t.key) : null
-          const zero = typeof c === 'number' && c === 0
+          const c = countFor(t.key)
+          const zero = c === 0
           return (
             <button
               key={t.key}
@@ -50,20 +47,18 @@ export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps
               onClick={() => onTabChange(t.key)}
             >
               <span>{t.label}</span>
-              {t.showCount && typeof c === 'number' ? (
-                <span
-                  className={cn(
-                    'inline-flex min-h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-md px-1.5 text-[11px] font-bold tabular-nums',
-                    active
-                      ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
-                      : zero
-                        ? 'bg-[color:var(--s2)] text-[color:var(--t1)]/[0.45]'
-                        : 'bg-[color:var(--s3)] text-[color:var(--t1)]/[0.75]',
-                  )}
-                >
-                  {c}
-                </span>
-              ) : null}
+              <span
+                className={cn(
+                  'inline-flex min-h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-md px-1.5 text-[11px] font-bold tabular-nums',
+                  active
+                    ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                    : zero
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)]/[0.45]'
+                      : 'bg-[color:var(--s3)] text-[color:var(--t1)]/[0.75]',
+                )}
+              >
+                {c}
+              </span>
             </button>
           )
         })}

@@ -9,6 +9,8 @@ type LibraryModulePaginationProps = {
   totalItems: number
   pageSize: number
   onPageChange: (page: number) => void
+  /** Noun after the count, e.g. "programs" (default "courses"). */
+  itemLabel?: string
 }
 
 /** Page indices with gaps as ellipsis when total is large. */
@@ -47,6 +49,7 @@ export function LibraryModulePagination({
   totalItems,
   pageSize,
   onPageChange,
+  itemLabel = 'courses',
 }: LibraryModulePaginationProps) {
   if (totalItems < 1) return null
 
@@ -55,13 +58,15 @@ export function LibraryModulePagination({
   const start = (current - 1) * pageSize + 1
   const end = Math.min(current * pageSize, totalItems)
   const multiPage = totalItems > pageSize
-  const strip = multiPage ? visiblePageStrip(current, safeTotal) : []
+  if (!multiPage) return null
+
+  const strip = visiblePageStrip(current, safeTotal)
 
   return (
     <div
       className="mt-6 flex flex-col gap-4 border-t border-[color:var(--line)] pt-6 lg:flex-row lg:items-center lg:justify-between"
       role="navigation"
-      aria-label="Module list pagination"
+      aria-label="Course list pagination"
     >
       <div className="min-w-0 space-y-0.5">
         <p className="text-[13px] leading-snug text-[color:var(--t1)]/[0.62]">
@@ -71,25 +76,18 @@ export function LibraryModulePagination({
           </span>{' '}
           of{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">{totalItems}</span>
-          <span className="text-[color:var(--t1)]/[0.45]"> modules</span>
+          <span className="text-[color:var(--t1)]/[0.45]"> {itemLabel}</span>
         </p>
-        {!multiPage ? (
-          <p className="max-w-xl text-[12px] leading-snug text-[color:var(--t1)]/[0.48]">
-            Lists longer than {pageSize} modules split into pages ({pageSize} per page). Controls below appear when needed.
-          </p>
-        ) : (
-          <p className="sr-only">
-            Page {current} of {safeTotal}. Use first, previous, page numbers, next, or last to move between pages.
-          </p>
-        )}
+        <p className="sr-only">
+          Page {current} of {safeTotal}. Use first, previous, page numbers, next, or last to move between pages.
+        </p>
       </div>
 
-      {multiPage ? (
-        <div
-          className="flex flex-wrap items-center justify-center gap-1 sm:justify-end"
-          role="group"
-          aria-label="Page controls"
-        >
+      <div
+        className="flex flex-wrap items-center justify-center gap-1 sm:justify-end"
+        role="group"
+        aria-label="Page controls"
+      >
           <button
             type="button"
             aria-label="First page"
@@ -157,8 +155,7 @@ export function LibraryModulePagination({
           >
             <ChevronsRight className="size-4" aria-hidden />
           </button>
-        </div>
-      ) : null}
+      </div>
     </div>
   )
 }

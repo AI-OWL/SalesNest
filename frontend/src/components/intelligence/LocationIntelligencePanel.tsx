@@ -405,7 +405,7 @@ export function LocationIntelligencePanel({
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <p className="text-sm text-foreground/90">
-                  Last scan did not complete fully (timeout or API). Retry to run a fresh AI pass — estimates will
+                  Last scan did not complete fully (timeout or API). Retry to run a fresh Hatch pass — estimates will
                   populate.
                 </p>
               </div>
@@ -653,7 +653,7 @@ function MarketTab({ intel }: { intel: Intel }) {
     <div className="space-y-4">
       {demandBlurb.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Market demand (AI)</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Market demand (Hatch)</p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{demandBlurb}</p>
         </div>
       )}
@@ -678,7 +678,7 @@ function MarketTab({ intel }: { intel: Intel }) {
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">Vehicle segments</p>
         <div className="space-y-2.5">
           {segments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No segment mix in this scan — retry or check AI response.</p>
+            <p className="text-sm text-muted-foreground">No segment mix in this scan — retry or check Hatch response.</p>
           ) : (
             segments.map((seg) => (
               <div key={String(seg.segment)}>
@@ -745,7 +745,7 @@ function CompetitionTab({ intel }: { intel: Intel }) {
     <div className="space-y-4">
       {narrative.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Competitive landscape (AI)</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Competitive landscape (Hatch)</p>
           <p className="mt-2 text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">{narrative}</p>
         </div>
       )}

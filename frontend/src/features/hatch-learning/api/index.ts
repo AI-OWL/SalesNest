@@ -124,6 +124,7 @@ export interface ModuleCompleteResult {
 
 export interface ProgressOverview {
   enrollment_id: string;
+  course_id: string;
   course_title: string;
   course_description?: string | null;
   status: string;
@@ -217,6 +218,32 @@ export async function submitInlineQuiz(moduleId: string, blockId: string, answer
   );
 }
 
+export interface PersonalizedQuizPayload {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  feedbackRight?: string | null;
+  feedbackWrong?: string | null;
+  dynamicPerLearner?: boolean;
+}
+
+export async function fetchPersonalizedQuiz(moduleId: string, blockId: string) {
+  return api.get<PersonalizedQuizPayload>(
+    `/api/hatch/learn/modules/${moduleId}/blocks/${blockId}/personalized-quiz`
+  );
+}
+
+export async function submitPersonalizedQuiz(
+  moduleId: string,
+  blockId: string,
+  selectedIndex: number
+) {
+  return api.post<QuizResult>(
+    `/api/hatch/learn/modules/${moduleId}/blocks/${blockId}/personalized-quiz/submit`,
+    { selected_index: selectedIndex }
+  );
+}
+
 export async function submitAssessmentQuiz(moduleId: string, answers: QuizAnswer[]) {
   return api.post<QuizResult>(
     `/api/hatch/learn/modules/${moduleId}/quiz/submit`,
@@ -285,23 +312,46 @@ export async function completeModuleApi(moduleId: string) {
   );
 }
 
+export interface HatchEnrollmentModuleOutlineItem {
+  id: string;
+  title: string;
+}
+
 export interface HatchEnrollmentListItem {
   enrollment_id: string;
   course_id: string;
   course_title: string;
   status: string;
   updated_at: string;
+  module_count?: number;
+  modules?: HatchEnrollmentModuleOutlineItem[];
+  completed_modules?: number;
+  progress_percent?: number;
 }
 
 export async function listHatchEnrollments() {
   return api.get<HatchEnrollmentListItem[]>('/api/hatch/learn/enrollments');
 }
 
-export async function getProgress(enrollmentId?: string | null) {
-  const q =
-    enrollmentId && enrollmentId.length > 0
-      ? `?enrollment_id=${encodeURIComponent(enrollmentId)}`
-      : '';
+/** Strip accidental query/hash suffixes (e.g. bad localStorage or double-proxied URLs). */
+export function sanitizeHatchEnrollmentId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const id = trimmed.split('?')[0]?.split('#')[0]?.trim() ?? '';
+  return id.length > 0 ? id : null;
+}
+
+export async function getProgress(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  const params = new URLSearchParams();
+  const enrollmentId = sanitizeHatchEnrollmentId(options?.enrollmentId);
+  const courseId = options?.courseId?.trim().split('?')[0]?.split('#')[0]?.trim();
+  if (enrollmentId) params.set('enrollment_id', enrollmentId);
+  if (courseId) params.set('course_id', courseId);
+  const q = params.toString() ? `?${params.toString()}` : '';
   return api.get<ProgressOverview>(`/api/hatch/learn/progress${q}`);
 }
 

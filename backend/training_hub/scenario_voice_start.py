@@ -71,14 +71,21 @@ _INDUSTRY_LABEL = {
 }
 
 
-def persona_payload_from_predefined(scenario: PredefinedScenario, user_name: str) -> PersonaCreate:
+def persona_payload_from_predefined(
+    scenario: PredefinedScenario,
+    user_name: str,
+    *,
+    call_direction: str = "outbound",
+) -> PersonaCreate:
     disc = _DISC_LETTER[scenario.personality_type]
     ep = scenario.emotional_profile
     builder = ScenarioSystemPromptBuilder()
+    direction = normalize_call_direction(call_direction)
     body = builder.build(
         scenario,
         user_name=user_name,
         script_opening_delivered_externally=True,
+        call_direction=direction,
     )
     system_prompt = f"{SCENARIO_PRACTICE_TAG}\n{body}"
     objections = [o.objection_text for o in scenario.objections]
@@ -111,7 +118,8 @@ def session_metadata_from_predefined(
 ) -> dict:
     vd = scenario.voice_directives
     voice = (vd.preferred_tts_voice or "").strip().lower()
-    return {
+    direction = normalize_call_direction(call_direction)
+    meta: dict = {
         "mode": "scenario_practice",
         "scenario_id": scenario.id,
         "scenario_title": scenario.title,
@@ -123,9 +131,14 @@ def session_metadata_from_predefined(
         "interrupts_user": bool(vd.interrupts_user),
         "long_silences": bool(vd.long_silences),
         "talks_over_emotions": bool(vd.talks_over_emotions),
-        "call_direction": call_direction,
+        "call_direction": direction,
         "training_case": training_case,
     }
+    if direction == "inbound":
+        reason = (scenario.card_description or scenario.title or "").strip()
+        if reason:
+            meta["inbound_reason"] = reason[:500]
+    return meta
 
 
 async def start_predefined_scenario_session(
@@ -146,17 +159,21 @@ async def start_predefined_scenario_session(
         raise ValueError("Scenario not found")
 
     user_name = (user_display_name or "the agent").strip() or "the agent"
+    direction = normalize_call_direction(call_direction)
+    tcase = normalize_training_case(training_case)
 
     pe = PersonaEngine()
-    persona = await pe.create_persona(persona_payload_from_predefined(scenario, user_name))
+    persona = await pe.create_persona(
+        persona_payload_from_predefined(scenario, user_name, call_direction=direction)
+    )
     if not persona or not persona.id:
         raise RuntimeError("Failed to create scenario persona")
 
     engine = TrainingEngine(token=token)
     meta = session_metadata_from_predefined(
         scenario,
-        call_direction=normalize_call_direction(call_direction),
-        training_case=normalize_training_case(training_case),
+        call_direction=direction,
+        training_case=tcase,
     )
     created = await engine.create_session(
         TrainingSessionCreate(

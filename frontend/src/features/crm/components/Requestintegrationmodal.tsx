@@ -101,7 +101,7 @@ export function RequestIntegrationModal({
       role="presentation"
       className={cn(
         'fixed inset-0 z-[9999] flex items-center justify-center p-4 transition-opacity duration-200',
-        'bg-black/50 backdrop-blur-sm',
+        'bg-black/60 backdrop-blur-md',
         isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
       )}
       onClick={handleClose}
@@ -112,17 +112,17 @@ export function RequestIntegrationModal({
         aria-labelledby={titleId}
         aria-describedby={descId}
         className={cn(
-          'bg-card text-card-foreground rounded-2xl w-full max-w-lg shadow-elevated border border-border overflow-hidden transition-all duration-200',
+          'w-full max-w-lg overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-2xl transition-all duration-200',
           isOpen ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'
         )}
         onClick={handleContentClick}
       >
-        <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 border-b border-border">
+        <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line2)] px-6 pb-4 pt-6">
           <div className="min-w-0 space-y-1">
-            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-foreground">
+            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-[color:var(--t1)]">
               Request an integration
             </h2>
-            <p id={descId} className="text-sm text-muted-foreground">
+            <p id={descId} className="text-sm text-[color:var(--t2)]">
               Tell us which CRM you need and we will prioritize by demand.
             </p>
           </div>
@@ -130,7 +130,7 @@ export function RequestIntegrationModal({
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 rounded-lg p-2 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] disabled:opacity-50"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
@@ -140,7 +140,7 @@ export function RequestIntegrationModal({
         <form onSubmit={handleSubmit}>
           <div className="px-6 py-5 space-y-5">
             <div
-              className="rounded-xl border border-dashed border-primary/30 bg-primary/5 px-4 py-3 text-sm text-muted-foreground leading-relaxed"
+              className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sm leading-relaxed text-[color:var(--t2)]"
             >
               Missing a tool? We read every request. Optional fields help us scope the integration faster.
             </div>
@@ -216,14 +216,14 @@ export function RequestIntegrationModal({
               variant="outline"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="rounded-xl sm:min-w-[100px]"
+              className="rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)] sm:min-w-[100px]"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isSubmitting || !name.trim()}
-              className="rounded-xl gap-2 sm:min-w-[160px] shadow-lg shadow-primary/15"
+              className="gap-2 rounded-xl bg-[color:var(--blue)] text-white shadow-none hover:opacity-90 sm:min-w-[160px]"
             >
               {isSubmitting ? (
                 <>

@@ -157,11 +157,6 @@ function ScenarioPreviewCard({
             {scenario.persona_name}
           </span>
         ) : null}
-        {scenario.difficulty ? (
-          <span className="rounded-md border border-[color:var(--line)] bg-[color:var(--s2)]/50 px-2 py-0.5 capitalize">
-            {scenario.difficulty}
-          </span>
-        ) : null}
       </div>
       <button
         type="button"

@@ -1,31 +1,38 @@
 import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { getTeamOnboardingDraft, shouldOfferTeamResume } from '@/lib/teamOnboardingPersistence';
-import type { UserRole } from '@/store/authStore';
 
 type MinimalUser = { is_anonymous?: boolean; email?: string | null } | null;
+
+function isSalesRepRole(role: string | null | undefined): boolean {
+  const r = (role ?? '').toLowerCase();
+  return r === 'salesrep' || r === 'rep';
+}
 
 /**
  * Default navigation after login / OAuth when onboarding is still incomplete.
  * Respects an explicit `redirect` query from the login URL when safe.
+ * Sales reps are invited into an existing org and never complete onboarding.
  */
 export function resolvePostAuthOnboardingHref(opts: {
   redirectFromQuery: string | null | undefined;
   profile: unknown;
   user: MinimalUser;
   defaultHomeForRole: string;
-  /** When set, sales reps never get sent into owner/admin onboarding flows. */
-  role?: UserRole | null;
+  role?: string | null;
 }): string {
   const { redirectFromQuery, profile, user, defaultHomeForRole, role } = opts;
-  const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : '';
+  const profileRole = (profile as { role?: string } | null | undefined)?.role;
+  const effectiveRole = role ?? profileRole;
 
-  if (user && !user.is_anonymous && role === 'salesrep') {
+  if (isSalesRepRole(effectiveRole)) {
+    const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : '';
     if (r.startsWith('/') && !r.startsWith('//') && !r.startsWith('/onboarding')) {
       return r;
     }
     return defaultHomeForRole;
   }
 
+  const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : '';
   if (r.startsWith('/') && !r.startsWith('//')) {
     return r;
   }

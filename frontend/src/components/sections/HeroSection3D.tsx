@@ -3,7 +3,11 @@
 import { HeroSection } from '@/components/ui/hero-4'
 import { StatsTicker } from '@/components/sections/StatsTicker'
 
-export function HeroSection3D() {
+type HeroSection3DProps = {
+  subtitle: string
+}
+
+export function HeroSection3D({ subtitle }: HeroSection3DProps) {
   return (
     <div className="bg-[#141416]">
       <div
@@ -17,7 +21,7 @@ export function HeroSection3D() {
               Train reps before they touch real leads.
             </>
           }
-          subtitle="SalesNest turns your company knowledge into AI practice modules, voice role-plays, and manager-ready proof so every new hire can rehearse before real pipeline is on the line."
+          subtitle={subtitle}
           infoBadgeText={null}
           ctaButtonText="Book a demo"
           proofPoints={['Reps practice first', 'Managers coach what matters', 'Leaders see readiness']}

@@ -16,6 +16,11 @@ import {
   Users,
 } from 'lucide-react'
 import type { ModuleCategory, ModuleStatus, TrainingModule } from '@/types/module'
+import { authFetch } from '@/lib/api/authFetch'
+import {
+  hatchCourseDetailToTrainingModule,
+  type HatchCourseDetailWire,
+} from '@/lib/library/hatchCoursesForLibrary'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { cn } from '@/lib/utils'
 
@@ -52,7 +57,7 @@ const CATEGORY_LABEL: Record<ModuleCategory, string> = {
 function lessonTypeLabel(t: string): string {
   const m: Record<string, string> = {
     voice_drill: 'Voice drill',
-    ai_scored: 'AI scored',
+    ai_scored: 'Hatch scored',
     reading: 'Reading',
   }
   return m[t] ?? t.replace(/_/g, ' ')
@@ -85,9 +90,9 @@ function purposeCopy(mod: TrainingModule): string {
     return 'In review — confirm lessons and copy match your program, then publish or send back to draft from Hatch.'
   }
   if (mod.status === 'archived') {
-    return 'Archived module — read-only overview. Restore or duplicate from the library if you need it again.'
+    return 'Archived course — read-only overview. Restore or duplicate from the library if you need it again.'
   }
-  return 'Drafts live here until you add lessons in Hatch and connect them to a course. This page is your overview: what the module is for, how long it runs, and who it is for.'
+  return 'Drafts live here until you add lessons in Hatch and connect them to a program. This page is your overview: what the course is for, how long it runs, and who it is for.'
 }
 
 export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
@@ -100,15 +105,27 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
     setErr(null)
     try {
       const res = await fetch(`/api/modules/${encodeURIComponent(moduleId)}`)
-      if (!res.ok) {
-        setMod(null)
-        setErr(res.status === 404 ? 'Module not found' : 'Could not load this module.')
+      if (res.ok) {
+        setMod((await res.json()) as TrainingModule)
         return
       }
-      setMod((await res.json()) as TrainingModule)
+      if (res.status !== 404) {
+        setMod(null)
+        setErr('Could not load this course.')
+        return
+      }
+      const hatch = await authFetch<HatchCourseDetailWire>(
+        `/api/library/courses/${encodeURIComponent(moduleId)}`,
+      )
+      if (hatch.data) {
+        setMod(hatchCourseDetailToTrainingModule(hatch.data))
+        return
+      }
+      setMod(null)
+      setErr(hatch.error || 'Course not found')
     } catch {
       setMod(null)
-      setErr('Could not load this module.')
+      setErr('Could not load this course.')
     } finally {
       setLoading(false)
     }
@@ -118,7 +135,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
     void load()
   }, [load])
 
-  const hatchEditor = mod ? libraryModuleEditorHref(mod.id) : '#'
+  const hatchEditor = mod ? libraryModuleEditorHref(mod.id, mod.course_id ?? undefined) : '#'
 
   const sortedLessons = useMemo(() => {
     if (!mod?.lessons?.length) return []
@@ -137,7 +154,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
             ))}
           </div>
           <div className="h-64 animate-pulse rounded-2xl bg-[color:var(--s2)]" />
-          <span className="sr-only">Loading module</span>
+          <span className="sr-only">Loading course</span>
         </div>
       </div>
     )
@@ -151,8 +168,8 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
             <BookOpen className="size-7 text-[color:var(--t3)]" aria-hidden />
           </div>
           <div>
-            <p className="text-[17px] font-semibold text-[color:var(--t1)]">We couldn’t open this module</p>
-            <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{err ?? 'Module not found'}</p>
+            <p className="text-[17px] font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
+            <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{err ?? 'Course not found'}</p>
           </div>
           <Link
             href="/library"
@@ -193,7 +210,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                   <ArrowLeft className="size-[18px]" strokeWidth={2} aria-hidden />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Training module</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Training course</p>
                   <h1 className="mt-1.5 text-[26px] font-semibold leading-[1.15] tracking-[-0.03em] text-[color:var(--t1)] sm:text-[30px]">
                     {mod.title}
                   </h1>
@@ -247,7 +264,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                   Lessons
                 </div>
                 <p className="mt-2 text-[24px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">{mod.lesson_count}</p>
-                <p className="mt-1 text-[11px] text-[color:var(--t3)]">In this module</p>
+                <p className="mt-1 text-[11px] text-[color:var(--t3)]">In this course</p>
               </div>
               <div className={cn('px-4 py-3.5 lg:px-5 lg:py-4', MODULE_STAT_WELL)}>
                 <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
@@ -263,7 +280,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                   Assigned
                 </div>
                 <p className="mt-2 text-[24px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">{assigned}</p>
-                <p className="mt-1 text-[11px] text-[color:var(--t3)]">{assigned === 0 ? 'Not assigned yet' : 'Reps on this module'}</p>
+                <p className="mt-1 text-[11px] text-[color:var(--t3)]">{assigned === 0 ? 'Not assigned yet' : 'Reps on this course'}</p>
               </div>
               <div className={cn('px-4 py-3.5 lg:px-5 lg:py-4', MODULE_STAT_WELL)}>
                 <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
@@ -283,7 +300,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                 <div>
                   <p className="text-[13px] font-semibold text-[color:var(--t1)]">Built from Company DNA</p>
                   <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-                    Snapshot {new Date(mod.built_from_dna_at).toLocaleString()} — this module keeps that context until you regenerate from the library.
+                    Snapshot {new Date(mod.built_from_dna_at).toLocaleString()} — this course keeps that context until you regenerate from the library.
                   </p>
                 </div>
               </div>
@@ -307,13 +324,13 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
             <div className="flex flex-col gap-1 border-b border-[color:var(--line)] pb-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">What reps practice</h2>
-                <p className="mt-1 text-[16px] font-semibold text-[color:var(--t1)]">Module summary</p>
+                <p className="mt-1 text-[16px] font-semibold text-[color:var(--t1)]">Course summary</p>
               </div>
               {!hasLessons && mod.status === 'draft' ? (
                 <p className="text-[12px] text-[color:var(--t3)]">No lesson list yet — start in Hatch</p>
               ) : null}
             </div>
-            <p className="mt-5 text-[15px] leading-relaxed text-[color:var(--t2)]">{mod.description || 'No short description was added. Add one in Hatch so managers know what this module covers.'}</p>
+            <p className="mt-5 text-[15px] leading-relaxed text-[color:var(--t2)]">{mod.description || 'No short description was added. Add one in Hatch so managers know what this course covers.'}</p>
           </section>
 
             <section className={cn('p-5 sm:p-7 xl:col-span-7', MODULE_PRIMARY_SLAB)}>
@@ -334,14 +351,14 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                 <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] xl:mx-0">
                   <Layers className="size-6 text-[color:var(--blue)]" aria-hidden />
                 </div>
-                <p className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">No lessons in this module yet</p>
+                <p className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">No lessons in this course yet</p>
                 <p className="mx-auto mt-2 max-w-[44ch] text-[13px] leading-relaxed text-[color:var(--t2)] xl:mx-0 xl:max-w-[52ch]">
                   Hatch is where lessons, activities, and course wiring live. Open the editor to add your first block, or return to the library to duplicate a template.
                 </p>
                 <ol className="mx-auto mt-6 max-w-md space-y-3 text-left text-[13px] text-[color:var(--t2)] xl:mx-0 xl:max-w-none">
                   <li className="flex gap-3">
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">1</span>
-                    <span>Open <strong className="font-semibold text-[color:var(--t1)]">Hatch editor</strong> for this module.</span>
+                    <span>Open <strong className="font-semibold text-[color:var(--t1)]">Hatch editor</strong> for this course.</span>
                   </li>
                   <li className="flex gap-3">
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">2</span>
@@ -349,7 +366,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                   </li>
                   <li className="flex gap-3">
                     <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">3</span>
-                    <span>Connect the module to a course so assignments and reporting light up.</span>
+                    <span>Connect this course to a program so assignments and reporting light up.</span>
                   </li>
                 </ol>
                 <div className="mt-8 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:justify-center xl:justify-start">
@@ -410,7 +427,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
               </ul>
             </section>
           ) : mod.status !== 'archived' ? (
-            <p className="mt-6 text-center text-[12px] text-[color:var(--t3)]">Assign reps from Hatch once this module is on a published path.</p>
+            <p className="mt-6 text-center text-[12px] text-[color:var(--t3)]">Assign reps from Hatch once this course is on a published path.</p>
           ) : null}
 
           <div className="mt-10 flex flex-col-reverse gap-2 border-t border-[color:var(--line)] pt-8 sm:flex-row sm:items-center sm:justify-between">

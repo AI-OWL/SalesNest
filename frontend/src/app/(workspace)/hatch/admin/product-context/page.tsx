@@ -121,7 +121,7 @@ export default function ProductContextPage() {
         </p>
       </header>
 
-      <div className="mb-6 lg:max-w-4xl">
+      <div className="mb-6 lg:max-w-[1400px]">
         <SetupAiCoachBanner>{productCoachInsight}</SetupAiCoachBanner>
       </div>
 
@@ -254,7 +254,7 @@ export default function ProductContextPage() {
               <div className="flex justify-between gap-2">
                 <span className="text-sm font-semibold tracking-tight text-foreground">What you sell</span>
                 <HatchSetupAiActionButton
-                  label="Improve with AI"
+                  label="Improve with Hatch"
                   loading={improving === 'product'}
                   disabled={!productDescription.trim()}
                   onClick={async () => {
@@ -279,7 +279,7 @@ export default function ProductContextPage() {
               <div className="flex justify-between gap-2">
                 <span className="text-sm font-semibold tracking-tight text-foreground">Core value proposition</span>
                 <HatchSetupAiActionButton
-                  label="Improve with AI"
+                  label="Improve with Hatch"
                   loading={improving === 'value'}
                   disabled={!coreValueProposition.trim()}
                   onClick={async () => {

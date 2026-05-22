@@ -19,35 +19,54 @@ from app.database import get_db_session
 from app.models.hatch_course_conversations import HatchCourseConversation
 
 from .context_builder import build_company_context
+from .course_pedagogy import build_module_block_flow
 
 logger = logging.getLogger(__name__)
 
 MAX_QUESTIONS = 4
 MIN_QUESTIONS = 3
 
-# Default wizard output: company → role → ICP → sales process → skills (Task 5D).
+# Default wizard output: Sales Ramp pedagogy per module (lessons → examples → practice → voice cert).
 MODULE_GENERATION_ORDER: list[tuple[str, str, list[str]]] = [
     (
         "Company Overview & Mission",
         "company_info",
-        ["intro", "read", "quiz", "complete"],
+        build_module_block_flow(3, module_title="Company"),
     ),
-    ("Your Role & Impact", "role_impact", ["intro", "read", "quiz", "complete"]),
-    ("Ideal Customer Profile", "icp", ["intro", "read", "quiz", "complete"]),
-    ("Your Pitch", "pitch", ["intro", "read", "quiz", "activity_pitch_judge", "complete"]),
+    ("Your Role & Impact", "role_impact", build_module_block_flow(3, module_title="Role")),
+    ("Ideal Customer Profile", "icp", build_module_block_flow(4, module_title="ICP")),
+    (
+        "Your Pitch",
+        "pitch",
+        build_module_block_flow(3, activity="activity_pitch_judge", module_title="Pitch"),
+    ),
     (
         "Discovery Questions",
         "discovery",
-        ["intro", "read", "quiz", "activity_discovery_call_scanner", "complete"],
+        build_module_block_flow(
+            4, activity="activity_discovery_call_scanner", module_title="Discovery"
+        ),
     ),
-    ("Pain Killers", "pain_killers", ["intro", "read", "quiz", "activity_so_what", "complete"]),
+    (
+        "Pain Killers",
+        "pain_killers",
+        build_module_block_flow(3, activity="activity_so_what", module_title="Solutions"),
+    ),
     (
         "Closing Techniques",
         "close",
-        ["intro", "read", "quiz", "activity_push_or_pause", "complete"],
+        build_module_block_flow(3, activity="activity_push_or_pause", module_title="Close"),
     ),
-    ("Building Rapport", "rapport", ["intro", "read", "quiz", "complete"]),
-    ("Follow-Up Mastery", "follow_up", ["intro", "read", "quiz", "complete"]),
+    (
+        "Building Rapport",
+        "rapport",
+        build_module_block_flow(3, activity="activity_personality_jukebox", module_title="Rapport"),
+    ),
+    (
+        "Follow-Up Mastery",
+        "follow_up",
+        build_module_block_flow(3, activity="activity_wire_tap", module_title="Follow up"),
+    ),
 ]
 
 SALES_FRAMEWORK = [
@@ -187,12 +206,12 @@ DO NOT ask about: product features, objections, ICP, sales methodology, value pr
 or anything else already present in the company context. You already have this data.
 
 ONLY ask about:
-1. The biggest mistakes or challenges new hires make in their first month (institutional knowledge)
-2. Any existing training materials, playbooks, or call scripts they want incorporated
-3. The team's biggest sales challenge right now and what winning looks like in 90 days
-   (example challenge themes: low discovery conversion, objection handling issues, weak value articulation,
-   deals stalling after first call, long ramp time)
-4. Optionally: anything specific about their sales process not captured above (catch-all)
+1. Course goal and what success looks like for reps (expected outcomes)
+2. Difficulty level: foundational, standard, or advanced — and how much time reps have per week
+3. The biggest mistakes or challenges reps make (institutional knowledge)
+4. Any playbooks, scripts, or materials to incorporate
+5. The team's biggest sales challenge right now (discovery, objections, ramp, etc.)
+6. Optionally: anything specific about their sales process not captured above (catch-all)
 
 You have asked {answer_count} questions so far. You should ask between {MIN_QUESTIONS} and {MAX_QUESTIONS} total.
 
@@ -339,11 +358,12 @@ Module screen types (for the content_types array) MUST be chosen from the fronte
 - "arena_mentor"
 - "complete"
 
-For modules 1–9, use ["intro", "read", "quiz", "complete"] as the default content_types baseline.
-You MAY insert additional read/quiz pairs and activity_* screens from the list above when the admin conversation clearly calls for deeper practice — keep order logical (intro first, complete last).
+Each module's content_types MUST follow Sales Ramp pedagogy already shown in the fixed layout:
+intro → multiple "read" lessons → examples "read" → "quiz" → one activity_* → "module_assessment" → "module_assessment_report" → "complete".
+Do NOT remove module_assessment or module_assessment_report. Reps unlock the next module after passing the voice check.
 
-- Milestone calls: Set has_milestone_call=true only when there will be a standalone pass/fail AI call scenario.
-- Assessment quizzes: Set has_assessment_quiz=true only when there will be a standalone multi-question quiz for this module.
+- Milestone calls: Set has_milestone_call=false (voice check is module_assessment).
+- Assessment quizzes: Set has_assessment_quiz=false unless a separate multi-question quiz is required.
 - If a module is titled "Conversation Arena", set has_milestone_call=false, has_assessment_quiz=false, and content_types to ["arena_intro"] only.
 
 Return ONLY valid JSON matching this exact schema:
@@ -387,6 +407,9 @@ Generate the course scaffolding now."""
                 data = response.json()
                 content = data["choices"][0]["message"]["content"]
                 scaffolding = json.loads(content)
+
+                # Attach admin conversation for downstream content generation
+                scaffolding["admin_brief"] = conversation_text[:12000]
 
                 # Store the scaffolding in the conversation as a special message
                 self._append_message(

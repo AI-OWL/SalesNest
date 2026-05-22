@@ -270,7 +270,7 @@ export default function TrainingPreparationPage() {
         {/* ── Header ── */}
         <div style={{ background: "hsl(var(--card))", borderBottom: "1px solid hsl(var(--border))" }}
           className="py-4 px-8">
-          <div className="max-w-[min(100%,92rem)] w-full mx-auto flex items-center justify-between">
+          <div className="max-w-[1400px] w-full mx-auto flex items-center justify-between">
             <div className="flex items-center gap-4">
               <TrainingFlowBackButton
                 href={preparationBackHref}
@@ -299,7 +299,7 @@ export default function TrainingPreparationPage() {
         </div>
 
         {/* ── Content ── */}
-        <div className="max-w-[min(100%,92rem)] w-full mx-auto px-8 py-8 space-y-6">
+        <div className="max-w-[1400px] w-full mx-auto px-8 py-8 space-y-6">
 
           {/* Timer row */}
           <div className="flex justify-end">
@@ -345,7 +345,7 @@ export default function TrainingPreparationPage() {
                 ))}
                 <div className="pt-3 mt-3 border-t" style={{ borderColor: "hsl(var(--border))" }}>
                   <p className="text-[10px] font-semibold uppercase tracking-widest mb-2"
-                    style={{ color: "hsl(var(--muted-foreground))" }}>AI Findings</p>
+                    style={{ color: "hsl(var(--muted-foreground))" }}>Hatch Findings</p>
                   <div className="rounded-lg p-3 text-sm leading-relaxed"
                     style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}>
                     {scenario.customer.aiFindings}
@@ -509,7 +509,7 @@ export default function TrainingPreparationPage() {
                         style={{ color: "hsl(var(--muted-foreground))" }}>Voice:</span>
                       <span className="px-2.5 py-1 rounded-lg text-xs font-semibold"
                         style={{ background: "rgba(59,130,246,0.1)", color: "#3B82F6", border: "1px solid rgba(59,130,246,0.2)" }}>
-                        {(loadedPersona?.gender || scenario.customer.gender)?.toUpperCase()} — AI modulated
+                        {(loadedPersona?.gender || scenario.customer.gender)?.toUpperCase()} — Hatch modulated
                       </span>
                     </div>
                   )}
@@ -545,7 +545,7 @@ export default function TrainingPreparationPage() {
 
           {/* Practice call: direction (left) + difficulty (right); start full width below */}
           <div
-            className="mx-auto w-full max-w-5xl rounded-2xl border p-5 sm:p-6"
+            className="mx-auto w-full max-w-[1400px] rounded-2xl border p-5 sm:p-6"
             style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}
           >
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">

@@ -152,9 +152,20 @@ class HatchCourseService:
         mods = sorted(
             getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id))
         )
-        module_outline = [
-            {"id": str(m.id), "title": (m.title or "Untitled module")[:255]} for m in mods
-        ]
+        module_outline = []
+        stale_count = 0
+        for m in mods:
+            meta = getattr(m, "module_metadata", None) or {}
+            dna_stale = isinstance(meta, dict) and meta.get("dna_stale") is True
+            if dna_stale:
+                stale_count += 1
+            module_outline.append(
+                {
+                    "id": str(m.id),
+                    "title": (m.title or "Untitled module")[:255],
+                    "dna_stale": dna_stale,
+                }
+            )
         desc = (course.description or "").strip()
         la = (getattr(course, "library_audience", None) or "").strip() or None
         return {
@@ -164,6 +175,8 @@ class HatchCourseService:
             "library_audience": la,
             "module_ids": [x["id"] for x in module_outline],
             "modules": module_outline,
+            "dna_stale": stale_count > 0,
+            "stale_module_count": stale_count,
             "status": course.status,
             "version": course.version,
             "created_at": course.created_at.isoformat() if course.created_at else "",
@@ -845,16 +858,57 @@ class HatchCourseService:
                 course.title = scaffolding["title"]
                 course.description = scaffolding.get("description", "")
 
+                from app.features.hatch_courses.course_pedagogy import (
+                    build_module_block_flow,
+                    lesson_titles_from_module,
+                    pedagogy_module_metadata,
+                    pick_module_activity,
+                )
+
+                admin_brief = str(scaffolding.get("admin_brief") or "")[:12000]
+                difficulty = str(scaffolding.get("difficulty") or "standard")[:32]
+                expectations = str(scaffolding.get("expectations") or "")[:4000]
+
                 for idx, mod_data in enumerate(scaffolding.get("modules", [])):
                     block_flow = mod_data.get("content_types")
                     if block_flow is not None and not isinstance(block_flow, list):
                         block_flow = None
                     archetype = mod_data.get("archetype")
                     meta_shell: dict = {}
+                    mod_title = str(mod_data["title"])[:255]
+                    lesson_topics = lesson_titles_from_module(mod_data)
+                    if not lesson_topics:
+                        lesson_topics = [
+                            f"Foundations — {mod_title}",
+                            f"Application — {mod_title}",
+                            f"Readiness — {mod_title}",
+                        ]
                     if archetype != "arena":
-                        meta_shell = ensure_end_of_module_voice_practice(
-                            {},
-                            module_title=str(mod_data["title"])[:255],
+                        from app.features.company_dna.company_overview_module import (
+                            is_company_overview_module,
+                        )
+
+                        if is_company_overview_module(mod_title):
+                            meta_shell["end_of_module_practice"] = {"enabled": False}
+                            meta_shell["company_dna_module"] = True
+                        else:
+                            meta_shell = ensure_end_of_module_voice_practice(
+                                {},
+                                module_title=mod_title,
+                            )
+                        if not block_flow or "module_assessment" not in (block_flow or []):
+                            block_flow = build_module_block_flow(
+                                len(lesson_topics),
+                                activity=pick_module_activity(mod_title),
+                                module_title=mod_title,
+                            )
+                        meta_shell.update(
+                            pedagogy_module_metadata(
+                                creation_brief=admin_brief,
+                                lesson_topics=lesson_topics,
+                                difficulty=difficulty,
+                                expectations=expectations,
+                            )
                         )
                     module = HatchModule(
                         course_id=course.id,
@@ -977,6 +1031,10 @@ class HatchCourseService:
 
     @staticmethod
     def _serialize_module(module: HatchModule) -> dict:
+        meta = getattr(module, "module_metadata", None) or {}
+        meta_dict = meta if isinstance(meta, dict) else {}
+        dna_stale = bool(meta_dict.get("dna_stale"))
+        built_from = meta_dict.get("dna_context_at")
         return {
             "id": str(module.id),
             "course_id": str(module.course_id),
@@ -990,7 +1048,9 @@ class HatchCourseService:
             "archetype": getattr(module, "archetype", None),
             "milestone_call_config": module.milestone_call_config,
             "assessment_quiz_config": module.assessment_quiz_config,
-            "module_metadata": getattr(module, "module_metadata", None) or {},
+            "module_metadata": meta_dict,
+            "dna_stale": dna_stale,
+            "built_from_dna_at": built_from,
             "status": module.status,
             "content_blocks": (
                 [

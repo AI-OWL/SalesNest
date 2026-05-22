@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
+  Bell,
   Briefcase,
   ChevronLeft,
   ChevronRight,
@@ -12,15 +13,13 @@ import {
   Menu,
   Settings,
   Users,
-  Wand2,
+  Phone,
   X,
   BarChart3,
   BookOpen,
-  Gauge,
   History,
-  Mic,
+  Plus,
   Sparkles,
-  Telescope,
   Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -33,9 +32,7 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
   HATCH_LEARN_NAV_BASE,
-  HATCH_PROGRAM_ADMIN_NAV,
   isHatchLearnNavActive,
-  isHatchProgramAdminNavActive,
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
@@ -92,19 +89,8 @@ function IconModulesStaggered({ className }: { className?: string }) {
   );
 }
 
-const HATCH_PROGRAM_ICONS: Record<(typeof HATCH_PROGRAM_ADMIN_NAV)[number]['key'], LucideIcon> = {
-  overview: Gauge,
-  companyResearch: Telescope,
-  companyDna: Sparkles,
-  course: BookOpen,
-  teamProgress: BarChart3,
-  programTeam: Users,
-  setup: Wand2,
-  settings: Settings,
-};
-
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
-  learnScenarios: Wand2,
+  learnScenarios: Phone,
   history: History,
 };
 
@@ -185,7 +171,6 @@ export function Sidebar() {
   const pathname = usePathname();
   const { user, role, profile, signOut } = useAuthStore();
   useGamificationStore();
-
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -259,54 +244,53 @@ export function Sidebar() {
   const router = useRouter();
 
   const showTeam = role === 'manager' || role === 'admin';
-  const showProgramAdminNav = role === 'owner' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
+  const libraryModuleCount = useHatchAdminStore((s) => s.enhancedDashboard?.course_summary?.module_count ?? 0);
+  const canCreateModules = role === 'owner' || role === 'admin' || role === 'manager';
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
-  /** Rep learn links live in the primary rail (Home → Analytics → Leaderboard → Training Hub → History). */
   const showLearnNav =
+    role === 'salesrep' ||
     role === 'manager' ||
     role === 'admin' ||
     (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
-  const programAdminNavItems = useMemo(() => {
-    const inWorkspace = new Set([
-      'overview',
-      'course',
-      'teamProgress',
-      'companyResearch',
-      'setup',
-      'settings',
-      'companyDna',
-      'programTeam',
-    ]);
-    if (role === 'owner' || role === 'admin') {
-      return HATCH_PROGRAM_ADMIN_NAV.filter((i) => !inWorkspace.has(i.key));
-    }
-    return HATCH_PROGRAM_ADMIN_NAV;
-  }, [role]);
-
   const brandHomeHref = defaultAppHomeForRole(role);
 
   const isActiveHref = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
+    if (href === '/home/programs') {
+      return pathname === '/home/programs' || pathname.startsWith('/home/programs/');
+    }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
-    if (href === '/hatch/learn/analytics') return pathname.startsWith('/hatch/learn/analytics');
-    if (href === '/hatch/learn/leaderboard') return pathname.startsWith('/hatch/learn/leaderboard');
-    if (href === '/hatch/learn/history') return pathname.startsWith('/hatch/learn/history');
-    if (href === '/training') return pathname === '/training' || pathname.startsWith('/training/');
-    if (href === '/leaderboard')
-      return pathname === '/leaderboard' || pathname.startsWith('/hatch/learn/leaderboard');
     if (href === '/team')
-      return pathname.startsWith('/team') || pathname.startsWith('/sessions');
+      return pathname.startsWith('/team') || pathname.startsWith('/sessions') || pathname === '/leaderboard';
     if (href === '/companydna') return pathname.startsWith('/companydna') || pathname.startsWith('/company-dna');
+    if (href === '/library/create') {
+      return pathname === '/library/create' || pathname.startsWith('/library/create?')
+    }
+    if (href === '/library') {
+      const onLibraryBrowse =
+        pathname === '/library' ||
+        (pathname.startsWith('/library/') &&
+          !pathname.startsWith('/library/create') &&
+          !pathname.startsWith('/library/new') &&
+          !pathname.startsWith('/library/history'));
+      return (
+        onLibraryBrowse ||
+        pathname.startsWith('/modules') ||
+        pathname.startsWith('/lab') ||
+        pathname.startsWith('/hatch/admin/course') ||
+        pathname.includes('/hatch/admin/preview/')
+      );
+    }
     if (href === '/lab') {
       return (
         pathname.startsWith('/lab') ||
@@ -342,24 +326,38 @@ export function Sidebar() {
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+        { label: 'Courses', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
         { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
-        { label: 'Training Hub', href: '/training', icon: Mic },
-        { label: 'History', href: '/hatch/learn/history', icon: History },
       ];
     }
 
-    return [
+    const items: Array<{
+      label: string
+      href: string
+      icon: NavIcon
+      badge?: number
+    }> = []
+    if (canCreateModules) {
+      items.push({ label: 'New course', href: '/library/create', icon: Plus })
+    }
+    items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Team', href: '/team', icon: Users },
-      { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
       ...(role === 'owner' || role === 'admin' || role === 'manager'
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),
+      {
+        label: 'Library',
+        href: '/library',
+        icon: 'modulesLines' as const,
+        badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
+      },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
-    ];
-  }, [workspaceHref, workspaceLabel, role]);
+    )
+    return items
+  }, [workspaceHref, workspaceLabel, role, libraryModuleCount, canCreateModules]);
 
   /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
   const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);
@@ -423,7 +421,7 @@ export function Sidebar() {
         style={asideStyle}
         className={cn(
           shellClass,
-          'fixed left-0 z-[58]',
+          'fixed left-0 z-[58] border-r border-[color:var(--line)]',
           'md:inset-y-0 md:translate-x-0',
           'bottom-0 top-[calc(52px+env(safe-area-inset-top,0px))] md:top-0',
           isMobile && !mobileOpen && '-translate-x-full',
@@ -532,26 +530,6 @@ export function Sidebar() {
             </>
           ) : null}
 
-          {showProgramAdminNav ? (
-            <>
-              <p className="sn-sidebar__section-label hide-on-collapse">Program</p>
-              {programAdminNavItems.map((item) => {
-                const Icon = HATCH_PROGRAM_ICONS[item.key];
-                return (
-                  <SidebarNavLink
-                    key={item.key}
-                    href={item.href}
-                    label={item.label}
-                    icon={Icon}
-                    active={isHatchProgramAdminNavActive(pathname ?? '', item)}
-                    collapsed={effectiveCollapsed}
-                    onNavigate={isMobile ? closeMobileMenu : undefined}
-                  />
-                );
-              })}
-            </>
-          ) : null}
-
           {accountMenu.map((item) => (
             <SidebarNavLink
               key={item.href}
@@ -564,6 +542,28 @@ export function Sidebar() {
             />
           ))}
         </nav>
+
+        <div className="sn-sidebar__utility-section">
+          <div className="sn-sidebar__divider" />
+          <div className="px-[7px] pb-1">
+            <SidebarNavLink
+              href="/notifications"
+              label="Notifications"
+              icon={Bell}
+              active={isActiveHref('/notifications')}
+              collapsed={effectiveCollapsed}
+              onNavigate={isMobile ? closeMobileMenu : undefined}
+            />
+            <SidebarNavLink
+              href="/settings"
+              label="Settings"
+              icon={Settings}
+              active={isActiveHref('/settings')}
+              collapsed={effectiveCollapsed}
+              onNavigate={isMobile ? closeMobileMenu : undefined}
+            />
+          </div>
+        </div>
 
         <div className="sn-sidebar__user-footer">
           <button

@@ -67,6 +67,10 @@ export interface CompanyDnaWire {
   created_at: string
   dna_built_at?: string | null
   stale_draft_hint?: boolean
+  /** Draft Hatch modules flagged after DNA/CRM refresh — regenerate in library. */
+  modules_stale_count?: number
+  /** Org settings: `pending` | `complete` | `failed` while/from CRM DNA refresh. */
+  crm_refresh_status?: string | null
   /** LLM / heuristic admin card copy (fingerprint-cached server-side). */
   admin_tagline?: string | null
   admin_highlights?: string[]
@@ -113,6 +117,8 @@ export interface LibraryCourseJobStatusWire {
   error?: string | null
   course_id?: string | null
   module_count?: number | null
+  modules_with_lessons?: number | null
+  content_warning?: string | null
 }
 
 export type LibraryHatchWizardModeWire = 'goals' | 'document'

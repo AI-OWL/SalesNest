@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 
@@ -99,18 +100,7 @@ export default function HistoryPage() {
   if (loading) {
     return (
       <ProtectedRoute>
-        <AppShell>
-          <div className="min-h-screen  flex items-center justify-center">
-            <div className="text-center">
-              <div className="relative mb-6">
-                <div className="w-20 h-20 border-4 border-emerald-500/30 rounded-full animate-spin border-t-emerald-500 mx-auto" />
-                <History className="w-8 h-8 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-              </div>
-              <h2 className="text-2xl font-bold text-foreground mb-2">Loading History...</h2>
-              <p className="text-muted-foreground">Fetching your training sessions</p>
-            </div>
-          </div>
-        </AppShell>
+        <InAppRouteLoading label="Loading history" />
       </ProtectedRoute>
     );
   }
@@ -202,7 +192,7 @@ export default function HistoryPage() {
                           <div className="flex items-center gap-4 flex-1">
                             <Avatar className="w-12 h-12 border-2 border-border">
                               <AvatarFallback className="bg-cyan-700 text-white font-bold">
-                                AI
+                                Hatch
                               </AvatarFallback>
                             </Avatar>
 

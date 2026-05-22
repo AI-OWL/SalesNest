@@ -128,7 +128,7 @@ function HatchModuleAssessmentPageInner() {
           Voice assessment — {moduleTitle}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          The AI plays a <strong className="text-foreground">prospect</strong> grounded in this
+          Hatch plays a <strong className="text-foreground">prospect</strong> grounded in this
           module&apos;s topics — apply what you just learned in a realistic conversation.
         </p>
 

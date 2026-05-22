@@ -24,7 +24,7 @@ export function QuickCourseCreate({ company_dna_ready, panelClassName }: QuickCo
           <div className={HATCH_COMMAND_DEEP_TILE_CLASS}>
             <div className="flex items-center gap-2 text-nestAccent">
               <Sparkles className="h-5 w-5 shrink-0" aria-hidden />
-              <span className="text-sm font-bold text-zinc-50">AI Course Wizard</span>
+              <span className="text-sm font-bold text-zinc-50">Hatch Course Wizard</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-zinc-400">
               Answer three prompts — SalesNest generates the full course structure for you.
@@ -53,7 +53,7 @@ export function QuickCourseCreate({ company_dna_ready, panelClassName }: QuickCo
           </span>
           <p className="mt-4 text-lg font-semibold text-zinc-100">Set up Company DNA first</p>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-500">
-            Company DNA powers AI course generation. Add your products, positioning and buyer context first.
+            Company DNA powers Hatch course generation. Add your products, positioning and buyer context first.
           </p>
           <Button className="mt-6 rounded-xl shadow-btn-3d" onClick={() => router.push('/hatch/admin/company-dna')}>
             Set up Company DNA →

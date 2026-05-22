@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/api/authFetch';
 import { INDUSTRY_CONTEXTS } from '@/store/industryContextStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -25,6 +25,7 @@ export function useHatchCommandCenterData() {
   const [rangeDays, setRangeDays] = useState(30);
   const [teamAnalytics, setTeamAnalytics] = useState<TeamAnalyticsLite>(null);
   const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
+  const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -45,6 +46,9 @@ export function useHatchCommandCenterData() {
 
   useEffect(() => {
     if (!initialized) {
+      void authFetch('/api/hatch/admin/new-hire-program/ensure', { method: 'POST' }).catch(
+        () => undefined,
+      );
       void fetchEnhancedDashboard();
       // Fallback to lightweight dashboard payload if enhanced endpoint is slow.
       const t = window.setTimeout(() => {
@@ -57,24 +61,29 @@ export function useHatchCommandCenterData() {
     }
   }, [initialized, fetchDashboard, fetchEnhancedDashboard]);
 
+  const refetchWorkspaceData = useCallback(async () => {
+    const [taRes, progRes] = await Promise.all([fetchTeamAnalytics(rangeDays), fetchHatchAdminProgress()]);
+    if (!taRes.error && taRes.data) setTeamAnalytics(taRes.data);
+    if (!progRes.error && progRes.data) setEnrolledProgressReps(progRes.data.reps ?? []);
+    setWorkspaceDataVersion((v) => v + 1);
+  }, [rangeDays]);
+
   useEffect(() => {
     if (!initialized || !enhancedDashboard) return;
     let cancelled = false;
-    const refreshWorkspaceData = async () => {
-      const [taRes, progRes] = await Promise.all([fetchTeamAnalytics(rangeDays), fetchHatchAdminProgress()]);
+    const run = async () => {
+      await refetchWorkspaceData();
       if (cancelled) return;
-      if (!taRes.error && taRes.data) setTeamAnalytics(taRes.data);
-      if (!progRes.error && progRes.data) setEnrolledProgressReps(progRes.data.reps ?? []);
     };
-    void refreshWorkspaceData();
+    void run();
     const intervalId = window.setInterval(() => {
-      void refreshWorkspaceData();
+      void refetchWorkspaceData();
     }, 60_000);
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [initialized, enhancedDashboard, rangeDays]);
+  }, [initialized, enhancedDashboard, refetchWorkspaceData]);
 
   return {
     dashboard,
@@ -88,5 +97,7 @@ export function useHatchCommandCenterData() {
     setRangeDays,
     teamAnalytics,
     enrolledProgressReps,
+    refetchWorkspaceData,
+    workspaceDataVersion,
   };
 }

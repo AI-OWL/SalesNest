@@ -88,7 +88,7 @@ export function WorkspaceQuickActions() {
               Create custom module
             </span>
             <span className="mt-0.5 block truncate text-[11px] leading-snug text-[color:var(--blue)]">
-              AI · Company DNA or wizard
+              Hatch · Company DNA or wizard
             </span>
           </span>
           <ChevronRight className="size-3 shrink-0 justify-self-end text-[color:var(--t3)]" strokeWidth={2} aria-hidden />

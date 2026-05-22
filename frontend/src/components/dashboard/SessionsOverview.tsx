@@ -81,7 +81,7 @@ export function SessionsOverview({ sessionsThisWeek, totalEnrolled, inProgress, 
                       ? initialsFromName(ev.rep_name)
                       : ev.type === 'rep_certified'
                         ? initialsFromName(ev.name)
-                        : 'AI'}
+                        : 'H'}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-medium text-foreground sm:text-sm">{pulseMeta(ev).title}</p>

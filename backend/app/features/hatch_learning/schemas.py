@@ -18,7 +18,6 @@ class ContentBlockResponse(BaseModel):
     title: Optional[str] = None
     content: Optional[dict] = None
     is_completed: bool = False
-    is_locked: bool = False
 
     class Config:
         from_attributes = True
@@ -45,7 +44,6 @@ class ModuleSummary(BaseModel):
     has_assessment_quiz: bool
     status: str
     progress_status: str = "not_started"
-    is_locked: bool = False
     blocks_completed: int = 0
     blocks_total: int = 0
     archetype: Optional[str] = None
@@ -150,6 +148,17 @@ class QuizResultResponse(BaseModel):
     feedback: Optional[dict] = None
 
 
+class PersonalizedQuizResponse(BaseModel):
+    """Per-learner MCQ payload (Company DNA and other dynamicPerLearner blocks)."""
+
+    question: str
+    options: list[str]
+    correctIndex: int = 0
+    feedbackRight: Optional[str] = None
+    feedbackWrong: Optional[str] = None
+    dynamicPerLearner: bool = True
+
+
 # --- Call Schemas ---
 
 
@@ -186,7 +195,9 @@ class ModuleCompleteResponse(BaseModel):
     course_completed: bool = False
 
 
-# --- Enrollment list (multi-course) ---
+class EnrollmentModuleOutlineItem(BaseModel):
+    id: UUID
+    title: str = "Module"
 
 
 class EnrollmentListItemResponse(BaseModel):
@@ -195,6 +206,10 @@ class EnrollmentListItemResponse(BaseModel):
     course_title: str
     status: str
     updated_at: datetime
+    module_count: int = 0
+    modules: list[EnrollmentModuleOutlineItem] = Field(default_factory=list)
+    completed_modules: int = 0
+    progress_percent: float = 0.0
 
 
 # --- Progress Overview ---
@@ -202,6 +217,7 @@ class EnrollmentListItemResponse(BaseModel):
 
 class ProgressOverviewResponse(BaseModel):
     enrollment_id: UUID
+    course_id: UUID
     course_title: str
     course_description: Optional[str] = None
     status: str

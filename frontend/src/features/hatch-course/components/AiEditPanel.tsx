@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Sparkles, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { Sparkles, Loader2, CheckCircle2, Plus, RefreshCw, Minus } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import type { Course, AiEditChange } from '@/store/hatchCourseStore';
 
@@ -20,15 +19,28 @@ const EXAMPLE_INSTRUCTIONS = [
   'Add milestone calls to all core modules',
 ];
 
-const ACTION_BADGE_VARIANT: Record<string, 'success' | 'destructive' | 'default' | 'accent'> = {
-  add: 'success',
-  remove: 'destructive',
-  edit: 'default',
-  reorder: 'accent',
-};
+function changeStyle(action: string): { icon: React.ReactNode; pill: string } {
+  if (action === 'remove') {
+    return {
+      icon: <Minus className="size-3" aria-hidden="true" />,
+      pill: 'bg-[color:var(--rt)] text-[color:var(--r)]',
+    };
+  }
+  if (action === 'add') {
+    return {
+      icon: <Plus className="size-3" aria-hidden="true" />,
+      pill: 'bg-[color:var(--gt)] text-[color:var(--g)]',
+    };
+  }
+  return {
+    icon: <RefreshCw className="size-3" aria-hidden="true" />,
+    pill: 'bg-[color:var(--bt)] text-[color:var(--blue)]',
+  };
+}
 
-export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelProps) {
-  const { editWithAi, editChanges, editingWithAi, editMessage, editResponseType, editOptions, editAllowMultiple } = useHatchCourseStore();
+export function AiEditPanel({ courseId, onChangesApplied }: AiEditPanelProps) {
+  const { editWithAi, editChanges, editingWithAi, editMessage, editResponseType, editOptions } =
+    useHatchCourseStore();
   const [instruction, setInstruction] = useState('');
 
   const handleApply = async () => {
@@ -37,14 +49,8 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
     if (success) {
       const { editResponseType: responseType } = useHatchCourseStore.getState();
       onChangesApplied();
-      if (responseType !== 'clarification') {
-        setInstruction('');
-      }
+      if (responseType !== 'clarification') setInstruction('');
     }
-  };
-
-  const handleChipClick = (text: string) => {
-    setInstruction(text);
   };
 
   const handleOptionClick = async (option: string) => {
@@ -53,46 +59,55 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
     if (success) {
       const { editResponseType: responseType } = useHatchCourseStore.getState();
       onChangesApplied();
-      if (responseType !== 'clarification') {
-        setInstruction('');
-      }
+      if (responseType !== 'clarification') setInstruction('');
     }
   };
 
   return (
-    <div className="space-y-5 p-6 rounded-xl bg-card border border-border">
-      {/* Header */}
-      <div className="flex items-center gap-2">
-        <Sparkles className="w-5 h-5 text-primary" />
-        <h2 className="text-lg font-semibold text-foreground">AI Course Editor</h2>
+    <div className="flex flex-col gap-5 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+
+      {/* Panel header */}
+      <div className="flex items-center gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--bt)] ring-1 ring-[color:var(--bb)]">
+          <Sparkles className="size-4 text-[color:var(--blue)]" aria-hidden="true" />
+        </div>
+        <div>
+          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Hatch Assist</p>
+          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Course Editor</h2>
+        </div>
       </div>
 
       {/* Instruction textarea */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-foreground">
+        <label htmlFor="ai-instruction" className="text-[13px] font-medium text-[color:var(--t1)]">
           Describe your changes
         </label>
         <textarea
+          id="ai-instruction"
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
-          placeholder="Tell the AI what to change about the course structure..."
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void handleApply();
+          }}
+          placeholder="Tell Hatch what to change about the course structure…"
           rows={4}
           disabled={editingWithAi}
-          className="flex w-full rounded-lg border-2 border-border bg-background px-4 py-3 text-base transition-all duration-200 placeholder:text-muted-foreground hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+          className="sn-scrollbar-none w-full resize-none rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3 text-[14px] text-[color:var(--t1)] transition-colors duration-150 placeholder:text-[color:var(--t3)] hover:border-[color:rgba(255,255,255,0.12)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-2 focus:ring-[color:var(--bt)] disabled:cursor-not-allowed disabled:opacity-50"
         />
+        <p className="text-right text-[11px] text-[color:var(--t3)]">⌘ + Enter to apply</p>
       </div>
 
-      {/* Example instruction chips */}
+      {/* Example chips */}
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">Try an example:</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Try an example</p>
         <div className="flex flex-wrap gap-2">
           {EXAMPLE_INSTRUCTIONS.map((example) => (
             <button
               key={example}
               type="button"
-              onClick={() => handleChipClick(example)}
+              onClick={() => setInstruction(example)}
               disabled={editingWithAi}
-              className="px-3 py-1.5 text-xs rounded-full border border-border bg-surface text-muted-foreground hover:border-primary hover:text-foreground transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1.5 text-left text-[12px] text-[color:var(--t2)] transition-colors duration-150 hover:border-[color:var(--bb)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {example}
             </button>
@@ -100,41 +115,42 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
         </div>
       </div>
 
-      {/* Apply button */}
-      <Button
-        onClick={handleApply}
+      {/* CTA */}
+      <button
+        type="button"
+        onClick={() => void handleApply()}
         disabled={editingWithAi || !instruction.trim()}
-        className="w-full"
+        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-8px_rgba(79,142,247,0.45)] transition-all duration-150 hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
       >
         {editingWithAi ? (
           <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            AI is thinking...
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            Hatch is thinking…
           </>
         ) : (
           <>
-            <Sparkles className="w-4 h-4" />
+            <Sparkles className="size-4" aria-hidden="true" />
             Apply Changes
           </>
         )}
-      </Button>
+      </button>
 
-      {/* Clarification message */}
+      {/* Clarification request */}
       {editResponseType === 'clarification' && editMessage && (
-        <div className="p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-3">
-          <p className="text-sm font-medium text-primary">AI needs clarification:</p>
-          <p className="text-sm text-foreground">{editMessage}</p>
+        <div className="rounded-[10px] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
+          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--blue)]">
+            Needs clarification
+          </p>
+          <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{editMessage}</p>
           {editOptions && editOptions.length > 0 && (
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="mt-3 flex flex-col gap-2">
               {editOptions.map((option) => (
                 <button
                   key={option}
                   type="button"
-                  onClick={() => handleOptionClick(option)}
+                  onClick={() => void handleOptionClick(option)}
                   disabled={editingWithAi}
-                  className="w-full text-left px-3 py-2 text-sm rounded-lg border border-border bg-card
-                             text-foreground hover:border-primary/50 hover:bg-surface-alt transition-all
-                             disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-left text-[13px] text-[color:var(--t1)] transition-colors duration-150 hover:border-[color:var(--bb)] hover:bg-[color:var(--s4)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {option}
                 </button>
@@ -144,30 +160,36 @@ export function AiEditPanel({ courseId, course, onChangesApplied }: AiEditPanelP
         </div>
       )}
 
-      {/* Changes result display */}
+      {/* Applied changes log */}
       {editChanges && editChanges.length > 0 && (
-        <div className="space-y-3 pt-4 border-t border-border">
-          <h3 className="text-sm font-semibold text-foreground">
-            Changes Applied ({editChanges.length})
-          </h3>
+        <div className="space-y-3 border-t border-[color:var(--line)] pt-4">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="size-3.5 text-[color:var(--g)]" aria-hidden="true" />
+            <h3 className="text-[12px] font-semibold text-[color:var(--t1)]">
+              {editChanges.length} {editChanges.length === 1 ? 'change' : 'changes'} applied
+            </h3>
+          </div>
           <div className="space-y-2">
-            {editChanges.map((change: AiEditChange, index: number) => (
-              <div
-                key={index}
-                className="flex items-start gap-3 p-3 rounded-lg bg-surface border border-border"
-              >
-                <Badge
-                  variant={ACTION_BADGE_VARIANT[change.action] ?? 'outline'}
-                  size="sm"
+            {editChanges.map((change: AiEditChange, index: number) => {
+              const { icon, pill } = changeStyle(change.action);
+              return (
+                <div
+                  key={index}
+                  className="flex items-start gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-3"
                 >
-                  {change.action}
-                </Badge>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground">{change.target}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{change.details}</p>
+                  <span className={cn('mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide', pill)}>
+                    {icon}
+                    {change.action}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">{change.target}</p>
+                    {change.details && (
+                      <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{change.details}</p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

@@ -1,10 +1,29 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowRight, Check, Mail, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+} from '@/components/ui/interfaces-field'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 const COMPANY_SIZES = [
   '1-25 reps',
@@ -42,10 +61,24 @@ const pricingNotes = [
   },
 ]
 
+const pricingControlClass =
+  'h-11 w-full rounded-md border-[#C7D4E5] bg-[#F3F6FA] px-3.5 text-base font-medium text-[#33445A] shadow-none placeholder:text-[#A8AFBA] focus-visible:border-[#4F8EF7] focus-visible:ring-[#4F8EF7]/20 dark:bg-[#F3F6FA] dark:aria-invalid:border-destructive'
+
+const pricingLabelClass = 'text-sm font-semibold text-[#252A36]'
+
 function isCompanyEmail(email: string) {
   const value = email.trim().toLowerCase()
   const domain = value.split('@')[1]
   return Boolean(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && domain && !FREE_EMAIL_DOMAINS.includes(domain))
+}
+
+function RequiredMark() {
+  return (
+    <span className="text-[#4F8EF7]" aria-hidden>
+      {' '}
+      *
+    </span>
+  )
 }
 
 export default function MarketingPricingPage() {
@@ -86,7 +119,10 @@ export default function MarketingPricingPage() {
     <main className="min-h-screen overflow-hidden bg-[radial-gradient(1050px_520px_at_22%_12%,rgba(79,142,247,0.20),transparent_68%),radial-gradient(900px_520px_at_85%_18%,rgba(36,57,103,0.28),transparent_72%),linear-gradient(180deg,#101012_0%,#141416_48%,#171720_100%)] px-5 pb-20 pt-28 text-[#F2F2F7] sm:px-8 lg:px-12">
       <section className="mx-auto max-w-[1180px]">
         <div className="mb-10">
-          <Link href="/" className="font-[family-name:var(--font-display)] text-xl font-extrabold tracking-[-0.04em] text-[#F2F2F7]">
+          <Link
+            href="/"
+            className="font-[family-name:var(--font-display)] text-xl font-extrabold tracking-[-0.04em] text-[#F2F2F7]"
+          >
             SalesNest
           </Link>
         </div>
@@ -125,124 +161,209 @@ export default function MarketingPricingPage() {
             </div>
           </div>
 
-          <aside className="bg-[#F7F9FC] p-6 text-[#222631] shadow-[0_28px_90px_rgba(0,0,0,0.30)] sm:p-10 lg:p-14">
-            <div className="mb-10">
-              <h2 className="font-[family-name:var(--font-display)] text-[clamp(2.4rem,4.8vw,4.25rem)] font-extrabold leading-none tracking-[-0.06em] text-[#222631]">
+          <aside className="rounded-2xl bg-[#F7F9FC] p-6 text-[#222631] shadow-[0_28px_90px_rgba(0,0,0,0.30)] sm:p-8 lg:p-10">
+            <div className="mb-6">
+              <h2 className="font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight tracking-[-0.03em] text-[#222631] sm:text-3xl">
                 Get Pricing
               </h2>
-              <p className="mt-4 max-w-lg text-base leading-relaxed text-[#647084]">
+              <p className="mt-2 max-w-lg text-sm leading-relaxed text-[#647084] sm:text-base">
                 Share a few details so we can scope the right package for your team after the demo.
               </p>
             </div>
 
-            <form onSubmit={submit} className="space-y-6">
-              <div className="grid gap-6 sm:grid-cols-2">
-                <Field label="First name" required>
-                  <input
-                    value={form.firstName}
-                    onChange={(event) => updateField('firstName', event.target.value)}
-                    required
-                    autoComplete="given-name"
-                    placeholder="First name"
-                  />
-                </Field>
-                <Field label="Last name" required>
-                  <input
-                    value={form.lastName}
-                    onChange={(event) => updateField('lastName', event.target.value)}
-                    required
-                    autoComplete="family-name"
-                    placeholder="Last name"
-                  />
-                </Field>
-              </div>
+            <form onSubmit={submit}>
+              <FieldGroup className="gap-6">
+                <FieldSet className="gap-6 border-0 p-0">
+                  <div className="grid gap-6 sm:grid-cols-2">
+                    <Field data-invalid={false}>
+                      <FieldLabel htmlFor="pricing-first-name" className={pricingLabelClass}>
+                        First name
+                        <RequiredMark />
+                      </FieldLabel>
+                      <FieldContent>
+                        <Input
+                          id="pricing-first-name"
+                          className={pricingControlClass}
+                          value={form.firstName}
+                          onChange={(event) => updateField('firstName', event.target.value)}
+                          required
+                          autoComplete="given-name"
+                          placeholder="First name"
+                        />
+                      </FieldContent>
+                    </Field>
 
-              <div className="grid gap-6 sm:grid-cols-2">
-                <Field label="Company email" required error={showEmailError ? 'Use a company email, not a personal inbox.' : undefined}>
-                  <span className="relative block">
-                    <Mail className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-[#7B8798]" aria-hidden />
-                    <input
-                      value={form.email}
-                      onChange={(event) => updateField('email', event.target.value)}
-                      onBlur={() => setTouchedEmail(true)}
-                      required
-                      type="email"
-                      inputMode="email"
-                      autoComplete="email"
-                      placeholder="you@company.com"
-                      className="pl-11"
-                      aria-invalid={showEmailError}
-                    />
-                  </span>
-                </Field>
-                <Field label="Job title" required>
-                  <input
-                    value={form.jobTitle}
-                    onChange={(event) => updateField('jobTitle', event.target.value)}
-                    required
-                    autoComplete="organization-title"
-                    placeholder="VP Sales"
-                  />
-                </Field>
-              </div>
+                    <Field>
+                      <FieldLabel htmlFor="pricing-last-name" className={pricingLabelClass}>
+                        Last name
+                        <RequiredMark />
+                      </FieldLabel>
+                      <FieldContent>
+                        <Input
+                          id="pricing-last-name"
+                          className={pricingControlClass}
+                          value={form.lastName}
+                          onChange={(event) => updateField('lastName', event.target.value)}
+                          required
+                          autoComplete="family-name"
+                          placeholder="Last name"
+                        />
+                      </FieldContent>
+                    </Field>
+                  </div>
 
-              <Field label="Company size" required>
-                <select
-                  value={form.companySize}
-                  onChange={(event) => updateField('companySize', event.target.value)}
-                  required
-                >
-                  <option value="">Select range</option>
-                  {COMPANY_SIZES.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+                  <div className="grid gap-6 sm:grid-cols-2">
+                    <Field data-invalid={showEmailError}>
+                      <FieldLabel htmlFor="pricing-email" className={pricingLabelClass}>
+                        Company email
+                        <RequiredMark />
+                      </FieldLabel>
+                      <FieldContent>
+                        <div className="relative">
+                          <Mail
+                            className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-[#7B8798]"
+                            aria-hidden
+                          />
+                          <Input
+                            id="pricing-email"
+                            className={cn(pricingControlClass, 'pl-12')}
+                            value={form.email}
+                            onChange={(event) => updateField('email', event.target.value)}
+                            onBlur={() => setTouchedEmail(true)}
+                            required
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            placeholder="you@company.com"
+                            aria-invalid={showEmailError}
+                          />
+                        </div>
+                        <FieldError className="text-[#E25555]">
+                          {showEmailError ? 'Use a company email, not a personal inbox.' : null}
+                        </FieldError>
+                      </FieldContent>
+                    </Field>
 
-              <Field label="Company headquarters location" required>
-                <input
-                  value={form.location}
-                  onChange={(event) => updateField('location', event.target.value)}
-                  required
-                  autoComplete="country-name"
-                  placeholder="Country or region"
-                />
-              </Field>
+                    <Field>
+                      <FieldLabel htmlFor="pricing-job-title" className={pricingLabelClass}>
+                        Job title
+                        <RequiredMark />
+                      </FieldLabel>
+                      <FieldContent>
+                        <Input
+                          id="pricing-job-title"
+                          className={pricingControlClass}
+                          value={form.jobTitle}
+                          onChange={(event) => updateField('jobTitle', event.target.value)}
+                          required
+                          autoComplete="organization-title"
+                          placeholder="VP Sales"
+                        />
+                      </FieldContent>
+                    </Field>
+                  </div>
 
-              <Field label="Best phone number for scheduling">
-                <input
-                  value={form.phone}
-                  onChange={(event) => updateField('phone', event.target.value)}
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="+1 555 000 0000"
-                />
-              </Field>
+                  <Field>
+                    <FieldLabel htmlFor="pricing-company-size" className={pricingLabelClass}>
+                      Company size
+                      <RequiredMark />
+                    </FieldLabel>
+                    <FieldContent>
+                      <Select
+                        value={form.companySize || undefined}
+                        onValueChange={(value) => updateField('companySize', value)}
+                      >
+                        <SelectTrigger
+                          id="pricing-company-size"
+                          className={cn(pricingControlClass, 'w-full data-[size=default]:h-11')}
+                        >
+                          <SelectValue placeholder="Select range" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COMPANY_SIZES.map((size) => (
+                            <SelectItem key={size} value={size}>
+                              {size}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <input
+                        tabIndex={-1}
+                        aria-hidden
+                        className="sr-only"
+                        value={form.companySize}
+                        onChange={() => undefined}
+                        required
+                      />
+                    </FieldContent>
+                  </Field>
 
-              <Field label="What challenges are you looking to solve?">
-                <textarea
-                  value={form.challenges}
-                  onChange={(event) => updateField('challenges', event.target.value)}
-                  rows={4}
-                  placeholder="New-hire ramp, objection handling, roleplay practice, manager reporting..."
-                />
-              </Field>
+                  <Field>
+                    <FieldLabel htmlFor="pricing-location" className={pricingLabelClass}>
+                      Company headquarters location
+                      <RequiredMark />
+                    </FieldLabel>
+                    <FieldContent>
+                      <Input
+                        id="pricing-location"
+                        className={pricingControlClass}
+                        value={form.location}
+                        onChange={(event) => updateField('location', event.target.value)}
+                        required
+                        autoComplete="country-name"
+                        placeholder="Country or region"
+                      />
+                    </FieldContent>
+                  </Field>
 
-              <p className="text-sm leading-relaxed text-[#6F7B8D]">
-                Personal email domains are not accepted for pricing requests. This helps us route real company rollouts
-                to the right conversation.
-              </p>
+                  <Field>
+                    <FieldLabel htmlFor="pricing-phone" className={pricingLabelClass}>
+                      Best phone number for scheduling
+                    </FieldLabel>
+                    <FieldContent>
+                      <Input
+                        id="pricing-phone"
+                        className={pricingControlClass}
+                        value={form.phone}
+                        onChange={(event) => updateField('phone', event.target.value)}
+                        type="tel"
+                        autoComplete="tel"
+                        placeholder="+1 555 000 0000"
+                      />
+                    </FieldContent>
+                  </Field>
 
-              <button
-                type="submit"
-                className="inline-flex h-16 min-w-[260px] items-center justify-center gap-2 rounded-lg bg-[#4F8EF7] px-8 text-2xl font-extrabold tracking-[-0.035em] text-white transition-colors hover:bg-[#3D7DE0] disabled:cursor-not-allowed disabled:opacity-55"
-                disabled={form.email.length > 0 && !validEmail}
-              >
-                Request Pricing
-                <ArrowRight className="size-5" aria-hidden />
-              </button>
+                  <Field>
+                    <FieldLabel htmlFor="pricing-challenges" className={pricingLabelClass}>
+                      What challenges are you looking to solve?
+                    </FieldLabel>
+                    <FieldContent>
+                      <Textarea
+                        id="pricing-challenges"
+                        className={cn(pricingControlClass, 'min-h-[112px] resize-y py-3')}
+                        value={form.challenges}
+                        onChange={(event) => updateField('challenges', event.target.value)}
+                        rows={4}
+                        placeholder="New-hire ramp, objection handling, roleplay practice, manager reporting..."
+                      />
+                    </FieldContent>
+                  </Field>
+
+                  <FieldDescription className="text-sm leading-relaxed text-[#6F7B8D]">
+                    Personal email domains are not accepted for pricing requests. This helps us route real company
+                    rollouts to the right conversation.
+                  </FieldDescription>
+
+                  <button
+                    type="submit"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#4F8EF7] px-6 text-base font-semibold text-white transition-colors hover:bg-[#3D7DE0] disabled:cursor-not-allowed disabled:opacity-55 sm:min-w-[220px]"
+                    disabled={form.email.length > 0 && !validEmail}
+                  >
+                    Request Pricing
+                    <ArrowRight className="size-5" aria-hidden />
+                  </button>
+                </FieldSet>
+              </FieldGroup>
             </form>
 
             <div className="mt-8 grid gap-3 border-t border-[#D7E0EC] pt-6">
@@ -264,30 +385,5 @@ export default function MarketingPricingPage() {
         </p>
       </section>
     </main>
-  )
-}
-
-function Field({
-  label,
-  children,
-  required,
-  error,
-}: {
-  label: string
-  children: ReactNode
-  required?: boolean
-  error?: string
-}) {
-  return (
-    <label className="block">
-      <span className="mb-3 block text-lg font-bold tracking-[-0.02em] text-[#252A36]">
-        {label}
-        {required ? <span className="text-[#4F8EF7]">*</span> : null}
-      </span>
-      <span className="[&_input]:h-16 [&_input]:w-full [&_input]:rounded-md [&_input]:border [&_input]:border-[#C7D4E5] [&_input]:bg-[#F3F6FA] [&_input]:px-5 [&_input]:text-2xl [&_input]:font-medium [&_input]:tracking-[-0.035em] [&_input]:text-[#33445A] [&_input]:outline-none [&_input]:transition-colors [&_input]:placeholder:text-[#A8AFBA] focus-within:[&_input]:border-[#4F8EF7] [&_select]:h-16 [&_select]:w-full [&_select]:rounded-md [&_select]:border [&_select]:border-[#C7D4E5] [&_select]:bg-[#F3F6FA] [&_select]:px-5 [&_select]:text-2xl [&_select]:font-medium [&_select]:tracking-[-0.035em] [&_select]:text-[#33445A] [&_select]:outline-none focus-within:[&_select]:border-[#4F8EF7] [&_textarea]:min-h-[132px] [&_textarea]:w-full [&_textarea]:resize-y [&_textarea]:rounded-md [&_textarea]:border [&_textarea]:border-[#C7D4E5] [&_textarea]:bg-[#F3F6FA] [&_textarea]:px-5 [&_textarea]:py-4 [&_textarea]:text-xl [&_textarea]:font-medium [&_textarea]:tracking-[-0.025em] [&_textarea]:text-[#33445A] [&_textarea]:outline-none [&_textarea]:placeholder:text-[#A8AFBA] focus-within:[&_textarea]:border-[#4F8EF7]">
-        {children}
-      </span>
-      {error ? <span className="mt-1.5 block text-sm text-[#FF8A8A]">{error}</span> : null}
-    </label>
   )
 }

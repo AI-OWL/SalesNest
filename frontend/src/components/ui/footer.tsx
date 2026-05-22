@@ -111,7 +111,7 @@ export function Footer() {
           </p>
         </Link>
         <p className="bg-transparent text-center text-xs leading-4 text-white/60 md:text-left">
-          SalesNest helps enablement teams build repeatable training systems with AI-driven coaching, reporting, and
+          SalesNest helps enablement teams build repeatable training systems with Hatch-driven coaching, reporting, and
           role-based ramp plans. We focus on clarity over complexity, so managers and reps can improve fast.
         </p>
       </div>

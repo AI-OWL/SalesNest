@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 logger = logging.getLogger(__name__)
 
-# (keyword_substrings), module titles from MODULE_MANIFEST / static template
+# (keyword_substrings), module titles from new-hire / legacy manifests
 _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
     (
         (
@@ -25,7 +25,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "spf",
             "need analysis",
         ),
-        ("Your Discovery Questions", "Company ICP"),
+        ("Discovery", "Understanding Your ICP", "Your Discovery Questions"),
     ),
     (
         (
@@ -38,7 +38,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "target account",
             "disqualif",
         ),
-        ("Company ICP",),
+        ("Understanding Your ICP", "Company ICP"),
     ),
     (
         (
@@ -50,7 +50,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "messaging",
             "so what",
         ),
-        ("Your Pitch", "Company Info"),
+        ("Your Pitch", "Company DNA", "Company Info"),
     ),
     (
         (
@@ -62,7 +62,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "motivation",
             "profile",
         ),
-        ("Building Rapport", "Your Discovery Questions"),
+        ("Mindset and Performance", "Discovery", "Building Rapport"),
     ),
     (
         (
@@ -74,11 +74,15 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "back off",
             "push",
         ),
-        ("Follow Up", "Close"),
+        ("Follow-up", "Your Close", "Follow Up"),
     ),
     (
         ("objection", "reframe", "pushback", "stall"),
-        ("Pain Killers", "Close"),
+        ("Objection Handling", "Presenting Solutions", "Pain Killers"),
+    ),
+    (
+        ("voicemail", "voice mail", "vm "),
+        ("Leaving a Voicemail",),
     ),
     (
         (
@@ -90,8 +94,9 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "conversation",
             "closing",
             "negotiat",
+            "readiness",
         ),
-        ("Close", "Conversation Arena"),
+        ("Live Readiness", "Your Close", "Conversation Arena"),
     ),
 )
 
@@ -144,23 +149,28 @@ _GOAL_TAG_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
 )
 
 _PAIN_TO_MODULES: Dict[str, Tuple[str, ...]] = {
-    "objection handling": ("Close", "Pain Killers"),
-    "discovery": ("Your Discovery Questions",),
+    "objection handling": ("Objection Handling", "Your Close", "Close", "Pain Killers"),
+    "discovery": ("Discovery", "Your Discovery Questions"),
     "value prop": ("Your Pitch",),
-    "rapport": ("Building Rapport",),
-    "follow up": ("Follow Up",),
-    "qualifying": ("Company ICP",),
+    "rapport": ("Mindset and Performance", "Building Rapport"),
+    "follow up": ("Follow-up", "Follow Up"),
+    "qualifying": ("Understanding Your ICP", "Company ICP"),
     "ramp time": (
+        "Company DNA",
         "Company Info",
+        "Your Role and Impact",
         "Your Role & Impact",
-        "Company ICP",
+        "Understanding Your ICP",
         "Your Pitch",
-        "Your Discovery Questions",
-        "Pain Killers",
-        "Close",
-        "Building Rapport",
-        "Follow Up",
-        "Conversation Arena",
+        "Discovery",
+        "Presenting Solutions",
+        "Objection Handling",
+        "Your Close",
+        "Leaving a Voicemail",
+        "Follow-up",
+        "Mindset and Performance",
+        "Advanced Sales Conversations",
+        "Live Readiness",
     ),
 }
 

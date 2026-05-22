@@ -34,7 +34,7 @@ export function CreateNewModuleCard({ onClick }: { onClick: () => void }) {
         <Plus className="size-5 text-[color:var(--blue)]" aria-hidden />
       </span>
       <span className="text-center">
-        <span className="block text-[14px] font-semibold text-[color:var(--t1)]">New module</span>
+        <span className="block text-[14px] font-semibold text-[color:var(--t1)]">New course</span>
         <span className="mt-0.5 block text-[13px] text-[color:var(--t1)]/[0.55]">Wizard, DNA, or manual</span>
       </span>
     </button>
@@ -60,11 +60,11 @@ export function ModuleGrid({
           </div>
           <p className="text-[18px] font-semibold tracking-tight text-[color:var(--t1)]">Nothing matches yet</p>
           <p className="mb-6 mt-2 max-w-md text-center text-[15px] leading-relaxed text-[color:var(--t1)]/[0.65]">
-            Adjust filters or start fresh — your next playbook module is a click away.
+            Adjust filters or start fresh — your next playbook course is a click away.
           </p>
           <button type="button" className="btn-primary inline-flex items-center gap-2 text-[13px] font-semibold" onClick={onCreateNew}>
             <Sparkles className="size-4" aria-hidden />
-            Create module
+            Create course
           </button>
         </div>
       </div>
@@ -75,7 +75,7 @@ export function ModuleGrid({
     <div
       className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-7 xl:grid-cols-3 xl:gap-8"
       role="tabpanel"
-      aria-label="Modules"
+      aria-label="Courses"
     >
       {modules.map((m) => (
         <ModuleCard

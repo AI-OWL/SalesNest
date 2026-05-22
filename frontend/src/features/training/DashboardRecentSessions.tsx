@@ -74,16 +74,16 @@ export function mapRawTrainingSessionToDashboardItem(
     name =
       typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
         ? String(meta.scenario_title).trim()
-        : 'AI Practice Session';
-    company = 'AI Practice';
+        : 'Hatch Practice Session';
+    company = 'Hatch Practice';
   } else if (isAiPracticeLead) {
     name =
       typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
         ? String(meta.scenario_title).trim()
         : typeof s.lead_display_name === 'string' && s.lead_display_name.trim()
           ? s.lead_display_name.trim()
-          : 'AI Practice Session';
-    company = 'AI Practice';
+          : 'Hatch Practice Session';
+    company = 'Hatch Practice';
   } else if (s.lead_id) {
     name =
       (typeof s.lead_display_name === 'string' && s.lead_display_name.trim()) ||
@@ -100,8 +100,8 @@ export function mapRawTrainingSessionToDashboardItem(
     name =
       typeof meta.scenario_title === 'string' && meta.scenario_title.trim()
         ? String(meta.scenario_title).trim()
-        : 'AI Practice Session';
-    company = 'AI Practice';
+        : 'Hatch Practice Session';
+    company = 'Hatch Practice';
   }
 
   const rawScore = s.overall_score ?? s.score;

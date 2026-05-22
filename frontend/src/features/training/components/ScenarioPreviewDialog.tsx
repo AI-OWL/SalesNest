@@ -10,13 +10,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-
-const DIFFICULTY_COLOR: Record<string, string> = {
-  easy: 'bg-emerald-600 text-white border-emerald-600',
-  medium: 'bg-amber-500 text-white border-amber-500',
-  hard: 'bg-red-600 text-white border-red-600',
-};
 
 type ScenarioPreviewDialogProps = {
   scenario: PlaygroundScenario | null;
@@ -49,17 +42,7 @@ export function ScenarioPreviewDialog({
         className="max-h-[min(90vh,800px)] max-w-[min(calc(100vw-1.5rem),720px)] overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_22px_54px_-28px_rgba(0,0,0,0.72)] sm:max-w-3xl"
       >
         <DialogHeader className="space-y-1 text-left">
-          <div className="flex items-start justify-between gap-3">
-            <DialogTitle className="text-lg font-bold leading-snug pr-2">{scenario.title}</DialogTitle>
-            <span
-              className={cn(
-                'shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold capitalize',
-                DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium
-              )}
-            >
-              {scenario.difficulty}
-            </span>
-          </div>
+          <DialogTitle className="text-lg font-bold leading-snug">{scenario.title}</DialogTitle>
           {isPredefined && (
             <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-transparent px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
@@ -90,7 +73,7 @@ export function ScenarioPreviewDialog({
             </div>
           ) : (
             <p className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3 py-2 text-xs text-[color:var(--t2)]">
-              When you connect, the AI plays this prospect — follow your call direction and difficulty settings below.
+              When you connect, Hatch plays this prospect — use your call direction settings on the practice hub when you start.
             </p>
           )}
 

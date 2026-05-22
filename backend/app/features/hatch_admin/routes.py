@@ -69,13 +69,86 @@ router = APIRouter()
 @router.post("/company-dna", response_model=CompanyDnaResponse)
 async def upsert_company_dna(
     payload: CompanyDnaCreate,
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
 ):
     """Create or update Company DNA for the organization."""
     service = HatchAdminService()
     dna = service.upsert_company_dna(auth.org_id, payload.model_dump(exclude_none=True))
     service.compute_checklist_progress(auth.org_id)
+
+    from app.ai_orchestrator.hatch.new_hire_program import schedule_new_hire_program_sync
+
+    schedule_new_hire_program_sync(background_tasks, auth.org_id, auth.user_id)
     return dna
+
+
+@router.post("/new-hire-program/ensure")
+async def ensure_new_hire_program_route(
+    background_tasks: BackgroundTasks,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """
+    Create or refresh the org Sales Ramp (new-hire) course from Company DNA.
+    Scaffolding is synchronous; lesson content for all 13 modules runs in the background.
+    """
+    from app.ai_orchestrator.hatch.new_hire_program import (
+        ensure_new_hire_program,
+        schedule_new_hire_content_from_result,
+    )
+
+    try:
+        result = await ensure_new_hire_program(
+            auth.org_id,
+            auth.user_id,
+            background_content=True,
+        )
+    except Exception as e:
+        logger.exception("ensure_new_hire_program failed")
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+    schedule_new_hire_content_from_result(background_tasks, auth.org_id, result)
+    return result
+
+
+@router.get("/new-hire-program/content-status")
+async def new_hire_content_status_route(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Poll background new-hire lesson content generation (first login / DNA sync)."""
+    from app.ai_orchestrator.hatch.new_hire_program.service import get_new_hire_content_job
+
+    job = get_new_hire_content_job(auth.org_id)
+    if not job:
+        return {"status": "idle", "modules_done": 0, "modules_total": 0, "percent": 0}
+    total = int(job.get("modules_total") or 0)
+    done = int(job.get("modules_done") or 0)
+    percent = round((done / total) * 100) if total > 0 else 0
+    return {
+        "status": job.get("status") or "idle",
+        "course_id": job.get("course_id"),
+        "modules_done": done,
+        "modules_total": total,
+        "percent": percent,
+        "error": job.get("error"),
+    }
+
+
+@router.get("/new-hire-program")
+async def get_new_hire_program_route(
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Return the org new-hire program course (Sales Ramp) if it exists."""
+    from app.ai_orchestrator.hatch.new_hire_program.service import _find_new_hire_course
+    from app.features.hatch_courses.service import HatchCourseService
+
+    with get_db_session() as db:
+        row = _find_new_hire_course(db, auth.org_id)
+        course_id = row.id if row else None
+    if not course_id:
+        raise HTTPException(status_code=404, detail="New hire program not created yet")
+    course = HatchCourseService().get_course(course_id)
+    return course
 
 
 @router.get("/company-dna", response_model=CompanyDnaResponse)
@@ -518,6 +591,34 @@ async def enroll_profiles_in_hatch_course(
         raise HTTPException(status_code=404, detail="Course not found")
     if out.get("error") == "archived":
         raise HTTPException(status_code=400, detail="Cannot enroll in an archived Hatch course")
+    try:
+        from app.models import Profile
+        from app.models.hatch_courses import HatchCourse
+        from app.services.email_service import send_course_assigned_email
+
+        with get_db_session() as db:
+            course = db.query(HatchCourse).filter(HatchCourse.id == cid).first()
+            if course:
+                module_count = len(course.modules)
+                est_minutes = module_count * 20
+                course_title = course.title or "Course"
+                course_description = course.description or ""
+                course_id_str = str(cid)
+                for pid in payload.profile_ids:
+                    profile = db.query(Profile).filter(Profile.id == pid).first()
+                    if not profile or not (profile.email or "").strip():
+                        continue
+                    send_course_assigned_email(
+                        to_email=(profile.email or "").strip(),
+                        rep_name=profile.full_name or "",
+                        course_title=course_title,
+                        course_description=course_description,
+                        course_id=course_id_str,
+                        module_count=module_count,
+                        est_minutes=est_minutes,
+                    )
+    except Exception as e:
+        logger.debug("Course assigned email(s) failed (non-fatal): %s", e)
     return out
 
 

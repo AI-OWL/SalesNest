@@ -1,13 +1,9 @@
 'use client'
 
-/**
- * Grant Permissions Modal
- *
- * Shows OAuth permissions before redirecting to CRM authorization
- */
-import { X } from 'lucide-react'
+import { ShieldCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { CRMProvider } from '@/types'
+import { CrmModalShell } from './CrmModalShell'
 
 interface GrantPermissionsModalProps {
   isOpen: boolean
@@ -45,70 +41,67 @@ export function GrantPermissionsModal({
   onClose,
   onAuthorize,
 }: GrantPermissionsModalProps) {
-  console.log('GrantPermissionsModal render - isOpen:', isOpen, 'provider:', provider)
-  
-  if (!isOpen) return null
-
   const permissions = PROVIDER_PERMISSIONS[provider] || []
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-      <div className="bg-card rounded-xl max-w-md w-full p-8 relative">
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-muted-foreground hover:text-muted-foreground transition"
-        >
-          <X className="w-5 h-5" />
-        </button>
+    <CrmModalShell isOpen={isOpen} onClose={onClose} panelClassName="relative max-w-md" zIndex="top">
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute right-4 top-4 rounded-lg p-1.5 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+        aria-label="Close"
+      >
+        <X className="size-5" />
+      </button>
 
-        {/* Header */}
-        <h2 className="text-2xl font-bold mb-2">Grant Permissions</h2>
-        <p className="text-sm text-muted-foreground mb-6">
-          Review the permissions required for this integration
+      <div className="px-8 pb-8 pt-8">
+        <h2 className="mb-2 text-xl font-bold tracking-tight text-[color:var(--t1)]">Grant permissions</h2>
+        <p className="mb-6 text-sm text-[color:var(--t2)]">
+          Review what {providerName} will share with SalesNest before you continue.
         </p>
 
-        {/* Permissions Section */}
-        <div className="mb-6 bg-pink-50 rounded-lg p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-6 h-6 rounded-full border-2 border-pink-300 flex items-center justify-center flex-shrink-0">
-              <div className="w-2 h-2 rounded-full bg-pink-400"></div>
-            </div>
-            <p className="font-semibold text-base">Requested Permissions</p>
+        <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <ShieldCheck className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+            <p className="text-sm font-semibold text-[color:var(--t1)]">Requested permissions</p>
           </div>
 
           <ul className="space-y-2">
-            {permissions.map((permission, index) => (
-              <li key={index} className="text-sm text-foreground flex items-start gap-2 pl-8">
-                <span className="text-muted-foreground font-bold">•</span>
+            {permissions.map((permission) => (
+              <li
+                key={permission}
+                className="flex items-start gap-2 text-sm text-[color:var(--t2)]"
+              >
+                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
                 <span>{permission}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        {/* Disclaimer */}
-        <p className="text-xs text-muted-foreground mb-6 leading-relaxed">
-          By authorizing, you agree to share the above data with SalesNest. You can revoke access at any time.
+        <p className="mb-6 text-xs leading-relaxed text-[color:var(--t3)]">
+          By authorizing, you agree to share the above data with SalesNest. You can revoke access at any time from
+          integration settings.
         </p>
 
-        {/* Action Buttons */}
         <div className="flex gap-3">
           <Button
+            type="button"
             variant="outline"
             onClick={onClose}
-            className="flex-1 h-12"
+            className="h-11 flex-1 rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
           >
             Back
           </Button>
           <Button
+            type="button"
             onClick={onAuthorize}
-            className="flex-1 h-12 bg-rose-600 hover:bg-rose-700 text-white"
+            className="h-11 flex-1 rounded-xl bg-[color:var(--blue)] text-white shadow-none hover:opacity-90"
           >
             Authorize
           </Button>
         </div>
       </div>
-    </div>
+    </CrmModalShell>
   )
 }

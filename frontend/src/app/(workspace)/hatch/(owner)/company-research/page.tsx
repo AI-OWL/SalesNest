@@ -287,7 +287,7 @@ export default function CompanyResearchPage() {
         badge={industryBadge ?? undefined}
         badgeIcon={<Sparkles className="h-3 w-3" />}
         title="Company research"
-        description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the AI brief: overview, senior sales analyst brain, marketing lab, and manager-ready priorities. Owner-only."
+        description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the Hatch brief: overview, senior sales analyst brain, marketing lab, and manager-ready priorities. Owner-only."
         backHref="/workspace"
         backLabel="Back to Command Center"
         actions={
@@ -303,7 +303,7 @@ export default function CompanyResearchPage() {
               className={cn(TRAINING_HUB_SCENARIO_CTA_CLASSNAME, 'min-h-9 px-4 py-2 text-xs sm:text-sm')}
             >
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-              <span className="ml-2">Regenerate AI brief</span>
+              <span className="ml-2">Regenerate Hatch brief</span>
             </Button>
           </div>
         }
@@ -487,7 +487,7 @@ export default function CompanyResearchPage() {
                 ) : null}
                 {(report as Record<string, unknown>).overview_ai_analysis ? (
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">AI overview</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Hatch overview</p>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
                       {str((report as Record<string, unknown>).overview_ai_analysis)}
                     </p>
@@ -544,7 +544,7 @@ export default function CompanyResearchPage() {
             onClick={() => void generateBrief(false)}
           >
             {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            <span className="ml-2">Generate AI research brief</span>
+            <span className="ml-2">Generate Hatch research brief</span>
           </Button>
         </div>
       )}

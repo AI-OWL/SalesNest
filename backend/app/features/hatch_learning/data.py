@@ -85,6 +85,65 @@ class HatchLearningData:
             .all()
         )
 
+    def list_user_enrollments(self, user_id: str) -> list[HatchEnrollment]:
+        """All enrollments visible on rep home / programs (newest activity first).
+
+        Includes graduated rows so completed paths appear under “Your programs”.
+        Excludes only invalid legacy statuses (e.g. manual SQL ``not_started`` on enrollments).
+        """
+        return (
+            self.db.query(HatchEnrollment)
+            .filter(
+                HatchEnrollment.user_id == user_id,
+                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed", "graduated"]),
+            )
+            .options(joinedload(HatchEnrollment.course))
+            .order_by(HatchEnrollment.updated_at.desc())
+            .all()
+        )
+
+    def get_profile(self, user_id: str) -> Optional[Profile]:
+        return self.db.query(Profile).filter(Profile.id == user_id).first()
+
+    def ensure_enrollment_for_course(
+        self,
+        user_id: str,
+        course_id: UUID,
+        organization_id: UUID,
+    ) -> Optional[HatchEnrollment]:
+        """
+        Create an enrollment when the user belongs to the course org but is not yet
+        enrolled (e.g. admin preview from Library, or new-hire course before publish enroll).
+        """
+        existing = self.get_active_enrollment_for_course(user_id, course_id)
+        if existing:
+            return existing
+
+        course = self.db.query(HatchCourse).filter(HatchCourse.id == course_id).first()
+        if not course or course.organization_id != organization_id:
+            return None
+
+        profile = self.get_profile(user_id)
+        if not profile or profile.organization_id != organization_id:
+            return None
+
+        enrollment = HatchEnrollment(
+            user_id=user_id,
+            organization_id=organization_id,
+            course_id=course_id,
+            course_version=str(course.version or "1"),
+            status="enrolled",
+        )
+        self.db.add(enrollment)
+        self.db.flush()
+        logger.info(
+            "Auto-enrolled user %s in course %s for org %s",
+            user_id,
+            course_id,
+            organization_id,
+        )
+        return enrollment
+
     # --- Course & Modules ---
 
     def get_course_modules(self, course_id: UUID) -> list[HatchModule]:
@@ -200,9 +259,6 @@ class HatchLearningData:
         return self.db.query(HatchCallAttempt).filter(HatchCallAttempt.id == attempt_id).first()
 
     # --- Profile ---
-
-    def get_profile(self, user_id: str) -> Optional[Profile]:
-        return self.db.query(Profile).filter(Profile.id == user_id).first()
 
     def set_hatch_required(self, user_id: str, required: bool) -> None:
         profile = self.get_profile(user_id)

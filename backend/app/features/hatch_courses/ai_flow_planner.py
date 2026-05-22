@@ -16,8 +16,14 @@ import httpx
 from app.config import settings
 
 from .context_builder import build_company_context
-from .course_manifest import MODULE_MANIFEST, VALID_BLOCK_TYPES
+from .course_manifest import VALID_BLOCK_TYPES, manifest_for_course_profile
 from .course_template import STATIC_COURSE_TEMPLATE
+from .new_hire_course import (
+    NEW_HIRE_COURSE_META,
+    CourseProfile,
+    default_content_types_for_title,
+    new_hire_static_course_template,
+)
 from .wizard_flow_signals import format_wizard_signals_for_prompt
 
 logger = logging.getLogger(__name__)
@@ -25,15 +31,28 @@ logger = logging.getLogger(__name__)
 _VALID_SET = frozenset(VALID_BLOCK_TYPES)
 
 
-def _non_arena_manifest() -> List[dict]:
-    return [m for m in MODULE_MANIFEST if m.get("archetype") != "arena"]
+def _non_arena_manifest(course_profile: CourseProfile) -> List[dict]:
+    return [m for m in manifest_for_course_profile(course_profile) if m.get("archetype") != "arena"]
 
 
-def _arena_manifest_entry() -> dict:
-    for m in MODULE_MANIFEST:
+def _arena_manifest_entry(course_profile: CourseProfile) -> Optional[dict]:
+    if course_profile == "new_hire":
+        return None
+    for m in manifest_for_course_profile(course_profile):
         if m.get("archetype") == "arena":
             return m
     raise RuntimeError("MODULE_MANIFEST missing Conversation Arena entry")
+
+
+def _default_flow_for_module(manifest_mod: dict) -> List[str]:
+    title = manifest_mod.get("title") or ""
+    defaults = default_content_types_for_title(title)
+    if defaults:
+        return _ensure_module_assessment_before_complete(list(defaults))
+    activities = list(manifest_mod.get("activities") or [])
+    blocks: List[str] = ["intro", "read", "read", "quiz"]
+    blocks.extend(activities)
+    return _ensure_module_assessment_before_complete(blocks)
 
 
 def _required_activities_subsequence(required: List[str], content_types: List[str]) -> bool:
@@ -142,6 +161,8 @@ async def plan_block_flows(
     course_title: Optional[str] = None,
     course_description: Optional[str] = None,
     wizard_signals: Optional[Dict[str, Any]] = None,
+    *,
+    course_profile: CourseProfile = "new_hire",
 ) -> dict:
     """
     Plan AI-driven content_types for each non-arena module; patch arena from manifest.
@@ -152,22 +173,30 @@ async def plan_block_flows(
     if not api_key:
         raise ValueError("OPENAI_API_KEY not configured")
 
-    manifest_slice = _non_arena_manifest()
+    manifest_slice = _non_arena_manifest(course_profile)
 
     logger.info(
-        "[FlowPlanner] *** AI block flow planning started *** org=%s | %d non-arena modules: %s",
+        "[FlowPlanner] *** AI block flow planning started *** org=%s profile=%s | "
+        "%d non-arena modules: %s",
         organization_id,
+        course_profile,
         len(manifest_slice),
         [m["title"] for m in manifest_slice],
     )
 
     company_context = build_company_context(organization_id)
-    title_out = course_title if course_title is not None else STATIC_COURSE_TEMPLATE["title"]
-    desc_out = (
-        course_description
-        if course_description is not None
-        else STATIC_COURSE_TEMPLATE["description"]
-    )
+    if course_profile == "new_hire":
+        template_meta = new_hire_static_course_template()
+        default_title = NEW_HIRE_COURSE_META["title"]
+        default_desc = NEW_HIRE_COURSE_META["description"]
+    else:
+        template_meta = STATIC_COURSE_TEMPLATE
+        default_title = STATIC_COURSE_TEMPLATE["title"]
+        default_desc = STATIC_COURSE_TEMPLATE["description"]
+
+    title_out = course_title if course_title is not None else default_title
+    desc_out = course_description if course_description is not None else default_desc
+    _ = template_meta  # reserved for future template-driven hints
 
     logger.info(
         "[FlowPlanner] Course title=%r | Company context length=%d chars",
@@ -216,7 +245,7 @@ async def plan_block_flows(
 
     system_prompt = f"""You are a sales training curriculum flow designer. You will receive company context and a fixed module manifest.
 
-MODULE MANIFEST (non-arena modules only, in course order — do NOT include Conversation Arena):
+MODULE MANIFEST ({"all modules" if course_profile == "new_hire" else "non-arena modules only, in course order — do NOT include Conversation Arena"}):
 {manifest_json}
 
 VALID BLOCK TYPES (the ONLY strings allowed inside any content_types array):
@@ -244,8 +273,7 @@ Rules for EVERY non-arena module's content_types array:
 6. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
 7. Use ONLY values from VALID BLOCK TYPES — no other strings.
 
-Do NOT output the Conversation Arena module. It will be appended separately.
-
+{"" if course_profile == "new_hire" else "Do NOT output the Conversation Arena module. It will be appended separately.\n\n"}
 Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": [...] }}, ... ] }}{wizard_system_extra}"""
 
     user_prompt_parts = [
@@ -296,17 +324,19 @@ Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": 
     )
 
     if len(llm_modules) != len(manifest_slice):
-        logger.error(
-            "[FlowPlanner] Module count mismatch — expected %d, got %d. Aborting.",
+        logger.warning(
+            "[FlowPlanner] Module count mismatch — expected %d, got %d; using defaults per module",
             len(manifest_slice),
             len(llm_modules),
         )
-        raise ValueError(f"Expected {len(manifest_slice)} modules from LLM, got {len(llm_modules)}")
+        llm_modules = [{} for _ in manifest_slice]
 
     out_modules: List[Dict[str, Any]] = []
-    for manifest_mod, llm_mod in zip(manifest_slice, llm_modules):
+    for idx, manifest_mod in enumerate(manifest_slice):
+        llm_mod = llm_modules[idx] if idx < len(llm_modules) else {}
         if not isinstance(llm_mod, dict):
-            raise ValueError("Each LLM module must be an object")
+            llm_mod = {}
+
         reasoning_raw = llm_mod.get("reasoning")
         if reasoning_raw is None or (isinstance(reasoning_raw, str) and not reasoning_raw.strip()):
             logger.warning(
@@ -325,15 +355,26 @@ Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": 
                 reasoning_text,
             )
 
-        content_types = llm_mod.get("content_types")
-        if not isinstance(content_types, list) or not content_types:
-            raise ValueError(f"Invalid content_types for module {manifest_mod['title']!r}")
-        content_types = [str(x) for x in content_types]
-        content_types = _ensure_module_assessment_before_complete(content_types)
-
-        _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
-        _warn_invalid_block_types(content_types, manifest_mod["title"])
-        _validate_activities_in_flow(manifest_mod, content_types, manifest_mod["title"])
+        content_types_raw = llm_mod.get("content_types")
+        if isinstance(content_types_raw, list) and content_types_raw:
+            content_types = [str(x) for x in content_types_raw]
+            content_types = _ensure_module_assessment_before_complete(content_types)
+            try:
+                _validate_intro_complete_boundaries(content_types, manifest_mod["title"])
+                _warn_invalid_block_types(content_types, manifest_mod["title"])
+                _validate_activities_in_flow(manifest_mod, content_types, manifest_mod["title"])
+            except ValueError:
+                logger.warning(
+                    "[FlowPlanner] Module %r — LLM flow failed validation; using default flow",
+                    manifest_mod["title"],
+                )
+                content_types = _default_flow_for_module(manifest_mod)
+        else:
+            logger.warning(
+                "[FlowPlanner] Module %r — invalid/missing content_types; using default flow",
+                manifest_mod["title"],
+            )
+            content_types = _default_flow_for_module(manifest_mod)
 
         logger.info(
             "[FlowPlanner] Module %r → %d blocks: %s",
@@ -353,24 +394,25 @@ Return ONLY valid JSON: {{ "modules": [ {{ "reasoning": "...", "content_types": 
             }
         )
 
-    arena = _arena_manifest_entry()
-    out_modules.append(
-        {
-            "title": arena["title"],
-            "description": arena["description"],
-            "content_types": ["arena_intro"],
-            "has_milestone_call": False,
-            "has_assessment_quiz": False,
-            "archetype": "arena",
-        }
-    )
-
-    logger.info("[FlowPlanner] Arena module appended (hardcoded: arena_intro) ✓")
+    arena = _arena_manifest_entry(course_profile)
+    if arena is not None:
+        out_modules.append(
+            {
+                "title": arena["title"],
+                "description": arena["description"],
+                "content_types": ["arena_intro"],
+                "has_milestone_call": False,
+                "has_assessment_quiz": False,
+                "archetype": "arena",
+            }
+        )
+        logger.info("[FlowPlanner] Arena module appended (hardcoded: arena_intro) ✓")
 
     logger.info(
-        "[FlowPlanner] *** Done *** Produced %d modules (incl. arena) for org=%s | Title=%r",
+        "[FlowPlanner] *** Done *** Produced %d modules for org=%s profile=%s | Title=%r",
         len(out_modules),
         organization_id,
+        course_profile,
         title_out,
     )
 

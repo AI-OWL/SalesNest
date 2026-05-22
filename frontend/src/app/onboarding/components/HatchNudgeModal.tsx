@@ -28,7 +28,7 @@ export function HatchNudgeModal({
           <DialogTitle>Manage a team?</DialogTitle>
           <DialogDescription>
             Since you&apos;re a manager, the Team path gives you access to Hatch
-            — our AI-powered coaching and comparison tools — plus team
+            — our Hatch-powered coaching and comparison tools — plus team
             dashboards, invitations, and more.
           </DialogDescription>
         </DialogHeader>

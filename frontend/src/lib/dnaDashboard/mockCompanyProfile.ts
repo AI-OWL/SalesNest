@@ -6,10 +6,10 @@ export const MOCK_COMPANY_PROFILE_VIEW: CompanyProfileView = {
   companyName: 'Acme Labs',
   industry: 'B2B SaaS',
   profileOverview:
-    'Acme Labs sells AI-assisted sales coaching to mid-market revenue teams. Positioning emphasizes faster ramp and measurable lift in win rates. Public materials highlight integrations with major CRMs and SOC2 readiness.',
+    'Acme Labs sells Hatch-assisted sales coaching to mid-market revenue teams. Positioning emphasizes faster ramp and measurable lift in win rates. Public materials highlight integrations with major CRMs and SOC2 readiness.',
   intelSummary:
-    'Acme Labs sells AI-assisted sales coaching to mid-market revenue teams. Positioning emphasizes faster ramp and measurable lift in win rates. Public materials highlight integrations with major CRMs and SOC2 readiness.',
-  keywords: ['Sales coaching', 'AI enablement', 'CRM', 'Mid-market', 'Ramp time', 'Win rate', 'SOC2'],
+    'Acme Labs sells Hatch-assisted sales coaching to mid-market revenue teams. Positioning emphasizes faster ramp and measurable lift in win rates. Public materials highlight integrations with major CRMs and SOC2 readiness.',
+  keywords: ['Sales coaching', 'Hatch enablement', 'CRM', 'Mid-market', 'Ramp time', 'Win rate', 'SOC2'],
   primarySource: {
     label: 'Corporate website',
     url: 'https://acmelabs.example.com',

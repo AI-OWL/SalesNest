@@ -1,80 +1,95 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
-  getProgress,
-  listHatchEnrollments,
-  type HatchEnrollmentListItem,
-  type ProgressOverview,
-} from '@/features/hatch-learning/api';
+  parseEnrollmentsList,
+  parseLearnProgress,
+} from '@/features/home/repHomeEnrollmentParsers';
+import { getProgress } from '@/features/hatch-learning/api';
+import {
+  REP_HOME_ENROLLMENTS_KEY,
+  REP_HOME_ENROLLED_COURSES_KEY,
+  REP_HOME_PROGRESS_KEY,
+  REP_HOME_STALE_MS,
+  repHomeEnrolledCoursesQueryKey,
+  repHomeEnrollmentsQueryKey,
+  repHomeProgressQueryKey,
+} from '@/features/home/repHomeQueryKeys';
 
-export const REP_HOME_ENROLLMENTS_KEY = 'hatch-enrollments' as const;
-export const REP_HOME_PROGRESS_KEY = 'hatch-learn-progress' as const;
-export const REP_HOME_STALE_MS = 60_000;
+export {
+  REP_HOME_ENROLLMENTS_KEY,
+  REP_HOME_ENROLLED_COURSES_KEY,
+  REP_HOME_PROGRESS_KEY,
+  REP_HOME_STALE_MS,
+  repHomeEnrolledCoursesQueryKey,
+  repHomeEnrollmentsQueryKey,
+  repHomeProgressQueryKey,
+};
+
+export { parseEnrollmentsList, parseLearnProgress };
 
 const STORAGE_PREFIX = 'sn.repHome.enrollment.';
-
-export function repHomeEnrollmentsQueryKey(userId: string | undefined) {
-  return [REP_HOME_ENROLLMENTS_KEY, userId] as const;
-}
-
-export function repHomeProgressQueryKey(userId: string | undefined, enrollmentId: string | null) {
-  return [REP_HOME_PROGRESS_KEY, userId, enrollmentId] as const;
-}
 
 export function getStoredRepHomeEnrollmentId(userId: string | undefined): string | null {
   if (!userId || typeof window === 'undefined') return null;
   const stored = localStorage.getItem(`${STORAGE_PREFIX}${userId}`);
-  return stored?.trim() ? stored : null;
+  return sanitizeRepHomeEnrollmentId(stored);
 }
 
 export function setStoredRepHomeEnrollmentId(userId: string, enrollmentId: string) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem(`${STORAGE_PREFIX}${userId}`, enrollmentId);
+  const clean = sanitizeRepHomeEnrollmentId(enrollmentId);
+  if (!clean) return;
+  localStorage.setItem(`${STORAGE_PREFIX}${userId}`, clean);
 }
 
-export function parseEnrollmentsList(res: {
-  status: number;
-  error: string | null;
-  data: HatchEnrollmentListItem[] | null;
-}): HatchEnrollmentListItem[] {
-  if (res.error) throw new Error(res.error);
-  return (res.data ?? []).filter(
-    (e) => typeof e.enrollment_id === 'string' && e.enrollment_id.trim().length > 0,
-  );
+/** UUID only — fixes legacy values like `uuid?enrollment_id=uuid` in localStorage. */
+export function sanitizeRepHomeEnrollmentId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const id = trimmed.split('?')[0]?.split('#')[0]?.trim() ?? '';
+  return id.length > 0 ? id : null;
 }
 
-export function parseLearnProgress(res: {
-  status: number;
-  error: string | null;
-  data: ProgressOverview | null;
-}): ProgressOverview | null {
-  if (res.status === 404) return null;
-  if (res.error && /no active enrollment/i.test(res.error)) return null;
-  if (res.error) throw new Error(res.error);
-  return res.data;
+/** Enrollment used for progress fetch — uses cache/stored id before enrollments list resolves. */
+export function resolveRepHomeProgressEnrollmentId(opts: {
+  enrollmentIds: string[];
+  eventEnrollmentId: string | null;
+  userId: string | undefined;
+}): string | null {
+  const { enrollmentIds, eventEnrollmentId, userId } = opts;
+  if (enrollmentIds.length > 0) {
+    if (eventEnrollmentId && enrollmentIds.includes(eventEnrollmentId)) {
+      return eventEnrollmentId;
+    }
+    const stored = getStoredRepHomeEnrollmentId(userId);
+    if (stored && enrollmentIds.includes(stored)) return stored;
+    return enrollmentIds[0] ?? null;
+  }
+  const stored = getStoredRepHomeEnrollmentId(userId);
+  return stored;
 }
 
-/** Warm home course map — run from AppShell for sales reps. */
+/** Warm home course map: enrollments first, then progress for stored/active enrollment. */
 export async function prefetchRepHomeCourseData(
   queryClient: QueryClient,
   userId: string,
 ): Promise<void> {
-  const enrollments = await queryClient.fetchQuery({
-    queryKey: repHomeEnrollmentsQueryKey(userId),
-    queryFn: async () => parseEnrollmentsList(await listHatchEnrollments()),
+  const { fetchRepHomeEnrolledCourses } = await import('@/features/home/repHomeEnrolledCourses');
+  const rows = await queryClient.fetchQuery({
+    queryKey: repHomeEnrolledCoursesQueryKey(userId),
+    queryFn: fetchRepHomeEnrolledCourses,
     staleTime: REP_HOME_STALE_MS,
   });
-
   const stored = getStoredRepHomeEnrollmentId(userId);
   const enrollmentId =
-    (stored && enrollments.some((e) => e.enrollment_id === stored) ? stored : null) ??
-    enrollments[0]?.enrollment_id ??
+    (stored && rows.some((r) => r.enrollmentId === stored) ? stored : null) ??
+    rows[0]?.enrollmentId ??
     null;
-
   if (!enrollmentId) return;
-
   await queryClient.fetchQuery({
     queryKey: repHomeProgressQueryKey(userId, enrollmentId),
-    queryFn: async () => parseLearnProgress(await getProgress(enrollmentId)),
+    queryFn: async () =>
+      parseLearnProgress(await getProgress({ enrollmentId })),
     staleTime: REP_HOME_STALE_MS,
   });
 }

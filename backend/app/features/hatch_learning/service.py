@@ -36,15 +36,6 @@ from .schemas import (
     ProgressOverviewResponse,
     QuizResultResponse,
 )
-from .sequential import (
-    SequentialAccessError,
-    all_content_blocks_completed,
-    assert_block_can_complete,
-    assert_module_can_start,
-    completed_id_set,
-    is_block_unlocked,
-    is_module_unlocked,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -219,7 +210,6 @@ class HatchLearningService:
                         has_assessment_quiz=m.has_assessment_quiz,
                         status=m.status,
                         progress_status=progress_status,
-                        is_locked=not is_module_unlocked(m, modules, progress_map),
                         blocks_completed=blocks_completed,
                         blocks_total=blocks_total,
                         archetype=archetype,
@@ -268,13 +258,28 @@ class HatchLearningService:
 
     # --- Module Detail ---
 
+    def _enrollment_for_module(
+        self, data: HatchLearningData, user_id: str, module: HatchModule
+    ) -> Optional[HatchEnrollment]:
+        enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+        if enrollment:
+            return enrollment
+        profile = data.get_profile(user_id)
+        if profile and profile.organization_id:
+            return data.ensure_enrollment_for_course(
+                user_id,
+                module.course_id,
+                profile.organization_id,
+            )
+        return None
+
     def get_module_detail(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             module = data.get_module_by_id(module_id)
             if not module:
                 return None
-            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            enrollment = self._enrollment_for_module(data, user_id, module)
             if not enrollment:
                 return None
 
@@ -282,13 +287,9 @@ class HatchLearningService:
             completed_block_ids = (
                 [str(bid) for bid in progress.content_blocks_completed] if progress else []
             )
-            completed_ids = completed_id_set(completed_block_ids)
 
             blocks = []
             for block in sorted(module.content_blocks, key=lambda b: b.order_index):
-                bid = str(block.id)
-                done = bid in completed_ids
-                unlocked = is_block_unlocked(block, module, completed_ids)
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,
@@ -296,8 +297,7 @@ class HatchLearningService:
                         order_index=block.order_index,
                         title=block.title,
                         content=block.content,
-                        is_completed=done,
-                        is_locked=not done and not unlocked,
+                        is_completed=str(block.id) in completed_block_ids,
                     )
                 )
 
@@ -345,14 +345,9 @@ class HatchLearningService:
             module = data.get_module_by_id(module_id)
             if not module:
                 return None
-            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            enrollment = self._enrollment_for_module(data, user_id, module)
             if not enrollment:
                 return None
-
-            course_modules = data.get_course_modules(module.course_id)
-            all_progress = data.get_all_module_progress(enrollment.id)
-            progress_map = {str(p.module_id): p for p in all_progress}
-            assert_module_can_start(module, course_modules, progress_map)
 
             # Update enrollment status to in_progress if first module start
             if enrollment.status == "enrolled":
@@ -392,11 +387,10 @@ class HatchLearningService:
             if not progress:
                 progress = data.create_module_progress(enrollment.id, block.module_id)
 
+            # Add block to completed list if not already there
             completed = list(progress.content_blocks_completed or [])
-            completed_ids = completed_id_set(completed)
             block_id_str = str(block_id)
-            if block_id_str not in completed_ids:
-                assert_block_can_complete(block, module, completed_ids)
+            if block_id_str not in [str(bid) for bid in completed]:
                 completed.append(block_id_str)
                 progress.content_blocks_completed = completed
                 db.flush()
@@ -465,10 +459,8 @@ class HatchLearningService:
             # Mark block as completed if passed
             if passed:
                 completed = list(progress.content_blocks_completed or [])
-                completed_ids = completed_id_set(completed)
                 bid_str = str(block_id)
-                if bid_str not in completed_ids:
-                    assert_block_can_complete(block, module, completed_ids)
+                if bid_str not in [str(b) for b in completed]:
                     completed.append(bid_str)
                     progress.content_blocks_completed = completed
 
@@ -847,10 +839,8 @@ class HatchLearningService:
             # Mark block as completed if passed
             if passed:
                 completed = list(progress.content_blocks_completed or [])
-                completed_ids = completed_id_set(completed)
                 bid_str = str(block_id)
-                if bid_str not in completed_ids:
-                    assert_block_can_complete(block, module, completed_ids)
+                if bid_str not in [str(b) for b in completed]:
                     completed.append(bid_str)
                     progress.content_blocks_completed = completed
 
@@ -892,6 +882,34 @@ class HatchLearningService:
                 passed=bool(passed), attempts=attempts, last_score=float(score)
             )
 
+    def _module_assessment_passed(
+        self, db, user_id: str, module_id: UUID, passing: int = 65
+    ) -> bool:
+        from sqlalchemy import text
+        from sqlalchemy.orm import joinedload
+
+        from app.models.training_sessions import TrainingSession
+
+        mid = str(module_id)
+        sessions = (
+            db.query(TrainingSession)
+            .options(joinedload(TrainingSession.scores))
+            .filter(TrainingSession.user_id == user_id)
+            .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
+            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
+            .all()
+        )
+        for s in sessions:
+            row_score = getattr(s.scores, "overall_score", None) if s.scores else None
+            if row_score is None:
+                continue
+            try:
+                if int(round(float(row_score))) >= passing:
+                    return True
+            except (TypeError, ValueError):
+                continue
+        return False
+
     def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -909,10 +927,13 @@ class HatchLearningService:
             meta = getattr(module, "module_metadata", None) or {}
             if isinstance(meta, dict):
                 eomp = meta.get("end_of_module_practice") or {}
+                company_dna = meta.get("company_dna_module") is True
                 if isinstance(eomp, dict) and eomp.get("enabled"):
                     mp = getattr(progress, "module_practice", None) or {}
                     if not isinstance(mp, dict) or not mp.get("passed"):
                         raise ValueError("module_practice_required")
+                elif company_dna and not self._module_assessment_passed(db, user_id, module_id):
+                    raise ValueError("module_assessment_required")
 
             # Mark module as completed
             progress.status = "completed"
@@ -939,6 +960,76 @@ class HatchLearningService:
 
             db.flush()
 
+            try:
+                from app.ai_orchestrator.hatch.notifications.admin_module_complete import (
+                    notify_admins_module_completed,
+                    performance_from_assessment,
+                )
+                from app.features.company_dna.company_overview_module import (
+                    is_company_overview_module,
+                )
+                from app.models.profiles import Profile
+
+                if is_company_overview_module(module.title or ""):
+                    rep = db.query(Profile).filter(Profile.id == user_id).first()
+                    if rep and rep.organization_id:
+                        best = None
+                        from sqlalchemy import text
+                        from sqlalchemy.orm import joinedload
+
+                        from app.models.training_sessions import TrainingSession
+
+                        mid = str(module_id)
+                        sessions = (
+                            db.query(TrainingSession)
+                            .options(joinedload(TrainingSession.scores))
+                            .filter(TrainingSession.user_id == user_id)
+                            .filter(
+                                text(
+                                    "(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"
+                                )
+                            )
+                            .filter(
+                                text(
+                                    "(training_sessions.metadata->>'module_id') = :mid"
+                                ).bindparams(mid=mid)
+                            )
+                            .all()
+                        )
+                        for s in sessions:
+                            sc = getattr(s.scores, "overall_score", None) if s.scores else None
+                            if sc is not None:
+                                try:
+                                    val = int(round(float(sc)))
+                                    if best is None or val > best:
+                                        best = val
+                                except (TypeError, ValueError):
+                                    pass
+                        perf = performance_from_assessment(
+                            best_score=best,
+                            passing_score=65,
+                            mentor_summary=(
+                                "Certification call completed. See Hatch monitoring for transcript."
+                            ),
+                            rubric=[
+                                "Communication clarity",
+                                "Professionalism",
+                                "Confidence",
+                                "Brand understanding",
+                                "Flow",
+                            ],
+                        )
+                        notify_admins_module_completed(
+                            db,
+                            organization_id=rep.organization_id,
+                            rep_profile=rep,
+                            module_title=module.title or "Company DNA",
+                            module_id=str(module_id),
+                            performance=perf,
+                        )
+            except Exception as e:
+                logger.warning("Admin module completion notification failed: %s", e)
+
             return ModuleCompleteResponse(
                 module_id=module_id,
                 module_title=module.title,
@@ -950,87 +1041,50 @@ class HatchLearningService:
 
     # --- Progress Overview ---
 
-    def _build_progress_overview(
-        self, data: HatchLearningData, enrollment: HatchEnrollment
-    ) -> ProgressOverviewResponse:
-        modules = data.get_course_modules(enrollment.course_id)
-        all_progress = data.get_all_module_progress(enrollment.id)
-        progress_map = {str(p.module_id): p for p in all_progress}
-
-        module_summaries = []
-        completed_count = 0
-        total_time = 0
-
-        for m in modules:
-            p = progress_map.get(str(m.id))
-            mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(p)
-            blocks_total = len(m.content_blocks) if m.content_blocks else 0
-            blocks_completed = len(p.content_blocks_completed) if p else 0
-            progress_status = p.status if p else "not_started"
-            if progress_status == "completed":
-                completed_count += 1
-            if p:
-                total_time += p.time_spent_seconds or 0
-
-            module_summaries.append(
-                ModuleSummary(
-                    id=m.id,
-                    title=m.title,
-                    description=m.description,
-                    order_index=m.order_index,
-                    is_required=m.is_required,
-                    has_milestone_call=m.has_milestone_call,
-                    has_assessment_quiz=m.has_assessment_quiz,
-                    status=m.status,
-                    progress_status=progress_status,
-                    is_locked=not is_module_unlocked(m, modules, progress_map),
-                    blocks_completed=blocks_completed,
-                    blocks_total=blocks_total,
-                    assessment_quiz_score=(
-                        float(p.assessment_quiz_score)
-                        if p and p.assessment_quiz_score is not None
-                        else None
-                    ),
-                    mcq_score=mcq_score,
-                    activity_score=activity_score,
-                    voice_score=voice_score,
-                    module_score=module_score,
-                    last_touched_at=p.updated_at if p else None,
-                )
-            )
-
-        total_modules = len(modules)
-        progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
-
-        return ProgressOverviewResponse(
-            enrollment_id=enrollment.id,
-            course_title=enrollment.course.title if enrollment.course else "",
-            course_description=(enrollment.course.description if enrollment.course else None),
-            status=enrollment.status,
-            modules=module_summaries,
-            completed_modules=completed_count,
-            total_modules=total_modules,
-            progress_percent=round(progress_percent, 1),
-            total_time_spent_seconds=total_time,
-        )
-
     def list_enrollments(self, user_id: str) -> list[EnrollmentListItemResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
             rows = data.list_user_enrollments(user_id)
-            return [
-                EnrollmentListItemResponse(
-                    enrollment_id=e.id,
-                    course_id=e.course_id,
-                    course_title=(e.course.title if e.course else "") or "Course",
-                    status=e.status,
-                    updated_at=e.updated_at,
+            out: list[EnrollmentListItemResponse] = []
+            for e in rows:
+                mods = data.get_course_modules(e.course_id)
+                total_modules = len(mods)
+                outline = [
+                    {
+                        "id": m.id,
+                        "title": (m.title or "Module")[:255],
+                    }
+                    for m in mods
+                ]
+                if e.status in ("completed", "graduated"):
+                    completed_count = total_modules
+                    progress_percent = 100.0 if total_modules > 0 else 0.0
+                else:
+                    all_progress = data.get_all_module_progress(e.id)
+                    completed_count = sum(1 for p in all_progress if p.status == "completed")
+                    progress_percent = (
+                        (completed_count / total_modules * 100) if total_modules > 0 else 0.0
+                    )
+                out.append(
+                    EnrollmentListItemResponse(
+                        enrollment_id=e.id,
+                        course_id=e.course_id,
+                        course_title=(e.course.title if e.course else "") or "Course",
+                        status=e.status,
+                        updated_at=e.updated_at,
+                        module_count=total_modules,
+                        modules=outline,
+                        completed_modules=completed_count,
+                        progress_percent=round(progress_percent, 1),
+                    )
                 )
-                for e in rows
-            ]
+            return out
 
     def get_progress(
-        self, user_id: str, enrollment_id: Optional[UUID] = None
+        self,
+        user_id: str,
+        enrollment_id: Optional[UUID] = None,
+        course_id: Optional[UUID] = None,
     ) -> Optional[ProgressOverviewResponse]:
         with get_db_session() as db:
             data = HatchLearningData(db)
@@ -1038,13 +1092,85 @@ class HatchLearningService:
                 enrollment = data.get_enrollment_by_id(enrollment_id)
                 if not enrollment or str(enrollment.user_id) != str(user_id):
                     return None
-                if enrollment.status not in ("enrolled", "in_progress", "completed"):
+                if enrollment.status not in (
+                    "enrolled",
+                    "in_progress",
+                    "completed",
+                    "graduated",
+                ):
+                    return None
+            elif course_id is not None:
+                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
+                if not enrollment:
                     return None
             else:
                 enrollment = data.get_active_enrollment(user_id)
                 if not enrollment:
                     return None
-            return self._build_progress_overview(data, enrollment)
+
+            modules = data.get_course_modules(enrollment.course_id)
+            all_progress = data.get_all_module_progress(enrollment.id)
+            progress_map = {str(p.module_id): p for p in all_progress}
+
+            module_summaries = []
+            completed_count = 0
+            total_time = 0
+
+            for m in modules:
+                p = progress_map.get(str(m.id))
+                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(
+                    p
+                )
+                blocks_total = len(m.content_blocks) if m.content_blocks else 0
+                blocks_completed = len(p.content_blocks_completed) if p else 0
+                progress_status = p.status if p else "not_started"
+                if progress_status == "completed":
+                    completed_count += 1
+                if p:
+                    total_time += p.time_spent_seconds or 0
+
+                module_summaries.append(
+                    ModuleSummary(
+                        id=m.id,
+                        title=m.title,
+                        description=m.description,
+                        order_index=m.order_index,
+                        is_required=m.is_required,
+                        has_milestone_call=m.has_milestone_call,
+                        has_assessment_quiz=m.has_assessment_quiz,
+                        status=m.status,
+                        progress_status=progress_status,
+                        blocks_completed=blocks_completed,
+                        blocks_total=blocks_total,
+                        assessment_quiz_score=(
+                            float(p.assessment_quiz_score)
+                            if p and p.assessment_quiz_score is not None
+                            else None
+                        ),
+                        mcq_score=mcq_score,
+                        activity_score=activity_score,
+                        voice_score=voice_score,
+                        module_score=module_score,
+                        last_touched_at=p.updated_at if p else None,
+                    )
+                )
+
+            total_modules = len(modules)
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+
+            course = enrollment.course
+            return ProgressOverviewResponse(
+                enrollment_id=enrollment.id,
+                course_id=enrollment.course_id,
+                course_title=course.title if course else "",
+                course_description=course.description if course else None,
+                status=enrollment.status,
+                modules=module_summaries,
+                completed_modules=completed_count,
+                total_modules=total_modules,
+                progress_percent=round(progress_percent, 1),
+                total_time_spent_seconds=total_time,
+            )
 
     def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:
         """Rule-based coaching prompt for the Hatch Overview (no LLM)."""

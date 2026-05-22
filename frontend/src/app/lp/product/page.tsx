@@ -10,7 +10,7 @@ const features = [
   },
   {
     icon: Library,
-    title: 'AI module creation',
+    title: 'Hatch module creation',
     href: '/lp/product/ai-module-builder',
     body: 'Generate onboarding paths, quizzes, objection drills, and coaching prompts for every new hire.',
   },
@@ -42,36 +42,30 @@ const features = [
 
 export default function MarketingProductPage() {
   return (
-    <div className="px-6 py-20 sm:py-28">
-      <div className="mx-auto max-w-4xl text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Product</p>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-          AI sales training built from your real company context
-        </h1>
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+    <div className="lp-page">
+      <header className="lp-page-header">
+        <p className="section-eyebrow">Product</p>
+        <h1 className="lp-h1">Hatch sales training built from your real company context</h1>
+        <p className="lp-lead">
           SalesNest helps teams turn Company DNA into modules, voice practice, and manager-ready proof of readiness.
         </p>
-      </div>
+      </header>
 
-      <div className="mx-auto mt-14 grid max-w-6xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mx-auto mt-12 grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
         {features.map(({ icon: Icon, title, body, href }) => (
-          <Link
-            key={title}
-            href={href}
-            className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary/45 hover:bg-primary/5"
-          >
-            <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <Link key={title} href={href} className="lp-surface lp-surface-interactive group flex flex-col p-6">
+            <div className="lp-icon-tile mb-4">
               <Icon className="h-5 w-5" aria-hidden />
             </div>
-            <h2 className="text-lg font-semibold text-foreground group-hover:text-primary">{title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-            <span className="mt-5 inline-flex text-sm font-semibold text-primary">Explore feature</span>
+            <h2 className="lp-surface-title">{title}</h2>
+            <p className="lp-surface-body flex-1">{body}</p>
+            <span className="lp-surface-footer">Explore feature →</span>
           </Link>
         ))}
       </div>
 
-      <div className="mx-auto mt-12 flex max-w-4xl justify-center">
-        <Link href="/lp/request-demo" className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">
+      <div className="mx-auto mt-14 flex max-w-4xl justify-center">
+        <Link href="/lp/request-demo" className="lp-cta">
           Book a demo
         </Link>
       </div>

@@ -1,8 +1,8 @@
 """
-Reference course template: 10 modules (9 sales-process modules + Conversation Arena).
+Course templates: new-hire onboarding (13 modules) and legacy Sales Fundamentals (10 modules).
 
-Module structure and manifest live in `course_manifest.py`. Live scaffolding is produced by
-`get_static_scaffolding` via `ai_flow_planner.plan_block_flows`.
+New-hire structure lives in `new_hire_course.py`. Legacy manifest is in `course_manifest.py`.
+Live scaffolding is produced by `get_static_scaffolding` → `ai_flow_planner.plan_block_flows`.
 """
 
 from __future__ import annotations
@@ -134,13 +134,22 @@ async def get_static_scaffolding(
     course_title: str = None,
     course_description: str = None,
     wizard_signals: dict | None = None,
+    *,
+    course_profile: str | None = None,
+    library_audience: str | None = None,
 ) -> dict:
     """Return scaffolding dict with AI-planned block flows; optional course title/description overrides."""
     from app.features.hatch_courses.ai_flow_planner import plan_block_flows
+    from app.features.hatch_courses.new_hire_course import resolve_course_profile
 
+    profile = resolve_course_profile(
+        library_audience=library_audience,
+        explicit=course_profile if course_profile in ("new_hire", "legacy") else None,
+    )
     return await plan_block_flows(
         organization_id,
         course_title,
         course_description,
         wizard_signals=wizard_signals,
+        course_profile=profile,
     )

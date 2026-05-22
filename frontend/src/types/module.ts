@@ -40,6 +40,9 @@ export interface LibraryCourse {
   hatch_module_outline?: { id: string; title: string }[]
   /** Hatch `library_audience` tag (e.g. new_hire, experienced) for library cards and filters. */
   library_audience?: string | null
+  /** Course has draft module(s) built before latest DNA/CRM refresh. */
+  dna_stale?: boolean
+  stale_module_count?: number
 }
 
 export interface TrainingModule {

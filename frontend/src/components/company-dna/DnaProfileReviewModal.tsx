@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 
 function clip(s: string | null | undefined, max: number): string {
   const t = (s ?? '').trim()
@@ -38,29 +39,29 @@ export function DnaProfileReviewModal({ open, onOpenChange, dna, onAddSources }:
       <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 sm:max-w-xl">
         <DialogHeader className="border-b border-[color:var(--line)] px-5 py-4 text-left">
           <DialogTitle className="text-[16px] font-semibold text-[color:var(--t1)]">Review your Company DNA snapshot</DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <DialogDescription className={cn('text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
             This is what we are using today for module ideas and practice. If something looks off, add sources or edit
             sections on the main Company DNA page — full scrape + LLM refinement continues there.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 px-5 py-4">
           <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Company</h3>
+            <h3 className={DNA_LABEL_UPPER}>Company</h3>
             <p className="mt-1 text-[14px] font-medium text-[color:var(--t1)]">{dna.company_name || '—'}</p>
-            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{clip(dna.industry, 120)}</p>
-            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{clip(dna.product_description, 360)}</p>
+            <p className={cn('mt-0.5 text-[12px]', DNA_CARD_MUTED)}>{clip(dna.industry, 120)}</p>
+            <p className={cn('mt-2 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>{clip(dna.product_description, 360)}</p>
           </section>
           <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">ICP & buyers</h3>
-            <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{clip(icp.description, 400)}</p>
-            <p className="mt-1 text-[11px] text-[color:var(--t3)]">
+            <h3 className={DNA_LABEL_UPPER}>ICP & buyers</h3>
+            <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>{clip(icp.description, 400)}</p>
+            <p className={cn('mt-1 text-[11px]', DNA_CARD_MUTED)}>
               Role: {clip(icp.buyer_role, 80)} · Size: {clip(icp.company_size, 60)}
             </p>
           </section>
           {gaps.length > 0 ? (
             <section>
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Suggested next steps</h3>
-              <ul className="mt-1 list-disc space-y-1 pl-4 text-[12px] text-[color:var(--t2)]">
+              <h3 className={DNA_LABEL_UPPER}>Suggested next steps</h3>
+              <ul className={cn('mt-1 list-disc space-y-1 pl-4 text-[12px]', DNA_CARD_MUTED)}>
                 {gaps.slice(0, 5).map((g) => (
                   <li key={g}>{g}</li>
                 ))}
@@ -68,8 +69,8 @@ export function DnaProfileReviewModal({ open, onOpenChange, dna, onAddSources }:
             </section>
           ) : null}
           <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2">
-            <p className="text-[11px] font-semibold text-[color:var(--t1)]">Health overview</p>
-            <p className="mt-1 text-[12px] tabular-nums text-[color:var(--t2)]">
+            <p className={DNA_LABEL_UPPER}>Health overview</p>
+            <p className={cn('mt-1 text-[12px] tabular-nums', DNA_CARD_MUTED)}>
               Overall {Math.round(Number(dna.health_scores.overall) || 0)}% · Product{' '}
               {Math.round(Number(dna.health_scores.product) || 0)}% · ICP {Math.round(Number(dna.health_scores.icp) || 0)}%
             </p>

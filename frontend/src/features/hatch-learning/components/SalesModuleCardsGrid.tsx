@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Clock, Lock } from 'lucide-react';
+import { CheckCircle2, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ModuleSummary } from '@/features/hatch-learning/api';
 import {
@@ -8,6 +8,8 @@ import {
   ModuleArt,
   moduleArtBgStyle,
 } from '@/features/home/SalesRepHomeDashboard';
+import { RoadPathEndMarker } from '@/features/hatch-learning/components/roadPathMarkers';
+import { REP_HOME_MUTED_TEXT } from '@/features/home/repHomePageChrome';
 
 type ExtendedStatus = 'completed' | 'active' | 'locked';
 
@@ -73,8 +75,8 @@ export function SalesModuleCardsGrid({
   // --- DYNAMIC PATH CALCULATION ---
   const rowCount = Math.max(1, Math.ceil(display.length / 3));
   
-  const cardHeight = compact ? 154 : 220;
-  const gapY = 44;
+  const cardHeight = compact ? 208 : 272;
+  const gapY = compact && showRoad ? 56 : showRoad ? 44 : compact ? 32 : 44;
   
   const totalHeight = (cardHeight * rowCount) + (gapY * (rowCount - 1));
   const arcRy = (cardHeight + gapY) / 2;
@@ -89,7 +91,8 @@ export function SalesModuleCardsGrid({
   let roadPathStr = '';
 
   const startX = pathLeft;
-  const startY = -112;
+  /** Negative Y places START above the first row; larger magnitude = more headroom. */
+  const startY = compact && showRoad ? -168 : -128;
 
   let finishX = pathEndRight;
   let finishY = 0;
@@ -124,7 +127,13 @@ export function SalesModuleCardsGrid({
   }
 
   return (
-    <div className={cn('relative isolate', showRoad && 'mx-auto w-full max-w-[1080px] mt-[122px] mb-[100px]')}>
+    <div
+      className={cn(
+        'relative isolate',
+        showRoad && 'mx-auto mb-[100px] w-full max-w-[1080px]',
+        showRoad && (compact ? 'mt-[200px]' : 'mt-[160px]'),
+      )}
+    >
       {showRoad ? (
         <div
           className="pointer-events-none absolute inset-0 z-0 hidden lg:block"
@@ -153,13 +162,19 @@ export function SalesModuleCardsGrid({
           <text x={startX} y={startY + 5} textAnchor="middle" fontSize="14" fontWeight="800" fill="color-mix(in oklab, var(--blue) 95%, white)" fontFamily="monospace">S</text>
           <text x={startX} y={startY + 32} textAnchor="middle" fontSize="10" fontWeight="700" fill="color-mix(in oklab, var(--blue) 80%, white)" fontFamily="monospace" letterSpacing="0.1em">START</text>
 
-          <circle cx={finishX} cy={finishY} r="28" fill="none" stroke="color-mix(in oklab, var(--g) 60%, transparent)" strokeWidth="8" opacity="0.3" />
-          <circle cx={finishX} cy={finishY} r="20" fill="color-mix(in oklab, var(--g) 22%, var(--s2))" stroke="color-mix(in oklab, var(--g) 75%, transparent)" strokeWidth="2" />
-          <rect x={finishX - 9} y={finishY - 9} width="9" height="9" fill="color-mix(in oklab, var(--g) 95%, white)" rx="1" />
-          <rect x={finishX} y={finishY - 9} width="9" height="9" fill="none" />
-          <rect x={finishX - 9} y={finishY} width="9" height="9" fill="none" />
-          <rect x={finishX} y={finishY} width="9" height="9" fill="color-mix(in oklab, var(--g) 95%, white)" rx="1" />
-          <text x={finishX} y={finishY + 32} textAnchor="middle" fontSize="10" fontWeight="700" fill="color-mix(in oklab, var(--g) 80%, white)" fontFamily="monospace" letterSpacing="0.1em">END</text>
+          <RoadPathEndMarker cx={finishX} cy={finishY} />
+          <text
+            x={finishX}
+            y={finishY + 32}
+            textAnchor="middle"
+            fontSize="10"
+            fontWeight="700"
+            fill="color-mix(in oklab, var(--blue-h) 75%, var(--t2))"
+            fontFamily="monospace"
+            letterSpacing="0.1em"
+          >
+            END
+          </text>
           </svg>
         </div>
       ) : null}
@@ -167,8 +182,10 @@ export function SalesModuleCardsGrid({
       <div
         className={cn(
           'relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 md:grid-cols-4',
-          showRoad ? 'lg:grid-cols-3 lg:gap-x-10 lg:gap-y-11' : 'lg:grid-cols-4 lg:gap-6',
-          compact && 'gap-3 sm:gap-4 lg:gap-4',
+          showRoad ? 'lg:grid-cols-3 lg:gap-x-10' : 'lg:grid-cols-4 lg:gap-6',
+          showRoad && (compact ? 'lg:gap-y-14' : 'lg:gap-y-11'),
+          compact && 'gap-3 sm:gap-4',
+          compact && !showRoad && 'lg:gap-4',
         )}
       >
         {display.map((index) => {
@@ -180,31 +197,12 @@ export function SalesModuleCardsGrid({
           const isActive = status === 'active';
           const isCompleted = status === 'completed';
 
-          const blocksTotal = mod.blocks_total ?? 0;
-          const blocksDone =
-            mod.progress_status === 'completed' ? blocksTotal : (mod.blocks_completed ?? 0);
-          const modulePct =
-            blocksTotal > 0 ? Math.round((blocksDone / blocksTotal) * 100) : isCompleted ? 100 : 0;
-
           // ✅ FIX: use order_index (1-based) to look up the correct meta and card number
           // instead of the array position `index` which shifts when the list is filtered
           const metaIndex = Math.min(mod.order_index - 1, MODULE_METAS.length - 1);
           const meta = MODULE_METAS[metaIndex];
 
-          // lockHint uses full sourceModules index for correct messaging
-          const fullIndex = sourceModules.findIndex((m) => m.id === mod.id);
-          const lockHint =
-            fullIndex === nextIncompleteIndex + 1
-              ? 'Finish current module to unlock'
-              : fullIndex > nextIncompleteIndex + 1
-                ? 'Progress further to unlock'
-                : 'Unavailable';
-
-          const numberColor = isCompleted
-            ? 'text-[color:var(--g)]'
-            : isActive
-              ? 'text-[color:var(--blue)]'
-              : 'text-[color:var(--t3)]';
+          const moduleTitle = mod.title?.trim() || meta.name;
 
           return (
             <button
@@ -213,143 +211,92 @@ export function SalesModuleCardsGrid({
               disabled={isLocked}
               onClick={() => onOpenModule(mod.id)}
               className={cn(
-                'group relative flex w-full flex-col overflow-hidden rounded-xl border bg-[color:var(--s1)] text-left transition-all',
-                showRoad && 'max-w-[292px] justify-self-center',
-                compact ? 'h-[154px]' : 'h-[220px]',
-                'border-[color:var(--line2)]',
-                !isLocked && 'hover:border-[color:var(--bb)] hover:-translate-y-0.5',
-                isLocked && 'cursor-default',
+                'group relative flex w-full flex-col overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-left',
+                'shadow-[0_2px_10px_rgba(0,0,0,0.18)] transition-[border-color,box-shadow] duration-200',
+                showRoad && 'max-w-[300px] justify-self-center',
+                compact ? 'h-[208px]' : 'h-[272px]',
+                !isLocked &&
+                  'hover:border-[color:color-mix(in_oklab,var(--bb)_50%,var(--line2))] hover:shadow-[0_4px_16px_rgba(0,0,0,0.24)]',
+                isLocked && 'cursor-default opacity-[0.88]',
                 isActive && 'ring-1 ring-[color:var(--bb)]',
               )}
             >
+              {/* Header — art on top, text in dedicated strip (no overlap) */}
               <div
-                className={cn(
-                  'relative w-full shrink-0 overflow-hidden',
-                  compact ? 'h-[86px]' : 'h-[100px]',
-                )}
+                className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
                 style={moduleArtBgStyle(status)}
               >
                 <div
-                  className="pointer-events-none absolute inset-0 opacity-[0.06]"
-                  style={{
-                    backgroundImage:
-                      'radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--t1) 80%, transparent) 1px, transparent 0)',
-                    backgroundSize: '14px 14px',
-                  }}
-                  aria-hidden
-                />
-
-                {/* ✅ FIX: show order_index as the card number, not array position */}
-                <span
                   className={cn(
-                    'absolute left-3 top-2.5 font-mono text-[10px] font-bold tracking-[0.18em]',
-                    numberColor,
+                    'absolute inset-x-0 top-0 z-[2] flex items-start justify-between gap-2',
+                    compact ? 'px-2.5 pt-2' : 'px-3.5 pt-3.5',
                   )}
                 >
-                  {String(mod.order_index).padStart(2, '0')}
-                </span>
-
-                <div className="absolute right-2.5 top-2.5">
+                  <span
+                    className={cn(
+                      'font-mono font-semibold tabular-nums tracking-widest',
+                      compact ? 'text-[9px]' : 'text-[10px]',
+                      REP_HOME_MUTED_TEXT,
+                    )}
+                  >
+                    {String(mod.order_index).padStart(2, '0')}
+                  </span>
                   {isCompleted ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--g)] backdrop-blur-sm">
-                      <CheckCircle2 className="h-2.5 w-2.5" strokeWidth={2.5} />
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s1)]/80 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] backdrop-blur-sm">
+                      <CheckCircle2 className="h-3 w-3" strokeWidth={2.5} aria-hidden />
                       Done
                     </span>
                   ) : isActive ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--bb)] bg-[color:var(--s1)]/90 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider text-[color:var(--blue)] backdrop-blur-sm">
-                      <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[color:var(--blue)] opacity-60" />
-                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[color:var(--blue)]" />
-                      </span>
-                      Current
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s1)]/80 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] backdrop-blur-sm">
+                      <span className="size-1.5 rounded-full bg-[color:var(--blue)]" aria-hidden />
+                      Active
                     </span>
                   ) : isLocked ? (
-                    <span className="inline-flex items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)]/90 p-1 backdrop-blur-sm">
-                      <Lock className="h-2.5 w-2.5 text-[color:var(--t3)]" strokeWidth={2} />
+                    <span className="inline-flex items-center justify-center rounded-md bg-[color:var(--s1)]/80 p-1 backdrop-blur-sm">
+                      <Lock className={cn('h-3 w-3', REP_HOME_MUTED_TEXT)} strokeWidth={2} aria-hidden />
                     </span>
                   ) : null}
                 </div>
 
-                <div className="absolute inset-0 flex items-center justify-center pt-3">
-                  <div
-                    className={cn(
-                      'transition-transform duration-300 ease-out group-hover:scale-[1.04]',
-                      compact ? 'h-[68px] w-[132px]' : 'h-[80px] w-[160px]',
-                    )}
-                  >
+                <div
+                  className={cn(
+                    'flex flex-1 items-center justify-center px-3 pb-0.5',
+                    compact ? 'min-h-[5.5rem] pt-4' : 'min-h-[7rem] pt-8',
+                    !isLocked && 'transition-transform duration-300 group-hover:scale-[1.03]',
+                    isLocked && 'opacity-45',
+                  )}
+                >
+                  <div className={cn(compact ? 'h-[5.25rem] w-[10.5rem]' : 'h-[5.75rem] w-[11.5rem]')}>
                     <ModuleArt artId={meta.artId} status={status} />
                   </div>
                 </div>
-              </div>
 
-              <div
-                className={cn(
-                  'flex flex-1 flex-col justify-between gap-2 p-3.5',
-                  compact && 'min-h-[92px] p-3',
-                )}
-              >
-                <div>
+                <div
+                  className={cn(
+                    'relative z-[2] shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s1)]',
+                    compact ? 'px-3 py-2' : 'px-3.5 py-3',
+                  )}
+                >
                   <p
                     className={cn(
-                      'line-clamp-1 text-[13px] font-semibold tracking-[-0.015em]',
-                      compact && 'text-[12px]',
+                      'line-clamp-2 font-semibold leading-snug tracking-[-0.02em]',
+                      compact ? 'text-[12px]' : 'text-[14px]',
                       isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]',
                     )}
+                    title={moduleTitle}
                   >
-                    {meta.name}
+                    {moduleTitle}
                   </p>
                   <p
                     className={cn(
-                      'mt-1 line-clamp-2 text-[11.5px] leading-snug text-[color:var(--t2)]',
-                      compact && 'text-[10.5px]',
+                      'line-clamp-2 leading-snug',
+                      REP_HOME_MUTED_TEXT,
+                      compact ? 'mt-0.5 text-[12px]' : 'mt-1 text-[14px]',
                     )}
                   >
                     {meta.role}
                   </p>
                 </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={cn(
-                      'inline-flex items-center gap-1 font-mono text-[10px] tabular-nums text-[color:var(--t3)]',
-                      compact && 'text-[9px]',
-                    )}
-                  >
-                    <Clock className="h-3 w-3" strokeWidth={1.8} />
-                    {meta.estimatedMin}m
-                  </span>
-                  {isCompleted || isActive ? (
-                    <div className="flex items-center gap-1.5">
-                      <div
-                        className={cn(
-                          'overflow-hidden rounded-full bg-[color:var(--s3)]',
-                          compact ? 'h-[3px] w-10' : 'h-[3px] w-14',
-                        )}
-                      >
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: `${modulePct}%`,
-                            backgroundColor: isCompleted ? 'var(--g)' : 'var(--blue)',
-                          }}
-                        />
-                      </div>
-                      <span
-                        className={cn(
-                          'font-mono tabular-nums text-[color:var(--t3)]',
-                          compact ? 'text-[8.5px]' : 'text-[9.5px]',
-                        )}
-                      >
-                        {modulePct}%
-                      </span>
-                    </div>
-                  ) : (
-                    <span className={cn('text-[10px] text-[color:var(--t3)]', compact && 'text-[9px]')}>
-                      {isLocked ? lockHint : 'Up next'}
-                    </span>
-                  )}
-                </div>
-              
               </div>
             </button>
           );

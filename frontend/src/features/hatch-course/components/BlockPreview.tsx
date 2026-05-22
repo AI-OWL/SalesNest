@@ -9,7 +9,7 @@ const noop = () => {};
  */
 export function BlockPreview({ block }: { block: Block }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border/50 bg-card shadow-sm">
+    <div className="overflow-hidden rounded-lg bg-[color:var(--s2)]/60">
       <ScreenContent screen={block} onStepComplete={noop} onWrong={noop} variant="admin" />
     </div>
   );

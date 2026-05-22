@@ -64,14 +64,14 @@ function formatDate(dateString: string): string {
   });
 }
 
-function getSessionTypeLabel(session: SessionData, lead: LeadData | null): 'AI' | 'Lead' {
-  if (session.metadata?.mode === 'playground') return 'AI';
-  if (!session.lead_id || (lead && lead.source === 'ai_practice')) return 'AI';
+function getSessionTypeLabel(session: SessionData, lead: LeadData | null): 'Hatch' | 'Lead' {
+  if (session.metadata?.mode === 'playground') return 'Hatch';
+  if (!session.lead_id || (lead && lead.source === 'ai_practice')) return 'Hatch';
   return 'Lead';
 }
 
-const typeBadgeStyles: Record<'AI' | 'Lead', string> = {
-  AI: 'bg-primary/10 text-primary border-primary/20',
+const typeBadgeStyles: Record<'Hatch' | 'Lead', string> = {
+  Hatch: 'bg-primary/10 text-primary border-primary/20',
   Lead: 'bg-muted text-foreground border-border',
 };
 
@@ -205,9 +205,9 @@ export default function SessionDetailPage() {
 
   const sessionType = getSessionTypeLabel(session, lead);
   const customerName = lead
-    ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name || 'AI Persona'
-    : 'AI Persona';
-  const companyName = lead?.company_name || 'AI Practice';
+    ? `${lead.first_name} ${lead.last_name}`.trim() || lead.first_name || 'Hatch Persona'
+    : 'Hatch Persona';
+  const companyName = lead?.company_name || 'Hatch Practice';
 
   const strengths = scoreData?.strengths ?? session.strengths ?? [];
   const improvements = scoreData?.improvements ?? session.improvements ?? [];
@@ -251,7 +251,7 @@ export default function SessionDetailPage() {
               </>
             }
           />
-          <div className="mx-auto max-w-6xl space-y-6 px-7 pb-8 pt-0">
+          <div className="mx-auto max-w-[1400px] space-y-6 px-7 pb-8 pt-0">
           {/* Generating banner */}
           {isGeneratingScores && (
             <div className="flex items-center gap-3 rounded-xl bg-primary/10 border border-primary/30 px-4 py-3 text-primary">
@@ -334,7 +334,7 @@ export default function SessionDetailPage() {
                   <Sparkles className="w-4 h-4 text-accent" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wide text-accent mb-1">AI Feedback</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-accent mb-1">Hatch Feedback</h3>
                   <p className="text-sm text-foreground leading-relaxed">{feedback}</p>
                 </div>
               </div>

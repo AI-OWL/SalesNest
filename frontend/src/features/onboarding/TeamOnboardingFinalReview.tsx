@@ -196,7 +196,10 @@ export function TeamOnboardingFinalReview({
       <button
         type="button"
         className="mb-3 inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-        onClick={onBack}
+        onClick={() => {
+          if (idx > 0) setIdx((i) => Math.max(0, i - 1));
+          else onBack();
+        }}
         disabled={busy}
       >
         <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -280,7 +283,7 @@ export function TeamOnboardingFinalReview({
               value={add}
               onChange={(e) => onAddendumChange(idx, e.target.value)}
               rows={3}
-              placeholder="Anything else reviewers or the model should know for this block…"
+              placeholder="Anything else reviewers should know for this block…"
               disabled={busy}
               className={cn(onbQuizInputCls(false), 'mt-2 min-h-[88px] resize-y text-[14px]')}
             />

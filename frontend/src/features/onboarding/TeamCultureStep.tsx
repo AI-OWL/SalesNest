@@ -236,7 +236,11 @@ export function TeamCultureStep({
       setWizardIndex(QUESTION_COUNT - 1);
       return;
     }
-    if (wizardIndex > 0) setWizardIndex((i) => i - 1);
+    if (wizardIndex > 0) {
+      setWizardIndex((i) => i - 1);
+      return;
+    }
+    onBack();
   };
 
   const meta = !isReview ? WIZARD_STEPS[wizardIndex] : null;
@@ -265,7 +269,7 @@ export function TeamCultureStep({
         <button
           type="button"
           className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-          onClick={onBack}
+          onClick={goPrevQuestion}
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -275,7 +279,7 @@ export function TeamCultureStep({
           Culture &amp; Communication
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Ground every generated module in how you actually sound — and what you never say.
+          Ground every practice module in how you actually sound — and what you never say.
         </p>
       </div>
 
@@ -367,7 +371,7 @@ export function TeamCultureStep({
                   value={offLimits}
                   onChange={(e) => onOffLimitsChange(e.target.value)}
                   className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="Claims, competitors, phrasing — where marketing and legal need alignment."
+                  placeholder="Claims, competitors, or phrases reps must never use on a live call."
                 />
                 <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
                 {wordHint(offLimits)}

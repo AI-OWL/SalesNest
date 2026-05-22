@@ -6,6 +6,7 @@ import json
 import logging
 from typing import List
 from urllib.parse import urlparse
+from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
@@ -33,6 +34,9 @@ from app.features.company_dna.schemas import (
     LibraryHatchWizardStepRequest,
     LibraryHatchWizardStepResponse,
     ModuleSuggestion,
+    RefreshDnaFromCrmRequest,
+    RefreshDnaFromCrmResponse,
+    RefreshDnaFromCrmStatusResponse,
     RegenerateJobResponse,
     SectionUpdateBody,
 )
@@ -62,6 +66,17 @@ def _require_manager():
     return require_minimum_role_ctx(UserRole.MANAGER)
 
 
+def _schedule_new_hire_program_sync(
+    background_tasks: BackgroundTasks,
+    organization_id: UUID,
+    user_id: UUID,
+) -> None:
+    """Keep Sales Ramp in sync after Company DNA changes (shell fast, content in background)."""
+    from app.ai_orchestrator.hatch.new_hire_program import schedule_new_hire_program_sync
+
+    schedule_new_hire_program_sync(background_tasks, organization_id, user_id)
+
+
 @router.get("", response_model=CompanyDnaWire)
 async def get_company_dna(auth: AuthContext = Depends(_require_manager())):
     if not auth.org_id:
@@ -72,11 +87,79 @@ async def get_company_dna(auth: AuthContext = Depends(_require_manager())):
 @router.patch("", response_model=CompanyDnaWire)
 async def patch_company_dna(
     body: CompanyDnaPatch,
+    background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(_require_manager()),
 ):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
-    return await run_in_threadpool(_service.patch, auth.org_id, body)
+    wire = await run_in_threadpool(_service.patch, auth.org_id, body)
+    _schedule_new_hire_program_sync(background_tasks, auth.org_id, auth.user_id)
+    return wire
+
+
+@router.post("/refresh-from-crm", response_model=RefreshDnaFromCrmResponse)
+async def refresh_dna_from_crm(
+    body: RefreshDnaFromCrmRequest,
+    background_tasks: BackgroundTasks,
+    auth: AuthContext = Depends(_require_manager()),
+):
+    """Re-pull CRM objections/contacts, update DNA, and mark draft modules stale until regenerated."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+
+    from app.features.company_dna.crm_refresh import (
+        run_refresh_dna_from_crm_job,
+        start_refresh_dna_from_crm,
+    )
+
+    try:
+        meta = await run_in_threadpool(
+            start_refresh_dna_from_crm,
+            auth.org_id,
+            body.timeline_days,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    background_tasks.add_task(run_refresh_dna_from_crm_job, auth.org_id, body.timeline_days)
+
+    return RefreshDnaFromCrmResponse(
+        status=meta["status"],
+        timeline_days=meta["timeline_days"],
+        modules_marked_stale=meta["modules_marked_stale"],
+        message=(
+            f"Refreshing DNA from CRM. {meta['modules_marked_stale']} draft module(s) "
+            "will need regeneration to use the new context."
+        ),
+    )
+
+
+@router.get("/refresh-from-crm/status", response_model=RefreshDnaFromCrmStatusResponse)
+async def refresh_dna_from_crm_status(auth: AuthContext = Depends(_require_manager())):
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+
+    from app.features.company_dna.crm_refresh import (
+        count_stale_draft_modules,
+        get_dna_crm_refresh_settings,
+    )
+    from app.features.hatch_ai.deep_enrichment import get_crm_enrichment_status_for_admin
+
+    refresh = get_dna_crm_refresh_settings(auth.org_id)
+    crm = get_crm_enrichment_status_for_admin(auth.org_id)
+    remaining = count_stale_draft_modules(auth.org_id)
+
+    status = str(refresh.get("status") or crm.get("status") or "not_started")
+    return RefreshDnaFromCrmStatusResponse(
+        status=status,
+        timeline_days=int(refresh.get("timeline_days") or crm.get("timeline_days") or 90),
+        modules_marked_stale=int(refresh.get("modules_marked_stale") or 0),
+        modules_stale_remaining=remaining,
+        objections_found=int(crm.get("objections_found") or 0),
+        deals_analyzed=int(crm.get("deals_analyzed") or 0),
+        updated_at=refresh.get("updated_at") or crm.get("updated_at"),
+        error=refresh.get("error") or crm.get("error"),
+    )
 
 
 @router.post("/regenerate", response_model=RegenerateJobResponse)
@@ -203,6 +286,8 @@ async def start_generate_library_course(
     library_audience: str = Form(""),
     audience_type: str = Form(""),
     team: str = Form(""),
+    difficulty: str = Form("standard"),
+    expectations: str = Form(""),
     file: UploadFile | None = File(None),
     auth: AuthContext = Depends(_require_manager()),
 ):
@@ -254,6 +339,8 @@ async def start_generate_library_course(
         library_audience_override=(library_audience or "").strip() or None,
         audience_type=(audience_type or "").strip(),
         team=(team or "").strip(),
+        difficulty=(difficulty or "standard").strip(),
+        expectations=(expectations or "").strip(),
     )
     return LibraryCourseJobStartResponse(job_id=job_id)
 
@@ -280,6 +367,8 @@ async def library_course_job_status(job_id: str, auth: AuthContext = Depends(_re
             "error": job.get("error"),
             "course_id": job.get("course_id"),
             "module_count": job.get("module_count"),
+            "modules_with_lessons": job.get("modules_with_lessons"),
+            "content_warning": job.get("content_warning"),
         }
     )
 

@@ -369,7 +369,7 @@ export function AddContentModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/20 p-3 backdrop-blur-2xl backdrop-saturate-150 supports-backdrop-filter:backdrop-blur-2xl sm:p-6"
+      className="fixed inset-0 z-[560] flex items-center justify-center bg-black/20 p-3 backdrop-blur-2xl backdrop-saturate-150 supports-backdrop-filter:backdrop-blur-2xl sm:p-6"
       role="presentation"
       onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
     >

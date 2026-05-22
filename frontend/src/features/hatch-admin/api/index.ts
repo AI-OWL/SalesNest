@@ -375,6 +375,7 @@ export async function fetchDnaModuleGenerationJobStatus(jobId: string) {
 
 export interface HatchRepProgressRow {
   user_id: string;
+  course_id?: string | null;
   full_name: string | null;
   email: string | null;
   enrollment_status: string;
@@ -454,6 +455,37 @@ export async function fetchTeamAnalytics(rangeDays = 30) {
     heatmap: HatchTeamHeatmapCell[];
     modules_published: number;
   }>(`/api/hatch/admin/analytics/team?range_days=${rangeDays}`);
+}
+
+export type AdminCohortTeam = {
+  id: string;
+  name: string;
+  color: string;
+  rep_count: number;
+};
+
+export async function fetchAdminCohorts() {
+  return api.get<{ teams: AdminCohortTeam[] }>('/api/hatch/admin/cohorts');
+}
+
+export type RepSkillSessionRow = { name: string; date: string; score: number };
+export type RepCourseRecRow = { title: string; reason: string; course_id: string };
+
+export async function fetchRepSkillAnalytics(userId: string, rangeDays = 30) {
+  return api.get<{
+    sessions: RepSkillSessionRow[];
+    deltas: Record<string, number>;
+    trend: number;
+    course_recs: RepCourseRecRow[];
+  }>(`/api/hatch/admin/reps/${encodeURIComponent(userId)}/skill-analytics?range_days=${rangeDays}`);
+}
+
+export async function fetchRepFlags() {
+  return api.get<{ flagged_rep_ids: string[] }>('/api/hatch/admin/rep-flags');
+}
+
+export async function postRepFlag(repId: string, reason = 'coaching') {
+  return api.post<{ ok: boolean }>('/api/hatch/admin/rep-flags', { rep_id: repId, reason });
 }
 
 export async function postHatchEnrichCompany(body: { company_name: string; website?: string }) {

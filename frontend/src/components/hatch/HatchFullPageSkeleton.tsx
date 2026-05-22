@@ -12,7 +12,7 @@ export function HatchFullPageSkeleton({ page }: { page: string; detail: string }
 }
 
 export function HatchModuleEditorSkeleton() {
-  return morph('Loading module editor');
+  return morph('Loading editor');
 }
 
 export function HatchInviteSkeleton() {

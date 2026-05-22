@@ -90,7 +90,7 @@ export default function TranscriptPage() {
     if (!transcript) return;
 
     const content = transcript.transcript.map((msg, idx) => 
-      `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'AI'}: ${msg.text}`
+      `[${formatTimestamp(msg.timestamp)}] ${msg.speaker === 'user' ? 'You' : 'Hatch'}: ${msg.text}`
     ).join('\n\n');
 
     const blob = new Blob([content], { type: 'text/plain' });
@@ -145,7 +145,7 @@ export default function TranscriptPage() {
         <div className="min-h-screen pb-8">{/* Added min-h-screen */}
           {/* Header */}
           <div className="bg-card border-b border-border py-6 px-8 sticky top-0 z-10">
-            <div className="max-w-5xl mx-auto">
+            <div className="max-w-[1400px] mx-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <Button
@@ -176,7 +176,7 @@ export default function TranscriptPage() {
           </div>
 
           {/* Transcript Messages */}
-          <div className="max-w-5xl mx-auto px-8 py-8">
+          <div className="max-w-[1400px] mx-auto px-8 py-8">
             <div className="space-y-6">
               {transcript.transcript.length === 0 ? (
                 <div className="text-center py-16">
@@ -209,7 +209,7 @@ export default function TranscriptPage() {
                         <span className={`text-xs font-semibold uppercase tracking-wide ${
                           message.speaker === 'user' ? 'text-primary-foreground/80' : 'text-muted-foreground'
                         }`}>
-                          {message.speaker === 'user' ? 'You' : 'AI Persona'}
+                          {message.speaker === 'user' ? 'You' : 'Hatch Persona'}
                         </span>
                         <span className={`text-xs ${
                           message.speaker === 'user' ? 'text-primary-foreground/60' : 'text-muted-foreground'

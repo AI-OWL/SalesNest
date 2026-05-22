@@ -104,7 +104,7 @@ export function ModuleLibraryCreateModal({ isOpen, onClose, onSelectPath }: Modu
             continueAriaLabel="Continue with manual module editor"
             icon={<Upload className="h-6 w-6 text-[#3772FF]" strokeWidth={2} />}
             title="Upload or build manually"
-            desc="Bring a file or paste content - or start blank with AI suggestions along the way."
+            desc="Bring a file or paste content - or start blank with Hatch suggestions along the way."
             cta="CONTINUE →"
           />
         </div>

@@ -15,7 +15,7 @@ const testimonials = [
   {
     id: 1,
     quote:
-      "SalesNest cut our new hire ramp from 90 days to 38. The AI knows our objections better than most of our reps.",
+      "SalesNest cut our new hire ramp from 90 days to 38. Hatch knows our objections better than most of our reps.",
     author: "Sarah Chen",
     role: "VP Sales",
     company: "Meridian SaaS",
@@ -45,7 +45,7 @@ const testimonials = [
   {
     id: 4,
     quote:
-      "The AI coaching notes after each session are frighteningly accurate. We went from scattered Loom videos to a real program.",
+      "The Hatch coaching notes after each session are frighteningly accurate. We went from scattered Loom videos to a real program.",
     author: "James Gordon",
     role: "CRO",
     company: "Apex Fintech",

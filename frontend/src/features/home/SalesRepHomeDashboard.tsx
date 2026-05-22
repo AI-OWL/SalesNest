@@ -3,14 +3,22 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Flame } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { getTrainingDashboard } from '@/features/training/api';
 import { trainingDashboardQueryKey } from '@/features/training/dashboardQuery';
 import { cn } from '@/lib/utils';
-import { GlobalChromeActions } from '@/components/layout/GlobalChromeActions';
 import { RepHomeCourseMapRow } from '@/features/home/RepHomeCourseMapRow';
+import {
+  REP_HOME_HEADER_EYEBROW,
+  REP_HOME_HEADER_SUBTITLE,
+  REP_HOME_HEADER_TITLE,
+  REP_HOME_PAGE_COLUMN,
+  REP_HOME_PAGE_HEADER,
+  REP_HOME_STAT_CHIP,
+} from '@/features/home/repHomePageChrome';
 
 type ExtendedStatus = 'completed' | 'active' | 'next' | 'locked';
 
@@ -110,22 +118,10 @@ export const MODULE_METAS: ModuleMeta[] = [
 
 /* ─── ART STYLING ───────────────────────────────────────────────────── */
 
-export function moduleArtBgStyle(status: ExtendedStatus): CSSProperties {
-  if (status === 'active') {
-    return {
-      background:
-        'linear-gradient(148deg, color-mix(in oklab, var(--blue) 20%, var(--s2)) 0%, color-mix(in oklab, var(--blue-h) 30%, var(--s2)) 100%)',
-    };
-  }
-  if (status === 'completed') {
-    return {
-      background:
-        'linear-gradient(148deg, color-mix(in oklab, var(--g) 18%, var(--s2)) 0%, color-mix(in oklab, var(--g) 28%, var(--s2)) 100%)',
-    };
-  }
+export function moduleArtBgStyle(_status: ExtendedStatus): CSSProperties {
   return {
     background:
-      'linear-gradient(148deg, var(--s2) 0%, color-mix(in oklab, var(--s3) 70%, var(--s2)) 100%)',
+      'linear-gradient(180deg, color-mix(in oklab, var(--s3) 50%, var(--s2)) 0%, var(--s2) 100%)',
   };
 }
 
@@ -637,67 +633,58 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
     setTimeGreeting(h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : h >= 17 && h < 21 ? 'Good evening' : 'Welcome');
   }, []);
 
-  return (
-    <div
-      className={cn(
-        'sn-dashboard-readable flex min-w-0 flex-col antialiased',
-        'bg-[color:var(--bg)] text-[color:var(--t1)]',
-        '[font-family:var(--font-inter),ui-sans-serif,system-ui,sans-serif]',
-        'text-[15px] font-normal leading-normal tracking-[-0.011em]',
-        layout === 'hatch' ? 'min-h-0 flex-1 overflow-y-auto' : 'min-h-screen overflow-y-auto',
-      )}
-    >
-      <header className="border-b border-white/[0.06] bg-[color:var(--bg)] pb-8 pt-7 md:pb-10 md:pt-9">
-        <div className="mx-auto flex w-full max-w-[min(100%,72rem)] flex-col gap-6 px-6 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-          <div className="min-w-0 flex-1 pr-0 lg:max-w-[min(100%,44rem)]">
-            <p
-              className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-[color:var(--blue)]"
-              aria-label="Sales rep, My learning"
-            >
-              <span>Sales rep</span>
-              <span className="text-[color:var(--t3)]" aria-hidden>
-                {'>'}
-              </span>
-              <span>My learning</span>
-            </p>
-            <h1 className="text-balance text-[clamp(1.625rem,3.2vw,2rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-[color:var(--t1)]">
-              {timeGreeting}
-              {firstName ? `, ${firstName}` : ''}
-            </h1>
-            <p className="mt-3 max-w-lg text-[15px] font-normal leading-relaxed tracking-[-0.012em] text-[color:var(--t2)]">
-              Sharpen skills and close more deals.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5 lg:pb-1">
-            <div
-              className={cn(
-                'inline-flex h-10 items-center gap-2 rounded-full px-4',
-                'bg-[color:var(--s2)] text-[14px] font-semibold tabular-nums text-amber-50/95',
-                'ring-1 ring-inset ring-white/[0.1] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.5)]',
-              )}
-              title="Experience points"
-            >
-              <span>{(summary?.xp_total ?? 0).toLocaleString()}</span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-200/60">XP</span>
-            </div>
-            <div
-              className={cn(
-                'inline-flex h-10 items-center gap-2 rounded-full px-4',
-                'bg-[color:var(--s2)] text-[14px] font-semibold tabular-nums text-orange-50/95',
-                'ring-1 ring-inset ring-white/[0.1] shadow-[0_8px_24px_-12px_rgba(0,0,0,0.5)]',
-              )}
-              title="Current learning streak (from your activity)"
-            >
-              <Flame className="h-4 w-4 text-orange-300" strokeWidth={2} aria-hidden />
-              <span>{summary?.streak_current ?? 0}</span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-orange-200/60">D</span>
-            </div>
-            {layout === 'home' ? <GlobalChromeActions className="h-10 shrink-0" /> : null}
-          </div>
-        </div>
-      </header>
+  const streakDays = summary?.streak_current ?? 0;
 
+  const header = (
+    <header className={cn(REP_HOME_PAGE_HEADER, 'sm:items-end')}>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className={REP_HOME_HEADER_EYEBROW}>My learning</p>
+        <h1 className={REP_HOME_HEADER_TITLE}>
+          {timeGreeting}
+          {firstName ? `, ${firstName}` : ''}
+        </h1>
+        <p className={REP_HOME_HEADER_SUBTITLE}>
+          Pick up your active program below, or view all programs to browse every course you are enrolled in.
+        </p>
+      </div>
+      <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+        <div className={REP_HOME_STAT_CHIP} title="Experience points">
+          <span className="text-[14px] font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
+            {(summary?.xp_total ?? 0).toLocaleString()}
+          </span>
+          <span className="text-[10px] font-medium text-[color:var(--t2)]">XP</span>
+        </div>
+        <div className={REP_HOME_STAT_CHIP} title="Current learning streak">
+          <Flame className="size-3.5 shrink-0 text-orange-400/90" strokeWidth={2} aria-hidden />
+          <span className="text-[14px] font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
+            {streakDays}
+          </span>
+          <span className="text-[10px] font-medium text-[color:var(--t2)]">
+            {streakDays === 1 ? 'day' : 'days'}
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+
+  const body = (
+    <>
+      {header}
       <RepHomeCourseMapRow />
-    </div>
+    </>
+  );
+
+  if (layout === 'hatch') {
+    return (
+      <div className="sn-dashboard-readable flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto antialiased">
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
+      <div className={REP_HOME_PAGE_COLUMN}>{body}</div>
+    </HatchLearnDashboardShell>
   );
 }

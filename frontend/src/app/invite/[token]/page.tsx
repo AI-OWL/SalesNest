@@ -262,25 +262,19 @@ export default function InviteLandingPage() {
   }
 
   if (validation?.valid && initialized && isLoggedIn && hasOrg) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
-        {reconcileError ? (
-          <>
-            <Alert variant="destructive" className="max-w-md">
-              <AlertDescription>{reconcileError}</AlertDescription>
-            </Alert>
-            <Button variant="outline" onClick={() => router.replace('/home')}>
-              Go to dashboard
-            </Button>
-          </>
-        ) : (
-          <div className="sn-loading-status">
-            <div className="sn-loading-dot" aria-hidden />
-            <span className="sn-loading-label">Taking you to your dashboard…</span>
-          </div>
-        )}
-      </div>
-    );
+    if (reconcileError) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
+          <Alert variant="destructive" className="max-w-md">
+            <AlertDescription>{reconcileError}</AlertDescription>
+          </Alert>
+          <Button variant="outline" onClick={() => router.replace('/home')}>
+            Go to dashboard
+          </Button>
+        </div>
+      );
+    }
+    return <HatchInviteAcceptSkeleton />;
   }
 
   // Valid token — show accept / sign-in

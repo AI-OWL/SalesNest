@@ -22,13 +22,6 @@ function RequestDemoContent() {
 
   return (
     <div className="px-6 pb-16 pt-24 sm:pb-24 sm:pt-28">
-      {fromOnboarding ? (
-        <p className="mx-auto mb-8 max-w-xl rounded-xl border border-[color:var(--ab)] bg-[color:var(--at)] px-4 py-3 text-center text-sm leading-relaxed text-[color:var(--t2)]">
-          You chose <span className="font-medium text-[color:var(--t1)]">Organization</span>. Share a few details and our
-          team will follow up with security, procurement, and rollout options.
-        </p>
-      ) : null}
-
       <div className="mx-auto max-w-xl text-center">
         <h1 className="text-3xl font-bold tracking-tight text-[color:var(--t1)] sm:text-4xl not-italic">
           Request a demo

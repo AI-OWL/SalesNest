@@ -227,7 +227,7 @@ export function ModuleAssessmentVoiceSession({
   }, []);
 
   const getInitials = (name: string | null) => {
-    if (!name) return "AI";
+    if (!name) return "H";
     return name
       .split(" ")
       .map((n) => n[0])
@@ -455,7 +455,7 @@ export function ModuleAssessmentVoiceSession({
         </div>
         <div className="text-center">
           <h1 className="mb-2 text-2xl font-bold text-foreground md:text-3xl">
-            {personaName || "AI Sales Persona"}
+            {personaName || "Hatch Sales Persona"}
           </h1>
           <div className="flex flex-wrap items-center justify-center gap-2">
             {userSpeechActive && !isAISpeaking && !isLocalPlaybackActive && !isAIThinking && (
@@ -484,8 +484,8 @@ export function ModuleAssessmentVoiceSession({
         </div>
         <p className="flex max-w-md flex-wrap items-center justify-center gap-2 text-center text-xs text-muted-foreground sm:text-sm">
           <Headphones className="h-4 w-4 shrink-0" />
-          Headphones are optional — keep speaker volume moderate so echo cancellation can separate your voice from the
-          AI.
+          Headphones are optional — keep speaker volume moderate so echo cancellation can separate your voice from
+          Hatch.
         </p>
         <Card className="w-full max-w-md shrink-0 border-[color:var(--line2)] bg-[color:var(--s1)]">
           <CardContent className="p-4">
@@ -495,7 +495,7 @@ export function ModuleAssessmentVoiceSession({
               </div>
               <p className="text-sm text-muted-foreground">
                 <span className="font-semibold text-foreground">Pro tip:</span> Speak naturally like you&apos;re on a
-                real sales call. The AI will respond and challenge you like a real prospect.
+                real sales call. Hatch will respond and challenge you like a real prospect.
               </p>
             </div>
           </CardContent>

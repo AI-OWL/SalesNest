@@ -39,7 +39,7 @@ export default function SettingsPage() {
               {/* Description */}
               <p className="text-muted-foreground text-sm leading-relaxed mb-10">
                 We're currently building a powerful dashboard for you to manage your profile, 
-                AI preferences, and account security. Stay tuned!
+                Hatch preferences, and account security. Stay tuned!
               </p>
 
               {/* Action Button */}
@@ -55,7 +55,7 @@ export default function SettingsPage() {
                 {/* Brand Tagline */}
                 <div className="flex items-center justify-center gap-2 text-primary text-[10px] font-black uppercase tracking-widest opacity-60">
                   <Sparkles className="w-3 h-3" />
-                  SalesNest AI v2.0
+                  SalesNest Hatch v2.0
                 </div>
               </div>
             </div>

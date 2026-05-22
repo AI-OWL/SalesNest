@@ -248,7 +248,7 @@ function ModuleAssessmentReportInner({
         <ReportAmbientBg />
         <div className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center px-4 py-12 text-center sm:px-6">
           <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[color:var(--blue)]">
-            AI mentor debrief
+            Hatch mentor debrief
           </span>
           <h1 className="mt-4 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>
           <div className="mt-10 flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/95 p-8 shadow-[0_8px_24px_-18px_rgba(0,0,0,0.5)] backdrop-blur-sm">
@@ -301,7 +301,7 @@ function ModuleAssessmentReportInner({
           <div className="shrink-0 border-b border-[color:var(--line2)] px-4 py-4 sm:px-6">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[10px] font-black uppercase tracking-wider text-[color:var(--blue)]">
               <Sparkles className="h-3 w-3" aria-hidden />
-              AI mentor debrief
+              Hatch mentor debrief
             </span>
             <h1 className="mt-3 text-xl font-black tracking-tight text-foreground sm:text-2xl">{moduleTitle}</h1>
             <p className="mt-2 text-sm text-muted-foreground">

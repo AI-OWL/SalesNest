@@ -270,7 +270,7 @@ const PILLS: { id: LibraryCategoryFilter; label: string }[] = [
   { id: 'new_hire', label: 'New hire' },
   { id: 'enterprise', label: 'Enterprise' },
   { id: 'objections', label: 'Objections' },
-  { id: 'ai_generated', label: 'AI-generated' },
+  { id: 'ai_generated', label: 'Hatch-generated' },
 ];
 
 export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
@@ -344,7 +344,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
             }}
             onClick={() => setCreateOpen(true)}
           >
-            + New module
+            + New course
           </button>
         </div>
       </header>
@@ -405,7 +405,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
               style={{ background: 'var(--ml-blue)' }}
               onClick={() => setCreateOpen(true)}
             >
-              + New module
+              + New course
             </button>
           </div>
         ) : (
@@ -530,7 +530,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                       <Plus className="h-4 w-4" />
                     </span>
                     <span className="text-[12px] font-medium" style={{ color: 'var(--ml-t3)' }}>
-                      Create new module
+                      Create new course
                     </span>
                   </button>
                 </div>

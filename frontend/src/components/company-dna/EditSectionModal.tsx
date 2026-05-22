@@ -22,7 +22,7 @@ const titles: Record<DnaSectionKey, { title: string; sub: string }> = {
   },
   pricing: {
     title: 'Add your pricing context',
-    sub: 'Helps AI build sharper price objection scenarios.',
+    sub: 'Helps Hatch build sharper price objection scenarios.',
   },
   icp: {
     title: 'Expand your buyer profile',

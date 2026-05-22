@@ -11,7 +11,13 @@ export type HatchPageHeaderProps = {
   /** Optional icon inside the badge pill (e.g. Sparkles). */
   badgeIcon?: ReactNode;
   badgeClassName?: string;
+  /**
+   * Explicit href for the back button. Omit on top-level sidebar pages (no back button shown).
+   * Pass `'back'` as a special value to use browser history (router.back()).
+   */
   backHref?: string;
+  /** Callback for the back button. Use instead of backHref when you need programmatic control. */
+  onBack?: () => void;
   backLabel?: string;
   /** `subtle` keeps focus on the page title (recommended for Hatch admin). */
   backTone?: 'primary' | 'subtle';
@@ -21,6 +27,7 @@ export type HatchPageHeaderProps = {
 
 /**
  * Page header aligned with Lead Library: back control, title + pill on one line, subtitle.
+ * Back button only renders when `backHref` or `onBack` is explicitly provided.
  */
 export function HatchPageHeader({
   title,
@@ -28,12 +35,14 @@ export function HatchPageHeader({
   badge,
   badgeIcon,
   badgeClassName,
-  backHref = '/home',
-  backLabel = 'Back to dashboard',
+  backHref,
+  onBack,
+  backLabel = 'Back',
   backTone = 'subtle',
   actions,
   className,
 }: HatchPageHeaderProps) {
+  const showBack = backHref !== undefined || onBack !== undefined;
   return (
     <header
       className={cn(
@@ -42,12 +51,14 @@ export function HatchPageHeader({
       )}
     >
       <div className="flex min-w-0 items-start gap-4">
-        <TrainingFlowBackButton
-          href={backHref}
-          ariaLabel={backLabel}
-          tone={backTone}
-          className="shrink-0 sm:mt-1"
-        />
+        {showBack ? (
+          <TrainingFlowBackButton
+            {...(backHref ? { href: backHref } : { onBack: onBack! })}
+            ariaLabel={backLabel}
+            tone={backTone}
+            className="shrink-0 sm:mt-1"
+          />
+        ) : null}
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="sn-page-title text-foreground">{title}</h1>

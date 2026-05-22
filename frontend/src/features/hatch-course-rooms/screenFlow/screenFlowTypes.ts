@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { SalesRampReadScreenType } from "./salesRampReadTypes";
 
 /**
  * Data-driven screen flow for Product, ICP, Objections modules.
@@ -16,6 +17,37 @@ import type { ReactNode } from "react";
 export type ScreenType =
   | "intro"
   | "read"
+  | "read_company_who_we_are"
+  | "read_company_examples"
+  | "read_company_mission_values"
+  | "read_role_understanding"
+  | "read_role_examples"
+  | "read_role_business_impact"
+  | "read_role_performance"
+  | "read_role_kpi_examples"
+  | "read_icp_prospect"
+  | "read_icp_examples"
+  | "read_icp_pain"
+  | "read_icp_emotions"
+  | "read_icp_pain_examples"
+  | "read_icp_motivations"
+  | "read_icp_motivation_examples"
+  | "read_icp_communication"
+  | "read_icp_personality_conscientious"
+  | "read_icp_personality_dominant"
+  | "read_icp_personality_influencer"
+  | "read_icp_personality_skeptical"
+  | "read_icp_personality_steady"
+  | "read_pitch_structure"
+  | "read_pitch_examples"
+  | "read_pitch_practice_intro"
+  | "read_pitch_delivery"
+  | "read_pitch_delivery_examples"
+  | "read_pitch_delivery_practice"
+  | "read_pitch_customer_focus"
+  | "read_pitch_customer_examples"
+  | "read_pitch_engagement_practice"
+  | SalesRampReadScreenType
   | "quiz"
   | "activity_so_what"
   | "activity_pitch_judge"
@@ -47,6 +79,18 @@ export type ScreenType =
 // Intro screen (first screen of every module)
 // ---------------------------------------------------------------------------
 
+/** Three-column Company DNA overview (learn / outcomes / certification). */
+export interface CompanyOverviewBrief {
+  learnHeading?: string;
+  learnItems: string[];
+  outcomesHeading?: string;
+  outcomes: string[];
+  certificationHeading?: string;
+  certificationIntro?: string;
+  certificationCriteriaHeading?: string;
+  certificationCriteria: string[];
+}
+
 export interface IntroScreenPayload {
   title: string;
   body: string;
@@ -62,6 +106,8 @@ export interface IntroScreenPayload {
   accentColor?: "red" | "cyan";
   buildingSvg?: ReactNode;
   onEnter?: () => void;
+  /** When set, intro renders the Company DNA — Overview three-column layout */
+  companyOverview?: CompanyOverviewBrief;
 }
 
 export interface IntroScreen {
@@ -99,6 +145,141 @@ export interface ReadScreen {
   id: string;
   payload: ReadScreenPayload;
 }
+
+/** Lesson 1 — Who We Are (three-column Company DNA layout). */
+export interface CompanyWhoWeAreColumn {
+  heading: string;
+  introduceLabel?: string;
+  introduceItems?: string[];
+  explainLabel?: string;
+  explainItems?: string[];
+  focusLabel?: string;
+  focusItems?: string[];
+  body?: string;
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyWhoWeArePayload {
+  title: string;
+  lessonLabel?: string;
+  columns: CompanyWhoWeAreColumn[];
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyWhoWeAreScreen {
+  type: "read_company_who_we_are";
+  id: string;
+  payload: CompanyWhoWeArePayload;
+}
+
+export interface CompanyExampleCard {
+  topic?: string;
+  prospectQuestion: string;
+  goodResponse: string;
+  goodWhyItems?: string[];
+  badResponse: string;
+  badWhyItems?: string[];
+}
+
+export interface CompanyExamplesPayload {
+  title: string;
+  lessonLabel?: string;
+  /** Wireframe cards (preferred). */
+  cards?: CompanyExampleCard[];
+  /** Legacy single-pair layout. */
+  goodExample?: string;
+  goodWhy?: string;
+  badExample?: string;
+  badWhyItems?: string[];
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyExamplesScreen {
+  type: "read_company_examples";
+  id: string;
+  payload: CompanyExamplesPayload;
+}
+
+export interface CompanyMissionSection {
+  heading: string;
+  items?: string[];
+  body?: string;
+}
+
+export interface CompanyMissionValuesPayload {
+  title: string;
+  lessonLabel?: string;
+  learningContentHeading?: string;
+  learningContentItems?: string[];
+  body?: string;
+  sections?: CompanyMissionSection[];
+  adminCustomizationArea?: boolean;
+}
+
+export interface CompanyMissionValuesScreen {
+  type: "read_company_mission_values";
+  id: string;
+  payload: CompanyMissionValuesPayload;
+}
+
+/** Module 2 — reuses Company DNA lesson layouts with role-specific payloads. */
+export type RoleLessonScreen =
+  | { type: "read_role_understanding"; id: string; payload: CompanyWhoWeArePayload }
+  | { type: "read_role_business_impact"; id: string; payload: CompanyWhoWeArePayload }
+  | { type: "read_role_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_role_kpi_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_role_performance"; id: string; payload: CompanyMissionValuesPayload };
+
+/** Module 3 — reuses Company DNA lesson layouts with ICP-specific payloads. */
+export type IcpLessonScreen =
+  | { type: "read_icp_prospect"; id: string; payload: CompanyWhoWeArePayload }
+  | { type: "read_icp_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_icp_pain"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_icp_emotions"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_icp_pain_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_icp_motivations"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_icp_motivation_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_icp_communication"; id: string; payload: CompanyMissionValuesPayload };
+
+export interface IcpPersonalityProfilePayload {
+  title: string;
+  lessonLabel?: string;
+  ordinalLabel?: string;
+  traits: string[];
+  oftenPrioritizes: string[];
+  whatThisSoundsLike: string[];
+  communicationTips: string[];
+}
+
+export type IcpPersonalityScreen = {
+  type:
+    | "read_icp_personality_conscientious"
+    | "read_icp_personality_dominant"
+    | "read_icp_personality_influencer"
+    | "read_icp_personality_skeptical"
+    | "read_icp_personality_steady";
+  id: string;
+  payload: IcpPersonalityProfilePayload;
+};
+
+/** Module 4 — reuses Company DNA lesson layouts with pitch-specific payloads. */
+/** Modules 5–13 — sectioned read lessons (same payload shape as Company DNA). */
+export type SalesRampReadScreen = {
+  type: SalesRampReadScreenType;
+  id: string;
+  payload: CompanyMissionValuesPayload | CompanyExamplesPayload;
+};
+
+export type PitchLessonScreen =
+  | { type: "read_pitch_structure"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_pitch_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_pitch_practice_intro"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_pitch_delivery"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_pitch_delivery_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_pitch_delivery_practice"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_pitch_customer_focus"; id: string; payload: CompanyMissionValuesPayload }
+  | { type: "read_pitch_customer_examples"; id: string; payload: CompanyExamplesPayload }
+  | { type: "read_pitch_engagement_practice"; id: string; payload: CompanyMissionValuesPayload };
 
 /** Same payload as read; distinct block type for AI-generated personality-type copy. */
 export interface ReadPersonalityTypesScreen {
@@ -139,16 +320,21 @@ export interface NotePersonalityAdaptScreen {
 // Quiz (MCQ) screen
 // ---------------------------------------------------------------------------
 
+export interface QuizScreenPayload {
+  question: string;
+  options: string[] | Array<{ text: string; correct?: boolean }>;
+  correctIndex?: number;
+  feedbackRight?: string;
+  feedbackWrong?: string;
+  /** When true, MCQ fetches a fresh LLM question per learner (Company DNA). */
+  dynamicPerLearner?: boolean;
+  dynamic?: boolean;
+}
+
 export interface QuizScreen {
   type: "quiz";
   id: string;
-  payload: {
-    question: string;
-    options: string[] | Array<{ text: string; correct?: boolean }>;
-    correctIndex?: number;
-    feedbackRight?: string;
-    feedbackWrong?: string;
-  };
+  payload: QuizScreenPayload;
 }
 
 // ---------------------------------------------------------------------------
@@ -588,6 +774,14 @@ export interface CompleteScreen {
 export type Screen =
   | IntroScreen
   | ReadScreen
+  | CompanyWhoWeAreScreen
+  | CompanyExamplesScreen
+  | CompanyMissionValuesScreen
+  | RoleLessonScreen
+  | IcpLessonScreen
+  | IcpPersonalityScreen
+  | PitchLessonScreen
+  | SalesRampReadScreen
   | ReadPersonalityTypesScreen
   | NoteIcpVerifyScreen
   | NotePersonalityAdaptScreen

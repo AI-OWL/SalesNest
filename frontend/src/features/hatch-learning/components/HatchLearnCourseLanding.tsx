@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueries } from '@tanstack/react-query';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, Lock, Mic, Play } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, Lock, Mic } from 'lucide-react';
+import { WORKSPACE_CARD_CLASS } from '@/components/hatch/hatchUiTokens';
+import {
+  MODULE_METAS,
+  ModuleArt,
+  moduleArtBgStyle,
+} from '@/features/home/SalesRepHomeDashboard';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   allLessonsComplete,
   firstActiveModuleId,
@@ -119,12 +126,68 @@ export type HatchLearnOpenModuleOptions = {
   focus?: 'voice';
 };
 
+const PANEL = cn(
+  WORKSPACE_CARD_CLASS,
+  'shadow-[0_18px_42px_-28px_rgba(0,0,0,0.5)] dark:shadow-[0_18px_42px_-28px_rgba(0,0,0,0.72)]',
+);
+
 function StatChip({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-2.5 py-1 text-[12px] font-medium text-[color:var(--t2)]">
+    <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-inset ring-white/[0.04]">
       {label}
     </span>
   );
+}
+
+function SectionStatusBadge({
+  done,
+  inProgress,
+  locked,
+}: {
+  done: boolean;
+  inProgress: boolean;
+  locked: boolean;
+}) {
+  if (done) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400/90 ring-1 ring-inset ring-emerald-500/20">
+        <Check className="size-3" aria-hidden />
+        Complete
+      </span>
+    );
+  }
+  if (inProgress) {
+    return (
+      <span className="rounded-full bg-[color:var(--blue)]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--blue)]/25">
+        In progress
+      </span>
+    );
+  }
+  if (locked) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--t3)] ring-1 ring-inset ring-white/[0.06]">
+        <Lock className="size-3" aria-hidden />
+        Locked
+      </span>
+    );
+  }
+  return null;
+}
+
+function moduleArtIndex(mod: ModuleSummary): number {
+  return Math.min(Math.max(0, mod.order_index - 1), MODULE_METAS.length - 1);
+}
+
+function moduleVisualStatus(
+  mod: ModuleSummary,
+  modules: ModuleSummary[],
+): 'completed' | 'active' | 'locked' {
+  if (mod.progress_status === 'completed') return 'completed';
+  if (!isModuleUnlocked(mod, modules)) return 'locked';
+  if (mod.progress_status === 'in_progress') return 'active';
+  const next = modules.find((m) => m.progress_status !== 'completed');
+  if (next?.id === mod.id) return 'active';
+  return 'locked';
 }
 
 export type HatchLearnCourseLandingProps = {
@@ -214,35 +277,48 @@ export function HatchLearnCourseLanding({
   const courseDesc = progress.course_description?.trim() ?? '';
   const practicedLabel = formatPracticeTime(progress.total_time_spent_seconds);
   const hasPracticeTime = practicedLabel !== '—';
+  const focusedModule = initialExpandedModuleId
+    ? modules.find((m) => m.id === initialExpandedModuleId)
+    : null;
+  const progressPct = Math.min(100, Math.max(0, progress.progress_percent));
 
   return (
-    <div className="mx-auto w-full max-w-[min(100%,76rem)] pb-20">
+    <div
+      className={cn(
+        'sn-dashboard-readable mx-auto w-full max-w-[min(100%,72rem)] pb-16',
+        '[font-family:var(--font-inter),ui-sans-serif,system-ui,sans-serif]',
+      )}
+    >
       {backHref ? (
-        <Link
-          href={backHref}
-          className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:color-mix(in_oklab,var(--t1)_65%,var(--t2))]"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden />
-          Back to course map
-        </Link>
+        <nav className="mb-5 flex flex-wrap items-center gap-2 text-[12px]" aria-label="Breadcrumb">
+          <Link
+            href={backHref}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Course map
+          </Link>
+          <span className="text-[color:var(--t3)]" aria-hidden>
+            /
+          </span>
+          <span className="font-medium text-[color:var(--t1)] line-clamp-1">{progress.course_title}</span>
+        </nav>
       ) : null}
 
-      <header className="rounded-2xl border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s2)_30%,transparent)] p-5 sm:p-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+      <header className={cn(PANEL, 'overflow-hidden p-6 sm:p-8')}>
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[color:var(--blue)]">
+          Course overview
+        </p>
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0 flex-1 space-y-5">
-            <h1
-              className={cn(
-                'text-[28px] font-semibold leading-[1.15] tracking-[-0.03em] sm:text-[32px]',
-                TXT.title,
-              )}
-            >
+            <h1 className="text-balance text-[clamp(1.5rem,3vw,2rem)] font-semibold leading-[1.12] tracking-[-0.035em] text-[color:var(--t1)]">
               {progress.course_title}
             </h1>
 
             {courseDesc ? (
-              <div className="max-w-[42rem] border-t border-[color:var(--line)] pt-4">
-                <p className={cn('mb-2', TXT.descriptionLabel)}>About this course</p>
-                <p className={cn('line-clamp-3', TXT.description)}>{courseDesc}</p>
+              <div className="max-w-[42rem] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-4 py-3.5">
+                <p className={cn('mb-1.5', TXT.descriptionLabel)}>About this course</p>
+                <p className={cn('text-[14px] leading-relaxed', TXT.description)}>{courseDesc}</p>
               </div>
             ) : null}
 
@@ -256,48 +332,93 @@ export function HatchLearnCourseLanding({
             </div>
           </div>
 
-          <div className="w-full shrink-0 space-y-3 lg:w-[min(100%,260px)]">
-            <div className="flex items-center justify-between gap-3 text-[12px]">
-              <span className={cn('font-medium', TXT.meta)}>Progress</span>
-              <span className={cn('tabular-nums font-semibold', TXT.heading)}>
-                {progress.progress_percent}%
-              </span>
-            </div>
-            <div className="h-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+          <div className="w-full shrink-0 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 lg:w-[min(100%,280px)]">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                  Your progress
+                </p>
+                <p className="mt-1 text-[32px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                  {progressPct}
+                  <span className="text-[18px] text-[color:var(--t3)]">%</span>
+                </p>
+              </div>
               <div
-                className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-300"
-                style={{ width: `${Math.min(100, Math.max(0, progress.progress_percent))}%` }}
+                className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[color:var(--s4)]"
+                aria-hidden
+              >
+                <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 36 36">
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="15.5"
+                    fill="none"
+                    stroke="color-mix(in oklab, var(--blue) 18%, transparent)"
+                    strokeWidth="3"
+                  />
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="15.5"
+                    fill="none"
+                    stroke="var(--blue)"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeDasharray={`${progressPct} 100`}
+                    pathLength={100}
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
+              <div
+                className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500"
+                style={{ width: `${progressPct}%` }}
               />
             </div>
             {startModuleId ? (
               <Button
                 type="button"
                 size="lg"
-                className="h-11 w-full rounded-lg bg-[color:var(--blue)] text-[14px] font-semibold text-white hover:bg-[color:var(--blue-h)]"
+                className="mt-5 h-11 w-full rounded-xl bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--blue)_55%,transparent)] hover:bg-[color:var(--blue-h)]"
                 onClick={() => onOpenModule(startModuleId)}
               >
-                {progress.progress_percent > 0 ? 'Continue' : 'Start course'}
+                {progress.progress_percent > 0 ? 'Continue course' : 'Start course'}
               </Button>
             ) : null}
           </div>
         </div>
       </header>
 
-      {/* Curriculum */}
-      <section className="pt-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[color:var(--line)] pb-4">
-          <h2 className={cn('text-[17px] font-semibold', TXT.heading)}>Curriculum</h2>
-          <div className="flex gap-5 text-[13px] font-medium">
+      {focusedModule ? (
+        <p className="mt-6 text-[13px] text-[color:var(--t2)]">
+          Viewing section{' '}
+          <span className="font-semibold text-[color:var(--t1)]">{focusedModule.title}</span>
+          {' — '}open a lesson below or start practice when ready.
+        </p>
+      ) : null}
+
+      <section className="mt-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+              Curriculum
+            </p>
+            <h2 className="mt-1 text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              Sections & lessons
+            </h2>
+          </div>
+          <div className="flex gap-2">
             <button
               type="button"
-              className="text-[color:color-mix(in_oklab,var(--blue)_85%,var(--t2))] transition-colors hover:text-[color:var(--blue)]"
+              className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:border-[color:var(--bb)]"
               onClick={expandAll}
             >
               Expand all
             </button>
             <button
               type="button"
-              className={cn(TXT.subtle, 'transition-colors hover:text-[color:color-mix(in_oklab,var(--t1)_65%,var(--t2))]')}
+              className="rounded-lg border border-[color:var(--line2)] bg-transparent px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               onClick={collapseAll}
             >
               Collapse all
@@ -305,7 +426,7 @@ export function HatchLearnCourseLanding({
           </div>
         </div>
 
-        <div className="mt-1">
+        <div className="space-y-3">
           {modules.map((mod, idx) => {
             const open = expandedIds.has(mod.id);
             const q = idToQuery.get(mod.id);
@@ -319,64 +440,76 @@ export function HatchLearnCourseLanding({
             const sortedBlocks = sortBlocks(blocks);
             const voiceUnlocked = isVoiceTrainingUnlocked(sortedBlocks);
 
+            const artIdx = moduleArtIndex(mod);
+            const artStatus = moduleVisualStatus(mod, modules);
+            const isFocused = initialExpandedModuleId === mod.id;
+
             return (
               <div
                 key={mod.id}
                 id={`hatch-section-${mod.id}`}
-                className="scroll-mt-24 border-b border-[color:var(--line)] last:border-b-0"
+                className={cn(
+                  'scroll-mt-28 overflow-hidden rounded-2xl border transition-shadow',
+                  isFocused
+                    ? 'border-[color:var(--blue)]/45 bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s3))] shadow-[0_12px_40px_-20px_color-mix(in_oklab,var(--blue)_40%,transparent)] ring-1 ring-[color:var(--blue)]/30'
+                    : 'border-[color:var(--line2)] bg-[color:var(--s3)]',
+                )}
               >
-                <div className="flex items-stretch gap-0">
+                <div className="flex items-stretch gap-0 border-b border-[color:var(--line2)]/80">
                   <button
                     type="button"
                     onClick={() => toggle(mod.id)}
                     aria-expanded={open}
                     className={cn(
-                      'flex min-w-0 flex-1 items-center gap-4 py-5 pr-2 text-left transition-colors',
-                      'hover:bg-[color:color-mix(in_oklab,var(--s2)_35%,transparent)]',
+                      'flex min-w-0 flex-1 items-center gap-4 px-4 py-4 text-left transition-colors sm:px-5',
+                      'hover:bg-[color:var(--s2)]/60',
                     )}
                   >
+                    <div
+                      className="relative h-12 w-[4.5rem] shrink-0 overflow-hidden rounded-lg ring-1 ring-[color:var(--line2)]"
+                      style={moduleArtBgStyle(artStatus)}
+                    >
+                      <div className="absolute inset-0 flex items-center justify-center p-1">
+                        <ModuleArt artId={MODULE_METAS[artIdx].artId} status={artStatus} />
+                      </div>
+                    </div>
                     <ChevronDown
-                      className={cn('size-5 shrink-0 transition-transform duration-200', TXT.subtle, open && 'rotate-180')}
+                      className={cn(
+                        'size-5 shrink-0 text-[color:var(--t3)] transition-transform duration-200',
+                        open && 'rotate-180',
+                      )}
                       aria-hidden
                     />
-                    <span className={cn('w-7 shrink-0 text-[13px] font-medium tabular-nums', TXT.subtle)}>
+                    <span className="w-6 shrink-0 text-center text-[12px] font-semibold tabular-nums text-[color:var(--t3)]">
                       {idx + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={TXT.sectionTitle}>{mod.title}</span>
-                      <span className={cn('mt-1.5 flex flex-wrap items-center gap-2', TXT.sectionMeta)}>
+                      <span className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+                        {mod.title}
+                      </span>
+                      <span className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-[color:var(--t2)]">
                         <span>{sectionLessons > 0 ? `${sectionLessons} lessons` : 'No lessons yet'}</span>
-                        {done ? (
-                          <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-500/80">
-                            Complete
-                          </span>
-                        ) : inProgress ? (
-                          <span className="rounded-md bg-[color:var(--blue)]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[color:color-mix(in_oklab,var(--blue)_80%,var(--t2))]">
-                            In progress
-                          </span>
-                        ) : !sectionUnlocked ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[11px] font-semibold text-[color:var(--t2)]">
-                            <Lock className="size-3" aria-hidden />
-                            Locked
-                          </span>
-                        ) : null}
+                        <SectionStatusBadge
+                          done={done}
+                          inProgress={inProgress}
+                          locked={!sectionUnlocked}
+                        />
                       </span>
                     </span>
                   </button>
                   <Button
                     type="button"
-                    variant="ghost"
                     size="sm"
                     disabled={!sectionUnlocked}
                     className={cn(
-                      'my-auto mr-1 shrink-0 rounded-lg text-[13px] font-medium',
+                      'my-auto mr-3 shrink-0 rounded-xl px-4 font-semibold',
                       sectionUnlocked
-                        ? 'text-[color:color-mix(in_oklab,var(--blue)_85%,var(--t2))] hover:bg-[color:color-mix(in_oklab,var(--s2)_60%,transparent)] hover:text-[color:var(--blue)]'
-                        : 'cursor-not-allowed text-[color:var(--t3)] opacity-60',
+                        ? 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]'
+                        : 'bg-[color:var(--s2)] text-[color:var(--t3)]',
                     )}
                     onClick={() => sectionUnlocked && onOpenModule(mod.id)}
                   >
-                    {sectionUnlocked ? 'Open' : 'Locked'}
+                    {sectionUnlocked ? 'Start' : 'Locked'}
                     {sectionUnlocked ? (
                       <ChevronRight className="size-4" aria-hidden />
                     ) : (
@@ -386,21 +519,25 @@ export function HatchLearnCourseLanding({
                 </div>
 
                 {open ? (
-                  <div className="space-y-5 pb-6 pl-[4.25rem] pr-2 sm:pl-16">
+                  <div className="space-y-4 bg-[color:var(--s2)]/40 px-4 py-5 sm:px-6">
                     {mod.description?.trim() ? (
-                      <div className="max-w-[48rem] rounded-lg border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s2)_40%,transparent)] px-4 py-3.5">
-                        <p className={cn('mb-2', TXT.descriptionLabel)}>Section overview</p>
-                        <p className={cn('line-clamp-4', TXT.description)}>{mod.description.trim()}</p>
+                      <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3.5">
+                        <p className={cn('mb-1.5', TXT.descriptionLabel)}>Section overview</p>
+                        <p className={cn('text-[14px] leading-relaxed', TXT.description)}>{mod.description.trim()}</p>
                       </div>
                     ) : null}
 
                     {q?.isPending ? (
-                      <p className={cn('py-2 text-[14px]', TXT.subtle)}>Loading lessons…</p>
+                      <div className="space-y-2">
+                        {Array.from({ length: 3 }).map((_, i) => (
+                          <Skeleton key={i} className="h-14 w-full rounded-xl bg-[color:var(--s3)]" />
+                        ))}
+                      </div>
                     ) : q?.isError ? (
                       <p className="py-2 text-[14px] text-destructive">Couldn&apos;t load lessons.</p>
                     ) : blocks.length > 0 ? (
-                      <div className="overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s2)_32%,transparent)]">
-                        <ul className="divide-y divide-[color:var(--line)]">
+                      <div className="overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-sm">
+                        <ul className="divide-y divide-[color:var(--line2)]">
                           {sortedBlocks.map((b, lessonIdx) => {
                             const lessonNum = lessonIdx + 1;
                             const access = sectionUnlocked
@@ -510,8 +647,8 @@ export function HatchLearnCourseLanding({
                           })}
                         </ul>
 
-                        <div className="border-t border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2)_20%)] px-4 py-2">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:color-mix(in_oklab,var(--blue)_70%,var(--t2))]">
+                        <div className="border-t border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))] px-4 py-2.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
                             Section practice
                           </p>
                         </div>

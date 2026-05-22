@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { BookOpen, LayoutDashboard } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getProgress, type ProgressOverview } from '@/features/hatch-learning/api';
+import { useAuthStore } from '@/store/authStore';
+import { getStoredRepHomeEnrollmentId } from '@/features/home/repHomeQueries';
 import { isModuleUnlocked } from '@/features/hatch-learning/sequentialAccess';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -28,6 +30,8 @@ function HatchLearnOverviewInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const sectionFromUrl = searchParams.get('section')?.trim() || null;
+  const { user } = useAuthStore();
+  const enrollmentId = getStoredRepHomeEnrollmentId(user?.id);
 
   const [progress, setProgress] = useState<ProgressOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,7 +43,9 @@ function HatchLearnOverviewInner() {
     (async () => {
       setLoading(true);
       setError(null);
-      const res = await getProgress();
+      const res = await getProgress(
+        enrollmentId ? { enrollmentId } : undefined,
+      );
       if (cancelled) return;
       if (res.status === 404 || (res.error && res.error.includes('No active enrollment'))) {
         setProgress(null);
@@ -55,7 +61,7 @@ function HatchLearnOverviewInner() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enrollmentId]);
 
   const sortedModules = useMemo(
     () => [...(progress?.modules ?? [])].sort((a, b) => a.order_index - b.order_index),

@@ -1,20 +1,23 @@
 'use client';
 
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, Users } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
-import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
-import { hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
-import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+import { CourseStructurePanel } from '@/features/hatch-course/components/CourseStructurePanel';
+import { HatchStructureDetailModal } from '@/features/hatch-course/components/HatchStructureDetailModal';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { cn } from '@/lib/utils';
 
 function CourseEditWithAiInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const courseIdParam = searchParams.get('courseId')?.trim() || null;
   const { course, loading, fetchCourseWithFallback, fetchCourse } = useHatchCourseStore();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
 
   useEffect(() => {
     if (courseIdParam) {
@@ -24,103 +27,107 @@ function CourseEditWithAiInner() {
     void fetchCourseWithFallback();
   }, [courseIdParam, fetchCourse, fetchCourseWithFallback]);
 
+  const handleChangesApplied = () => {
+    if (course) void fetchCourse(course.id);
+  };
+
+  const openModuleDetail = (moduleId: string) => {
+    setSelectedModuleId(moduleId);
+    setDetailOpen(true);
+  };
+
   if (loading) {
     return (
-      <div className="py-10">
-        <HatchFullPageSkeleton page="AI-assisted editor" detail="loading program content for editing" />
+      <div className="flex min-h-[min(420px,70dvh)] flex-1 items-center justify-center py-16">
+        <RouteMorphLoading label="Loading course editor" variant="embedded" />
       </div>
     );
   }
 
   if (!course) {
     return (
-      <div className="text-center py-20">
-        <p className="text-muted-foreground mb-4">No course found to edit.</p>
-        <Button onClick={() => router.push('/library')}>
-          Back to The Lab
-        </Button>
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <p className="mb-4 text-[14px] text-[color:var(--t2)]">No course found to edit.</p>
+        <button
+          type="button"
+          onClick={() => router.push('/library')}
+          className="inline-flex h-9 items-center rounded-lg bg-[color:var(--s2)] px-4 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+        >
+          Back to Library
+        </button>
       </div>
     );
   }
 
-  const handleChangesApplied = () => {
-    fetchCourse(course.id);
-  };
+  const hatchAssistHidden = detailOpen;
 
   return (
-    <div className="space-y-6">
-      <HatchPageHeader
-        badge="AI assist"
-        title="Edit with AI"
-        description="Review structure and apply AI-suggested updates to your Hatch course."
-        backHref="/library"
-        backLabel="Back to library"
-      />
-      <p className="-mt-2 mb-4 text-sm text-muted-foreground">
-        <Link href="/hatch/admin/team" className="font-medium text-primary underline-offset-4 hover:underline">
-          Assign teammates
-        </Link>{' '}
-        from Team admin when you are ready.
-      </p>
+    <div className="space-y-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+      <header>
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          Back
+        </button>
 
-      {/* Split Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Left: Current Course Structure */}
-        <div className={hatchSectionSurface('p-6')}>
-          <h2 className="text-lg font-semibold mb-4">Current Course Structure</h2>
-          <div className="space-y-3">
-            <div>
-              <span className="text-sm text-muted-foreground">Title</span>
-              <p className="font-medium">{course.title}</p>
-            </div>
-            {course.description && (
-              <div>
-                <span className="text-sm text-muted-foreground">Description</span>
-                <p className="text-sm">{course.description}</p>
-              </div>
-            )}
-            <div>
-              <span className="text-sm text-muted-foreground">
-                Modules ({course.modules.length})
-              </span>
-              <div className="mt-2 space-y-2">
-                {course.modules
-                  .sort((a, b) => a.order_index - b.order_index)
-                  .map((m) => (
-                    <div
-                      key={m.id}
-                      className="flex items-center gap-2 text-sm p-2 rounded bg-surface"
-                    >
-                      <span className="text-muted-foreground font-mono w-6">
-                        {m.order_index}.
-                      </span>
-                      <span className="flex-1 truncate">{m.title}</span>
-                      <span
-                        className={`text-xs px-1.5 py-0.5 rounded ${
-                          m.status === 'ready'
-                            ? 'bg-success/20 text-success'
-                            : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {m.status}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {m.content_blocks.length} blocks
-                      </span>
-                    </div>
-                  ))}
-              </div>
-            </div>
+        <div className="mt-5 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              {hatchAssistHidden ? 'Module editor' : 'Hatch Assist'}
+            </p>
+            <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+              Edit with Hatch
+            </h1>
+            <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+              {hatchAssistHidden
+                ? 'Review lessons and regenerate content. Close the panel to use Hatch Assist again.'
+                : 'Review your course structure, reorder modules, or open a module for lesson details.'}
+            </p>
           </div>
+          <Link
+            href="/hatch/admin/team"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--s2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+          >
+            <Users className="size-3.5" aria-hidden="true" />
+            Assign team
+          </Link>
         </div>
+      </header>
 
-        {/* Right: AI Edit Panel */}
-        <AiEditPanel
-          courseId={course.id}
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-5',
+          !hatchAssistHidden && 'lg:grid-cols-2',
+        )}
+      >
+        <CourseStructurePanel
           course={course}
-          onChangesApplied={handleChangesApplied}
+          onModuleSelect={openModuleDetail}
+          onStructureChange={handleChangesApplied}
         />
+
+        {!hatchAssistHidden ? (
+          <AiEditPanel
+            courseId={course.id}
+            course={course}
+            onChangesApplied={handleChangesApplied}
+          />
+        ) : null}
       </div>
+
+      <HatchStructureDetailModal
+        open={detailOpen}
+        onOpenChange={(open) => {
+          setDetailOpen(open);
+          if (!open) setSelectedModuleId(null);
+        }}
+        courseId={course.id}
+        moduleId={selectedModuleId}
+        onUpdated={handleChangesApplied}
+      />
     </div>
   );
 }
@@ -129,8 +136,8 @@ export default function CourseEditWithAiPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-10">
-          <HatchFullPageSkeleton page="AI-assisted editor" detail="loading program content for editing" />
+        <div className="flex min-h-[min(420px,70dvh)] flex-1 items-center justify-center py-16">
+          <RouteMorphLoading label="Loading course editor" variant="embedded" />
         </div>
       }
     >

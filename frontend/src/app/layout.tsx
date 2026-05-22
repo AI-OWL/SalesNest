@@ -44,7 +44,7 @@ const cosmosMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'SalesNest',
-  description: 'AI-powered sales training platform',
+  description: 'Hatch-powered sales training platform',
   icons: {
     icon: '/SalesNestlogo.svg',
     shortcut: '/SalesNestlogo.svg',

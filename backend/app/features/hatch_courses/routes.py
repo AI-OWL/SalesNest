@@ -16,7 +16,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from app.database import get_db_session
-from app.features.auth import AuthContext, require_admin
+from app.features.auth import AuthContext, get_auth_context, require_admin
+from app.features.auth.rbac import UserRole, has_minimum_role
+from app.features.hatch_learning.data import HatchLearningData
 
 from .schemas import (
     AiEditRequest,
@@ -33,6 +35,8 @@ from .schemas import (
     CreateSnapshotRequest,
     GenerateContentRequest,
     GenerateContentResponse,
+    LessonHatchAssistRequest,
+    LessonHatchAssistResponse,
     ModuleCreate,
     ModuleReorderRequest,
     ModuleResponse,
@@ -47,6 +51,26 @@ from .service import HatchCourseService
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+async def require_course_read_access(
+    course_id: str,
+    auth: AuthContext = Depends(get_auth_context),
+) -> AuthContext:
+    """Admins/managers may read any org course; reps only if enrolled."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+    if auth.is_admin or has_minimum_role(auth.role, UserRole.MANAGER):
+        return auth
+    if auth.role == "salesrep":
+        cid = _require_uuid(course_id, "course_id")
+        with get_db_session() as db:
+            enrolled = HatchLearningData(db).get_active_enrollment_for_course(
+                str(auth.user_id), cid
+            )
+        if enrolled:
+            return auth
+    raise HTTPException(status_code=403, detail="Admin access required")
 
 
 def _require_uuid(raw: str, field: str) -> UUID:
@@ -72,6 +96,81 @@ def _optional_uuid(raw: Optional[str], field: str) -> Optional[UUID]:
             status_code=422,
             detail=f"Invalid UUID format for {field}",
         ) from None
+
+
+async def _run_course_content_generation(
+    course_id: UUID,
+    organization_id: UUID,
+    module_id: Optional[UUID] = None,
+) -> None:
+    """Background task: create AI content blocks (full course or one module)."""
+    try:
+        if module_id:
+            from app.ai_orchestrator.hatch.new_hire_bundles.registry import is_dna_backed_module
+            from app.database import get_db_session
+            from app.models.hatch_modules import HatchModule
+
+            mod = None
+            with get_db_session() as db:
+                mod = (
+                    db.query(HatchModule)
+                    .filter(
+                        HatchModule.id == module_id,
+                        HatchModule.course_id == course_id,
+                    )
+                    .first()
+                )
+            title = (mod.title or "") if mod else ""
+
+            if mod and is_dna_backed_module(title):
+                from app.ai_orchestrator.hatch.new_hire_program.service import (
+                    regenerate_dna_backed_module,
+                )
+
+                result = await regenerate_dna_backed_module(organization_id, module_id)
+            else:
+                from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+                generator = ContentGenerator(course_id, organization_id)
+                result = await generator.generate_content(module_id=module_id)
+        else:
+            from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+            generator = ContentGenerator(course_id, organization_id)
+            result = await generator.generate_content(module_id=module_id)
+        from app.features.company_dna.crm_refresh import clear_module_dna_stale
+
+        if module_id:
+            clear_module_dna_stale(module_id)
+        else:
+            from app.models.hatch_modules import HatchModule
+
+            with get_db_session() as db:
+                for row in db.query(HatchModule).filter(HatchModule.course_id == course_id).all():
+                    clear_module_dna_stale(row.id)
+        logger.info(
+            "[generate_content] Background generation complete: %d module(s) for course %s",
+            result.get("modules_generated", 0),
+            course_id,
+        )
+    except Exception as e:
+        logger.error(
+            "[generate_content] Background generation failed for course %s: %s",
+            course_id,
+            e,
+            exc_info=True,
+        )
+
+
+def schedule_course_content_generation(
+    background_tasks: BackgroundTasks,
+    course_id: UUID,
+    organization_id: UUID,
+    *,
+    module_id: Optional[UUID] = None,
+) -> None:
+    """Queue AI content generation (same path as POST .../generate-content)."""
+    background_tasks.add_task(_run_course_content_generation, course_id, organization_id, module_id)
 
 
 _SCAFFOLDING_CACHE_PREFIX = "[SCAFFOLDING_CACHED]"
@@ -201,10 +300,20 @@ async def get_static_scaffolding_preview(
                 )
                 wizard_signals = None
 
+    library_audience: Optional[str] = None
+    if cache_course_id is not None:
+        try:
+            cached_course = service.get_course_for_org(cache_course_id, auth.org_id)
+            if cached_course:
+                library_audience = cached_course.get("library_audience")
+        except Exception:
+            library_audience = None
+
     try:
         scaffolding = await get_static_scaffolding(
             organization_id=auth.org_id,
             wizard_signals=wizard_signals,
+            library_audience=library_audience,
         )
     except Exception:
         logger.exception("Static scaffolding preview failed")
@@ -245,7 +354,7 @@ async def list_courses(
 @router.get("/{course_id}", response_model=CourseResponse)
 async def get_course(
     course_id: str,
-    auth: AuthContext = Depends(require_admin()),
+    auth: AuthContext = Depends(require_course_read_access),
 ):
     service = HatchCourseService()
     course = service.get_course_for_org(UUID(course_id), auth.org_id)
@@ -410,6 +519,11 @@ async def approve_scaffolding(
                     course_title=payload.title if payload else None,
                     course_description=payload.description if payload else None,
                     wizard_signals=wizard_signals,
+                    library_audience=(
+                        course.get("library_audience")
+                        if isinstance(course, dict)
+                        else getattr(course, "library_audience", None)
+                    ),
                 )
             except Exception:
                 logger.exception("approve-scaffolding static flow planning failed")
@@ -429,7 +543,8 @@ async def approve_scaffolding(
         if payload and payload.description:
             scaffolding["description"] = payload.description
 
-    result = service.create_modules_from_scaffolding(UUID(course_id), auth.org_id, scaffolding)
+    cid = UUID(course_id)
+    result = service.create_modules_from_scaffolding(cid, auth.org_id, scaffolding)
     return result
 
 
@@ -483,6 +598,9 @@ async def generate_content(
 
             generator = ContentGenerator(cid, auth.org_id)
             result = await generator.regenerate_single_block(module_id, block_id)
+            from app.features.company_dna.crm_refresh import clear_module_dna_stale
+
+            clear_module_dna_stale(module_id)
             return GenerateContentResponse(
                 modules_generated=result["modules_generated"],
                 modules=result["modules"],
@@ -501,25 +619,7 @@ async def generate_content(
     # Full course/module generation — run in background, return immediately
     org_id = auth.org_id
 
-    async def _run_generation():
-        try:
-            from app.features.hatch_courses.ai_content_generator import ContentGenerator
-
-            generator = ContentGenerator(cid, org_id)
-            result = await generator.generate_content(module_id=module_id)
-            logger.info(
-                "[generate_content] Background generation complete: " "%d module(s) for course %s",
-                result["modules_generated"],
-                cid,
-            )
-        except Exception as e:
-            logger.error(
-                "[generate_content] Background generation failed for course %s: %s",
-                cid,
-                e,
-            )
-
-    background_tasks.add_task(_run_generation)
+    schedule_course_content_generation(background_tasks, cid, org_id, module_id=module_id)
 
     return GenerateContentResponse(
         modules_generated=0,
@@ -546,20 +646,12 @@ async def generation_status(
         raise HTTPException(status_code=404, detail="Course not found")
 
     with get_db_session() as db:
-        from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+        from app.features.hatch_courses.content_completion import module_has_complete_content
         from app.models.hatch_modules import HatchModule
 
         modules = db.query(HatchModule).filter(HatchModule.course_id == cid).all()
         total = len(modules)
-        ready = 0
-        for m in modules:
-            block_count = (
-                db.query(HatchModuleContentBlock)
-                .filter(HatchModuleContentBlock.module_id == m.id)
-                .count()
-            )
-            if m.status == "ready" and block_count > 0:
-                ready += 1
+        ready = sum(1 for m in modules if module_has_complete_content(db, m))
 
     percent = round((ready / total) * 100) if total > 0 else 0
     status = "complete" if (ready >= total and total > 0) else "generating"
@@ -696,6 +788,46 @@ async def update_content_block(
         UUID(module_id), UUID(block_id), payload.model_dump(exclude_none=True)
     )
     return block
+
+
+@router.post(
+    "/{course_id}/modules/{module_id}/blocks/{block_id}/hatch-assist",
+    response_model=LessonHatchAssistResponse,
+)
+async def lesson_hatch_assist_route(
+    course_id: str,
+    module_id: str,
+    block_id: str,
+    payload: LessonHatchAssistRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Ask Hatch about selected lesson text, or rewrite/insert copy and save the block."""
+    from app.features.hatch_courses.lesson_hatch_assist import lesson_hatch_assist
+
+    service = HatchCourseService()
+    cid = _require_uuid(course_id, "course_id")
+    mid = _require_uuid(module_id, "module_id")
+    bid = _require_uuid(block_id, "block_id")
+    course = service.get_course_for_org(cid, auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    try:
+        result = await lesson_hatch_assist(
+            auth.org_id,
+            cid,
+            mid,
+            bid,
+            mode=payload.mode,
+            selected_text=payload.selected_text,
+            user_message=payload.message or "",
+            save=payload.save,
+        )
+        return LessonHatchAssistResponse(**result)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("lesson_hatch_assist failed")
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.delete("/modules/{module_id}/blocks/{block_id}")

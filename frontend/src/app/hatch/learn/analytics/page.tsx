@@ -8,6 +8,7 @@ import {
   Award,
   BarChart3,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   GraduationCap,
   Loader2,
@@ -43,6 +44,7 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -54,12 +56,12 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -126,130 +128,6 @@ function sessionsInTimeframe(sessions: Record<string, unknown>[], tf: TimeframeI
     const t = sessionTimeMs(r);
     return t != null && t >= cutoff;
   });
-}
-
-function periodBounds(tf: TimeframeId) {
-  const span = timeframeToMs(tf);
-  const now = Date.now();
-  return {
-    currentStart: now - span,
-    currentEnd: now,
-    priorStart: now - 2 * span,
-    priorEnd: now - span,
-  };
-}
-
-function sessionsBetween(
-  sessions: Record<string, unknown>[],
-  startMs: number,
-  endMs: number,
-): Record<string, unknown>[] {
-  return sessions.filter((r) => {
-    const t = sessionTimeMs(r);
-    return t != null && t >= startMs && t < endMs;
-  });
-}
-
-function avgScoreForSessions(sessions: Record<string, unknown>[]): number | null {
-  const scored = sessions.map(sessionScore).filter((s): s is number => s !== null);
-  if (!scored.length) return null;
-  return Math.round(scored.reduce((a, b) => a + b, 0) / scored.length);
-}
-
-function priorPeriodLabel(tf: TimeframeId): string {
-  if (tf === '7d') return 'prior 7 days';
-  if (tf === '30d') return 'prior 30 days';
-  return 'prior 90 days';
-}
-
-function formatMinutesDisplay(minutes: number): string {
-  if (minutes <= 0) return '—';
-  if (minutes >= 60) return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-  return `${minutes}m`;
-}
-
-type PeriodCoachInsight = {
-  headline: string;
-  focus: string | null;
-  statLine: string | null;
-  avgScore: number | null;
-  scoreDelta: number | null;
-  sessionCount: number;
-  hasScoredSessions: boolean;
-};
-
-function buildPeriodCoachInsight(
-  periodSessions: Record<string, unknown>[],
-  priorSessions: Record<string, unknown>[],
-  weakestSkill: string | null,
-  timeframeLabel: string,
-  tf: TimeframeId,
-): PeriodCoachInsight {
-  const sessionCount = periodSessions.length;
-  const avgScore = avgScoreForSessions(periodSessions);
-  const priorAvg = avgScoreForSessions(priorSessions);
-  const scoreDelta =
-    avgScore != null && priorAvg != null ? avgScore - priorAvg : null;
-  const hasScoredSessions = avgScore != null;
-
-  if (!hasScoredSessions) {
-    return {
-      headline:
-        sessionCount > 0
-          ? 'No scored calls in this period yet'
-          : `No practice logged in ${timeframeLabel.toLowerCase()}`,
-      focus:
-        sessionCount > 0
-          ? 'Finish a scored simulation so we can surface your trend and next focus.'
-          : 'Run one scored simulation from the practice hub to unlock insights.',
-      statLine: sessionCount > 0 ? `${sessionCount} session${sessionCount !== 1 ? 's' : ''} (not scored)` : null,
-      avgScore: null,
-      scoreDelta: null,
-      sessionCount,
-      hasScoredSessions: false,
-    };
-  }
-
-  let headline = 'Holding steady this period';
-  if (scoreDelta != null) {
-    if (scoreDelta >= 5) headline = 'Scores are climbing';
-    else if (scoreDelta <= -5) headline = 'Scores need a reset';
-    else if (scoreDelta > 0) headline = 'Slight uptick in scores';
-    else if (scoreDelta < 0) headline = 'Scores dipped this period';
-  } else if (avgScore >= 75) {
-    headline = 'Strong call quality';
-  } else if (avgScore < 50) {
-    headline = 'Build your fundamentals';
-  }
-
-  let focus: string | null = null;
-  if (weakestSkill) {
-    focus = `Drill ${weakestSkill} in your next practice session.`;
-  } else if (scoreDelta != null && scoreDelta < 0) {
-    focus = 'Replay your lowest-scoring call and tighten your opening and objection responses.';
-  } else if (sessionCount < 3) {
-    focus = 'Add one more scored session to sharpen your trend line.';
-  } else {
-    focus = 'Keep your practice cadence — consistency beats one-off high scores.';
-  }
-
-  const statBits = [
-    `${sessionCount} session${sessionCount !== 1 ? 's' : ''}`,
-    `avg ${avgScore}`,
-  ];
-  if (scoreDelta != null && scoreDelta !== 0) {
-    statBits.push(`${scoreDelta > 0 ? '+' : ''}${scoreDelta} vs ${priorPeriodLabel(tf)}`);
-  }
-
-  return {
-    headline,
-    focus,
-    statLine: statBits.join(' · '),
-    avgScore,
-    scoreDelta,
-    sessionCount,
-    hasScoredSessions: true,
-  };
 }
 
 /** Monday 00:00 local for the calendar week containing `ts`. */
@@ -326,6 +204,39 @@ function buildScoreTrendSeries(sessions: Record<string, unknown>[], tf: Timefram
       tipDate: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
     };
   });
+}
+
+
+
+function buildWeekOverWeek(sessions: Record<string, unknown>[]) {
+  const now = Date.now();
+  const LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const mondayOffset = ((new Date().getDay() + 6) % 7) * DAY_MS;
+  const weekStart = (offset: number) =>
+    startOfLocalDay(now - mondayOffset - offset * 7 * DAY_MS);
+  const buildWeek = (offset: number) =>
+    LABELS.map((label, i) => {
+      const dayStart = weekStart(offset) + i * DAY_MS;
+      const dayEnd = dayStart + DAY_MS;
+      const inDay = sessions.filter((r) => {
+        const t = sessionTimeMs(r); const s = sessionScore(r);
+        return t != null && s != null && t >= dayStart && t < dayEnd;
+      });
+      const avg = inDay.length
+        ? Math.round(inDay.reduce((sum, r) => sum + (sessionScore(r) ?? 0), 0) / inDay.length)
+        : 0;
+      return { label, avg };
+    });
+  const thisWeek = buildWeek(0);
+  const lastWeek = buildWeek(1);
+  const scored = (w: { avg: number }[]) => w.filter((d) => d.avg > 0);
+  const wavg = (w: { avg: number }[]) => {
+    const s = scored(w);
+    return s.length ? Math.round(s.reduce((a, d) => a + d.avg, 0) / s.length) : 0;
+  };
+  const thisAvg = wavg(thisWeek);
+  const lastAvg = wavg(lastWeek);
+  return { thisWeek, lastWeek, thisAvg, lastAvg, delta: thisAvg - lastAvg };
 }
 
 
@@ -515,31 +426,82 @@ function PersonaMatrix({ personas }: { personas: PersonaCompatibilityItem[] }) {
 
 // ─── Friction Cloud ───────────────────────────────────────────────────────────
 
-function FrictionCloud({ objections }: { objections: FrictionObjectionItem[] }) {
-  const pillClass = {
-    hot: 'border-red-400/50 bg-red-400/10 text-red-400 shadow-[0_0_8px_rgba(248,113,113,0.2)]',
-    warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
-    cold: 'border-[color:var(--line)] bg-transparent text-[color:var(--t2)]',
-  };
+function FrictionCloud({ objections, variant = 'default' }: { objections: FrictionObjectionItem[]; variant?: 'default' | 'neutral' }) {
+  const pillClass =
+    variant === 'neutral'
+      ? {
+          hot: 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]',
+          warm: 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
+          cold: 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
+        }
+      : {
+          hot: 'border-red-400/50 bg-red-400/10 text-red-400 shadow-[0_0_8px_rgba(248,113,113,0.2)]',
+          warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
+          cold: 'border-[color:var(--line)] bg-transparent text-[color:var(--t2)]',
+        };
   return (
     <div className="space-y-4">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+        Common objections
+      </p>
       <div className="flex flex-wrap gap-2">
         {objections.map((o) => (
-          <span key={o.text} className={cn('rounded-full border px-3.5 py-1.5 text-[12px] font-medium', pillClass[o.severity])}>
+          <span
+            key={o.text}
+            className={cn(
+              'rounded-md border px-3 py-1.5 text-[12px] font-medium',
+              pillClass[o.severity],
+            )}
+          >
             {o.text}
           </span>
         ))}
       </div>
-      <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-        Hotter tags mean that phrase showed up more often when your score was lower — use them as cues for what to practice next.
-      </div>
+      <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+        Phrases that appeared more often when scores were lower — useful cues for your next practice focus.
+      </p>
     </div>
   );
 }
 
 // ─── Golden Patterns ─────────────────────────────────────────────────────────
 
-function GoldenPatterns({ patterns }: { patterns: GoldenPatternItem[] }) {
+function GoldenPatterns({
+  patterns,
+  variant = 'default',
+}: {
+  patterns: GoldenPatternItem[];
+  variant?: 'default' | 'neutral';
+}) {
+  if (variant === 'neutral') {
+    return (
+      <div className="space-y-4">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+          Recurring patterns
+        </p>
+        <ul className="space-y-2.5">
+          {patterns.map((p) => (
+            <li
+              key={p.title}
+              className="rounded-lg border border-[color:var(--line2)] border-l-[3px] border-l-emerald-500/70 bg-[color:var(--s1)] px-4 py-3.5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{p.title}</p>
+                {p.badge ? (
+                  <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                    {p.badge}
+                  </span>
+                ) : null}
+              </div>
+              {p.body ? (
+                <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{p.body}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
       {patterns.map((p) => (
@@ -559,51 +521,63 @@ type InsightAiWeakTheme = { label: string; severity: 'hot' | 'warm' | 'cold'; wh
 type InsightAiStrengthTheme = { title: string; body: string; badge: string };
 
 function AiWeakThemesList({ themes }: { themes: InsightAiWeakTheme[] }) {
-  const sevClass = {
-    hot: 'border-red-400/40 bg-red-500/8 text-red-300',
-    warm: 'border-amber-400/35 bg-amber-500/8 text-amber-200',
-    cold: 'border-[color:var(--line)] bg-[color:var(--s3)]/50 text-[color:var(--t2)]',
+  const accentBorder = {
+    hot: 'border-l-red-500/80',
+    warm: 'border-l-amber-500/70',
+    cold: 'border-l-[color:var(--line2)]',
   };
   const sevLabel: Record<InsightAiWeakTheme['severity'], string> = {
-    hot: 'Hits scores hardest',
-    warm: 'Worth extra reps',
-    cold: 'Watch over time',
+    hot: 'Priority',
+    warm: 'Focus',
+    cold: 'Monitor',
   };
   return (
-    <div className="space-y-3">
+    <ul className="space-y-2.5">
       {themes.map((t, i) => (
-        <div
+        <li
           key={`${i}-${t.label.slice(0, 48)}`}
-          className={cn('rounded-xl border px-4 py-3.5', sevClass[t.severity] ?? sevClass.warm)}
+          className={cn(
+            'rounded-lg border border-[color:var(--line2)] border-l-[3px] bg-[color:var(--s1)] px-4 py-3.5',
+            accentBorder[t.severity] ?? accentBorder.warm,
+          )}
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.label}</p>
-            <span className="shrink-0 rounded-full border border-[color:var(--line)] bg-black/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
+            <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
               {sevLabel[t.severity] ?? sevLabel.warm}
             </span>
           </div>
           {t.why ? (
             <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.why}</p>
           ) : null}
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
 function AiStrengthThemesList({ themes }: { themes: InsightAiStrengthTheme[] }) {
   return (
-    <div className="space-y-3">
+    <ul className="space-y-2.5">
       {themes.map((t, i) => (
-        <div key={`${i}-${t.title.slice(0, 48)}`} className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/40 px-4 py-3.5">
-          <p className="text-[13px] font-semibold text-amber-300">✦ {t.title}</p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.body}</p>
-          <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-400/70">
-            ⭐ {t.badge}
-          </span>
-        </div>
+        <li
+          key={`${i}-${t.title.slice(0, 48)}`}
+          className="rounded-lg border border-[color:var(--line2)] border-l-[3px] border-l-emerald-500/70 bg-[color:var(--s1)] px-4 py-3.5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.title}</p>
+            {t.badge ? (
+              <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                {t.badge}
+              </span>
+            ) : null}
+          </div>
+          {t.body ? (
+            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.body}</p>
+          ) : null}
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -661,11 +635,19 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
             title: 'Preparing your snapshot…',
             body: 'We’re lining up how you’ve scored across the buyer styles you’ve practiced with lately.',
           };
+  const polishedModal = kind === 'weakSpots' || kind === 'strengths';
+  const loadingBoxClass = polishedModal
+    ? 'rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-5'
+    : 'rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)]/35 p-5';
+
   return (
-    <div className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)]/35 p-5">
+    <div className={loadingBoxClass}>
       <div className="flex items-start gap-3">
         <Loader2
-          className="mt-0.5 size-5 shrink-0 animate-spin text-[color:var(--blue)]"
+          className={cn(
+            'mt-0.5 size-5 shrink-0 animate-spin',
+            polishedModal ? 'text-[color:var(--t2)]' : 'text-[color:var(--blue)]',
+          )}
           aria-hidden
         />
         <div className="min-w-0">
@@ -797,6 +779,17 @@ export default function HatchLearnAnalyticsPage() {
     staleTime: 20 * 60_000,
   });
 
+  const { data: trainingTimeData } = useQuery({
+    queryKey: ['training-time', user?.id],
+    queryFn: async () => {
+      const r = await authFetch<{ total_minutes: number }>('/api/analytics/total-training-time');
+      if (r.error || !r.data) return null;
+      return r.data;
+    },
+    enabled: Boolean(user?.id && initialized),
+    staleTime: 60_000,
+  });
+
   const { data: weeklyIntel } = useQuery({
     queryKey: ['weekly-intelligence', user?.id],
     queryFn: async () => {
@@ -811,36 +804,49 @@ export default function HatchLearnAnalyticsPage() {
   const g = dash?.gamification;
 
   const periodSessions = useMemo(() => sessionsInTimeframe(allSessions, timeframe), [allSessions, timeframe]);
-  const priorPeriodSessions = useMemo(() => {
-    const b = periodBounds(timeframe);
-    return sessionsBetween(allSessions, b.priorStart, b.priorEnd);
-  }, [allSessions, timeframe]);
   const practiceVolume = useMemo(() => buildPracticeVolume(allSessions, timeframe), [allSessions, timeframe]);
   const scoreTrend = useMemo(() => buildScoreTrendSeries(allSessions, timeframe), [allSessions, timeframe]);
+  const weekOverWeek = useMemo(() => buildWeekOverWeek(allSessions), [allSessions]);
+
+  /** Rolling 7d vs prior 7d — matches Learning Analytics KPI “change” pill semantics. */
+  const kpiWeekSessionDelta = useMemo(() => {
+    const now = Date.now();
+    const w = 7 * DAY_MS;
+    const countBetween = (start: number, end: number) =>
+      allSessions.filter((r) => {
+        const t = sessionTimeMs(r);
+        return t != null && t >= start && t < end;
+      }).length;
+    const thisW = countBetween(now - w, now);
+    const prevW = countBetween(now - 2 * w, now - w);
+    return { thisW, prevW, delta: thisW - prevW };
+  }, [allSessions]);
+
+  const kpiWeekMinutesDelta = useMemo(() => {
+    const now = Date.now();
+    const w = 7 * DAY_MS;
+    const slice = (start: number, end: number) =>
+      allSessions.filter((r) => {
+        const t = sessionTimeMs(r);
+        return t != null && t >= start && t < end;
+      });
+    const mThis = computeTotalMinutes(slice(now - w, now));
+    const mPrev = computeTotalMinutes(slice(now - 2 * w, now - w));
+    return { mThis, mPrev, delta: mThis - mPrev };
+  }, [allSessions]);
+
+  const periodAvgScore = useMemo(() => {
+    const scored = periodSessions.map(sessionScore).filter((s): s is number => s !== null);
+    if (!scored.length) return null;
+    return Math.round(scored.reduce((a, b) => a + b, 0) / scored.length);
+  }, [periodSessions]);
+
+  const totalMinutes = trainingTimeData?.total_minutes ?? computeTotalMinutes(allSessions);
+  const totalHours = totalMinutes > 0
+    ? totalMinutes >= 60 ? `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m` : `${totalMinutes}m`
+    : '—';
 
   const timeframeLabel = TIMEFRAMES.find((t) => t.id === timeframe)?.label ?? 'This period';
-  const priorLabel = priorPeriodLabel(timeframe);
-
-  const periodKpis = useMemo(() => {
-    const sessionDelta = periodSessions.length - priorPeriodSessions.length;
-    const avgScore = avgScoreForSessions(periodSessions);
-    const priorAvg = avgScoreForSessions(priorPeriodSessions);
-    const scoreDelta =
-      avgScore != null && priorAvg != null ? avgScore - priorAvg : null;
-    const minutes = computeTotalMinutes(periodSessions);
-    const priorMinutes = computeTotalMinutes(priorPeriodSessions);
-    return {
-      sessionCount: periodSessions.length,
-      sessionDelta,
-      avgScore,
-      scoreDelta,
-      minutes,
-      minutesDelta: minutes - priorMinutes,
-    };
-  }, [periodSessions, priorPeriodSessions]);
-
-  const periodAvgScore = periodKpis.avgScore;
-  const periodHours = formatMinutesDisplay(periodKpis.minutes);
 
   const skillInsights = useMemo(() => {
     const current = skillRadarData?.current;
@@ -861,31 +867,6 @@ export default function HatchLearnAnalyticsPage() {
       weakestScore: growth[0]?.score ?? null,
     };
   }, [skillRadarData]);
-
-  const periodCoach = useMemo(
-    () =>
-      buildPeriodCoachInsight(
-        periodSessions,
-        priorPeriodSessions,
-        skillInsights?.weakest ?? null,
-        timeframeLabel,
-        timeframe,
-      ),
-    [periodSessions, priorPeriodSessions, skillInsights?.weakest, timeframeLabel, timeframe],
-  );
-
-  const useWeeklyNarrative =
-    timeframe === '7d' && Boolean(weeklyIntel?.narrative) && !weeklyIntel?.narrative_pending;
-
-  const coachHeadline = useWeeklyNarrative
-    ? weeklyIntel!.narrative!.headline
-    : periodCoach.headline;
-  const coachFocus = useWeeklyNarrative
-    ? weeklyIntel!.narrative!.one_thing_to_do?.trim() || periodCoach.focus
-    : periodCoach.focus;
-  const coachStatLine = periodCoach.statLine;
-  const coachAvgScore = periodCoach.avgScore;
-  const coachScoreDelta = periodCoach.scoreDelta;
 
   const waiting = Boolean(user?.id && initialized) && dashPending;
 
@@ -910,47 +891,37 @@ export default function HatchLearnAnalyticsPage() {
     'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
   );
 
-  const sessionD = periodKpis.sessionDelta;
+  const scoreDeltaRounded = Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta);
+  const sessionD = kpiWeekSessionDelta.delta;
   const sessionChange =
-    sessionD === 0
-      ? `Same as ${priorLabel}`
-      : sessionD > 0
-        ? `+${sessionD} vs ${priorLabel}`
-        : `${sessionD} vs ${priorLabel}`;
+    sessionD === 0 ? 'Same pace' : sessionD > 0 ? `+${sessionD} vs prior week` : `${sessionD} vs prior week`;
   const sessionDeltaClass =
     sessionD === 0 ? 'text-[color:var(--t2)]' : sessionD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
 
-  const minD = periodKpis.minutesDelta;
+  const minD = kpiWeekMinutesDelta.delta;
   const minutesChange =
     minD === 0
-      ? `Same as ${priorLabel}`
+      ? 'Same as last week'
       : minD > 0
-        ? `+${minD}m vs ${priorLabel}`
-        : `${minD}m vs ${priorLabel}`;
+        ? `+${minD}m vs prior week`
+        : `${minD}m vs prior week`;
   const minutesDeltaClass =
     minD === 0 ? 'text-[color:var(--t2)]' : minD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
 
-  const scoreDeltaRounded =
-    periodKpis.scoreDelta != null ? Math.round(periodKpis.scoreDelta) : null;
   const scoreChange =
-    scoreDeltaRounded == null
-      ? 'Not enough scored calls'
-      : scoreDeltaRounded === 0
-        ? `Flat vs ${priorLabel}`
-        : scoreDeltaRounded > 0
-          ? `+${scoreDeltaRounded} vs ${priorLabel}`
-          : `${scoreDeltaRounded} vs ${priorLabel}`;
+    scoreDeltaRounded === 0
+      ? 'Flat vs last week'
+      : scoreDeltaRounded > 0
+        ? `+${scoreDeltaRounded} vs last week`
+        : `${scoreDeltaRounded} vs last week`;
   const scoreDeltaClass =
-    scoreDeltaRounded == null
+    scoreDeltaRounded === 0
       ? 'text-[color:var(--t2)]'
-      : scoreDeltaRounded === 0
-        ? 'text-[color:var(--t2)]'
-        : scoreDeltaRounded > 0
-          ? 'text-[color:var(--g)]'
-          : 'text-red-400';
+      : scoreDeltaRounded > 0
+        ? 'text-[color:var(--g)]'
+        : 'text-red-400';
 
   const isNewToAnalytics = (g?.total_sessions ?? 0) === 0;
-  const periodHasPractice = periodSessions.length > 0;
 
   return (
     <ProtectedRoute>
@@ -969,7 +940,7 @@ export default function HatchLearnAnalyticsPage() {
                   Skill profile, practice cadence, and coaching signals. Charts follow the timeframe you select above.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <Link href="/home#rep-course-map" className={cn(
+                  <Link href="/hatch/learn" className={cn(
                     'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
                     'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                   )}>
@@ -986,28 +957,26 @@ export default function HatchLearnAnalyticsPage() {
                 </div>
               </div>
               <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-2 sm:w-auto">
-                <Select value={timeframe} onValueChange={(v) => setTimeframe(v as TimeframeId)}>
-                  <SelectTrigger
-                    aria-label="Timeframe"
-                    className="h-9 w-full min-w-[168px] justify-between rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)] focus-visible:border-[color:var(--blue)]/40 focus-visible:ring-[color:var(--blue)]/25 sm:w-[180px] dark:border-[color:var(--line2)] dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
-                  >
-                    <SelectValue placeholder="Last 30 days" />
-                  </SelectTrigger>
-                  <SelectContent
-                    align="end"
-                    className="min-w-[180px] border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]"
-                  >
-                    {TIMEFRAMES.map((t) => (
-                      <SelectItem
-                        key={t.id}
-                        value={t.id}
-                        className="text-[13px] focus:bg-[color:var(--blue)]/14 focus:text-[color:var(--blue)]"
-                      >
-                        {t.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="outline"
+                      className="h-9 w-full min-w-[168px] justify-between rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s2)_50%)] sm:w-[180px]"
+                      aria-label="Timeframe">
+                      <span className="truncate">{TIMEFRAMES.find((t) => t.id === timeframe)?.label}</span>
+                      <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[180px]">
+                    <DropdownMenuRadioGroup value={timeframe} onValueChange={(v) => setTimeframe(v as TimeframeId)}>
+                      {TIMEFRAMES.map((t) => (
+                        <DropdownMenuRadioItem key={t.id} value={t.id}
+                          className="data-[state=checked]:bg-[color:var(--blue)]/14 data-[state=checked]:text-[color:var(--blue)]">
+                          {t.label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </header>
 
@@ -1036,7 +1005,7 @@ export default function HatchLearnAnalyticsPage() {
                     <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
                   </Link>
                   <Link
-                    href="/home#rep-course-map"
+                    href="/hatch/learn"
                     className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
                   >
                     Training course
@@ -1052,57 +1021,55 @@ export default function HatchLearnAnalyticsPage() {
                   <Zap className="size-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-                    AI Coach · {timeframeLabel}
-                  </p>
-                  {weeklyIntel?.narrative_pending && timeframe === '7d' ? (
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Hatch Coach Summary</p>
+                  {weeklyIntel?.narrative ? (
                     <>
-                      <p className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">Building your summary…</p>
-                      <p className="mt-1 text-[13px] text-[color:var(--t2)]">We are analyzing your latest scored sessions.</p>
-                    </>
-                  ) : periodCoach.hasScoredSessions || useWeeklyNarrative ? (
-                    <>
-                      <p className="mt-1 text-[15px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-                        {coachHeadline}
+                      <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
+                        {weeklyIntel.narrative.headline}
                       </p>
-                      {coachFocus ? (
-                        <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-                          <span className="font-semibold text-[color:var(--t1)]">Focus:</span> {coachFocus}
-                        </p>
-                      ) : null}
-                      {coachStatLine ? (
-                        <p className="mt-2 text-[12px] tabular-nums text-[color:var(--t3)]">{coachStatLine}</p>
-                      ) : null}
+                      <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        {weeklyIntel.narrative.summary}
+                        {weeklyIntel.narrative.one_thing_to_do && (
+                          <> <strong className="text-[color:var(--t1)]">Next step:</strong> {weeklyIntel.narrative.one_thing_to_do}</>
+                        )}
+                        {weeklyIntel.narrative.encouragement && <> {weeklyIntel.narrative.encouragement}</>}
+                      </p>
+                    </>
+                  ) : weeklyIntel?.narrative_pending ? (
+                    <>
+                      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">Generating your Hatch coaching summary...</p>
+                      <p className="mt-1 text-[13px] text-[color:var(--t2)]">We are analyzing your latest performance data. Refresh in a moment.</p>
                     </>
                   ) : (
                     <>
-                      <p className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">{periodCoach.headline}</p>
-                      {periodCoach.focus ? (
-                        <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-                          {periodCoach.focus}
-                        </p>
-                      ) : null}
+                      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">
+                        {isNewToAnalytics
+                          ? 'Welcome — your Hatch coaching summary appears after your first scored runs'
+                          : 'Complete scored sessions to unlock your Hatch coaching summary'}
+                      </p>
+                      <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                        {isNewToAnalytics
+                          ? 'We will highlight strengths, growth areas, and one clear next step as soon as we have a bit of signal from your practice.'
+                          : "Run a few practice sessions and we'll tell you exactly what to work on and why."}
+                      </p>
                     </>
                   )}
                 </div>
-                {coachAvgScore != null ? (
+                {(weeklyIntel?.overall_score_this_week != null || g?.average_score != null) && (
                   <div className="hidden shrink-0 text-right sm:block">
-                    <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] tabular-nums">
-                      {coachAvgScore}
+                    <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                      {Math.round(weeklyIntel?.overall_score_this_week ?? g?.average_score ?? 0)}
                     </p>
-                    <p className="mt-1 text-[11px] text-[color:var(--t2)]">avg · {timeframeLabel.toLowerCase()}</p>
-                    {coachScoreDelta != null && coachScoreDelta !== 0 ? (
-                      <p
-                        className={cn(
-                          'mt-1 text-[12px] font-semibold tabular-nums',
-                          coachScoreDelta > 0 ? 'text-[color:var(--blue)]' : 'text-red-400',
-                        )}
-                      >
-                        {coachScoreDelta > 0 ? `↑ +${coachScoreDelta}` : `↓ ${coachScoreDelta}`} vs {priorLabel}
+                    <p className="mt-1 text-[11px] text-[color:var(--t2)]">avg score</p>
+                    {((weeklyIntel?.score_delta ?? weekOverWeek.delta) !== 0) && (
+                      <p className={cn('mt-1 text-[12px] font-semibold', (weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0 ? 'text-[color:var(--blue)]' : 'text-red-400')}>
+                        {(weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0
+                          ? `↑ +${Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta)}`
+                          : `↓ ${Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta)}`} this week
                       </p>
-                    ) : null}
+                    )}
                   </div>
-                ) : null}
+                )}
               </div>
             </section>
 
@@ -1111,8 +1078,8 @@ export default function HatchLearnAnalyticsPage() {
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 {[
                   {
-                    name: `Simulations · ${timeframeLabel.toLowerCase()}`,
-                    value: String(periodKpis.sessionCount),
+                    name: 'Simulations completed',
+                    value: String(g?.total_sessions ?? 0),
                     change: sessionChange,
                     deltaClass: sessionDeltaClass,
                     Icon: Activity,
@@ -1121,8 +1088,8 @@ export default function HatchLearnAnalyticsPage() {
                     cta: 'Practice hub',
                   },
                   {
-                    name: `Avg call score · ${timeframeLabel.toLowerCase()}`,
-                    value: periodAvgScore != null ? String(periodAvgScore) : '—',
+                    name: 'Avg call score',
+                    value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '—'),
                     change: scoreChange,
                     deltaClass: scoreDeltaClass,
                     Icon: Award,
@@ -1131,8 +1098,8 @@ export default function HatchLearnAnalyticsPage() {
                     cta: 'Review runs',
                   },
                   {
-                    name: `Training time · ${timeframeLabel.toLowerCase()}`,
-                    value: periodHours,
+                    name: 'Total training time',
+                    value: totalHours,
                     change: minutesChange,
                     deltaClass: minutesDeltaClass,
                     Icon: TrendingUp,
@@ -1234,19 +1201,13 @@ export default function HatchLearnAnalyticsPage() {
             <section aria-label="Skill profile" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
                 <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Skill web</h2>
-                <p className="mb-4 text-[12px] text-[color:var(--t2)]">
-                  {periodHasPractice
-                    ? 'Communication profile from your scored sessions (all-time averages)'
-                    : `No scored practice in ${timeframeLabel.toLowerCase()} — complete a session to populate this view`}
-                </p>
-                <SkillRadar data={periodHasPractice ? skillRadarData ?? undefined : undefined} loading={skillRadarPending} compact />
+                <p className="mb-4 text-[12px] text-[color:var(--t2)]">Your communication profile — asymmetric shape shows where to focus</p>
+                <SkillRadar data={skillRadarData ?? undefined} loading={skillRadarPending} compact />
               </div>
               <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
                 <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Skill analysis</h2>
-                <p className="mb-4 text-[12px] text-[color:var(--t2)]">
-                  Ranked strengths and growth areas{periodHasPractice ? '' : ` — no scored sessions in ${timeframeLabel.toLowerCase()}`}
-                </p>
-                {skillInsights && periodHasPractice ? (
+                <p className="mb-4 text-[12px] text-[color:var(--t2)]">Ranked strengths and growth areas from your scored sessions</p>
+                {skillInsights ? (
                   <div className="space-y-5">
                     <div>
                       <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--g)]">
@@ -1356,8 +1317,8 @@ export default function HatchLearnAnalyticsPage() {
                   className={cn(
                     'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
                     insightModal === 'weakSpots'
-                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
-                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
+                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
                   )}
                 >
                   <AlertTriangle className="size-[17px] shrink-0 text-red-400/90" aria-hidden />
@@ -1369,8 +1330,8 @@ export default function HatchLearnAnalyticsPage() {
                   className={cn(
                     'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
                     insightModal === 'strengths'
-                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
-                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
+                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
                   )}
                 >
                   <Sparkles className="size-[17px] shrink-0 text-amber-300/90" aria-hidden />
@@ -1381,27 +1342,71 @@ export default function HatchLearnAnalyticsPage() {
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>
               <DialogContent
-                overlayClassName="bg-black/75 backdrop-blur-sm"
+                overlayClassName="bg-black/60 backdrop-blur-md"
                 className={cn(
                   'max-h-[min(88vh,720px)] max-w-[min(calc(100%-2rem),640px)] gap-0 overflow-y-auto p-0 sm:max-w-[720px]',
-                  'border border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-lg',
+                  'border bg-[color:var(--s1)] text-[color:var(--t1)] shadow-xl',
+                  insightModal === 'weakSpots' || insightModal === 'strengths'
+                    ? 'rounded-2xl border-[color:var(--line2)]'
+                    : 'rounded-xl border-[color:var(--line)] shadow-lg',
                   'ring-0 ring-offset-0 outline-none focus:ring-0',
                 )}
               >
-                <DialogHeader className="border-b border-[color:var(--line)] px-5 py-4 sm:px-6">
-                  <DialogTitle className="text-left text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
-                    {insightModal === 'styleFit' && 'How you show up by buyer style'}
-                    {insightModal === 'weakSpots' && 'Your growth areas'}
-                    {insightModal === 'strengths' && 'Your strengths'}
-                  </DialogTitle>
-                  <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
-                    {insightModal === 'styleFit' &&
-                      'Your average scores when you practice with Dominant, Influential, Steady, or Conscientious buyer personas — so you know where you shine and where to add reps.'}
-                    {insightModal === 'weakSpots' &&
-                      'These themes highlight where your practice scores tend to slip and which objections show up alongside them — so you can focus your next sessions on what actually moves the needle for you.'}
-                    {insightModal === 'strengths' &&
-                      'Here’s what your own debriefs say you do well, again and again — strengths you can lean on with confidence on your next live calls.'}
-                  </DialogDescription>
+                <DialogHeader
+                  className={cn(
+                    'border-b px-5 sm:px-6',
+                    insightModal === 'weakSpots' || insightModal === 'strengths'
+                      ? 'border-[color:var(--line2)] py-5'
+                      : 'border-[color:var(--line)] py-4',
+                  )}
+                >
+                  {insightModal === 'weakSpots' ? (
+                    <div className="flex items-start gap-3.5 pr-8">
+                      <div
+                        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]"
+                        aria-hidden
+                      >
+                        <AlertTriangle className="size-5 text-amber-500/90" strokeWidth={2} />
+                      </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                          Growth areas
+                        </DialogTitle>
+                        <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                          Where your practice scores tend to slip, and which objections often show up alongside them —
+                          so you know what to work on next.
+                        </DialogDescription>
+                      </div>
+                    </div>
+                  ) : insightModal === 'strengths' ? (
+                    <div className="flex items-start gap-3.5 pr-8">
+                      <div
+                        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]"
+                        aria-hidden
+                      >
+                        <Sparkles className="size-5 text-emerald-500/90" strokeWidth={2} />
+                      </div>
+                      <div className="min-w-0 space-y-1.5">
+                        <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                          Your strengths
+                        </DialogTitle>
+                        <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                          What your debriefs say you do well, again and again — patterns you can lean on with confidence on
+                          your next calls.
+                        </DialogDescription>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <DialogTitle className="text-left text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+                        How you show up by buyer style
+                      </DialogTitle>
+                      <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        Your average scores when you practice with Dominant, Influential, Steady, or Conscientious buyer
+                        personas — so you know where you shine and where to add reps.
+                      </DialogDescription>
+                    </>
+                  )}
                 </DialogHeader>
                 <div className="px-5 py-5 sm:px-6">
                   <div className="mb-5">
@@ -1436,8 +1441,15 @@ export default function HatchLearnAnalyticsPage() {
                               ? 'Your growth areas'
                               : 'What you’re great at';
                         return (
-                        <div className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)]/40 p-4">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                        <div
+                          className={cn(
+                            'rounded-lg border p-4',
+                            insightModal === 'weakSpots' || insightModal === 'strengths'
+                              ? 'border-[color:var(--line2)] bg-[color:var(--s2)]'
+                              : 'border-[color:var(--line)] bg-[color:var(--s3)]/40',
+                          )}
+                        >
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                             {coachEyebrow}
                           </p>
                           {insightAi.headline ? (
@@ -1456,8 +1468,8 @@ export default function HatchLearnAnalyticsPage() {
                             </ul>
                           ) : null}
                           {insightModal === 'weakSpots' && nWeak > 0 ? (
-                            <div className="mt-4 border-t border-[color:var(--line)] pt-4">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+                            <div className="mt-4 border-t border-[color:var(--line2)] pt-4">
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                                 Themes to focus on
                               </p>
                               <div className="mt-3">
@@ -1466,9 +1478,9 @@ export default function HatchLearnAnalyticsPage() {
                             </div>
                           ) : null}
                           {insightModal === 'strengths' && nStrong > 0 ? (
-                            <div className="mt-4 border-t border-[color:var(--line)] pt-4">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
-                                Your standout patterns
+                            <div className="mt-4 border-t border-[color:var(--line2)] pt-4">
+                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                                Standout patterns
                               </p>
                               <div className="mt-3">
                                 <AiStrengthThemesList themes={insightAi.strength_themes ?? []} />
@@ -1507,31 +1519,46 @@ export default function HatchLearnAnalyticsPage() {
                     </>
                   )}
                   {insightModal === 'weakSpots' && !insightAiPending && (
-                    <>
+                    <div className="space-y-5">
                       {frictionData?.objections?.length ? (
                         !(insightAi?.used_llm && (insightAi.weak_themes?.length ?? 0) > 0) ? (
-                          <FrictionCloud objections={frictionData.objections} />
+                          <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4">
+                            <FrictionCloud objections={frictionData.objections} variant="neutral" />
+                          </div>
                         ) : null
                       ) : (
                         <EmptyInsight message="Once you’ve logged a few more scored practice calls, we’ll be able to point to the objections and moments that most often line up with lower scores for you." />
                       )}
-                    </>
+                    </div>
                   )}
                   {insightModal === 'strengths' && !insightAiPending && (
-                    <>
+                    <div className="space-y-5">
                       {goldenData?.patterns?.length ? (
                         !(insightAi?.used_llm && (insightAi.strength_themes?.length ?? 0) > 0) ? (
-                          <GoldenPatterns patterns={goldenData.patterns} />
+                          <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4">
+                            <GoldenPatterns patterns={goldenData.patterns} variant="neutral" />
+                          </div>
                         ) : null
                       ) : (
                         <EmptyInsight message="Keep practicing with scoring turned on — as the same strengths show up in your debriefs, they’ll appear here so you can build on what already works for you." />
                       )}
-                    </>
+                    </div>
                   )}
-                  <p className="mt-6 border-t border-[color:var(--line)] pt-4 text-[11px] leading-relaxed text-[color:var(--t2)]">
+                  <p
+                    className={cn(
+                      'mt-6 border-t pt-4 text-[11px] leading-relaxed text-[color:var(--t2)]',
+                      insightModal === 'weakSpots' || insightModal === 'strengths'
+                        ? 'border-[color:var(--line2)]'
+                        : 'border-[color:var(--line)]',
+                    )}
+                  >
                     {insightModal === 'styleFit'
                       ? 'Scores reflect your saved persona-tagged practice. Open this card again later to refresh the snapshot after more sessions.'
-                      : 'Everything here is based on your own saved scored sessions. Open this card again after more practice to see how your themes shift.'}
+                      : insightModal === 'weakSpots'
+                        ? 'Based on your saved scored sessions. Open again after more practice to refresh these themes.'
+                        : insightModal === 'strengths'
+                          ? 'Based on your saved scored sessions. Open again after more practice to refresh these strengths.'
+                          : 'Everything here is based on your own saved scored sessions. Open this card again after more practice to see how your themes shift.'}
                   </p>
                 </div>
               </DialogContent>

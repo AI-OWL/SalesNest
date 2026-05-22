@@ -195,7 +195,7 @@ export default function AIPracticeResultsPage() {
         <div className="min-h-screen">
           {/* Header */}
           <div className="bg-card border-b border-border py-6 px-8">
-            <div className="max-w-7xl mx-auto">
+            <div className="max-w-[1400px] mx-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <TrainingFlowBackButton href="/training" ariaLabel="Back to Practice Hub" />
@@ -243,7 +243,7 @@ export default function AIPracticeResultsPage() {
           </div>
 
           {/* Main Content */}
-          <div className="max-w-7xl mx-auto px-8 py-8">
+          <div className="max-w-[1400px] mx-auto px-8 py-8">
             <div className="grid grid-cols-2 gap-6">
               {/* Left: Overall Performance */}
               <div className="bg-card rounded-2xl p-8 border border-border shadow-sm">
@@ -400,7 +400,7 @@ export default function AIPracticeResultsPage() {
 
                   <div className="bg-primary/10 rounded-xl p-4 border border-primary/10">
                     <h3 className="font-bold text-primary mb-2">Strength Point 2</h3>
-                    <p className="text-sm text-foreground">Engaged with the AI persona effectively</p>
+                    <p className="text-sm text-foreground">Engaged with the Hatch persona effectively</p>
                   </div>
                 </div>
               </div>

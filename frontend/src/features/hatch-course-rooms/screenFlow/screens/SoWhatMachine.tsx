@@ -213,7 +213,7 @@ export function SoWhatMachine({ screen, onComplete, showActivityPill = true }: S
                   setFeatureHint(null);
                 }}
                 onKeyDown={(e) => onKey(e, handleStart)}
-                placeholder="e.g. AI roleplay, analytics dashboard..."
+                placeholder="e.g. Hatch roleplay, analytics dashboard..."
                 style={{
                   flex: 1,
                   minWidth: 0,

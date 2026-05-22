@@ -7,16 +7,33 @@ import { Loader2, Search, Users, X } from 'lucide-react'
 import type { AssignedRep } from '@/types/module'
 import { cn } from '@/lib/utils'
 import { postHatchCourseEnroll } from '@/features/hatch-admin/api'
+import { getTeamMembers } from '@/features/settings/api'
 
 type HatchCourseEnrollModalProps = {
   courseId: string
   courseTitle: string
   onClose: () => void
   onEnrolled?: () => void
+  initialProfileIds?: string[]
+  /** When set, used instead of `/api/reps` mock list. */
+  assignableReps?: AssignedRep[]
 }
 
-export function HatchCourseEnrollModal({ courseId, courseTitle, onClose, onEnrolled }: HatchCourseEnrollModalProps) {
-  const [selectedRepIds, setSelectedRepIds] = useState<string[]>([])
+function initialsFromName(name: string): string {
+  const parts = name.split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
+  return (parts[0] ?? 'R').slice(0, 2).toUpperCase()
+}
+
+export function HatchCourseEnrollModal({
+  courseId,
+  courseTitle,
+  onClose,
+  onEnrolled,
+  initialProfileIds = [],
+  assignableReps,
+}: HatchCourseEnrollModalProps) {
+  const [selectedRepIds, setSelectedRepIds] = useState<string[]>(() => [...initialProfileIds])
   const [searchRep, setSearchRep] = useState('')
   const [loading, setLoading] = useState(false)
   const [allReps, setAllReps] = useState<AssignedRep[]>([])
@@ -30,17 +47,39 @@ export function HatchCourseEnrollModal({ courseId, courseTitle, onClose, onEnrol
   useEffect(() => setMounted(true), [])
 
   useEffect(() => {
+    setSelectedRepIds([...initialProfileIds])
+  }, [courseId, initialProfileIds])
+
+  useEffect(() => {
+    if (assignableReps?.length) {
+      setAllReps(assignableReps)
+      return
+    }
     let cancelled = false
     void (async () => {
-      const res = await fetch('/api/reps')
-      if (!res.ok || cancelled) return
-      const data = (await res.json()) as AssignedRep[]
+      const res = await getTeamMembers()
+      if (cancelled) return
+      if (!res.error && res.data?.members?.length) {
+        const rows: AssignedRep[] = res.data.members
+          .filter((m) => m.status !== 'inactive')
+          .map((m) => ({
+            id: m.id,
+            name: m.full_name?.trim() || m.email,
+            initials: initialsFromName(m.full_name || m.email),
+            completion_pct: 0,
+          }))
+        setAllReps(rows)
+        return
+      }
+      const legacy = await fetch('/api/reps')
+      if (!legacy.ok || cancelled) return
+      const data = (await legacy.json()) as AssignedRep[]
       if (!cancelled) setAllReps(data)
     })()
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [assignableReps])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -234,24 +273,15 @@ export function HatchCourseEnrollModal({ courseId, courseTitle, onClose, onEnrol
         </div>
 
         <footer className="shrink-0 space-y-3 border-t border-[color:rgba(255,255,255,0.10)] bg-[color:var(--s3)] px-5 py-4 sm:px-6">
-          <div className="flex gap-2">
-            <button
-              type="button"
-              className="rounded-[var(--r-lg)] border border-[color:rgba(255,255,255,0.14)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.20)] hover:bg-[color:var(--s4)]"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={selectedRepIds.length === 0 || loading}
-              aria-describedby="hatch-enroll-sr-hint"
-              className="ml-auto min-w-[9.5rem] rounded-[var(--r-lg)] bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-8px_rgba(79,142,247,0.45)] transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:shadow-none disabled:opacity-40"
-              onClick={() => void submit()}
-            >
-              {loading ? <Loader2 className="mx-auto size-4 animate-spin text-white" aria-hidden /> : assignLabel}
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={selectedRepIds.length === 0 || loading}
+            aria-describedby="hatch-enroll-sr-hint"
+            className="w-full rounded-[var(--r-lg)] bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_8px_20px_-8px_rgba(79,142,247,0.45)] transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:shadow-none disabled:opacity-40"
+            onClick={() => void submit()}
+          >
+            {loading ? <Loader2 className="mx-auto size-4 animate-spin text-white" aria-hidden /> : assignLabel}
+          </button>
           <p className="text-center text-[12px] text-[color:var(--t2)] sm:text-left">
             <Link
               href="/hatch/admin/invite"

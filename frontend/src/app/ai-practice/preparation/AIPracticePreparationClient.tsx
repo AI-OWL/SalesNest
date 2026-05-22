@@ -111,7 +111,7 @@ export default function AIPracticePreparationPage() {
           insights: buildInsights(lead, report, practiceData),
           playbook: buildPlaybook(lead, report, practiceData),
           aiFindings: report?.executive_summary || 
-            `AI is analyzing ${practiceData?.customerName || lead.first_name} at ${practiceData?.companyName || lead.company_name}. Research ${report ? 'complete' : 'in progress'}...`,
+            `Hatch is analyzing ${practiceData?.customerName || lead.first_name} at ${practiceData?.companyName || lead.company_name}. Research ${report ? 'complete' : 'in progress'}...`,
         };
 
         setScenario(scenarioData);
@@ -357,7 +357,7 @@ export default function AIPracticePreparationPage() {
           <div className="flex items-center justify-center h-screen">
             <div className="text-center">
               <Loader2 className="w-12 h-12 text-emerald-600 animate-spin mx-auto mb-4" />
-              <p className="text-primary font-semibold">Loading AI-generated scenario...</p>
+              <p className="text-primary font-semibold">Loading Hatch-generated scenario...</p>
             </div>
           </div>
         </AppShell>
@@ -403,14 +403,14 @@ export default function AIPracticePreparationPage() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
-              <TrainingFlowBackButton href="/ai-practice" ariaLabel="Back to AI Practice" />
+              <TrainingFlowBackButton href="/ai-practice" ariaLabel="Back to Hatch Practice" />
 
               <div>
                 <h1 className="text-3xl font-bold text-primary tracking-wide">
-                  AI PRACTICE - PREPARATION
+                  HATCH PRACTICE - PREPARATION
                 </h1>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Review AI-generated scenario before the call
+                  Review Hatch-generated scenario before the call
                 </p>
               </div>
             </div>
@@ -507,7 +507,7 @@ export default function AIPracticePreparationPage() {
                 <div className="bg-blue-50 rounded-xl p-4 mt-6">
                   <div className="flex items-center gap-2 mb-2">
                     <Sparkles className="w-4 h-4 text-sky-600" />
-                    <h3 className="text-sm font-semibold text-sky-600">AI Findings</h3>
+                    <h3 className="text-sm font-semibold text-sky-600">Hatch Findings</h3>
                   </div>
                   <p className="text-sm text-foreground leading-relaxed">
                     {scenario.aiFindings}

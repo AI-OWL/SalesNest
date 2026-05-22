@@ -168,14 +168,14 @@ export function libraryCreateFromDna(): TrainingModule {
     id: newId('m'),
     title: 'DNA-generated practice module',
     description: 'Built from your saved company profile — refine lessons in the editor.',
-    type_label: 'AI · DNA',
+    type_label: 'Hatch · DNA',
     category: 'custom',
     status: 'draft',
     lesson_count: 0,
     estimated_minutes: 0,
     lessons: [],
     assigned_reps: [],
-    created_by: 'AI',
+    created_by: 'Hatch',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }
@@ -187,8 +187,8 @@ export function libraryCreateFromDna(): TrainingModule {
 export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'; payload: unknown }): TrainingModule {
   const p = (opts.payload ?? {}) as Record<string, unknown>
   let title = 'Generated module'
-  let description = 'AI drafted this module — review lessons and publish when ready.'
-  let type_label = 'AI · Generated'
+  let description = 'Hatch drafted this module — review lessons and publish when ready.'
+  let type_label = 'Hatch · Generated'
 
   if (opts.source === 'dna') {
     const skills = Array.isArray(p.skills) ? (p.skills as string[]) : []
@@ -198,7 +198,7 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
     if (typeof p.extra_context === 'string' && p.extra_context.trim()) {
       description = `${description} ${p.extra_context.trim().slice(0, 200)}`
     }
-    type_label = 'AI · DNA'
+    type_label = 'Hatch · DNA'
   } else if (opts.source === 'wizard') {
     const brief = String(p.library_hatch_wizard_brief ?? p.q1_who_and_goal ?? p.q1 ?? '').trim()
     const parsedTitle = parseProgramTitleFromWizardBrief(brief)
@@ -209,9 +209,9 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
       description = `${description} ${transcript.slice(0, 420)}${transcript.length > 420 ? '…' : ''}`
     }
     const cat = inferCategoryFromWizardBrief(brief)
-    type_label = cat === 'custom' ? 'AI · Hatch' : `AI · Hatch · ${cat.replace(/_/g, ' ')}`
+    type_label = cat === 'custom' ? 'Hatch · Hatch' : `Hatch · Hatch · ${cat.replace(/_/g, ' ')}`
   } else {
-    type_label = 'AI · Upload'
+    type_label = 'Hatch · Upload'
     const fn = typeof p.file_name === 'string' ? p.file_name : ''
     title = fn ? `From ${fn.replace(/\.[^/.]+$/, '')}` : 'Uploaded content module'
   }
@@ -237,7 +237,7 @@ export function libraryCreateGenerated(opts: { source: 'dna' | 'wizard' | 'file'
     estimated_minutes: lessons.reduce((a, l) => a + l.duration_minutes, 0),
     lessons,
     assigned_reps: [],
-    created_by: 'AI',
+    created_by: 'Hatch',
     created_at: now,
     updated_at: now,
     ...(opts.source === 'dna'
@@ -340,14 +340,14 @@ export function libraryCreateCourseFromOutline(body: {
       id: newId('m'),
       title: (om.title || 'Module').trim().slice(0, 200),
       description: (om.description || '').trim().slice(0, 2000),
-      type_label: 'AI · Course',
+      type_label: 'Hatch · Course',
       category: 'custom',
       status: 'draft',
       lesson_count: lessons.length,
       estimated_minutes: est,
       lessons,
       assigned_reps: [],
-      created_by: 'AI',
+      created_by: 'Hatch',
       created_at: now,
       updated_at: now,
       course_id: courseId,

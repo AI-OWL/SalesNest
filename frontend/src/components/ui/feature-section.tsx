@@ -24,19 +24,19 @@ interface FeatureSectionProps {
 }
 
 const defaultTasks: FeatureTask[] = [
-  { title: 'AI-powered notifications', subtitle: 'Smart alerts for critical events', icon: <Bell className="h-4 w-4" /> },
+  { title: 'Hatch-powered notifications', subtitle: 'Smart alerts for critical events', icon: <Bell className="h-4 w-4" /> },
   { title: 'Automated payroll', subtitle: 'Error-free salary processing', icon: <DollarSign className="h-4 w-4" /> },
   { title: 'Employee insights', subtitle: 'Track productivity in real-time', icon: <Users className="h-4 w-4" /> },
-  { title: 'Social campaigns', subtitle: 'AI-curated content suggestions', icon: <Share2 className="h-4 w-4" /> },
-  { title: 'AI-driven reports', subtitle: 'Weekly insights and performance', icon: <FileBarChart className="h-4 w-4" /> },
+  { title: 'Social campaigns', subtitle: 'Hatch-curated content suggestions', icon: <Share2 className="h-4 w-4" /> },
+  { title: 'Hatch-driven reports', subtitle: 'Weekly insights and performance', icon: <FileBarChart className="h-4 w-4" /> },
 ]
 
 export default function FeatureSection({
   id,
   badgeText = 'Workflow Automation',
   title = 'Automate repetitive tasks',
-  description = 'We help you streamline operations with AI-driven automation, from payroll and reporting to employee tracking and smart notifications.',
-  chips = ['AI Task Bots', '100+ Automations', 'Enterprise Ready'],
+  description = 'We help you streamline operations with Hatch-driven automation, from payroll and reporting to employee tracking and smart notifications.',
+  chips = ['Hatch Task Bots', '100+ Automations', 'Enterprise Ready'],
   tasks = defaultTasks,
   className,
 }: FeatureSectionProps) {

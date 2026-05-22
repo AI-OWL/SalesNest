@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Search, LayoutDashboard, Users, Trophy,
+  Search, LayoutDashboard, Users, Phone, Trophy,
   Settings, Bell, GraduationCap, Zap, Swords,
   ShoppingBag, Award, MessageSquare, Mic, BarChart2,
   ChevronRight, Clock, X, ArrowRight
@@ -46,8 +46,8 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
 
   const navigation: PaletteItem[] = [
     nav('Dashboard', LayoutDashboard, '/home', 'Overview & stats'),
-    ...(role === 'salesrep' ? [nav('Training Hub', Users, '/training', 'AI practice & scenarios')] : []),
-    nav('Team', Trophy, '/leaderboard', 'Team rankings'),
+    ...(role === 'salesrep' ? [nav('Training Hub', Phone, '/training', 'Hatch practice & scenarios')] : []),
+    nav('Team', Trophy, '/team?tab=rankings', 'Team rankings'),
     nav('Analytics', BarChart2, '/analytics', 'Skills & performance trends'),
     nav('Skill Radar', BarChart2, '/analytics/skills', 'Your 8-axis skill profile'),
     nav('Voice Mirror', Mic, '/analytics/voice-mirror', 'WPM, fillers, pacing'),
@@ -56,9 +56,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     nav('Power-Up Shop', ShoppingBag, '/shop', 'Spend XP on power-ups'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
     nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
-    ...(role === 'salesrep'
-      ? [nav('Course map', GraduationCap, '/home#rep-course-map', 'Path & modules on home')]
-      : [nav('Training courses', GraduationCap, '/hatch/learn/training', 'Assigned modules')]),
+    nav('Training courses', GraduationCap, '/hatch/learn', 'Hatch-powered learning'),
   ]
 
   const actions: PaletteItem[] = [
@@ -66,7 +64,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     ...(role === 'salesrep'
       ? [action('battle', 'Challenge a Teammate', Swords, '/training?mode=battle', 'Live battle mode')]
       : []),
-    action('ai-coach', 'Open AI Coach Chat', MessageSquare, '/team', 'Post-call debrief'),
+    action('ai-coach', 'Open Hatch Coach Chat', MessageSquare, '/team', 'Post-call debrief'),
   ]
 
   const settingsShortcuts: PaletteItem[] = [

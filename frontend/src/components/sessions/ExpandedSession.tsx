@@ -201,7 +201,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
           </AnalysisColumn>
 
           <AnalysisColumn
-            title="AI coaching notes"
+            title="Hatch coaching notes"
             subtitle="Prioritized takeaways — reinforce wins, then tighten one behavior."
             highlight={highlightCoaching}
             icon="coach"

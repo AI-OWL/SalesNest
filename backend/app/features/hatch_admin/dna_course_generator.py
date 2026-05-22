@@ -1,8 +1,8 @@
 """
 Generate Hatch course scaffolding from Company DNA using OpenAI JSON output.
 
-Preserves static block flows from STATIC_COURSE_TEMPLATE so content generation
-and learner screens stay compatible; only titles/descriptions are customized.
+Preserves new-hire block flows (13 modules) so content generation and learner screens
+stay compatible; LLM customizes course copy and per-module descriptions from Company DNA.
 """
 
 import asyncio
@@ -16,7 +16,11 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from app.config import settings
-from app.features.hatch_courses.course_template import STATIC_COURSE_TEMPLATE
+from app.features.hatch_courses.new_hire_course import (
+    NEW_HIRE_COURSE_META,
+    NEW_HIRE_MODULE_SPECS,
+    default_content_types_for_title,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -74,17 +78,19 @@ async def build_scaffolding_from_dna(
 Hatch product / training config (JSON):
 {cfg_json}
 
-We use exactly nine fixed training tracks (in order), matching the Sales Fundamentals process:
-(1) Company Info, (2) Your Role & Impact, (3) Company ICP, (4) Your Pitch,
-(5) Your Discovery Questions, (6) Pain Killers, (7) Close, (8) Building Rapport, (9) Follow Up.
-The capstone Conversation Arena module is fixed separately — do NOT include it in the modules array.
+We use exactly thirteen fixed training modules (in order) for new-hire onboarding:
+(1) Company DNA, (2) Your Role and Impact, (3) Understanding Your ICP, (4) Your Pitch,
+(5) Discovery, (6) Presenting Solutions, (7) Objection Handling, (8) Your Close,
+(9) Leaving a Voicemail, (10) Follow-up, (11) Mindset and Performance,
+(12) Advanced Sales Conversations, (13) Live Readiness.
+Keep each module title exactly as listed (minor punctuation OK). Customize descriptions only.
 Return JSON with this shape:
 {{
   "course_title": "short title including company name",
   "course_description": "one paragraph",
   "modules": [
     {{"title": "string", "description": "1-2 sentences"}},
-    ... exactly 9 objects in the order above
+    ... exactly 13 objects in the order above
   ]
 }}"""
 
@@ -154,33 +160,30 @@ Return JSON with this shape:
         parsed = json.loads(raw)
 
     modules_ai: List[dict] = parsed.get("modules") or []
-    if len(modules_ai) != 9:
-        raise ValueError(f"Expected 9 modules from LLM, got {len(modules_ai)}")
+    if len(modules_ai) != len(NEW_HIRE_MODULE_SPECS):
+        raise ValueError(
+            f"Expected {len(NEW_HIRE_MODULE_SPECS)} modules from LLM, got {len(modules_ai)}"
+        )
 
-    static_modules = STATIC_COURSE_TEMPLATE["modules"]
     merged_modules = []
-    ai_idx = 0
-    for sm in static_modules:
-        if sm.get("archetype") == "arena":
-            am = {}
-        else:
-            am = modules_ai[ai_idx] if ai_idx < len(modules_ai) else {}
-            ai_idx += 1
-        title = (am.get("title") or "").strip() or sm["title"]
-        desc = (am.get("description") or "").strip() or sm["description"]
+    for spec, am in zip(NEW_HIRE_MODULE_SPECS, modules_ai):
+        title = (am.get("title") or "").strip() or spec["title"]
+        desc = (am.get("description") or "").strip() or spec["description"]
         merged_modules.append(
             {
                 "title": title,
                 "description": desc,
-                "content_types": sm["content_types"],
-                "has_milestone_call": sm["has_milestone_call"],
-                "has_assessment_quiz": sm["has_assessment_quiz"],
-                "archetype": sm.get("archetype"),
+                "order_index": spec["order_index"],
+                "content_types": list(
+                    default_content_types_for_title(spec["title"]) or spec["default_content_types"]
+                ),
+                "has_milestone_call": False,
+                "has_assessment_quiz": False,
             }
         )
 
-    course_title = (parsed.get("course_title") or "").strip() or STATIC_COURSE_TEMPLATE["title"]
-    course_description = (parsed.get("course_description") or "").strip() or STATIC_COURSE_TEMPLATE[
+    course_title = (parsed.get("course_title") or "").strip() or NEW_HIRE_COURSE_META["title"]
+    course_description = (parsed.get("course_description") or "").strip() or NEW_HIRE_COURSE_META[
         "description"
     ]
 

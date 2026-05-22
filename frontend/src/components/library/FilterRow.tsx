@@ -56,7 +56,7 @@ export function FilterRow({
           <input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search modules…"
+            placeholder="Search courses…"
             className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t1)]/[0.38]"
           />
         </div>

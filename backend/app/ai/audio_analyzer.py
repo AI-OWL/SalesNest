@@ -11,6 +11,8 @@ from typing import Any, Dict, List, Optional
 
 from openai import AsyncOpenAI
 
+from app.prompts.coach_voice import COACH_VOICE_RULES
+
 
 class AudioAnalyzer:
     """
@@ -24,9 +26,14 @@ class AudioAnalyzer:
     - Confidence and energy in voice
     """
 
-    AUDIO_ANALYSIS_PROMPT = """You are an expert sales coach analyzing a sales rep's voice recording from a training call.
+    AUDIO_ANALYSIS_PROMPT = (
+        """You are a sales manager reviewing how a rep sounded on a practice call recording.
 
 Listen carefully to the audio and evaluate the speaker's VOCAL performance (not the content - that's analyzed separately).
+
+"""
+        + COACH_VOICE_RULES
+        + """
 
 Analyze these dimensions:
 
@@ -82,6 +89,7 @@ Respond in JSON format only:
   "vocal_strengths": ["Strong confident tone", "Good energy throughout"],
   "vocal_improvements": ["Reduce filler words", "Slow down slightly in key moments"]
 }"""
+    )
 
     def __init__(self, api_key: str):
         """

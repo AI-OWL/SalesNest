@@ -15,7 +15,7 @@ import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref';
 
 function blockKindLabel(t: string): string {
   if (t.includes('call') || t === 'arena_call' || t === 'interactive_call') return 'Voice drill';
-  if (t.includes('quiz') || t === 'checkpoint') return 'AI scored';
+  if (t.includes('quiz') || t === 'checkpoint') return 'Hatch scored';
   return 'Reading';
 }
 

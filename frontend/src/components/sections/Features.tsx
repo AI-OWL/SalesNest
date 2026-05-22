@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   BarChart3,
   Bot,
-  BrainCircuit,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -16,135 +15,32 @@ import {
   Target,
   Users,
 } from 'lucide-react'
+import {
+  LANDING_CAPABILITIES,
+  type LandingCapabilityData,
+  type LandingCapabilityIconKey,
+} from '@/content/landingCapabilities'
 
-type Capability = {
-  id: string
-  label: string
-  eyebrow: string
-  title: string
-  description: string
-  features: string[]
-  icon: typeof BrainCircuit
-  stats: { label: string; value: string }[]
-  snapshot: { label: string; value: number }[]
-  moduleNote: string
-  accent: string
+const CAPABILITY_ICONS: Record<
+  LandingCapabilityIconKey,
+  typeof Users
+> = {
+  users: Users,
+  mic2: Mic2,
+  barChart3: BarChart3,
+  fileText: FileText,
+  bot: Bot,
 }
 
-const capabilities: Capability[] = [
-  {
-    id: 'new-hire-onboarding',
-    label: 'New Hire Onboarding',
-    eyebrow: 'Ramp faster',
-    title: 'Ramp faster with onboarding built from your real sales motion',
-    description:
-      'Give every hire a clear path from company context to practice. SalesNest turns your Company DNA into role-specific modules, checkpoints, and manager-ready progress.',
-    features: ['Role-based paths', 'Company DNA modules', 'Ramp milestones', 'Manager checkpoints', 'Readiness proof'],
-    icon: Users,
-    accent: '#4F8EF7',
-    stats: [
-      { label: 'Ramp plan', value: '14 days' },
-      { label: 'Modules', value: '12' },
-      { label: 'Ready', value: '82%' },
-    ],
-    snapshot: [
-      { label: 'Product fluency', value: 86 },
-      { label: 'Buyer context', value: 74 },
-      { label: 'Talk-track recall', value: 68 },
-    ],
-    moduleNote: 'Assign a first-week path with product basics, ICP context, and objection practice.',
-  },
-  {
-    id: 'ai-roleplay',
-    label: 'AI Roleplay',
-    eyebrow: 'Train with clarity',
-    title: 'Practice realistic buyer conversations before real pipeline is at risk',
-    description:
-      'Reps run discovery, objection handling, and follow-up conversations with AI buyers that reflect your market, product, and deal scenarios.',
-    features: ['AI buyer personas', 'Voice practice', 'Objection drills', 'Transcript review', 'Instant scoring'],
-    icon: Mic2,
-    accent: '#6FA3FF',
-    stats: [
-      { label: 'Sessions', value: '248' },
-      { label: 'Avg score', value: '87' },
-      { label: 'Lift', value: '+14%' },
-    ],
-    snapshot: [
-      { label: 'Discovery quality', value: 86 },
-      { label: 'Objection handling', value: 74 },
-      { label: 'Confidence', value: 79 },
-    ],
-    moduleNote: 'Create a focused roleplay from the weak moment and let reps retry until ready.',
-  },
-  {
-    id: 'performance-management',
-    label: 'Performance Management',
-    eyebrow: 'Close more',
-    title: 'See who is ready, who is stuck, and what needs coaching next',
-    description:
-      'Managers get a clean view of readiness, score movement, practice quality, and cohort risk without digging through scattered dashboards.',
-    features: ['Readiness view', 'Cohort trends', 'Skill scorecards', 'Manager summaries', 'Follow-up priorities'],
-    icon: BarChart3,
-    accent: '#5C9CFF',
-    stats: [
-      { label: 'On track', value: '74%' },
-      { label: 'At risk', value: '6' },
-      { label: 'Coached', value: '18' },
-    ],
-    snapshot: [
-      { label: 'Pipeline readiness', value: 82 },
-      { label: 'Practice completion', value: 76 },
-      { label: 'Skill movement', value: 64 },
-    ],
-    moduleNote: 'Turn team signals into one coaching plan for the week.',
-  },
-  {
-    id: 'tactical-feedback',
-    label: 'Tactical Feedback',
-    eyebrow: 'Train with clarity',
-    title: 'Give reps feedback they can act on immediately',
-    description:
-      'Every practice session becomes specific coaching: what worked, what missed, why it matters, and the next move to improve.',
-    features: ['Call summaries', 'Skill scoring', 'Talk-track gaps', 'Next best action', 'Manager notes'],
-    icon: FileText,
-    accent: '#8E8E9A',
-    stats: [
-      { label: 'Notes', value: 'Live' },
-      { label: 'Gaps', value: '4' },
-      { label: 'Next move', value: 'Set' },
-    ],
-    snapshot: [
-      { label: 'Message clarity', value: 78 },
-      { label: 'Proof used', value: 62 },
-      { label: 'Buyer empathy', value: 84 },
-    ],
-    moduleNote: 'Convert feedback into a short drill with examples, retries, and proof points.',
-  },
-  {
-    id: 'ai-sales-coaching',
-    label: 'AI Sales Coaching',
-    eyebrow: 'Close more',
-    title: 'Coach the exact behaviors that help reps close consistently',
-    description:
-      'SalesNest recommends what to coach next based on Company DNA, roleplay performance, and the gaps that show up across the team.',
-    features: ['AI coaching plan', 'Personalized drills', 'Manager prompts', 'Skill trends', 'Rep follow-through'],
-    icon: Bot,
-    accent: '#7AA7F8',
-    stats: [
-      { label: 'Focus', value: 'Pricing' },
-      { label: 'Assigned', value: '9' },
-      { label: 'Improved', value: '+21%' },
-    ],
-    snapshot: [
-      { label: 'Pricing confidence', value: 71 },
-      { label: 'Next-step control', value: 83 },
-      { label: 'Close plan quality', value: 67 },
-    ],
-    moduleNote: 'Generate coaching moments from the patterns that are slowing deals down.',
-  },
-]
+type Capability = LandingCapabilityData & { icon: typeof Users }
+
+const capabilities: Capability[] = LANDING_CAPABILITIES.map((item) => ({
+  ...item,
+  icon: CAPABILITY_ICONS[item.iconKey],
+}))
 
 export function Features() {
+  const [mounted, setMounted] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [isPaused, setIsPaused] = useState(false)
@@ -153,6 +49,11 @@ export function Features() {
   const progressItems = useMemo(() => active.stats, [active])
 
   useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!mounted) return
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduceMotion || isPaused) return
 
@@ -162,7 +63,7 @@ export function Features() {
     }, 4200)
 
     return () => window.clearInterval(intervalId)
-  }, [isPaused])
+  }, [isPaused, mounted])
 
   const go = (direction: -1 | 1) => {
     setDirection(direction)
@@ -359,7 +260,7 @@ export function Features() {
                         <span className="flex size-7 items-center justify-center rounded-full bg-[#4F8EF7] text-white">
                           <Target className="size-3.5" aria-hidden />
                         </span>
-                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6297]">AI next move</span>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6A6297]">Hatch next move</span>
                       </div>
                       <p className="text-[13px] font-semibold leading-relaxed">
                         {active.moduleNote}

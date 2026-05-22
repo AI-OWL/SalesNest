@@ -24,7 +24,7 @@ export type ParsedProgramOutlineModel = {
 const MODULE_LINE = /^-\s*Module\s+(\d+)\s*[—\-–]\s*(.+)$/i
 
 export const DEFAULT_LESSON_STUBS = [
-  'Lesson 1 — Core theory — read, examples, quick checks (AI expands inside the module)',
+  'Lesson 1 — Core theory — read, examples, quick checks (Hatch expands inside the module)',
   'Lesson 2 — Applied practice — scenarios and quizzes before the voice leg',
   'Lesson 3 — Voice coach checkpoint — short apply-what-you-learned drill',
 ] as const
@@ -304,7 +304,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                     })
                   }
                   className={fieldClass}
-                  placeholder="e.g. AI workforce training"
+                  placeholder="e.g. Hatch workforce training"
                   autoComplete="off"
                 />
               ) : (

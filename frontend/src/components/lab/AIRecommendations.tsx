@@ -45,11 +45,11 @@ export function AIRecommendations({ recommendations }: { recommendations: AIReco
       <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-foreground">What to build next</h2>
-          <p className="text-[13px] text-muted-foreground">AI recommendations from your Company DNA</p>
+          <p className="text-[13px] text-muted-foreground">Hatch recommendations from your Company DNA</p>
         </div>
         <span className="inline-flex w-fit items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
           <Sparkle className="h-3.5 w-3.5" weight="fill" aria-hidden />
-          AI
+          Hatch
         </span>
       </div>
       <div className="flex flex-col gap-2 p-4 sm:p-5">

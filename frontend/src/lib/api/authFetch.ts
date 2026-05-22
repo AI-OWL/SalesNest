@@ -148,6 +148,10 @@ export async function authFetch<T = unknown>(
     if (typeof window !== 'undefined' && path.startsWith('/api/library/courses')) {
       return `${window.location.origin}${path}`
     }
+    /** Hatch learn (progress, modules, enrollments) — proxied for consistent auth in the browser. */
+    if (typeof window !== 'undefined' && path.startsWith('/api/hatch/learn')) {
+      return `${window.location.origin}${path}`
+    }
     return `${API_URL}${path}`
   }
 

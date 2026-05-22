@@ -31,7 +31,7 @@ const MEGA_MENUS = {
           },
           {
             icon: Library,
-            title: 'AI module builder',
+            title: 'Hatch module builder',
             body: 'Generate role-based onboarding and practice modules.',
             href: '/lp/product/ai-module-builder',
           },
@@ -72,7 +72,7 @@ const MEGA_MENUS = {
         label: 'Company',
         items: [
           { icon: Users, title: 'Our mission', body: 'Make every rep safer and sharper before pipeline is at risk.' },
-          { icon: ShieldCheck, title: 'Trust and privacy', body: 'Designed for responsible AI practice and manager visibility.' },
+          { icon: ShieldCheck, title: 'Trust and privacy', body: 'Designed for responsible Hatch practice and manager visibility.' },
         ],
       },
     ],
@@ -88,7 +88,32 @@ const MEGA_MENUS = {
         items: [
           { icon: Library, title: 'Resource center', body: 'Playbooks, setup guidance, and rollout ideas.' },
           { icon: BarChart3, title: 'Readiness guides', body: 'How to measure whether training is working.' },
-          { icon: BrainCircuit, title: 'AI training notes', body: 'Best practices for Company DNA and module creation.' },
+          { icon: BrainCircuit, title: 'Hatch training notes', body: 'Best practices for Company DNA and module creation.' },
+        ],
+      },
+    ],
+  },
+  Pricing: {
+    eyebrow: 'Pricing',
+    title: 'Packages scoped to your team and rollout.',
+    cta: 'Get pricing',
+    href: '/lp/pricing',
+    groups: [
+      {
+        label: 'Plans',
+        items: [
+          {
+            icon: Users,
+            title: 'Seat-based pricing',
+            body: 'Based on reps, voice roleplay volume, and manager seats.',
+            href: '/lp/pricing',
+          },
+          {
+            icon: ShieldCheck,
+            title: 'Enterprise rollout',
+            body: 'CRM integrations, SSO, and launch support for larger teams.',
+            href: '/lp/pricing',
+          },
         ],
       },
     ],
@@ -142,7 +167,16 @@ export function LandingNav() {
             <Link
               key={href}
               href={href}
-              onMouseEnter={() => setActiveMenu(label in MEGA_MENUS ? (label as keyof typeof MEGA_MENUS) : null)}
+              onMouseEnter={() =>
+                setActiveMenu(
+                  label in MEGA_MENUS ? (label as keyof typeof MEGA_MENUS) : null,
+                )
+              }
+              onFocus={() =>
+                setActiveMenu(
+                  label in MEGA_MENUS ? (label as keyof typeof MEGA_MENUS) : null,
+                )
+              }
               className={cn(
                 'rounded-md px-3 py-2 text-sm font-medium text-[#8E8E9A] transition-colors hover:text-[#F2F2F7]',
                 activeMenu === label && 'text-[#F2F2F7]',

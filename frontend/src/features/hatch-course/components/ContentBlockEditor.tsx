@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Trash2, Loader2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { useState, useMemo, useRef } from 'react';
+import { Loader2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -39,14 +38,15 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   note_personality_adapt: 'Personality mindset',
 };
 
-const fieldLabelClass = 'text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
+const fieldLabelClass = 'text-[10px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]';
 
-const inputClass = cn(
-  'w-full rounded-lg border border-border/80 bg-background px-3 py-2.5 text-sm text-foreground shadow-sm',
-  'placeholder:text-muted-foreground/70 focus:border-primary/45 focus:outline-none focus:ring-2 focus:ring-primary/15',
-);
+const inputClass =
+  'w-full rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--bb)] focus:ring-1 focus:ring-[color:var(--bb)]';
 
-const textareaClass = cn(inputClass, 'min-h-[5rem] resize-y sn-scrollbar-none');
+const textareaClass = cn(inputClass, 'min-h-[5rem] resize-y leading-snug sn-scrollbar-none');
+
+const saveBtnClass =
+  'inline-flex h-8 items-center gap-1.5 rounded-[8px] px-4 text-[12px] font-semibold text-white transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40';
 
 function getString(obj: Record<string, unknown>, key: string, fallback = ''): string {
   const v = obj[key];
@@ -73,8 +73,9 @@ export function ContentBlockEditor({
   moduleId,
   courseId,
 }: ContentBlockEditorProps) {
-  const { updateContentBlock, deleteContentBlock, saving } = useHatchCourseStore();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { updateContentBlock, saving } = useHatchCourseStore();
+  const [saved, setSaved] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blockType = (block as { block_type: string }).block_type;
   const blockContent = (block as { content?: Record<string, unknown> }).content ?? {};
 
@@ -544,63 +545,16 @@ export function ContentBlockEditor({
     }
 
     await updateContentBlock(moduleId, block.id, { content });
+    setSaved(true);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setSaved(false), 2200);
   };
 
-  const handleDeleteClick = () => {
-    if (confirmDelete) {
-      deleteContentBlock(moduleId, block.id);
-      setConfirmDelete(false);
-    } else {
-      setConfirmDelete(true);
-    }
-  };
-
-  const handleCancelDelete = () => {
-    setConfirmDelete(false);
-  };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/50 pb-4">
-        <Badge variant="secondary" className="font-semibold">
-          {BLOCK_TYPE_LABELS[blockType] ?? blockType}
-        </Badge>
-        <div className="flex items-center gap-2">
-          {confirmDelete && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleCancelDelete}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              Cancel
-            </Button>
-          )}
-          <Button
-            type="button"
-            variant={confirmDelete ? 'destructive' : 'outline'}
-            size="sm"
-            onClick={handleDeleteClick}
-            className={cn(
-              'gap-1.5',
-              !confirmDelete &&
-                'border-border/80 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/15'
-            )}
-          >
-            <Trash2 className="h-4 w-4" />
-            {confirmDelete ? 'Confirm delete' : 'Delete block'}
-          </Button>
-        </div>
-      </div>
-
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        Fill in the fields, then click <span className="font-medium text-foreground">Save changes</span>. For
-        larger rewrites, use the AI assistant in the side panel.
-      </p>
-
+    <div className="space-y-4">
       {hasFormSupport ? (
-        <div className="space-y-8 rounded-xl border border-border/50 bg-muted/10 p-4 sm:p-5">
+        <div className="space-y-5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]/30 p-4">
             {blockType === 'intro' && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -638,18 +592,20 @@ export function ContentBlockEditor({
                     placeholder={'Bullet 1\nBullet 2\nBullet 3'}
                   />
                 </div>
-                <Button
+                <button
                   type="button"
-                  size="sm"
+                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
                   onClick={handleSaveForm}
                   disabled={saving}
                 >
                   {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : saved ? (
+                    <><Check className="size-3.5" />Saved</>
                   ) : (
                     'Save changes'
                   )}
-                </Button>
+                </button>
               </div>
             )}
 
@@ -678,18 +634,20 @@ export function ContentBlockEditor({
                     placeholder="Main body (saved as first paragraph block)"
                   />
                 </div>
-                <Button
+                <button
                   type="button"
-                  size="sm"
+                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
                   onClick={handleSaveForm}
                   disabled={saving}
                 >
                   {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : saved ? (
+                    <><Check className="size-3.5" />Saved</>
                   ) : (
                     'Save changes'
                   )}
-                </Button>
+                </button>
               </div>
             )}
 
@@ -756,18 +714,20 @@ export function ContentBlockEditor({
                     placeholder="Feedback shown when learner is wrong"
                   />
                 </div>
-                <Button
+                <button
                   type="button"
-                  size="sm"
+                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
                   onClick={handleSaveForm}
                   disabled={saving}
                 >
                   {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : saved ? (
+                    <><Check className="size-3.5" />Saved</>
                   ) : (
                     'Save changes'
                   )}
-                </Button>
+                </button>
               </div>
             )}
 
@@ -838,18 +798,20 @@ export function ContentBlockEditor({
                   </div>
                 </div>
 
-                <Button
+                <button
                   type="button"
-                  size="sm"
+                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
                   onClick={handleSaveForm}
                   disabled={saving}
                 >
                   {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : saved ? (
+                    <><Check className="size-3.5" />Saved</>
                   ) : (
                     'Save changes'
                   )}
-                </Button>
+                </button>
               </div>
             )}
 
@@ -937,18 +899,20 @@ export function ContentBlockEditor({
                   </button>
                 </div>
 
-                <Button
+                <button
                   type="button"
-                  size="sm"
+                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
                   onClick={handleSaveForm}
                   disabled={saving}
                 >
                   {saving ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : saved ? (
+                    <><Check className="size-3.5" />Saved</>
                   ) : (
                     'Save changes'
                   )}
-                </Button>
+                </button>
               </div>
             )}
             {blockType === 'activity_so_what' && (
@@ -1460,9 +1424,20 @@ export function ContentBlockEditor({
                     </button>
                   ) : null}
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
-                </Button>
+                <button
+                  type="button"
+                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
+                  onClick={handleSaveForm}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : saved ? (
+                    <><Check className="size-3.5" />Saved</>
+                  ) : (
+                    'Save changes'
+                  )}
+                </button>
               </div>
             )}
 
@@ -1490,16 +1465,27 @@ export function ContentBlockEditor({
                     placeholder={'Driver\nExpressive\nAnalytical\nAmiable'}
                   />
                 </div>
-                <Button type="button" size="sm" onClick={handleSaveForm} disabled={saving}>
-                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
-                </Button>
+                <button
+                  type="button"
+                  className={cn(saveBtnClass, saved ? 'bg-[color:var(--g)]' : 'bg-[color:var(--blue)] hover:opacity-90')}
+                  onClick={handleSaveForm}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : saved ? (
+                    <><Check className="size-3.5" />Saved</>
+                  ) : (
+                    'Save changes'
+                  )}
+                </button>
               </div>
             )}
 
           </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-border/60 bg-muted/10 px-4 py-10 text-center text-sm leading-relaxed text-muted-foreground">
-          No form fields for this block type yet. Use the AI assistant to draft or update content.
+        <div className="rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]/20 px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t3)]">
+          No editable fields for this step type. Use the <span className="font-medium text-[color:var(--t2)]">Hatch help</span> button to draft or update content.
         </div>
       )}
     </div>

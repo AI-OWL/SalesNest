@@ -17,8 +17,6 @@ export interface AccountSettingsSectionProps {
   onAvatarError: () => void;
   /** Keeps the popover inside the left sidebar (Radix collision boundary). */
   popoverCollisionBoundary?: HTMLElement | null;
-  /** Unread count for the Notifications row. */
-  unreadNotificationCount?: number;
 }
 
 type TriggerVisualProps = Omit<AccountSettingsSectionProps, 'isExpanded'>;
@@ -139,7 +137,7 @@ export function AccountSettingsSection(props: AccountSettingsSectionProps) {
   const [open, setOpen] = useState(false);
   const { signOut } = useAuthStore();
   const openSettingsModal = useSettingsModalStore((s) => s.openModal);
-  const { popoverCollisionBoundary, unreadNotificationCount = 0, ...sectionProps } = props;
+  const { popoverCollisionBoundary, ...sectionProps } = props;
 
   const close = () => setOpen(false);
 
@@ -177,11 +175,6 @@ export function AccountSettingsSection(props: AccountSettingsSectionProps) {
       >
         <Bell className="h-4 w-4 shrink-0 opacity-80" aria-hidden />
         <span className="flex-1 truncate text-left">Notifications</span>
-        {unreadNotificationCount > 0 && (
-          <span className="ml-auto flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold tabular-nums text-primary-foreground shadow-sm">
-            {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
-          </span>
-        )}
       </button>
       <div className="my-1 h-px bg-border" role="separator" />
       <button

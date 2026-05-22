@@ -5,7 +5,6 @@ import { useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
 import { AppShell } from '@/components/layout';
-import { useInvitationsStore } from '@/store/invitationsStore';
 import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import {
@@ -17,19 +16,6 @@ import { cn } from '@/lib/utils';
 function InvitePageInner() {
   const searchParams = useSearchParams();
   const presetInviteEmail = searchParams.get('email');
-  const { loading } = useInvitationsStore();
-
-  if (loading) {
-    return (
-      <div className={cn('flex min-h-0 flex-1 flex-col', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-          <div className="mx-auto min-h-[40vh] max-w-5xl">
-            <HatchInviteSkeleton />
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col', ENTERPRISE_PAGE_TYPOGRAPHY)}>

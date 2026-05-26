@@ -1,9 +1,11 @@
 'use client';
 
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { useTheme } from 'next-themes';
+import { patchAppearancePrefs } from '@/lib/appearance/applyAppearance';
 
 type HatchLearnThemeContextValue = {
-  /** Always true — app theme is dark-only. */
+  /** Mirrors global app theme (`dark` class on the document root). */
   darkMode: boolean;
   setDarkMode: (value: boolean) => void;
   toggleDarkMode: () => void;
@@ -14,26 +16,40 @@ type HatchLearnThemeContextValue = {
 
 const HatchLearnThemeContext = createContext<HatchLearnThemeContextValue | null>(null);
 
-/**
- * Learn UI follows the app dark theme (no light-mode toggle).
- */
 export function HatchLearnThemeProvider({ children }: { children: React.ReactNode }) {
+  const { resolvedTheme, setTheme } = useTheme();
   const [hideNav, setHideNav] = useState(false);
 
-  const noop = useCallback(() => {}, []);
+  const darkMode = resolvedTheme !== 'light';
+
+  const setDarkMode = useCallback(
+    (value: boolean) => {
+      const choice = value ? 'dark' : 'light';
+      setTheme(choice);
+      patchAppearancePrefs({ theme: choice });
+    },
+    [setTheme],
+  );
+
+  const toggleDarkMode = useCallback(() => {
+    const next = darkMode ? 'light' : 'dark';
+    setTheme(next);
+    patchAppearancePrefs({ theme: next });
+  }, [darkMode, setTheme]);
+
+  const value = useMemo(
+    () => ({
+      darkMode,
+      setDarkMode,
+      toggleDarkMode,
+      hideNav,
+      setHideNav,
+    }),
+    [darkMode, hideNav, setDarkMode, toggleDarkMode],
+  );
 
   return (
-    <HatchLearnThemeContext.Provider
-      value={{
-        darkMode: true,
-        setDarkMode: noop,
-        toggleDarkMode: noop,
-        hideNav,
-        setHideNav,
-      }}
-    >
-      {children}
-    </HatchLearnThemeContext.Provider>
+    <HatchLearnThemeContext.Provider value={value}>{children}</HatchLearnThemeContext.Provider>
   );
 }
 

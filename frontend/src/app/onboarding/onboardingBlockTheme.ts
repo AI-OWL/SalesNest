@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * Visual baseline for the onboarding path (welcome + team blocks).
- * Parent sets `style={onboardingBlockThemeVars}` so children can use `var(--bg)`, `var(--s1)`, etc.
+ * Parent sets `style` from `useOnboardingShellTheme()` (or static dark vars) so children can use `var(--bg)`, `var(--s1)`, etc.
  */
-export const onboardingBlockThemeVars = {
+export const onboardingBlockThemeVarsDark = {
   '--bg': '#000000',
   '--s1': '#1a1a1a',
   '--s2': '#161616',
@@ -21,6 +21,27 @@ export const onboardingBlockThemeVars = {
   '--onb-primary-cta': '#2d4369',
   '--onb-primary-cta-hover': '#354f7f',
 } as CSSProperties;
+
+/** Calm light surface stack — matches marketing “off-white + white cards”. */
+export const onboardingBlockThemeVarsLight = {
+  '--bg': '#f8fafc',
+  '--s1': '#ffffff',
+  '--s2': '#f4f6f9',
+  '--s3': '#f9fafb',
+  '--s4': '#ffffff',
+  '--line': 'rgba(15, 23, 42, 0.07)',
+  '--line2': 'rgba(15, 23, 42, 0.12)',
+  '--t1': '#0f1728',
+  '--t2': '#475569',
+  '--t3': '#64748b',
+  '--onb-blue': '#2563eb',
+  '--onb-blue-soft': 'rgba(37, 99, 235, 0.12)',
+  '--onb-primary-cta': '#1e3a5f',
+  '--onb-primary-cta-hover': '#2a4f7a',
+} as CSSProperties;
+
+/** @deprecated Prefer `useOnboardingShellTheme().style` for theme-aware surfaces. */
+export const onboardingBlockThemeVars = onboardingBlockThemeVarsDark;
 
 /** Rounded block / card (matches welcome path cards). */
 export const onbCardShell =
@@ -62,7 +83,7 @@ export function onbSelectCls() {
   return cn(
     'w-full min-h-[48px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] px-3.5 py-3 text-[15px] text-[color:var(--t1)]',
     'shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]',
-    'outline-none transition-[border-color,box-shadow] duration-150 [color-scheme:dark]',
+    'outline-none transition-[border-color,box-shadow] duration-150',
     'hover:border-[color:color-mix(in_oklab,var(--t3)_18%,var(--line2)_82%)]',
     'focus:border-[color:color-mix(in_oklab,var(--onb-blue)_55%,var(--line2)_45%)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)]',
   );
@@ -75,10 +96,10 @@ export function onbSelectCls() {
 export function onbQuizInputCls(hasError = false) {
   return cn(
     'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
-    'shadow-none ring-1 ring-[color:rgba(255,255,255,0.06)]',
+    'shadow-none ring-1 ring-[color:var(--line2)]',
     'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)] placeholder:font-normal',
     'outline-none transition-[background-color,ring-color] duration-200',
-    'hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s4)_45%)] hover:ring-[color:rgba(255,255,255,0.09)]',
+    'hover:bg-[color:color-mix(in_oklab,var(--s2)_40%,var(--s3)_60%)] hover:ring-[color:color-mix(in_oklab,var(--t3)_18%,var(--line2)_82%)]',
     'focus-visible:bg-[color:var(--s4)] focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_30%,transparent)]',
     hasError
       ? 'ring-2 ring-[color:color-mix(in_oklab,#ff453a_55%,transparent)] focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,#ff453a_35%,transparent)]'
@@ -90,7 +111,7 @@ export function onbQuizInputCls(hasError = false) {
 export function onbQuizSelectCls() {
   return cn(
     onbQuizInputCls(false),
-    'cursor-pointer appearance-none bg-[color:var(--s3)] pr-10 [color-scheme:dark]',
+    'cursor-pointer appearance-none bg-[color:var(--s3)] pr-10',
   );
 }
 

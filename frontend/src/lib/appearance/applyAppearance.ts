@@ -162,8 +162,17 @@ const ACCENT_MODES: Record<string, { light: AccentMode; dark: AccentMode }> = {
 };
 
 export function resolveEffectiveColorMode(
-  _themePref: 'dark' | 'light' | 'system' | undefined,
+  themePref: 'dark' | 'light' | 'system' | undefined,
 ): 'light' | 'dark' {
+  if (themePref === 'light') return 'light';
+  if (themePref === 'dark') return 'dark';
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    try {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      /* fall through */
+    }
+  }
   return 'dark';
 }
 
@@ -192,8 +201,7 @@ export function patchAppearancePrefs(updates: Partial<SnAppearancePrefs>): SnApp
   } catch {
     return null;
   }
-  const mode = resolveEffectiveColorMode(next.theme);
-  applyAppearanceDocument(mode);
+  applyAppearanceDocument(resolveEffectiveColorMode(next.theme));
   return next;
 }
 
@@ -233,10 +241,11 @@ function applyDensityScale(p: SnAppearancePrefs) {
 /**
  * Apply accent/font/density. Call when theme (light/dark) changes so accent HSL matches mode.
  */
-export function applyAppearanceDocument(_colorMode: 'light' | 'dark') {
+export function applyAppearanceDocument(colorMode: 'light' | 'dark') {
   if (typeof document === 'undefined') return;
   const p = readAppearancePrefs();
-  applyAccent('red', 'dark');
+  /** SalesNest workspace brand blue — matches hatch / dashboards (see `globals.css`). */
+  applyAccent('blue', colorMode);
   applyFontScale(p);
   applyDensityScale(p);
 }

@@ -26,10 +26,9 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* #232326 — slightly lifted from main shell (--s1) for a clear nav rail */
-  background: var(--s3);
-  border-right: 1px solid var(--line2);
-  transition: width 200ms ease;
+  background: var(--sidebar-rail-bg);
+  border-right: 1px solid var(--sidebar-rail-border);
+  transition: width 200ms ease, background-color var(--ease, 180ms ease), border-color var(--ease, 180ms ease);
 }
 
 .sn-sidebar.sn-sidebar--collapsed {
@@ -186,17 +185,17 @@
 }
 
 .sn-ni:hover {
-  background: var(--s2);
+  background: var(--sn-nav-hover-bg);
 }
 
 .sn-ni.on {
-  background: var(--bt);
-  color: var(--t1);
+  background: var(--sn-nav-active-bg);
+  color: var(--sn-nav-active-fg);
   font-weight: 500;
 }
 
 .sn-ni.on .sn-ni__icon {
-  color: var(--blue);
+  color: var(--sn-nav-active-icon);
 }
 
 .sn-ni:not(.on) .sn-ni__icon {

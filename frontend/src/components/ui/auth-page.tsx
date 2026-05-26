@@ -20,6 +20,7 @@ import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHr
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
+import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
 import { cn } from '@/lib/utils'
 
 /**
@@ -46,7 +47,12 @@ export function AuthFloatingPaths({ className }: { className?: string }) {
 
   return (
     <div className={cn('pointer-events-none absolute inset-0', className)}>
-      <svg className="h-full w-full text-teal-400/25 dark:text-teal-300/20" viewBox="0 0 696 316" fill="none" aria-hidden>
+      <svg
+        className="h-full w-full text-[color:color-mix(in_oklab,var(--brand)_42%,transparent)] dark:text-teal-300/20"
+        viewBox="0 0 696 316"
+        fill="none"
+        aria-hidden
+      >
         <title>Background</title>
         {paths.map((path) => (
           <motion.path
@@ -79,9 +85,9 @@ export function AuthFloatingPaths({ className }: { className?: string }) {
 export function AuthEmailSeparator({ label = 'or use work email' }: { label?: string }) {
   return (
     <div className="flex w-full items-center gap-3 py-1">
-      <div className="h-px flex-1 bg-white/[0.07]" />
-      <span className="shrink-0 text-xs font-medium text-[#505058]">{label}</span>
-      <div className="h-px flex-1 bg-white/[0.07]" />
+      <div className="h-px flex-1 bg-[color:var(--border)]" />
+      <span className="shrink-0 text-xs font-medium text-[color:var(--text-40)]">{label}</span>
+      <div className="h-px flex-1 bg-[color:var(--border)]" />
     </div>
   )
 }
@@ -112,9 +118,9 @@ export function AuthGoogleGlyph(props: React.ComponentProps<'svg'>) {
 function AuthPageSeparator() {
   return (
     <div className="flex w-full items-center justify-center gap-2 py-0.5">
-      <div className="h-px flex-1 bg-white/[0.07]" />
-      <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-[#505058]">or</span>
-      <div className="h-px flex-1 bg-white/[0.07]" />
+      <div className="h-px flex-1 bg-[color:var(--border)]" />
+      <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-[color:var(--text-40)]">or</span>
+      <div className="h-px flex-1 bg-[color:var(--border)]" />
     </div>
   )
 }
@@ -225,16 +231,16 @@ export function AuthPage() {
   }
 
   return (
-    <div className="obsidian-cosmos h-[100dvh] max-h-[100dvh] overflow-hidden bg-[#141416] text-foreground">
+    <div className="obsidian-cosmos sn-auth-shell h-[100dvh] max-h-[100dvh] overflow-hidden">
       <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
-        <div className="relative hidden h-full min-h-0 flex-col border-r border-white/[0.07] bg-[#141416] p-8 lg:flex">
-          <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#141416] via-transparent to-[#141416]/40" />
-          <div className="relative z-20 flex shrink-0 items-center gap-2 text-lg font-semibold text-[#F2F2F7]">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-[#4F8EF7]">
-              <Grid2x2Plus className="size-5 text-[#FFFFFF]" aria-hidden />
+        <div className="sn-auth-left relative hidden h-full min-h-0 flex-col border-r border-[color:var(--border)] p-8 lg:flex">
+          <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[color:var(--cosmos-base)] via-transparent to-[color:color-mix(in_oklab,var(--cosmos-base)_72%,transparent)]" />
+          <div className="relative z-20 flex shrink-0 items-center gap-2 text-lg font-semibold text-[color:var(--text)]">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--brand)]">
+              <Grid2x2Plus className="size-5 text-white" aria-hidden />
             </div>
             <span className="font-display tracking-tight">
-              Sales<span className="text-[#4F8EF7]">Nest</span>
+              Sales<span className="text-[color:var(--brand)]">Nest</span>
             </span>
           </div>
           <div className="relative z-[5] min-h-0 flex-1 overflow-hidden">
@@ -242,42 +248,49 @@ export function AuthPage() {
           </div>
           <div className="relative z-20 mt-auto shrink-0 pb-1 pt-4">
             <blockquote className="max-w-md space-y-1.5 text-pretty">
-              <p className="text-sm font-medium leading-snug text-[#F2F2F7] lg:text-base">
+              <p className="text-sm font-medium leading-snug text-[color:var(--text)] lg:text-base">
                 &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
               </p>
-              <p className="font-mono text-[11px] font-semibold text-[#8E8E9A]"><span className="text-[#4F8EF7]">Enablement lead</span> · GTM org</p>
+              <p className="font-mono text-[11px] font-semibold text-[color:var(--text-subhead)]">
+                <span className="text-[color:var(--brand)]">Enablement lead</span> · GTM org
+              </p>
             </blockquote>
           </div>
         </div>
 
-        <div className="relative flex min-h-0 flex-col justify-center overflow-hidden bg-[#1C1C1F] p-4 sm:p-5">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10 opacity-70"
-            style={{
-              background:
-                'radial-gradient(60% 45% at 90% 8%, rgba(79,142,247,0.12) 0%, transparent 55%), radial-gradient(45% 40% at 8% 92%, rgba(79,142,247,0.08) 0%, transparent 50%)',
-            }}
-          />
+        <div className="sn-auth-form-surface relative flex min-h-0 flex-col justify-center overflow-hidden p-4 sm:p-5">
+          <div className="sn-auth-form-glow pointer-events-none absolute inset-0 -z-10" aria-hidden />
 
-          <Button variant="ghost" size="sm" className="absolute left-3 top-3 z-20 h-8 px-2 text-[#8E8E9A] hover:text-[#F2F2F7] sm:left-4 sm:top-4" asChild>
-            <Link href="/">
-              <ChevronLeft className="size-4" aria-hidden />
-              Home
-            </Link>
-          </Button>
+          <div className="absolute left-3 top-3 z-20 flex items-center gap-2 sm:left-4 sm:top-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-[color:var(--text-40)] hover:text-[color:var(--text)]"
+              asChild
+            >
+              <Link href="/">
+                <ChevronLeft className="size-4" aria-hidden />
+                Home
+              </Link>
+            </Button>
+            <MarketingThemeToggle />
+          </div>
 
           <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-3 pt-10 sm:pt-8 lg:pt-0">
             <div className="flex items-center gap-2 lg:hidden">
-              <Grid2x2Plus className="size-5 text-[#4F8EF7]" aria-hidden />
-              <p className="font-display text-lg font-bold tracking-tight text-[#F2F2F7]">
-                Sales<span className="text-[#4F8EF7]">Nest</span>
+              <Grid2x2Plus className="size-5 text-[color:var(--brand)]" aria-hidden />
+              <p className="font-display text-lg font-bold tracking-tight text-[color:var(--text)]">
+                Sales<span className="text-[color:var(--brand)]">Nest</span>
               </p>
             </div>
 
             <div className="space-y-0.5">
-              <h1 className="font-display text-xl font-bold tracking-tight text-[#F2F2F7] sm:text-2xl">Sign in</h1>
-              <p className="text-xs leading-snug text-[#8E8E9A] sm:text-sm">Use your work email and password, or continue with Google.</p>
+              <h1 className="font-display text-xl font-bold tracking-tight text-[color:var(--text)] sm:text-2xl">
+                Sign in
+              </h1>
+              <p className="text-xs leading-snug text-[color:var(--text-subhead)] sm:text-sm">
+                Use your work email and password, or continue with Google.
+              </p>
             </div>
 
             <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
@@ -293,7 +306,7 @@ export function AuthPage() {
                     type="button"
                     size="lg"
                     variant="outline"
-                    className="h-10 w-full border border-white/[0.11] bg-[#222226] text-sm font-semibold text-[#F2F2F7] shadow-none hover:border-white/[0.18] hover:bg-[#2A2A2F] hover:text-[#F2F2F7] hover:shadow-none"
+                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm font-semibold text-[color:var(--text)] shadow-none hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)] hover:shadow-none"
                     onClick={handleGoogle}
                     disabled={googleLoading || loading}
                   >
@@ -306,11 +319,23 @@ export function AuthPage() {
                       </>
                     )}
                   </Button>
-                  <Button type="button" size="lg" variant="outline" className="h-10 w-full border-white/[0.11] bg-[#222226] text-sm text-[#F2F2F7] hover:border-white/[0.18] hover:bg-[#2A2A2F]" disabled>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="outline"
+                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
+                    disabled
+                  >
                     <Apple className="me-2 size-4 opacity-60" aria-hidden />
                     Continue with Apple
                   </Button>
-                  <Button type="button" size="lg" variant="outline" className="h-10 w-full border-white/[0.11] bg-[#222226] text-sm text-[#F2F2F7] hover:border-white/[0.18] hover:bg-[#2A2A2F]" disabled>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="outline"
+                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
+                    disabled
+                  >
                     <Github className="me-2 size-4 opacity-60" aria-hidden />
                     Continue with GitHub
                   </Button>
@@ -320,12 +345,12 @@ export function AuthPage() {
               {!isLocalMode ? <AuthPageSeparator /> : null}
 
               <form onSubmit={handleLogin} className="space-y-2">
-                <p className="text-start text-[11px] text-[#8E8E9A]">Work email and password</p>
+                <p className="text-start text-[11px] text-[color:var(--text-subhead)]">Work email and password</p>
                 <div className="relative">
                   <Input
                     id="auth-email"
                     placeholder="name@company.com"
-                    className="peer h-10 border-white/[0.07] bg-[#222226] ps-9 text-sm text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0"
+                    className="peer h-10 border-[color:var(--border)] bg-[color:var(--bg3)] ps-9 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0"
                     type="email"
                     autoComplete="email"
                     required
@@ -333,7 +358,7 @@ export function AuthPage() {
                     onChange={(e) => setLoginEmail(e.target.value)}
                     disabled={loading}
                   />
-                  <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[#8E8E9A] peer-disabled:opacity-50">
+                  <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[color:var(--text-40)] peer-disabled:opacity-50">
                     <AtSign className="size-4" aria-hidden />
                   </div>
                 </div>
@@ -347,11 +372,11 @@ export function AuthPage() {
                     onChange={(e) => setLoginPassword(e.target.value)}
                     disabled={loading}
                     placeholder="Password"
-                    className="h-10 border-white/[0.07] bg-[#222226] pr-10 text-sm text-[#F2F2F7] placeholder:text-[#505058] hover:border-white/[0.11] focus:border-[#4F8EF7] focus:ring-[rgba(79,142,247,0.20)] focus:ring-offset-0"
+                    className="h-10 border-[color:var(--border)] bg-[color:var(--bg3)] pr-10 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0"
                   />
                   <button
                     type="button"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#8E8E9A] hover:bg-white/5 hover:text-[#8E8E9A]"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[color:var(--text-40)] hover:bg-[color:var(--border)] hover:text-[color:var(--text)]"
                     aria-label={showPw ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPw((v) => !v)}
                   >
@@ -359,27 +384,35 @@ export function AuthPage() {
                   </button>
                 </div>
                 <div className="flex items-center justify-end">
-                  <Link href="/auth/forgot-password" className="text-[11px] font-medium text-[#4F8EF7] hover:text-[#3D7DE0] hover:underline">
+                  <Link
+                    href="/auth/forgot-password"
+                    className="text-[11px] font-medium text-[color:var(--brand)] hover:text-[color:var(--brand-hover)] hover:underline"
+                  >
                     Forgot password?
                   </Link>
                 </div>
-                <Button type="submit" size="lg" className="h-10 w-full border-0 bg-[#4F8EF7] text-sm font-bold text-[#FFFFFF] hover:bg-[#3D7DE0] active:bg-[#3269C8]" disabled={loading}>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
+                  disabled={loading}
+                >
                   {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Sign in'}
                 </Button>
               </form>
 
-              <p className="text-center text-[10px] leading-snug text-[#505058]">
+              <p className="text-center text-[10px] leading-snug text-[color:var(--text-40)]">
                 By continuing you agree to our{' '}
                 <a
                   href="mailto:info@salesnest.org?subject=Terms%20of%20Service"
-                  className="text-[#4F8EF7] underline underline-offset-2 hover:text-[#3D7DE0]"
+                  className="text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)]"
                 >
                   Terms
                 </a>{' '}
                 and{' '}
                 <a
                   href="mailto:info@salesnest.org?subject=Privacy%20Policy"
-                  className="text-[#4F8EF7] underline underline-offset-2 hover:text-[#3D7DE0]"
+                  className="text-[color:var(--brand)] underline underline-offset-2 hover:text-[color:var(--brand-hover)]"
                 >
                   Privacy Policy
                 </a>

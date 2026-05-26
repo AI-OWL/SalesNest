@@ -8,6 +8,7 @@
   --bg: var(--cosmos-base);
   --bg2: #1c1c1f;
   --bg3: #222226;
+  --bg4: #2a2a2f;
   --font-mono: var(--font-cosmos-mono, ui-monospace, 'SF Mono', Menlo, monospace);
 
   /* Brand accent — SalesNest blue (legacy var name: --teal) */
@@ -39,6 +40,7 @@
   --text-40: #8e8e9a;
   --text-20: rgba(255, 255, 255, 0.2);
   --text-10: rgba(255, 255, 255, 0.1);
+  --text-subhead: #c9c9d3;
 
   /* Borders */
   --border: rgba(255, 255, 255, 0.07);
@@ -51,6 +53,11 @@
   /* Easing */
   --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-in-expo: cubic-bezier(0.95, 0.05, 0.795, 0.035);
+
+  --sn-partner-edge: #111113;
+  --sn-partner-caption: #5d5d68;
+  --sn-partner-caption-strong: #d8d8e0;
+  --sn-partner-logo: #f2f2f7;
 
   position: relative;
   isolation: isolate;
@@ -357,6 +364,221 @@ html.cosmos-landing-snap {
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 12px 40px rgba(0, 0, 0, 0.28);
   transform: translateY(-2px);
+}
+
+/* ────────────────────────────────────────────────────────────────
+   Light theme — inherits structure; only swaps palette + soft chrome
+   ──────────────────────────────────────────────────────────────── */
+html:not(.dark) .obsidian-cosmos {
+  --cosmos-base: #f5f7fa;
+  --bg: var(--cosmos-base);
+  --bg2: #ffffff;
+  --bg3: #fafbfc;
+  --bg4: #f2f4f7;
+
+  --text: #0f1728;
+  --text-subhead: #64748b;
+  --text-60: rgba(52, 64, 84, 0.95);
+  --text-40: #667085;
+  --text-70: #475569;
+  --text-20: rgba(15, 23, 40, 0.09);
+  --text-10: rgba(15, 23, 40, 0.05);
+
+  --border: rgba(15, 23, 40, 0.08);
+  --border-hover: rgba(15, 23, 40, 0.14);
+
+  --teal: #4f8cff;
+  --teal-10: rgba(79, 140, 255, 0.09);
+  --teal-06: rgba(79, 140, 255, 0.05);
+  --teal-03: rgba(79, 140, 255, 0.03);
+  --teal-glow: rgba(79, 140, 255, 0.12);
+  --brand: #4f8cff;
+  --brand-hover: #3b7cff;
+  --brand-soft: #3b7cff;
+
+  --primary: 221 83% 56%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 221 83% 56%;
+  --accent: 220 18% 96%;
+  --accent-foreground: 221 55% 26%;
+
+  --purple: #6366f1;
+  --purple-10: rgba(99, 102, 241, 0.1);
+  --amber: #d97706;
+  --blue: #3b82f6;
+
+  /* Auth / marketing partner strip */
+  --sn-partner-edge: #f5f7fa;
+  --sn-partner-caption: #475569;
+  --sn-partner-caption-strong: #0f1728;
+  --sn-partner-logo: #0f1728;
+}
+
+html:not(.dark) .obsidian-cosmos .lp-surface {
+  border: 1px solid rgba(15, 23, 40, 0.08);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 8px 24px rgba(16, 24, 40, 0.05);
+}
+
+html:not(.dark) .obsidian-cosmos a.lp-surface:hover,
+html:not(.dark) .obsidian-cosmos .lp-surface-interactive:hover {
+  border-color: rgba(79, 140, 255, 0.28);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.05),
+    0 16px 40px rgba(16, 24, 40, 0.08);
+}
+
+html:not(.dark) .obsidian-cosmos .lp-card-hover {
+  border: 1px solid rgba(15, 23, 40, 0.08);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+html:not(.dark) .obsidian-cosmos .lp-card-hover:hover {
+  border-color: rgba(79, 140, 255, 0.28);
+  box-shadow: 0 12px 36px rgba(16, 24, 40, 0.1);
+}
+
+/* Hero stack + partner ticker — single place to tune landing gradients */
+.obsidian-cosmos .sn-cosmos-hero-inner {
+  background:
+    radial-gradient(950px 420px at 50% 68%, rgba(79, 142, 247, 0.22), transparent 68%),
+    radial-gradient(1200px 520px at 50% 100%, rgba(36, 57, 103, 0.34), transparent 70%),
+    linear-gradient(180deg, #101012 0%, #141416 52%, #1c1c1f 100%);
+}
+
+html:not(.dark) .obsidian-cosmos .sn-cosmos-hero-inner {
+  background:
+    radial-gradient(900px 360px at 50% 58%, rgba(79, 140, 255, 0.16), transparent 62%),
+    radial-gradient(920px 420px at 50% 100%, rgba(79, 140, 255, 0.06), transparent 68%),
+    linear-gradient(180deg, #ffffff 0%, #f5f7fa 48%, #eef2ff 100%);
+}
+
+.obsidian-cosmos .sn-cosmos-partners-strip {
+  border-color: rgba(255, 255, 255, 0.06);
+  background:
+    radial-gradient(900px 160px at 50% -30%, rgba(79, 142, 247, 0.2), transparent 70%),
+    linear-gradient(180deg, rgba(16, 16, 18, 0.72), rgba(16, 16, 18, 0.2));
+}
+
+html:not(.dark) .obsidian-cosmos .sn-cosmos-partners-strip {
+  border-color: rgba(15, 23, 40, 0.07);
+  background:
+    radial-gradient(880px 140px at 50% -20%, rgba(79, 140, 255, 0.12), transparent 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(245, 247, 250, 0.65));
+}
+
+.obsidian-cosmos .sn-cosmos-partners-hairline {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+}
+
+html:not(.dark) .obsidian-cosmos .sn-cosmos-partners-hairline {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 40, 0.1), transparent);
+}
+
+/* Landing mega menu + mobile drawer — dark baseline */
+.obsidian-cosmos .landing-mega-backdrop {
+  border-color: rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(760px 240px at 70% 0%, rgba(79, 142, 247, 0.16), transparent 68%),
+    linear-gradient(180deg, #18181b 0%, #141416 100%);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.42);
+}
+
+.obsidian-cosmos .landing-mega-aside {
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+.obsidian-cosmos .landing-mega-card {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #1c1c1f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Landing mega menu — light (scoped to marketing shell) */
+html:not(.dark) .obsidian-cosmos .landing-mega-backdrop {
+  border-color: rgba(15, 23, 40, 0.08);
+  background:
+    radial-gradient(760px 240px at 70% 0%, rgba(79, 140, 255, 0.1), transparent 68%),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  color: var(--text);
+  box-shadow: 0 28px 90px rgba(16, 24, 40, 0.12);
+}
+
+html:not(.dark) .obsidian-cosmos .landing-mega-aside {
+  border-right-color: rgba(15, 23, 40, 0.08);
+}
+
+html:not(.dark) .obsidian-cosmos .landing-mega-card {
+  border: 1px solid rgba(15, 23, 40, 0.08);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+/* Auth testimonial cards (3D rail) */
+.obsidian-cosmos .sn-auth-tcard {
+  border: 1px solid var(--border);
+  background-color: color-mix(in oklab, var(--bg3) 92%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.42);
+}
+
+html:not(.dark) .obsidian-cosmos .sn-auth-tcard {
+  border-color: rgba(15, 23, 40, 0.08);
+  background-color: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 14px 42px -14px rgba(16, 24, 40, 0.14);
+}
+
+.obsidian-cosmos .sn-auth-tag {
+  border-color: color-mix(in oklab, var(--brand) 24%, transparent);
+  background-color: color-mix(in oklab, var(--brand) 12%, transparent);
+  color: var(--brand);
+}
+
+.obsidian-cosmos .sn-auth-form-glow {
+  opacity: 0.48;
+  background:
+    radial-gradient(60% 45% at 90% 8%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 55%),
+    radial-gradient(45% 40% at 8% 92%, color-mix(in oklab, var(--brand) 10%, transparent), transparent 50%);
+}
+
+html.dark .obsidian-cosmos .sn-auth-form-glow {
+  opacity: 0.72;
+  background:
+    radial-gradient(60% 45% at 90% 8%, rgba(79, 142, 247, 0.12), transparent 55%),
+    radial-gradient(45% 40% at 8% 92%, rgba(79, 142, 247, 0.08), transparent 50%);
+}
+
+/* ── Auth split layout ───────────────────────────────────────── */
+.obsidian-cosmos .sn-auth-shell {
+  background-color: var(--cosmos-base);
+}
+
+.obsidian-cosmos .sn-auth-left {
+  border-color: var(--border);
+  background-color: #141416;
+}
+
+.obsidian-cosmos .sn-auth-left-soft-top {
+  background: linear-gradient(180deg, rgba(245, 247, 250, 0.08) 0%, transparent 40%);
+}
+
+html:not(.dark) .obsidian-cosmos .sn-auth-left {
+  background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%);
+}
+
+html:not(.dark) .obsidian-cosmos .sn-auth-left-soft-top {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 45%);
+}
+
+.obsidian-cosmos .sn-auth-form-surface {
+  background-color: #1c1c1f;
+}
+
+html:not(.dark) .obsidian-cosmos .sn-auth-form-surface {
+  background-color: #ffffff;
 }
 
 @keyframes sn-blink {

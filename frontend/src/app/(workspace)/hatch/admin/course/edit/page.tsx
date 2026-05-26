@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft,   Users } from 'lucide-react';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AiEditPanel } from '@/features/hatch-course/components/AiEditPanel';
 import { CourseStructurePanel } from '@/features/hatch-course/components/CourseStructurePanel';

@@ -5,9 +5,9 @@ import { StatsTicker } from '@/components/sections/StatsTicker'
 
 export function HeroSection3D() {
   return (
-    <div className="bg-[#141416]">
+    <div className="bg-[color:var(--cosmos-base)]">
       <div
-        className="cosmos-landing-snap-section relative flex min-h-dvh flex-col snap-start overflow-hidden bg-[radial-gradient(950px_420px_at_50%_68%,rgba(79,142,247,0.22),transparent_68%),radial-gradient(1200px_520px_at_50%_100%,rgba(36,57,103,0.34),transparent_70%),linear-gradient(180deg,#101012_0%,#141416_52%,#1C1C1F_100%)]"
+        className="cosmos-landing-snap-section sn-cosmos-hero-inner relative flex min-h-dvh flex-col snap-start overflow-hidden"
         data-landing-snap
       >
         <HeroSection
@@ -23,7 +23,7 @@ export function HeroSection3D() {
           proofPoints={['Reps practice first', 'Managers coach what matters', 'Leaders see readiness']}
         />
 
-        <div className="w-full border-t border-white/[0.07] bg-[#1C1C1F]">
+        <div className="w-full border-t border-[color:var(--border)] bg-[color:var(--bg2)]">
           <StatsTicker />
         </div>
       </div>

@@ -5,6 +5,7 @@ import { ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { AppearanceRootSync } from '@/components/providers/AppearanceRootSync'
+import { SALESNEST_THEME_STORAGE_KEY } from '@/lib/theme/salesnestThemeStorageKey'
 import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
@@ -50,10 +51,10 @@ export function Providers({ children }: { children: ReactNode }) {
       <WebVitalsReporter />
       <ThemeProvider
         attribute="class"
-        defaultTheme="dark"
-        forcedTheme="dark"
-        enableSystem={false}
-        storageKey="salesnest-theme"
+        defaultTheme="system"
+        enableSystem
+        storageKey={SALESNEST_THEME_STORAGE_KEY}
+        disableTransitionOnChange
       >
         <AppearanceRootSync />
         {children}

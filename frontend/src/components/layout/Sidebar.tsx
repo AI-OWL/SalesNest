@@ -39,6 +39,7 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
+import { SidebarThemeSwitcher } from '@/components/theme/SidebarThemeSwitcher';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -577,6 +578,8 @@ export function Sidebar() {
             />
           </div>
         </div>
+
+        <SidebarThemeSwitcher collapsed={effectiveCollapsed} />
 
         <div className="sn-sidebar__user-footer">
           <button

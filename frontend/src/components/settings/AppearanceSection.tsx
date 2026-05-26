@@ -11,6 +11,7 @@ import {
   type SnAppearancePrefs,
 } from '@/lib/appearance/applyAppearance';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SidebarThemeSwitcher } from '@/components/theme/SidebarThemeSwitcher';
 
 const SCALE_MIN = 1;
 const SCALE_MAX = 2;
@@ -97,6 +98,18 @@ export function SettingsAppearanceSection({
         <p className="text-muted-foreground mt-1">Customize how SalesNest looks for you.</p>
       </div>
       <div className="h-px bg-border" />
+
+      <Card className="border-border shadow-soft">
+        <CardHeader>
+          <CardTitle className="text-base font-semibold text-foreground tracking-tight">
+            Color mode
+          </CardTitle>
+          <CardDescription>Light, dark, or match your device</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SidebarThemeSwitcher collapsed={false} className="mx-0 mb-0 mt-0 max-w-md" />
+        </CardContent>
+      </Card>
 
       <Card className="border-border shadow-soft">
         <CardHeader>

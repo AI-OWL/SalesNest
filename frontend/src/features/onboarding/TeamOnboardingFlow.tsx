@@ -45,7 +45,9 @@ import { analyzeCompany, extractDocument, type AnalyzeCompanyResult } from '@/fe
 import { isValidCompanyWebsiteUrl } from '@/features/onboarding/company-dna-create/dnaCreateUrl';
 import { inferCanonicalIndustryIdFromPayload } from '@/features/onboarding/localCoachHints';
 import { clearReturnToForOAuthState } from '@/lib/crmOAuthReturnTo';
-import { onboardingBlockThemeVars, onbPrimaryCta, onbSecondaryCta } from '@/app/onboarding/onboardingBlockTheme';
+import { onbPrimaryCta, onbSecondaryCta } from '@/app/onboarding/onboardingBlockTheme';
+import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
+import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle';
 import {
   ONBOARDING_FLOW_TOTAL_STEPS,
   ONBOARDING_TEAM_ENTRY_STEP,
@@ -323,8 +325,9 @@ function StepProgress({ step }: { step: number }) {
           aria-hidden
         />
       </div>
+      <MarketingThemeToggle className="fixed right-3 top-[max(0.35rem,env(safe-area-inset-top))] z-[4] sm:right-5" />
       <div className="fixed left-0 right-0 top-1 z-[2] flex flex-col items-center gap-1 px-4 sm:top-1.5">
-        <p className="text-center text-[11px] font-medium tracking-tight text-[#94a3b8]">
+        <p className="text-center text-[11px] font-medium tracking-tight text-[color:var(--t2)]">
           Step {flowStep} of {ONBOARDING_FLOW_TOTAL_STEPS}
           {title ? (
             <>
@@ -357,6 +360,7 @@ export function TeamOnboardingFlow() {
   const searchParams = useSearchParams();
   const { user, getToken, initialize, initialized, profile, fetchProfile } = useAuthStore();
   const { startOAuthFlow, completeOAuthFlow, fetchConnections } = useCRMStore();
+  const { style: onbThemeStyle, colorSchemeClass } = useOnboardingShellTheme();
 
   const {
     setPath, setOrganizationName, setTeamCompanyWebsite, setIndustry, setWhatSelling,
@@ -2157,7 +2161,7 @@ export function TeamOnboardingFlow() {
 
   if (!initialized || !teamFlowReady || teamResumeUi === 'checking') {
     return (
-      <div className={shell} style={onboardingBlockThemeVars}>
+      <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
         <div className={cn(contentWrapScroll, 'justify-center gap-3')}>
           <Loader2 className="h-8 w-8 animate-spin text-[color:var(--t3)]" aria-hidden />
           <p className="text-sm text-[color:var(--t2)]">Loading team setup…</p>
@@ -2167,7 +2171,7 @@ export function TeamOnboardingFlow() {
   }
 
   return (
-    <div className={shell} style={onboardingBlockThemeVars}>
+    <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
       {teamResumeUi === 'prompt' ? (
         <div
           className="fixed inset-0 z-[25] flex items-center justify-center bg-black/55 px-4 backdrop-blur-[2px]"

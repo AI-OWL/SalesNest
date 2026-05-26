@@ -261,3 +261,44 @@
   color: var(--sn-loading-accent);
   font-weight: 600;
 }
+
+/* ── Light shell: override enterprise v3 canvas when `dark` class absent on <html> ── */
+html:not(.dark) {
+  --bg-0: #f5f7fa;
+  --bg-1: #ffffff;
+  --bg-2: #fafbfc;
+  --bg-3: #f2f4f7;
+  --bg-4: #e8ecf1;
+
+  --border-0: rgba(15, 23, 40, 0.06);
+  --border-1: #e4e7ec;
+  --border-2: #d0d5dd;
+  --border-3: #98a2b3;
+
+  --text-0: #0f1728;
+  --text-1: #344054;
+  --text-2: #667085;
+  --text-3: #98a2b3;
+  --text-4: #bdc3cc;
+
+  --signal: #4f8cff;
+  --signal-90: rgba(79, 140, 255, 0.92);
+  --signal-50: rgba(79, 140, 255, 0.45);
+  --signal-20: rgba(79, 140, 255, 0.2);
+  --signal-10: rgba(79, 140, 255, 0.1);
+  --signal-05: rgba(79, 140, 255, 0.05);
+  --signal-border: rgba(79, 140, 255, 0.24);
+  --signal-glow: 0 0 20px rgba(79, 140, 255, 0.12), 0 0 8px rgba(79, 140, 255, 0.06);
+
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.06);
+  --shadow-lg: 0 8px 28px rgba(16, 24, 40, 0.08), 0 16px 48px rgba(16, 24, 40, 0.08);
+  --shadow-xl: 0 24px 80px rgba(16, 24, 40, 0.1);
+  --shadow-card:
+    0 1px 2px rgba(16, 24, 40, 0.04), 0 0 0 1px rgba(16, 24, 40, 0.06);
+  --shadow-modal:
+    0 24px 80px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(16, 24, 40, 0.06);
+
+  --sn-border-subtle: rgba(16, 24, 40, 0.06);
+}

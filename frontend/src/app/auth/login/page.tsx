@@ -8,8 +8,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#141416]">
-          <Loader2 className="h-8 w-8 animate-spin text-[#4F8EF7]" aria-hidden />
+        <div className="obsidian-cosmos sn-auth-shell flex min-h-[100dvh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[color:var(--brand)]" aria-hidden />
         </div>
       }
     >

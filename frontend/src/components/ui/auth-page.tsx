@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion, AnimatePresence } from 'framer-motion'
 import {
   Apple,
   AtSign,
@@ -15,13 +15,56 @@ import {
   EyeOff,
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
+import { useHatchAdminStore } from '@/store/hatchAdminStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
+import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire, loadModuleSuggestions } from '@/lib/companyDnaQuery'
+import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
 import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
 import { cn } from '@/lib/utils'
+
+/** Full-screen branded splash shown after a successful sign-in — Instagram-style. */
+function LoginSplash() {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[color:var(--cosmos-base)] obsidian-cosmos"
+      aria-label="Signing in…"
+      role="status"
+    >
+      {/* Centred logo */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.88 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
+        className="flex flex-col items-center gap-4"
+      >
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[color:var(--brand)] shadow-lg shadow-[color:color-mix(in_oklab,var(--brand)_30%,transparent)]">
+          <Grid2x2Plus className="h-9 w-9 text-white" aria-hidden />
+        </div>
+        <p className="font-display text-2xl font-bold tracking-tight text-[color:var(--text)]">
+          Sales<span className="text-[color:var(--brand)]">Nest</span>
+        </p>
+      </motion.div>
+
+      {/* Bottom progress bar — thin fill animation like Instagram */}
+      <div className="absolute bottom-0 left-0 right-0 h-[2px] overflow-hidden bg-[color:var(--border)]">
+        <motion.div
+          className="h-full bg-[color:var(--brand)]"
+          initial={{ width: '0%' }}
+          animate={{ width: '100%' }}
+          transition={{ duration: 1.8, ease: [0.25, 0.1, 0.25, 1] }}
+        />
+      </div>
+    </motion.div>
+  )
+}
 
 /**
  * Subtle animated curves for auth / marketing panels — calm, professional.
@@ -151,8 +194,11 @@ export function AuthPage() {
   const redirectTo = searchParams.get('redirect')
   const message = searchParams.get('message')
   const { signIn, signInWithGoogle, initialize, initialized } = useAuthStore()
+  const { fetchEnhancedDashboard } = useHatchAdminStore()
+  const queryClient = useQueryClient()
 
   const [loading, setLoading] = React.useState(false)
+  const [splashVisible, setSplashVisible] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [loginEmail, setLoginEmail] = React.useState('')
   const [loginPassword, setLoginPassword] = React.useState('')
@@ -207,6 +253,31 @@ export function AuthPage() {
       } catch {
         // ignore
       }
+
+      // Show Instagram-style splash immediately
+      setSplashVisible(true)
+
+      // Pre-fetch workspace data in parallel while the user sees the splash.
+      // This fills the Zustand store so KPI cards are ready when the workspace mounts.
+      void fetchEnhancedDashboard()
+
+      // Pre-fetch Company DNA then module suggestions into the React Query cache.
+      // The banner strip (CompanyDnaResumeStrip) waits for BOTH before rendering,
+      // so we chain them so both are ready before navigation completes.
+      void queryClient
+        .prefetchQuery({
+          queryKey: companyDnaQueryKeys.workspace,
+          queryFn: loadCompanyDnaWire,
+          staleTime: companyDnaStaleMs,
+        })
+        .then(() =>
+          queryClient.prefetchQuery({
+            queryKey: companyDnaQueryKeys.suggestions,
+            queryFn: loadModuleSuggestions,
+            staleTime: companyDnaStaleMs,
+          }),
+        )
+
       const st = useAuthStore.getState()
       const roleHome = defaultAppHomeForRole(st.role)
       const next = resolvePostAuthOnboardingHref({
@@ -214,7 +285,12 @@ export function AuthPage() {
         profile: st.profile,
         user: st.user,
         defaultHomeForRole: roleHome,
+        role: st.role,
       })
+
+      // Hold the splash for at least 1.6 s so the progress bar completes visually,
+      // then navigate. The prefetch runs concurrently so it's 1.6 s ahead.
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 1600))
       router.replace(next)
     }
   }
@@ -231,8 +307,10 @@ export function AuthPage() {
   }
 
   return (
-    <div className="obsidian-cosmos sn-auth-shell h-[100dvh] max-h-[100dvh] overflow-hidden">
-      <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
+    <>
+      <AnimatePresence>{splashVisible && <LoginSplash key="splash" />}</AnimatePresence>
+      <div className="obsidian-cosmos sn-auth-shell h-[100dvh] max-h-[100dvh] overflow-hidden">
+        <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
         <div className="sn-auth-left relative hidden h-full min-h-0 flex-col border-r border-[color:var(--border)] p-8 lg:flex">
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[color:var(--cosmos-base)] via-transparent to-[color:color-mix(in_oklab,var(--cosmos-base)_72%,transparent)]" />
           <div className="relative z-20 flex shrink-0 items-center gap-2 text-lg font-semibold text-[color:var(--text)]">
@@ -395,9 +473,9 @@ export function AuthPage() {
                   type="submit"
                   size="lg"
                   className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
-                  disabled={loading}
+                  disabled={loading || splashVisible}
                 >
-                  {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Sign in'}
+                  {loading && !splashVisible ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Sign in'}
                 </Button>
               </form>
 
@@ -421,7 +499,8 @@ export function AuthPage() {
             </div>
           </div>
         </div>
-      </main>
-    </div>
+        </main>
+      </div>
+    </>
   )
 }

@@ -215,7 +215,7 @@ export function StreakAtRiskReminder() {
               )}
               asChild
             >
-              <Link href="/hatch/learn" className="inline-flex items-center justify-center gap-1.5" onClick={dismiss}>
+              <Link href="/home#rep-course-map" className="inline-flex items-center justify-center gap-1.5" onClick={dismiss}>
                 Training modules
                 <ChevronRight className="size-4 opacity-70" aria-hidden />
               </Link>

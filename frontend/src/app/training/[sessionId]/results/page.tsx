@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Sus
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
+import { TrainingResultsRouteLoading } from '@/features/training/components/TrainingResultsRouteLoading';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
@@ -1299,29 +1300,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   );
 
   // ── Hatch module assessment: spinner only (redirect runs in useLayoutEffect) ─
-  if (urlHatchModuleAssessment) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[color:var(--bg)]">
-        <div
-          className="h-12 w-12 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]"
-          aria-hidden
-        />
-      </div>
-    );
-  }
-
-  // ── Loading ────────────────────────────────────────────────────────────────
-  if (isLoading) {
-    return (
-      <ProtectedRoute><AppShell>
-        <div className="flex h-screen items-center justify-center bg-[color:var(--bg)]">
-          <div className="text-center">
-            <div className="inline-block h-12 w-12 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-            <p className="mt-4 font-medium text-[color:var(--t2)]">Loading results…</p>
-          </div>
-        </div>
-      </AppShell></ProtectedRoute>
-    );
+  if (urlHatchModuleAssessment || isLoading) {
+    return <TrainingResultsRouteLoading />;
   }
 
   if (loadError || !session) {
@@ -1970,13 +1950,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
 export default function ResultsPage({ params }: { params: { sessionId?: string } }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[color:var(--bg)]">
-          <div className="h-12 w-12 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-        </div>
-      }
-    >
+    <Suspense fallback={null}>
       <ResultsPageInner params={params} />
     </Suspense>
   );

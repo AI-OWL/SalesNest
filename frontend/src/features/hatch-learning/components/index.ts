@@ -11,3 +11,4 @@ export { AssessmentQuizSection } from './AssessmentQuizSection';
 export { ModuleCompletionBanner } from './ModuleCompletionBanner';
 export { GraduationCelebration } from './GraduationCelebration';
 export { SalesModuleCardsGrid } from './SalesModuleCardsGrid';
+export { HatchLearnCourseLanding, type HatchLearnOpenModuleOptions } from './HatchLearnCourseLanding';

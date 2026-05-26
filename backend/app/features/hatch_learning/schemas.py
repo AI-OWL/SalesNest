@@ -195,12 +195,31 @@ class ModuleCompleteResponse(BaseModel):
     course_completed: bool = False
 
 
+class EnrollmentModuleOutlineItem(BaseModel):
+    id: UUID
+    title: str = "Module"
+
+
+class EnrollmentListItemResponse(BaseModel):
+    enrollment_id: UUID
+    course_id: UUID
+    course_title: str
+    status: str
+    updated_at: datetime
+    module_count: int = 0
+    modules: list[EnrollmentModuleOutlineItem] = Field(default_factory=list)
+    completed_modules: int = 0
+    progress_percent: float = 0.0
+
+
 # --- Progress Overview ---
 
 
 class ProgressOverviewResponse(BaseModel):
     enrollment_id: UUID
+    course_id: UUID
     course_title: str
+    course_description: Optional[str] = None
     status: str
     modules: list[ModuleSummary] = Field(default_factory=list)
     completed_modules: int = 0

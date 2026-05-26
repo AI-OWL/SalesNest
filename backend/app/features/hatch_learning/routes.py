@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import joinedload
 
@@ -49,6 +49,7 @@ from .schemas import (
     CapstoneEligibilityResponse,
     CapstoneVoiceSessionResponse,
     DevResetResponse,
+    EnrollmentListItemResponse,
     EnrollmentResponse,
     GraduateResponse,
     InlineQuizSubmitRequest,
@@ -339,14 +340,31 @@ async def complete_module(
     return result
 
 
+@router.get("/enrollments", response_model=list[EnrollmentListItemResponse])
+async def list_hatch_enrollments(user=Depends(get_current_user)):
+    """All active course enrollments for the current user (for course switcher)."""
+    service = HatchLearningService()
+    return service.list_enrollments(str(user.id))
+
+
 # --- Progress ---
 
 
 @router.get("/progress", response_model=ProgressOverviewResponse)
-async def get_progress(user=Depends(get_current_user)):
-    """Get overall learning progress."""
+async def get_progress(
+    user=Depends(get_current_user),
+    enrollment_id: Optional[UUID] = Query(
+        None,
+        description="Enrollment to load; omit to use the user's primary active enrollment.",
+    ),
+    course_id: Optional[UUID] = Query(
+        None,
+        description="Resolve enrollment by course (library / multi-course home).",
+    ),
+):
+    """Get overall learning progress for one enrollment (defaults to active)."""
     service = HatchLearningService()
-    result = service.get_progress(str(user.id))
+    result = service.get_progress(str(user.id), enrollment_id, course_id)
     if not result:
         raise HTTPException(status_code=404, detail="No active enrollment found")
     return result

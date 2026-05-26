@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from training_hub.models.scenario import Difficulty, Industry, PersonalityType, PredefinedScenario
 from voice.scenarios.open_house_browser import OPEN_HOUSE_BROWSER_PERSONA
+from voice.training_call_direction import CallDirection, normalize_call_direction
 
 
 class ScenarioSystemPromptBuilder:
@@ -16,7 +17,9 @@ class ScenarioSystemPromptBuilder:
         user_name: str = "the agent",
         *,
         script_opening_delivered_externally: bool = False,
+        call_direction: CallDirection | str = "outbound",
     ) -> str:
+        direction = normalize_call_direction(call_direction)
         ep = scenario.emotional_profile
         vd = scenario.voice_directives
 
@@ -64,16 +67,34 @@ class ScenarioSystemPromptBuilder:
 
         opening_block = ""
         if script_opening_delivered_externally:
+            if direction == "inbound":
+                opening_block = f"""
+
+CALL DIRECTION — INBOUND (you called them):
+Your first spoken turn is delivered as the **caller** who reached out to the **{opening_ref}** ({user_name}).
+Keep it to one or two natural phone sentences. You may echo the spirit of this opener (do not read a long paragraph verbatim):
+"{scenario.opening_line}"
+After they respond, unfold your situation, concerns, and objections across several turns — stay the customer.
+"""
+            else:
+                opening_block = f"""
+
+CALL DIRECTION — OUTBOUND (they called you):
+Your first spoken turn was only a **short phone pickup** (hello, your name, who is this) — not your full story.
+The **{opening_ref}** ({user_name}) is on the line and will speak next. **Listen to their opener**, then react in character.
+Scenario context for later turns (do not dump this all at once): {scenario.opening_line[:500]}
+"""
+        elif direction == "inbound":
             opening_block = f"""
 
-FIRST SPOKEN TURN (voice): Your first line on the call must be **short** — like a real person on the phone (hello, "this is [name]", "who is this", "I'm listening") — at most one or two brief sentences. The long "opening" text in scenario data describes your mindset and situation; do **not** dump it all in your first utterance. After the **{opening_ref}** on the line introduces themselves, unfold concerns and objections across several turns.
-
-The call has already begun — you already spoke a **short** first line in that spirit. Continue naturally; do not repeat a long monologue verbatim unless it fits the flow.
+START THE CONVERSATION — INBOUND (you called them) WITH THIS EXACT LINE:
+"{scenario.opening_line}"
 """
         else:
             opening_block = f"""
 
-START THE CONVERSATION WITH THIS EXACT LINE:
+They called you — answer briefly first (hello / your name / who is this), then after the **{opening_ref}** speaks, respond in character.
+Do not open with this full script as your first line; use it as context after their opener:
 "{scenario.opening_line}"
 """
 

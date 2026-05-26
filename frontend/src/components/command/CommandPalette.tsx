@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Search, LayoutDashboard, Users, Trophy,
+  Search, LayoutDashboard, Users, Phone, Trophy,
   Settings, Bell, GraduationCap, Zap, Swords,
   ShoppingBag, Award, MessageSquare, Mic, BarChart2,
   ChevronRight, Clock, X, ArrowRight
@@ -46,7 +46,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
 
   const navigation: PaletteItem[] = [
     nav('Dashboard', LayoutDashboard, '/home', 'Overview & stats'),
-    ...(role === 'salesrep' ? [nav('Training Hub', Users, '/training', 'Hatch practice & scenarios')] : []),
+    ...(role === 'salesrep' ? [nav('Training Hub', Phone, '/training', 'Hatch practice & scenarios')] : []),
     nav('Team', Trophy, '/team?tab=rankings', 'Team rankings'),
     nav('Analytics', BarChart2, '/analytics', 'Skills & performance trends'),
     nav('Skill Radar', BarChart2, '/analytics/skills', 'Your 8-axis skill profile'),

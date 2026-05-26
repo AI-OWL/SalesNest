@@ -18,6 +18,7 @@ export interface ContentBlock {
   title: string | null;
   content: Record<string, unknown> | null;
   is_completed: boolean;
+  is_locked?: boolean;
 }
 
 export interface ModuleSummary {
@@ -30,6 +31,7 @@ export interface ModuleSummary {
   has_assessment_quiz: boolean;
   status: string;
   progress_status: string;
+  is_locked?: boolean;
   blocks_completed: number;
   blocks_total: number;
   assessment_quiz_score?: number | null;
@@ -122,7 +124,9 @@ export interface ModuleCompleteResult {
 
 export interface ProgressOverview {
   enrollment_id: string;
+  course_id: string;
   course_title: string;
+  course_description?: string | null;
   status: string;
   modules: ModuleSummary[];
   completed_modules: number;
@@ -308,8 +312,47 @@ export async function completeModuleApi(moduleId: string) {
   );
 }
 
-export async function getProgress() {
-  return api.get<ProgressOverview>('/api/hatch/learn/progress');
+export interface HatchEnrollmentModuleOutlineItem {
+  id: string;
+  title: string;
+}
+
+export interface HatchEnrollmentListItem {
+  enrollment_id: string;
+  course_id: string;
+  course_title: string;
+  status: string;
+  updated_at: string;
+  module_count?: number;
+  modules?: HatchEnrollmentModuleOutlineItem[];
+  completed_modules?: number;
+  progress_percent?: number;
+}
+
+export async function listHatchEnrollments() {
+  return api.get<HatchEnrollmentListItem[]>('/api/hatch/learn/enrollments');
+}
+
+/** Strip accidental query/hash suffixes (e.g. bad localStorage or double-proxied URLs). */
+export function sanitizeHatchEnrollmentId(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const id = trimmed.split('?')[0]?.split('#')[0]?.trim() ?? '';
+  return id.length > 0 ? id : null;
+}
+
+export async function getProgress(options?: {
+  enrollmentId?: string | null;
+  courseId?: string | null;
+}) {
+  const params = new URLSearchParams();
+  const enrollmentId = sanitizeHatchEnrollmentId(options?.enrollmentId);
+  const courseId = options?.courseId?.trim().split('?')[0]?.split('#')[0]?.trim();
+  if (enrollmentId) params.set('enrollment_id', enrollmentId);
+  if (courseId) params.set('course_id', courseId);
+  const q = params.toString() ? `?${params.toString()}` : '';
+  return api.get<ProgressOverview>(`/api/hatch/learn/progress${q}`);
 }
 
 export async function postRepHomeCoachingBrief(

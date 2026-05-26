@@ -44,6 +44,7 @@ type LibraryCourseListToolbarProps = {
   audienceScope: LibraryAudienceScope
   onAudienceScopeChange: (scope: LibraryAudienceScope) => void
   audienceCounts: Partial<Record<LibraryAudienceScope, number>>
+  showBulkSelect?: boolean
 }
 
 export function LibraryCourseListToolbar({
@@ -58,6 +59,7 @@ export function LibraryCourseListToolbar({
   audienceScope,
   onAudienceScopeChange,
   audienceCounts,
+  showBulkSelect = true,
 }: LibraryCourseListToolbarProps) {
   return (
     <div className="flex flex-col gap-4">
@@ -99,7 +101,7 @@ export function LibraryCourseListToolbar({
             : `${filteredCount} of ${totalInView} course${totalInView === 1 ? '' : 's'}`}
           {selectedCount > 0 ? ` · ${selectedCount} selected` : ''}
         </span>
-        {selectableCount > 0 ? (
+        {showBulkSelect && selectableCount > 0 ? (
           <div className="flex items-center gap-3">
             <button
               type="button"

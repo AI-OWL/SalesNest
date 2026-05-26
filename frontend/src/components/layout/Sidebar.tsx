@@ -7,20 +7,20 @@ import Link from 'next/link';
 import {
   Bell,
   Briefcase,
-  ChartColumn,
   ChevronLeft,
   ChevronRight,
   LogOut,
   Menu,
   Settings,
   Users,
-  Wand2,
+  Phone,
   X,
   BarChart3,
-  GraduationCap,
+  BookOpen,
   History,
   Plus,
   Sparkles,
+  Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -32,7 +32,6 @@ import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
   HATCH_LEARN_NAV_BASE,
-  HATCH_LEARN_NAV_REP_LEADERBOARD,
   isHatchLearnNavActive,
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
@@ -92,10 +91,8 @@ function IconModulesStaggered({ className }: { className?: string }) {
 }
 
 const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
-  learnOverview: GraduationCap,
-  learnScenarios: Wand2,
+  learnScenarios: Phone,
   history: History,
-  learnLb: ChartColumn,
 };
 
 const MANAGER_ITEMS = [{ label: 'Team insights', href: '/analytics/team', icon: Users }] as const;
@@ -259,17 +256,15 @@ export function Sidebar() {
     role === 'admin' ||
     (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
 
-  const learnNavItems = useMemo(() => {
-    if (role === 'salesrep') {
-      return [...HATCH_LEARN_NAV_BASE, HATCH_LEARN_NAV_REP_LEADERBOARD];
-    }
-    return [...HATCH_LEARN_NAV_BASE];
-  }, [role]);
+  const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
   const brandHomeHref = defaultAppHomeForRole(role);
 
   const isActiveHref = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
+    if (href === '/home/programs') {
+      return pathname === '/home/programs' || pathname.startsWith('/home/programs/');
+    }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
@@ -332,17 +327,9 @@ export function Sidebar() {
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
+        { label: 'Courses', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
-        { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: ChartColumn },
-        {
-          label: 'Library',
-          href: '/library',
-          icon: 'modulesLines' as const,
-          badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
-        },
-        ...(canCreateModules
-          ? [{ label: 'History', href: '/library/history', icon: History }]
-          : []),
+        { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
       ];
     }
 

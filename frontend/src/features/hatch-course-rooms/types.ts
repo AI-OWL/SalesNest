@@ -60,6 +60,8 @@ export interface Module {
    * AI-call flags alone (avoids stale browser state showing a module done when the server has not).
    */
   progressStatus?: string | null;
+  /** Block UUIDs completed on the server (sequential unlock). */
+  blocksCompleted?: string[];
 }
 
 // ---------------------------------------------------------------------------

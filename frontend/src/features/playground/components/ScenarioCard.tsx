@@ -18,13 +18,6 @@ const DISC_CONFIG: Record<string, { label: string; color: string; Icon: typeof Z
   C: { label: 'Conscientious', color: 'text-accent bg-accent/10 border-accent/20', Icon: Brain },
 };
 
-/** Solid capsules (matches AI Practice mocks): easy / medium / hard */
-const DIFFICULTY_COLOR: Record<string, string> = {
-  easy: 'bg-emerald-600 text-white border-emerald-600',
-  medium: 'bg-amber-500 text-white border-amber-500',
-  hard: 'bg-red-600 text-white border-red-600',
-};
-
 export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
   const [loading, setLoading] = useState(false);
 
@@ -67,14 +60,6 @@ export function ScenarioCard({ scenario, onSelect }: ScenarioCardProps) {
           {scenario.title}
         </h3>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span
-            className={cn(
-              'rounded-full border px-2 py-0.5 text-[10px] font-bold capitalize not-italic',
-              DIFFICULTY_COLOR[scenario.difficulty] || DIFFICULTY_COLOR.medium,
-            )}
-          >
-            {scenario.difficulty}
-          </span>
           {durationMin !== null && (
             <span className="inline-flex items-center gap-0.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)] not-italic">
               <Clock className="h-2.5 w-2.5" aria-hidden />

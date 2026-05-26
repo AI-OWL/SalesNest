@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import type { LibraryCourse } from '@/types/module';
+import { SalesRepLibraryCoursesPanel } from '@/features/module-library/SalesRepLibraryCoursesPanel';
 import {
   Search,
   X,
@@ -976,7 +978,14 @@ function categoryItemCount(slug: CategorySlug, items: LibraryItem[]): number {
 /* Main page                                                                */
 /* ─────────────────────────────────────────────────────────────────────── */
 
-export function SalesRepLibraryPage() {
+type SalesRepLibraryTab = 'programs' | 'resources';
+
+type SalesRepLibraryPageProps = {
+  initialCourses?: LibraryCourse[];
+};
+
+export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPageProps) {
+  const [libraryTab, setLibraryTab] = useState<SalesRepLibraryTab>('programs');
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategorySlug>('all');
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
@@ -1026,63 +1035,100 @@ export function SalesRepLibraryPage() {
                 Sales library
               </h1>
               <p className="mt-2 max-w-xl text-[13px] font-normal leading-snug text-[color:var(--t2)]">
-                Talk tracks, battlecards, and proven scripts you can grab before any call.
-                Everything is searchable and tied back to the module it came from.
+                {libraryTab === 'programs'
+                  ? 'Training programs assigned to you — same layout as your manager’s library. Open a program to browse modules.'
+                  : 'Talk tracks, battlecards, and proven scripts you can grab before any call.'}
               </p>
             </div>
 
-            <button
-              className="group inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sm font-semibold text-[color:var(--t1)] transition-all hover:border-[color:var(--sn-dash-brand-border)]"
-              onClick={() => {
-                console.log('TODO: open new note dialog');
-              }}
-            >
-              <Plus className="h-4 w-4" style={{ color: BRAND_TEXT }} />
-              Add note
-            </button>
+            {libraryTab === 'resources' ? (
+              <button
+                className="group inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sm font-semibold text-[color:var(--t1)] transition-all hover:border-[color:var(--sn-dash-brand-border)]"
+                onClick={() => {
+                  console.log('TODO: open new note dialog');
+                }}
+              >
+                <Plus className="h-4 w-4" style={{ color: BRAND_TEXT }} />
+                Add note
+              </button>
+            ) : null}
           </div>
 
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--t3)]" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search talk tracks, objections, battlecards…"
-                className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] py-3 pl-11 pr-12 text-sm text-[color:var(--t1)] outline-none transition-all placeholder:text-[color:var(--t3)] focus:border-[color:var(--sn-dash-brand-border)]"
-              />
-              {query && (
+          <div className="mt-6 flex flex-wrap gap-2 border-b border-[color:var(--line2)] pb-0">
+            {(
+              [
+                { id: 'programs' as const, label: 'Training programs' },
+                { id: 'resources' as const, label: 'Sales resources' },
+              ] as const
+            ).map((tab) => {
+              const on = libraryTab === tab.id;
+              return (
                 <button
-                  onClick={() => setQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Clear search"
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setLibraryTab(tab.id)}
+                  className={cn(
+                    '-mb-px border-b-2 px-4 pb-2.5 text-[13px] font-semibold transition-colors',
+                    on
+                      ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
+                      : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
                 >
-                  <X className="h-3.5 w-3.5" />
+                  {tab.label}
                 </button>
-              )}
-            </div>
-            <button
-              onClick={() => setBookmarkedOnly((b) => !b)}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm transition-all',
-                bookmarkedOnly
-                  ? 'text-foreground'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground hover:border-[color:var(--sn-dash-brand-border)]',
-              )}
-              style={
-                bookmarkedOnly
-                  ? { backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER, color: BRAND_TEXT }
-                  : undefined
-              }
-            >
-              {bookmarkedOnly ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-              Saved only
-            </button>
+              );
+            })}
           </div>
+
+          {libraryTab === 'resources' ? (
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--t3)]" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search talk tracks, objections, battlecards…"
+                  className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] py-3 pl-11 pr-12 text-sm text-[color:var(--t1)] outline-none transition-all placeholder:text-[color:var(--t3)] focus:border-[color:var(--sn-dash-brand-border)]"
+                />
+                {query && (
+                  <button
+                    onClick={() => setQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                onClick={() => setBookmarkedOnly((b) => !b)}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm transition-all',
+                  bookmarkedOnly
+                    ? 'text-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:text-foreground hover:border-[color:var(--sn-dash-brand-border)]',
+                )}
+                style={
+                  bookmarkedOnly
+                    ? { backgroundColor: BRAND_BLUE_SUBTLE, borderColor: BRAND_BORDER, color: BRAND_TEXT }
+                    : undefined
+                }
+              >
+                {bookmarkedOnly ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+                Saved only
+              </button>
+            </div>
+          ) : null}
         </header>
 
+        {libraryTab === 'programs' ? (
+          <div className="-mx-4 sm:-mx-5 md:-mx-6 lg:-mx-8">
+            <SalesRepLibraryCoursesPanel initialCourses={initialCourses} />
+          </div>
+        ) : null}
+
         {/* Smart suggestion strip */}
-        {!query && activeCategory === 'all' && !bookmarkedOnly && (
+        {libraryTab === 'resources' && !query && activeCategory === 'all' && !bookmarkedOnly && (
           <div className="mb-6 overflow-hidden rounded-2xl border bg-gradient-to-r from-card via-card to-card/50 p-4" style={{ borderColor: BRAND_BORDER }}>
             <div className="flex items-start gap-3">
               <div
@@ -1106,6 +1152,7 @@ export function SalesRepLibraryPage() {
         )}
 
         {/* ════ Layout ════ */}
+        {libraryTab === 'resources' ? (
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
 
           {/* Sidebar */}
@@ -1201,10 +1248,11 @@ export function SalesRepLibraryPage() {
             )}
           </main>
         </div>
+        ) : null}
       </div>
 
       {/* Side panel */}
-      {selectedItem && (
+      {libraryTab === 'resources' && selectedItem && (
         <DetailPanel
           item={selectedItem}
           onClose={() => setSelectedItem(null)}

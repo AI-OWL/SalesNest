@@ -67,6 +67,23 @@ class HatchLearningData:
     def get_enrollment_by_id(self, enrollment_id: UUID) -> Optional[HatchEnrollment]:
         return self.db.query(HatchEnrollment).filter(HatchEnrollment.id == enrollment_id).first()
 
+    def list_user_enrollments(self, user_id: str) -> list[HatchEnrollment]:
+        """All enrollments visible on rep home / programs (newest activity first).
+
+        Includes graduated rows so completed paths appear under “Your programs”.
+        Excludes only invalid legacy statuses (e.g. manual SQL ``not_started`` on enrollments).
+        """
+        return (
+            self.db.query(HatchEnrollment)
+            .filter(
+                HatchEnrollment.user_id == user_id,
+                HatchEnrollment.status.in_(["enrolled", "in_progress", "completed", "graduated"]),
+            )
+            .options(joinedload(HatchEnrollment.course))
+            .order_by(HatchEnrollment.updated_at.desc())
+            .all()
+        )
+
     def get_profile(self, user_id: str) -> Optional[Profile]:
         return self.db.query(Profile).filter(Profile.id == user_id).first()
 
@@ -224,9 +241,6 @@ class HatchLearningData:
         return self.db.query(HatchCallAttempt).filter(HatchCallAttempt.id == attempt_id).first()
 
     # --- Profile ---
-
-    def get_profile(self, user_id: str) -> Optional[Profile]:
-        return self.db.query(Profile).filter(Profile.id == user_id).first()
 
     def set_hatch_required(self, user_id: str, required: bool) -> None:
         profile = self.get_profile(user_id)

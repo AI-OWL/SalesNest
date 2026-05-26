@@ -24,7 +24,10 @@ export async function proxyBackendAuthRequest(
   const method = (init?.method ?? req.method).toUpperCase()
   const base = backendBase()
   const u = new URL(req.url)
-  const target = `${base}${path.startsWith('/') ? path : `/${path}`}${u.search}`
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  // Query string must come only from the incoming Next request — never duplicate `?` on `path`.
+  const pathBase = normalizedPath.split('?')[0]?.split('#')[0] ?? normalizedPath
+  const target = `${base}${pathBase}${u.search}`
 
   const headers: Record<string, string> = { Authorization: auth }
 

@@ -18,6 +18,7 @@ function libraryAudienceLabel(tag: string | null | undefined): string | null {
     manager: 'Managers',
     all_reps: 'All reps',
     mixed: 'Mixed audience',
+    custom: 'Custom program',
   }
   return map[tag] ?? tag.replace(/_/g, ' ')
 }
@@ -30,26 +31,18 @@ function formatDurationMinutes(moduleCount: number): string {
   return m > 0 ? `~${h}h ${m}m` : `~${h}h`
 }
 
+const pillClass =
+  'rounded-md border border-[color:var(--line)] bg-[color:var(--s4)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]'
+
 function statusBadge(status: string | undefined) {
   const s = (status || 'draft').toLowerCase()
   if (s === 'published') {
-    return {
-      label: 'Live',
-      className:
-        'bg-[color:var(--gt)] text-[color:var(--g)] ring-1 ring-[color:var(--gb)]',
-    }
+    return { label: 'Live', className: cn(pillClass, 'text-[color:var(--t1)]') }
   }
   if (s === 'archived') {
-    return {
-      label: 'Archived',
-      className: 'bg-[color:var(--s4)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)]',
-    }
+    return { label: 'Archived', className: pillClass }
   }
-  return {
-    label: 'Draft',
-    className:
-      'bg-[color:var(--at)] text-[color:var(--a)] ring-1 ring-[color:var(--ab)]',
-  }
+  return { label: 'Draft', className: pillClass }
 }
 
 type LibraryCourseGridCardProps = {
@@ -57,7 +50,11 @@ type LibraryCourseGridCardProps = {
   moduleCount: number
   moduleOutline?: { id: string; title: string }[]
   outlineIsPlanned?: boolean
-  onRequestAssign: () => void
+  /** Admin/owner: full actions. Rep: browse-only card matching the same visual. */
+  variant?: 'admin' | 'rep'
+  /** Runs before navigating to course detail (e.g. set active enrollment on home). */
+  onOpenCourse?: () => void
+  onRequestAssign?: () => void
   onRequestDelete?: () => void
   selected?: boolean
   onToggleSelect?: () => void
@@ -70,6 +67,8 @@ export function LibraryCourseGridCard({
   moduleCount,
   moduleOutline,
   outlineIsPlanned = false,
+  variant = 'admin',
+  onOpenCourse,
   onRequestAssign,
   onRequestDelete,
   selected = false,
@@ -77,6 +76,7 @@ export function LibraryCourseGridCard({
   selectionDisabled = false,
   selectionDisabledReason,
 }: LibraryCourseGridCardProps) {
+  const isRep = variant === 'rep'
   const audLabel = libraryAudienceLabel(c.library_audience)
   const audTag = c.library_audience?.trim() ?? ''
   const status = statusBadge(c.status)
@@ -115,39 +115,46 @@ export function LibraryCourseGridCard({
     c.description?.trim() ||
     'Hatch training program with guided lessons, practice, and certification.'
 
+  const durationLabel = formatDurationMinutes(moduleCount)
   const meta = [
-    audLabel || 'Training program',
+    ...(isRep ? [] : [audLabel || 'Training program']),
     `${moduleCount} module${moduleCount === 1 ? '' : 's'}`,
-    formatDurationMinutes(moduleCount),
-    c.dna_stale && c.status === 'draft' ? 'DNA update needed' : null,
+    durationLabel,
+    !isRep && c.dna_stale && c.status === 'draft' ? 'DNA update needed' : null,
   ]
     .filter(Boolean)
     .join(' · ')
 
   return (
     <ProjectCard
-      className={cn('h-full', selected && 'ring-2 ring-[color:var(--blue)]')}
+      className={cn('h-full', !isRep && selected && 'ring-2 ring-[color:var(--blue)]')}
+      headerClassName="!aspect-auto h-[112px]"
       role="link"
       tabIndex={0}
-      onClick={() => router.push(detailHref)}
+      onClick={() => {
+        onOpenCourse?.()
+        router.push(detailHref)
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
+          onOpenCourse?.()
           router.push(detailHref)
         }
       }}
-      headerSlot={<CourseCardHero audienceTag={audTag || null} moduleCount={moduleCount} />}
+      headerSlot={<CourseCardHero audienceTag={audTag || null} />}
       title={c.title}
       meta={meta}
       description={description}
       link={detailHref}
-      linkText="View course"
+      linkText={isRep ? 'View program' : 'View course'}
       headerOverlay={
+        isRep ? undefined : (
         <>
           <div className="flex items-start justify-between gap-2">
             {showSelect ? (
               <label
-                className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_88%,transparent)] shadow-sm backdrop-blur-sm"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] shadow-sm backdrop-blur-md"
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
@@ -168,8 +175,8 @@ export function LibraryCourseGridCard({
               <button
                 type="button"
                 className={cn(
-                  'flex size-8 items-center justify-center rounded-lg border border-[color:var(--line)]',
-                  'bg-[color:color-mix(in_oklab,var(--s1)_88%,transparent)] text-[color:var(--t1)] shadow-sm backdrop-blur-sm',
+                  'flex size-8 items-center justify-center rounded-lg border border-[color:var(--line2)]',
+                  'bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] text-[color:var(--t1)] shadow-sm backdrop-blur-md',
                   'opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100',
                   menuOpen && 'opacity-100',
                 )}
@@ -213,44 +220,40 @@ export function LibraryCourseGridCard({
               ) : null}
             </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {isNewHire ? (
-              <span className="rounded-md bg-[color:var(--put)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--pu)] ring-1 ring-[color:color-mix(in_oklab,var(--pu)_35%,transparent)]">
-                Sales ramp
-              </span>
-            ) : null}
-            {c.dna_stale && c.status === 'draft' ? (
-              <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--at)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--a)] ring-1 ring-[color:var(--ab)]">
-                <AlertTriangle className="size-3" aria-hidden />
-                DNA stale
-              </span>
-            ) : null}
-          </div>
+          {(isNewHire || (c.dna_stale && c.status === 'draft')) ? (
+            <div className="flex flex-wrap gap-1.5">
+              {isNewHire ? (
+                <span className={pillClass}>Sales ramp</span>
+              ) : null}
+              {c.dna_stale && c.status === 'draft' ? (
+                <span className={cn(pillClass, 'inline-flex items-center gap-1')}>
+                  <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                  DNA stale
+                </span>
+              ) : null}
+            </div>
+          ) : (
+            <span />
+          )}
         </>
+        )
       }
       badges={
-        <>
-          {audLabel && !isNewHire ? (
-            <span className="rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]">
-              {audLabel}
-            </span>
-          ) : null}
-          <span
-            className={cn(
-              'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
-              status.className,
-            )}
-          >
-            {status.label}
-          </span>
-          {c.status === 'published' ? (
-            <span className="rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]">
-              Assignable
-            </span>
-          ) : null}
-        </>
+        isRep ? (
+          <>
+            {audLabel ? <span className={pillClass}>{audLabel}</span> : null}
+            {isNewHire ? <span className={pillClass}>Sales ramp</span> : null}
+          </>
+        ) : (
+          <>
+            {audLabel && !isNewHire ? <span className={pillClass}>{audLabel}</span> : null}
+            <span className={status.className}>{status.label}</span>
+            {c.status === 'published' ? <span className={pillClass}>Assignable</span> : null}
+          </>
+        )
       }
       footerSlot={
+        isRep || !onRequestAssign ? undefined : (
         <button
           type="button"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] hover:underline"
@@ -263,6 +266,7 @@ export function LibraryCourseGridCard({
           <UserPlus className="size-4" aria-hidden />
           Assign reps
         </button>
+        )
       }
     />
   )

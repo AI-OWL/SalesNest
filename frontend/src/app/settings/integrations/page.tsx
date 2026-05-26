@@ -20,7 +20,8 @@ import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Key, Loader2 } from 'lucide-react'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Key } from 'lucide-react'
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -263,7 +264,7 @@ export default function IntegrationsPage() {
           </button>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button type="button" size="sm" variant="outline" className="shadow-none" onClick={handleCancelFub}>
+          <Button type="button" size="sm" variant="outline" className="rounded-xl shadow-none" onClick={handleCancelFub}>
             Cancel
           </Button>
         </div>
@@ -478,10 +479,7 @@ export default function IntegrationsPage() {
                 onRequestIntegration={() => setShowRequestModal(true)}
               />
             ) : (
-              <div className="flex min-h-[40vh] items-center justify-center text-sm text-[color:var(--t2)]">
-                <Loader2 className="mr-2 size-5 animate-spin text-[color:var(--blue)]" aria-hidden />
-                Loading integrations…
-              </div>
+              <RouteMorphLoading label="Loading integrations" variant="embedded" />
             )}
           </div>
         </div>

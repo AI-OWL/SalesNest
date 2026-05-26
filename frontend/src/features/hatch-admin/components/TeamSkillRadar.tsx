@@ -116,21 +116,21 @@ function RadarTooltip({
     return (
       <div
         style={{
-          background: '#1a1d27',
-          border: '1px solid #2a2d3a',
+          background: 'var(--s2)',
+          border: '1px solid var(--line2)',
           borderRadius: 10,
           padding: '10px 14px',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+          boxShadow: '0 12px 32px color-mix(in oklab, var(--t1) 14%, transparent)',
           minWidth: 200,
         }}
       >
-        <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6b7280', marginBottom: 8 }}>
+        <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', marginBottom: 8 }}>
           {repName}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
           {rows.map((r) => (
             <div key={r.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-              <span style={{ fontSize: 11, color: '#d1d5db', fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: 11, color: 'var(--t1)', fontWeight: 500, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {r.name}
               </span>
               <span style={{ fontSize: 11, fontWeight: 700, color: scoreColor(r.value), flexShrink: 0, tabularNums: true } as React.CSSProperties}>
@@ -152,21 +152,21 @@ function RadarTooltip({
   return (
     <div
       style={{
-        background: '#1a1d27',
-        border: '1px solid #2a2d3a',
+        background: 'var(--s2)',
+        border: '1px solid var(--line2)',
         borderRadius: 10,
         padding: '10px 14px',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+        boxShadow: '0 12px 32px color-mix(in oklab, var(--t1) 14%, transparent)',
         minWidth: 200,
       }}
     >
-      <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6b7280', marginBottom: 8 }}>
+      <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--t3)', marginBottom: 8 }}>
         {dim}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
         {rows.map((r) => (
           <div key={r.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-            <span style={{ fontSize: 11, color: '#d1d5db', fontWeight: 500 }}>{r.name}</span>
+            <span style={{ fontSize: 11, color: 'var(--t1)', fontWeight: 500 }}>{r.name}</span>
             <span style={{ fontSize: 11, fontWeight: 700, color: scoreColor(r.value), flexShrink: 0 }}>
               {r.value}%
             </span>
@@ -195,7 +195,7 @@ function RepLegend({
     <ul
       style={{
         display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
-        gap: '6px 10px', borderTop: '1px solid #1e2233', paddingTop: 12, marginTop: 4, listStyle: 'none', padding: '12px 0 0',
+        gap: '6px 10px', borderTop: '1px solid var(--line2)', paddingTop: 12, marginTop: 4, listStyle: 'none', padding: '12px 0 0',
       }}
     >
       {payload.map((entry) => (
@@ -205,9 +205,9 @@ function RepLegend({
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: 'pointer',
-              border: activeName === entry.value ? '1px solid rgba(79,142,247,0.3)' : '1px solid transparent',
-              background: activeName === entry.value ? 'rgba(79,142,247,0.08)' : 'transparent',
-              color: activeName === entry.value ? '#f0f2f8' : '#6b7280',
+              border: activeName === entry.value ? '1px solid color-mix(in oklab, var(--blue) 32%, var(--line2))' : '1px solid transparent',
+              background: activeName === entry.value ? 'color-mix(in oklab, var(--blue) 10%, transparent)' : 'transparent',
+              color: activeName === entry.value ? 'var(--t1)' : 'var(--t2)',
               transition: 'all 0.12s',
             }}
             onMouseEnter={() => onHoverRep(String(entry.value))}
@@ -227,11 +227,11 @@ function SkillDimensionLegend({ payload }: { payload?: LegendPayloadEntry[] }) {
     <ul
       style={{
         display: 'flex', flexWrap: 'wrap', justifyContent: 'center',
-        gap: '5px 10px', borderTop: '1px solid #1e2233', paddingTop: 12, marginTop: 4, listStyle: 'none', padding: '12px 0 0',
+        gap: '5px 10px', borderTop: '1px solid var(--line2)', paddingTop: 12, marginTop: 4, listStyle: 'none', padding: '12px 0 0',
       }}
     >
       {payload.map((entry) => (
-        <li key={String(entry.value)} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 600, color: '#6b7280' }}>
+        <li key={String(entry.value)} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 10, fontWeight: 600, color: 'var(--t2)' }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: entry.color, flexShrink: 0 }} />
           <span style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {String(entry.value)}
@@ -307,17 +307,22 @@ export function TeamSkillRadar({
       : 'Each colored outline is one person; spokes are the eight voice dimensions. Hover a name to see that teammate\'s coaching focus.';
 
   // ── Surface wrapper ───────────────────────────────────────────────────────
-  const surfaceClass = flushSurface
-    ? 'rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5'
-    : cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'p-6');
+  const surfaceClass = analyticsVariant && flushSurface
+    ? 'p-0'
+    : flushSurface
+      ? 'rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5'
+      : cn(HATCH_COMMAND_LIGHT_PANEL_CLASS, 'p-6');
 
   // ── Chart well ────────────────────────────────────────────────────────────
-  const wellClass = cn(
-    'mt-3 flex min-h-[260px] flex-1 flex-col sm:min-h-[300px]',
-    inviteEmptyState && radarEmpty
-      ? 'items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-8'
-      : 'rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-3 sm:p-4',
-  );
+  const wellClass =
+    analyticsVariant && !radarEmpty
+      ? 'flex min-h-[260px] flex-1 flex-col bg-transparent p-0 sm:min-h-[300px]'
+      : cn(
+          'mt-3 flex min-h-[260px] flex-1 flex-col sm:min-h-[300px]',
+          inviteEmptyState && radarEmpty
+            ? 'items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-8'
+            : 'rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-3 sm:p-4',
+        );
 
   const columnShell = 'flex min-h-0 min-w-0 flex-col xl:h-full';
 
@@ -335,15 +340,19 @@ export function TeamSkillRadar({
       >
         {/* ── LEFT: chart column ──────────────────────────────────────────── */}
         <div className={columnShell}>
-          <p className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
-            {analyticsVariant ? 'Team skills' : 'Command center'}
-          </p>
-          <h2 className="mt-1 shrink-0 text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
-            Team skill radar
-          </h2>
-          <p className="mt-1 shrink-0 line-clamp-2 text-[11px] leading-relaxed text-[color:var(--t3)]">
-            {radarBlurb}
-          </p>
+          {!analyticsVariant ? (
+            <>
+              <p className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
+                Command center
+              </p>
+              <h2 className="mt-1 shrink-0 text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
+                Team skill radar
+              </h2>
+              <p className="mt-1 shrink-0 line-clamp-2 text-[11px] leading-relaxed text-[color:var(--t3)]">
+                {radarBlurb}
+              </p>
+            </>
+          ) : null}
 
           <div className={wellClass}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
@@ -375,14 +384,15 @@ export function TeamSkillRadar({
                 <div className="h-full min-h-[280px] w-full flex-1">
                   <ResponsiveContainer width="100%" height="100%">
                     <RadarChart data={data} margin={{ top: 14, right: 28, bottom: 8, left: 28 }}>
-                      {/* Subtle grid — no harsh white lines */}
+                      {/* Theme-aware grid for both dark and light surfaces. */}
                       <PolarGrid
-                        stroke="rgba(255,255,255,0.06)"
+                        stroke="var(--t3)"
+                        strokeOpacity={0.34}
                         strokeDasharray="0"
                       />
                       <PolarAngleAxis
                         dataKey="subject"
-                        tick={{ fill: '#6b7280', fontSize: 10, fontWeight: 500 }}
+                        tick={{ fill: 'var(--t2)', fontSize: 10, fontWeight: 600 }}
                         tickFormatter={tickDim}
                         tickLine={false}
                         axisLine={false}

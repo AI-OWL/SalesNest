@@ -131,7 +131,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
               variant={item.primaryAction.variant ?? 'default'}
               size="sm"
               className={cn(
-                'gap-1.5 shadow-none',
+                'gap-1.5 rounded-xl shadow-none',
                 (item.primaryAction.variant ?? 'default') === 'default' &&
                   'border-0 bg-[color:var(--blue)] text-white hover:opacity-95',
               )}
@@ -149,7 +149,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
               type="button"
               variant="outline"
               size="sm"
-              className="border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
+              className="rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
               onClick={item.onMapFields}
             >
               Map fields
@@ -160,7 +160,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
               type="button"
               variant="outline"
               size="sm"
-              className="size-9 shrink-0 border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
+              className="size-9 shrink-0 rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
               onClick={item.onManage}
               aria-label="CRM settings"
             >
@@ -172,7 +172,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
           asChild
           variant="secondary"
           size="sm"
-          className="w-fit gap-1 border border-[color:var(--line2)] bg-[color:var(--s3)] pr-2 text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s4)]"
+          className="w-fit gap-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] pr-2 text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s4)]"
         >
           <Link href={learnHref}>
             Learn more

@@ -69,7 +69,7 @@ export function useHatchCommandCenterData() {
   }, [rangeDays]);
 
   useEffect(() => {
-    if (!initialized || !enhancedDashboard) return;
+    if (!initialized || (!enhancedDashboard && !dashboard)) return;
     let cancelled = false;
     const run = async () => {
       await refetchWorkspaceData();
@@ -83,7 +83,7 @@ export function useHatchCommandCenterData() {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [initialized, enhancedDashboard, refetchWorkspaceData]);
+  }, [initialized, enhancedDashboard, dashboard, refetchWorkspaceData]);
 
   return {
     dashboard,

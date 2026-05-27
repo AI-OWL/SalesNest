@@ -131,8 +131,8 @@ function FloatingCompanyNameField({
         className={cn(
           'pointer-events-none absolute left-2.5 z-[1] origin-left transition-all duration-200 ease-out sm:left-3',
           floated
-            ? 'top-1.5 translate-y-0 rounded-full bg-[color:var(--color-primary-ghost)] px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-[color:var(--color-primary-text)] sm:top-2 sm:px-2 sm:text-[10px]'
-            : cn('top-1/2 -translate-y-1/2 text-[color:var(--t2)]', compact ? 'text-xs' : 'text-sm'),
+            ? 'top-1.5 translate-y-0 rounded-full bg-[color:var(--color-primary-ghost)] px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-black dark:text-[color:var(--color-primary-text)] sm:top-2 sm:px-2 sm:text-[10px]'
+            : cn('top-1/2 -translate-y-1/2 text-black dark:text-[color:var(--t2)]', compact ? 'text-xs' : 'text-sm'),
         )}
       >
         Company name
@@ -186,7 +186,7 @@ function IndustryPillPicker({
   return (
     <div>
       <div className="mb-1 flex flex-wrap items-center gap-2">
-        <p className={cn('font-medium text-[color:var(--t1)]', compact ? 'text-xs' : 'text-sm')}>Industry</p>
+        <p className={cn('font-medium text-black dark:text-[color:var(--t1)]', compact ? 'text-xs' : 'text-sm')}>Industry</p>
         {suggestTag === 'ai' || suggestTag === 'heuristic' ? (
           <span className="rounded-md border border-[color:var(--color-success-border)] bg-[color:var(--color-success-ghost)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[color:var(--color-success)] sm:text-[10px]">
             Suggested
@@ -328,11 +328,11 @@ function embHref(raw: string): string {
 /** Vertical stack: label + control with breathable rhythm. */
 const EMB_FIELD = 'flex flex-col gap-2';
 /** Field label — sentence case, reads clearly above controls (not placeholder-toned). */
-const EMB_LABEL = 'text-[13px] font-medium leading-snug tracking-[-0.01em] text-[color:var(--t1)]';
+const EMB_LABEL = 'text-[13px] font-medium leading-snug tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
 /** Group / section caption inside a card (Industry, Company stage, Files…). */
-const EMB_GROUP = 'text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]';
+const EMB_GROUP = 'text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]';
 /** Column card title (Company identity, Sources). */
-const EMB_CARD_TITLE = 'text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
+const EMB_CARD_TITLE = 'text-[15px] font-semibold tracking-[-0.02em] text-black dark:text-[color:var(--t1)]';
 const EMB_CARD_SUB = 'mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]';
 const EMB_HELP = 'text-[11px] leading-relaxed text-[color:var(--t2)]';
 const HOW_YOU_SELL_STAGE_OPTIONS = [...HOW_YOU_SELL_OPTIONS] as const;
@@ -414,7 +414,7 @@ function StepAddendumField({
     <div className="mt-0 flex flex-col gap-1.5">
       <label
         htmlFor={id}
-        className="flex items-baseline gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]"
+        className="flex items-baseline gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]"
       >
         Extra detail
         <span className="text-[10px] normal-case font-normal tracking-normal text-[color:var(--t3)]/70">
@@ -989,7 +989,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               Back
             </button>
           ) : null}
-          <h1 className="mt-0.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+          <h1 className="mt-0.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
             Company profile
           </h1>
         </div>
@@ -1029,7 +1029,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                     Question {wizardIndex + 1}
                     <span className="text-[color:var(--t3)]"> of {WIZARD_CONTENT_COUNT}</span>
                   </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
                     {EMBEDDED_WIZARD_STEPS[wizardIndex].label}
                   </span>
                 </div>
@@ -1042,7 +1042,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               </div>
 
               {/* Question title + hint */}
-              <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.35rem]">
+              <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
                 {EMBEDDED_WIZARD_STEPS[wizardIndex].title}
               </h2>
               {(wizardIndex === 5 && !websiteRequired
@@ -1404,10 +1404,10 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
           ) : (
             /* ── Review screen ── */
             <div className="pb-2 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to submit
               </p>
-              <h2 className="mt-2 text-[1.6rem] font-semibold leading-[1.15] tracking-[-0.035em] text-[color:var(--t1)] sm:text-[1.85rem]">
+              <h2 className="mt-2 text-[1.6rem] font-semibold leading-[1.15] tracking-[-0.035em] text-black dark:text-[color:var(--t1)] sm:text-[1.85rem]">
                 Review your company profile
               </h2>
               <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[color:var(--t2)] sm:text-[16px]">
@@ -1582,7 +1582,7 @@ export function CompanyDnaCreateScreen(props: CompanyDnaCreateScreenProps) {
         </div>
 
         <div className="mx-auto w-full max-w-[720px] text-center">
-          <h1 className="text-2xl font-medium tracking-tight text-[color:var(--t1)] sm:text-[1.75rem] sm:leading-snug">
+          <h1 className="text-2xl font-medium tracking-tight text-black dark:text-[color:var(--t1)] sm:text-[1.75rem] sm:leading-snug">
             Create Company DNA
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[color:var(--t2)] sm:text-base">
@@ -1595,7 +1595,7 @@ export function CompanyDnaCreateScreen(props: CompanyDnaCreateScreenProps) {
             className="rounded-2xl border border-solid border-[color:var(--line)] bg-[color:var(--s1)] p-5 sm:p-8"
             style={{ borderWidth: '1px' }}
           >
-            <h2 className="text-sm font-medium text-[color:var(--t1)]">Profile setup</h2>
+            <h2 className="text-sm font-medium text-black dark:text-[color:var(--t1)]">Profile setup</h2>
             <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">
               Basic info we use to seed training, Hatch, and your DNA workspace.
             </p>
@@ -1719,7 +1719,7 @@ export function CompanyDnaCreateScreen(props: CompanyDnaCreateScreenProps) {
                 e.target.value = '';
               }}
             />
-            <h2 className="text-sm font-medium text-[color:var(--t1)]">Sources</h2>
+            <h2 className="text-sm font-medium text-black dark:text-[color:var(--t1)]">Sources</h2>
             <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">
               Optional PDFs, extra URLs, and a short note — opens in the same focused panel style as library import.
             </p>

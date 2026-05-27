@@ -26,14 +26,14 @@ export function TeamBlockReviewRow({
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--s3)] px-4 py-4 ring-1 ring-[color:rgba(255,255,255,0.07)] sm:gap-4 sm:px-5 sm:py-[1.125rem]">
       <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
           {sectionLabel}
         </p>
 
         {q ? (
           <>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
                 Question
               </p>
               <p className="mt-1 text-[13px] font-medium leading-snug text-[color:var(--t2)] sm:text-[14px] sm:leading-snug">
@@ -41,7 +41,7 @@ export function TeamBlockReviewRow({
               </p>
             </div>
             <div className="rounded-xl bg-[color:color-mix(in_oklab,var(--s4)_55%,transparent)] px-3 py-3 ring-1 ring-[color:rgba(255,255,255,0.06)] sm:px-3.5 sm:py-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
                 Your answer
               </p>
               <p

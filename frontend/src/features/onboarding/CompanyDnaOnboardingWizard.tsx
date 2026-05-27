@@ -85,7 +85,7 @@ function AnalystCard({
   return (
     <Card className="border-[color:var(--line)] bg-[color:var(--s2)]/80 shadow-none">
       <CardHeader className="space-y-2 p-4 sm:p-5">
-        <div className="flex items-center gap-2 text-sm font-medium text-[color:var(--t1)]">
+        <div className="flex items-center gap-2 text-sm font-medium text-black dark:text-[color:var(--t1)]">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[color:var(--s3)] text-[color:var(--t2)]">
             <Icon className="h-4 w-4" aria-hidden />
           </span>
@@ -581,7 +581,7 @@ export function CompanyDnaOnboardingWizard() {
               <div className="flex flex-1 flex-col items-center justify-center gap-6 py-16 text-center">
                 <Loader2 className="h-12 w-12 animate-spin text-[color:var(--t3)]" aria-hidden />
                 <div className="space-y-2">
-                  <h2 className="text-lg font-semibold text-[color:var(--t1)]">Pulling everything together</h2>
+                  <h2 className="text-lg font-semibold text-black dark:text-[color:var(--t1)]">Pulling everything together</h2>
                   <p className="max-w-md text-sm text-[color:var(--t2)]">{buildPhase || 'Starting…'}</p>
                 </div>
                 <ul className="max-w-sm space-y-2 text-left text-sm text-[color:var(--t2)]">
@@ -601,7 +601,7 @@ export function CompanyDnaOnboardingWizard() {
             {step === 2 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
                 <div className="space-y-2">
-                  <h2 className="text-xl font-bold text-[color:var(--t1)] sm:text-2xl">Your analyst-grade snapshot</h2>
+                  <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Your analyst-grade snapshot</h2>
                   <p className="text-sm text-[color:var(--t2)]">
                     Curated for clarity — we keep enriching in the background as you use SalesNest.
                   </p>
@@ -615,13 +615,13 @@ export function CompanyDnaOnboardingWizard() {
                 </div>
                 {companyDna?.company_description ? (
                   <Card className="border-[color:var(--line)] bg-[color:var(--s2)]/60 p-4">
-                    <p className="text-xs font-medium uppercase tracking-wider text-[color:var(--t3)]">Deep profile</p>
+                    <p className="text-xs font-medium uppercase tracking-wider text-black dark:text-[color:var(--t1)]">Deep profile</p>
                     <p className="mt-2 text-sm leading-relaxed text-[color:var(--t1)]">{companyDna.company_description}</p>
                   </Card>
                 ) : null}
                 {deepBlock && typeof deepBlock.company_one_pager === 'string' ? (
                   <Card className="border-[color:var(--line)] bg-[color:var(--s2)] p-4">
-                    <p className="text-xs font-bold uppercase text-[color:var(--t3)]">Enrichment bundle</p>
+                    <p className="text-xs font-bold uppercase text-black dark:text-[color:var(--t1)]">Enrichment bundle</p>
                     <p className="mt-2 text-sm text-[color:var(--t2)]">{String(deepBlock.company_one_pager).slice(0, 1200)}</p>
                   </Card>
                 ) : null}
@@ -639,7 +639,7 @@ export function CompanyDnaOnboardingWizard() {
 
             {step === 3 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
-                <h2 className="text-xl font-bold text-[color:var(--t1)] sm:text-2xl">Connect your CRM</h2>
+                <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Connect your CRM</h2>
                 <p className="text-sm text-[color:var(--t2)]">
                   Connect HubSpot so we can mine objections, deal notes, and win/loss patterns (runs as a follow-up enrichment job).
                 </p>
@@ -650,7 +650,7 @@ export function CompanyDnaOnboardingWizard() {
                         <PlugZap className="h-6 w-6" />
                       </div>
                       <div>
-                        <p className="font-semibold text-[color:var(--t1)]">HubSpot</p>
+                        <p className="font-semibold text-black dark:text-[color:var(--t1)]">HubSpot</p>
                         <p className="text-sm text-[color:var(--t2)]">Recommended for objection intelligence.</p>
                       </div>
                     </div>
@@ -676,11 +676,11 @@ export function CompanyDnaOnboardingWizard() {
 
             {step === 4 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
-                <h2 className="text-xl font-bold text-[color:var(--t1)] sm:text-2xl">Fill the gaps</h2>
+                <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Fill the gaps</h2>
                 <p className="text-sm text-[color:var(--t2)]">Add ICP nuance, objections, or competitors you lose to.</p>
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="icp" className="text-[color:var(--t2)]">
+                    <Label htmlFor="icp" className="text-black dark:text-[color:var(--t1)]">
                       ICP refinements
                     </Label>
                     <Textarea
@@ -692,7 +692,7 @@ export function CompanyDnaOnboardingWizard() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="obj" className="text-[color:var(--t2)]">
+                    <Label htmlFor="obj" className="text-black dark:text-[color:var(--t1)]">
                       Objections your team hears
                     </Label>
                     <Textarea
@@ -704,7 +704,7 @@ export function CompanyDnaOnboardingWizard() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="comp" className="text-[color:var(--t2)]">
+                    <Label htmlFor="comp" className="text-black dark:text-[color:var(--t1)]">
                       Competitors & alternatives
                     </Label>
                     <Textarea
@@ -738,7 +738,7 @@ export function CompanyDnaOnboardingWizard() {
                   <Sparkles className="h-8 w-8" />
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-bold text-[color:var(--t1)]">You&apos;re set</h2>
+                  <h2 className="text-2xl font-bold text-black dark:text-[color:var(--t1)]">You&apos;re set</h2>
                   <p className="max-w-md text-sm text-[color:var(--t2)]">
                     We merged quick analysis, deep enrichment, and your notes into Company DNA. Next we&apos;ll generate objection cards — then you land on your live DNA workspace.
                   </p>

@@ -128,7 +128,7 @@ export function OnboardingCoachInsightsPanel({
           >
             <p
               className={cn(
-                'font-semibold leading-snug tracking-tight text-foreground',
+                'font-semibold leading-snug tracking-tight text-black dark:text-foreground',
                 rail
                   ? 'text-sm leading-snug xl:text-[0.95rem]'
                   : 'max-w-4xl text-lg md:text-xl'

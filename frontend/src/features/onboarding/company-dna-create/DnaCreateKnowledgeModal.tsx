@@ -91,7 +91,7 @@ export function DnaCreateKnowledgeModal({
       >
         <header className="flex shrink-0 items-start justify-between border-b px-[18px] py-4" style={{ borderColor: 'var(--line)' }}>
           <div className="min-w-0 pr-3">
-            <h2 id="dna-knowledge-modal-title" className="font-semibold tracking-tight" style={{ fontSize: 14, color: 'var(--t1)' }}>
+            <h2 id="dna-knowledge-modal-title" className="font-semibold tracking-tight text-black dark:text-[color:var(--t1)]" style={{ fontSize: 14 }}>
               Add sources
             </h2>
             <p className="mt-1" style={{ fontSize: 11, color: 'var(--t3)' }}>

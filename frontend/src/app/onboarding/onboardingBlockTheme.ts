@@ -20,24 +20,30 @@ export const onboardingBlockThemeVarsDark = {
   '--onb-blue-soft': 'rgba(59, 130, 246, 0.14)',
   '--onb-primary-cta': '#2d4369',
   '--onb-primary-cta-hover': '#354f7f',
+  '--onb-card-shadow': '0 1px 0 rgba(255,255,255,0.03) inset',
+  '--onb-control-shadow': 'inset 0 1px 2px rgba(0,0,0,0.3)',
+  '--onb-quiz-shadow': 'none',
 } as CSSProperties;
 
 /** Calm light surface stack — matches marketing “off-white + white cards”. */
 export const onboardingBlockThemeVarsLight = {
-  '--bg': '#f8fafc',
+  '--bg': '#f3f7ff',
   '--s1': '#ffffff',
-  '--s2': '#f4f6f9',
-  '--s3': '#f9fafb',
+  '--s2': '#f8fbff',
+  '--s3': '#eef5ff',
   '--s4': '#ffffff',
-  '--line': 'rgba(15, 23, 42, 0.07)',
-  '--line2': 'rgba(15, 23, 42, 0.12)',
-  '--t1': '#0f1728',
-  '--t2': '#475569',
-  '--t3': '#64748b',
-  '--onb-blue': '#2563eb',
-  '--onb-blue-soft': 'rgba(37, 99, 235, 0.12)',
-  '--onb-primary-cta': '#1e3a5f',
-  '--onb-primary-cta-hover': '#2a4f7a',
+  '--line': 'rgba(37, 56, 88, 0.10)',
+  '--line2': 'rgba(37, 56, 88, 0.16)',
+  '--t1': '#102033',
+  '--t2': '#40536b',
+  '--t3': '#6b7c93',
+  '--onb-blue': '#3b82f6',
+  '--onb-blue-soft': 'rgba(59, 130, 246, 0.14)',
+  '--onb-primary-cta': '#2d4369',
+  '--onb-primary-cta-hover': '#354f7f',
+  '--onb-card-shadow': '0 18px 48px rgba(37,56,88,0.09), 0 1px 0 rgba(255,255,255,0.96) inset',
+  '--onb-control-shadow': '0 1px 2px rgba(37,56,88,0.04), 0 0 0 1px rgba(255,255,255,0.72) inset',
+  '--onb-quiz-shadow': '0 1px 2px rgba(37,56,88,0.05), 0 1px 0 rgba(255,255,255,0.82) inset',
 } as CSSProperties;
 
 /** @deprecated Prefer `useOnboardingShellTheme().style` for theme-aware surfaces. */
@@ -45,7 +51,7 @@ export const onboardingBlockThemeVars = onboardingBlockThemeVarsDark;
 
 /** Rounded block / card (matches welcome path cards). */
 export const onbCardShell =
-  'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]';
+  'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] shadow-[var(--onb-card-shadow)]';
 
 /** Taller path-style cards with vertical rhythm. */
 export const onbPathCardShell = cn(
@@ -55,20 +61,20 @@ export const onbPathCardShell = cn(
 
 /** Field label — sentence case, clearly above inputs (not placeholder-sized). */
 export const onbFieldLabel =
-  'text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]';
+  'text-[15px] font-semibold tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
 
 /** One-line hint under a label — readable on dark backgrounds. */
 export const onbFieldHelp = 'text-[13px] leading-snug text-[color:var(--t2)]';
 
 /** Small caps section label (e.g. TEAM SIZE). */
 export const onbCapsLabel =
-  'text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]';
+  'text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]';
 
 /** Text inputs / textareas — elevated “well” vs card surface (`--s2`). */
 export function onbInputCls(hasError: boolean) {
   return cn(
     'w-full min-h-[48px] rounded-[10px] border bg-[color:var(--s4)] px-3.5 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
-    'shadow-[inset_0_1px_2px_rgba(0,0,0,0.3)]',
+    'shadow-[var(--onb-control-shadow)]',
     'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)]',
     'outline-none transition-[border-color,box-shadow] duration-150',
     'focus:border-[color:color-mix(in_oklab,var(--onb-blue)_50%,var(--line2)_50%)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)]',
@@ -82,7 +88,7 @@ export function onbInputCls(hasError: boolean) {
 export function onbSelectCls() {
   return cn(
     'w-full min-h-[48px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] px-3.5 py-3 text-[15px] text-[color:var(--t1)]',
-    'shadow-[inset_0_1px_2px_rgba(0,0,0,0.28)]',
+    'shadow-[var(--onb-control-shadow)]',
     'outline-none transition-[border-color,box-shadow] duration-150',
     'hover:border-[color:color-mix(in_oklab,var(--t3)_18%,var(--line2)_82%)]',
     'focus:border-[color:color-mix(in_oklab,var(--onb-blue)_55%,var(--line2)_45%)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)]',
@@ -96,7 +102,7 @@ export function onbSelectCls() {
 export function onbQuizInputCls(hasError = false) {
   return cn(
     'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
-    'shadow-none ring-1 ring-[color:var(--line2)]',
+    'shadow-[var(--onb-quiz-shadow)] ring-1 ring-[color:var(--line2)]',
     'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)] placeholder:font-normal',
     'outline-none transition-[background-color,ring-color] duration-200',
     'hover:bg-[color:color-mix(in_oklab,var(--s2)_40%,var(--s3)_60%)] hover:ring-[color:color-mix(in_oklab,var(--t3)_18%,var(--line2)_82%)]',

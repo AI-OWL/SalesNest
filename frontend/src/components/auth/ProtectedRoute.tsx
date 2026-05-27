@@ -17,8 +17,10 @@ export function ProtectedRoute({
   loadingFallback,
 }: ProtectedRouteProps) {
   const router = useRouter();
-  const { user, session, profile, loading, initialized, initialize, role } = useAuthStore();
+  const { user, session, profile, loading, initialized, initialize, fetchProfile, role } = useAuthStore();
   const [authState, setAuthState] = useState<AuthState>("loading");
+  const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
+  const [checkingOnboarding, setCheckingOnboarding] = useState(false);
 
   /* Initialize auth store */
   const initializeAuth = useCallback(async () => {
@@ -30,6 +32,11 @@ export function ProtectedRoute({
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
+
+  useEffect(() => {
+    setOnboardingRefreshUserId(null);
+    setCheckingOnboarding(false);
+  }, [user?.id]);
 
   /* Determine auth state */
   useEffect(() => {
@@ -68,12 +75,26 @@ export function ProtectedRoute({
     // Sales reps skip onboarding entirely — never redirect them to /onboarding
     if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
+    if (checkingOnboarding) return;
+    const userId = user?.id ?? null;
+    if (userId && onboardingRefreshUserId !== userId) {
+      let cancelled = false;
+      setCheckingOnboarding(true);
+      void fetchProfile().finally(() => {
+        if (cancelled) return;
+        setOnboardingRefreshUserId(userId);
+        setCheckingOnboarding(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
       router.replace("/onboarding/company-dna");
       return;
     }
     router.replace("/onboarding");
-  }, [authState, profile, user, router, role]);
+  }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding]);
 
   /* Hatch gate: redirect reps with hatch_required to learning flow */
   useEffect(() => {
@@ -92,7 +113,7 @@ export function ProtectedRoute({
   }, [authState, profile, router]);
 
   /* Show loading until we have a profile object (at least one fetch) for gated routes */
-  if (authState === "loading" || (authState === "authenticated" && profile === null)) {
+  if (authState === "loading" || (authState === "authenticated" && (profile === null || checkingOnboarding))) {
     if (loadingFallback) return <>{loadingFallback}</>;
     return <RouteMorphLoading label="Verifying your session" />;
   }

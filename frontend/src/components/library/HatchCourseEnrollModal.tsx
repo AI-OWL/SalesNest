@@ -284,7 +284,7 @@ export function HatchCourseEnrollModal({
           </button>
           <p className="text-center text-[12px] text-[color:var(--t2)] sm:text-left">
             <Link
-              href="/hatch/admin/invite"
+              href="/team/invite"
               className="font-medium text-[color:var(--blue)] underline-offset-2 hover:text-[color:var(--blue-h)] hover:underline"
             >
               Email invites

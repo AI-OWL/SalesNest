@@ -94,7 +94,7 @@ function buildAttentionItems(
       noteType: 'warning',
       title: 'No reps enrolled yet',
       detail: 'Invite your team first so workspace alerts and coaching priorities can start tracking.',
-      href: '/hatch/admin/invite',
+      href: '/team/invite',
       actionLabel: 'Fix',
     });
   }

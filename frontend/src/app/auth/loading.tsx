@@ -1,5 +1,4 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
-
+/** Auth segment loading — do not show login splash here (it blocked /auth/login). */
 export default function AuthLoading() {
-  return <SalesNestGenericRouteSkeleton page="Account" detail="loading sign-in" maxWidthClassName="max-w-[480px]" />;
+  return null;
 }

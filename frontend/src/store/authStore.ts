@@ -61,6 +61,9 @@ const initPromise = new Promise<void>((resolve) => {
 
 let authStateChangeUnsubscribe: (() => void) | null = null;
 let initializing = false;
+const PROFILE_CACHE_MS = 30_000;
+let lastProfileFetchAt = 0;
+let profileFetchInFlight: Promise<void> | null = null;
 
 /** Public site URL baked in at build (GitHub: FRONTEND_PUBLIC_URL → SITE_URL + APP_URL). */
 function getConfiguredPublicSiteRaw(): string {
@@ -160,91 +163,104 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    * as a cross-check. Avoids `supabase.from('profiles')` alone, which can
    * reflect a trigger row (wrong role / placeholder org) after register.
    */
-  fetchProfile: async () => {
-    // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
-    console.log('[AuthStore] refreshProfile called');
+  fetchProfile: async (options?: { force?: boolean }) => {
     const user = get().user;
     if (!user || isLocalMode) return;
 
+    const now = Date.now();
+    if (
+      !options?.force &&
+      get().profile &&
+      now - lastProfileFetchAt < PROFILE_CACHE_MS
+    ) {
+      return;
+    }
+
+    if (profileFetchInFlight && !options?.force) {
+      await profileFetchInFlight;
+      return;
+    }
+
     const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-    try {
-      const token = await get().getToken();
-      if (!token) {
-        log.warn('fetch_profile_no_token');
-        return;
-      }
-
-      const [meRes] = await Promise.all([
-        fetch(`${API_BASE}/api/auth/me`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        }),
-        get().fetchPermissions(),
-      ]);
-
-      let row: Record<string, unknown> | null = null;
-      if (meRes.ok) {
-        const body = (await meRes.json()) as {
-          profile?: Record<string, unknown> | null;
-          email?: string | null;
-        };
-        row = body.profile ? { ...body.profile } : null;
-        const authEmail = typeof body.email === 'string' ? body.email.trim() : '';
-        if (row && authEmail) {
-          const rowEmail = typeof row.email === 'string' ? String(row.email).trim() : '';
-          if (!rowEmail) {
-            row = { ...row, email: authEmail };
-          }
-        }
-        log.info('profile_loaded', { userId: user.id, role: row?.role });
-      } else {
-        log.warn('fetch_me_http', { status: meRes.status });
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .single();
-        if (error) {
-          log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
+    const run = async () => {
+      try {
+        const token = await get().getToken();
+        if (!token) {
+          log.warn('fetch_profile_no_token');
           return;
         }
-        row = data ? { ...data } : null;
-        log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
-      }
 
-      if (!row) {
-        log.warn('fetch_profile_empty');
-        return;
-      }
-
-      try {
-        const res = await fetch(`${API_BASE}/api/onboarding/status`, {
+        const mePromise = fetch(`${API_BASE}/api/auth/me`, {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         });
-        if (res.ok) {
-          const st = (await res.json()) as { completed?: boolean };
-          if (typeof st?.completed === 'boolean') {
-            row = { ...row, onboarding_completed: st.completed };
-          }
-          log.info('onboarding_status_merged', { completed: st?.completed });
-        } else {
-          log.warn('onboarding_status_merge_http', { status: res.status });
-        }
-      } catch (e) {
-        log.warn('onboarding_status_merge_failed', withError(e));
-      }
+        const onboardingPromise = fetch(`${API_BASE}/api/onboarding/status`, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        });
 
-      set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
-      const p = get().profile;
-      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
-      console.log('[AuthStore] profile loaded:', p);
-      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
-      console.log('[AuthStore] onboarding_completed:', p?.onboarding_completed);
-      // eslint-disable-next-line no-console -- temp debug: onboarding / profile refresh
-      console.log('[AuthStore] refreshProfile result:', p);
-    } catch (error) {
-      log.error('fetch_profile_exception', withError(error));
-    }
+        const [meRes] = await Promise.all([mePromise, get().fetchPermissions()]);
+
+        let row: Record<string, unknown> | null = null;
+        if (meRes.ok) {
+          const body = (await meRes.json()) as {
+            profile?: Record<string, unknown> | null;
+            email?: string | null;
+          };
+          row = body.profile ? { ...body.profile } : null;
+          const authEmail = typeof body.email === 'string' ? body.email.trim() : '';
+          if (row && authEmail) {
+            const rowEmail = typeof row.email === 'string' ? String(row.email).trim() : '';
+            if (!rowEmail) {
+              row = { ...row, email: authEmail };
+            }
+          }
+          log.info('profile_loaded', { userId: user.id, role: row?.role });
+        } else {
+          log.warn('fetch_me_http', { status: meRes.status });
+          const { data, error } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', user.id)
+            .single();
+          if (error) {
+            log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
+            return;
+          }
+          row = data ? { ...data } : null;
+          log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
+        }
+
+        if (!row) {
+          log.warn('fetch_profile_empty');
+          return;
+        }
+
+        try {
+          const res = await onboardingPromise;
+          if (res.ok) {
+            const st = (await res.json()) as { completed?: boolean };
+            if (typeof st?.completed === 'boolean') {
+              row = { ...row, onboarding_completed: st.completed };
+            }
+            log.info('onboarding_status_merged', { completed: st?.completed });
+          } else {
+            log.warn('onboarding_status_merge_http', { status: res.status });
+          }
+        } catch (e) {
+          log.warn('onboarding_status_merge_failed', withError(e));
+        }
+
+        set({ profile: row, role: normalizeRole((row as { role?: string } | null)?.role) });
+        lastProfileFetchAt = Date.now();
+      } catch (error) {
+        log.error('fetch_profile_exception', withError(error));
+      }
+    };
+
+    profileFetchInFlight = run().finally(() => {
+      profileFetchInFlight = null;
+    });
+    await profileFetchInFlight;
   },
 
   fetchPermissions: async () => {
@@ -288,7 +304,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initialize: async () => {
     /* Avoid re-running Supabase setup on every route mount when the session is already warm. */
-    if (get().initialized && get().session) {
+    const state = get();
+    if (state.initialized && state.session) {
+      if (state.session.user && !state.profile) {
+        void state.fetchProfile();
+      }
       return;
     }
     if (initializing) return initPromise;
@@ -343,6 +363,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             await get().fetchProfile();
           }
         } else {
+          lastProfileFetchAt = 0;
+          profileFetchInFlight = null;
           set({ profile: null, permissions: [] });
         }
       });
@@ -688,6 +710,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async (redirectTo?: string) => {
+    lastProfileFetchAt = 0;
+    profileFetchInFlight = null;
     set({ loading: true });
 
     const loginUrl =

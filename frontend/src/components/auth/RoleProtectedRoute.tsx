@@ -2,29 +2,38 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { useAuthStore, type UserRole } from '@/store/authStore';
 
 interface RoleProtectedRouteProps {
   children: React.ReactNode;
   requiredRoles: UserRole[];
   fallbackPath?: string;
+  loadingFallback?: React.ReactNode;
 }
 
 export function RoleProtectedRoute({
   children,
   requiredRoles,
   fallbackPath = '/home',
+  loadingFallback,
 }: RoleProtectedRouteProps) {
   const router = useRouter();
-  const { profile, role } = useAuthStore();
+  const { profile, role, initialized, loading } = useAuthStore();
 
   useEffect(() => {
-    if (profile && !requiredRoles.includes(role)) {
+    if (!profile) return;
+    if (!requiredRoles.includes(role)) {
       router.replace(fallbackPath);
     }
   }, [profile, role, requiredRoles, fallbackPath, router]);
 
-  if (!profile || !requiredRoles.includes(role)) {
+  if (!initialized || loading || !profile) {
+    if (loadingFallback) return <>{loadingFallback}</>;
+    return <RouteMorphLoading variant="embedded" label="Loading" />;
+  }
+
+  if (!requiredRoles.includes(role)) {
     return null;
   }
 

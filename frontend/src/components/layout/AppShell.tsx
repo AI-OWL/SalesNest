@@ -73,6 +73,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const queryClient = useQueryClient();
   const { initialize, initialized } = useGamificationStore();
   const initRef = useRef(false);
+  const navPrefetchRef = useRef(false);
 
   useEffect(() => {
     if (!user || initialized || initRef.current) return;
@@ -80,10 +81,11 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     initialize();
   }, [user, initialized, initialize]);
 
-  // Warm main nav surfaces so route changes reuse cache (no refetch while stale).
+  // Warm main nav surfaces once per session (not on every route change).
   useEffect(() => {
     const uid = user?.id;
-    if (!uid) return;
+    if (!uid || navPrefetchRef.current) return;
+    navPrefetchRef.current = true;
     const common = { staleTime: TRAINING_DASHBOARD_STALE_MS } as const;
     void queryClient.prefetchQuery({
       queryKey: trainingDashboardQueryKey(uid),

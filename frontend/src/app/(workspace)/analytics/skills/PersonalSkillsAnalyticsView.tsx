@@ -19,7 +19,6 @@ import {
   Phone,
 } from 'lucide-react';
 import { authFetch } from '@/lib/api/authFetch';
-import { AppShell } from '@/components/layout/AppShell';
 import { SkillRadar, SkillHistoryChart } from '@/components/analytics/SkillRadar';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import {
@@ -300,8 +299,7 @@ export default function PersonalSkillsAnalyticsView() {
   }, [data]);
 
   return (
-    <AppShell enterpriseFrame>
-      <div className={cn('flex min-h-0 flex-1 flex-col', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div className={cn('flex min-h-0 flex-1 flex-col', ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
 
           {/* ── Header ── */}
@@ -709,8 +707,7 @@ export default function PersonalSkillsAnalyticsView() {
             </div>
           </div>
 
-        </div>
       </div>
-    </AppShell>
+    </div>
   );
 }

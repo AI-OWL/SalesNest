@@ -2693,3 +2693,19 @@ html:not(.dark) .obsidian-cosmos .section-divider {
 .sn-ws-skel {
   animation: sn-workspace-skeleton-pulse 1.4s ease-in-out infinite;
 }
+
+@keyframes sn-login-splash-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.sn-login-splash-progress {
+  height: 100%;
+  width: 0%;
+  background-color: #4f8ef7;
+  animation: sn-login-splash-progress 1.8s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}

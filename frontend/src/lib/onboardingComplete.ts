@@ -206,6 +206,49 @@ export function withCompanyDnaReadyQuery(path: string): string {
   return `${pathname}?${qs}${hash}`;
 }
 
+export type SkipOnboardingResponse = {
+  success: boolean;
+  onboarding_completed: boolean;
+  organization_id?: string | null;
+  role?: string | null;
+  redirect_to: string;
+};
+
+function applySkipOnboardingClientProfile(data: SkipOnboardingResponse) {
+  if (!data.onboarding_completed) return;
+  const cur = useAuthStore.getState().profile;
+  if (!cur) return;
+  const nextRole = (data.role as UserRole | undefined) || cur.role;
+  useAuthStore.setState({
+    profile: {
+      ...cur,
+      onboarding_completed: true,
+      organization_id: data.organization_id || cur.organization_id,
+      role: nextRole,
+    },
+    role: nextRole,
+  });
+}
+
+/** Exit onboarding with server defaults; refreshes profile for route guards. */
+export async function skipOnboarding(): Promise<SkipOnboardingResponse> {
+  const { data, error } = await api.post<SkipOnboardingResponse>(
+    '/api/onboarding/skip',
+    {},
+  );
+  if (error) throw new Error(error);
+  if (!data?.success) throw new Error('Could not skip onboarding');
+
+  applySkipOnboardingClientProfile(data);
+  await useAuthStore.getState().fetchProfile();
+  const profile = useAuthStore.getState().profile;
+  if (data.onboarding_completed && profile && !profile.onboarding_completed) {
+    applySkipOnboardingClientProfile(data);
+  }
+
+  return data;
+}
+
 export async function getOnboardingStatus() {
   const { data, error } = await api.get<OnboardingStatus>(
     '/api/onboarding/status'

@@ -120,9 +120,7 @@ export const useInvitationsStore = create<InvitationsState>((set, get) => ({
       const sentAny = sentCount > 0;
       const emailConfigured = data.email_provider_configured !== false;
       const inviteSuccessCopy =
-        sentCount === 1
-          ? '1 invitation saved.'
-          : `${sentCount} invitations saved.`;
+        sentCount === 1 ? 'Invite sent.' : `${sentCount} invites sent.`;
       const emailNotice =
         sentAny && !emailConfigured
           ? ' No email was sent — the API needs RESEND_API_KEY (Resend) to deliver invite mail. Invites still work from the pending list / invite link.'

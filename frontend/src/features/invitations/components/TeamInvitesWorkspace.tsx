@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   Check,
   CheckCircle2,
@@ -11,11 +11,13 @@ import {
   Link2,
   MailPlus,
   Users,
-  UserPlus,
   X,
 } from 'lucide-react';
+import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import { useInvitationsStore } from '@/store/invitationsStore';
 import { TeamInviteModal } from '@/features/invitations/components/TeamInviteModal';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 import {
   ENTERPRISE_SURFACE_PANEL,
@@ -25,17 +27,14 @@ import {
 interface TeamInvitesWorkspaceProps {
   presetInviteEmail?: string | null;
   showHeader?: boolean;
-  /** When true (e.g. standalone `/team/invite`), after a successful send navigate to Settings → Team & invites */
-  redirectAfterInviteSuccess?: boolean;
 }
 
 export function TeamInvitesWorkspace({
   presetInviteEmail = null,
   showHeader = true,
-  redirectAfterInviteSuccess = false,
 }: TeamInvitesWorkspaceProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const role = useAuthStore((s) => s.role);
   const {
     invitations,
     inviteLinks,
@@ -57,9 +56,15 @@ export function TeamInvitesWorkspace({
   const [revokingId, setRevokingId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchInvitations(true);
-    checkPaywall();
+    void fetchInvitations();
+    void checkPaywall();
   }, [fetchInvitations, checkPaywall]);
+
+  useEffect(() => {
+    const e = presetInviteEmail?.trim();
+    if (!e) return;
+    setShowModal(true);
+  }, [presetInviteEmail]);
 
   useEffect(() => {
     if (!successMessage) return;
@@ -67,11 +72,13 @@ export function TeamInvitesWorkspace({
     return () => window.clearTimeout(t);
   }, [successMessage, clearSuccess]);
 
-  const onInviteEmailSuccess = useCallback(() => {
-    if (!redirectAfterInviteSuccess) return;
-    if (pathname === '/settings') return;
-    router.replace('/settings?tab=team');
-  }, [pathname, redirectAfterInviteSuccess, router]);
+  const goBack = useCallback(() => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push(defaultAppHomeForRole(role));
+  }, [router, role]);
 
   const acceptedMembers = useMemo(
     () => invitations.filter((i) => i.status === 'accepted'),
@@ -115,31 +122,41 @@ export function TeamInvitesWorkspace({
     <div className="space-y-6">
       {/* ── Page header ── */}
       {showHeader ? (
-        <>
-          <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
-            <span>Team</span>
-            <ChevronRight className="size-3" />
-            <span className="text-[color:var(--t2)]">Invites</span>
-          </div>
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--line2)] pb-6">
-            <div>
-              <h1 className="text-[clamp(1.4rem,3vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-                Team &amp; Invites
-              </h1>
-              <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                Manage your team members and send invitations.
-              </p>
+        <header className="space-y-4 border-b border-[color:var(--line2)] pb-6">
+          <div className="flex min-w-0 items-start gap-3">
+            <TrainingFlowBackButton
+              onBack={goBack}
+              tone="subtle"
+              ariaLabel="Go back to previous page"
+              className="mt-0.5 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
+                <span>Team</span>
+                <ChevronRight className="size-3" />
+                <span className="text-[color:var(--t2)]">Invites</span>
+              </div>
+              <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h1 className="text-[clamp(1.4rem,3vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
+                    Team &amp; Invites
+                  </h1>
+                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                    Manage your team members and send invitations.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowModal(true)}
+                  className="inline-flex items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                >
+                  <MailPlus className="size-4" />
+                  Invite member
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowModal(true)}
-              className="inline-flex items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-            >
-              <MailPlus className="size-4" />
-              Invite member
-            </button>
           </div>
-        </>
+        </header>
       ) : null}
 
       {/* ── Banners ── */}
@@ -195,21 +212,11 @@ export function TeamInvitesWorkspace({
 
       {/* ── Team members card ── */}
       <section className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 pb-5 pt-6')}>
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Team members</h2>
-            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
-              {acceptedMembers.length} active member{acceptedMembers.length !== 1 ? 's' : ''}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)]"
-          >
-            <UserPlus className="size-3.5" />
-            Invite
-          </button>
+        <div className="mb-4">
+          <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Team members</h2>
+          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+            {acceptedMembers.length} active member{acceptedMembers.length !== 1 ? 's' : ''}
+          </p>
         </div>
 
         {acceptedMembers.length === 0 ? (
@@ -434,7 +441,6 @@ export function TeamInvitesWorkspace({
         initialEmail={presetInviteEmail}
         onSendInvites={sendInvitations}
         onCreateInviteLink={createInviteLink}
-        onSendSuccess={onInviteEmailSuccess}
       />
     </div>
   );

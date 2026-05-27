@@ -20,7 +20,6 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { AppShell } from '@/components/layout/AppShell';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
@@ -47,13 +46,13 @@ import {
   MOCK_TEAM_SKILL_REPS,
   MOCK_TEAM_SKILL_STATS,
   USE_MOCK_TEAM_SKILL_ANALYTICS,
-} from '@/app/analytics/skills/teamSkillsAnalyticsMock';
-import { RepProfileDrawer, TeamInsightBanner } from '@/app/analytics/skills/teamSkillsAnalyticsPanels';
+} from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
+import { RepProfileDrawer, TeamInsightBanner } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
 import {
   buildAssignableReps,
   enrichSkillRadarReps,
   resolveRepContext,
-} from '@/app/analytics/skills/teamSkillsRepUtils';
+} from '@/app/(workspace)/analytics/skills/teamSkillsRepUtils';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -449,8 +448,7 @@ export default function TeamSkillsAnalyticsView() {
   };
 
   return (
-    <AppShell enterpriseFrame>
-      <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
 
           {/* ── HEADER ────────────────────────────────────── */}
@@ -726,7 +724,6 @@ export default function TeamSkillsAnalyticsView() {
               </div>
             </motion.div>
           )}
-        </div>
       </div>
 
       {/* Rep detail drawer */}
@@ -758,6 +755,6 @@ export default function TeamSkillsAnalyticsView() {
       ) : null}
 
       <Toast toast={toast} />
-    </AppShell>
+    </div>
   );
 }

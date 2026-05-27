@@ -304,9 +304,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initialize: async () => {
     /* Avoid re-running Supabase setup on every route mount when the session is already warm. */
-    if (get().initialized && get().session) {
-      if (get().session.user && !get().profile) {
-        void get().fetchProfile();
+    const state = get();
+    if (state.initialized && state.session) {
+      if (state.session.user && !state.profile) {
+        void state.fetchProfile();
       }
       return;
     }

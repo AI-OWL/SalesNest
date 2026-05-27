@@ -724,7 +724,6 @@ export default function TeamSkillsAnalyticsView() {
               </div>
             </motion.div>
           )}
-        </div>
       </div>
 
       {/* Rep detail drawer */}

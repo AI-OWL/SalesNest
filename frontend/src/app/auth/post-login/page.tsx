@@ -29,7 +29,7 @@ export default function AuthPostLoginPage() {
       const splashStart = Date.now();
       try {
         await initialize();
-        await fetchProfile({ force: true });
+        await fetchProfile();
       } catch {
         /* still route — ProtectedRoute will recover */
       }

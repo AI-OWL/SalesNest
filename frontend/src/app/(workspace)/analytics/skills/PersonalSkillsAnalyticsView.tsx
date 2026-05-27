@@ -707,7 +707,6 @@ export default function PersonalSkillsAnalyticsView() {
             </div>
           </div>
 
-        </div>
       </div>
     </div>
   );

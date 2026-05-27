@@ -1209,13 +1209,9 @@ export default function LearningAnalyticsClient() {
 
   if (isAnalyticsLoading) {
     return (
-      <ProtectedRoute>
-        <AppShell enterpriseFrame>
-          <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-            <RouteMorphLoading label="Loading analytics" variant="embedded" />
-          </div>
-        </AppShell>
-      </ProtectedRoute>
+      <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+        <RouteMorphLoading label="Loading analytics" variant="embedded" />
+      </div>
     );
   }
 

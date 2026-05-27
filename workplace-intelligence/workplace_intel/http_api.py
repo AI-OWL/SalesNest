@@ -73,7 +73,11 @@ async def resume_graph(body: ResumeRequest) -> ResumeResponse:
                 "organization_id": body.organization_id,
                 "status": "pending_review",
                 "summary_signals": _summary_payload(result),
-                "coaching_patterns": {"proposals": result.get("curriculum") or []},
+                "coaching_patterns": {
+                    "proposals": result.get("curriculum") or [],
+                    "refusal_message": result.get("refusal_message"),
+                    "verification_report": result.get("verification_report") or {},
+                },
             }
         )
         return ResumeResponse(
@@ -94,6 +98,8 @@ async def resume_graph(body: ResumeRequest) -> ResumeResponse:
         "proposals": result.get("curriculum") or [],
         "admin_decision": result.get("admin_decision"),
         "final_status": final_status,
+        "refusal_message": result.get("refusal_message"),
+        "verification_report": result.get("verification_report") or {},
     }
     await backend.post_callback(
         {

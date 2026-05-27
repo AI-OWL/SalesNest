@@ -13,6 +13,7 @@ from app.models.company_dna import CompanyDna
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_modules import HatchModule
 from app.models.workplace_curriculum_proposals import WorkplaceCurriculumProposal
+from app.models.workplace_evidence_ledgers import WorkplaceEvidenceLedger
 from app.models.workplace_signals import WorkplaceSignal
 
 logger = logging.getLogger(__name__)
@@ -165,6 +166,107 @@ def _persist_approved_rows(
         )
 
 
+def _persist_evidence_ledger_rows(
+    *,
+    db: Any,
+    organization_id: UUID,
+    run_id: UUID,
+    summary_signals: Dict[str, Any],
+    proposals: List[Dict[str, Any]],
+    verification_report: Dict[str, Any],
+) -> None:
+    """Persist auditable claim-level evidence records after admin approval."""
+    retrieval_path = ["workplace_events", "company_dna", "training_sessions"]
+
+    def _add_claim(
+        *,
+        claim_type: str,
+        claim_text: str,
+        citations: List[str],
+        confidence: Optional[float],
+        supporting_evidence: List[Dict[str, Any]],
+        metadata: Dict[str, Any],
+    ) -> None:
+        if not claim_text.strip():
+            return
+        db.add(
+            WorkplaceEvidenceLedger(
+                organization_id=organization_id,
+                intelligence_run_id=run_id,
+                claim_type=claim_type,
+                claim_text=claim_text.strip(),
+                citations=citations,
+                confidence=confidence,
+                verification_status="verified",
+                retrieval_path=retrieval_path,
+                supporting_evidence=supporting_evidence,
+                contradictions=[],
+                metadata_json=metadata,
+            )
+        )
+
+    for cluster in (summary_signals.get("patterns") or {}).get("clusters") or []:
+        if not isinstance(cluster, dict):
+            continue
+        citations = [str(x) for x in (cluster.get("event_ids") or []) if x is not None]
+        supporting = [{"event_id": c} for c in citations]
+        _add_claim(
+            claim_type="pattern",
+            claim_text=str(cluster.get("summary") or cluster.get("title") or ""),
+            citations=citations,
+            confidence=0.9 if citations else None,
+            supporting_evidence=supporting,
+            metadata={"title": cluster.get("title"), "supporting_quotes": cluster.get("supporting_quotes") or []},
+        )
+
+    for item in (summary_signals.get("mistakes") or {}).get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        citations = [str(x) for x in (item.get("evidence_event_ids") or []) if x is not None]
+        supporting = [{"event_id": c} for c in citations]
+        _add_claim(
+            claim_type="mistake",
+            claim_text=str(item.get("summary") or item.get("error_type") or ""),
+            citations=citations,
+            confidence=0.9 if citations else None,
+            supporting_evidence=supporting,
+            metadata={"severity": item.get("severity"), "error_type": item.get("error_type")},
+        )
+
+    for item in (summary_signals.get("problems") or {}).get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        citations = [str(x) for x in (item.get("evidence_event_ids") or []) if x is not None]
+        supporting = [{"event_id": c} for c in citations]
+        _add_claim(
+            claim_type="problem",
+            claim_text=str(item.get("dynamic_blocker") or item.get("dynamic_remediation") or ""),
+            citations=citations,
+            confidence=0.9 if citations else None,
+            supporting_evidence=supporting,
+            metadata={"urgency": item.get("urgency")},
+        )
+
+    for proposal in proposals[:12]:
+        if not isinstance(proposal, dict):
+            continue
+        title = str(proposal.get("module_title") or "").strip()
+        citations = [str(x) for x in (proposal.get("evidence_event_ids") or []) if x is not None]
+        supporting = [{"event_id": c} for c in citations]
+        _add_claim(
+            claim_type="proposal",
+            claim_text=title or str(proposal.get("target_skill_gap") or ""),
+            citations=citations,
+            confidence=0.92 if citations else None,
+            supporting_evidence=supporting,
+            metadata={
+                "target_skill_gap": proposal.get("target_skill_gap"),
+                "outline_points": proposal.get("outline_points") or [],
+                "verification_report": verification_report or {},
+            },
+        )
+
+
 async def maybe_publish_workplace_intelligence(
     *,
     organization_id: UUID,
@@ -184,6 +286,7 @@ async def maybe_publish_workplace_intelligence(
     proposals: List[Dict[str, Any]] = list(coaching_patterns.get("proposals") or [])
     if not proposals:
         return
+    verification_report = dict(coaching_patterns.get("verification_report") or {})
 
     published_at = _utcnow().isoformat()
     extracted = _extract_workplace_insights(summary_signals)
@@ -206,6 +309,14 @@ async def maybe_publish_workplace_intelligence(
             run_id=run_id,
             summary_signals=summary_signals,
             proposals=proposals,
+        )
+        _persist_evidence_ledger_rows(
+            db=db,
+            organization_id=organization_id,
+            run_id=run_id,
+            summary_signals=summary_signals,
+            proposals=proposals,
+            verification_report=verification_report,
         )
 
         dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()

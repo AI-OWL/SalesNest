@@ -65,6 +65,11 @@ export interface CurriculumProposalDraft {
   target_skill_gap?: string
   outline_points?: string[]
   required_context_dna?: string
+  /**
+   * Evidence ids that back this proposal (may include both workplace event ids and
+   * document chunk ids, depending on what was available in the context-pack).
+   */
+  evidence_event_ids?: string[]
 }
 
 export interface WorkplaceIntelligenceRun {
@@ -76,6 +81,8 @@ export interface WorkplaceIntelligenceRun {
   coaching_patterns: {
     proposals?: CurriculumProposalDraft[]
     admin_decision?: string
+    refusal_message?: string
+    verification_report?: Record<string, unknown>
     skipped?: boolean
   }
   error_log: string | null

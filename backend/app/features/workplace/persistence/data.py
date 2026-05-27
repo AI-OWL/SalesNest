@@ -11,7 +11,7 @@ from sqlalchemy import and_, func, text
 
 from app.database import get_db_session
 from app.features.crm.encryption import decrypt_credentials, encrypt_credentials
-from app.models import WorkplaceConnection, WorkplaceEvent, WorkplaceIngestionJob
+from app.models import CompanyDnaDocumentChunk, WorkplaceConnection, WorkplaceEvent, WorkplaceIngestionJob
 
 
 class WorkplaceData:
@@ -411,4 +411,33 @@ class WorkplaceData:
                 .limit(max(1, min(limit, 1000)))
                 .all()
             )
+
+    async def list_document_chunks(
+        self,
+        *,
+        organization_id: UUID,
+        window_start: Optional[datetime],
+        window_end: Optional[datetime],
+        limit: int,
+    ) -> List[CompanyDnaDocumentChunk]:
+        """
+        List redacted Company DNA document chunks for use inside the Workplace context-pack.
+
+        These chunks are treated as evidence items and must be deterministic (ids are stable UUIDs).
+        """
+        with get_db_session() as db:
+            q = db.query(CompanyDnaDocumentChunk).filter(
+                CompanyDnaDocumentChunk.organization_id == organization_id
+            )
+            if window_start is not None:
+                q = q.filter(CompanyDnaDocumentChunk.occurred_at >= window_start)
+            if window_end is not None:
+                q = q.filter(CompanyDnaDocumentChunk.occurred_at <= window_end)
+
+            rows = (
+                q.order_by(CompanyDnaDocumentChunk.occurred_at.desc())
+                .limit(max(1, min(limit, 500)))
+                .all()
+            )
+            return rows
 

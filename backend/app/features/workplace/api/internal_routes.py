@@ -114,9 +114,18 @@ async def internal_context_pack(
         offset=0,
         limit=limit,
     )
+    remaining = max(0, limit - len(rows))
+    doc_chunks = []
+    if remaining > 0:
+        doc_chunks = await _data.list_document_chunks(
+            organization_id=org,
+            window_start=window_start,
+            window_end=window_end,
+            limit=remaining,
+        )
     pack = build_agent_context_pack(
         organization_id=org,
-        rows=rows,
+        rows=[*rows, *doc_chunks],
         window_start=window_start,
         window_end=window_end,
     )

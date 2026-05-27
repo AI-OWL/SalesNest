@@ -48,13 +48,14 @@ from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink
 from .training_sessions import TrainingSession
 from .workplace_connections import WorkplaceConnection
+from .workplace_curriculum_proposals import WorkplaceCurriculumProposal
+from .workplace_evidence_ledgers import WorkplaceEvidenceLedger
 from .workplace_events import WorkplaceEvent
 from .workplace_ingestion_jobs import WorkplaceIngestionJob
-from .workplace_curriculum_proposals import WorkplaceCurriculumProposal
-from .workplace_curriculum_proposals import WorkplaceCurriculumProposal
 from .workplace_intelligence_runs import WorkplaceIntelligenceRun
 from .workplace_signals import WorkplaceSignal
-from .workplace_signals import WorkplaceSignal
+from .company_dna_documents import CompanyDnaDocument
+from .company_dna_document_chunks import CompanyDnaDocumentChunk
 
 __all__ = [
     "AuditLog",
@@ -114,4 +115,7 @@ __all__ = [
     "WorkplaceIntelligenceRun",
     "WorkplaceSignal",
     "WorkplaceCurriculumProposal",
+    "WorkplaceEvidenceLedger",
+    "CompanyDnaDocument",
+    "CompanyDnaDocumentChunk",
 ]

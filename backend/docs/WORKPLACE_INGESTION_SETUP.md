@@ -8,7 +8,9 @@ Run in Supabase SQL editor (in order):
 2. `migrations/workplace_ingestion_phase1_patch.sql`
 3. `migrations/workplace_intelligence_phase2.sql` + `phase2_patch.sql`
 4. `migrations/workplace_intelligence_phase3_signals.sql`
-5. `migrations/workplace_ingestion_drop_body_text.sql`
+5. `migrations/workplace_company_dna_document_chunks_phase25.sql` (enables Company DNA document evidence chunks in Workplace RAG)
+6. `migrations/workplace_intelligence_phase4_evidence_ledger.sql`
+7. `migrations/workplace_ingestion_drop_body_text.sql`
 
 ## 2. Backend environment
 

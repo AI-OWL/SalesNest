@@ -69,7 +69,11 @@ def build_graph() -> StateGraph:
     builder.add_edge("merge_signals", "practice_linker")
     builder.add_edge("practice_linker", "curriculum_drafter")
     builder.add_edge("curriculum_drafter", "quality_check")
-    builder.add_edge("quality_check", "admin_review")
+    builder.add_conditional_edges(
+        "quality_check",
+        lambda s: "admin_review" if (s.get("curriculum") or []) else "skip",
+        {"admin_review": "admin_review", "skip": "skip"},
+    )
     builder.add_conditional_edges(
         "admin_review",
         route_after_admin,

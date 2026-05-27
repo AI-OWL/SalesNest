@@ -187,7 +187,12 @@ async def process_intelligence_message(body: Dict[str, Any]) -> None:
     }
     if final_status == "skipped":
         callback_payload["summary_signals"] = {"triage": result.get("triage") or {}}
-        callback_payload["coaching_patterns"] = {"skipped": True, "triage": result.get("triage") or {}}
+        callback_payload["coaching_patterns"] = {
+            "skipped": True,
+            "triage": result.get("triage") or {},
+            "refusal_message": result.get("refusal_message"),
+            "verification_report": result.get("verification_report") or {},
+        }
     await backend.post_callback(callback_payload)
     log.info("graph_complete", status=status)
 

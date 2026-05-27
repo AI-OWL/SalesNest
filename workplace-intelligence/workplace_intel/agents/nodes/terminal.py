@@ -31,4 +31,9 @@ async def skip_node(state: IntelligenceState) -> Dict[str, Any]:
         run_id=state.get("run_id"),
         branch=(state.get("triage") or {}).get("branch"),
     )
-    return {"final_status": "skipped"}
+    out: Dict[str, Any] = {"final_status": "skipped"}
+    if state.get("refusal_message"):
+        out["refusal_message"] = state.get("refusal_message")
+    if state.get("verification_report"):
+        out["verification_report"] = state.get("verification_report")
+    return out

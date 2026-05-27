@@ -10,6 +10,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Up
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+from workplace_data.redaction import redact_text
+
 from app.database import get_db_session
 from app.features.auth import AuthContext, require_admin
 from app.features.hatch_ai.deep_enrichment import (
@@ -18,7 +20,7 @@ from app.features.hatch_ai.deep_enrichment import (
     merge_crm_enrichment_org_settings,
     run_admin_crm_enrichment_job,
 )
-from app.models import CRMConnection, HatchModuleGenerationJob
+from app.models import CompanyDnaDocument, CompanyDnaDocumentChunk, CRMConnection, HatchModuleGenerationJob
 
 from .ai_company_analyzer import CompanyAnalyzer
 from .ai_insights import HatchInsightsGenerator
@@ -261,7 +263,45 @@ async def upload_company_document(
             status_code=422,
             detail="Could not extract text from this file. Try a different PDF or DOCX.",
         )
-    return UploadDocumentResponse(extracted_text=text.strip())
+    extracted_text = text.strip()
+    redacted = redact_text(extracted_text)
+
+    # Phase 2.5: persist as redacted document evidence for Workplace-only RAG.
+    with get_db_session() as db:
+        document = CompanyDnaDocument(
+            organization_id=auth.org_id,
+            uploaded_by_id=auth.user_id,
+            filename=file.filename,
+            content_type=content_type,
+            extracted_text_redacted=redacted,
+            char_count=len(extracted_text),
+        )
+        db.add(document)
+        db.flush()
+        db.refresh(document)
+
+        chunk = CompanyDnaDocumentChunk(
+            organization_id=auth.org_id,
+            document_id=document.id,
+            chunk_index=0,
+            provider="company_dna_document",
+            section_name="document",
+            page_number=None,
+            trust_score=None,
+            author_external_id=str(auth.user_id),
+            author_email=None,
+            author_display_name=None,
+            thread_id=str(document.id),
+            channel_name=file.filename,
+            occurred_at=datetime.now(timezone.utc),
+            body_redacted=redacted,
+            metadata_json={"file_name": file.filename},
+        )
+        db.add(chunk)
+        db.flush()
+
+    # Keep returning the extracted text for admin preview UX.
+    return UploadDocumentResponse(extracted_text=extracted_text)
 
 
 @router.post("/company-dna/generate-insights", response_model=GenerateInsightsResponse)

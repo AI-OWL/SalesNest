@@ -26,7 +26,7 @@ function formatWhen(iso: string | null) {
 }
 
 export function WorkplaceInsightsReviewPanel() {
-  const token = useAuthStore((s) => s.token);
+  const getToken = useAuthStore((s) => s.getToken);
   const [runs, setRuns] = useState<WorkplaceIntelligenceRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +35,7 @@ export function WorkplaceInsightsReviewPanel() {
   const [acting, setActing] = useState(false);
 
   const load = useCallback(async () => {
+    const token = await getToken();
     if (!token) return;
     setLoading(true);
     setError(null);
@@ -50,7 +51,7 @@ export function WorkplaceInsightsReviewPanel() {
     } finally {
       setLoading(false);
     }
-  }, [token, selectedId]);
+  }, [getToken, selectedId]);
 
   useEffect(() => {
     void load();
@@ -72,6 +73,7 @@ export function WorkplaceInsightsReviewPanel() {
         module_title: p.module_title || '',
         target_skill_gap: p.target_skill_gap || '',
         outline_points: [...(p.outline_points || [])],
+        evidence_event_ids: [...(p.evidence_event_ids || [])],
       })),
     );
   }, [selected?.id]);
@@ -79,6 +81,7 @@ export function WorkplaceInsightsReviewPanel() {
   const threadId = selected?.langgraph_thread_id || selected?.ingestion_job_id || '';
 
   const handleResume = async (decision: 'approved' | 'rejected' | 'modify') => {
+    const token = await getToken();
     if (!token || !threadId) return;
     setActing(true);
     setError(null);
@@ -184,6 +187,11 @@ export function WorkplaceInsightsReviewPanel() {
               {isPendingReview(selected.status) ? (
                 <>
                   <p className="text-sm font-medium text-foreground">Proposed coaching modules</p>
+                  {selected.coaching_patterns?.refusal_message ? (
+                    <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      {selected.coaching_patterns.refusal_message}
+                    </div>
+                  ) : null}
                   <div className="space-y-4">
                     {drafts.map((draft, idx) => (
                       <div
@@ -233,6 +241,20 @@ export function WorkplaceInsightsReviewPanel() {
                             setDrafts(next);
                           }}
                         />
+
+                        {(draft.evidence_event_ids?.length ?? 0) > 0 ? (
+                          <div className="mt-3 text-xs text-muted-foreground">
+                            Evidence (verified):{' '}
+                            <span className="font-medium text-foreground">
+                              {draft.evidence_event_ids!.length}
+                            </span>
+                            <div className="mt-1 text-[11px]">
+                              IDs:{' '}
+                              {draft.evidence_event_ids!.slice(0, 5).join(', ')}
+                              {draft.evidence_event_ids!.length > 5 ? '…' : ''}
+                            </div>
+                          </div>
+                        ) : null}
                       </div>
                     ))}
                   </div>
@@ -241,7 +263,7 @@ export function WorkplaceInsightsReviewPanel() {
                     <Button
                       type="button"
                       className="rounded-xl"
-                      disabled={acting || !threadId}
+                      disabled={acting || !threadId || drafts.length === 0}
                       onClick={() => void handleResume('approved')}
                     >
                       {acting ? (
@@ -255,7 +277,7 @@ export function WorkplaceInsightsReviewPanel() {
                       type="button"
                       variant="secondary"
                       className="rounded-xl"
-                      disabled={acting || !threadId}
+                      disabled={acting || !threadId || drafts.length === 0}
                       onClick={() => void handleResume('modify')}
                     >
                       <Pencil className="mr-2 h-4 w-4" />
@@ -265,7 +287,7 @@ export function WorkplaceInsightsReviewPanel() {
                       type="button"
                       variant="outline"
                       className="rounded-xl"
-                      disabled={acting || !threadId}
+                      disabled={acting || !threadId || drafts.length === 0}
                       onClick={() => void handleResume('rejected')}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
@@ -281,10 +303,23 @@ export function WorkplaceInsightsReviewPanel() {
                       ? ' Approved insights are saved to Company DNA and draft Hatch modules when a draft course exists.'
                       : null}
                   </p>
+                  {selected.coaching_patterns?.refusal_message ? (
+                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-destructive">
+                      {selected.coaching_patterns.refusal_message}
+                    </div>
+                  ) : null}
                   {selected.coaching_patterns?.proposals?.length ? (
                     <ul className="list-disc space-y-1 pl-5 text-foreground">
                       {selected.coaching_patterns.proposals.map((p, i) => (
-                        <li key={i}>{p.module_title}</li>
+                        <li key={i}>
+                          <span>{p.module_title}</span>
+                          {(p.evidence_event_ids?.length ?? 0) > 0 ? (
+                            <span className="text-xs text-muted-foreground">
+                              {' '}
+                              (evidence: {p.evidence_event_ids?.length})
+                            </span>
+                          ) : null}
+                        </li>
                       ))}
                     </ul>
                   ) : null}

@@ -26,3 +26,6 @@ class IntelligenceState(TypedDict, total=False):
     quality_report: Dict[str, Any]
     admin_decision: str
     final_status: str
+    # Deterministic evidence verification outputs (anti-hallucination guardrails)
+    refusal_message: str
+    verification_report: Dict[str, Any]

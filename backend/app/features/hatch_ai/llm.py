@@ -63,7 +63,9 @@ def _connection_retry_wait(attempt: int) -> float:
 
 
 def _httpx_timeout(seconds: float) -> httpx.Timeout:
-    return httpx.Timeout(seconds, connect=min(30.0, seconds), read=seconds, write=seconds, pool=seconds)
+    return httpx.Timeout(
+        seconds, connect=min(30.0, seconds), read=seconds, write=seconds, pool=seconds
+    )
 
 
 def _openai_headers() -> Dict[str, str]:
@@ -209,7 +211,9 @@ def _post_openai_chat_sync(
         return response
 
     if last_network_exc is not None:
-        raise OpenAIConnectionError("Could not reach OpenAI after multiple attempts.") from last_network_exc
+        raise OpenAIConnectionError(
+            "Could not reach OpenAI after multiple attempts."
+        ) from last_network_exc
     raise OpenAIConnectionError("OpenAI request failed with no response.")
 
 

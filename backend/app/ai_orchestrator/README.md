@@ -1,11 +1,5 @@
-# AI Orchestrator (future: `salesnest-ai-orchestrator`)
+# `ai_orchestrator/`
 
-This package groups AI orchestration that will move to a dedicated repository later.
+**Hatch / Company DNA** course and module generation orchestration (SQS-driven, internal to backend).
 
-| Subfolder | Future repo | Contents |
-|-----------|-------------|----------|
-| `realtime/` | (shim) | Re-exports from `app.ai` — live voice sessions |
-| `prompts/` | (shim) | Re-exports from `app.prompts` — Jinja call templates |
-| `hatch/` | **here** | Hatch curriculum: Company DNA lessons, module assessment, admin alerts |
-
-Do **not** import Hatch features from `app.ai` directly for new code — add modules under `hatch/`.
+This is **not** the workplace Phase 2 package (`workplace-intelligence/workplace_intel/`). Workplace publish may *enqueue* Hatch generation via shared patterns, but LangGraph workplace agents run in the sibling repo folder.

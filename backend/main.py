@@ -63,6 +63,9 @@ from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
+from app.features.workplace.api import intelligence_routes as workplace_intelligence_routes
+from app.features.workplace.api import internal_routes as workplace_internal_routes
+from app.features.workplace.api import routes as workplace_routes
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from training_hub.routes import router as training_hub_router
 from voice.compat_router import router as voice_compat_router
@@ -264,6 +267,17 @@ app.include_router(
 )
 app.include_router(admin_routes.router, prefix="/api/admin", tags=["Admin"])
 app.include_router(audit_routes.router, prefix="/api/audit", tags=["Audit"])
+app.include_router(workplace_routes.router, prefix="/api/workplace", tags=["Workplace"])
+app.include_router(
+    workplace_internal_routes.router,
+    prefix="/api/internal/workplace",
+    tags=["Workplace Internal"],
+)
+app.include_router(
+    workplace_intelligence_routes.router,
+    prefix="/api/internal/workplace-intelligence",
+    tags=["Workplace Intelligence Internal"],
+)
 app.include_router(client_compat_routes.router)
 
 # Human-parity voice agent — WebSocket at /api/voice/agent/ws/{session_id}

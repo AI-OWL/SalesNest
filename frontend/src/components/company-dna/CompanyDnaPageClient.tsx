@@ -542,8 +542,8 @@ function SourcesEmptyState({
       iconWrap: 'bg-[color:color-mix(in_oklab,rgb(52,211,153)_12%,var(--s3))]',
       iconColor: 'text-emerald-400',
       accentLine: 'from-transparent via-emerald-400 to-transparent',
-      label: 'Connect your CRM',
-      sub: 'Pull live pipeline context from HubSpot or Salesforce.',
+      label: 'Connect integrations',
+      sub: 'CRM plus Slack, Gmail, Google Workspace, Outlook, and Teams.',
       action: onConnectCrm,
     },
   ]

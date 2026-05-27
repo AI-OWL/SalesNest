@@ -48,16 +48,15 @@ Open http://localhost:3000 in your browser.
 
 Feature-first structure:
 
+See **[STRUCTURE.md](STRUCTURE.md)** and **[src/features/README.md](src/features/README.md)** for the full map. Each feature folder includes a **`README.md`**.
+
 ```
 src/
 ├── app/              # Next.js App Router pages
-├── features/         # Feature modules
-│   └── {feature}/
-│       ├── components/   # Feature-specific components
-│       ├── hooks/        # Feature-specific hooks
-│       └── api/          # API calls for this feature
+├── features/         # Feature modules (api.ts, types.ts, components/)
+├── components/       # Shared UI (ui/, layout/)
 ├── lib/              # Shared utilities
-└── types/            # TypeScript types
+└── types/            # Global TypeScript types
 ```
 
 ## Key Technologies

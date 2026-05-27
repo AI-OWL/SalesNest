@@ -1,0 +1,206 @@
+"""Publish approved workplace intelligence to Company DNA and Hatch draft modules."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+from uuid import UUID
+
+from app.database import get_db_session
+from app.models.company_dna import CompanyDna
+from app.models.hatch_courses import HatchCourse
+from app.models.hatch_modules import HatchModule
+
+logger = logging.getLogger(__name__)
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _extract_workplace_insights(summary_signals: Dict[str, Any]) -> Dict[str, Any]:
+    """Surface patterns, mistakes, problems, objections for Company DNA + reps."""
+    patterns = summary_signals.get("patterns") or {}
+    mistakes = summary_signals.get("mistakes") or {}
+    problems = summary_signals.get("problems") or {}
+
+    objections: List[str] = []
+    for item in (mistakes.get("items") or [])[:12]:
+        if isinstance(item, dict):
+            summary = str(item.get("summary") or "").strip()
+            if summary:
+                objections.append(summary)
+
+    themes: List[str] = []
+    for cluster in (patterns.get("clusters") or [])[:8]:
+        if isinstance(cluster, dict):
+            title = str(cluster.get("title") or "").strip()
+            if title:
+                themes.append(title)
+
+    blockers: List[str] = []
+    for item in (problems.get("items") or [])[:8]:
+        if isinstance(item, dict):
+            blocker = str(item.get("dynamic_blocker") or "").strip()
+            if blocker:
+                blockers.append(blocker)
+
+    return {
+        "themes": themes,
+        "objections_from_workplace": objections,
+        "urgent_blockers": blockers,
+        "mistake_count": len(mistakes.get("items") or []),
+        "problem_count": len(problems.get("items") or []),
+    }
+
+
+async def _generate_module_content(
+    *,
+    course_id: UUID,
+    organization_id: UUID,
+    module_ids: List[UUID],
+) -> None:
+    if not module_ids:
+        return
+    try:
+        from app.features.hatch_courses.ai_content_generator import ContentGenerator
+
+        generator = ContentGenerator(course_id, organization_id)
+        for mod_id in module_ids:
+            try:
+                await generator.generate_content(module_id=mod_id)
+                logger.info(
+                    "workplace_module_content_generated course=%s module=%s",
+                    course_id,
+                    mod_id,
+                )
+            except Exception:
+                logger.exception("workplace_module_content_failed module=%s", mod_id)
+    except Exception:
+        logger.exception("workplace_content_generator_init_failed course=%s", course_id)
+
+
+async def maybe_publish_workplace_intelligence(
+    *,
+    organization_id: UUID,
+    run_id: UUID,
+    status: str,
+    summary_signals: Dict[str, Any],
+    coaching_patterns: Dict[str, Any],
+) -> None:
+    """After HITL approval, surface insights in Company DNA and Hatch draft modules."""
+    if status != "completed":
+        return
+
+    decision = str(coaching_patterns.get("admin_decision") or "").lower()
+    if decision in ("rejected", "reject", "discard", "deleted", "delete"):
+        return
+
+    proposals: List[Dict[str, Any]] = list(coaching_patterns.get("proposals") or [])
+    if not proposals:
+        return
+
+    published_at = _utcnow().isoformat()
+    extracted = _extract_workplace_insights(summary_signals)
+    insight_payload = {
+        "run_id": str(run_id),
+        "published_at": published_at,
+        "admin_decision": decision or "approved",
+        "summary_signals": summary_signals,
+        "proposals": proposals,
+        **extracted,
+    }
+
+    created_module_ids: List[UUID] = []
+    course_id: Optional[UUID] = None
+
+    with get_db_session() as db:
+        dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+        if dna:
+            insights = dict(dna.ai_insights or {})
+            history = list(insights.get("workplace_intelligence_history") or [])
+            history.append(insight_payload)
+            insights["workplace_intelligence"] = insight_payload
+            insights["workplace_intelligence_history"] = history[-12:]
+
+            # Merge workplace-derived objections into DNA insights for rep coaching
+            wp_objections = extracted.get("objections_from_workplace") or []
+            if wp_objections:
+                existing = list(insights.get("workplace_objections") or [])
+                merged = existing + [o for o in wp_objections if o not in existing]
+                insights["workplace_objections"] = merged[-24:]
+
+            dna.ai_insights = insights
+
+        course = (
+            db.query(HatchCourse)
+            .filter(
+                HatchCourse.organization_id == organization_id,
+                HatchCourse.status == "draft",
+            )
+            .order_by(HatchCourse.created_at.desc())
+            .first()
+        )
+        if course:
+            course_id = course.id
+            max_order = (
+                db.query(HatchModule.order_index)
+                .filter(HatchModule.course_id == course.id)
+                .order_by(HatchModule.order_index.desc())
+                .first()
+            )
+            next_index = int(max_order[0] if max_order else 0)
+            for proposal in proposals[:6]:
+                title = str(proposal.get("module_title") or "Workplace coaching module").strip()
+                if not title:
+                    continue
+                next_index += 1
+                gap = str(proposal.get("target_skill_gap") or "").strip()
+                outline = proposal.get("outline_points") or []
+                description = gap or "Generated from workplace intelligence signals."
+                if isinstance(outline, list) and outline:
+                    description = f"{description}\n\nOutline:\n" + "\n".join(
+                        f"- {str(x)}" for x in outline[:8]
+                    )
+                mod = HatchModule(
+                    course_id=course.id,
+                    title=title[:255],
+                    description=description[:4000],
+                    order_index=next_index,
+                    is_required=False,
+                    status="draft",
+                    block_flow=["intro", "read", "quiz", "module_assessment"],
+                    module_metadata={
+                        "source": "workplace_intelligence",
+                        "workplace_run_id": str(run_id),
+                        "target_skill_gap": gap,
+                        "outline_points": outline if isinstance(outline, list) else [],
+                        "creation_brief": (
+                            f"Workplace-derived coaching module. Skill gap: {gap}. "
+                            f"Themes: {', '.join(extracted.get('themes') or [])[:500]}"
+                        ),
+                    },
+                )
+                db.add(mod)
+                db.flush()
+                created_module_ids.append(mod.id)
+
+        db.flush()
+
+    logger.info(
+        "workplace_intelligence_published org=%s run=%s modules=%s",
+        organization_id,
+        run_id,
+        len(created_module_ids),
+    )
+
+    if course_id and created_module_ids:
+        asyncio.create_task(
+            _generate_module_content(
+                course_id=course_id,
+                organization_id=organization_id,
+                module_ids=created_module_ids,
+            )
+        )

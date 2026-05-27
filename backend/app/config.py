@@ -65,6 +65,24 @@ class Settings(BaseSettings):
     HUBSPOT_CLIENT_SECRET: str = ""
     SALESFORCE_CLIENT_ID: str = ""
     SALESFORCE_CLIENT_SECRET: str = ""
+    SLACK_CLIENT_ID: str = ""
+    SLACK_CLIENT_SECRET: str = ""
+    SLACK_REDIRECT_URI: str = "http://localhost:8000/api/workplace/oauth/callback/slack"
+
+    # Workplace — Google (Gmail / Google Workspace)
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+    GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/workplace/oauth/callback/gmail"
+    GOOGLE_GMAIL_REDIRECT_URI: str = ""
+    GOOGLE_WORKSPACE_REDIRECT_URI: str = ""
+
+    # Workplace — Microsoft (Outlook / Teams)
+    MICROSOFT_CLIENT_ID: str = ""
+    MICROSOFT_CLIENT_SECRET: str = ""
+    MICROSOFT_TENANT_ID: str = "common"
+    MICROSOFT_REDIRECT_URI: str = "http://localhost:8000/api/workplace/oauth/callback/outlook"
+    MICROSOFT_OUTLOOK_REDIRECT_URI: str = ""
+    MICROSOFT_TEAMS_REDIRECT_URI: str = ""
 
     # CRM Security
     CREDENTIALS_ENCRYPTION_KEY: str = ""  # Fernet key for encrypting OAuth tokens
@@ -72,6 +90,14 @@ class Settings(BaseSettings):
     # Feature Flags
     CACHE_MODE: str = "memory"  # 'memory' for dev, 'supabase' for prod
     RESEARCH_CACHE_TTL_HOURS: int = 168  # 7 days
+    WORKPLACE_INGESTION_SQS_QUEUE_URL: Optional[str] = None
+    WORKPLACE_INGESTION_VISIBILITY_TIMEOUT_SECONDS: int = 240
+    # Service token for /api/internal/workplace/* (MCP server, workers)
+    WORKPLACE_INTERNAL_SERVICE_TOKEN: str = ""
+    WORKPLACE_INTELLIGENCE_SQS_QUEUE_URL: Optional[str] = None
+    WORKPLACE_INTELLIGENCE_VISIBILITY_TIMEOUT_SECONDS: int = 600
+    # HTTP base for HITL resume (Docker: http://ai-orchestrator:8080)
+    AI_ORCHESTRATOR_URL: Optional[str] = None
 
     # Optional Redis (social scrape TTL cache). If unset, in-memory TTL cache is used.
     REDIS_URL: Optional[str] = None

@@ -47,6 +47,10 @@ from .subscriptions import Subscription
 from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink
 from .training_sessions import TrainingSession
+from .workplace_connections import WorkplaceConnection
+from .workplace_events import WorkplaceEvent
+from .workplace_ingestion_jobs import WorkplaceIngestionJob
+from .workplace_intelligence_runs import WorkplaceIntelligenceRun
 
 __all__ = [
     "AuditLog",
@@ -100,4 +104,8 @@ __all__ = [
     "RepFlag",
     "RepPersonalSetup",
     "Subscription",
+    "WorkplaceConnection",
+    "WorkplaceEvent",
+    "WorkplaceIngestionJob",
+    "WorkplaceIntelligenceRun",
 ]

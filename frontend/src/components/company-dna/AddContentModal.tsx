@@ -703,7 +703,7 @@ export function AddContentModal({
             <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5">
               <p className="text-[14px] font-semibold text-[color:var(--t1)]">Use Integrations</p>
               <p className={cn('mt-2 text-[13px] leading-relaxed', TXT_BODY)}>
-                Open the integrations page to connect HubSpot or Salesforce securely. We only read what your admin authorizes.
+                Open the integrations page to connect CRM (HubSpot, Salesforce) and workplace sources (Slack, Gmail, Google Workspace, Outlook, Teams). We only read what your admin authorizes.
               </p>
             </div>
           ) : null}

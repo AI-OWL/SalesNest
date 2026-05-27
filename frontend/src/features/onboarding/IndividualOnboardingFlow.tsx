@@ -3,7 +3,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronRight, Loader2, Mail, Database, MessageSquare, User, Users } from 'lucide-react';
+import {
+  ChevronRight,
+  Loader2,
+  Mail,
+  Database,
+  MessageSquare,
+  User,
+  Users,
+  Building2,
+  Inbox,
+} from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { INDUSTRY_CONTEXTS } from '@/store/industryContextStore';
@@ -50,22 +60,40 @@ const OUTREACH_TYPES = [
 
 const INTEGRATIONS = [
   {
-    id: 'email',
-    name: 'Email',
-    description: 'Sync your email conversations',
-    icon: <Mail className="h-4 w-4" />,
-  },
-  {
     id: 'crm',
     name: 'CRM',
-    description: 'Connect Salesforce, HubSpot, etc.',
+    description: 'HubSpot, Salesforce, Follow Up Boss',
     icon: <Database className="h-4 w-4" />,
   },
   {
     id: 'slack',
     name: 'Slack',
-    description: 'Get coaching tips in Slack',
+    description: 'Channel messages for coaching context',
     icon: <MessageSquare className="h-4 w-4" />,
+  },
+  {
+    id: 'gmail',
+    name: 'Gmail',
+    description: 'Read-only mail from selected labels',
+    icon: <Mail className="h-4 w-4" />,
+  },
+  {
+    id: 'google_workspace',
+    name: 'Google Workspace',
+    description: 'Workspace mail via Gmail API',
+    icon: <Building2 className="h-4 w-4" />,
+  },
+  {
+    id: 'outlook',
+    name: 'Microsoft Outlook',
+    description: 'Outlook folders for thread context',
+    icon: <Inbox className="h-4 w-4" />,
+  },
+  {
+    id: 'teams',
+    name: 'Microsoft Teams',
+    description: 'Teams channel messages (allowlisted)',
+    icon: <Users className="h-4 w-4" />,
   },
 ];
 
@@ -568,7 +596,7 @@ export function IndividualOnboardingFlow() {
               title="Connect your stack"
               description="Optional — link what you use so coaching can meet you inside real workflows."
             >
-              <div className="grid gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 {INTEGRATIONS.map((integration) => (
                   <IntegrationCard
                     key={integration.id}
@@ -580,6 +608,11 @@ export function IndividualOnboardingFlow() {
                   />
                 ))}
               </div>
+              <p className="mt-4 text-sm text-muted-foreground">
+                After you create your account, connect OAuth sources under{' '}
+                <span className="font-medium text-foreground">Settings → Integrations</span> (workplace
+                section). Add allowlists, then run sync for Company DNA context.
+              </p>
               <div className="mt-6 flex justify-end">
                 <Button type="button" variant="secondary" onClick={() => scrollTo('account')}>
                   Continue to account

@@ -78,14 +78,6 @@ function featuresFor(provider: CRMProvider, connected: boolean, leads: number): 
 
 export const COMING_SOON_DEFAULT: ComingSoonItem[] = [
   {
-    id: 'gmail',
-    name: 'Gmail',
-    initials: 'GM',
-    color: '#C5221F',
-    bg: '#FEF2F2',
-    desc: 'Ingest thread tone & follow-up patterns.',
-  },
-  {
     id: 'pipedrive',
     name: 'Pipedrive',
     initials: 'PD',

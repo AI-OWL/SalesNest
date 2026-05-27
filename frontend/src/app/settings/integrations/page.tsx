@@ -17,6 +17,7 @@ import type { CRMProvider } from '@/types'
 import { buildIntegrationsPageData } from '@/lib/api/integrations'
 import type { Integration } from '@/lib/types/integrations'
 import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
+import { WorkplaceIntegrationsSection } from '@/components/integrations/WorkplaceIntegrationsSection'
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -85,8 +86,31 @@ export default function IntegrationsPage() {
       const params = new URLSearchParams(window.location.search)
       const from = params.get('from')
       if (from) setFromPath(from)
+      const workplace = params.get('workplace')
+      if (params.get('workplace_connected') === '1' && workplace) {
+        showToast(`${workplace} connected successfully`)
+        params.delete('workplace_connected')
+        params.delete('workplace')
+        const qs = params.toString()
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${qs ? `?${qs}` : ''}`,
+        )
+      }
+      const wpError = params.get('workplace_error')
+      if (wpError) {
+        showToast(`Workplace connect failed: ${wpError}`, 'error')
+        params.delete('workplace_error')
+        const qs = params.toString()
+        window.history.replaceState(
+          {},
+          '',
+          `${window.location.pathname}${qs ? `?${qs}` : ''}`,
+        )
+      }
     }
-  }, [])
+  }, [showToast])
 
   useEffect(() => {
     const prev = prevSyncingRef.current
@@ -413,7 +437,7 @@ export default function IntegrationsPage() {
                 <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Workspace · Data Layer</p>
                 <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">Integrations</h1>
                 <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-                  Choose a CRM below to connect. You will see contacts and lost-deal objections pulled live, then synced into Company DNA.
+                  Connect CRMs for pipeline data and workplace sources (Slack, Gmail, Google Workspace, Outlook, Teams) for coaching context in Company DNA.
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-3 pt-1">
@@ -469,14 +493,17 @@ export default function IntegrationsPage() {
             ) : null}
 
             {!isInitializing ? (
-              <IntegrationsSection
-                heading=""
-                subheading=""
-                containerClassName="!px-0 max-w-none"
-                className="!pt-0"
-                items={sectionItems}
-                onRequestIntegration={() => setShowRequestModal(true)}
-              />
+              <>
+                <IntegrationsSection
+                  heading="CRM"
+                  subheading="HubSpot, Salesforce, and Follow Up Boss."
+                  containerClassName="!px-0 max-w-none"
+                  className="!pt-0"
+                  items={sectionItems}
+                  onRequestIntegration={() => setShowRequestModal(true)}
+                />
+                <WorkplaceIntegrationsSection onToast={showToast} />
+              </>
             ) : (
               <div className="flex min-h-[40vh] items-center justify-center text-sm text-[color:var(--t2)]">
                 <Loader2 className="mr-2 size-5 animate-spin text-[color:var(--blue)]" aria-hidden />

@@ -1,0 +1,20 @@
+[project]
+name = "salesnest-mcp-server"
+version = "0.1.0"
+description = "MCP tools for SalesNest workplace data and intelligence APIs"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.27.0",
+  "mcp>=1.2.0",
+]
+
+[project.scripts]
+salesnest-mcp = "mcp_server.server:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["mcp_server*"]

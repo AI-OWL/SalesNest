@@ -24,8 +24,12 @@ BEGIN
 
   DELETE FROM manager_feedbacks WHERE rep_id = target OR manager_id = target;
   DELETE FROM ai_analyses WHERE rep_id = target;
-  DELETE FROM session_feedback WHERE user_id = target OR session_id IN (SELECT id FROM training_sessions WHERE user_id = target);
-  DELETE FROM session_report_cards WHERE user_id = target OR session_id IN (SELECT id FROM training_sessions WHERE user_id = target);
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'session_feedback') THEN
+    DELETE FROM session_feedback WHERE user_id = target OR session_id IN (SELECT id FROM training_sessions WHERE user_id = target);
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'session_report_cards') THEN
+    DELETE FROM session_report_cards WHERE user_id = target OR session_id IN (SELECT id FROM training_sessions WHERE user_id = target);
+  END IF;
   DELETE FROM session_scores WHERE session_id IN (SELECT id FROM training_sessions WHERE user_id = target);
   DELETE FROM session_transcripts WHERE session_id IN (SELECT id FROM training_sessions WHERE user_id = target);
   DELETE FROM training_sessions WHERE user_id = target;

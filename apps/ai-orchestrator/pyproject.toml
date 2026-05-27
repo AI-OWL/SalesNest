@@ -1,0 +1,32 @@
+[project]
+name = "salesnest-ai-orchestrator"
+version = "0.1.0"
+description = "SalesNest Phase 2 workplace multi-agent intelligence (LangGraph)"
+requires-python = ">=3.11"
+dependencies = [
+  "langgraph>=1.1.0",
+  "langgraph-checkpoint-postgres>=2.0.0",
+  "langchain-openai>=0.3.0",
+  "langchain-core>=0.3.0",
+  "pydantic>=2.0",
+  "httpx>=0.27.0",
+  "boto3>=1.34.0",
+  "structlog>=24.0.0",
+  "psycopg[binary,pool]>=3.1.0",
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+]
+
+[project.scripts]
+workplace-intelligence-worker = "worker:main"
+workplace-intelligence-api = "http_api:main"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"

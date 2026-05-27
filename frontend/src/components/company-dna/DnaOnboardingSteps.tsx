@@ -1139,7 +1139,7 @@ function DrawerDnaLibraryActionStrip({
       <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
         <p className={DNA_LABEL_UPPER}>Connect your CRM</p>
         <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
-          Link HubSpot or Salesforce under workspace integrations.
+          Link CRM and workplace sources (Slack, Gmail, Outlook, Teams) under workspace integrations.
         </p>
         <button type="button" onClick={onConnectCrm}
           className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:brightness-110">

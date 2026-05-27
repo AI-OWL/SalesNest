@@ -27,6 +27,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { HATCH_COMMAND_DEEP_TILE_CLASS } from '@/components/hatch/hatchUiTokens';
 import { CompanyDnaDashboardOverview } from '@/components/company-dna/CompanyDnaDashboardOverview';
+import { WorkplaceInsightsReviewPanel } from '@/components/company-dna/WorkplaceInsightsReviewPanel';
 import { computeCompanyDnaSectionScores } from '@/components/company-dna/dnaReadinessScores';
 
 const COMPANY_SIZES = ['1-10', '11-50', '51-200', '201-500', '501-1000', '1000+'];
@@ -778,6 +779,8 @@ export default function CompanyDnaPageClient() {
             </button>
           </div>
         ) : null}
+
+        <WorkplaceInsightsReviewPanel />
 
         <CompanyDnaDashboardOverview
           contextEyebrow={isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}

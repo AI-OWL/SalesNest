@@ -3,8 +3,11 @@
 -- =============================================================================
 -- WARNING: Irreversible. Removes every row in user-owned tables and all
 --          public.profiles, then clears Supabase auth users.
---          Organizations, Hatch course *definitions*, personas, CRM connections,
---          company_dna, etc. are NOT removed (only user-scoped data below).
+--          Organizations, Hatch course *definitions* (hatch_courses / hatch_modules /
+--          hatch_module_content_blocks), personas, CRM connections, company_dna, etc.
+--          are NOT removed — only user-scoped data below.
+--
+-- session_feedback / session_report_cards: skipped if tables are missing (migrations optional).
 --
 -- Run as: psql $DATABASE_URL -v ON_ERROR_STOP=1 -f dba_delete_all_users.sql
 -- Or Supabase SQL Editor (single transaction recommended).
@@ -19,8 +22,15 @@ DELETE FROM hatch_call_attempts;
 
 DELETE FROM manager_feedbacks;
 DELETE FROM ai_analyses;
-DELETE FROM session_feedback;
-DELETE FROM session_report_cards;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'session_feedback') THEN
+    DELETE FROM session_feedback;
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'session_report_cards') THEN
+    DELETE FROM session_report_cards;
+  END IF;
+END $$;
 DELETE FROM session_scores;
 DELETE FROM session_transcripts;
 DELETE FROM training_sessions;

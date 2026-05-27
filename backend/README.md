@@ -42,6 +42,10 @@ API will be available at http://localhost:8000
 
 ## Architecture
 
+- **[STRUCTURE.md](STRUCTURE.md)** — full backend layout, workers, workplace split
+- **[app/features/README.md](app/features/README.md)** — catalog of every feature module (each folder has its own `README.md`)
+- **[app/features/workplace/README.md](app/features/workplace/README.md)** — workplace API shell (Phase 1 + 2)
+
 Feature-based structure:
 
 ```
@@ -57,6 +61,6 @@ app/
 
 ## Adding a New Feature
 
-1. Create directory: `app/features/{feature_name}/`
+1. Create directory: `app/features/{feature_name}/` (add `README.md` describing the domain)
 2. Add files: `routes.py`, `engine.py`, `data.py`, `dto.py`
 3. Register router in `main.py` 

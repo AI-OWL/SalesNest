@@ -199,6 +199,14 @@ class OnboardingStatusResponse(BaseModel):
     onboarding_data: Optional[dict] = None
 
 
+class SkipOnboardingResponse(BaseModel):
+    success: bool
+    onboarding_completed: bool
+    organization_id: Optional[str] = None
+    role: Optional[str] = None
+    redirect_to: str = "/home"
+
+
 # --- Coach hints (unified onboarding UI) ---
 
 

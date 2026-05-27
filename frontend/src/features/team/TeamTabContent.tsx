@@ -7,9 +7,8 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
 import { getTeamMembers, type TeamMember } from '@/features/settings/api'
-import { TeamInviteModal } from '@/features/invitations/components/TeamInviteModal'
 import { useToast, Toast } from '@/app/settings/settings-sections'
-import { RepProfileDrawer } from '@/app/analytics/skills/teamSkillsAnalyticsPanels'
+import { RepProfileDrawer } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsPanels'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
 import { useRepFlags } from '@/hooks/useRepFlags'
@@ -98,13 +97,12 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   const [members, setMembers]         = useState<TeamMember[]>([])
   const [loading, setLoading]         = useState(true)
-  const [inviteOpen, setInviteOpen]   = useState(false)
   const [profileRep, setProfileRep]   = useState<SkillRadarRepSeries | null>(null)
   const [assignTarget, setAssignTarget] = useState<{ rep: SkillRadarRepSeries; courseId: string; courseTitle: string } | null>(null)
   const [libraryCourseOptions, setLibraryCourseOptions] = useState<{ id: string; title: string }[]>([])
   const [repsPage, setRepsPage] = useState(1)
 
-  const { invitations, sending, loading: invitesLoading, fetchInvitations, sendInvitations, createInviteLink } = useInvitationsStore()
+  const { invitations, loading: invitesLoading, fetchInvitations } = useInvitationsStore()
 
   const metricsEnabled = !USE_MOCK_TEAM_TAB
   const { metrics: repMetrics, loading: metricsLoading, enrolledInHatch, refetch: refetchRepMetrics } =
@@ -133,12 +131,6 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
     () => invitations.filter((i) => i.status === 'pending'),
     [invitations],
   )
-
-  const onInviteSuccess = useCallback(() => {
-    void loadMembers()
-    void fetchInvitations(true)
-    void refetchRepMetrics()
-  }, [loadMembers, fetchInvitations, refetchRepMetrics])
 
   const profileUserId = profileRep?.user_id ?? null
   const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(profileUserId, 30)
@@ -214,26 +206,23 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           title="No teammates yet"
           description="Invite reps and managers to join your workspace. When they accept, you'll see their practice activity, leaderboard standings, and coaching insights here."
           action={
-            <button
-              type="button"
-              onClick={() => setInviteOpen(true)}
+            <Link
+              href="/team/invite"
               className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white hover:brightness-110 active:scale-[0.98]"
             >
               <UserPlus className="size-4" /> Invite team
-            </button>
+            </Link>
           }
         />
         {pendingInvites.length > 0 && (
           <p className="mt-4 text-center text-[12px] text-[color:var(--t3)]">
             {pendingInvites.length} pending invite{pendingInvites.length !== 1 ? 's' : ''} already out —{' '}
-            <Link href="/settings?tab=team" className="font-medium text-[color:var(--blue)] hover:underline">
-              Settings → Team
+            <Link href="/team/invite" className="font-medium text-[color:var(--blue)] hover:underline">
+              Team invites
             </Link>
             .
           </p>
         )}
-        <TeamInviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} sending={sending}
-          onSendInvites={sendInvitations} onCreateInviteLink={createInviteLink} onSendSuccess={onInviteSuccess} />
       </div>
     )
   }
@@ -263,10 +252,12 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
             {members.length} member{members.length !== 1 ? 's' : ''} · {enrolledInHatch} enrolled in Hatch
           </p>
         </div>
-        <button type="button" onClick={() => setInviteOpen(true)}
-          className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white hover:brightness-110 active:scale-[0.98]">
+        <Link
+          href="/team/invite"
+          className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white hover:brightness-110 active:scale-[0.98]"
+        >
           <UserPlus className="size-4" /> Invite rep
-        </button>
+        </Link>
       </div>
 
       {/* KPIs */}
@@ -487,9 +478,6 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       </div>
 
       {/* Modals & drawers */}
-      <TeamInviteModal open={inviteOpen} onClose={() => setInviteOpen(false)} sending={sending}
-        onSendInvites={sendInvitations} onCreateInviteLink={createInviteLink} onSendSuccess={onInviteSuccess} />
-
       <RepProfileDrawer
         rep={profileRep}
         sessions={sessions}

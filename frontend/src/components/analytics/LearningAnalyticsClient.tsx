@@ -47,8 +47,6 @@ import {
   ZAxis,
 } from 'recharts';
 import { utils, writeFileXLSX } from 'xlsx';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout/AppShell';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -395,7 +393,7 @@ function ProgramSnapshotPanel({
         ))}
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href="/hatch/admin/invite" className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90">
+        <Link href="/team/invite" className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90">
           Manage invites
         </Link>
         <Link href="/hatch/admin" className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]">
@@ -1198,10 +1196,8 @@ export default function LearningAnalyticsClient() {
   const noData = reps.length === 0 && heatmap.length === 0;
 
   return (
-    <ProtectedRoute>
-      <AppShell enterpriseFrame>
-        <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
-          <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
+    <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
 
             {/* ── Header ── */}
             <header className="flex flex-col gap-3 border-b border-[color:var(--line2)] pb-6">
@@ -1252,7 +1248,7 @@ export default function LearningAnalyticsClient() {
                 <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">No analytics data yet</h2>
                 <p className="mt-2 text-[13px] text-[color:var(--t2)]">Invite reps and assign modules to populate this dashboard.</p>
                 <div className="mt-5 flex justify-center gap-2">
-                  <Link href="/hatch/admin/invite" className="rounded-[8px] bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white">
+                  <Link href="/team/invite" className="rounded-[8px] bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white">
                     Invite reps
                   </Link>
                   <Link href="/library" className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[12px] font-semibold text-[color:var(--t1)]">
@@ -1572,11 +1568,10 @@ export default function LearningAnalyticsClient() {
               </div>
             </div>
 
-          </div>
-        </div>
+      </div>
 
-        {/* ── Drilldown slide-over ── */}
-        <AnimatePresence>
+      {/* ── Drilldown slide-over ── */}
+      <AnimatePresence>
           {drilldown ? (
             <>
               <motion.div
@@ -1639,9 +1634,7 @@ export default function LearningAnalyticsClient() {
               </motion.div>
             </>
           ) : null}
-        </AnimatePresence>
-
-      </AppShell>
-    </ProtectedRoute>
+      </AnimatePresence>
+    </div>
   );
 }

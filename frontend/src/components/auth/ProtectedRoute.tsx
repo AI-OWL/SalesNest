@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
 import { isFirstTimeCompanyDnaOnboardingUser } from "@/lib/firstTimeCompanyDnaOnboarding";
+import { useLoginSplashStore } from "@/store/loginSplashStore";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,60 +14,43 @@ interface ProtectedRouteProps {
 
 type AuthState = "loading" | "authenticated" | "unauthenticated";
 
+/** Sync from the store so navigations do not flash a full-screen loader while effects catch up. */
+function resolveAuthState(
+  initialized: boolean,
+  loading: boolean,
+  user: User | null,
+  session: Session | null,
+): AuthState {
+  if (!initialized) return "loading";
+  if (user && session && !user.is_anonymous) return "authenticated";
+  if (loading) return "loading";
+  return "unauthenticated";
+}
+
 export function ProtectedRoute({
   children,
   loadingFallback,
 }: ProtectedRouteProps) {
   const router = useRouter();
   const { user, session, profile, loading, initialized, initialize, role } = useAuthStore();
-  const [authState, setAuthState] = useState<AuthState>("loading");
 
-  /* Initialize auth store */
-  const initializeAuth = useCallback(async () => {
+  const authState = resolveAuthState(initialized, loading, user, session);
+
+  useEffect(() => {
     if (!initialized) {
-      await initialize();
+      void initialize();
     }
   }, [initialized, initialize]);
 
-  useEffect(() => {
-    initializeAuth();
-  }, [initializeAuth]);
-
-  /* Determine auth state */
-  useEffect(() => {
-    if (!initialized || loading) {
-      setAuthState("loading");
-      return;
-    }
-    if (user && session && !user.is_anonymous) {
-      setAuthState("authenticated");
-    } else {
-      setAuthState("unauthenticated");
-    }
-  }, [initialized, loading, user, session]);
-
-  /* Redirect unauthenticated */
   useEffect(() => {
     if (authState === "unauthenticated") {
       router.replace("/auth/login");
     }
   }, [authState, router]);
 
-  /**
-   * `onboarding_completed` must be read from the Zustand store on every change.
-   * Do not snapshot once: after complete-team, fetchProfile merges the real DB
-   * flag and the store updates — this effect must re-run and stop redirecting.
-   * While `profile === null`, the user row is not loaded yet; do not send them
-   * to /onboarding (avoids a race with the first Supabase read).
-   *
-   * Sales reps (role === 'salesrep') never complete onboarding — they are
-   * invited into an existing org and should go straight to /home. Exempting
-   * them here prevents the redirect loop caused by onboarding_completed: false.
-   */
   useEffect(() => {
     if (authState !== "authenticated") return;
     if (profile === null) return;
-    // Sales reps skip onboarding entirely — never redirect them to /onboarding
     if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
     if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
@@ -75,7 +60,6 @@ export function ProtectedRoute({
     router.replace("/onboarding");
   }, [authState, profile, user, router, role]);
 
-  /* Hatch gate: redirect reps with hatch_required to learning flow */
   useEffect(() => {
     if (
       authState === "authenticated" &&
@@ -91,8 +75,17 @@ export function ProtectedRoute({
     }
   }, [authState, profile, router]);
 
-  /* Show loading until we have a profile object (at least one fetch) for gated routes */
-  if (authState === "loading" || (authState === "authenticated" && profile === null)) {
+  const waitingForProfile = authState === "authenticated" && profile === null;
+
+  const hideLoginSplash = useLoginSplashStore((s) => s.hide);
+
+  useEffect(() => {
+    if (authState !== "authenticated" || waitingForProfile) return;
+    const id = window.setTimeout(() => hideLoginSplash(), 900);
+    return () => window.clearTimeout(id);
+  }, [authState, waitingForProfile, hideLoginSplash]);
+
+  if (authState === "loading" || waitingForProfile) {
     if (loadingFallback) return <>{loadingFallback}</>;
     return <RouteMorphLoading label="Verifying your session" />;
   }
@@ -105,6 +98,5 @@ export function ProtectedRoute({
     );
   }
 
-  /* Only render children after onboarding check is done */
   return <>{children}</>;
 }

@@ -3,8 +3,6 @@
 import { Suspense, useCallback, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
-import { AppShell } from '@/components/layout';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { SessionsPageData } from '@/lib/types/sessions';
 import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
@@ -90,10 +88,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   }, []);
 
   return (
-    <ProtectedRoute>
-      <AppShell enterpriseFrame>
-        {/* Single scroll region: header, tabs, and tab content scroll together */}
-        <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
+    <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
             overline="Team"
             title={isManagerView ? 'Team & rankings' : 'Practice sessions'}
@@ -170,9 +165,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
               />
             </div>
           )}
-        </div>
-      </AppShell>
-    </ProtectedRoute>
+    </div>
   );
 }
 

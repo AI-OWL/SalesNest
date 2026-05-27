@@ -128,7 +128,7 @@ export default function SettingsPage() {
             <Button
               variant="outline"
               className="w-full justify-start rounded-xl border-border/70 dark:border-white/10"
-              onClick={() => router.push('/hatch/admin/invite')}
+              onClick={() => router.push('/team/invite')}
             >
               Invite team members
             </Button>

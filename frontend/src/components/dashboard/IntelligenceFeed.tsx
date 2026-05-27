@@ -158,7 +158,7 @@ export function IntelligenceFeed({
       tone: 'pivot',
       title: 'No enrolled learners yet',
       body: 'Invite reps so session volume and skill data populate automatically.',
-      href: '/hatch/admin/invite',
+      href: '/team/invite',
       cta: 'Invite your team',
     });
   }
@@ -189,7 +189,7 @@ export function IntelligenceFeed({
 
   const shortcuts = [
     { icon: Dna, title: 'Define Company DNA', desc: 'Products, ICP, and talk tracks.', href: '/hatch/admin/company-dna' },
-    { icon: Users, title: 'Invite your team', desc: 'Send seats and track acceptance.', href: '/hatch/admin/invite' },
+    { icon: Users, title: 'Invite your team', desc: 'Send seats and track acceptance.', href: '/team/invite' },
     { icon: Sparkles, title: 'Create first module', desc: 'Wizard or DNA-backed generation.', href: '/hatch/admin/course/create?mode=wizard' },
   ];
 

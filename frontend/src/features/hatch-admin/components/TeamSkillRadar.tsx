@@ -359,7 +359,7 @@ export function TeamSkillRadar({
                       </p>
                     </div>
                     <Link
-                      href="/hatch/admin/invite"
+                      href="/team/invite"
                       className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white transition-all hover:brightness-110"
                     >
                       Invite reps

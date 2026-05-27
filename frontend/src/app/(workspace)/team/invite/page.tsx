@@ -2,15 +2,14 @@
 
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
-import { AppShell } from '@/components/layout';
 import { TeamInvitesWorkspace } from '@/features/invitations/components/TeamInvitesWorkspace';
 import { HatchInviteSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 
 function InvitePageInner() {
@@ -20,11 +19,7 @@ function InvitePageInner() {
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <TeamInvitesWorkspace
-          presetInviteEmail={presetInviteEmail}
-          showHeader
-          redirectAfterInviteSuccess
-        />
+        <TeamInvitesWorkspace presetInviteEmail={presetInviteEmail} showHeader />
       </div>
     </div>
   );
@@ -46,12 +41,12 @@ function InvitePageContent() {
 
 export default function TeamInvitePage() {
   return (
-    <ProtectedRoute>
-      <RoleProtectedRoute requiredRoles={['owner', 'admin', 'manager']} fallbackPath="/home">
-        <AppShell enterpriseFrame>
-          <InvitePageContent />
-        </AppShell>
-      </RoleProtectedRoute>
-    </ProtectedRoute>
+    <RoleProtectedRoute
+      requiredRoles={['owner', 'admin', 'manager']}
+      fallbackPath="/home"
+      loadingFallback={<RouteMorphLoading variant="embedded" label="Loading invites" />}
+    >
+      <InvitePageContent />
+    </RoleProtectedRoute>
   );
 }

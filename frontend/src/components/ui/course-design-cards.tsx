@@ -230,7 +230,7 @@ export function CourseDesignCardsRow({ items, className }: CourseDesignCardsRowP
           </p>
           <div className="mt-3 flex gap-2">
             <Link
-              href="/hatch/admin/invite"
+              href="/team/invite"
               className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
             >
               Invite reps

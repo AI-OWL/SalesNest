@@ -33,6 +33,7 @@ from .schemas import (
     OnboardingCoachHintsResponse,
     OnboardingPathSelection,
     OnboardingStatusResponse,
+    SkipOnboardingResponse,
     TeamOnboardingDraftPayload,
     TeamOnboardingDraftResponse,
     TeamOnboardingResponse,
@@ -332,6 +333,16 @@ def complete_legacy(
     user_id = str(user.id)
     try:
         return engine.complete_legacy(user_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/skip", response_model=SkipOnboardingResponse)
+def skip_onboarding(user=Depends(get_current_user)):
+    """Mark onboarding complete with defaults so the user can leave the flow."""
+    user_id = str(user.id)
+    try:
+        return engine.skip_onboarding(user_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

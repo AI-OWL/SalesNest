@@ -9,6 +9,8 @@ import { SALESNEST_THEME_STORAGE_KEY } from '@/lib/theme/salesnestThemeStorageKe
 import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
+import { AuthLoginSplashHost } from '@/components/ui/auth-login-splash'
+import { resetLoginSplash } from '@/store/loginSplashStore'
 
 /** Lazy-load so the root layout client chunk stays small (avoids dev ChunkLoadError timeouts on huge bundles). */
 const CommandPalette = dynamic(
@@ -34,6 +36,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     registerTrainingDashboardQueryClient(queryClient)
+    resetLoginSplash()
     return () => registerTrainingDashboardQueryClient(null)
   }, [queryClient])
 
@@ -58,6 +61,7 @@ export function Providers({ children }: { children: ReactNode }) {
       >
         <AppearanceRootSync />
         {children}
+        <AuthLoginSplashHost />
         <NotificationPopupHost />
         <CommandPalette />
       </ThemeProvider>

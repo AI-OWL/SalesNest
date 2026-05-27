@@ -20,7 +20,7 @@ export function useHatchSetupPaths() {
     crmEnrichment: '/hatch/admin/crm-enrichment',
     configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',
     courseCreate: isSetup ? '/hatch/setup/course' : '/hatch/admin/course/create',
-    invite: '/hatch/admin/invite',
+    invite: '/team/invite',
     teamProgress: '/hatch/team-progress',
     courseOverview: '/library',
     adminHome: '/hatch/admin',

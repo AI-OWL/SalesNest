@@ -5,54 +5,61 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { useLoginSplashStore } from '@/store/loginSplashStore';
+
+const SPLASH_MIN_MS = 1600;
 
 /**
- * After OAuth exchange, land here (no profile on the server) and route once
- * the client has loaded `profile` — avoids flashing `/home` before onboarding.
+ * OAuth / SSO return: show the same Instagram-style splash as email login, then route.
+ * Splash is rendered by AuthLoginSplashHost (session flag + mark on mount).
  */
 export default function AuthPostLoginPage() {
   const router = useRouter();
+  const showLoginSplash = useLoginSplashStore((s) => s.show);
+  const { initialize, fetchProfile } = useAuthStore();
+
+  useEffect(() => {
+    showLoginSplash();
+  }, [showLoginSplash]);
 
   useEffect(() => {
     let cancelled = false;
 
-    void (async () => {
-      const { initialize, initialized, fetchProfile } = useAuthStore.getState();
-      if (!initialized) await initialize();
+    const run = async () => {
+      const splashStart = Date.now();
+      try {
+        await initialize();
+        await fetchProfile({ force: true });
+      } catch {
+        /* still route — ProtectedRoute will recover */
+      }
+
+      const elapsed = Date.now() - splashStart;
+      const wait = Math.max(0, SPLASH_MIN_MS - elapsed);
+      if (wait > 0) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, wait));
+      }
+
       if (cancelled) return;
 
-      let st = useAuthStore.getState();
-      if (!st.user || st.user.is_anonymous) {
-        router.replace('/auth/login');
-        return;
-      }
+      const st = useAuthStore.getState();
+      const roleHome = defaultAppHomeForRole(st.role);
+      const next = resolvePostAuthOnboardingHref({
+        redirectFromQuery: null,
+        profile: st.profile,
+        user: st.user,
+        defaultHomeForRole: roleHome,
+        role: st.role,
+      });
 
-      if (!st.profile) {
-        await fetchProfile();
-        if (cancelled) return;
-        st = useAuthStore.getState();
-      }
+      router.replace(next);
+    };
 
-      if (!st.profile?.onboarding_completed && st.role !== 'salesrep') {
-        const next = resolvePostAuthOnboardingHref({
-          redirectFromQuery: null,
-          profile: st.profile,
-          user: st.user,
-          defaultHomeForRole: defaultAppHomeForRole(st.role),
-          role: st.role,
-        });
-        router.replace(next);
-        return;
-      }
-
-      router.replace(defaultAppHomeForRole(st.role));
-    })();
-
+    void run();
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [initialize, fetchProfile, router]);
 
-  return <RouteMorphLoading label="Signing you in" />;
+  return null;
 }

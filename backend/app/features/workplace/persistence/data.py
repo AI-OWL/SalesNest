@@ -269,6 +269,20 @@ class WorkplaceData:
                 row.cursor_json = cursor_json
             db.flush()
 
+    async def sync_ingestion_sqs_attempt(self, *, job_id: UUID, sqs_receive_count: int) -> int:
+        """
+        Align retries_count with SQS redelivery (receive_count 1 => retries 0).
+        Called at the start of each worker delivery.
+        """
+        retries = max(0, sqs_receive_count - 1)
+        with get_db_session() as db:
+            row = db.query(WorkplaceIngestionJob).filter(WorkplaceIngestionJob.id == job_id).first()
+            if not row:
+                return retries
+            row.retries_count = retries
+            db.flush()
+        return retries
+
     async def set_ingestion_job_state(
         self,
         *,
@@ -324,7 +338,6 @@ class WorkplaceData:
                 row.author_display_name = event.get("author_display_name")
                 row.event_type = event.get("event_type") or "message"
                 row.occurred_at = event["occurred_at"]
-                row.body_text = None  # raw PII not stored by default
                 row.body_redacted = event.get("body_redacted")
                 row.metadata_json = event.get("metadata_json") or {}
                 row.ingested_at = datetime.utcnow()
@@ -345,7 +358,6 @@ class WorkplaceData:
                 author_display_name=event.get("author_display_name"),
                 event_type=event.get("event_type") or "message",
                 occurred_at=event["occurred_at"],
-                body_text=None,
                 body_redacted=event.get("body_redacted"),
                 metadata_json=event.get("metadata_json") or {},
             )

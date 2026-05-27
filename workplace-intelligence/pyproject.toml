@@ -21,6 +21,9 @@ dependencies = [
 workplace-intelligence-worker = "workplace_intel.worker:main"
 workplace-intelligence-api = "workplace_intel.http_api:main"
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.24"]
+
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"

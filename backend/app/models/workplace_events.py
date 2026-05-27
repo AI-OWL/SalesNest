@@ -43,7 +43,6 @@ class WorkplaceEvent(Base):
     event_type = Column(String(32), nullable=False, default="message")
     occurred_at = Column(DateTime(timezone=True), nullable=False, index=True)
 
-    body_text = Column(Text, nullable=True)
     body_redacted = Column(Text, nullable=True)
     metadata_json = Column(JSONB, nullable=False, default=dict)
 

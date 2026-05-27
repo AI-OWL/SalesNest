@@ -19,7 +19,7 @@ Legend: ✅ Met · ⚠️ Partial · ❌ Gap · 🔧 Fixed in this pass
 | Re-sync no duplicates | ✅ | Upsert on `connection_id` + `external_id` |
 | Redaction + `body_redacted` persisted | ✅ | `redact_text()` in sync |
 | No raw PII by default | 🔧 | `upsert_event` no longer stores `body_text` |
-| Background job + retries + error detail | ⚠️→🔧 | SQS worker + `workplace_ingestion_jobs.retries_count`, `error_detail`; worker leaves message for SQS retry on failure |
+| Background job + retries + error detail | ✅ | SQS `ApproximateReceiveCount` → `retries_count`; retry with backoff; abandon + optional DLQ at max |
 | Slack permalink in metadata | 🔧 | `sync_slack_connection` calls `chat.getPermalink` |
 
 ---

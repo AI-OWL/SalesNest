@@ -91,11 +91,15 @@ class Settings(BaseSettings):
     CACHE_MODE: str = "memory"  # 'memory' for dev, 'supabase' for prod
     RESEARCH_CACHE_TTL_HOURS: int = 168  # 7 days
     WORKPLACE_INGESTION_SQS_QUEUE_URL: Optional[str] = None
+    WORKPLACE_INGESTION_DLQ_QUEUE_URL: Optional[str] = None
     WORKPLACE_INGESTION_VISIBILITY_TIMEOUT_SECONDS: int = 240
+    WORKPLACE_INGESTION_MAX_RECEIVE_COUNT: int = 5
     # Service token for /api/internal/workplace/* (MCP server, workers)
     WORKPLACE_INTERNAL_SERVICE_TOKEN: str = ""
     WORKPLACE_INTELLIGENCE_SQS_QUEUE_URL: Optional[str] = None
+    WORKPLACE_INTELLIGENCE_DLQ_QUEUE_URL: Optional[str] = None
     WORKPLACE_INTELLIGENCE_VISIBILITY_TIMEOUT_SECONDS: int = 600
+    WORKPLACE_INTELLIGENCE_MAX_RECEIVE_COUNT: int = 5
     # HTTP base for HITL resume (Docker: http://ai-orchestrator:8080)
     AI_ORCHESTRATOR_URL: Optional[str] = None
 

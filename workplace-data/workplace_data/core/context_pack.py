@@ -30,9 +30,7 @@ def build_agent_context_pack(
     events: List[Dict[str, Any]] = []
     for row in rows:
         author_id = row.author_external_id or row.author_email or "unknown"
-        body = row.body_redacted
-        if not body and row.body_text:
-            body = row.body_text  # fallback only if redaction missing
+        body = row.body_redacted or ""
         meta = dict(row.metadata_json or {})
         source_url = meta.get("permalink") or meta.get("web_link") or meta.get("source_url")
         events.append(

@@ -304,10 +304,17 @@ class WorkplaceEngine:
                 raise
         return job
 
-    async def run_sync_job(self, *, job_id: UUID, organization_id: UUID) -> None:
+    async def run_sync_job(
+        self,
+        *,
+        job_id: UUID,
+        organization_id: UUID,
+        sqs_receive_count: int = 1,
+    ) -> None:
         job = await self.data.get_ingestion_job(job_id=job_id, organization_id=organization_id)
         if not job:
             return
+        await self.data.sync_ingestion_sqs_attempt(job_id=job.id, sqs_receive_count=sqs_receive_count)
         await self.data.set_ingestion_job_state(job_id=job.id, status="processing")
         conn = await self.data.get_connection_by_id(job.connection_id, organization_id)
         if not conn:
@@ -423,7 +430,7 @@ class WorkplaceEngine:
                 intelligence_job_enqueued=intelligence_enqueued,
             )
         except Exception as exc:
-            retries = int(job.retries_count or 0) + 1
+            retries = max(int(job.retries_count or 0), sqs_receive_count)
             await self.data.set_connection_sync_state(
                 connection_id=conn.id,
                 organization_id=organization_id,

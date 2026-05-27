@@ -24,6 +24,12 @@ from workplace_intel.config import (
 )
 from workplace_intel.logging_config import configure_logging, get_logger
 from workplace_intel.message_contract import parse_intelligence_message
+from workplace_intel.sqs_utils import (
+    backoff_visibility_timeout,
+    send_to_dlq,
+    should_abandon_message,
+    sqs_receive_count,
+)
 
 logger = get_logger(__name__)
 
@@ -155,7 +161,7 @@ async def process_intelligence_message(body: Dict[str, Any]) -> None:
         return
 
     final_status = (result.get("final_status") or "").lower()
-    triage = (result.get("triage") or {})
+    triage = result.get("triage") or {}
     if triage.get("action") == "skip" and not final_status:
         final_status = "skipped"
     if final_status == "skipped":
@@ -186,6 +192,31 @@ async def process_intelligence_message(body: Dict[str, Any]) -> None:
     log.info("graph_complete", status=status)
 
 
+async def _report_failure(
+    *,
+    raw_body: str,
+    exc: Exception,
+    sqs_receive_count: int,
+) -> None:
+    try:
+        body = json.loads(raw_body)
+        parsed = parse_intelligence_message(body)
+        backend = BackendClient()
+        await backend.post_callback(
+            {
+                "run_id": parsed["run_id"],
+                "organization_id": parsed["organization_id"],
+                "ingestion_job_id": parsed["ingestion_job_id"],
+                "status": "failed",
+                "error_log": (
+                    f"[sqs_attempt={sqs_receive_count}] {str(exc)[:7800]}"
+                ),
+            }
+        )
+    except Exception:
+        logger.exception("callback_failure_report_failed")
+
+
 async def run_worker_loop() -> None:
     queue_url = intelligence_sqs_queue_url()
     if not queue_url:
@@ -201,6 +232,7 @@ async def run_worker_loop() -> None:
             MaxNumberOfMessages=1,
             WaitTimeSeconds=20,
             VisibilityTimeout=sqs_visibility_timeout(),
+            AttributeNames=["ApproximateReceiveCount"],
         )
         messages = response.get("Messages") or []
         if not messages:
@@ -209,28 +241,46 @@ async def run_worker_loop() -> None:
         for message in messages:
             receipt = message.get("ReceiptHandle")
             raw = message.get("Body") or "{}"
+            receive_count = sqs_receive_count(message)
             try:
                 payload = json.loads(raw)
                 await process_intelligence_message(payload)
                 client.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
+                logger.info("intelligence_message_deleted", receive_count=receive_count)
             except Exception as exc:
-                logger.exception("message_processing_failed", error=str(exc))
-                try:
-                    body = json.loads(raw)
-                    parsed = parse_intelligence_message(body)
-                    backend = BackendClient()
-                    await backend.post_callback(
-                        {
-                            "run_id": parsed["run_id"],
-                            "organization_id": parsed["organization_id"],
-                            "ingestion_job_id": parsed["ingestion_job_id"],
-                            "status": "failed",
-                            "error_log": str(exc)[:8000],
-                        }
+                logger.exception(
+                    "message_processing_failed",
+                    error=str(exc),
+                    receive_count=receive_count,
+                )
+                if should_abandon_message(receive_count=receive_count):
+                    await _report_failure(
+                        raw_body=raw,
+                        exc=exc,
+                        sqs_receive_count=receive_count,
                     )
-                except Exception:
-                    logger.exception("callback_failure_report_failed")
-                client.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
+                    send_to_dlq(
+                        client,
+                        body=raw,
+                        message_id=message.get("MessageId"),
+                    )
+                    client.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
+                    logger.error(
+                        "intelligence_message_abandoned",
+                        receive_count=receive_count,
+                    )
+                else:
+                    retry_in = backoff_visibility_timeout(receive_count=receive_count)
+                    client.change_message_visibility(
+                        QueueUrl=queue_url,
+                        ReceiptHandle=receipt,
+                        VisibilityTimeout=retry_in,
+                    )
+                    logger.warning(
+                        "intelligence_message_left_for_retry",
+                        receive_count=receive_count,
+                        next_visibility_seconds=retry_in,
+                    )
 
 
 def main() -> int:

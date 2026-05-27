@@ -8,10 +8,10 @@ from app.features.workplace.dto import WorkplaceEventResponse
 
 
 def event_to_response(row: Any, *, include_raw_body: bool = False) -> WorkplaceEventResponse:
-    """Default: expose redacted content only (agent-safe)."""
+    """Expose redacted content only. include_raw_body is kept for API compat (always ignored)."""
+    del include_raw_body  # raw bodies are not stored
     body_redacted = row.body_redacted
-    body_text = row.body_text if include_raw_body else None
-    content = body_redacted if body_redacted is not None else (row.body_text if include_raw_body else None)
+    content = body_redacted
     return WorkplaceEventResponse(
         id=row.id,
         organization_id=row.organization_id,
@@ -26,7 +26,7 @@ def event_to_response(row: Any, *, include_raw_body: bool = False) -> WorkplaceE
         author_display_name=row.author_display_name,
         event_type=row.event_type,
         occurred_at=row.occurred_at,
-        body_text=body_text,
+        body_text=None,
         body_redacted=body_redacted,
         content=content,
         metadata_json=dict(row.metadata_json or {}),

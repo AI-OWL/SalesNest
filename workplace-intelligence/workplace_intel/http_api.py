@@ -14,7 +14,7 @@ from workplace_intel.agents.orchestrator import (
 )
 from workplace_intel.config import database_url
 from workplace_intel.logging_config import configure_logging, get_logger
-from workplace_intel.worker import BackendClient
+from workplace_intel.worker import BackendClient, _summary_payload
 
 logger = get_logger(__name__)
 app = FastAPI(title="SalesNest AI Orchestrator", version="0.1.0")
@@ -72,7 +72,7 @@ async def resume_graph(body: ResumeRequest) -> ResumeResponse:
                 "run_id": body.run_id,
                 "organization_id": body.organization_id,
                 "status": "pending_review",
-                "summary_signals": result.get("merged_signals") or {},
+                "summary_signals": _summary_payload(result),
                 "coaching_patterns": {"proposals": result.get("curriculum") or []},
             }
         )
@@ -100,7 +100,7 @@ async def resume_graph(body: ResumeRequest) -> ResumeResponse:
             "run_id": body.run_id,
             "organization_id": body.organization_id,
             "status": status,
-            "summary_signals": result.get("merged_signals") or {},
+            "summary_signals": _summary_payload(result),
             "coaching_patterns": coaching,
             "error_log": "; ".join(result.get("errors") or []) or None,
         }

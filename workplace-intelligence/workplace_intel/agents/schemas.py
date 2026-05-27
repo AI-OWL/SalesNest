@@ -57,6 +57,7 @@ class ProblemItem(BaseModel):
     dynamic_blocker: str
     urgency: str
     dynamic_remediation: str
+    evidence_event_ids: List[str] = Field(default_factory=list)
 
 
 class ProblemSpotterOutput(BaseModel):
@@ -67,8 +68,34 @@ class CurriculumProposal(BaseModel):
     module_title: str
     target_skill_gap: str
     outline_points: List[str] = Field(default_factory=list)
-    required_context_dna: str
+    required_context_dna: str = ""
+    evidence_event_ids: List[str] = Field(
+        default_factory=list,
+        description="workplace_events.id values that support this proposal",
+    )
 
 
 class CurriculumDrafterOutput(BaseModel):
     proposals: List[CurriculumProposal] = Field(default_factory=list)
+
+
+class PracticeLink(BaseModel):
+    workplace_theme: str
+    linked_module_title: str
+    rationale: str
+    suggested_practice_focus: str
+
+
+class PracticeLinkerOutput(BaseModel):
+    links: List[PracticeLink] = Field(default_factory=list)
+
+
+class QualityIssue(BaseModel):
+    proposal_title: str
+    issue: str
+
+
+class QualityCheckOutput(BaseModel):
+    approved_proposals: List[CurriculumProposal] = Field(default_factory=list)
+    issues: List[QualityIssue] = Field(default_factory=list)
+    summary: str = ""

@@ -28,6 +28,18 @@ from workplace_intel.message_contract import parse_intelligence_message
 logger = get_logger(__name__)
 
 
+def _summary_payload(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Merge graph outputs for admin review and DNA publish."""
+    base = dict(result.get("merged_signals") or {})
+    if result.get("practice_links"):
+        base["practice_links"] = result["practice_links"]
+    if result.get("quality_report"):
+        base["quality_report"] = result["quality_report"]
+    if result.get("triage") and "triage" not in base:
+        base["triage"] = result["triage"]
+    return base
+
+
 class BackendClient:
     def __init__(self) -> None:
         token = workplace_service_token()
@@ -136,7 +148,7 @@ async def process_intelligence_message(body: Dict[str, Any]) -> None:
                 "organization_id": org_id,
                 "ingestion_job_id": job_id,
                 "status": "pending_review",
-                "summary_signals": result.get("merged_signals") or {},
+                "summary_signals": _summary_payload(result),
                 "coaching_patterns": {"proposals": result.get("curriculum") or []},
             }
         )
@@ -159,7 +171,7 @@ async def process_intelligence_message(body: Dict[str, Any]) -> None:
         "organization_id": org_id,
         "ingestion_job_id": job_id,
         "status": status,
-        "summary_signals": result.get("merged_signals") or result.get("triage") or {},
+        "summary_signals": _summary_payload(result) or result.get("triage") or {},
         "coaching_patterns": {
             "proposals": result.get("curriculum") or [],
             "admin_decision": result.get("admin_decision"),

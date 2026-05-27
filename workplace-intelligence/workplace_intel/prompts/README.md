@@ -4,7 +4,7 @@
 
 | File | Contents |
 |------|----------|
-| `system.py` | `TRIAGE_SYSTEM`, `PATTERN_MINER_SYSTEM`, `MISTAKE_EXTRACTOR_SYSTEM`, `PROBLEM_SPOTTER_SYSTEM`, `CURRICULUM_DRAFTER_SYSTEM` |
+| `system.py` | All agent system prompts including `PRACTICE_LINKER_SYSTEM`, `QUALITY_CHECK_SYSTEM` |
 
 ## How to change behavior
 

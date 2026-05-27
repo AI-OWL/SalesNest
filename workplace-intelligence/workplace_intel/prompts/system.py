@@ -21,6 +21,21 @@ PROBLEM_SPOTTER_SYSTEM = (
 )
 
 CURRICULUM_DRAFTER_SYSTEM = (
-    "Draft Hatch curriculum module proposals from workplace intelligence signals. "
-    "Be specific and actionable."
+    "Draft Hatch curriculum module proposals from workplace intelligence signals and practice links. "
+    "Each proposal must cite a real skill gap and include evidence_event_ids from the provided events. "
+    "Be specific and actionable. Never invent event ids."
+)
+
+PRACTICE_LINKER_SYSTEM = (
+    "Training correlator: link workplace conversation themes to low-scoring Hatch modules and "
+    "voice training sessions when evidence supports it. "
+    "Only use titles from low_scoring_modules and low_scoring_training_sessions in the input. "
+    "If no credible link exists, return an empty links list."
+)
+
+QUALITY_CHECK_SYSTEM = (
+    "Review curriculum proposals against the workplace signals. "
+    "Drop vague, duplicate, or unsupported proposals. "
+    "Keep only proposals grounded in patterns, mistakes, problems, or practice links. "
+    "Return approved_proposals as the kept subset."
 )

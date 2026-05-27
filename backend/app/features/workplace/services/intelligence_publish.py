@@ -12,6 +12,8 @@ from app.database import get_db_session
 from app.models.company_dna import CompanyDna
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_modules import HatchModule
+from app.models.workplace_curriculum_proposals import WorkplaceCurriculumProposal
+from app.models.workplace_signals import WorkplaceSignal
 
 logger = logging.getLogger(__name__)
 
@@ -47,12 +49,16 @@ def _extract_workplace_insights(summary_signals: Dict[str, Any]) -> Dict[str, An
             if blocker:
                 blockers.append(blocker)
 
+    practice_links = summary_signals.get("practice_links") or {}
+    links = practice_links.get("links") if isinstance(practice_links, dict) else []
+
     return {
         "themes": themes,
         "objections_from_workplace": objections,
         "urgent_blockers": blockers,
         "mistake_count": len(mistakes.get("items") or []),
         "problem_count": len(problems.get("items") or []),
+        "practice_links": links[:10] if isinstance(links, list) else [],
     }
 
 
@@ -80,6 +86,83 @@ async def _generate_module_content(
                 logger.exception("workplace_module_content_failed module=%s", mod_id)
     except Exception:
         logger.exception("workplace_content_generator_init_failed course=%s", course_id)
+
+
+def _persist_approved_rows(
+    *,
+    db: Any,
+    organization_id: UUID,
+    run_id: UUID,
+    summary_signals: Dict[str, Any],
+    proposals: List[Dict[str, Any]],
+) -> None:
+    """Insert normalized signals + proposals only after admin approval."""
+    patterns = summary_signals.get("patterns") or {}
+    for cluster in patterns.get("clusters") or []:
+        if not isinstance(cluster, dict):
+            continue
+        db.add(
+            WorkplaceSignal(
+                organization_id=organization_id,
+                intelligence_run_id=run_id,
+                signal_type="pattern",
+                title=str(cluster.get("title") or "Theme")[:512],
+                summary=str(cluster.get("summary") or ""),
+                evidence_event_ids=list(cluster.get("event_ids") or []),
+                metadata_json={"supporting_quotes": cluster.get("supporting_quotes") or []},
+            )
+        )
+
+    mistakes = summary_signals.get("mistakes") or {}
+    for item in mistakes.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        db.add(
+            WorkplaceSignal(
+                organization_id=organization_id,
+                intelligence_run_id=run_id,
+                signal_type="mistake",
+                title=str(item.get("error_type") or "Mistake")[:512],
+                summary=str(item.get("summary") or ""),
+                evidence_event_ids=list(item.get("evidence_event_ids") or []),
+                metadata_json={"severity": item.get("severity")},
+            )
+        )
+
+    problems = summary_signals.get("problems") or {}
+    for item in problems.get("items") or []:
+        if not isinstance(item, dict):
+            continue
+        db.add(
+            WorkplaceSignal(
+                organization_id=organization_id,
+                intelligence_run_id=run_id,
+                signal_type="problem",
+                title=str(item.get("dynamic_blocker") or "Blocker")[:512],
+                summary=str(item.get("dynamic_remediation") or ""),
+                evidence_event_ids=list(item.get("evidence_event_ids") or []),
+                metadata_json={"urgency": item.get("urgency")},
+            )
+        )
+
+    for proposal in proposals[:12]:
+        if not isinstance(proposal, dict):
+            continue
+        title = str(proposal.get("module_title") or "").strip()
+        if not title:
+            continue
+        db.add(
+            WorkplaceCurriculumProposal(
+                organization_id=organization_id,
+                intelligence_run_id=run_id,
+                module_title=title[:512],
+                target_skill_gap=str(proposal.get("target_skill_gap") or ""),
+                outline_points=proposal.get("outline_points") or [],
+                evidence_event_ids=list(proposal.get("evidence_event_ids") or []),
+                status="approved",
+                metadata_json={"source": "workplace_intelligence"},
+            )
+        )
 
 
 async def maybe_publish_workplace_intelligence(
@@ -117,6 +200,14 @@ async def maybe_publish_workplace_intelligence(
     course_id: Optional[UUID] = None
 
     with get_db_session() as db:
+        _persist_approved_rows(
+            db=db,
+            organization_id=organization_id,
+            run_id=run_id,
+            summary_signals=summary_signals,
+            proposals=proposals,
+        )
+
         dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
         if dna:
             insights = dict(dna.ai_insights or {})

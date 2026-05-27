@@ -324,7 +324,7 @@ class WorkplaceData:
                 row.author_display_name = event.get("author_display_name")
                 row.event_type = event.get("event_type") or "message"
                 row.occurred_at = event["occurred_at"]
-                row.body_text = event.get("body_text")
+                row.body_text = None  # raw PII not stored by default
                 row.body_redacted = event.get("body_redacted")
                 row.metadata_json = event.get("metadata_json") or {}
                 row.ingested_at = datetime.utcnow()
@@ -345,7 +345,7 @@ class WorkplaceData:
                 author_display_name=event.get("author_display_name"),
                 event_type=event.get("event_type") or "message",
                 occurred_at=event["occurred_at"],
-                body_text=event.get("body_text"),
+                body_text=None,
                 body_redacted=event.get("body_redacted"),
                 metadata_json=event.get("metadata_json") or {},
             )
@@ -361,6 +361,7 @@ class WorkplaceData:
         window_start: Optional[datetime],
         window_end: Optional[datetime],
         channel_id: Optional[str],
+        search: Optional[str] = None,
         offset: int,
         limit: int,
     ) -> Tuple[List[WorkplaceEvent], int]:
@@ -372,6 +373,9 @@ class WorkplaceData:
                 q = q.filter(WorkplaceEvent.occurred_at <= window_end)
             if channel_id:
                 q = q.filter(WorkplaceEvent.channel_id == channel_id)
+            if search and search.strip():
+                term = f"%{search.strip()[:200]}%"
+                q = q.filter(WorkplaceEvent.body_redacted.ilike(term))
             total = q.with_entities(func.count(WorkplaceEvent.id)).scalar() or 0
             rows = (
                 q.order_by(WorkplaceEvent.occurred_at.desc())

@@ -33,6 +33,8 @@ def build_agent_context_pack(
         body = row.body_redacted
         if not body and row.body_text:
             body = row.body_text  # fallback only if redaction missing
+        meta = dict(row.metadata_json or {})
+        source_url = meta.get("permalink") or meta.get("web_link") or meta.get("source_url")
         events.append(
             {
                 "event_id": str(row.id),
@@ -42,6 +44,7 @@ def build_agent_context_pack(
                 "body_redacted": body or "",
                 "occurred_at": _iso_z(row.occurred_at),
                 "thread_id": row.thread_id,
+                "source_url": source_url,
             }
         )
 

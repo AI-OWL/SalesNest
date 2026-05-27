@@ -426,9 +426,9 @@ load_context → triage ──skip──→ END
                 continue
                 ↓
          pattern_miner → parallel_specialists → merge_signals
-                → curriculum_drafter → admin_review
-                      → interrupt (awaiting_review)
-                      → resume(Command) → persist | discard → END
+                → practice_linker → curriculum_drafter → quality_check
+                → admin_review → interrupt (pending_review)
+                → resume(Command) → persist | discard → END
 ```
 
 ---

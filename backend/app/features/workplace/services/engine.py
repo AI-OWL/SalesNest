@@ -75,7 +75,7 @@ class WorkplaceEngine:
     async def list_providers(self) -> List[WorkplaceProviderItem]:
         items: List[WorkplaceProviderItem] = []
         for provider_id in list_provider_ids():
-            spec = PROVIDER_SPECS[provider_id]
+            spec = get_provider_spec(provider_id)
             items.append(
                 WorkplaceProviderItem(
                     id=spec.id,

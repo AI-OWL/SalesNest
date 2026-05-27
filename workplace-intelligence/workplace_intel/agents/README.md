@@ -1,17 +1,23 @@
-# `agents/`
+# Workplace intelligence agents (LangGraph)
 
-LangGraph **multi-agent pipeline** for workplace coaching intelligence.
-
-| File | Agent role |
-|------|------------|
-| `orchestrator.py` | Full graph: triage → pattern miner → mistake extractor + problem spotter → curriculum drafter → **HITL interrupt** → persist/discard |
-| `schemas.py` | Pydantic models for `with_structured_output()` (TriageResult, PatternMinerOutput, etc.) |
-
-## Graph flow (happy path)
+## Pipeline
 
 ```text
-load_context → triage → pattern_miner → parallel_specialists → merge_signals
-  → curriculum_drafter → admin_review (interrupt) → persist
+load_context → triage ──skip──→ END
+                ↓ continue
+         pattern_miner → parallel_specialists → merge_signals
+                → practice_linker → curriculum_drafter → quality_check
+                → admin_review (HITL interrupt) → persist | discard → END
 ```
 
-Prompt text is imported from [`../prompts/`](../prompts/README.md).
+| Folder | Purpose |
+|--------|---------|
+| [`nodes/`](nodes/README.md) | One specialist per file |
+| [`schemas.py`](schemas.py) | Structured LLM outputs (Pydantic) |
+| [`state.py`](state.py) | Graph state type |
+| [`graph.py`](graph.py) | Build graph + run/resume |
+| [`orchestrator.py`](orchestrator.py) | Public import surface |
+
+## Run locally
+
+See [`../../scripts/run_local_graph.py`](../../scripts/run_local_graph.py) and repo [`Makefile`](../../../../Makefile) targets.

@@ -119,17 +119,20 @@ async def sync_slack_connection(
                     user_email = profile.get("email")
                     user_name = usr.get("real_name") or usr.get("name")
 
+                ts = str(msg.get("ts") or "")
+                link = await client.permalink(channel_id=channel, message_ts=ts) if ts else None
                 normalized = client.normalize_event(
                     provider_message=msg,
                     channel_id=channel,
                     channel_name=channel,
                     user_email=user_email,
                     user_display_name=user_name,
-                    permalink=None,
+                    permalink=link,
                 )
                 if not _within_window(normalized["occurred_at"], job):
                     continue
                 normalized["body_redacted"] = redact_text(normalized.get("body_text") or "")
+                normalized["body_text"] = None  # do not persist raw PII in DB
                 _, is_create = await data.upsert_event(
                     organization_id=organization_id,
                     connection_id=conn.id,
@@ -139,7 +142,6 @@ async def sync_slack_connection(
                     created += 1
                 else:
                     updated += 1
-                ts = str(msg.get("ts") or "")
                 if ts and (latest_ts is None or float(ts) > float(latest_ts)):
                     latest_ts = ts
 
@@ -227,6 +229,7 @@ async def sync_google_mail_connection(
                     latest_internal_ms = internal_ms
 
                 normalized["body_redacted"] = redact_text(normalized.get("body_text") or "")
+                normalized["body_text"] = None
                 _, is_create = await data.upsert_event(
                     organization_id=organization_id,
                     connection_id=conn.id,
@@ -310,6 +313,7 @@ async def sync_outlook_connection(
                     latest_received = occurred_iso
 
                 normalized["body_redacted"] = redact_text(normalized.get("body_text") or "")
+                normalized["body_text"] = None
                 _, is_create = await data.upsert_event(
                     organization_id=organization_id,
                     connection_id=conn.id,
@@ -395,6 +399,7 @@ async def sync_teams_connection(
                     latest_created = occurred_iso
 
                 normalized["body_redacted"] = redact_text(normalized.get("body_text") or "")
+                normalized["body_text"] = None
                 _, is_create = await data.upsert_event(
                     organization_id=organization_id,
                     connection_id=conn.id,

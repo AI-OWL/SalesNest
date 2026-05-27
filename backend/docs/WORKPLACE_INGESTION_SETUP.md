@@ -6,6 +6,8 @@ Run in Supabase SQL editor (in order):
 
 1. `migrations/workplace_ingestion_phase1.sql`
 2. `migrations/workplace_ingestion_phase1_patch.sql`
+3. `migrations/workplace_intelligence_phase2.sql` + `phase2_patch.sql`
+4. `migrations/workplace_intelligence_phase3_signals.sql`
 
 ## 2. Backend environment
 

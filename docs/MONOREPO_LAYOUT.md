@@ -89,6 +89,7 @@ Every major folder has a **`README.md`** explaining what it contains and who may
 
 ## Docs index
 
+- [Workplace intelligence pipeline](WORKPLACE_INTELLIGENCE_PIPELINE.md) — dev map + local run
 - [Workplace data layer](architecture/workplace-data-layer.md)
 - [Phase 1↔2 interlock](runbooks/phase1-phase2-interlock.md)
 - [shared-contracts/README](../shared-contracts/README.md)

@@ -280,6 +280,7 @@ async def list_events(
     window_start: Optional[datetime] = Query(default=None),
     window_end: Optional[datetime] = Query(default=None),
     channel_id: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None, description="Search redacted message text"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     include_raw_body: bool = Query(default=False),
@@ -290,6 +291,7 @@ async def list_events(
         window_start=window_start,
         window_end=window_end,
         channel_id=channel_id,
+        search=q,
         offset=offset,
         limit=limit,
     )

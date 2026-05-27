@@ -10,6 +10,7 @@ Hand-written **SQL migrations** for Postgres (Supabase). Apply in filename order
 | `workplace_ingestion_phase1_patch.sql` | OAuth state table, unique constraints |
 | `workplace_intelligence_phase2.sql` | Intelligence runs table |
 | `workplace_intelligence_phase2_patch.sql` | `pending_review`, `discarded` enum values |
+| `workplace_intelligence_phase3_signals.sql` | `workplace_signals`, `workplace_curriculum_proposals` (post-approval rows) |
 
 Mirror for LangGraph worker: `workplace-intelligence/migrations/`.
 

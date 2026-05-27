@@ -50,7 +50,11 @@ from .training_sessions import TrainingSession
 from .workplace_connections import WorkplaceConnection
 from .workplace_events import WorkplaceEvent
 from .workplace_ingestion_jobs import WorkplaceIngestionJob
+from .workplace_curriculum_proposals import WorkplaceCurriculumProposal
+from .workplace_curriculum_proposals import WorkplaceCurriculumProposal
 from .workplace_intelligence_runs import WorkplaceIntelligenceRun
+from .workplace_signals import WorkplaceSignal
+from .workplace_signals import WorkplaceSignal
 
 __all__ = [
     "AuditLog",
@@ -108,4 +112,6 @@ __all__ = [
     "WorkplaceEvent",
     "WorkplaceIngestionJob",
     "WorkplaceIntelligenceRun",
+    "WorkplaceSignal",
+    "WorkplaceCurriculumProposal",
 ]

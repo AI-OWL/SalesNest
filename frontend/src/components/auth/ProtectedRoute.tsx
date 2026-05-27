@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
@@ -32,7 +32,9 @@ export function ProtectedRoute({
   loadingFallback,
 }: ProtectedRouteProps) {
   const router = useRouter();
-  const { user, session, profile, loading, initialized, initialize, role } = useAuthStore();
+  const { user, session, profile, loading, initialized, initialize, fetchProfile, role } = useAuthStore();
+  const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
+  const [checkingOnboarding, setCheckingOnboarding] = useState(false);
 
   const authState = resolveAuthState(initialized, loading, user, session);
 
@@ -49,16 +51,35 @@ export function ProtectedRoute({
   }, [authState, router]);
 
   useEffect(() => {
+    setOnboardingRefreshUserId(null);
+    setCheckingOnboarding(false);
+  }, [user?.id]);
+
+  useEffect(() => {
     if (authState !== "authenticated") return;
     if (profile === null) return;
     if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
+    if (checkingOnboarding) return;
+    const userId = user?.id ?? null;
+    if (userId && onboardingRefreshUserId !== userId) {
+      let cancelled = false;
+      setCheckingOnboarding(true);
+      void fetchProfile().finally(() => {
+        if (cancelled) return;
+        setOnboardingRefreshUserId(userId);
+        setCheckingOnboarding(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
       router.replace("/onboarding/company-dna");
       return;
     }
     router.replace("/onboarding");
-  }, [authState, profile, user, router, role]);
+  }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding]);
 
   useEffect(() => {
     if (
@@ -80,12 +101,12 @@ export function ProtectedRoute({
   const hideLoginSplash = useLoginSplashStore((s) => s.hide);
 
   useEffect(() => {
-    if (authState !== "authenticated" || waitingForProfile) return;
+    if (authState !== "authenticated" || waitingForProfile || checkingOnboarding) return;
     const id = window.setTimeout(() => hideLoginSplash(), 900);
     return () => window.clearTimeout(id);
-  }, [authState, waitingForProfile, hideLoginSplash]);
+  }, [authState, waitingForProfile, checkingOnboarding, hideLoginSplash]);
 
-  if (authState === "loading" || waitingForProfile) {
+  if (authState === "loading" || waitingForProfile || checkingOnboarding) {
     if (loadingFallback) return <>{loadingFallback}</>;
     return <RouteMorphLoading label="Verifying your session" />;
   }

@@ -50,7 +50,7 @@ export function IndustryVerticalPicker({
               <span className="text-2xl" aria-hidden>
                 {ctx.icon}
               </span>
-              <span className="mt-2 text-sm font-semibold text-foreground">{ctx.label}</span>
+              <span className="mt-2 text-sm font-semibold text-black dark:text-foreground">{ctx.label}</span>
               <span className="mt-1 line-clamp-2 text-xs text-muted-foreground">{ctx.description}</span>
             </button>
           )
@@ -68,7 +68,7 @@ export function IndustryVerticalPicker({
           <span className="text-2xl" aria-hidden>
             ✏️
           </span>
-          <span className="mt-2 text-sm font-semibold text-foreground">Other</span>
+          <span className="mt-2 text-sm font-semibold text-black dark:text-foreground">Other</span>
           <span className="mt-1 text-xs text-muted-foreground">
             Tell us your niche — we&apos;ll classify it with Hatch to match our training tracks.
           </span>
@@ -76,7 +76,7 @@ export function IndustryVerticalPicker({
       </div>
       {isOther && (
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-foreground">Your industry</label>
+          <label className="mb-1.5 block text-sm font-medium text-black dark:text-foreground">Your industry</label>
           <Input
             value={customText}
             onChange={(e) => onChangeCustom(e.target.value)}

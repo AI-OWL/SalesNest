@@ -16,9 +16,10 @@ import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle';
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, profile, role, initialized, initialize, signInAnonymously } = useAuthStore();
+  const { user, profile, role, initialized, initialize, fetchProfile, signInAnonymously } = useAuthStore();
   const { path: storedPath, setPath, setTeamSize } = useOnboardingStore();
   const [isChecking, setIsChecking] = useState(true);
+  const [completionRefreshUserId, setCompletionRefreshUserId] = useState<string | null>(null);
   const { style: onbThemeStyle, colorSchemeClass } = useOnboardingShellTheme();
 
   useEffect(() => {
@@ -26,6 +27,10 @@ export default function OnboardingPage() {
       initialize();
     }
   }, [initialized, initialize]);
+
+  useEffect(() => {
+    setCompletionRefreshUserId(null);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!initialized) return;
@@ -40,6 +45,26 @@ export default function OnboardingPage() {
     if (user && !user.is_anonymous && profile?.onboarding_completed) {
       router.replace('/home');
       return;
+    }
+
+    // A just-completed onboarding can leave the client with a stale incomplete profile.
+    // Confirm with the API before showing the path picker again.
+    if (
+      user &&
+      !user.is_anonymous &&
+      profile &&
+      !profile.onboarding_completed &&
+      completionRefreshUserId !== user.id
+    ) {
+      setIsChecking(true);
+      let cancelled = false;
+      void fetchProfile().finally(() => {
+        if (cancelled) return;
+        setCompletionRefreshUserId(user.id);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
     if (
@@ -63,7 +88,7 @@ export default function OnboardingPage() {
 
     // User exists (anonymous or real-incomplete) → show path selector
     setIsChecking(false);
-  }, [initialized, user, profile, role, router, signInAnonymously]);
+  }, [initialized, user, profile, role, router, fetchProfile, signInAnonymously, completionRefreshUserId]);
 
   async function handlePathSelect(choice: OnboardingPathChoice) {
     const path: OnboardingPath = choice.path;
@@ -74,7 +99,13 @@ export default function OnboardingPage() {
     if (user && !user.is_anonymous) {
       try {
         await selectOnboardingPath(path);
-      } catch {
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        if (message.toLowerCase().includes('onboarding already completed')) {
+          await fetchProfile();
+          router.replace('/home');
+          return;
+        }
         // Non-blocking — path is stored locally regardless
       }
     }

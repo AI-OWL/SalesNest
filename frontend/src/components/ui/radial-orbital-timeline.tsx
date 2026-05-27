@@ -140,17 +140,17 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
       ref={containerRef}
       onClick={handleContainerClick}
     >
-      <div className="pointer-events-none absolute left-[18%] top-[26%] h-52 w-52 rounded-full bg-[#4F8EF7]/[0.07] blur-3xl" />
-      <div className="pointer-events-none absolute bottom-[22%] right-[14%] h-56 w-56 rounded-full bg-teal-400/10 blur-3xl" />
+      <div className="pointer-events-none absolute left-[18%] top-[26%] h-52 w-52 rounded-full bg-[color:color-mix(in_oklab,var(--brand)_8%,transparent)] blur-3xl" />
+      <div className="pointer-events-none absolute bottom-[22%] right-[14%] h-56 w-56 rounded-full bg-[color:color-mix(in_oklab,var(--brand)_10%,transparent)] blur-3xl" />
       <div className="relative h-full min-h-[420px] w-full">
         <div
           className="absolute inset-0 flex items-center justify-center"
           ref={orbitRef}
           style={{ perspective: '1000px' }}
         >
-          <div className="absolute h-16 w-16 rounded-full bg-gradient-to-br from-white/25 via-[#4F8EF7] to-teal-500/90 animate-pulse" />
-          <div className="absolute h-24 w-24 rounded-full border border-white/20 animate-ping opacity-60" />
-          <div className="absolute h-[min(76vw,520px)] w-[min(76vw,520px)] rounded-full border border-white/10" />
+          <div className="absolute h-16 w-16 animate-pulse rounded-full bg-[color:var(--brand)] opacity-90" />
+          <div className="absolute h-24 w-24 animate-ping rounded-full border border-[color:color-mix(in_oklab,var(--brand)_26%,var(--border))] opacity-60" />
+          <div className="absolute h-[min(76vw,520px)] w-[min(76vw,520px)] rounded-full border border-[color:var(--border)]" />
 
           {nodes.map((item, index) => {
             const position = calculateNodePosition(index, nodes.length)
@@ -179,7 +179,7 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
                 <div
                   className={cn('absolute -inset-1 rounded-full', isPulsing ? 'animate-pulse duration-1000' : '')}
                   style={{
-                    background: 'radial-gradient(circle, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 70%)',
+                    background: 'radial-gradient(circle, color-mix(in oklab, var(--brand) 18%, transparent) 0%, transparent 70%)',
                     width: `${item.energy * 0.5 + 40}px`,
                     height: `${item.energy * 0.5 + 40}px`,
                     left: `-${(item.energy * 0.5 + 40 - 40) / 2}px`,
@@ -191,10 +191,10 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
                   className={cn(
                     'h-10 w-10 rounded-full border-2 transition-all duration-300 flex items-center justify-center',
                     isExpanded
-                      ? 'scale-150 bg-white text-black border-white shadow-lg shadow-white/30'
+                      ? 'scale-150 border-[color:var(--brand)] bg-[color:var(--bg2)] text-[color:var(--text)] shadow-lg shadow-[color:color-mix(in_oklab,var(--brand)_18%,transparent)]'
                       : isRelated
-                        ? 'bg-white/50 text-black border-white animate-pulse'
-                        : 'bg-black/80 text-white border-white/40',
+                        ? 'animate-pulse border-[color:var(--brand)] bg-[color:color-mix(in_oklab,var(--brand)_16%,var(--bg2))] text-[color:var(--text)]'
+                        : 'border-[color:var(--border-hover)] bg-[color:var(--bg2)] text-[color:var(--text)]',
                   )}
                 >
                   <Icon size={16} />
@@ -203,7 +203,7 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
                 <div
                   className={cn(
                     'absolute top-12 whitespace-nowrap text-xs font-semibold tracking-wider transition-all duration-300',
-                    isExpanded ? 'scale-125 text-white' : 'text-white/70',
+                    isExpanded ? 'scale-125 text-[color:var(--text)]' : 'text-[color:var(--text-60)]',
                   )}
                 >
                   {item.title}
@@ -216,33 +216,33 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
 
         {activeItem ? (
           <div className="pointer-events-none absolute bottom-4 left-1/2 z-[260] w-full max-w-2xl -translate-x-1/2 px-4">
-            <div className="pointer-events-auto rounded-2xl border border-white/10 bg-black/40 p-4 shadow-[0_14px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl">
+            <div className="pointer-events-auto rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_88%,transparent)] p-4 shadow-[0_14px_40px_color-mix(in_oklab,var(--text)_12%,transparent)] backdrop-blur-xl">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.24em] text-white/45">{activeItem.status}</p>
-                  <p className="mt-1 text-sm font-semibold text-white">{activeItem.title}</p>
+                  <p className="text-[10px] uppercase tracking-[0.24em] text-[color:var(--text-40)]">{activeItem.status}</p>
+                  <p className="mt-1 text-sm font-semibold text-[color:var(--text)]">{activeItem.title}</p>
                 </div>
-                <span className="font-mono text-[11px] text-white/45">{activeItem.date}</span>
+                <span className="font-mono text-[11px] text-[color:var(--text-40)]">{activeItem.date}</span>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-white/72">{activeItem.content}</p>
+              <p className="mt-2 text-xs leading-relaxed text-[color:var(--text-subhead)]">{activeItem.content}</p>
 
-              <div className="mt-3 flex items-center justify-between text-[11px] text-white/65">
+              <div className="mt-3 flex items-center justify-between text-[11px] text-[color:var(--text-60)]">
                 <span className="inline-flex items-center gap-1">
                   <Zap size={10} />
                   Energy
                 </span>
                 <span className="font-mono">{activeItem.energy}%</span>
               </div>
-              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/12">
+              <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[color:var(--bg4)]">
                 <div
-                  className="h-full bg-gradient-to-r from-[#4F8EF7] to-teal-500"
+                  className="h-full bg-[color:var(--brand)]"
                   style={{ width: `${activeItem.energy}%` }}
                 />
               </div>
 
               {activeItem.relatedIds.length > 0 ? (
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.18em] text-white/45">
+                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-40)]">
                     <Link2 size={10} />
                     Connected
                   </span>
@@ -253,14 +253,14 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
                         key={relatedId}
                         variant="ghost"
                         size="sm"
-                        className="h-6 rounded-full bg-white/5 px-2.5 py-0 text-[11px] text-white/75 hover:bg-white/10 hover:text-white"
+                        className="h-6 rounded-full bg-[color:var(--bg3)] px-2.5 py-0 text-[11px] text-[color:var(--text-subhead)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
                         onClick={(e) => {
                           e.stopPropagation()
                           toggleItem(relatedId)
                         }}
                       >
                         {relatedItem?.title}
-                        <ArrowRight size={8} className="ml-1 text-white/55" />
+                        <ArrowRight size={8} className="ml-1 text-[color:var(--text-40)]" />
                       </Button>
                     )
                   })}

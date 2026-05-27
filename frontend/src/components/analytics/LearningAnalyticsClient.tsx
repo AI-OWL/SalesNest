@@ -52,6 +52,7 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import {
   fetchHatchAdminProgress,
   fetchTeamAnalytics,
@@ -1098,9 +1099,12 @@ export default function LearningAnalyticsClient() {
   const [mode, setMode] = useState<'top' | 'bottom'>('top');
   const [drilldown, setDrilldown] = useState<{ title: string; rows: DrilldownRow[] } | null>(null);
 
-  const { data: dashboard } = useQuery({ queryKey: ['analytics-dashboard'], queryFn: loadEnhancedDashboard, staleTime: 60_000 });
-  const { data: progress } = useQuery({ queryKey: ['analytics-progress'], queryFn: loadHatchAdminProgress, staleTime: 30_000 });
-  const { data: team } = useQuery({ queryKey: ['analytics-team', rangeDays], queryFn: () => loadTeamAnalytics(rangeDays), staleTime: 30_000 });
+  const dashboardQuery = useQuery({ queryKey: ['analytics-dashboard'], queryFn: loadEnhancedDashboard, staleTime: 60_000 });
+  const progressQuery = useQuery({ queryKey: ['analytics-progress'], queryFn: loadHatchAdminProgress, staleTime: 30_000 });
+  const teamQuery = useQuery({ queryKey: ['analytics-team', rangeDays], queryFn: () => loadTeamAnalytics(rangeDays), staleTime: 30_000 });
+  const dashboard = dashboardQuery.data;
+  const progress = progressQuery.data;
+  const team = teamQuery.data;
 
   const reps = useMemo(() => progress?.reps ?? [], [progress]);
   const heatmap = useMemo(() => team?.heatmap ?? [], [team]);
@@ -1193,7 +1197,27 @@ export default function LearningAnalyticsClient() {
     writeFileXLSX(wb, `analytics-report-${rangeDays}d.xlsx`);
   };
 
-  const noData = reps.length === 0 && heatmap.length === 0;
+  const hasAnalyticsData =
+    Boolean(dashboard) ||
+    reps.length > 0 ||
+    heatmap.length > 0 ||
+    completion.length > 0;
+  const isAnalyticsLoading =
+    !hasAnalyticsData && (dashboardQuery.isPending || progressQuery.isPending || teamQuery.isPending);
+  const analyticsError = dashboardQuery.error || progressQuery.error || teamQuery.error;
+  const noData = !isAnalyticsLoading && !analyticsError && reps.length === 0 && heatmap.length === 0;
+
+  if (isAnalyticsLoading) {
+    return (
+      <ProtectedRoute>
+        <AppShell enterpriseFrame>
+          <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+            <RouteMorphLoading label="Loading analytics" variant="embedded" />
+          </div>
+        </AppShell>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>

@@ -11,10 +11,10 @@ export function OnboardingContainer({
 }: OnboardingContainerProps) {
   return (
     <div
-      className="w-full max-w-2xl rounded-3xl border p-6 shadow-card md:p-8"
+      className="w-full max-w-2xl rounded-3xl border p-6 shadow-[0_18px_48px_rgba(37,56,88,0.09)] md:p-8 dark:shadow-card"
       style={{
-        background: 'var(--sn-bg-card)',
-        borderColor: 'var(--sn-border)',
+        background: 'linear-gradient(180deg, var(--sn-bg-surface) 0%, var(--sn-bg-card) 100%)',
+        borderColor: 'var(--sn-border-md)',
       }}
     >
       {(title || subtitle) && (

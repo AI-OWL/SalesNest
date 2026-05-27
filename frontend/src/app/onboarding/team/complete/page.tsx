@@ -33,7 +33,7 @@ export default function TeamCompletePage() {
           </div>
         </div>
         <div>
-          <h2 className="text-xl font-bold text-foreground">
+          <h2 className="text-xl font-bold text-black dark:text-foreground">
             {organizationName || 'Your team'} is ready!
           </h2>
           <p className="text-sm text-muted-foreground mt-2">

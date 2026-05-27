@@ -128,8 +128,11 @@ export function Features() {
                     ].join(' ')}
                   >
                     <span
-                      className="flex size-7 shrink-0 items-center justify-center rounded-lg text-white"
-                      style={{ background: selected ? active.accent : 'rgba(255,255,255,0.07)' }}
+                      className={[
+                        'flex size-7 shrink-0 items-center justify-center rounded-lg',
+                        selected ? 'text-white' : 'text-[color:var(--brand)]',
+                      ].join(' ')}
+                      style={{ background: selected ? active.accent : 'var(--bg4)' }}
                     >
                       <TabIcon className="size-3.5" aria-hidden />
                     </span>
@@ -155,7 +158,7 @@ export function Features() {
                   className="h-1.5 rounded-full transition-all duration-300"
                   style={{
                     width: index === activeIndex ? 24 : 7,
-                    background: index === activeIndex ? active.accent : 'rgba(255,255,255,0.16)',
+                    background: index === activeIndex ? active.accent : 'var(--border-hover)',
                   }}
                 />
               ))}
@@ -178,7 +181,7 @@ export function Features() {
                     <div
                       className="absolute inset-0 opacity-25"
                       style={{
-                        background: `radial-gradient(circle at 30% 18%, ${active.accent} 0, transparent 32%), linear-gradient(135deg, rgba(255,255,255,0.08), transparent 48%)`,
+                        background: `radial-gradient(circle at 30% 18%, ${active.accent} 0, transparent 32%), linear-gradient(135deg, color-mix(in oklab, var(--bg2) 42%, transparent), transparent 48%)`,
                       }}
                       aria-hidden
                     />
@@ -267,7 +270,7 @@ export function Features() {
                       </p>
                       <Link
                         href="/lp/request-demo"
-                        className="mt-4 inline-flex rounded-full bg-[#21174F] px-3.5 py-2 text-xs font-bold text-white"
+                        className="mt-4 inline-flex rounded-full bg-[color:var(--brand)] px-3.5 py-2 text-xs font-bold text-white hover:bg-[color:var(--brand-hover)]"
                       >
                         See workflow
                       </Link>

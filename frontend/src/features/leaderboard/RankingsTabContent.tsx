@@ -362,6 +362,12 @@ function InsightList({ title, items, accent, expanded }: {
 
 const PER_PAGE = 12
 const RANGE_LABELS: Record<RangeKey, string> = { week: 'This week', month: 'This month', year: 'This year' }
+const RANKINGS_CACHE_TTL_MS = 60_000
+const rankingsCache = new Map<string, { data: Entry[]; fetchedAt: number }>()
+
+function rankingsCacheKey(userId: string, isOwner: boolean, range: RangeKey) {
+  return `${isOwner ? 'team' : 'global'}:${userId}:${range}`
+}
 
 type RankingsTabContentProps = {
   focusUserId?: string | null
@@ -376,9 +382,11 @@ export function RankingsTabContent({
   const { initialized, initialize, summary } = useGamificationStore()
   const isOwner = user?.role === 'owner' || user?.role === 'admin'
 
-  const [data, setData] = useState<Entry[]>([])
-  const [loading, setLoading] = useState(true)
   const [uiRange, setUiRange] = useState<RangeKey>('week')
+  const cacheKey = user ? rankingsCacheKey(user.id, isOwner, uiRange) : null
+  const cachedRankings = cacheKey ? rankingsCache.get(cacheKey) : undefined
+  const [data, setData] = useState<Entry[]>(() => cachedRankings?.data ?? [])
+  const [loading, setLoading] = useState(() => !cachedRankings)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [compareIds, setCompareIds] = useState<string[]>([])
@@ -398,7 +406,19 @@ export function RankingsTabContent({
 
   useEffect(() => {
     if (!user) return
-    setLoading(true)
+    const key = rankingsCacheKey(user.id, isOwner, uiRange)
+    const cached = rankingsCache.get(key)
+    const cacheFresh = cached && Date.now() - cached.fetchedAt < RANKINGS_CACHE_TTL_MS
+
+    if (cached) {
+      setData(cached.data)
+      setLoading(false)
+      if (cacheFresh) return
+    } else {
+      setLoading(true)
+    }
+
+    let cancelled = false
     ;(async () => {
       try {
         const token = await getToken()
@@ -409,7 +429,7 @@ export function RankingsTabContent({
         })
         if (!res.ok) throw new Error()
         const raw = await res.json()
-        setData(raw.map((e: any, idx: number) => ({
+        const nextData = raw.map((e: any, idx: number) => ({
           user_id: e.user_id || '',
           rank: e.rank || idx + 1,
           name: e.name || e.user_name || 'Unknown',
@@ -419,13 +439,18 @@ export function RankingsTabContent({
           streak: e.streak_current || e.streak || 0,
           sessions: e.total_sessions || 0,
           change: e.previous_rank != null ? (e.previous_rank - (e.rank || idx + 1)) : 0,
-        })))
+        }))
+        rankingsCache.set(key, { data: nextData, fetchedAt: Date.now() })
+        if (!cancelled) setData(nextData)
       } catch {
-        setData([])
+        if (!cancelled && !cached) setData([])
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     })()
+    return () => {
+      cancelled = true
+    }
   }, [user, getToken, isOwner, uiRange])
 
   const currentUserId = user?.id ?? ''

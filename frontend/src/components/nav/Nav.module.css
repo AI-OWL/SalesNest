@@ -68,13 +68,13 @@
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 500;
-  color: rgba(230, 225, 215, 0.72);
+  color: var(--text-subhead);
   text-decoration: none;
   transition: color 0.2s;
   padding: 8px 4px;
 }
 .loginBtn:hover {
-  color: var(--teal);
+  color: var(--brand);
 }
 
 .demoBtn {

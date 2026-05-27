@@ -1,5 +1,5 @@
-import { SalesNestGenericRouteSkeleton } from '@/components/ui/SalesNestSkeletonSections';
+import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 
 export default function SkillsAnalyticsLoading() {
-  return <SalesNestGenericRouteSkeleton page="Skill analytics" detail="loading competency trends and breakdowns" />;
+  return <InAppRouteLoading label="Loading team skill analytics" />;
 }

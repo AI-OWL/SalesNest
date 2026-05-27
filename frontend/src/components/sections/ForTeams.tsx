@@ -88,16 +88,16 @@ export function ForTeams() {
           viewport={viewportOnce}
           className="mx-auto mb-10 max-w-3xl text-center md:mb-12"
         >
-          <motion.div variants={fadeUp} className="section-eyebrow text-[#505058]">For teams</motion.div>
+          <motion.div variants={fadeUp} className="section-eyebrow text-[color:var(--text-40)]">For teams</motion.div>
           <motion.h2
             variants={fadeUp}
-            className="mt-3 text-balance font-[family-name:var(--font-display)] text-[clamp(2rem,4.2vw,3.35rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-[#F2F2F7]"
+            className="mt-3 text-balance font-[family-name:var(--font-display)] text-[clamp(2rem,4.2vw,3.35rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-[color:var(--text)]"
           >
             Built for managers who live in the forecast
           </motion.h2>
           <motion.p
             variants={fadeUp}
-            className="mx-auto mt-3 max-w-2xl text-[clamp(0.94rem,1.2vw,1.05rem)] leading-relaxed text-[#8E8E9A]"
+            className="mx-auto mt-3 max-w-2xl text-[clamp(0.94rem,1.2vw,1.05rem)] leading-relaxed text-[color:var(--text-40)]"
           >
             Readiness signals, not vanity charts — so you know who is sharp before they hit the dialer.
           </motion.p>

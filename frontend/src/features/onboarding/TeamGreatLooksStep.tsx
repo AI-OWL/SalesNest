@@ -219,7 +219,7 @@ export function TeamGreatLooksStep({
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Back
         </button>
-        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-[color:var(--t3)] sm:min-h-[1.35rem] sm:text-[14px]">
+        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
           What &quot;Great&quot; Looks Like
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
@@ -256,12 +256,12 @@ export function TeamGreatLooksStep({
               Question {wizardIndex + 1}
               <span className="text-[color:var(--t3)]"> of {QUESTION_COUNT}</span>
             </span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
               {meta.microLabel}
             </span>
           </div>
 
-          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.35rem]">
+          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
             {meta.title}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
@@ -338,10 +338,10 @@ export function TeamGreatLooksStep({
           </>
           ) : (
             <div className="pb-1 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to continue
               </p>
-              <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.45rem]">
+              <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.45rem]">
                 Review what &quot;great&quot; looks like
               </h2>
               <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">

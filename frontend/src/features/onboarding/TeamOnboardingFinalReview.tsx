@@ -80,7 +80,7 @@ export function TeamOnboardingFinalReview({
       return (
         <div className="flex min-h-[40vh] flex-1 flex-col items-center justify-center gap-4 px-4 py-12">
           <Loader2 className="h-10 w-10 shrink-0 animate-spin text-[color:var(--onb-blue)]" aria-hidden />
-          <p className="text-center text-[15px] font-medium text-[color:var(--t1)]">Generating your Company DNA…</p>
+          <p className="text-center text-[15px] font-medium text-black dark:text-[color:var(--t1)]">Generating your Company DNA…</p>
           <p className="max-w-sm text-center text-[13px] text-[color:var(--t2)]">
             This usually takes a few seconds. You can refine everything on the Company DNA page next.
           </p>
@@ -103,8 +103,8 @@ export function TeamOnboardingFinalReview({
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Back to review
         </button>
-        <h1 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">Almost done</h1>
-        <p className="mt-2 text-[1.25rem] font-semibold leading-snug text-[color:var(--t1)] sm:text-[1.35rem]">
+        <h1 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">Almost done</h1>
+        <p className="mt-2 text-[1.25rem] font-semibold leading-snug text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
           Anything else we should know?
         </p>
         <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
@@ -140,7 +140,7 @@ export function TeamOnboardingFinalReview({
 
         {wantsExtras === true ? (
           <div className="mt-6 min-h-0 flex-1 space-y-4 overflow-y-auto rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4 sm:p-5">
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
               Notes
             </label>
             <Textarea
@@ -205,8 +205,8 @@ export function TeamOnboardingFinalReview({
         <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
         Back
       </button>
-      <h1 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">Final review</h1>
-      <p className="mt-2 text-[15px] font-semibold text-[color:var(--t1)] sm:text-[16px]">
+      <h1 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">Final review</h1>
+      <p className="mt-2 text-[15px] font-semibold text-black dark:text-[color:var(--t1)] sm:text-[16px]">
         Step {idx + 1} of {sections.length}
       </p>
       <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
@@ -236,7 +236,7 @@ export function TeamOnboardingFinalReview({
       <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4 sm:p-5">
         {current ? (
           <>
-            <h2 className="text-[1.15rem] font-semibold text-[color:var(--t1)] sm:text-[1.2rem]">{current.title}</h2>
+            <h2 className="text-[1.15rem] font-semibold text-black dark:text-[color:var(--t1)] sm:text-[1.2rem]">{current.title}</h2>
 
             {current.rows && current.rows.length > 0 ? (
               <ul className="mt-4 space-y-3" aria-label="Review fields">
@@ -247,7 +247,7 @@ export function TeamOnboardingFinalReview({
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                           {row.label}
                         </p>
                         <p className="mt-1.5 whitespace-pre-wrap break-words text-[14px] font-medium leading-relaxed text-[color:var(--t1)]">
@@ -276,7 +276,7 @@ export function TeamOnboardingFinalReview({
               </div>
             )}
 
-            <label className="mt-6 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+            <label className="mt-6 block text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
               Add detail for this section (optional)
             </label>
             <Textarea

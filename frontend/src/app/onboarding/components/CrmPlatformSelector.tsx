@@ -71,7 +71,7 @@ export function CrmPlatformSelector({ selected, onSelect }: CrmPlatformSelectorP
               </div>
             </div>
 
-            <span className="text-xs font-medium text-foreground text-center">
+            <span className="text-center text-xs font-medium text-black dark:text-foreground">
               {platform.name}
             </span>
           </button>

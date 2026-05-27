@@ -46,7 +46,7 @@ export default function FirstActionPage() {
     <OnboardingStepWrapper>
       <div className="space-y-6">
         <div className="text-center">
-          <h2 className="text-xl font-bold text-foreground">
+          <h2 className="text-xl font-bold text-black dark:text-foreground">
             You&apos;re all set!
           </h2>
           <p className="text-sm text-muted-foreground mt-1">

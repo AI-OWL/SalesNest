@@ -179,16 +179,14 @@ function Pricing2({
       id={id}
       data-pricing-cards
       className={cn(
-        "relative isolate overflow-hidden py-24 text-slate-100 md:py-32",
-        // SalesNest marketing surface — deep navy, not zinc (matches landing)
-        "bg-[#141416]",
+        "relative isolate overflow-hidden bg-[color:var(--cosmos-base)] py-24 text-[color:var(--text)] md:py-32",
         className,
       )}
     >
       {/* Scoped keyframes — never touch global html/body */}
       <style>{`
         [data-pricing-cards] .sn-pr-accent-lines{position:absolute;inset:0;pointer-events:none;opacity:.55}
-        [data-pricing-cards] .sn-pr-hline,[data-pricing-cards] .sn-pr-vline{position:absolute;background:rgba(255,255,255,0.06)}
+        [data-pricing-cards] .sn-pr-hline,[data-pricing-cards] .sn-pr-vline{position:absolute;background:var(--border)}
         [data-pricing-cards] .sn-pr-hline{left:0;right:0;height:1px;transform:scaleX(0);transform-origin:50% 50%;animation:sn-pr-drawX .65s cubic-bezier(0.22,1,0.36,1) forwards}
         [data-pricing-cards] .sn-pr-vline{top:0;bottom:0;width:1px;transform:scaleY(0);transform-origin:50% 0%;animation:sn-pr-drawY .72s cubic-bezier(0.22,1,0.36,1) forwards}
         [data-pricing-cards] .sn-pr-hline:nth-child(1){top:18%;animation-delay:.06s}
@@ -203,7 +201,7 @@ function Pricing2({
         @keyframes sn-pr-fadeUp{to{opacity:1;transform:translateY(0)}}
       `}</style>
 
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_55%_at_50%_12%,rgba(79,142,247,0.07),transparent_58%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_55%_at_50%_12%,color-mix(in_oklab,var(--brand)_8%,transparent),transparent_58%)]" />
 
       <div aria-hidden className="sn-pr-accent-lines">
         <div className="sn-pr-hline" />
@@ -222,28 +220,28 @@ function Pricing2({
 
       <div className="relative mx-auto max-w-6xl px-6 md:px-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-5 text-center">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[#4F8EF7]">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[color:var(--brand)]">
             Pricing
           </span>
-          <h2 className="text-pretty text-3xl font-bold tracking-tight text-[#F2F2F7] md:text-5xl lg:text-[2.75rem]">
+          <h2 className="text-pretty text-3xl font-bold tracking-tight text-[color:var(--text)] md:text-5xl lg:text-[2.75rem]">
             {heading}
           </h2>
-          <p className="max-w-xl text-base text-[#8E8E9A] md:text-lg">{description}</p>
+          <p className="max-w-xl text-base text-[color:var(--text-40)] md:text-lg">{description}</p>
 
-          <div className="mt-1 flex items-center gap-3 text-sm text-[#8E8E9A] md:text-base">
-            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-[#8E8E9A]">
+          <div className="mt-1 flex items-center gap-3 text-sm text-[color:var(--text-40)] md:text-base">
+            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-[color:var(--text-40)]">
               Monthly
             </Label>
             <Switch
               id="sn-pr-billing"
               checked={isYearly}
               onCheckedChange={setIsYearly}
-              className="data-[state=checked]:bg-[#4F8EF7]"
+              className="data-[state=checked]:bg-[color:var(--brand)]"
             />
-            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-[#8E8E9A]">
+            <Label htmlFor="sn-pr-billing" className="cursor-pointer text-[color:var(--text-40)]">
               Yearly
             </Label>
-            <span className="ml-1 hidden rounded-full border border-white/[0.11] bg-[#222226] px-2.5 py-0.5 text-[11px] font-medium text-[#4F8EF7] sm:inline">
+            <span className="ml-1 hidden rounded-full border border-[color:var(--border)] bg-[color:var(--bg3)] px-2.5 py-0.5 text-[11px] font-medium text-[color:var(--brand)] sm:inline">
               Save 17%
             </span>
           </div>
@@ -260,29 +258,29 @@ function Pricing2({
                   className={cn(
                     "sn-pr-card-animate relative flex w-full max-w-md flex-1 flex-col justify-between border text-left md:max-w-none",
                     isFeatured
-                      ? "border-[rgba(79,142,247,0.35)] bg-[#1C1C1F]/80 shadow-[0_0_0_1px_rgba(79,142,247,0.12),0_24px_80px_-24px_rgba(0,0,0,0.85)] backdrop-blur-md md:translate-y-1"
-                      : "border-white/[0.07] bg-[#222226]/40 backdrop-blur-md",
+                      ? "border-[color:color-mix(in_oklab,var(--brand)_35%,var(--border))] bg-[color:color-mix(in_oklab,var(--bg2)_82%,transparent)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand)_12%,transparent),0_24px_80px_-24px_color-mix(in_oklab,var(--text)_22%,transparent)] backdrop-blur-md md:translate-y-1"
+                      : "border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_52%,transparent)] backdrop-blur-md",
                   )}
                   style={{ animationDelay: `${0.22 + i * 0.08}s` }}
                 >
                   {plan.badge ? (
-                    <div className="absolute right-4 top-4 rounded-full bg-[#4F8EF7] px-3 py-1 text-[11px] font-bold text-[#FFFFFF]">
+                    <div className="absolute right-4 top-4 rounded-full bg-[color:var(--brand)] px-3 py-1 text-[11px] font-bold text-white">
                       {plan.badge}
                     </div>
                   ) : null}
 
                   <CardHeader className="gap-2 pb-2">
-                    <CardTitle className="text-xl font-bold text-[#F2F2F7] md:text-2xl">
+                    <CardTitle className="text-xl font-bold text-[color:var(--text)] md:text-2xl">
                       {plan.name}
                     </CardTitle>
-                    <p className="text-sm text-[#8E8E9A]">{plan.description}</p>
+                    <p className="text-sm text-[color:var(--text-40)]">{plan.description}</p>
                     <div className="pt-2">
-                      <span className="text-4xl font-extrabold tracking-tight text-[#F2F2F7] md:text-5xl">
+                      <span className="text-4xl font-extrabold tracking-tight text-[color:var(--text)] md:text-5xl">
                         {formatUsd(perMonth)}
                       </span>
-                      <span className="ml-1 text-base font-medium text-[#505058]">/mo</span>
+                      <span className="ml-1 text-base font-medium text-[color:var(--text-40)]">/mo</span>
                     </div>
-                    <p className="text-xs text-[#505058] md:text-sm">
+                    <p className="text-xs text-[color:var(--text-40)] md:text-sm">
                       {isYearly ? (
                         <>
                           Billed {formatUsd(annualTotal)} annually · same features, lower effective rate
@@ -294,14 +292,14 @@ function Pricing2({
                   </CardHeader>
 
                   <CardContent className="flex-1">
-                    <Separator className="mb-6 bg-white/[0.07]" />
+                    <Separator className="mb-6 bg-[color:var(--border)]" />
                     {plan.id === "pro" ? (
-                      <p className="mb-3 text-sm font-semibold text-[#F2F2F7]">Everything in Starter, plus:</p>
+                      <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">Everything in Starter, plus:</p>
                     ) : null}
                     <ul className="space-y-3.5">
                       {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-start gap-2.5 text-sm text-[#F2F2F7] md:text-[15px]">
-                          <CircleCheck className="mt-0.5 size-4 shrink-0 text-[#4F8EF7]" aria-hidden />
+                        <li key={index} className="flex items-start gap-2.5 text-sm text-[color:var(--text)] md:text-[15px]">
+                          <CircleCheck className="mt-0.5 size-4 shrink-0 text-[color:var(--brand)]" aria-hidden />
                           <span>{feature.text}</span>
                         </li>
                       ))}
@@ -314,8 +312,8 @@ function Pricing2({
                       className={cn(
                         "h-11 w-full rounded-xl text-sm font-semibold",
                         isFeatured
-                          ? "bg-[#4F8EF7] text-[#FFFFFF] hover:bg-[#3D7DE0]"
-                          : "border border-white/[0.11] bg-transparent text-[#F2F2F7] hover:bg-[#222226]",
+                          ? "bg-[color:var(--brand)] text-white hover:bg-[color:var(--brand-hover)]"
+                          : "border border-[color:var(--border)] bg-transparent text-[color:var(--text)] hover:bg-[color:var(--bg3)]",
                       )}
                       variant={isFeatured ? "default" : "outline"}
                     >
@@ -330,10 +328,10 @@ function Pricing2({
             })}
           </div>
 
-          <p className="mt-10 max-w-2xl border border-dashed border-white/[0.11] px-5 py-4 text-center text-sm text-[#8E8E9A] md:text-[15px]">
-            <span className="font-medium text-[#F2F2F7]">Enterprise team of 50+?</span> Custom pricing, dedicated
+          <p className="mt-10 max-w-2xl border border-dashed border-[color:var(--border)] px-5 py-4 text-center text-sm text-[color:var(--text-40)] md:text-[15px]">
+            <span className="font-medium text-[color:var(--text)]">Enterprise team of 50+?</span> Custom pricing, dedicated
             infrastructure, SLA, and white-glove onboarding.{" "}
-            <a href="mailto:enterprise@salesnest.org" className="text-[#4F8EF7] underline-offset-4 hover:underline">
+            <a href="mailto:enterprise@salesnest.org" className="text-[color:var(--brand)] underline-offset-4 hover:underline">
               Talk to us →
             </a>
           </p>

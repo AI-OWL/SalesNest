@@ -1,7 +1,12 @@
 """OpenAI + Perplexity HTTP helpers for Hatch AI."""
 
+import asyncio
 import json
 import logging
+import random
+import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Dict, Optional
 
 import httpx
@@ -9,6 +14,207 @@ import httpx
 from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
+OPENAI_CHAT_MAX_ATTEMPTS = 5
+
+_RETRYABLE_HTTP_EXCEPTIONS = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.ReadTimeout,
+    httpx.WriteTimeout,
+    httpx.PoolTimeout,
+    httpx.RemoteProtocolError,
+    httpx.NetworkError,
+)
+
+
+class OpenAIConnectionError(RuntimeError):
+    """OpenAI could not be reached after retries (network / TLS / transient outage)."""
+
+
+class OpenAIRateLimitError(RuntimeError):
+    """OpenAI returned HTTP 429 repeatedly."""
+
+
+def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
+    raw = response.headers.get("retry-after")
+    if raw:
+        raw = raw.strip()
+        try:
+            return float(raw)
+        except ValueError:
+            try:
+                dt = parsedate_to_datetime(raw)
+                if dt is not None:
+                    now = datetime.now(timezone.utc)
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    return max(1.0, (dt - now).total_seconds())
+            except (TypeError, ValueError, OSError):
+                pass
+    base = 2.0**attempt
+    return min(60.0, base + random.uniform(0, 1.5))
+
+
+def _connection_retry_wait(attempt: int) -> float:
+    base = 1.5**attempt
+    return min(30.0, base + random.uniform(0, 0.75))
+
+
+def _httpx_timeout(seconds: float) -> httpx.Timeout:
+    return httpx.Timeout(
+        seconds, connect=min(30.0, seconds), read=seconds, write=seconds, pool=seconds
+    )
+
+
+def _openai_headers() -> Dict[str, str]:
+    key = settings.OPENAI_API_KEY
+    if not key:
+        raise ValueError("OPENAI_API_KEY not configured")
+    return {
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+    }
+
+
+async def _post_openai_chat(
+    payload: Dict[str, Any],
+    *,
+    timeout: float,
+) -> httpx.Response:
+    last_network_exc: Optional[BaseException] = None
+
+    for attempt in range(OPENAI_CHAT_MAX_ATTEMPTS):
+        try:
+            async with httpx.AsyncClient(timeout=_httpx_timeout(timeout)) as client:
+                response = await client.post(
+                    OPENAI_CHAT_URL,
+                    headers=_openai_headers(),
+                    json=payload,
+                )
+        except _RETRYABLE_HTTP_EXCEPTIONS as exc:
+            last_network_exc = exc
+            if attempt >= OPENAI_CHAT_MAX_ATTEMPTS - 1:
+                raise OpenAIConnectionError(
+                    "Could not reach OpenAI (network or TLS error). Check your internet connection, "
+                    "VPN/firewall rules for api.openai.com, and that OPENAI_API_KEY is valid, then retry."
+                ) from exc
+            wait = _connection_retry_wait(attempt)
+            logger.warning(
+                "OpenAI connection error (%s); retry in %.1fs (%s/%s)",
+                type(exc).__name__,
+                wait,
+                attempt + 2,
+                OPENAI_CHAT_MAX_ATTEMPTS,
+            )
+            await asyncio.sleep(wait)
+            continue
+
+        if response.status_code == 429:
+            wait = _retry_after_seconds(response, attempt)
+            if attempt >= OPENAI_CHAT_MAX_ATTEMPTS - 1:
+                snippet = (response.text or "")[:400]
+                raise OpenAIRateLimitError(
+                    "OpenAI rate limit (HTTP 429). Wait a few minutes or reduce parallel AI requests. "
+                    f"Last response: {snippet}"
+                )
+            logger.warning(
+                "OpenAI rate limited (429); sleeping %.1fs then retry %s/%s",
+                wait,
+                attempt + 2,
+                OPENAI_CHAT_MAX_ATTEMPTS,
+            )
+            await asyncio.sleep(wait)
+            continue
+
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            if (
+                exc.response is not None
+                and exc.response.status_code >= 500
+                and attempt < OPENAI_CHAT_MAX_ATTEMPTS - 1
+            ):
+                wait = _retry_after_seconds(exc.response, attempt)
+                logger.warning(
+                    "OpenAI server error %s; retry in %.1fs (%s/%s)",
+                    exc.response.status_code,
+                    wait,
+                    attempt + 2,
+                    OPENAI_CHAT_MAX_ATTEMPTS,
+                )
+                await asyncio.sleep(wait)
+                continue
+            raise
+
+        return response
+
+    if last_network_exc is not None:
+        raise OpenAIConnectionError(
+            "Could not reach OpenAI after multiple attempts."
+        ) from last_network_exc
+    raise OpenAIConnectionError("OpenAI request failed with no response.")
+
+
+def _post_openai_chat_sync(
+    payload: Dict[str, Any],
+    *,
+    timeout: float,
+) -> httpx.Response:
+    last_network_exc: Optional[BaseException] = None
+
+    for attempt in range(OPENAI_CHAT_MAX_ATTEMPTS):
+        try:
+            with httpx.Client(timeout=_httpx_timeout(timeout)) as client:
+                response = client.post(
+                    OPENAI_CHAT_URL,
+                    headers=_openai_headers(),
+                    json=payload,
+                )
+        except _RETRYABLE_HTTP_EXCEPTIONS as exc:
+            last_network_exc = exc
+            if attempt >= OPENAI_CHAT_MAX_ATTEMPTS - 1:
+                raise OpenAIConnectionError(
+                    "Could not reach OpenAI (network or TLS error). Check connectivity to api.openai.com."
+                ) from exc
+            wait = _connection_retry_wait(attempt)
+            logger.warning(
+                "OpenAI connection error (%s); retry in %.1fs (%s/%s)",
+                type(exc).__name__,
+                wait,
+                attempt + 2,
+                OPENAI_CHAT_MAX_ATTEMPTS,
+            )
+            time.sleep(wait)
+            continue
+
+        if response.status_code == 429:
+            wait = _retry_after_seconds(response, attempt)
+            if attempt >= OPENAI_CHAT_MAX_ATTEMPTS - 1:
+                raise OpenAIRateLimitError("OpenAI rate limit (HTTP 429).")
+            time.sleep(wait)
+            continue
+
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            if (
+                exc.response is not None
+                and exc.response.status_code >= 500
+                and attempt < OPENAI_CHAT_MAX_ATTEMPTS - 1
+            ):
+                time.sleep(_retry_after_seconds(exc.response, attempt))
+                continue
+            raise
+
+        return response
+
+    if last_network_exc is not None:
+        raise OpenAIConnectionError(
+            "Could not reach OpenAI after multiple attempts."
+        ) from last_network_exc
+    raise OpenAIConnectionError("OpenAI request failed with no response.")
 
 
 async def openai_chat_json(
@@ -18,33 +224,20 @@ async def openai_chat_json(
     temperature: float = 0.4,
     timeout: float = 90.0,
 ) -> Dict[str, Any]:
-    key = settings.OPENAI_API_KEY
-    if not key:
-        raise ValueError("OPENAI_API_KEY not configured")
-
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
-
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        r = await client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": resolved_model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                "response_format": {"type": "json_object"},
-                "temperature": temperature,
-            },
-        )
-        r.raise_for_status()
-        data = r.json()
-        content = data["choices"][0]["message"]["content"]
-        return json.loads(content)
+    payload = {
+        "model": resolved_model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "response_format": {"type": "json_object"},
+        "temperature": temperature,
+    }
+    response = await _post_openai_chat(payload, timeout=timeout)
+    data = response.json()
+    content = data["choices"][0]["message"]["content"]
+    return json.loads(content)
 
 
 def openai_chat_json_sync(
@@ -55,33 +248,20 @@ def openai_chat_json_sync(
     timeout: float = 45.0,
 ) -> Dict[str, Any]:
     """Same contract as openai_chat_json, for use from threadpool / sync code paths."""
-    key = settings.OPENAI_API_KEY
-    if not key:
-        raise ValueError("OPENAI_API_KEY not configured")
-
     resolved_model = model if model is not None else settings.ENRICHMENT_MODEL
-
-    with httpx.Client(timeout=timeout) as client:
-        r = client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": resolved_model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                "response_format": {"type": "json_object"},
-                "temperature": temperature,
-            },
-        )
-        r.raise_for_status()
-        data = r.json()
-        content = data["choices"][0]["message"]["content"]
-        return json.loads(content)
+    payload = {
+        "model": resolved_model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "response_format": {"type": "json_object"},
+        "temperature": temperature,
+    }
+    response = _post_openai_chat_sync(payload, timeout=timeout)
+    data = response.json()
+    content = data["choices"][0]["message"]["content"]
+    return json.loads(content)
 
 
 async def openai_chat_text(
@@ -90,31 +270,18 @@ async def openai_chat_text(
     model: Optional[str] = None,
     temperature: float = 0.5,
 ) -> str:
-    key = settings.OPENAI_API_KEY
-    if not key:
-        raise ValueError("OPENAI_API_KEY not configured")
-
     resolved_model = model if model is not None else settings.DEFAULT_CHAT_MODEL
-
-    async with httpx.AsyncClient(timeout=90.0) as client:
-        r = await client.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {key}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": resolved_model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": user},
-                ],
-                "temperature": temperature,
-            },
-        )
-        r.raise_for_status()
-        data = r.json()
-        return (data["choices"][0]["message"]["content"] or "").strip()
+    payload = {
+        "model": resolved_model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "temperature": temperature,
+    }
+    response = await _post_openai_chat(payload, timeout=90.0)
+    data = response.json()
+    return (data["choices"][0]["message"]["content"] or "").strip()
 
 
 async def perplexity_company_brief(company_name: str, website: Optional[str]) -> str:

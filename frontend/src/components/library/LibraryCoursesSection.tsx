@@ -314,37 +314,39 @@ export function LibraryCoursesSection({
   return (
     <div
       className={cn(
-        'flex flex-col gap-6 px-8 pt-4',
+        'flex flex-col gap-4 px-8 pt-3',
         selectedIds.size > 0 ? 'pb-28' : 'pb-14',
       )}
     >
 
       {/* CATALOG FILTERS */}
       {courses.length > 0 && libraryCourseView === 'catalog' ? (
-        <div className="flex flex-col gap-6 pt-2">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {STATUS_PILLS.map((p) => {
-              const on = statusScope === p.key
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  className={`inline-flex shrink-0 items-center justify-center rounded-xl px-4 py-2 text-[13px] font-medium transition-all ${
-                    on
-                      ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
-                      : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
-                  }`}
-                  onClick={() => setStatusScope(p.key)}
-                >
-                  {p.label}
-                </button>
-              )
-            })}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <LibraryCourseSearchInput
               value={searchQuery}
               onChange={setSearchQuery}
-              className="ml-auto w-full sm:w-auto"
+              className="w-full lg:max-w-sm lg:flex-none"
             />
+            <div className="flex flex-wrap items-center gap-2">
+              {STATUS_PILLS.map((p) => {
+                const on = statusScope === p.key
+                return (
+                  <button
+                    key={p.key}
+                    type="button"
+                    className={`inline-flex shrink-0 items-center justify-center rounded-xl px-3.5 py-2 text-[13px] font-medium transition-all ${
+                      on
+                        ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
+                        : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
+                    }`}
+                    onClick={() => setStatusScope(p.key)}
+                  >
+                    {p.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
 
           {hiddenShellCount > 0 ? (
@@ -382,14 +384,14 @@ export function LibraryCoursesSection({
       ) : null}
 
       {libraryCourseView === 'catalog' && tracks.length > 0 ? (
-        <p className="text-[13px] text-[color:var(--t3)]">
+        <p className="-mt-1 text-[13px] text-[color:var(--t3)]">
           <span className="font-semibold text-[color:var(--t2)]">Tracks</span> remain for legacy ordering; prefer courses for
           new work.
         </p>
       ) : null}
 
       {courses.length > 0 && libraryCourseView !== 'catalog' && !coursesLoading ? (
-        <LibraryCourseSearchInput value={searchQuery} onChange={setSearchQuery} className="max-w-md" />
+        <LibraryCourseSearchInput value={searchQuery} onChange={setSearchQuery} className="max-w-sm" />
       ) : null}
 
       {courses.length > 0 && !coursesLoading ? (
@@ -481,7 +483,7 @@ export function LibraryCoursesSection({
         />
       ) : (
         /* COURSE GRID */
-        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {searchedCourses.map((c) => {
             const isHatch = c.course_source === 'hatch'
             const showMockAttach = !isHatch

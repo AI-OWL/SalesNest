@@ -58,7 +58,7 @@ export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps)
   return (
     <div className="mx-auto w-full max-w-lg space-y-4 sm:space-y-5">
       <header className="space-y-2 text-center sm:space-y-2.5">
-        <h1 className="text-balance text-2xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-3xl">
+        <h1 className="text-balance text-2xl font-semibold tracking-tight text-black dark:text-[color:var(--t1)] sm:text-3xl">
           Welcome to SalesNest
         </h1>
         <p className="mx-auto max-w-md text-pretty text-sm leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
@@ -74,7 +74,7 @@ export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps)
               <Users className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={1.75} />
             </span>
             <div className="min-w-0 flex-1 space-y-1.5">
-              <h2 id="team-workspace-title" className="text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
+              <h2 id="team-workspace-title" className="text-lg font-semibold tracking-tight text-black dark:text-[color:var(--t1)] sm:text-xl">
                 Team Workspace
               </h2>
               <p className="text-sm leading-relaxed text-[color:var(--t2)]">
@@ -168,7 +168,7 @@ export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps)
                 <Building2 className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={1.75} />
               </span>
               <div className="min-w-0 space-y-1.5">
-                <h2 id="org-workspace-title" className="text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
+                <h2 id="org-workspace-title" className="text-lg font-semibold tracking-tight text-black dark:text-[color:var(--t1)] sm:text-xl">
                   Organization Workspace
                 </h2>
                 <p className="text-sm leading-relaxed text-[color:var(--t2)]">

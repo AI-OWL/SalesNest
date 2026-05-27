@@ -39,6 +39,7 @@ import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import {
@@ -246,7 +247,7 @@ export default function TeamSkillsAnalyticsView() {
   const {
     enhancedDashboard, dashboard, loading, initialized, error,
     fetchEnhancedDashboard, teamAnalytics, enrolledProgressReps,
-    setRangeDays: setCcRangeDays, refetchWorkspaceData,
+    setRangeDays: setCcRangeDays, refetchWorkspaceData, workspaceDataVersion,
   } = useHatchCommandCenterData();
 
   const selectedRepUserId = useMemo(() => {
@@ -366,8 +367,11 @@ export default function TeamSkillsAnalyticsView() {
     displayTeamFocus,
   ]);
 
-  const isLoading = usingMockData ? false : !initialized || loading;
-  const noTeamData = !isLoading && filteredReps.length === 0;
+  const workspaceDataLoaded = workspaceDataVersion > 0;
+  const hasSkillData = liveReps.length > 0 || enrolledProgressReps.length > 0;
+  const waitingForWorkspaceData = !workspaceDataLoaded && !hasSkillData;
+  const isLoading = usingMockData ? false : !error && (!initialized || loading || waitingForWorkspaceData);
+  const noTeamData = !error && !isLoading && filteredReps.length === 0;
 
   const defaultCourseId = effectiveDashboard?.course_summary?.id ?? null;
   const defaultCourseTitle = effectiveDashboard?.course_summary?.title?.trim() || 'Training program';
@@ -527,14 +531,7 @@ export default function TeamSkillsAnalyticsView() {
 
           {/* ── LOADING ───────────────────────────────────── */}
           {isLoading && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {[0,1,2,3].map((i) => (
-                  <div key={i} className="h-[110px] animate-pulse rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]" />
-                ))}
-              </div>
-              <div className="h-[420px] animate-pulse rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]" />
-            </div>
+            <RouteMorphLoading label="Loading team skill analytics" variant="embedded" />
           )}
 
           {/* ── EMPTY ─────────────────────────────────────── */}
@@ -589,8 +586,8 @@ export default function TeamSkillsAnalyticsView() {
               <TeamInsightBanner focus={displayTeamFocus} rangeDays={rangeDays} />
 
               {/* Radar */}
-              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 pb-6 pt-5 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
-                <div className="mb-4 flex items-center gap-3">
+              <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-5 pt-5 shadow-sm">
+                <div className="mb-3 flex items-center gap-3">
                   <span className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
                     <BarChart2 className="size-3.5 text-[color:var(--blue)]" />
                   </span>
@@ -648,7 +645,7 @@ export default function TeamSkillsAnalyticsView() {
                             initial={{ opacity: 0, x: -6 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: i * 0.04 }}
-                            className="group cursor-pointer border-b border-[color:color-mix(in_oklab,white_6%,transparent)] transition-colors last:border-0 hover:bg-white/[0.03]"
+                            className="group cursor-pointer border-b border-[color:var(--line2)] transition-colors last:border-0 hover:bg-[color:var(--s2)]"
                             onClick={() => setSelectedRep(rep)}
                           >
                             <td className="py-3 pr-4">

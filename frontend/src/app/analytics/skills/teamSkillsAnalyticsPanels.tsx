@@ -119,13 +119,9 @@ export function TeamInsightBanner({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: 'easeOut' }}
-      className={cn(PANEL_SURFACE, 'relative overflow-hidden')}
+      className={PANEL_SURFACE}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] via-transparent to-transparent"
-      />
-      <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-400 ring-1 ring-inset ring-sky-500/25">
             <Zap className="size-[18px]" strokeWidth={2} />

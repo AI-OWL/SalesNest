@@ -96,21 +96,21 @@ function VerifyIcon() {
 
 function Card({ card }: { card: TestimonialCard }) {
   return (
-    <article className="mx-3 w-80 shrink-0 rounded-2xl border border-white/[0.08] bg-[#1C1C1F] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.18)] transition-transform duration-200 hover:-translate-y-0.5 hover:border-white/[0.14]">
+    <article className="mx-3 w-80 shrink-0 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg2)] p-4 shadow-[0_20px_50px_color-mix(in_oklab,var(--text)_8%,transparent)] transition-transform duration-200 hover:-translate-y-0.5 hover:border-[color:var(--border-hover)]">
       <div className="flex gap-3">
         <Image className="size-11 rounded-full object-cover" src={card.image} alt={card.name} width={44} height={44} />
         <div className="min-w-0">
           <div className="flex items-center gap-1">
-            <p className="truncate text-sm font-semibold text-[#F2F2F7]">{card.name}</p>
+            <p className="truncate text-sm font-semibold text-[color:var(--text)]">{card.name}</p>
             <VerifyIcon />
           </div>
-          <p className="truncate text-xs text-[#8E8E9A]">{card.handle}</p>
+          <p className="truncate text-xs text-[color:var(--text-40)]">{card.handle}</p>
         </div>
       </div>
-      <p className="mt-4 text-sm leading-relaxed text-[#D8D8E0]">{card.quote}</p>
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-3">
-        <p className="truncate text-xs text-[#8E8E9A]">{card.role}</p>
-        <span className="shrink-0 rounded-full bg-[#4F8EF7]/10 px-2.5 py-1 text-[11px] font-semibold text-[#6FA3FF]">
+      <p className="mt-4 text-sm leading-relaxed text-[color:var(--text-subhead)]">{card.quote}</p>
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-[color:var(--border)] pt-3">
+        <p className="truncate text-xs text-[color:var(--text-40)]">{card.role}</p>
+        <span className="shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--brand)_10%,transparent)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--brand)]">
           {card.metric}
         </span>
       </div>
@@ -130,7 +130,7 @@ function MarqueeRow({
   const doubled = [...data, ...data]
   return (
     <div className="relative mx-auto w-full max-w-6xl overflow-hidden">
-      <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-[#141416] to-transparent sm:w-28" />
+      <div className="pointer-events-none absolute left-0 top-0 z-10 h-full w-16 bg-gradient-to-r from-[color:var(--cosmos-base)] to-transparent sm:w-28" />
       <div
         className={cn('salesnest-marquee-track flex min-w-[200%] transform-gpu', reverse ? 'pb-8 pt-3' : 'pb-3 pt-8')}
         style={{
@@ -142,7 +142,7 @@ function MarqueeRow({
           <Card key={`${card.name}-${index}`} card={card} />
         ))}
       </div>
-      <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-16 bg-gradient-to-l from-[#141416] to-transparent sm:w-28" />
+      <div className="pointer-events-none absolute right-0 top-0 z-10 h-full w-16 bg-gradient-to-l from-[color:var(--cosmos-base)] to-transparent sm:w-28" />
     </div>
   )
 }
@@ -155,13 +155,13 @@ export default function MarqueeTestimonials({
   row2?: TestimonialCard[]
 }) {
   return (
-    <section className="overflow-hidden bg-[#141416] px-5 py-20 sm:px-8 lg:px-12">
+    <section className="overflow-hidden bg-[color:var(--cosmos-base)] px-5 py-20 sm:px-8 lg:px-12">
       <div className="mx-auto mb-8 max-w-3xl text-center">
         <div className="section-eyebrow">Social proof</div>
-        <h2 className="font-[family-name:var(--font-display)] text-[clamp(2rem,4.5vw,3.25rem)] font-extrabold leading-[1.05] text-[#F2F2F7]">
+        <h2 className="font-[family-name:var(--font-display)] text-[clamp(2rem,4.5vw,3.25rem)] font-extrabold leading-[1.05] text-[color:var(--text)]">
           Trusted by teams building better reps
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[#8E8E9A]">
+        <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[color:var(--text-40)]">
           Revenue and enablement leaders use SalesNest to turn company knowledge into practice, coaching, and proof of readiness.
         </p>
       </div>

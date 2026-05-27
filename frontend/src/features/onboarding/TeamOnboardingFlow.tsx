@@ -2181,7 +2181,7 @@ export function TeamOnboardingFlow() {
         >
           <Card className="w-full max-w-md overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] shadow-xl">
             <CardHeader className="space-y-2 p-6 sm:p-7">
-              <CardTitle id="team-onboarding-resume-title" className="text-xl font-semibold text-[color:var(--t1)]">
+              <CardTitle id="team-onboarding-resume-title" className="text-xl font-semibold text-black dark:text-[color:var(--t1)]">
                 Welcome back
               </CardTitle>
               <CardDescription className="text-[15px] leading-relaxed text-[color:var(--t2)]">
@@ -2482,7 +2482,7 @@ export function TeamOnboardingFlow() {
                   Back
                 </button>
               ) : null}
-              <h1 className="text-2xl font-semibold text-[color:var(--t1)] sm:text-3xl">Connect your stack</h1>
+              <h1 className="text-2xl font-semibold text-black dark:text-[color:var(--t1)] sm:text-3xl">Connect your stack</h1>
               <p className="mt-2 text-sm text-[color:var(--t2)] sm:max-w-xl sm:text-base">
                 Link CRM or upload material so we can sync context before generating your Company DNA. You can also continue—connections can be added later.
               </p>
@@ -2491,7 +2491,7 @@ export function TeamOnboardingFlow() {
                 <Card className={cn('flex min-h-[200px] flex-col rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-0 transition-colors sm:min-h-[220px]', crmTouched && 'border-[color:var(--line2)] bg-[color:var(--s2)]')}>
                   <CardHeader className="shrink-0 p-5 sm:p-6">
                     <PlugZap className="mb-2 h-6 w-6 text-[color:var(--onb-blue)]" />
-                    <CardTitle className="text-base font-semibold text-[color:var(--t1)]">Connect CRM</CardTitle>
+                    <CardTitle className="text-base font-semibold text-black dark:text-[color:var(--t1)]">Connect CRM</CardTitle>
                     <CardDescription className="text-sm leading-relaxed text-[color:var(--t2)]">
                       Pull deals, notes, and patterns into your workspace DNA.
                     </CardDescription>
@@ -2521,7 +2521,7 @@ export function TeamOnboardingFlow() {
                 <Card className={cn('flex min-h-[200px] flex-col rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-0 transition-colors sm:min-h-[220px]', docTouched && 'border-[color:var(--line2)] bg-[color:var(--s2)]')}>
                   <CardHeader className="p-5 sm:p-6">
                     <FileUp className="mb-2 h-6 w-6 text-[color:var(--t2)]" />
-                    <CardTitle className="text-base font-semibold text-[color:var(--t1)]">Upload a doc</CardTitle>
+                    <CardTitle className="text-base font-semibold text-black dark:text-[color:var(--t1)]">Upload a doc</CardTitle>
                     <CardDescription className="text-sm leading-relaxed text-[color:var(--t2)]">
                       Playbook, battlecard, or deck — we index it for DNA and training.
                     </CardDescription>
@@ -2538,7 +2538,7 @@ export function TeamOnboardingFlow() {
                 <Card className="flex min-h-[200px] flex-col rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-0 sm:min-h-[220px]">
                   <CardHeader className="p-5 sm:p-6">
                     <ArrowRight className="mb-2 h-6 w-6 text-[color:var(--t3)]" />
-                    <CardTitle className="text-base font-semibold text-[color:var(--t1)]">Skip integrations</CardTitle>
+                    <CardTitle className="text-base font-semibold text-black dark:text-[color:var(--t1)]">Skip integrations</CardTitle>
                     <CardDescription className="text-sm leading-relaxed text-[color:var(--t2)]">
                       Continue to the final review and generate DNA — connect tools anytime from settings.
                     </CardDescription>

@@ -1,11 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
+import { CRMConnectGuideModal } from '@/features/crm/components/CRMConnectGuideModal'
 import { CRMSyncProgress } from '@/features/crm/components/CRMSyncProgress'
 import { updateConnectionSettings } from '@/features/crm/api'
 import { ManageCRMModal } from '@/features/crm/components/ManageCRMModal'
@@ -17,11 +16,12 @@ import type { CRMProvider } from '@/types'
 import { buildIntegrationsPageData } from '@/lib/api/integrations'
 import type { Integration } from '@/lib/types/integrations'
 import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
-import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens'
+import { IntegrationsStatsStrip } from '@/components/integrations/IntegrationsStatsStrip'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Key } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -37,7 +37,6 @@ function useToast() {
 type SyncUiState = 'idle' | 'syncing' | 'done'
 
 export default function IntegrationsPage() {
-  const router = useRouter()
   const [fromPath, setFromPath] = useState<string | null>(null)
   const { getToken } = useAuthStore()
   const { toast, showToast } = useToast()
@@ -61,6 +60,7 @@ export default function IntegrationsPage() {
   const [connectFlowProvider, setConnectFlowProvider] = useState<CRMProvider | null>(null)
   const [showManageModal, setShowManageModal] = useState(false)
   const [showRequestModal, setShowRequestModal] = useState(false)
+  const [guideIntegrationId, setGuideIntegrationId] = useState<string | null>(null)
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null)
   const [isInitializing, setIsInitializing] = useState(true)
   const [isConnecting, setIsConnecting] = useState<string | null>(null)
@@ -110,7 +110,10 @@ export default function IntegrationsPage() {
           if (conn.last_sync_at) {
             localStorage.setItem(`last_sync_${conn.provider}`, conn.last_sync_at)
           }
-          localStorage.setItem(`last_leads_${conn.provider}`, String(conn.last_sync_leads_count || 0))
+          localStorage.setItem(
+            `last_deals_${conn.provider}`,
+            String(conn.last_sync_deals_count || 0),
+          )
         })
       }
       setIsInitializing(false)
@@ -166,6 +169,10 @@ export default function IntegrationsPage() {
   const openManage = useCallback((providerId: string) => {
     setSelectedProvider(providerId)
     setShowManageModal(true)
+  }, [])
+
+  const openGuide = useCallback((integrationId: string) => {
+    setGuideIntegrationId(integrationId)
   }, [])
 
   const handleConnect = useCallback(
@@ -295,6 +302,7 @@ export default function IntegrationsPage() {
           },
           status: 'disconnected',
           meta,
+          features: intg.features,
           extra: intg.id === 'followupboss' ? fubExtra : undefined,
           primaryAction: {
             label: showKeyUi ? (isConn ? 'Connecting…' : 'Submit key') : isConn ? 'Connecting…' : '+ Connect CRM',
@@ -303,7 +311,7 @@ export default function IntegrationsPage() {
             loading: isConn,
             variant: 'default',
           },
-          learnMoreHref: '/help',
+          onLearnMore: () => openGuide(intg.id),
         }
       }
 
@@ -320,6 +328,7 @@ export default function IntegrationsPage() {
         },
         status: warn ? 'connected_warning' : 'connected',
         meta,
+        features: intg.features,
         mappingCta:
           leadsHighlight && intg.id === 'hubspot'
             ? { label: 'Configure mapping →', onClick: () => openManage('hubspot') }
@@ -333,7 +342,7 @@ export default function IntegrationsPage() {
         },
         onMapFields: () => openManage(intg.id),
         onManage: () => openManage(intg.id),
-        learnMoreHref: '/help',
+        onLearnMore: () => openGuide(intg.id),
       }
     }
 
@@ -350,7 +359,7 @@ export default function IntegrationsPage() {
         border: `${c.color}33`,
       },
       status: 'coming_soon' as const,
-      learnMoreHref: '/help',
+      onLearnMore: () => openGuide(c.id),
     }))
 
     return [...crmItems, ...soonItems]
@@ -368,17 +377,24 @@ export default function IntegrationsPage() {
     handleConnect,
     handleSync,
     openManage,
+    openGuide,
   ])
 
   const manageModalConnection = selectedProvider
     ? connections.find((c) => c.provider === selectedProvider)
     : undefined
 
+  const backHref = fromPath && fromPath.startsWith('/') ? fromPath : '/workspace'
+
+  const guideCanConnect =
+    guideIntegrationId != null &&
+    pageData.integrations.some((i) => i.id === guideIntegrationId && i.status === 'disconnected')
+
   return (
     <ProtectedRoute>
       <AppShell>
-        <div className={cn(HATCH_ADMIN_CANVAS_CLASS, 'relative flex min-h-full flex-col')}>
-          <div className="flex flex-1 flex-col px-7 pb-7 pt-0">
+        <div className="sn-integrations-page flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]">
+          <div className="sn-scrollbar-none relative min-h-0 flex-1 overflow-y-auto bg-[color:var(--bg)]">
             {toast ? (
               <div className="fixed top-20 left-1/2 z-[200] -translate-x-1/2">
                 <div
@@ -399,91 +415,76 @@ export default function IntegrationsPage() {
               </div>
             ) : null}
 
-            <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-6 bg-[color:var(--bg)] pb-6 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-              <div className="min-w-0 flex-1">
-                {fromPath ? (
-                  <button
-                    type="button"
-                    onClick={() => router.back()}
-                    className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    Back
-                  </button>
-                ) : null}
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Workspace · Data Layer</p>
-                <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">Integrations</h1>
-                <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-                  Choose a CRM below to connect. You will see contacts and lost-deal objections pulled live, then synced into Company DNA.
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-col items-end gap-3 pt-1">
-                {!isInitializing ? (
-                  <div className="flex items-center gap-2">
-                    <div className={cn(
-                      'flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold',
+            <PageHeader
+              className="border-b border-[color:var(--line)] bg-transparent"
+              relaxedTitleSpacing
+              overline="Integrations"
+              title="Connect your CRM pipeline"
+              description="Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching."
+              backHref={backHref}
+              backLabel={fromPath ? 'Back' : 'Back to workspace'}
+              actions={
+                !isInitializing ? (
+                  <div
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold',
                       connections.length > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
-                    )}>
-                      <span className={cn(
+                    )}
+                  >
+                    <span
+                      className={cn(
                         'size-1.5 rounded-full',
                         connections.length > 0 ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--t2)]',
-                      )} />
-                      {connections.length > 0
-                        ? `${connections.length} connected`
-                        : 'None connected'}
-                    </div>
+                      )}
+                    />
+                    {connections.length > 0 ? `${connections.length} connected` : 'None connected'}
                   </div>
-                ) : null}
-              </div>
-            </header>
+                ) : null
+              }
+            />
 
-            <div className="mb-6 grid grid-cols-3 divide-x divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-              <div className="flex flex-col gap-0.5 px-5 py-4">
-                <span className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">Available</span>
-                <span className="text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{isInitializing ? '—' : providers.length}</span>
-                <span className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">CRM integrations</span>
-              </div>
-              <div className="flex flex-col gap-0.5 px-5 py-4">
-                <span className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">Connected</span>
-                <span className={cn('text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums [font-variant-numeric:tabular-nums]', connections.length > 0 ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
-                  {isInitializing ? '—' : connections.length}
-                </span>
-                <span className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">Active data sources</span>
-              </div>
-              <div className="flex flex-col gap-0.5 px-5 py-4">
-                <span className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">Needs setup</span>
-                <span className={cn('text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums [font-variant-numeric:tabular-nums]', !isInitializing && pageData.metrics.pendingSetup > 0 ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]')}>
-                  {isInitializing ? '—' : pageData.metrics.pendingSetup}
-                </span>
-                <span className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-                  {!isInitializing && pageData.metrics.pendingSetup === 0 ? 'All good' : 'Action required'}
-                </span>
-              </div>
-            </div>
-
-            {!isInitializing && manualSyncingId && syncProgress ? (
-              <div className="mb-4">
-                <CRMSyncProgress provider={manualSyncingId} progress={syncProgress} />
-              </div>
-            ) : null}
-
-            {!isInitializing ? (
-              <IntegrationsSection
-                heading=""
-                subheading=""
-                containerClassName="!px-0 max-w-none"
-                className="!pt-0"
-                items={sectionItems}
-                onRequestIntegration={() => setShowRequestModal(true)}
+            <div className="flex flex-col gap-6 sm:gap-7">
+              <IntegrationsStatsStrip
+                availableCount={providers.length}
+                metrics={pageData.metrics}
+                loading={isInitializing}
               />
-            ) : (
-              <RouteMorphLoading label="Loading integrations" variant="embedded" />
-            )}
+
+              {!isInitializing && manualSyncingId && syncProgress ? (
+                <div className="px-7">
+                  <CRMSyncProgress provider={manualSyncingId} progress={syncProgress} />
+                </div>
+              ) : null}
+
+              {!isInitializing ? (
+                <IntegrationsSection
+                  items={sectionItems}
+                  onRequestIntegration={() => setShowRequestModal(true)}
+                />
+              ) : (
+                <div className="px-7 pb-12">
+                  <RouteMorphLoading label="Loading integrations" variant="embedded" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </AppShell>
+
+      <CRMConnectGuideModal
+        isOpen={guideIntegrationId != null}
+        integrationId={guideIntegrationId}
+        onClose={() => setGuideIntegrationId(null)}
+        onConnect={
+          guideCanConnect && guideIntegrationId
+            ? () => {
+                void handleConnect(guideIntegrationId)
+              }
+            : undefined
+        }
+      />
 
       <CRMConnectFlowModal
         isOpen={showConnectFlow}

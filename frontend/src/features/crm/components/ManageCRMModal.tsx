@@ -103,8 +103,8 @@ export function ManageCRMModal({
             <p className="text-lg font-bold text-[color:var(--blue)]">Connected</p>
           </div>
           <div className={statCardClass}>
-            <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">Leads</p>
-            <p className="text-lg font-bold text-[color:var(--t1)]">{connection.last_sync_leads_count || 0}</p>
+            <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">Deals</p>
+            <p className="text-lg font-bold text-[color:var(--t1)]">{connection.last_sync_deals_count || 0}</p>
           </div>
           <div className={statCardClass}>
             <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">Last sync</p>

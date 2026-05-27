@@ -358,7 +358,7 @@ async def preview_connection(
     provider: str,
     user=Depends(get_current_user),
 ):
-    """Sample contacts and objection signals available from a connected CRM."""
+    """Sample deals and objection signals available from a connected CRM."""
     if provider not in get_provider_ids():
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
@@ -455,29 +455,26 @@ async def get_sync_status(
 
 
 @router.get("/connections/{provider}/sync")
-async def sync_leads(
+async def sync_deals(
     provider: str,
-    limit: Optional[int] = Query(None, description="Maximum leads to sync"),
+    timeline_days: int = Query(90, ge=30, le=180, description="Deal history window in days"),
     user=Depends(get_current_user),
 ):
     """
-    Trigger a lead sync from the CRM.
+    Pull deals and objections from the CRM into Company DNA (SSE stream).
 
-    Returns a streaming response with sync progress events (SSE).
+    Does not sync contacts/leads. HubSpot and Salesforce only.
     """
     if provider not in get_provider_ids():
         raise HTTPException(status_code=400, detail=f"Unknown provider: {provider}")
 
     engine = get_engine()
     org_id = get_organization_id(user)
-    raw_user_id = user.id if hasattr(user, "id") else user.get("id")
-    user_id = UUID(raw_user_id) if isinstance(raw_user_id, str) else raw_user_id
 
     async def event_generator():
         """Generate SSE events for sync progress."""
         try:
-            async for event in engine.sync_leads(org_id, user_id, provider, limit):
-                # Format as SSE
+            async for event in engine.sync_deals(org_id, provider, timeline_days=timeline_days):
                 data = json.dumps(event.model_dump(), default=str)
                 yield f"data: {data}\n\n"
         except Exception as e:

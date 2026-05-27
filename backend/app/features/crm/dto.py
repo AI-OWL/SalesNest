@@ -49,6 +49,8 @@ class CRMConnectionResponse(BaseModel):
     last_sync_at: Optional[datetime] = None
     last_sync_status: Optional[SyncStatus] = None
     last_sync_leads_count: int = 0
+    last_sync_deals_count: int = 0
+    last_sync_objections_count: int = 0
     last_sync_error: Optional[str] = None
     auto_sync_enabled: bool = False
     sync_frequency: Optional[str] = None
@@ -59,24 +61,27 @@ class CRMConnectionResponse(BaseModel):
         from_attributes = True
 
 
-class CRMPreviewContactSample(BaseModel):
-    """Sample contact row for CRM preview UI."""
+class CRMPreviewDealSample(BaseModel):
+    """Sample deal row for CRM preview UI."""
 
     name: str
-    company: Optional[str] = None
-    email: Optional[str] = None
-    job_title: Optional[str] = None
+    stage: Optional[str] = None
+    outcome: Optional[str] = None
+    amount: Optional[float] = None
+    lost_reason: Optional[str] = None
 
 
 class CRMPreviewResponse(BaseModel):
-    """Preview of CRM data available after connect."""
+    """Preview of CRM deal pipeline data available after connect."""
 
     provider: str
-    contacts_sample: List[CRMPreviewContactSample] = Field(default_factory=list)
-    contacts_total_estimate: int = 0
+    deals_sample: List[CRMPreviewDealSample] = Field(default_factory=list)
+    deals_total_estimate: int = 0
     lost_deals_count: int = 0
+    won_deals_count: int = 0
+    open_deals_count: int = 0
     objection_previews: List[str] = Field(default_factory=list)
-    supports_objection_sync: bool = False
+    supports_deal_sync: bool = False
 
 
 class CrmEnrichmentStartRequest(BaseModel):
@@ -151,10 +156,15 @@ class IntegrationRequestCreate(BaseModel):
 
 
 class SyncProgressEvent(BaseModel):
-    """SSE event for sync progress."""
+    """SSE event for deal sync progress."""
 
-    type: str  # 'start', 'progress', 'contact', 'complete', 'error'
+    type: str  # 'start', 'progress', 'deal', 'complete', 'error'
     message: Optional[str] = None
+    deals_fetched: int = 0
+    deals_total: Optional[int] = None
+    objections_found: int = 0
+    lost_deals_count: int = 0
+    # Legacy fields kept for older clients (unused in deal sync)
     contacts_fetched: int = 0
     contacts_total: Optional[int] = None
     contacts_created: int = 0
@@ -171,6 +181,8 @@ class SyncStatusResponse(BaseModel):
     last_sync_at: Optional[datetime] = None
     last_sync_status: Optional[SyncStatus] = None
     last_sync_leads_count: int = 0
+    last_sync_deals_count: int = 0
+    last_sync_objections_count: int = 0
     last_sync_error: Optional[str] = None
     is_syncing: bool = False
 

@@ -13,11 +13,12 @@ interface CRMSyncProgressProps {
 function percent(progress: CRMSyncProgressType | null): number {
   if (!progress) return 0
   if (progress.type === 'complete') return 100
-  const total = progress.contacts_total
-  const fetched = progress.contacts_fetched ?? 0
+  const total = progress.deals_total
+  const fetched = progress.deals_fetched ?? 0
   if (total && total > 0) return Math.min(99, Math.round((fetched / total) * 100))
-  if (fetched > 0) return Math.min(90, 10 + fetched * 4)
-  return 6
+  if (progress.message?.includes('Analyzing')) return 70
+  if (fetched > 0) return Math.min(55, 15 + fetched)
+  return 8
 }
 
 export function CRMSyncProgress({ provider, progress, className }: CRMSyncProgressProps) {
@@ -42,10 +43,10 @@ export function CRMSyncProgress({ provider, progress, className }: CRMSyncProgre
             <Loader2 className="size-4 animate-spin text-[color:var(--blue)]" aria-hidden />
           )}
           {isComplete
-            ? `${provider} sync complete`
+            ? `${provider} pipeline sync complete`
             : isError
               ? `${provider} sync failed`
-              : `Syncing ${provider}…`}
+              : `Syncing deals from ${provider}…`}
         </div>
         {!isError && !isComplete ? (
           <span className="text-xs tabular-nums text-[color:var(--t2)]">{pct}%</span>
@@ -67,7 +68,7 @@ export function CRMSyncProgress({ provider, progress, className }: CRMSyncProgre
 
       {isComplete ? (
         <p className="mt-1 text-xs text-[color:var(--t2)]">
-          {progress.contacts_created} created · {progress.contacts_updated} updated
+          {progress.deals_fetched ?? 0} deals · {progress.objections_found ?? 0} objections in Company DNA
         </p>
       ) : null}
     </div>

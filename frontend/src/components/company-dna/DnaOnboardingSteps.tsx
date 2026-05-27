@@ -53,6 +53,15 @@ import {
   onboardingDraftSuggestsCrmContext,
   parseMergedOnboardingField,
 } from '@/components/company-dna/onboardingDraftSources'
+import {
+  crmPipelineHasContent,
+  crmPipelineHighlights,
+  effectiveBadges,
+  effectiveStats,
+  getEffectiveStepStatus,
+  mergeStepValuesForDisplay,
+} from '@/components/company-dna/dnaCrmStepOverlay'
+import type { CompanyDnaWire } from '@/types/companyDna'
 
 function formatDnaLastUpdated(iso: string | null | undefined): string {
   if (!iso) return 'Not saved yet'
@@ -396,17 +405,6 @@ const STEPS: StepDef[] = [
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────────────────────
-
-function getStepStatus(step: StepDef, draft: Record<string, unknown>): StepStatus {
-  if (step.blockKey === null) {
-    return step.getSummary(draft) ? 'complete' : 'empty'
-  }
-  const block = draft[step.blockKey]
-  if (!isRecord(block)) return 'empty'
-  const filled = Object.values(block).filter((v) => String(v ?? '').trim()).length
-  if (filled === 0) return 'empty'
-  return filled >= step.fields.length * 0.6 ? 'complete' : 'partial'
-}
 
 function formatSourceAddedAt(iso: string | null | undefined): string {
   if (!iso) return ''
@@ -997,34 +995,18 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
   )
 }
 
-function OnboardingCrmTab({
-  draft, dnaSourceFiles, onboardingConnectionMethod,
-}: {
-  draft: Record<string, unknown>
-  dnaSourceFiles?: Record<string, unknown>[]
-  onboardingConnectionMethod?: string | null
-}) {
-  const ai = getOnboardingAiAnalysis(draft)
-  const sourcesUsed = Array.isArray(ai?.sources_used)
-    ? (ai!.sources_used as unknown[]).filter((x): x is string => typeof x === 'string')
-    : []
-  const crmConnected = onboardingConnectionMethod === 'crm'
-  const suggestCrm = onboardingDraftSuggestsCrmContext(draft)
-  const crmRows = filterDnaSourcesCrmPipeline(dnaSourceFiles)
-  const objections = Array.isArray(ai?.common_objections)
-    ? (ai!.common_objections as unknown[]).filter((x): x is string => typeof x === 'string')
-    : []
-  const snapshot = typeof ai?.analyst_snapshot === 'string' ? ai.analyst_snapshot.trim() : ''
-  const showDnaCrm = crmConnected && crmRows.length > 0
-  const showAnalyzer = (crmConnected || suggestCrm) && (objections.length > 0 || snapshot)
+function OnboardingCrmTab({ dna }: { dna?: CompanyDnaWire | null }) {
+  const pipeline = crmPipelineHighlights(dna)
+  const hasContent = crmPipelineHasContent(pipeline)
 
-  if (!crmConnected && !suggestCrm && !showDnaCrm && !showAnalyzer) {
+  if (!hasContent) {
     return (
       <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-12 text-center">
         <Database className="mx-auto mb-3 size-9 text-[color:var(--t2)] opacity-60" aria-hidden />
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">No CRM snapshot for this step</p>
+        <p className="text-[14px] font-medium text-[color:var(--t1)]">No CRM pipeline data yet</p>
         <p className={cn('mx-auto mt-2 max-w-sm text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
-          Connect HubSpot or Salesforce during team onboarding to see CRM-related sources here.
+          Connect HubSpot or Salesforce and run a deal sync. Pulled objections, competitors, and deal
+          stats appear here only — not your manual onboarding answers.
         </p>
       </div>
     )
@@ -1032,65 +1014,81 @@ function OnboardingCrmTab({
 
   return (
     <div className="space-y-8">
-      {crmConnected ? (
-        <p className="rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-3 py-2 text-[12px] leading-snug text-[color:var(--t1)]">
-          Team onboarding used <span className="font-semibold">CRM</span> as a lead source.
-        </p>
-      ) : suggestCrm ? (
-        <p className={cn('text-[12px] leading-snug', DNA_CARD_MUTED)}>
-          The saved analysis mentions CRM-related sources.
-        </p>
-      ) : null}
+      <p className={cn('text-[12px] leading-snug', DNA_CARD_MUTED)}>
+        Pipeline data from your CRM only. Your manual answers live under{' '}
+        <span className="font-medium text-[color:var(--t1)]">Your answers</span> (merged with CRM where
+        applicable).
+      </p>
 
-      {showDnaCrm ? (
+      {(pipeline.dealSizeLabel || pipeline.salesCycleLabel || pipeline.winRate) && (
         <section>
-          <p className={DNA_LABEL_UPPER}>CRM and calls in your DNA library</p>
-          <div className="mt-4 space-y-2">
-            {crmRows.map((row, idx) => (
-              <DnaWorkspaceSourceRow key={String((row as { id?: string }).id ?? `crm-${idx}`)} raw={row} />
-            ))}
+          <p className={DNA_LABEL_UPPER}>Deal metrics</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {pipeline.dealSizeLabel ? (
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
+                {pipeline.dealSizeLabel}
+              </span>
+            ) : null}
+            {pipeline.salesCycleLabel ? (
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
+                {pipeline.salesCycleLabel}
+              </span>
+            ) : null}
+            {pipeline.winRate ? (
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
+                Win rate: {pipeline.winRate}
+              </span>
+            ) : null}
           </div>
         </section>
-      ) : null}
+      )}
 
-      {showAnalyzer ? (
+      {pipeline.objections.length > 0 ? (
         <section>
-          <p className={DNA_LABEL_UPPER}>Notes from the initial analysis</p>
-          {sourcesUsed.length > 0 ? (
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {sourcesUsed.map((s) => (
-                <li key={s} className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {objections.length > 0 ? (
-            <div className="mt-5">
-              <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Common objections (suggested)</p>
-              <ul className="mt-3 space-y-2">
-                {objections.map((o) => (
-                  <li key={o} className="flex items-start gap-2.5">
-                    <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[color:var(--blue)] opacity-60" aria-hidden />
-                    <span className="text-[13.5px] leading-relaxed text-[color:var(--t1)]">{o}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {snapshot ? (
-            <div className="mt-5">
-              <p className={cn('mb-3 text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Summary snapshot</p>
-              <FormatDraftText text={snapshot} />
-            </div>
-          ) : null}
+          <p className={DNA_LABEL_UPPER}>Objections from closed-lost deals ({pipeline.objections.length})</p>
+          <ul className="mt-3 space-y-1.5">
+            {pipeline.objections.map((o) => (
+              <li
+                key={o}
+                className="rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[color:var(--t1)]"
+              >
+                {o}
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
-      {crmConnected && !showDnaCrm && !showAnalyzer ? (
-        <p className={cn('rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-6 text-center text-[13px]', DNA_CARD_MUTED)}>
-          CRM was selected during team onboarding, but there are no HubSpot, Salesforce, or call records in your DNA library yet.
-        </p>
+      {pipeline.competitors.length > 0 ? (
+        <section>
+          <p className={DNA_LABEL_UPPER}>Competitors in lost deals</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]">
+            {pipeline.competitors.join(', ')}
+          </p>
+        </section>
+      ) : null}
+
+      {pipeline.lostStages.length > 0 ? (
+        <section>
+          <p className={DNA_LABEL_UPPER}>Top lost deal stages</p>
+          <p className="mt-2 text-[13px] text-[color:var(--t1)]">{pipeline.lostStages.join(', ')}</p>
+        </section>
+      ) : null}
+
+      {pipeline.buyerLanguage.length > 0 ? (
+        <section>
+          <p className={DNA_LABEL_UPPER}>Buyer language from deals</p>
+          <ul className="mt-3 space-y-1.5">
+            {pipeline.buyerLanguage.map((phrase) => (
+              <li
+                key={phrase}
+                className="rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-[13px] italic leading-relaxed text-[color:var(--t1)]"
+              >
+                {phrase}
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </div>
   )
@@ -1197,7 +1195,7 @@ function AutoResizeTextarea({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function EditDrawer({
-  step, stepIndex, draft, lastUpdatedAt, dnaSourceFiles, onboardingConnectionMethod,
+  step, stepIndex, draft, lastUpdatedAt, dnaSourceFiles, dna,
   drawerSourceActions, onClose, onSaved,
 }: {
   step: StepDef
@@ -1205,13 +1203,18 @@ function EditDrawer({
   draft: Record<string, unknown>
   lastUpdatedAt?: string | null
   dnaSourceFiles?: Record<string, unknown>[]
-  onboardingConnectionMethod?: string | null
+  dna?: CompanyDnaWire | null
   drawerSourceActions?: DnaOnboardingDrawerSourceActions
   onClose: () => void
   onSaved: (updatedDraft: Record<string, unknown>) => void
 }) {
   const [activeTab, setActiveTab] = useState<TabType>('all')
-  const [values, setValues] = useState<Record<string, string>>(() => step.getValues(draft))
+  const initialMerged = useMemo(
+    () => mergeStepValuesForDisplay(step.id, step.getValues(draft), dna),
+    [step, draft, dna],
+  )
+  const [values, setValues] = useState<Record<string, string>>(() => initialMerged.values)
+  const [crmFieldKeys, setCrmFieldKeys] = useState<Set<string>>(() => initialMerged.crmFieldKeys)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editable, setEditable] = useState(false)
@@ -1238,9 +1241,11 @@ function EditDrawer({
 
   const handleCancelEdit = useCallback(() => {
     setEditable(false)
-    setValues(step.getValues(draft))
+    const merged = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
+    setValues(merged.values)
+    setCrmFieldKeys(merged.crmFieldKeys)
     setError(null)
-  }, [step, draft])
+  }, [step, draft, dna])
 
   const handleSave = useCallback(async () => {
     if (!canEditFields || !editable) return
@@ -1273,8 +1278,12 @@ function EditDrawer({
   }, [editable, canEditFields, saving, activeTab, handleSave])
 
   useEffect(() => {
-    if (!editable) setValues(step.getValues(draft))
-  }, [draft, step, editable])
+    if (!editable) {
+      const merged = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
+      setValues(merged.values)
+      setCrmFieldKeys(merged.crmFieldKeys)
+    }
+  }, [draft, step, editable, dna])
 
   const fieldWebSlices = useMemo(
     () => step.fields.map((f) => {
@@ -1373,7 +1382,9 @@ function EditDrawer({
                     <div>
                       <h3 className="text-[13px] font-semibold">Read-only</h3>
                       <p className="mt-1 text-[13px] leading-relaxed opacity-90">
-                        Showing your saved answers. Choose <span className="font-semibold">Edit section</span> below to change the wording.
+                        {crmFieldKeys.size > 0
+                          ? 'Your manual answers are shown first; new CRM pipeline items are appended below (duplicates removed). Choose Edit section to change or save.'
+                          : 'Showing your saved answers. Choose Edit section below to change the wording.'}
                       </p>
                     </div>
                   </div>
@@ -1381,9 +1392,16 @@ function EditDrawer({
                 <div className="space-y-7">
                   {step.fields.map((field) => (
                     <div key={field.key}>
-                      <label htmlFor={`drawer-${field.key}`} className="mb-2 block text-[14px] font-medium text-[color:var(--t1)]">
-                        {field.label}
-                      </label>
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <label htmlFor={`drawer-${field.key}`} className="text-[14px] font-medium text-[color:var(--t1)]">
+                          {field.label}
+                        </label>
+                        {crmFieldKeys.has(field.key) ? (
+                          <span className="rounded-full border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+                            Includes CRM
+                          </span>
+                        ) : null}
+                      </div>
                       {field.multiline ? (
                         editable ? (
                           <AutoResizeTextarea
@@ -1434,7 +1452,7 @@ function EditDrawer({
           {activeTab === 'crm' && (
             <div className="mx-auto max-w-3xl pb-4">
               <DrawerDnaLibraryActionStrip variant="crm" actions={drawerActions} />
-              <OnboardingCrmTab draft={draft} dnaSourceFiles={dnaSourceFiles} onboardingConnectionMethod={onboardingConnectionMethod} />
+              <OnboardingCrmTab dna={dna} />
             </div>
           )}
         </div>
@@ -1494,27 +1512,34 @@ function EditDrawer({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function StepCard({
-  step, stepIndex, draft, onClick,
+  step, stepIndex, draft, dna, onClick,
 }: {
   step: StepDef
   stepIndex: number
   draft: Record<string, unknown>
+  dna?: CompanyDnaWire | null
   onClick: () => void
 }) {
-  const status = getStepStatus(step, draft)
+  const status = getEffectiveStepStatus(step.id, draft, dna, {
+    blockKey: step.blockKey,
+    fieldCount: step.fields.length,
+    getValues: step.getValues,
+    getSummary: step.getSummary,
+  })
   const Icon = step.icon
   const totalFields = step.fields.length
-  const filledFields = totalFields === 0
-    ? (status === 'complete' ? 1 : 0)
-    : (() => {
-        const vals = step.getValues(draft)
-        return Object.values(vals).filter(v => String(v ?? '').trim()).length
-      })()
+  const mergedForCount = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
+  const filledFields =
+    totalFields === 0
+      ? status === 'complete'
+        ? 1
+        : 0
+      : Object.values(mergedForCount.values).filter((v) => String(v ?? '').trim()).length
   const progressPct = totalFields === 0
     ? (status === 'complete' ? 100 : 0)
     : Math.round((filledFields / totalFields) * 100)
-  const stats = step.getStats(draft)
-  const badges = step.getBadges(draft)
+  const stats = effectiveStats(step.id, draft, step.getStats(draft), step.getValues, dna)
+  const badges = effectiveBadges(step.id, draft, step.getBadges(draft), step.getValues, dna)
 
   return (
     <button type="button" onClick={onClick}
@@ -1632,18 +1657,14 @@ function wrapDrawerSourceActionsForModal(
 }
 
 export function DnaOnboardingSteps({
-  profile, dnaLastUpdatedAt, dnaSourceFiles, drawerSourceActions,
+  profile, dna, dnaLastUpdatedAt, dnaSourceFiles, drawerSourceActions,
 }: {
   profile: Record<string, unknown> | null | undefined
+  dna?: CompanyDnaWire | null
   dnaLastUpdatedAt?: string | null
   dnaSourceFiles?: Record<string, unknown>[]
   drawerSourceActions?: DnaOnboardingDrawerSourceActions
 }) {
-  const onboardingConnectionMethod = useMemo(() => {
-    const od = profile && isRecord(profile.onboarding_data) ? profile.onboarding_data : null
-    return typeof od?.connection_method === 'string' ? od.connection_method : null
-  }, [profile])
-
   const [draft, setDraft] = useState<Record<string, unknown>>(() => resolveTeamDraftFromProfile(profile))
   const [openStep, setOpenStep] = useState<StepDef | null>(null)
 
@@ -1653,7 +1674,15 @@ export function DnaOnboardingSteps({
     if (next && Object.keys(next).length > 0) setDraft(next)
   }, [profile, openStep])
 
-  const completedCount = STEPS.filter((s) => getStepStatus(s, draft) === 'complete').length
+  const completedCount = STEPS.filter(
+    (s) =>
+      getEffectiveStepStatus(s.id, draft, dna, {
+        blockKey: s.blockKey,
+        fieldCount: s.fields.length,
+        getValues: s.getValues,
+        getSummary: s.getSummary,
+      }) === 'complete',
+  ).length
 
   return (
     <>
@@ -1668,7 +1697,14 @@ export function DnaOnboardingSteps({
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {STEPS.map((step, idx) => (
-            <StepCard key={step.id} step={step} stepIndex={idx + 1} draft={draft} onClick={() => setOpenStep(step)} />
+            <StepCard
+              key={step.id}
+              step={step}
+              stepIndex={idx + 1}
+              draft={draft}
+              dna={dna}
+              onClick={() => setOpenStep(step)}
+            />
           ))}
         </div>
       </section>
@@ -1678,9 +1714,9 @@ export function DnaOnboardingSteps({
           step={openStep}
           stepIndex={STEPS.findIndex((s) => s.id === openStep.id) + 1}
           draft={draft}
+          dna={dna}
           lastUpdatedAt={dnaLastUpdatedAt}
           dnaSourceFiles={dnaSourceFiles}
-          onboardingConnectionMethod={onboardingConnectionMethod}
           drawerSourceActions={wrapDrawerSourceActionsForModal(drawerSourceActions, () => setOpenStep(null))}
           onClose={() => setOpenStep(null)}
           onSaved={(updatedDraft) => setDraft(updatedDraft)}

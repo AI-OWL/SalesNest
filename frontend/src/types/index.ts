@@ -286,6 +286,8 @@ export interface CRMConnection {
   last_sync_at?: string
   last_sync_status?: CRMSyncStatus
   last_sync_leads_count: number
+  last_sync_deals_count?: number
+  last_sync_objections_count?: number
   last_sync_error?: string
   created_at: string
   updated_at: string
@@ -307,11 +309,15 @@ export interface CRMOAuthURLResponse {
 }
 
 export interface CRMSyncProgress {
-  type: 'start' | 'progress' | 'contact' | 'complete' | 'error'
+  type: 'start' | 'progress' | 'deal' | 'complete' | 'error'
   message?: string
-  contacts_fetched: number
+  deals_fetched?: number
+  deals_total?: number
+  objections_found?: number
+  lost_deals_count?: number
+  contacts_fetched?: number
   contacts_total?: number
-  contacts_created: number
-  contacts_updated: number
-  contacts_skipped: number
+  contacts_created?: number
+  contacts_updated?: number
+  contacts_skipped?: number
 }

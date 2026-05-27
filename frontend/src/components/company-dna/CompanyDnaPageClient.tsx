@@ -987,6 +987,7 @@ export function CompanyDnaPageClient() {
 
         <DnaOnboardingSteps
           profile={profile}
+          dna={dna}
           dnaLastUpdatedAt={dna.last_updated_at}
           dnaSourceFiles={files}
           drawerSourceActions={{

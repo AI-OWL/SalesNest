@@ -17,7 +17,7 @@ from .dto import (
     ConnectionStatus,
     CRMConnectionListResponse,
     CRMConnectionResponse,
-    CRMPreviewContactSample,
+    CRMPreviewDealSample,
     CRMPreviewResponse,
     CRMProvidersResponse,
     OAuthURLResponse,
@@ -305,61 +305,65 @@ class CRMEngine:
         self,
         organization_id: UUID,
         provider_id: str,
-        contact_limit: int = 8,
+        deal_limit: int = 8,
+        timeline_days: int = 90,
     ) -> CRMPreviewResponse:
         """
-        Sample contacts and lost-deal objections available from a connected CRM.
+        Sample deals and lost-deal objections available from a connected CRM.
         """
         credentials = await self.data.get_credentials(organization_id, provider_id)
         if not credentials:
             raise ValueError("CRM is not connected")
 
-        provider = get_provider(provider_id)
-        if not provider:
+        if provider_id not in get_provider_ids():
             raise ValueError(f"Unknown provider: {provider_id}")
 
-        samples: List[CRMPreviewContactSample] = []
-        total_estimate: Optional[int] = None
+        supports_deal_sync = provider_id in ("hubspot", "salesforce")
+        if not supports_deal_sync:
+            return CRMPreviewResponse(
+                provider=provider_id,
+                deals_sample=[],
+                deals_total_estimate=0,
+                supports_deal_sync=False,
+            )
 
-        async for event in provider.fetch_contacts(credentials, limit=contact_limit):
-            if event.event_type == "contact" and event.contact:
-                contact = event.contact
-                samples.append(
-                    CRMPreviewContactSample(
-                        name=contact.full_name or "Unknown contact",
-                        company=contact.company_name,
-                        email=contact.email,
-                        job_title=contact.job_title,
-                    )
+        deals = await pull_deals_for_org(organization_id, timeline_days=timeline_days)
+        lost = [d for d in deals if d.outcome == "lost"]
+        won = [d for d in deals if d.outcome == "won"]
+        open_d = [d for d in deals if d.outcome == "open"]
+
+        samples: List[CRMPreviewDealSample] = []
+        for deal in deals[:deal_limit]:
+            samples.append(
+                CRMPreviewDealSample(
+                    name=deal.name,
+                    stage=deal.stage,
+                    outcome=deal.outcome,
+                    amount=deal.amount,
+                    lost_reason=deal.lost_reason,
                 )
-            if event.contacts_total is not None:
-                total_estimate = event.contacts_total
+            )
 
         objection_previews: List[str] = []
-        lost_deals_count = 0
-        supports_objection_sync = provider_id in ("hubspot", "salesforce")
-
-        if supports_objection_sync:
-            deals = await pull_deals_for_org(organization_id, timeline_days=90)
-            lost = [d for d in deals if d.outcome == "lost"]
-            lost_deals_count = len(lost)
-            seen: set[str] = set()
-            for deal in lost:
-                reason = (deal.lost_reason or "").strip()
-                if not reason or reason in seen:
-                    continue
-                seen.add(reason)
-                objection_previews.append(reason)
-                if len(objection_previews) >= 8:
-                    break
+        seen: set[str] = set()
+        for deal in lost:
+            reason = (deal.lost_reason or "").strip()
+            if not reason or reason in seen:
+                continue
+            seen.add(reason)
+            objection_previews.append(reason)
+            if len(objection_previews) >= 8:
+                break
 
         return CRMPreviewResponse(
             provider=provider_id,
-            contacts_sample=samples,
-            contacts_total_estimate=total_estimate or len(samples),
-            lost_deals_count=lost_deals_count,
+            deals_sample=samples,
+            deals_total_estimate=len(deals),
+            lost_deals_count=len(lost),
+            won_deals_count=len(won),
+            open_deals_count=len(open_d),
             objection_previews=objection_previews,
-            supports_objection_sync=supports_objection_sync,
+            supports_deal_sync=True,
         )
 
     async def get_sync_status(
@@ -391,9 +395,184 @@ class CRMEngine:
                 SyncStatus(connection.last_sync_status) if connection.last_sync_status else None
             ),
             last_sync_leads_count=connection.last_sync_leads_count or 0,
+            last_sync_deals_count=connection.last_sync_deals_count or 0,
+            last_sync_objections_count=connection.last_sync_objections_count or 0,
             last_sync_error=connection.last_sync_error,
             is_syncing=connection.status == "syncing",
         )
+
+    async def sync_deals(
+        self,
+        organization_id: UUID,
+        provider_id: str,
+        timeline_days: int = 90,
+    ) -> AsyncGenerator[SyncProgressEvent, None]:
+        """
+        Pull deals from CRM, extract objections, and merge into Company DNA.
+
+        HubSpot and Salesforce only. Does not sync contacts/leads.
+        """
+        if provider_id not in ("hubspot", "salesforce"):
+            yield SyncProgressEvent(
+                type="error",
+                message=(
+                    "Deal and objection sync is available for HubSpot and Salesforce. "
+                    "Connect one of those CRMs to analyze your pipeline."
+                ),
+            )
+            return
+
+        credentials = await self.data.get_credentials(organization_id, provider_id)
+        if not credentials:
+            yield SyncProgressEvent(
+                type="error",
+                message="No credentials found. Please connect the CRM first.",
+            )
+            return
+
+        await self.data.update_deal_sync_metadata(
+            organization_id, provider_id, status="syncing"
+        )
+
+        try:
+            yield SyncProgressEvent(
+                type="start",
+                message=f"Pulling deals from the last {timeline_days} days…",
+            )
+
+            deals = await pull_deals_for_org(organization_id, timeline_days=timeline_days)
+            if not deals:
+                await self.data.update_deal_sync_metadata(
+                    organization_id,
+                    provider_id,
+                    status="connected",
+                    sync_status="failed",
+                    deals_count=0,
+                    objections_count=0,
+                    error="No deals found in the selected time window.",
+                )
+                yield SyncProgressEvent(
+                    type="error",
+                    message="No deals found in your CRM for this time window.",
+                )
+                return
+
+            lost = [d for d in deals if d.outcome == "lost"]
+            yield SyncProgressEvent(
+                type="progress",
+                message=f"Found {len(deals)} deals ({len(lost)} closed-lost). Analyzing objections…",
+                deals_fetched=len(deals),
+                deals_total=len(deals),
+                lost_deals_count=len(lost),
+            )
+
+            from app.features.hatch_ai.deep_enrichment import (
+                apply_crm_enrichment_to_org,
+                crm_agent,
+                merge_crm_enrichment_org_settings,
+            )
+
+            ts = datetime.utcnow().isoformat()
+            merge_crm_enrichment_org_settings(
+                organization_id,
+                {
+                    "status": "pending",
+                    "timeline_days": timeline_days,
+                    "started_at": ts,
+                    "updated_at": ts,
+                    "deals_analyzed": len(deals),
+                    "objections_found": 0,
+                    "win_rate": 0.0,
+                    "error": None,
+                },
+            )
+
+            result = await crm_agent(organization_id, timeline_days=timeline_days)
+            if not result.success or not result.fields:
+                err = (result.error or "Could not extract objections from deals")[:500]
+                await self.data.update_deal_sync_metadata(
+                    organization_id,
+                    provider_id,
+                    status="error",
+                    sync_status="failed",
+                    deals_count=len(deals),
+                    objections_count=0,
+                    error=err,
+                )
+                merge_crm_enrichment_org_settings(
+                    organization_id,
+                    {
+                        "status": "failed",
+                        "timeline_days": timeline_days,
+                        "updated_at": datetime.utcnow().isoformat(),
+                        "error": err,
+                    },
+                )
+                yield SyncProgressEvent(type="error", message=err)
+                return
+
+            apply_crm_enrichment_to_org(organization_id, result.fields, timeline_days)
+            objections = result.fields.get("crm_objections") or []
+            objections_count = len(objections) if isinstance(objections, list) else 0
+
+            merge_crm_enrichment_org_settings(
+                organization_id,
+                {
+                    "status": "complete",
+                    "timeline_days": timeline_days,
+                    "deals_analyzed": int(result.fields.get("deals_analyzed", len(deals))),
+                    "objections_found": objections_count,
+                    "win_rate": float(result.fields.get("win_rate", 0.0)),
+                    "updated_at": datetime.utcnow().isoformat(),
+                    "error": None,
+                },
+            )
+
+            await self.data.update_deal_sync_metadata(
+                organization_id,
+                provider_id,
+                status="connected",
+                sync_status="success",
+                deals_count=len(deals),
+                objections_count=objections_count,
+            )
+
+            yield SyncProgressEvent(
+                type="complete",
+                message=(
+                    f"Synced {len(deals)} deals · {objections_count} objections "
+                    f"added to Company DNA"
+                ),
+                deals_fetched=len(deals),
+                deals_total=len(deals),
+                objections_found=objections_count,
+                lost_deals_count=len(lost),
+            )
+
+        except CRMProviderError as e:
+            logger.error("CRM deal sync error: %s", e)
+            await self.data.update_deal_sync_metadata(
+                organization_id,
+                provider_id,
+                status="error",
+                sync_status="failed",
+                error=str(e),
+            )
+            yield SyncProgressEvent(type="error", message=str(e))
+
+        except Exception as e:
+            logger.error("Unexpected CRM deal sync error: %s", e, exc_info=True)
+            await self.data.update_deal_sync_metadata(
+                organization_id,
+                provider_id,
+                status="error",
+                sync_status="failed",
+                error="An unexpected error occurred",
+            )
+            yield SyncProgressEvent(
+                type="error",
+                message="An unexpected error occurred during deal sync",
+            )
 
     async def sync_leads(
         self,

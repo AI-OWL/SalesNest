@@ -64,15 +64,15 @@ const DEFAULT_FEATURES: Record<CRMProvider, IntegrationFeature[]> = {
   ],
 }
 
-function featuresFor(provider: CRMProvider, connected: boolean, leads: number): IntegrationFeature[] {
+function featuresFor(provider: CRMProvider, connected: boolean, dealsSynced: number): IntegrationFeature[] {
   return DEFAULT_FEATURES[provider].map((f) => {
     if (!connected) {
       return { ...f, unlocked: false, needsConfig: false }
     }
     if (f.needsConfig) {
-      return { ...f, unlocked: false, needsConfig: leads === 0 }
+      return { ...f, unlocked: false, needsConfig: dealsSynced === 0 }
     }
-    return { ...f, unlocked: leads > 0, needsConfig: false }
+    return { ...f, unlocked: dealsSynced > 0, needsConfig: false }
   })
 }
 
@@ -135,8 +135,8 @@ function buildActivityLog(
         type: stale ? 'overdue' : 'sync_complete',
         title: stale ? `${name} sync overdue` : `${name} sync complete`,
         description: stale
-          ? 'Run a sync to refresh contacts and objections for coaching.'
-          : `${conn.last_sync_leads_count ?? 0} contacts mapped into SalesNest.`,
+          ? 'Run a sync to refresh deals and objections for coaching.'
+          : `${conn.last_sync_deals_count ?? 0} deals · ${conn.last_sync_objections_count ?? 0} objections in Company DNA.`,
         occurredAt: conn.last_sync_at,
         severity: stale ? 'warning' : 'success',
         pill: stale ? 'Action needed' : 'Success',
@@ -164,10 +164,11 @@ function buildMetrics(
         ? `${names[0]} — active`
         : `${names[0]} +${active.length - 1}`
 
-  const leadsMapped = active.reduce((s, c) => s + (c.last_sync_leads_count || 0), 0)
-  const hasConnectedNoLeads = active.some((c) => (c.last_sync_leads_count || 0) === 0)
+  const leadsMapped = active.reduce((s, c) => s + (c.last_sync_deals_count || 0), 0)
+  const dealCapable = active.filter((c) => c.provider === 'hubspot' || c.provider === 'salesforce')
+  const hasConnectedNoDeals = dealCapable.some((c) => (c.last_sync_deals_count || 0) === 0)
   const leadsStatus: LeadsMetricStatus =
-    active.length === 0 ? 'empty' : hasConnectedNoLeads ? 'warning' : 'good'
+    active.length === 0 ? 'empty' : hasConnectedNoDeals ? 'warning' : 'good'
 
   const disconnected = providers.filter(
     (p) =>
@@ -217,7 +218,7 @@ function mapProviderToIntegration(
   const lastIso = connection?.last_sync_at ?? null
   const stale = liveConnected && isStaleSync(lastIso)
   const staleDays = daysSince(lastIso)
-  const leads = connection?.last_sync_leads_count ?? 0
+  const dealsSynced = connection?.last_sync_deals_count ?? 0
 
   let status: IntegrationStatus = 'disconnected'
   if (liveConnected && stale) status = 'connected_warning'
@@ -227,14 +228,14 @@ function mapProviderToIntegration(
   const features = featuresFor(
     id,
     !!connection && (connection.status === 'connected' || connection.status === 'syncing'),
-    leads,
+    dealsSynced,
   )
 
   const statsExplainer: string | undefined = !liveConnected
-    ? 'Connect to pull contacts and lost-deal objections into Company DNA.'
+    ? 'Connect to pull deals, objections, and pipeline intelligence into Company DNA.'
     : undefined
 
-  const leadsCountDisconnected = liveConnected ? leads : null
+  const leadsCountDisconnected = liveConnected ? dealsSynced : null
 
   return {
     id,
@@ -248,7 +249,7 @@ function mapProviderToIntegration(
     lastSyncAt: lastIso,
     lastSyncAgo: formatIntegrationTimeAgo(lastIso ?? undefined),
     leadsCount: leadsCountDisconnected,
-    leadsLabel: liveConnected ? 'Leads mapped' : 'Leads available (CRM)',
+    leadsLabel: liveConnected ? 'Deals synced' : 'Deals available (CRM)',
     features,
     syncWarning:
       stale && liveConnected
@@ -318,6 +319,8 @@ export function fetchIntegrationsDataMock(): IntegrationsPageData {
       last_sync_at: twentyFiveDaysAgo,
       last_sync_status: 'success',
       last_sync_leads_count: 0,
+      last_sync_deals_count: 42,
+      last_sync_objections_count: 12,
       created_at: twentyFiveDaysAgo,
       updated_at: twentyFiveDaysAgo,
     },

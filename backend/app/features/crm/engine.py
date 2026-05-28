@@ -443,9 +443,7 @@ class CRMEngine:
             )
             return
 
-        await self.data.update_deal_sync_metadata(
-            organization_id, provider_id, status="syncing"
-        )
+        await self.data.update_deal_sync_metadata(organization_id, provider_id, status="syncing")
 
         try:
             yield SyncProgressEvent(

@@ -30,6 +30,7 @@ import {
   loadCompanyDnaWire,
   loadModuleSuggestions,
 } from '@/lib/companyDnaQuery'
+import { fetchRefreshDnaFromCrmStatus, postRefreshDnaFromCrm } from '@/lib/api/companyDna'
 import type {
   CompanyDnaWire,
   HealthScores,
@@ -45,7 +46,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
-import { RefreshDnaFromCrmCard } from '@/components/company-dna/RefreshDnaFromCrmCard'
 import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
 import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
@@ -68,6 +68,8 @@ type DnaSourceTab = 'url' | 'file' | 'crm'
 type DnaAddSourceChoice = 'url' | 'file' | 'integrations'
 type DnaPageToastKind = 'success' | 'info' | 'error'
 export type SourceLibraryFilter = 'all' | 'url' | 'document' | 'crm'
+const CRM_REFRESH_POLL_INTERVAL_MS = 2500
+const CRM_REFRESH_MAX_WAIT_MS = 60000
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -128,6 +130,10 @@ function humanSourcePipeline(source: string | undefined): string | null {
   if (s === 'hubspot') return 'HubSpot'
   if (s === 'salesforce') return 'Salesforce'
   return s ? s[0].toUpperCase() + s.slice(1, 24) : null
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -215,7 +221,7 @@ function DnaPageHeader({
 
           <button type="button" onClick={onRefresh} disabled={isRefreshing}
             className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
-            title="Reload saved Company DNA" aria-label="Refresh Company DNA">
+            title="Import latest CRM data and refresh Company DNA" aria-label="Refresh Company DNA">
             <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} aria-hidden />
           </button>
 
@@ -802,6 +808,27 @@ export function CompanyDnaPageClient() {
   const refresh = useCallback(async () => {
     setIsRefreshing(true)
     try {
+      const kickoff = await postRefreshDnaFromCrm(90)
+      if (kickoff.error) {
+        pushToast(kickoff.error, 'error')
+      } else {
+        pushToast('CRM import started. Refreshing Company DNA…', 'info')
+        const startedAt = Date.now()
+        // Poll briefly so this button returns updated CRM context, not just cached DNA.
+        while (Date.now() - startedAt < CRM_REFRESH_MAX_WAIT_MS) {
+          await delay(CRM_REFRESH_POLL_INTERVAL_MS)
+          const status = await fetchRefreshDnaFromCrmStatus()
+          if (status.error) break
+          if (status.data?.status === 'failed') {
+            pushToast(status.data.error || 'CRM refresh failed.', 'error')
+            break
+          }
+          if (status.data?.status === 'complete') {
+            pushToast('CRM import complete. Company DNA updated.', 'success')
+            break
+          }
+        }
+      }
       await Promise.all([
         qc.refetchQueries({ queryKey: companyDnaQueryKeys.workspace }),
         qc.refetchQueries({ queryKey: companyDnaQueryKeys.suggestions }),
@@ -810,7 +837,7 @@ export function CompanyDnaPageClient() {
     } finally {
       setIsRefreshing(false)
     }
-  }, [qc])
+  }, [pushToast, qc])
 
   const files = useMemo(
     () => (Array.isArray(dna?.source_files) ? (dna.source_files as Record<string, unknown>[]) : []),
@@ -896,14 +923,6 @@ export function CompanyDnaPageClient() {
           showBack={showBack}
           onBack={() => router.push(workspaceBackHref)}
           canBuildModules={canBuildModules}
-        />
-
-        <RefreshDnaFromCrmCard
-          className="mt-6"
-          staleHint={Boolean(dna.stale_draft_hint)}
-          modulesStaleCount={dna.modules_stale_count ?? 0}
-          crmRefreshStatus={dna.crm_refresh_status}
-          onComplete={() => void refresh()}
         />
 
         <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

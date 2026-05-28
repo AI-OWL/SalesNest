@@ -47,6 +47,7 @@ import { cn } from '@/lib/utils'
 import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
 import { RefreshDnaFromCrmCard } from '@/components/company-dna/RefreshDnaFromCrmCard'
 import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
+import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
@@ -66,27 +67,6 @@ const MODULE_SCORE_MIN = 75
 type DnaSourceTab = 'url' | 'file' | 'crm'
 type DnaAddSourceChoice = 'url' | 'file' | 'integrations'
 type DnaPageToastKind = 'success' | 'info' | 'error'
-type DnaMetricIconTone = 'sky' | 'blue' | 'violet' | 'amber'
-
-const METRIC_ICON_TONE: Record<DnaMetricIconTone, { wrap: string; icon: string }> = {
-  sky: {
-    wrap: 'bg-[color:color-mix(in_oklab,rgb(14,165,233)_16%,var(--s3))]',
-    icon: 'text-sky-400',
-  },
-  blue: {
-    wrap: 'bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))]',
-    icon: 'text-[color:var(--blue)]',
-  },
-  violet: {
-    wrap: 'bg-[color:color-mix(in_oklab,rgb(167,139,250)_16%,var(--s3))]',
-    icon: 'text-violet-400',
-  },
-  amber: {
-    wrap: 'bg-[color:color-mix(in_oklab,rgb(251,191,36)_16%,var(--s3))]',
-    icon: 'text-amber-400',
-  },
-}
-
 export type SourceLibraryFilter = 'all' | 'url' | 'document' | 'crm'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -253,34 +233,6 @@ function DnaPageHeader({
         </div>
       </div>
     </header>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Metric cards — unchanged
-// ─────────────────────────────────────────────────────────────────────────────
-
-function DnaMetricCard({
-  title, value, subtitle, icon: Icon, iconTone = 'blue',
-}: {
-  title: string
-  value: string
-  subtitle: string
-  icon: ComponentType<{ className?: string }>
-  iconTone?: DnaMetricIconTone
-}) {
-  const tone = METRIC_ICON_TONE[iconTone]
-  return (
-    <article className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-4')}>
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <p className={cn('text-[12px] font-medium', DNA_CARD_MUTED)}>{title}</p>
-        <span className={cn('rounded-lg p-1.5', tone.wrap)}>
-          <Icon className={cn('size-4', tone.icon)} aria-hidden />
-        </span>
-      </div>
-      <p className="text-[30px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">{value}</p>
-      <p className={cn('mt-1.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>{subtitle}</p>
-    </article>
   )
 }
 

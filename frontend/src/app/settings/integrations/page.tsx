@@ -5,6 +5,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
 import { CRMConnectGuideModal } from '@/features/crm/components/CRMConnectGuideModal'
+import { resolveSyncTimelineDays } from '@/lib/crm/syncTimelineDays'
 import { CRMSyncProgress } from '@/features/crm/components/CRMSyncProgress'
 import { updateConnectionSettings } from '@/features/crm/api'
 import { ManageCRMModal } from '@/features/crm/components/ManageCRMModal'
@@ -226,7 +227,8 @@ export default function IntegrationsPage() {
       void (async () => {
         const token = await getToken()
         if (!token) return
-        startSync(providerId as CRMProvider, token)
+        const conn = useCRMStore.getState().connections.find((c) => c.provider === providerId)
+        startSync(providerId as CRMProvider, token, resolveSyncTimelineDays(conn))
       })()
     },
     [getToken, startSync],
@@ -280,7 +282,6 @@ export default function IntegrationsPage() {
 
     const mapIntegration = (intg: Integration): IntegrationsSectionItem => {
       const connected = intg.status === 'connected' || intg.status === 'connected_warning'
-      const leadsHighlight = connected && (intg.leadsCount === 0 || intg.leadsCount === null)
       const isLiveSyncing = manualSyncingId === intg.id || syncUiById[intg.id] === 'syncing'
       const isDone = syncUiById[intg.id] === 'done'
       const isConn = isConnecting === intg.id || connecting === intg.id
@@ -329,10 +330,6 @@ export default function IntegrationsPage() {
         status: warn ? 'connected_warning' : 'connected',
         meta,
         features: intg.features,
-        mappingCta:
-          leadsHighlight && intg.id === 'hubspot'
-            ? { label: 'Configure mapping →', onClick: () => openManage('hubspot') }
-            : undefined,
         primaryAction: {
           label: isLiveSyncing ? 'Syncing…' : isDone ? 'Synced ✓' : 'Sync now',
           onClick: () => handleSync(intg.id),
@@ -340,7 +337,6 @@ export default function IntegrationsPage() {
           loading: isLiveSyncing,
           variant: warn ? 'outline' : 'default',
         },
-        onMapFields: () => openManage(intg.id),
         onManage: () => openManage(intg.id),
         onLearnMore: () => openGuide(intg.id),
       }
@@ -527,6 +523,7 @@ export default function IntegrationsPage() {
               {
                 auto_sync_enabled: settings.autoSync,
                 sync_frequency: settings.syncFrequency,
+                sync_timeline_days: settings.syncTimelineDays,
               },
               { token },
             )

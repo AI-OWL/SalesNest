@@ -471,6 +471,7 @@ class CRMData:
         provider: str,
         auto_sync_enabled: Optional[bool],
         sync_frequency: Optional[str],
+        sync_timeline_days: Optional[int] = None,
     ) -> Optional[CRMConnectionResponse]:
         """Persist sync preferences in field_mapping JSON."""
         with get_db_session() as db:
@@ -490,6 +491,8 @@ class CRMData:
                 mapping["auto_sync_enabled"] = auto_sync_enabled
             if sync_frequency is not None:
                 mapping["sync_frequency"] = sync_frequency
+            if sync_timeline_days is not None:
+                mapping["sync_timeline_days"] = max(7, min(730, int(sync_timeline_days)))
             connection.field_mapping = mapping
 
             db.flush()
@@ -525,6 +528,7 @@ class CRMData:
             last_sync_error=connection.last_sync_error,
             auto_sync_enabled=bool(mapping.get("auto_sync_enabled", False)),
             sync_frequency=mapping.get("sync_frequency"),
+            sync_timeline_days=int(mapping.get("sync_timeline_days") or 90),
             created_at=connection.created_at,
             updated_at=connection.updated_at,
         )

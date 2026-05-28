@@ -19,6 +19,7 @@ import {
   getConnectionPreview,
   type CRMPreviewResponse,
 } from '@/features/crm/api'
+import { resolveSyncTimelineDays } from '@/lib/crm/syncTimelineDays'
 
 const PROVIDER_LABEL: Record<string, string> = {
   hubspot: 'HubSpot',
@@ -61,7 +62,7 @@ export function CRMConnectFlowModal({
   autoStart = true,
 }: CRMConnectFlowModalProps) {
   const { getToken } = useAuthStore()
-  const { syncing, syncProgress, startSync, fetchConnections } = useCRMStore()
+  const { syncing, syncProgress, startSync, fetchConnections, connections } = useCRMStore()
 
   const [preview, setPreview] = useState<CRMPreviewResponse | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
@@ -106,7 +107,8 @@ export function CRMConnectFlowModal({
     void (async () => {
       const token = await getToken()
       if (!token) return
-      startSync(provider, token, 90)
+      const conn = connections.find((c) => c.provider === provider)
+      startSync(provider, token, resolveSyncTimelineDays(conn))
     })()
   }, [isOpen, provider, autoStart, loadPreview, getToken, startSync, supportsDeals])
 

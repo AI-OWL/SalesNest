@@ -250,7 +250,11 @@ export async function getConnectionPreview(
 
 export async function updateConnectionSettings(
   provider: CRMProvider,
-  settings: { auto_sync_enabled?: boolean; sync_frequency?: string },
+  settings: {
+    auto_sync_enabled?: boolean
+    sync_frequency?: string
+    sync_timeline_days?: number
+  },
   options: RequestOptions,
 ): Promise<CRMConnection> {
   const response = await fetch(`${CRM_API_BASE}/connections/${provider}/settings`, {

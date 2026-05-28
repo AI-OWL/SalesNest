@@ -103,22 +103,35 @@ class CRMEngine:
         provider: str,
         auto_sync_enabled: Optional[bool],
         sync_frequency: Optional[str],
+        sync_timeline_days: Optional[int] = None,
     ) -> Optional[CRMConnectionResponse]:
         """
-        Update connection settings (auto-sync, frequency, etc.)
+        Update connection settings (auto-sync, frequency, deal history window, etc.)
 
         Args:
             organization_id: Organization UUID
             provider: Provider ID
             auto_sync_enabled: Enable/disable automatic sync
             sync_frequency: Sync frequency string (e.g., "Every 1 hour")
+            sync_timeline_days: Days of deal history to pull on sync (7–730)
 
         Returns:
             Updated CRMConnectionResponse or None if not found
         """
         return await self.data.update_connection_settings(
-            organization_id, provider, auto_sync_enabled, sync_frequency
+            organization_id,
+            provider,
+            auto_sync_enabled,
+            sync_frequency,
+            sync_timeline_days,
         )
+
+    async def get_sync_timeline_days(self, organization_id: UUID, provider: str) -> int:
+        """Resolved deal-history window for sync (connection setting or default 90)."""
+        connection = await self.data.get_connection(organization_id, provider)
+        if connection and connection.sync_timeline_days:
+            return int(connection.sync_timeline_days)
+        return 90
 
     async def disconnect(
         self,

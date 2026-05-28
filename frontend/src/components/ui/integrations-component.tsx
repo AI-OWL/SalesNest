@@ -40,7 +40,6 @@ export type IntegrationsSectionItem = {
   features?: IntegrationsSectionFeature[]
   accentColor?: string
   icon?: LucideIcon
-  mappingCta?: { label: string; onClick: () => void }
   primaryAction?: {
     label: string
     onClick: () => void
@@ -48,7 +47,6 @@ export type IntegrationsSectionItem = {
     loading?: boolean
     variant?: 'default' | 'secondary' | 'outline' | 'destructive'
   }
-  onMapFields?: () => void
   onManage?: () => void
   /** Opens CRM-specific connection guide (replaces generic help link). */
   onLearnMore?: () => void
@@ -197,15 +195,6 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
           </h3>
           <p className={cn('mt-1.5 line-clamp-2 text-[13px] leading-snug', DNA_CARD_MUTED)}>{item.description}</p>
           {item.meta ? <p className={cn('mt-2 text-[12px] leading-snug', DNA_CARD_MUTED)}>{item.meta}</p> : null}
-          {item.mappingCta ? (
-            <button
-              type="button"
-              onClick={item.mappingCta.onClick}
-              className="mt-2 text-left text-[12px] font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
-            >
-              {item.mappingCta.label}
-            </button>
-          ) : null}
         </div>
 
         <div className="mb-5 flex-1">
@@ -293,27 +282,16 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
                 Coming soon
               </Button>
             ) : null}
-            {showTools && item.onMapFields ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none hover:bg-[color:var(--s3)]"
-                onClick={item.onMapFields}
-              >
-                Map fields
-              </Button>
-            ) : null}
             {showTools && item.onManage ? (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="size-8 shrink-0 rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] p-0 shadow-none hover:bg-[color:var(--s3)]"
+                className="gap-1.5 rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none hover:bg-[color:var(--s3)]"
                 onClick={item.onManage}
-                aria-label="CRM settings"
               >
-                <Settings className="size-4" />
+                <Settings className="size-4" aria-hidden />
+                Settings
               </Button>
             ) : null}
             {item.onLearnMore ? (

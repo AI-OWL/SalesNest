@@ -54,6 +54,7 @@ class CRMConnectionResponse(BaseModel):
     last_sync_error: Optional[str] = None
     auto_sync_enabled: bool = False
     sync_frequency: Optional[str] = None
+    sync_timeline_days: int = 90
     created_at: datetime
     updated_at: datetime
 

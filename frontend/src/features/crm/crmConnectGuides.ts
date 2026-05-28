@@ -23,7 +23,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
       'On this page, click **+ Connect CRM** on the HubSpot card.',
       'When HubSpot opens, review the requested scopes (`crm.objects.contacts.read`, `crm.objects.deals.read`) and click **Connect app**.',
       'You will return to SalesNest automatically. The connect flow runs a first **deal sync** — wait for it to finish.',
-      'Open **Map fields** if HubSpot objection or lost-reason fields need mapping, then run **Sync now** anytime to refresh DNA.',
+      'Open **Settings** to set how many days of deal history to pull (not just 90 days), then run **Sync now** anytime to refresh.',
     ],
     whatSyncs: [
       'Open and closed deals with stages and amounts',

@@ -12,7 +12,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.database import get_db_session
@@ -106,6 +106,12 @@ class UpdateConnectionSettingsRequest(BaseModel):
 
     auto_sync_enabled: Optional[bool] = None
     sync_frequency: Optional[str] = None
+    sync_timeline_days: Optional[int] = Field(
+        None,
+        ge=7,
+        le=730,
+        description="How many days of deal history to pull on sync",
+    )
 
 
 # ============================================================================
@@ -224,6 +230,7 @@ async def update_connection_settings(
             provider,
             settings_update.auto_sync_enabled,
             settings_update.sync_frequency,
+            settings_update.sync_timeline_days,
         )
 
         if not connection:
@@ -457,7 +464,7 @@ async def get_sync_status(
 @router.get("/connections/{provider}/sync")
 async def sync_deals(
     provider: str,
-    timeline_days: int = Query(90, ge=30, le=180, description="Deal history window in days"),
+    timeline_days: int = Query(90, ge=7, le=730, description="Deal history window in days"),
     user=Depends(get_current_user),
 ):
     """

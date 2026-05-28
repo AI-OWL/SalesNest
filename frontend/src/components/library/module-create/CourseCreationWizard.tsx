@@ -19,9 +19,11 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
-import { postStartLibraryCourseJob, fetchLibraryCourseJob } from '@/lib/api/companyDna'
+import { postStartLibraryCourseJob } from '@/lib/api/companyDna'
 import type { CompanyDnaWire } from '@/types/companyDna'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
+import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
+import { ProgressLoadingState } from '@/components/ui/progress-loading-state'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -376,31 +378,68 @@ function ReviewRow({ label, value, onEdit }: { label: string; value: string; onE
 
 function BuildingOverlay({ pct, label }: { pct: number; label: string }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-8 py-24">
-      <div className="relative flex size-24 items-center justify-center">
-        <svg className="absolute inset-0 -rotate-90" viewBox="0 0 96 96" aria-hidden>
-          <circle cx="48" cy="48" r="40" fill="none" stroke="var(--line2)" strokeWidth="6" />
-          <circle
-            cx="48" cy="48" r="40" fill="none"
-            stroke="var(--blue)" strokeWidth="6" strokeLinecap="round"
-            strokeDasharray={`${2 * Math.PI * 40}`}
-            strokeDashoffset={`${2 * Math.PI * 40 * (1 - pct / 100)}`}
-            className="transition-all duration-700"
-          />
-        </svg>
-        <Sparkles className="size-9 text-[color:var(--blue)]" aria-hidden />
+    <ProgressLoadingState
+      title="Building your course…"
+      label={label}
+      pct={pct}
+      className="flex-1 py-24"
+    />
+  )
+}
+
+function CourseGenerationComplete({
+  courseName,
+  moduleCount,
+  warning,
+  onOpenCourse,
+  onBackToLibrary,
+}: {
+  courseName: string
+  moduleCount: number
+  warning?: string | null
+  onOpenCourse: () => void
+  onBackToLibrary: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-8 py-10 text-center animate-in fade-in duration-300">
+      <div className="flex size-20 items-center justify-center rounded-full bg-[color:var(--bt)] ring-4 ring-[color:var(--bb)]">
+        <Check className="size-10 text-[color:var(--blue)]" strokeWidth={2.5} aria-hidden />
       </div>
-      <div className="text-center">
-        <p className="text-[20px] font-semibold text-[color:var(--t1)]">Building your course…</p>
-        <p className="mt-1.5 text-[14px] text-[color:var(--t2)]">{label}</p>
+      <div className="max-w-md space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+          Done
+        </p>
+        <h2 className="text-[24px] font-semibold tracking-tight text-[color:var(--t1)]">
+          Course generation complete
+        </h2>
+        <p className="text-[14px] leading-relaxed text-[color:var(--t2)]">
+          {moduleCount > 0
+            ? `“${courseName}” is ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`
+            : `“${courseName}” is ready in your library.`}
+        </p>
       </div>
-      <div className="h-1.5 w-80 overflow-hidden rounded-full bg-[color:var(--line2)]">
-        <div
-          className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-700"
-          style={{ width: `${pct}%` }}
-        />
+      {warning ? (
+        <div className="w-full max-w-lg rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+          {warning}
+        </div>
+      ) : null}
+      <div className="flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
+        <button
+          type="button"
+          onClick={onOpenCourse}
+          className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)]"
+        >
+          Open course
+          <ArrowRight className="size-4" aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={onBackToLibrary}
+          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+        >
+          Back to library
+        </button>
       </div>
-      <p className="text-[13px] tabular-nums text-[color:var(--t3)]">{pct}%</p>
     </div>
   )
 }
@@ -472,7 +511,9 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
   const [buildPct, setBuildPct] = useState(0)
   const [buildLabel, setBuildLabel] = useState('Starting…')
   const [error, setError] = useState<string | null>(null)
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const [completedCourseId, setCompletedCourseId] = useState<string | null>(null)
+  const [completedModuleCount, setCompletedModuleCount] = useState(0)
+  const [contentWarning, setContentWarning] = useState<string | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   const { data: dna } = useQuery({
@@ -488,46 +529,55 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
     [],
   )
 
-  // Scroll content to top on step change
-  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }) }, [step])
+  // Scroll content to top on step change or when generation finishes
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [step, completedCourseId])
 
   // Sales-only product: default team to sales
   useEffect(() => {
     if (!state.team) upd('team', 'sales')
   }, [state.team, upd])
 
-  // Poll job
-  useEffect(() => {
-    if (!building || !jobId) return
-    pollRef.current = setInterval(async () => {
-      try {
-        const res = await fetchLibraryCourseJob(jobId)
-        if (!res.data) return
-        const j = res.data
-        setBuildPct(j.progress_pct ?? 0)
-        setBuildLabel(j.step_label ?? 'Working…')
-        if (j.status === 'complete') {
-          clearInterval(pollRef.current!)
-          setBuilding(false)
-          const courseId = j.course_id?.trim()
-          if (j.content_warning) {
-            setError(j.content_warning)
-          }
-          router.push(
-            courseId
-              ? `/library/courses/${encodeURIComponent(courseId)}`
-              : '/library?tab=courses',
-          )
-          router.refresh()
-        } else if (j.status === 'failed') {
-          clearInterval(pollRef.current!)
-          setBuilding(false)
-          setError(j.error ?? 'Generation failed. Please try again.')
-        }
-      } catch { /* retry silently */ }
-    }, 1800)
-    return () => clearInterval(pollRef.current!)
-  }, [building, jobId, router])
+  useLibraryCourseJobPoll(
+    jobId,
+    building && Boolean(jobId) && !completedCourseId,
+    useCallback((j) => {
+      setBuildPct(j.progress_pct ?? 0)
+      setBuildLabel(j.step_label ?? 'Working…')
+      if (j.status === 'complete' && j.course_id?.trim()) {
+        setContentWarning(j.content_warning ?? null)
+      }
+      if (j.status === 'complete' && !j.course_id?.trim()) {
+        setBuilding(false)
+        setError(
+          j.content_warning ??
+            'Your course was created, but we could not open it automatically. Check the Library courses tab.',
+        )
+      }
+    }, []),
+    useCallback((courseId, moduleCount) => {
+      setBuilding(false)
+      setCompletedCourseId(courseId)
+      setCompletedModuleCount(moduleCount)
+      window.dispatchEvent(new CustomEvent('library-modules-changed'))
+    }, []),
+    useCallback((msg) => {
+      setBuilding(false)
+      setError(msg ?? 'Generation failed. Please try again.')
+    }, []),
+  )
+
+  const openCompletedCourse = useCallback(() => {
+    if (!completedCourseId) return
+    router.push(`/library/courses/${encodeURIComponent(completedCourseId)}`)
+    router.refresh()
+  }, [completedCourseId, router])
+
+  const openLibraryCourses = useCallback(() => {
+    router.push('/library?tab=courses')
+    router.refresh()
+  }, [router])
 
   const canProceed = () => {
     if (step === 0) return !!(state.audienceType || (showCustomAudience && customAudienceText.trim()))
@@ -566,6 +616,9 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
   const generate = useCallback(async () => {
     setBuilding(true)
     setError(null)
+    setCompletedCourseId(null)
+    setCompletedModuleCount(0)
+    setContentWarning(null)
     setBuildPct(0)
     setBuildLabel('Initializing…')
 
@@ -618,6 +671,18 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
   // ── Step content ─────────────────────────────────────────────────────────
 
   function renderStep() {
+    if (completedCourseId) {
+      return (
+        <CourseGenerationComplete
+          courseName={state.courseName.trim() || 'Your course'}
+          moduleCount={completedModuleCount}
+          warning={contentWarning}
+          onOpenCourse={openCompletedCourse}
+          onBackToLibrary={openLibraryCourses}
+        />
+      )
+    }
+
     if (building) return <BuildingOverlay pct={buildPct} label={buildLabel} />
 
     if (step === 0) return (
@@ -983,7 +1048,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
         <div className={cn('mx-auto w-full px-5 py-8 sm:px-8', WORKSPACE_CONTENT_MAX)}>
           {/* Step progress strip */}
-          {!building && (
+          {!building && !completedCourseId && (
             <div className="mb-8">
               <StepStrip step={step} total={STEPS.length} />
             </div>
@@ -997,7 +1062,7 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* ── Footer bar (sibling of scroll region, not sticky-over-content) ─ */}
-      {!building && (
+      {!building && !completedCourseId && (
         <footer className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--bg)] py-4">
           <div
             className={cn(

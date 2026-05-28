@@ -307,7 +307,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const state = get();
     if (state.initialized && state.session) {
       if (state.session.user && !state.profile) {
-        void state.fetchProfile();
+        await state.fetchProfile();
       }
       return;
     }

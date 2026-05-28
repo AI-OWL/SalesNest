@@ -5,14 +5,16 @@ import { useRouter } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
 import { useAuthStore } from '@/store/authStore'
+import { useAuthRole } from '@/lib/auth/useAuthRole'
 import { useGamificationStore } from '@/store/gamificationStore'
-import { Skeleton } from '@/components/ui/skeleton'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard'
 import { ManagerHomeContent } from '@/features/home/ManagerHomeContent'
 
 export default function Home() {
   const router = useRouter()
-  const { user, role, session, initialized: authInitialized } = useAuthStore()
+  const { user, session, initialized: authInitialized } = useAuthStore()
+  const role = useAuthRole()
   const {
     summary,
     initialize: initGamification,
@@ -31,29 +33,26 @@ export default function Home() {
     }
   }, [authInitialized, user, session, gamInitialized, initGamification])
 
-  const homeLoadingFallback =
-    role === 'salesrep' ? (
-      <div className="sn-dashboard relative min-h-screen bg-background">
-        <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 pb-16 pt-7">
-          <div className="space-y-8 border-b border-[color:var(--line2)] pb-7">
-            <Skeleton className="h-3 w-24 rounded bg-[color:var(--s2)]" />
-            <Skeleton className="h-9 w-64 max-w-full rounded-lg bg-[color:var(--s2)]" />
-            <Skeleton className="h-4 w-80 max-w-full rounded bg-[color:var(--s2)]/80" />
-          </div>
-          <Skeleton className="mt-8 h-[min(320px,45vh)] w-full rounded-[12px] bg-[color:var(--s2)]/90" />
-        </div>
-      </div>
-    ) : undefined
+  const homeLoadingFallback = (
+    <AppShell>
+      <RouteMorphLoading variant="embedded" label="Loading your workspace" />
+    </AppShell>
+  )
+
+  const homeBody =
+    role == null ? (
+      <RouteMorphLoading variant="embedded" label="Loading your workspace" />
+    ) : role === 'owner' ? (
+      <RouteMorphLoading variant="embedded" label="Opening workspace" />
+    ) : role === 'salesrep' ? (
+      <SalesRepHomeDashboard layout="home" />
+    ) : (
+      <ManagerHomeContent />
+    )
 
   return (
     <ProtectedRoute loadingFallback={homeLoadingFallback}>
-      <AppShell>
-        {role === 'salesrep' ? (
-          <SalesRepHomeDashboard layout="home" />
-        ) : (
-          <ManagerHomeContent />
-        )}
-      </AppShell>
+      <AppShell>{homeBody}</AppShell>
     </ProtectedRoute>
   )
 }

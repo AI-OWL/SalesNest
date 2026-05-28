@@ -110,7 +110,7 @@ export function CRMConnectFlowModal({
       const conn = connections.find((c) => c.provider === provider)
       startSync(provider, token, resolveSyncTimelineDays(conn))
     })()
-  }, [isOpen, provider, autoStart, loadPreview, getToken, startSync, supportsDeals])
+  }, [isOpen, provider, autoStart, loadPreview, getToken, startSync, supportsDeals, connections])
 
   useEffect(() => {
     if (!syncDone || !provider) return

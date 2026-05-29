@@ -2,11 +2,11 @@
 
 import { Suspense } from 'react';
 import { TeamOnboardingFlow } from '@/features/onboarding/TeamOnboardingFlow';
-import { RouteLoadingFallback } from '@/components/ui/route-morph-loading';
+import { TeamOnboardingLoadingScreen } from '@/components/ui/progress-loading-state';
 
 export default function TeamOnboardingPage() {
   return (
-    <Suspense fallback={<RouteLoadingFallback label="Loading team setup" />}>
+    <Suspense fallback={<TeamOnboardingLoadingScreen />}>
       <TeamOnboardingFlow />
     </Suspense>
   );

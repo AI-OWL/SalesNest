@@ -25,6 +25,7 @@ import { SettingsModal } from '@/components/settings/SettingsModal';
 import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
@@ -53,7 +54,8 @@ export type AppShellProps = {
 
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
-  const { user, role } = useAuthStore();
+  const { user } = useAuthStore();
+  const role = useAuthRole();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
   /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (`/companydna`). */
   const resumeStripVisible = repHomeLearningResumeStripVisible(pathname ?? '', role);
@@ -116,8 +118,8 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   }, [user?.id, queryClient, role]);
 
   useEffect(() => {
-    if (!user?.id || !role) return;
-    if (!DNA_PREFETCH_ROLES.includes(role as (typeof DNA_PREFETCH_ROLES)[number])) return;
+    if (!user?.id || role == null || role === 'salesrep') return;
+    if (!DNA_PREFETCH_ROLES.includes(role)) return;
     void (async () => {
       try {
         await queryClient.prefetchQuery({

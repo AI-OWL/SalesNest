@@ -32,11 +32,7 @@ export default function WorkspaceShellLayout({ children }: { children: ReactNode
 
   return (
     <ProtectedRoute
-      loadingFallback={
-        <AppShell enterpriseFrame={enterpriseFrame}>
-          <RouteMorphLoading variant="embedded" label="Loading workspace" />
-        </AppShell>
-      }
+      loadingFallback={<RouteMorphLoading label="Loading workspace" />}
     >
       <AppShell enterpriseFrame={enterpriseFrame}>{children}</AppShell>
     </ProtectedRoute>

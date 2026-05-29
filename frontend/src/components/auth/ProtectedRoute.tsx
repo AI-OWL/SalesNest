@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
@@ -32,6 +32,7 @@ export function ProtectedRoute({
   loadingFallback,
 }: ProtectedRouteProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, session, profile, loading, initialized, initialize, fetchProfile, role } = useAuthStore();
   const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(false);
@@ -82,19 +83,20 @@ export function ProtectedRoute({
   }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding]);
 
   useEffect(() => {
+    const effectiveRole = (profile?.role ?? role) as string | undefined;
     if (
       authState === "authenticated" &&
       profile &&
       profile.onboarding_completed &&
       profile.hatch_required &&
-      !["owner", "admin"].includes(profile.role)
+      effectiveRole === "salesrep"
     ) {
-      const pathname = window.location.pathname;
-      if (!pathname.startsWith("/hatch/learn")) {
+      const currentPath = pathname ?? window.location.pathname;
+      if (!currentPath.startsWith("/hatch/learn")) {
         router.replace("/hatch/learn");
       }
     }
-  }, [authState, profile, router]);
+  }, [authState, profile, router, pathname, role]);
 
   const waitingForProfile = authState === "authenticated" && profile === null;
 

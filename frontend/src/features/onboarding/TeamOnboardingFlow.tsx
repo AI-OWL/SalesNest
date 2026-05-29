@@ -72,6 +72,7 @@ import {
 } from '@/features/onboarding/TeamCultureStep';
 import { TeamOnboardingFinalReview, type ReviewSection } from '@/features/onboarding/TeamOnboardingFinalReview';
 import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
+import { ProgressLoadingState, useSimulatedProgress } from '@/components/ui/progress-loading-state';
 
 function pricingModelDisplay(pm: PricingModelValue | ''): string {
   if (!pm) return '—';
@@ -2159,13 +2160,24 @@ export function TeamOnboardingFlow() {
     setStep(6);
   };
 
-  if (!initialized || !teamFlowReady || teamResumeUi === 'checking') {
+  const teamBootLoading = !initialized || !teamFlowReady || teamResumeUi === 'checking';
+  const teamBootProgress = useSimulatedProgress(teamBootLoading);
+  const teamBootLabel =
+    teamBootProgress < 35
+      ? 'Verifying your session'
+      : teamBootProgress < 65
+        ? 'Loading saved progress'
+        : 'Preparing team workspace';
+
+  if (teamBootLoading) {
     return (
       <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-        <div className={cn(contentWrapScroll, 'justify-center gap-3')}>
-          <Loader2 className="h-8 w-8 animate-spin text-[color:var(--t3)]" aria-hidden />
-          <p className="text-sm text-[color:var(--t2)]">Loading team setup…</p>
-        </div>
+        <ProgressLoadingState
+          title="Loading team setup…"
+          label={teamBootLabel}
+          pct={teamBootProgress}
+          className="min-h-0 flex-1"
+        />
       </div>
     );
   }

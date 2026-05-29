@@ -202,20 +202,23 @@ export async function connectWithAPIKey(
   return response.json()
 }
 
-export interface CRMPreviewContactSample {
+export interface CRMPreviewDealSample {
   name: string
-  company?: string | null
-  email?: string | null
-  job_title?: string | null
+  stage?: string | null
+  outcome?: string | null
+  amount?: number | null
+  lost_reason?: string | null
 }
 
 export interface CRMPreviewResponse {
   provider: string
-  contacts_sample: CRMPreviewContactSample[]
-  contacts_total_estimate: number
+  deals_sample: CRMPreviewDealSample[]
+  deals_total_estimate: number
   lost_deals_count: number
+  won_deals_count: number
+  open_deals_count: number
   objection_previews: string[]
-  supports_objection_sync: boolean
+  supports_deal_sync: boolean
 }
 
 export type CrmEnrichmentStatusApi = {
@@ -247,7 +250,11 @@ export async function getConnectionPreview(
 
 export async function updateConnectionSettings(
   provider: CRMProvider,
-  settings: { auto_sync_enabled?: boolean; sync_frequency?: string },
+  settings: {
+    auto_sync_enabled?: boolean
+    sync_frequency?: string
+    sync_timeline_days?: number
+  },
   options: RequestOptions,
 ): Promise<CRMConnection> {
   const response = await fetch(`${CRM_API_BASE}/connections/${provider}/settings`, {
@@ -318,15 +325,15 @@ export async function disconnectCRM(
 }
 
 /**
- * Sync leads from CRM with Server-Sent Events for progress
+ * Sync deals and objections from CRM with Server-Sent Events for progress
  */
-export function syncLeads(
+export function syncDeals(
   provider: CRMProvider,
-  options: SyncOptions
+  options: SyncOptions & { timelineDays?: number }
 ): () => void {
   const url = new URL(`${CRM_API_BASE}/connections/${provider}/sync`)
-  if (options.limit) {
-    url.searchParams.append('limit', options.limit.toString())
+  if (options.timelineDays) {
+    url.searchParams.append('timeline_days', String(options.timelineDays))
   }
 
   // For SSE with auth, we need to pass token as header

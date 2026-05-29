@@ -70,7 +70,7 @@ class HubSpotProvider(CRMProvider):
 
     @property
     def description(self) -> str:
-        return "Sync contacts from HubSpot CRM"
+        return "Pull deals, objections, and pipeline intelligence from HubSpot"
 
     def is_configured(self) -> bool:
         """Check if HubSpot OAuth is configured."""

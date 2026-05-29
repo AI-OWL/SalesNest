@@ -140,9 +140,10 @@ export function CRMConnectionCard({
       {isConnected && connection?.last_sync_at && (
         <div className="mb-4 text-xs text-muted-foreground">
           <div>Last sync: {formatLastSync(connection.last_sync_at)}</div>
-          {connection.last_sync_leads_count > 0 && (
+          {(connection.last_sync_deals_count ?? 0) > 0 && (
             <div className="font-medium text-[color:var(--blue)]">
-              {connection.last_sync_leads_count} leads synced
+              {connection.last_sync_deals_count} deals · {connection.last_sync_objections_count ?? 0}{' '}
+              objections synced
             </div>
           )}
         </div>

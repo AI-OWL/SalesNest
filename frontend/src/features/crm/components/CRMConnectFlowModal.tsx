@@ -4,11 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   AlertCircle,
-  Building2,
+  Briefcase,
   CheckCircle2,
   Loader2,
   MessageSquareQuote,
-  UserRound,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,12 +16,10 @@ import type { CRMProvider, CRMSyncProgress } from '@/types'
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
 import {
-  getCrmEnrichmentStatus,
   getConnectionPreview,
-  startCrmEnrichment,
   type CRMPreviewResponse,
-  type CrmEnrichmentStatusApi,
 } from '@/features/crm/api'
+import { resolveSyncTimelineDays } from '@/lib/crm/syncTimelineDays'
 
 const PROVIDER_LABEL: Record<string, string> = {
   hubspot: 'HubSpot',
@@ -34,18 +31,28 @@ interface CRMConnectFlowModalProps {
   isOpen: boolean
   provider: CRMProvider | null
   onClose: () => void
-  /** When true, starts contact sync + objection enrichment on open */
+  /** When true, starts deal + objection sync on open */
   autoStart?: boolean
 }
 
 function syncPercent(progress: CRMSyncProgress | null): number {
   if (!progress) return 0
   if (progress.type === 'complete') return 100
-  const total = progress.contacts_total
-  const fetched = progress.contacts_fetched ?? 0
+  const total = progress.deals_total
+  const fetched = progress.deals_fetched ?? 0
   if (total && total > 0) return Math.min(99, Math.round((fetched / total) * 100))
-  if (fetched > 0) return Math.min(90, 12 + fetched * 3)
-  return 8
+  if (progress.type === 'progress' && progress.message?.includes('Analyzing')) return 75
+  if (fetched > 0) return Math.min(60, 20 + fetched)
+  return 10
+}
+
+function formatAmount(amount?: number | null): string | null {
+  if (amount == null || Number.isNaN(amount)) return null
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(amount)
 }
 
 export function CRMConnectFlowModal({
@@ -55,23 +62,18 @@ export function CRMConnectFlowModal({
   autoStart = true,
 }: CRMConnectFlowModalProps) {
   const { getToken } = useAuthStore()
-  const { syncing, syncProgress, startSync, fetchConnections } = useCRMStore()
+  const { syncing, syncProgress, startSync, fetchConnections, connections } = useCRMStore()
 
   const [preview, setPreview] = useState<CRMPreviewResponse | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
-  const [enrichment, setEnrichment] = useState<CrmEnrichmentStatusApi | null>(null)
-  const [recentContacts, setRecentContacts] = useState<string[]>([])
   const startedRef = useRef(false)
 
   const label = provider ? PROVIDER_LABEL[provider] ?? provider : 'CRM'
   const isSyncing = provider ? syncing === provider : false
   const syncDone = syncProgress?.type === 'complete'
   const syncFailed = syncProgress?.type === 'error'
-  const supportsObjections = provider === 'hubspot' || provider === 'salesforce'
-  const enrichmentDone = enrichment?.status === 'complete'
-  const enrichmentRunning = enrichment?.status === 'pending'
-  const enrichmentFailed = enrichment?.status === 'failed'
+  const supportsDeals = provider === 'hubspot' || provider === 'salesforce'
 
   const loadPreview = useCallback(async () => {
     if (!provider) return
@@ -89,75 +91,26 @@ export function CRMConnectFlowModal({
     }
   }, [provider, getToken])
 
-  const pollEnrichment = useCallback(async () => {
-    const token = await getToken()
-    if (!token) return
-    try {
-      const status = await getCrmEnrichmentStatus({ token })
-      setEnrichment(status)
-      return status
-    } catch {
-      return null
-    }
-  }, [getToken])
-
   useEffect(() => {
     if (!isOpen || !provider) {
       startedRef.current = false
       setPreview(null)
       setPreviewError(null)
-      setEnrichment(null)
-      setRecentContacts([])
       return
     }
 
     void loadPreview()
 
-    if (!autoStart || startedRef.current) return
+    if (!autoStart || startedRef.current || !supportsDeals) return
     startedRef.current = true
 
     void (async () => {
       const token = await getToken()
       if (!token) return
-      startSync(provider, token)
-      if (supportsObjections) {
-        try {
-          await startCrmEnrichment(90, { token })
-        } catch {
-          /* enrichment optional if CRM not ready yet */
-        }
-      }
+      const conn = connections.find((c) => c.provider === provider)
+      startSync(provider, token, resolveSyncTimelineDays(conn))
     })()
-  }, [isOpen, provider, autoStart, loadPreview, getToken, startSync, supportsObjections])
-
-  useEffect(() => {
-    if (!isOpen || !supportsObjections) return
-    let cancelled = false
-    const tick = async () => {
-      const status = await pollEnrichment()
-      if (cancelled) return
-      if (status?.status === 'pending') {
-        window.setTimeout(tick, 2500)
-      }
-    }
-    void tick()
-    return () => {
-      cancelled = true
-    }
-  }, [isOpen, supportsObjections, pollEnrichment])
-
-  useEffect(() => {
-    if (!syncProgress?.message) return
-    if (syncProgress.type === 'progress' || syncProgress.type === 'contact') {
-      const msg = syncProgress.message
-      if (msg.startsWith('Processed:') || msg.startsWith('Fetched:')) {
-        const name = msg.replace(/^(Processed|Fetched):\s*/, '').trim()
-        if (name) {
-          setRecentContacts((prev) => [name, ...prev.filter((n) => n !== name)].slice(0, 6))
-        }
-      }
-    }
-  }, [syncProgress])
+  }, [isOpen, provider, autoStart, loadPreview, getToken, startSync, supportsDeals, connections])
 
   useEffect(() => {
     if (!syncDone || !provider) return
@@ -170,9 +123,6 @@ export function CRMConnectFlowModal({
   const percent = useMemo(() => syncPercent(syncProgress), [syncProgress])
 
   if (!isOpen || !provider) return null
-
-  const allComplete =
-    syncDone && (!supportsObjections || enrichmentDone || enrichmentFailed)
 
   return (
     <div
@@ -188,10 +138,10 @@ export function CRMConnectFlowModal({
               CRM connected
             </p>
             <h2 id="crm-connect-flow-title" className="mt-1 text-lg font-bold tracking-tight text-[color:var(--t1)]">
-              Pulling data from {label}
+              Pulling pipeline data from {label}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">
-              Contacts sync into your workspace. Lost-deal reasons feed Company DNA objections.
+              Deals, closed-lost reasons, and buyer language feed Company DNA — not individual contacts.
             </p>
           </div>
           <button
@@ -205,132 +155,114 @@ export function CRMConnectFlowModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          {/* Contact sync */}
-          <section className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[color:var(--t1)]">
-                {syncDone ? (
-                  <CheckCircle2 className="size-4 text-[color:var(--blue)]" aria-hidden />
-                ) : syncFailed ? (
-                  <AlertCircle className="size-4 text-destructive" aria-hidden />
-                ) : (
-                  <Loader2 className="size-4 animate-spin text-[color:var(--blue)]" aria-hidden />
-                )}
-                Customer contacts
-              </div>
-              <span className="text-xs tabular-nums text-[color:var(--t2)]">
-                {syncDone
-                  ? `${syncProgress?.contacts_created ?? 0} new · ${syncProgress?.contacts_updated ?? 0} updated`
-                  : isSyncing
-                    ? `${syncProgress?.contacts_fetched ?? 0} processed`
-                    : 'Starting…'}
-              </span>
-            </div>
-            {!syncFailed && !syncDone ? (
-              <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                <div
-                  className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-300"
-                  style={{ width: `${percent}%` }}
-                />
-              </div>
-            ) : null}
-            {syncProgress?.message && !syncDone ? (
-              <p className="mb-2 text-xs text-[color:var(--t2)]">{syncProgress.message}</p>
-            ) : null}
-            {recentContacts.length > 0 ? (
-              <ul className="space-y-1.5">
-                {recentContacts.map((name) => (
-                  <li
-                    key={name}
-                    className="flex items-center gap-2 rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-xs text-[color:var(--t1)]"
-                  >
-                    <UserRound className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-                    {name}
-                  </li>
-                ))}
-              </ul>
-            ) : previewLoading ? (
-              <p className="text-xs text-[color:var(--t2)]">Loading sample contacts…</p>
-            ) : preview?.contacts_sample.length ? (
-              <ul className="space-y-1.5">
-                {preview.contacts_sample.map((c, i) => (
-                  <li
-                    key={`${c.email ?? c.name}-${i}`}
-                    className="flex items-start gap-2 rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-xs"
-                  >
-                    <UserRound className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-                    <span>
-                      <span className="font-medium text-[color:var(--t1)]">{c.name}</span>
-                      {c.company ? (
-                        <span className="flex items-center gap-1 text-[color:var(--t2)]">
-                          <Building2 className="size-3" aria-hidden />
-                          {c.company}
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {preview && !previewLoading ? (
-              <p className="mt-2 text-[11px] text-[color:var(--t2)]">
-                ~{preview.contacts_total_estimate} contacts available in {label}
+          {!supportsDeals ? (
+            <section className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+              <p className="text-sm text-[color:var(--t1)]">
+                Deal and objection sync requires HubSpot or Salesforce. Follow Up Boss does not expose
+                pipeline deals in this integration.
               </p>
-            ) : null}
-          </section>
-
-          {/* Objections */}
-          {supportsObjections ? (
+            </section>
+          ) : (
             <section className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[color:var(--t1)]">
-                  {enrichmentDone ? (
+                  {syncDone ? (
                     <CheckCircle2 className="size-4 text-[color:var(--blue)]" aria-hidden />
-                  ) : enrichmentFailed ? (
+                  ) : syncFailed ? (
                     <AlertCircle className="size-4 text-destructive" aria-hidden />
                   ) : (
-                    <Loader2
-                      className={cn('size-4 text-[color:var(--blue)]', enrichmentRunning && 'animate-spin')}
-                      aria-hidden
-                    />
+                    <Loader2 className="size-4 animate-spin text-[color:var(--blue)]" aria-hidden />
                   )}
-                  Objections & lost deals
+                  Deals & objections
                 </div>
                 <span className="text-xs tabular-nums text-[color:var(--t2)]">
-                  {enrichmentDone
-                    ? `${enrichment?.objections_found ?? 0} objections`
-                    : enrichmentRunning
-                      ? `${enrichment?.deals_analyzed ?? 0} deals analyzed`
-                      : preview?.lost_deals_count
-                        ? `${preview.lost_deals_count} lost deals found`
-                        : 'Analyzing…'}
+                  {syncDone
+                    ? `${syncProgress?.deals_fetched ?? 0} deals · ${syncProgress?.objections_found ?? 0} objections`
+                    : isSyncing
+                      ? syncProgress?.deals_fetched
+                        ? `${syncProgress.deals_fetched} deals`
+                        : 'Starting…'
+                      : preview?.deals_total_estimate
+                        ? `${preview.deals_total_estimate} deals in window`
+                        : '—'}
                 </span>
               </div>
-              {preview?.objection_previews?.length ? (
+
+              {!syncFailed && !syncDone ? (
+                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-[color:var(--s3)]">
+                  <div
+                    className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-300"
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              ) : null}
+
+              {syncProgress?.message && !syncDone ? (
+                <p className="mb-2 text-xs text-[color:var(--t2)]">{syncProgress.message}</p>
+              ) : null}
+
+              {previewLoading ? (
+                <p className="text-xs text-[color:var(--t2)]">Loading pipeline preview…</p>
+              ) : preview?.deals_sample?.length ? (
                 <ul className="space-y-1.5">
-                  {preview.objection_previews.map((reason) => (
-                    <li
-                      key={reason}
-                      className="flex gap-2 rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-xs text-[color:var(--t1)]"
-                    >
-                      <MessageSquareQuote className="mt-0.5 size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
-                      {reason}
-                    </li>
-                  ))}
+                  {preview.deals_sample.map((deal, i) => {
+                    const amt = formatAmount(deal.amount)
+                    return (
+                      <li
+                        key={`${deal.name}-${i}`}
+                        className="flex items-start gap-2 rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-xs"
+                      >
+                        <Briefcase className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
+                        <span>
+                          <span className="font-medium text-[color:var(--t1)]">{deal.name}</span>
+                          <span className="flex flex-wrap gap-x-2 text-[color:var(--t2)]">
+                            {deal.stage ? <span>{deal.stage}</span> : null}
+                            {deal.outcome ? <span className="capitalize">{deal.outcome}</span> : null}
+                            {amt ? <span>{amt}</span> : null}
+                          </span>
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
-              ) : enrichmentRunning ? (
-                <p className="text-xs text-[color:var(--t2)]">
-                  Extracting buyer language and closed-lost reasons for Company DNA…
+              ) : null}
+
+              {preview?.objection_previews?.length ? (
+                <div className="mt-3">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+                    Sample objections
+                  </p>
+                  <ul className="space-y-1.5">
+                    {preview.objection_previews.map((reason) => (
+                      <li
+                        key={reason}
+                        className="flex gap-2 rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-xs text-[color:var(--t1)]"
+                      >
+                        <MessageSquareQuote
+                          className="mt-0.5 size-3.5 shrink-0 text-[color:var(--blue)]"
+                          aria-hidden
+                        />
+                        {reason}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {preview && !previewLoading ? (
+                <p className="mt-2 text-[11px] text-[color:var(--t2)]">
+                  {preview.lost_deals_count} lost · {preview.won_deals_count} won ·{' '}
+                  {preview.open_deals_count} open (last 90 days)
                 </p>
-              ) : enrichmentFailed ? (
-                <p className="text-xs text-destructive">
-                  {enrichment?.error ?? 'Objection analysis failed. You can retry from Company DNA.'}
+              ) : null}
+
+              {syncFailed ? (
+                <p className="mt-2 text-xs text-destructive">
+                  {syncProgress?.message ?? 'Deal sync failed. Retry from Company DNA or Integrations.'}
                 </p>
-              ) : (
-                <p className="text-xs text-[color:var(--t2)]">No lost-deal reasons found yet in the selected window.</p>
-              )}
+              ) : null}
             </section>
-          ) : null}
+          )}
 
           {previewError ? (
             <p className="text-xs text-[color:var(--t2)]">{previewError}</p>
@@ -344,7 +276,7 @@ export function CRMConnectFlowModal({
             className="flex-1 border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s3)]"
             onClick={onClose}
           >
-            {allComplete ? 'Done' : 'Continue in background'}
+            {syncDone || syncFailed || !supportsDeals ? 'Done' : 'Continue in background'}
           </Button>
           <Button type="button" className="flex-1" asChild>
             <Link href="/companydna">View Company DNA</Link>

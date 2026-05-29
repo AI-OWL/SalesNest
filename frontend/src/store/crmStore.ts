@@ -17,7 +17,7 @@ import {
   completeOAuthCallback,
   connectWithAPIKey,
   disconnectCRM,
-  syncLeads,
+  syncDeals,
 } from '@/features/crm/api'
 import {
   CRM_OAUTH_RETURN_TO_KEY_PREFIX,
@@ -65,7 +65,7 @@ interface CRMState {
     token: string
   ) => Promise<void>
   disconnect: (provider: CRMProvider, token: string) => Promise<void>
-  startSync: (provider: CRMProvider, token: string, limit?: number) => void
+  startSync: (provider: CRMProvider, token: string, timelineDays?: number) => void
   cancelSync: () => void
   clearError: () => void
   getConnection: (provider: CRMProvider) => CRMConnection | undefined
@@ -241,7 +241,7 @@ export const useCRMStore = create<CRMState>((set, get) => ({
   },
 
   // Start sync with progress streaming
-  startSync: (provider: CRMProvider, token: string, limit?: number) => {
+  startSync: (provider: CRMProvider, token: string, timelineDays = 90) => {
     set({ syncing: provider, syncProgress: null, error: null })
 
     set((state) => ({
@@ -252,9 +252,9 @@ export const useCRMStore = create<CRMState>((set, get) => ({
     )
   }))
 
-    syncCancelFn = syncLeads(provider, {
+    syncCancelFn = syncDeals(provider, {
       token,
-      limit,
+      timelineDays,
       onProgress: (progress) => {
         set({ syncProgress: progress })
       },

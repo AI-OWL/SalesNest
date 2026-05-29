@@ -1,9 +1,17 @@
 'use client'
 
-import { useState } from 'react'
-import { X, Settings as SettingsIcon, Zap, AlertTriangle, Loader2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { X, Settings as SettingsIcon, Zap, AlertTriangle, Loader2, CalendarRange } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { CRMProvider, CRMConnection } from '@/types'
+import {
+  CRM_SYNC_TIMELINE_MAX_DAYS,
+  CRM_SYNC_TIMELINE_MIN_DAYS,
+  CRM_SYNC_TIMELINE_PRESETS,
+  clampSyncTimelineDays,
+  formatSyncTimelineLabel,
+  resolveSyncTimelineDays,
+} from '@/lib/crm/syncTimelineDays'
 import { CrmModalShell } from './CrmModalShell'
 
 interface ManageCRMModalProps {
@@ -15,9 +23,10 @@ interface ManageCRMModalProps {
   onUpdateSettings: (settings: CRMSettings) => Promise<void>
 }
 
-interface CRMSettings {
+export interface CRMSettings {
   autoSync: boolean
   syncFrequency: string
+  syncTimelineDays: number
 }
 
 const statCardClass =
@@ -31,22 +40,31 @@ export function ManageCRMModal({
   onDisconnect,
   onUpdateSettings,
 }: ManageCRMModalProps) {
+  const supportsDealHistory = provider === 'hubspot' || provider === 'salesforce'
+
   const [activeTab, setActiveTab] = useState<'settings' | 'advanced'>('settings')
   const [showDisconnectConfirm, setShowDisconnectConfirm] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
-  const [autoSync, setAutoSync] = useState(
-    'auto_sync_enabled' in connection ? (connection as { auto_sync_enabled?: boolean }).auto_sync_enabled : false,
-  )
-  const [syncFrequency, setSyncFrequency] = useState(
-    'sync_frequency' in connection ? (connection as { sync_frequency?: string }).sync_frequency : 'Every 1 hour',
+  const [autoSync, setAutoSync] = useState(Boolean(connection.auto_sync_enabled))
+  const [syncFrequency, setSyncFrequency] = useState(connection.sync_frequency ?? 'Every 1 hour')
+  const [syncTimelineDays, setSyncTimelineDays] = useState(() => resolveSyncTimelineDays(connection))
+  const [customDaysInput, setCustomDaysInput] = useState(() => String(resolveSyncTimelineDays(connection)))
+
+  const isPreset = useMemo(
+    () => (CRM_SYNC_TIMELINE_PRESETS as readonly number[]).includes(syncTimelineDays),
+    [syncTimelineDays],
   )
 
   const handleSaveSettings = async () => {
     setIsSaving(true)
     try {
-      await onUpdateSettings({ autoSync: Boolean(autoSync), syncFrequency: syncFrequency ?? 'Every 1 hour' })
+      await onUpdateSettings({
+        autoSync: Boolean(autoSync),
+        syncFrequency: syncFrequency ?? 'Every 1 hour',
+        syncTimelineDays: clampSyncTimelineDays(syncTimelineDays),
+      })
       onClose()
     } catch (error) {
       console.error('Failed to save settings:', error)
@@ -68,14 +86,19 @@ export function ManageCRMModal({
     }
   }
 
+  const applyCustomDays = () => {
+    const parsed = Number.parseInt(customDaysInput, 10)
+    const next = clampSyncTimelineDays(parsed)
+    setSyncTimelineDays(next)
+    setCustomDaysInput(String(next))
+  }
+
   const formatTimeAgo = (dateString?: string) => {
     if (!dateString) return 'Never'
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffInHours = Math.abs(now.getTime() - date.getTime()) / 36e5
+    const diffInHours = Math.abs(Date.now() - new Date(dateString).getTime()) / 36e5
     if (diffInHours < 1) return 'Just now'
     if (diffInHours < 24) return `${Math.floor(diffInHours)}h ago`
-    return `${Math.floor(diffInHours / 24)} days ago`
+    return `${Math.floor(diffInHours / 24)}d ago`
   }
 
   const apiHealthy = connection.status === 'connected'
@@ -85,7 +108,7 @@ export function ManageCRMModal({
       <CrmModalShell isOpen={isOpen} onClose={onClose} panelClassName="max-w-2xl">
         <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-6 py-5">
           <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-[color:var(--t1)]">
-            Manage {provider}
+            {provider} settings
           </h2>
           <button
             type="button"
@@ -103,17 +126,21 @@ export function ManageCRMModal({
             <p className="text-lg font-bold text-[color:var(--blue)]">Connected</p>
           </div>
           <div className={statCardClass}>
-            <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">Leads</p>
-            <p className="text-lg font-bold text-[color:var(--t1)]">{connection.last_sync_leads_count || 0}</p>
+            <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">Deals</p>
+            <p className="text-lg font-bold text-[color:var(--t1)]">{connection.last_sync_deals_count || 0}</p>
           </div>
           <div className={statCardClass}>
             <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">Last sync</p>
             <p className="text-lg font-bold text-[color:var(--t1)]">{formatTimeAgo(connection.last_sync_at)}</p>
           </div>
           <div className={statCardClass}>
-            <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">Frequency</p>
+            <p className="mb-1 text-xs font-medium text-[color:var(--t3)]">
+              {supportsDealHistory ? 'History window' : 'Frequency'}
+            </p>
             <p className="text-lg font-bold text-[color:var(--t1)]">
-              {(syncFrequency ?? 'Every 1 hour').replace('Every ', '')}
+              {supportsDealHistory
+                ? formatSyncTimelineLabel(syncTimelineDays)
+                : (syncFrequency ?? 'Every 1 hour').replace('Every ', '')}
             </p>
           </div>
         </div>
@@ -131,7 +158,7 @@ export function ManageCRMModal({
               )}
             >
               <SettingsIcon className="size-4" />
-              Settings
+              Sync
             </button>
             <button
               type="button"
@@ -149,12 +176,78 @@ export function ManageCRMModal({
           </div>
         </div>
 
-        <div className="min-h-[280px] p-6">
+        <div className="min-h-[300px] p-6">
           {activeTab === 'settings' ? (
             <div className="space-y-6">
+              {supportsDealHistory ? (
+                <div>
+                  <h3 className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[color:var(--t1)]">
+                    <CalendarRange className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                    Deal history window
+                  </h3>
+                  <p className="mb-4 text-xs leading-relaxed text-[color:var(--t2)]">
+                    How far back to pull deals, stages, and objections on each sync. Default was 90 days — set a
+                    custom range if you need more pipeline context.
+                  </p>
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {CRM_SYNC_TIMELINE_PRESETS.map((days) => (
+                      <button
+                        key={days}
+                        type="button"
+                        onClick={() => {
+                          setSyncTimelineDays(days)
+                          setCustomDaysInput(String(days))
+                        }}
+                        className={cn(
+                          'rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors',
+                          syncTimelineDays === days
+                            ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--blue)]'
+                            : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)] hover:border-[color:var(--line)] hover:text-[color:var(--t1)]',
+                        )}
+                      >
+                        {days}d
+                      </button>
+                    ))}
+                  </div>
+                  <label className="mb-2 block text-sm font-semibold text-[color:var(--t1)]">Custom range (days)</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="number"
+                      min={CRM_SYNC_TIMELINE_MIN_DAYS}
+                      max={CRM_SYNC_TIMELINE_MAX_DAYS}
+                      value={customDaysInput}
+                      onChange={(e) => setCustomDaysInput(e.target.value)}
+                      onBlur={applyCustomDays}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          applyCustomDays()
+                        }
+                      }}
+                      className={cn(
+                        'w-full rounded-xl border bg-[color:var(--s3)] px-4 py-3 text-sm text-[color:var(--t1)] outline-none',
+                        !isPreset && 'border-[color:var(--blue)] ring-2 ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]',
+                        isPreset && 'border-[color:var(--line2)] focus:border-[color:var(--blue)]',
+                      )}
+                    />
+                    <button
+                      type="button"
+                      onClick={applyCustomDays}
+                      className="shrink-0 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sm font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                    {CRM_SYNC_TIMELINE_MIN_DAYS}–{CRM_SYNC_TIMELINE_MAX_DAYS} days · next sync uses{' '}
+                    <span className="font-semibold text-[color:var(--t2)]">{formatSyncTimelineLabel(syncTimelineDays)}</span>
+                  </p>
+                </div>
+              ) : null}
+
               <div>
                 <h3 className="mb-4 text-xs font-bold uppercase tracking-[0.1em] text-[color:var(--t1)]">
-                  Sync configuration
+                  Automatic sync
                 </h3>
                 <label className="flex cursor-pointer items-start gap-3">
                   <input
@@ -164,11 +257,9 @@ export function ManageCRMModal({
                     className="mt-1 size-4 rounded border-[color:var(--line2)] accent-[color:var(--blue)]"
                   />
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-[color:var(--t1)]">
-                      Enable automatic synchronization
-                    </p>
+                    <p className="text-sm font-semibold text-[color:var(--t1)]">Enable automatic synchronization</p>
                     <p className="mt-1 text-xs text-[color:var(--t2)]">
-                      Sync data automatically at regular intervals
+                      Refresh CRM data on a schedule using the history window above
                     </p>
                   </div>
                 </label>
@@ -207,10 +298,6 @@ export function ManageCRMModal({
                     >
                       {apiHealthy ? 'Healthy' : 'Error'}
                     </span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-[color:var(--t2)]">Uptime</span>
-                    <span className="font-semibold text-[color:var(--t1)]">99.8%</span>
                   </div>
                 </div>
               </div>
@@ -285,7 +372,7 @@ export function ManageCRMModal({
             </p>
             <ul className="list-inside list-disc space-y-1 text-xs text-[color:var(--t2)]">
               <li>Automatic syncing will stop immediately.</li>
-              <li>Access to lead data will be revoked.</li>
+              <li>Access to CRM data will be revoked.</li>
               <li>Stored credentials will be deleted.</li>
             </ul>
           </div>

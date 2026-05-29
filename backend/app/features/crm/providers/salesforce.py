@@ -71,7 +71,7 @@ class SalesforceProvider(CRMProvider):
 
     @property
     def description(self) -> str:
-        return "Import leads from Salesforce"
+        return "Pull opportunities, objections, and pipeline intelligence from Salesforce"
 
     def is_configured(self) -> bool:
         """Check if Salesforce OAuth is configured."""

@@ -108,7 +108,8 @@ jobs:
             --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=[
-              "set -e",
+              "set -ex",
+              "echo [deploy] start $(date -u +%Y-%m-%dT%H:%M:%SZ)",
               "export REGION=${{ env.AWS_REGION }}",
               "export IMAGE=${{ needs.build-and-push.outputs.backend_image }}",
               "export CONTAINER_NAME=backend",
@@ -135,19 +136,19 @@ jobs:
               "export RESEARCH_CACHE_TTL_HOURS=${{ vars.RESEARCH_CACHE_TTL_HOURS }}",
               ${{ toJSON(format('export RESEND_API_KEY={0}', toJSON(secrets.RESEND_API_KEY))) }},
               ${{ toJSON(format('export EMAIL_FROM={0}', toJSON(vars.EMAIL_FROM))) }},
+              "echo [deploy] ecr login",
               "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)",
-              "docker system df || true",
-              "docker stop $CONTAINER_NAME 2>/dev/null || true",
-              "docker rm $CONTAINER_NAME 2>/dev/null || true",
-              "docker container prune -f || true",
-              "docker image prune -a -f || true",
-              "docker builder prune -a -f || true",
-              "docker system prune -a -f || true",
-              "df -h || true",
+              "echo [deploy] pull $IMAGE",
               "docker pull $IMAGE",
-              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT --env-file /opt/salesnest/backend.env -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET -e DIRECT_URL=$DIRECT_URL -e OPENAI_API_KEY=$OPENAI_API_KEY -e GEMINI_API_KEY=$GEMINI_API_KEY -e PERPLEXITY_API_KEY=$PERPLEXITY_API_KEY -e SERPER_API_KEY=$SERPER_API_KEY -e ZENSERP_API_KEY=$ZENSERP_API_KEY -e BRAVE_API_KEY=$BRAVE_API_KEY -e CREDENTIALS_ENCRYPTION_KEY=$CREDENTIALS_ENCRYPTION_KEY -e HUBSPOT_CLIENT_ID=$HUBSPOT_CLIENT_ID -e HUBSPOT_CLIENT_SECRET=$HUBSPOT_CLIENT_SECRET -e SALESFORCE_CLIENT_ID=$SALESFORCE_CLIENT_ID -e SALESFORCE_CLIENT_SECRET=$SALESFORCE_CLIENT_SECRET -e CACHE_MODE=$CACHE_MODE -e RESEARCH_CACHE_TTL_HOURS=$RESEARCH_CACHE_TTL_HOURS -e RESEND_API_KEY=\"$RESEND_API_KEY\" -e EMAIL_FROM=\"$EMAIL_FROM\" $IMAGE"
+              "echo [deploy] stop old container",
+              "docker stop -t 20 $CONTAINER_NAME 2>/dev/null || true",
+              "docker rm -f $CONTAINER_NAME 2>/dev/null || true",
+              "echo [deploy] start container",
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT --env-file /opt/salesnest/backend.env -e FRONTEND_URL=$FRONTEND_URL -e DB_MODE=$DB_MODE -e SUPABASE_URL=$SUPABASE_URL -e SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY -e SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY -e SUPABASE_JWT_SECRET=$SUPABASE_JWT_SECRET -e DIRECT_URL=$DIRECT_URL -e OPENAI_API_KEY=$OPENAI_API_KEY -e GEMINI_API_KEY=$GEMINI_API_KEY -e PERPLEXITY_API_KEY=$PERPLEXITY_API_KEY -e SERPER_API_KEY=$SERPER_API_KEY -e ZENSERP_API_KEY=$ZENSERP_API_KEY -e BRAVE_API_KEY=$BRAVE_API_KEY -e CREDENTIALS_ENCRYPTION_KEY=$CREDENTIALS_ENCRYPTION_KEY -e HUBSPOT_CLIENT_ID=$HUBSPOT_CLIENT_ID -e HUBSPOT_CLIENT_SECRET=$HUBSPOT_CLIENT_SECRET -e SALESFORCE_CLIENT_ID=$SALESFORCE_CLIENT_ID -e SALESFORCE_CLIENT_SECRET=$SALESFORCE_CLIENT_SECRET -e CACHE_MODE=$CACHE_MODE -e RESEARCH_CACHE_TTL_HOURS=$RESEARCH_CACHE_TTL_HOURS -e RESEND_API_KEY=\"$RESEND_API_KEY\" -e EMAIL_FROM=\"$EMAIL_FROM\" $IMAGE",
+              "echo [deploy] done",
+              "docker ps --filter name=$CONTAINER_NAME"
             ]' \
-            --timeout-seconds 3600 \
+            --timeout-seconds 1800 \
             --comment "GitHub Actions deploy backend" \
             --query 'Command.CommandId' \
             --output text)
@@ -204,22 +205,23 @@ jobs:
             --instance-ids "$INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=[
-              "set -e",
+              "set -ex",
+              "echo [deploy] start $(date -u +%Y-%m-%dT%H:%M:%SZ)",
               "export REGION=${{ env.AWS_REGION }}",
               "export IMAGE=${{ needs.build-and-push.outputs.frontend_image }}",
               "export CONTAINER_NAME=frontend",
               "export PORT=3000",
+              "echo [deploy] ecr login",
               "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)",
-              "docker system df || true",
-              "docker stop $CONTAINER_NAME 2>/dev/null || true",
-              "docker rm $CONTAINER_NAME 2>/dev/null || true",
-              "docker container prune -f || true",
-              "docker image prune -a -f || true",
-              "docker builder prune -a -f || true",
-              "docker system prune -a -f || true",
-              "df -h || true",
+              "echo [deploy] pull $IMAGE",
               "docker pull $IMAGE",
-              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE"
+              "echo [deploy] stop old container",
+              "docker stop -t 20 $CONTAINER_NAME 2>/dev/null || true",
+              "docker rm -f $CONTAINER_NAME 2>/dev/null || true",
+              "echo [deploy] start container",
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE",
+              "echo [deploy] done",
+              "docker ps --filter name=$CONTAINER_NAME"
             ]' \
             --timeout-seconds 1800 \
             --comment "GitHub Actions deploy frontend" \

@@ -469,7 +469,7 @@ export function HatchManagerCommandCenter({
                 </div>
                 <div className="flex justify-center">
                   <Link
-                    href="/hatch/admin/invite"
+                    href="/team/invite"
                     className="inline-flex min-h-[44px] items-center justify-center rounded-full border-0 bg-[#4F8EF7] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3D7DE0]"
                   >
                     Invite reps

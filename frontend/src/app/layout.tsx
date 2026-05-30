@@ -6,6 +6,7 @@ import './globals.css'
 import '@/styles/obsidian-cosmos.css'
 import { Providers } from '@/providers/Providers'
 import { cn } from '@/lib/utils'
+import { SALESNEST_THEME_INIT_SCRIPT } from '@/lib/theme/salesnestThemeStorageKey'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -84,6 +85,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* Avoid light/dark flash — must run before first paint */}
+        <Script
+          id="salesnest-theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: SALESNEST_THEME_INIT_SCRIPT }}
+        />
         {/* Preconnect to Spline CDN — reduces scene load latency */}
         <link rel="preconnect" href="https://prod.spline.design" />
         <link rel="dns-prefetch" href="https://prod.spline.design" />

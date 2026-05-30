@@ -2,16 +2,16 @@ import type { PricingModelValue } from '@/features/onboarding/TeamWhatYouSellSte
 import { PRICING_MODEL_OPTIONS } from '@/features/onboarding/TeamWhatYouSellStep';
 import type { TeamOnboardingFlowProgress } from '@/lib/onboardingComplete';
 
-/** Embedded company DNA: 8 content steps (0–7) + review at 8 */
-export const TEAM_COMPANY_WIZARD_REVIEW_INDEX = 8;
-/** Block 2: 7 questions (0–6) + review at 7 */
-export const TEAM_SELL_WIZARD_REVIEW_INDEX = 7;
-/** Block 3: 6 questions (0–5) + review at 6 */
-export const TEAM_ICP_WIZARD_REVIEW_INDEX = 6;
-/** Block 4: 5 questions + review at 5 */
-export const TEAM_GREAT_WIZARD_REVIEW_INDEX = 5;
-/** Block 5: 4 questions + review at 4 */
-export const TEAM_CULTURE_WIZARD_REVIEW_INDEX = 4;
+/** Embedded company setup: 4 content steps (0–3) + review at 4 */
+export const TEAM_COMPANY_WIZARD_REVIEW_INDEX = 4;
+/** Products & services: 4 questions (0–3) + review at 4 */
+export const TEAM_SELL_WIZARD_REVIEW_INDEX = 4;
+/** ICP: 4 questions (0–3) + review at 4 */
+export const TEAM_ICP_WIZARD_REVIEW_INDEX = 4;
+/** Training: 3 questions (0–2) + review at 3 */
+export const TEAM_GREAT_WIZARD_REVIEW_INDEX = 3;
+/** Culture: 3 questions (0–2) + review at 3 */
+export const TEAM_CULTURE_WIZARD_REVIEW_INDEX = 3;
 
 export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -36,6 +36,8 @@ export function shouldOfferTeamResume(draft: Record<string, unknown> | null | un
   if (isRecord(draft.company_identity) && Object.keys(draft.company_identity).length > 0) return true;
   if (isRecord(draft.what_you_sell_block) && Object.keys(draft.what_you_sell_block).length > 0) return true;
   if (isRecord(draft.icp_block) && Object.keys(draft.icp_block).length > 0) return true;
+  if (isRecord(draft.sales_team_block) && Object.keys(draft.sales_team_block).length > 0) return true;
+  if (isRecord(draft.sales_process_block) && Object.keys(draft.sales_process_block).length > 0) return true;
   if (isRecord(draft.great_looks_block) && Object.keys(draft.great_looks_block).length > 0) return true;
   if (isRecord(draft.culture_block) && Object.keys(draft.culture_block).length > 0) return true;
   if (isRecord(draft.enrichment) && Object.keys(draft.enrichment).length > 0) return true;
@@ -51,7 +53,7 @@ export function parseFlowProgress(raw: unknown): TeamOnboardingFlowProgress {
   if (!isRecord(raw)) {
     return { team_flow_step: 0 };
   }
-  const step = typeof raw.team_flow_step === 'number' ? clamp(raw.team_flow_step, 0, 6) : 0;
+  const step = typeof raw.team_flow_step === 'number' ? clamp(raw.team_flow_step, 0, 8) : 0;
   const company_wizard_index =
     typeof raw.company_wizard_index === 'number'
       ? clamp(raw.company_wizard_index, 0, TEAM_COMPANY_WIZARD_REVIEW_INDEX)
@@ -82,8 +84,15 @@ export function parseFlowProgress(raw: unknown): TeamOnboardingFlowProgress {
   };
 }
 
-export function pricingModelFromDraft(raw: unknown): PricingModelValue | '' {
+export function pricingModelFromDraft(
+  raw: unknown,
+  custom?: unknown,
+): { model: PricingModelValue | ''; custom: string } {
   const s = String(raw ?? '').trim();
-  if (!s) return '';
-  return PRICING_MODEL_OPTIONS.some((o) => o.value === s) ? (s as PricingModelValue) : '';
+  const customStr = String(custom ?? '').trim();
+  if (PRICING_MODEL_OPTIONS.some((o) => o.value === s)) {
+    return { model: s as PricingModelValue, custom: s === 'other' ? customStr : '' };
+  }
+  if (customStr) return { model: 'other', custom: customStr };
+  return { model: '', custom: '' };
 }

@@ -83,7 +83,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
           Invite your team to enroll so session counts, scores, and coaching columns populate here.
         </p>
         <Link
-          href="/hatch/admin/invite"
+          href="/team/invite"
           className="mt-6 inline-flex items-center gap-2 rounded-[var(--r-md)] bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Invite reps
@@ -119,7 +119,7 @@ export function TeamAnalysis({ reps, variant = 'default' }: TeamAnalysisProps) {
           </p>
         </div>
         <Link
-          href="/hatch/admin/invite"
+          href="/team/invite"
           className="inline-flex shrink-0 items-center justify-center rounded-[var(--r-md)] bg-primary px-3 py-2 text-[12px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           Invite reps

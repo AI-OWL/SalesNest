@@ -5,9 +5,12 @@ import { ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { AppearanceRootSync } from '@/components/providers/AppearanceRootSync'
+import { SALESNEST_THEME_STORAGE_KEY } from '@/lib/theme/salesnestThemeStorageKey'
 import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
+import { AuthLoginSplashHost } from '@/components/ui/auth-login-splash'
+import { resetLoginSplash } from '@/store/loginSplashStore'
 
 /** Lazy-load so the root layout client chunk stays small (avoids dev ChunkLoadError timeouts on huge bundles). */
 const CommandPalette = dynamic(
@@ -33,6 +36,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     registerTrainingDashboardQueryClient(queryClient)
+    resetLoginSplash()
     return () => registerTrainingDashboardQueryClient(null)
   }, [queryClient])
 
@@ -50,13 +54,14 @@ export function Providers({ children }: { children: ReactNode }) {
       <WebVitalsReporter />
       <ThemeProvider
         attribute="class"
-        defaultTheme="dark"
-        forcedTheme="dark"
-        enableSystem={false}
-        storageKey="salesnest-theme"
+        defaultTheme="system"
+        enableSystem
+        storageKey={SALESNEST_THEME_STORAGE_KEY}
+        disableTransitionOnChange
       >
         <AppearanceRootSync />
         {children}
+        <AuthLoginSplashHost />
         <NotificationPopupHost />
         <CommandPalette />
       </ThemeProvider>

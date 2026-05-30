@@ -18,7 +18,7 @@ from app.ai_orchestrator.hatch.new_hire_bundles.shared import (
     standard_quiz,
 )
 from app.features.company_dna.dna_generation_context import build_full_generation_context
-from app.features.hatch_ai.llm import openai_chat_json
+from app.features.hatch_ai.llm import OpenAIConnectionError, openai_chat_json
 from app.features.hatch_courses.course_pedagogy import (
     classify_read_screen,
     lesson_topic_for_read_index,
@@ -63,6 +63,9 @@ async def _llm_pedagogy_json(
     try:
         parsed = await openai_chat_json(system, user, temperature=0.28, timeout=90.0)
         return parsed if isinstance(parsed, dict) else None
+    except OpenAIConnectionError as exc:
+        logger.warning("custom_course LLM unreachable for %s: %s", module_title, exc)
+        return None
     except Exception:
         logger.exception("custom_course LLM failed for %s", module_title)
         return None

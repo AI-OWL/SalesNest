@@ -46,9 +46,6 @@ export function useHatchCommandCenterData() {
 
   useEffect(() => {
     if (!initialized) {
-      void authFetch('/api/hatch/admin/new-hire-program/ensure', { method: 'POST' }).catch(
-        () => undefined,
-      );
       void fetchEnhancedDashboard();
       // Fallback to lightweight dashboard payload if enhanced endpoint is slow.
       const t = window.setTimeout(() => {
@@ -69,7 +66,7 @@ export function useHatchCommandCenterData() {
   }, [rangeDays]);
 
   useEffect(() => {
-    if (!initialized || !enhancedDashboard) return;
+    if (!initialized || (!enhancedDashboard && !dashboard)) return;
     let cancelled = false;
     const run = async () => {
       await refetchWorkspaceData();
@@ -83,7 +80,7 @@ export function useHatchCommandCenterData() {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [initialized, enhancedDashboard, refetchWorkspaceData]);
+  }, [initialized, enhancedDashboard, dashboard, refetchWorkspaceData]);
 
   return {
     dashboard,

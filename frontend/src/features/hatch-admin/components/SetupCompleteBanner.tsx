@@ -26,7 +26,7 @@ export function SetupCompleteBanner({ className }: SetupCompleteBannerProps) {
       <p className="text-sm text-muted-foreground mt-1 mb-4">
         Your training program is ready. Invite reps to get started.
       </p>
-      <Button onClick={() => router.push('/hatch/admin/invite')}>
+      <Button onClick={() => router.push('/team/invite')}>
         Invite Reps
       </Button>
     </div>

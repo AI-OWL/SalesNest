@@ -36,7 +36,7 @@ export function OnboardingTopProgress({
           style={{ width: `${pct}%` }}
         />
       </div>
-      <p className="pt-1.5 text-center text-[11px] font-medium tracking-tight text-[#94a3b8] sm:text-xs">
+      <p className="pt-1.5 text-center text-[11px] font-medium tracking-tight text-[color:var(--t2)] sm:text-xs">
         Step {safeStep} of {totalSteps}
         {label ? (
           <>

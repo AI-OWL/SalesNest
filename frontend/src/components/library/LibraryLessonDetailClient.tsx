@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
   ChevronRight,
@@ -28,17 +29,16 @@ import {
 } from '@/lib/library/libraryCurriculumContent'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import {
+  getCachedLibraryCourse,
+  setCachedLibraryCourse,
+  type CachedLibraryCoursePayload,
+} from '@/lib/library/courseLessonNavCache'
 import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { ENTERPRISE_MAIN_SCROLL_CLASS } from '@/components/layout/enterprisePageChrome'
 import { useAuthStore } from '@/store/authStore'
 import { cn } from '@/lib/utils'
-
-type CoursePayload = {
-  id: string
-  title: string
-  modules: CurriculumModule[]
-}
 
 function kindShort(blockType: string): string {
   const t = blockType.toLowerCase()
@@ -70,9 +70,11 @@ export function LibraryLessonDetailClient({
   moduleId,
   lessonId,
 }: LibraryLessonDetailClientProps) {
+  const router = useRouter()
   const canManage = useAuthStore((s) => s.role !== 'salesrep')
-  const [data, setData] = useState<CoursePayload | null>(null)
-  const [loading, setLoading] = useState(true)
+  const initialCached = getCachedLibraryCourse(courseId)
+  const [data, setData] = useState<CachedLibraryCoursePayload | null>(initialCached)
+  const [loading, setLoading] = useState(!initialCached)
   const [err, setErr] = useState<string | null>(null)
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
@@ -81,22 +83,38 @@ export function LibraryLessonDetailClient({
   const [hatchOpen, setHatchOpen] = useState(false)
   const lessonContentRef = useRef<HTMLElement>(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent === true
+    if (!silent) {
+      const hasCache = Boolean(getCachedLibraryCourse(courseId))
+      if (!hasCache) setLoading(true)
+    }
     setErr(null)
-    const res = await authFetch<CoursePayload>(`/api/library/courses/${encodeURIComponent(courseId)}`)
+    const res = await authFetch<CachedLibraryCoursePayload>(
+      `/api/library/courses/${encodeURIComponent(courseId)}`,
+    )
     if (res.error || !res.data) {
-      setErr(res.error ?? 'Could not load course')
-      setData(null)
+      if (!silent) {
+        setErr(res.error ?? 'Could not load course')
+        setData(null)
+      }
     } else {
+      setCachedLibraryCourse(courseId, res.data)
       setData(res.data)
     }
     setLoading(false)
   }, [courseId])
 
   useEffect(() => {
+    const cached = getCachedLibraryCourse(courseId)
+    if (cached) {
+      setData(cached)
+      setLoading(false)
+      void load({ silent: true })
+      return
+    }
     void load()
-  }, [load])
+  }, [courseId, load])
 
   const mod = useMemo(
     () => data?.modules?.find((m) => m.id === moduleId) ?? null,
@@ -129,10 +147,29 @@ export function LibraryLessonDetailClient({
     [blocks, lessonId],
   )
 
+  const prevBlock = lessonIndex > 0 ? blocks[lessonIndex - 1] : null
+  const nextBlock = lessonIndex >= 0 && lessonIndex < blocks.length - 1 ? blocks[lessonIndex + 1] : null
+
+  const goToLesson = useCallback(
+    (targetLessonId: string) => {
+      router.push(libraryLessonDetailHref(courseId, moduleId, targetLessonId), { scroll: false })
+    },
+    [router, courseId, moduleId],
+  )
+
+  useEffect(() => {
+    if (prevBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, prevBlock.id))
+    if (nextBlock) router.prefetch(libraryLessonDetailHref(courseId, moduleId, nextBlock.id))
+  }, [router, courseId, moduleId, prevBlock, nextBlock])
+
   useEffect(() => {
     if (!lesson) return
     setNotes(lessonHatchNotes(lesson.content))
   }, [lesson])
+
+  useEffect(() => {
+    lessonContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [lessonId])
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -149,7 +186,7 @@ export function LibraryLessonDetailClient({
       return
     }
     showToast('Notes saved')
-    await load()
+    await load({ silent: true })
   }
 
   const handleRegenerate = async () => {
@@ -166,7 +203,7 @@ export function LibraryLessonDetailClient({
       return
     }
     showToast('Lesson updated')
-    await load()
+    await load({ silent: true })
   }
 
   const shell = cn('mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10')
@@ -203,8 +240,8 @@ export function LibraryLessonDetailClient({
       : lessonDisplayTitle(lesson) !== title
         ? lessonDisplayTitle(lesson)
         : null
-  const prev = lessonIndex > 0 ? blocks[lessonIndex - 1] : null
-  const next = lessonIndex < blocks.length - 1 ? blocks[lessonIndex + 1] : null
+  const prev = prevBlock
+  const next = nextBlock
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'sn-v3-scrollbar flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]')}>
@@ -337,22 +374,24 @@ export function LibraryLessonDetailClient({
         {(prev || next) && (
           <div className="mt-8 flex flex-wrap justify-between gap-3">
             {prev ? (
-              <Link
-                href={libraryLessonDetailHref(courseId, moduleId, prev.id)}
+              <button
+                type="button"
+                onClick={() => goToLesson(prev.id)}
                 className="rounded-lg bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
               >
                 ← Previous lesson
-              </Link>
+              </button>
             ) : (
               <span />
             )}
             {next ? (
-              <Link
-                href={libraryLessonDetailHref(courseId, moduleId, next.id)}
+              <button
+                type="button"
+                onClick={() => goToLesson(next.id)}
                 className="rounded-lg bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
               >
                 Next lesson →
-              </Link>
+              </button>
             ) : null}
           </div>
         )}

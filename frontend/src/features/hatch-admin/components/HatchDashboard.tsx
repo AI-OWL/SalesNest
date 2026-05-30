@@ -1,6 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@/store/authStore';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
@@ -110,7 +111,10 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
 }
 
 export function HatchDashboardContent({ variant }: { variant: HatchDashboardVariant }) {
-  const { role } = useAuthStore();
+  const role = useAuthRole();
+  if (role == null) {
+    return <HatchAdminPageSkeleton label="Loading dashboard" />;
+  }
   if (role === 'salesrep') {
     return (
       <HatchLeadLibraryPageChrome

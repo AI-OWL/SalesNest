@@ -122,7 +122,7 @@ export default function TeamProgressPage() {
             </div>
             {!teamStats || teamStats.total_enrolled === 0 ? (
               <Link
-                href="/hatch/admin/invite"
+                href="/team/invite"
                 className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
               >
                 Invite reps

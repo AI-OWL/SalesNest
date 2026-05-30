@@ -15,9 +15,14 @@ type LibraryCourseSearchInputProps = {
 
 export function LibraryCourseSearchInput({ value, onChange, className }: LibraryCourseSearchInputProps) {
   return (
-    <div className={cn('relative min-w-[12rem] flex-1 sm:max-w-md sm:basis-64', className)}>
+    <div
+      className={cn(
+        'relative flex h-10 w-full min-w-[12rem] items-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-sm transition-colors focus-within:border-[color:var(--bb)] focus-within:ring-2 focus-within:ring-[color:var(--blue)]/20 sm:max-w-sm',
+        className,
+      )}
+    >
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]"
+        className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]"
         aria-hidden
       />
       <input
@@ -25,7 +30,7 @@ export function LibraryCourseSearchInput({ value, onChange, className }: Library
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Search courses…"
-        className="w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] py-2 pl-10 pr-4 text-[13px] text-[color:var(--t1)] shadow-sm outline-none focus:ring-2 focus:ring-[color:var(--blue)]"
+        className="h-full w-full rounded-xl border-0 bg-transparent py-0 pl-10 pr-3 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
         aria-label="Search courses"
       />
     </div>
@@ -62,12 +67,12 @@ export function LibraryCourseListToolbar({
   showBulkSelect = true,
 }: LibraryCourseListToolbarProps) {
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
           Audience
         </span>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {LIBRARY_AUDIENCE_FILTER_OPTIONS.map((opt) => {
             const on = audienceScope === opt.key
             const count = audienceCounts[opt.key]

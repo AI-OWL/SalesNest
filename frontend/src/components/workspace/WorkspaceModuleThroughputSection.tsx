@@ -72,7 +72,7 @@ export function WorkspaceModuleThroughputSection({
               Create module
             </Link>
             <Link
-              href="/hatch/admin/invite"
+              href="/team/invite"
               className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)]"
             >
               Invite team

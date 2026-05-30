@@ -97,6 +97,47 @@ class TeamAnalyticsResponse(BaseModel):
     modules_published: int = 0
 
 
+class RepSkillSessionRow(BaseModel):
+    name: str
+    date: str
+    score: int
+
+
+class AnalyticsSearchableMember(BaseModel):
+    """Rep row for analytics member search (scoped to viewer's team)."""
+
+    user_id: UUID
+    full_name: Optional[str] = None
+    email: Optional[str] = None
+    progress_percent: float = 0.0
+
+
+class AnalyticsSearchableMembersResponse(BaseModel):
+    members: list[AnalyticsSearchableMember] = []
+
+
+class AnalyticsOverviewResponse(BaseModel):
+    """Single payload for the admin analytics page — avoids multiple round trips."""
+
+    reps: list[RepProgressSummary] = []
+    total_enrolled: int = 0
+    total_completed: int = 0
+    total_graduated: int = 0
+    completion_over_time: list[CompletionPoint] = []
+    score_distribution: list[ScoreBucket] = []
+    heatmap: list[HeatmapCell] = []
+    modules_published: int = 0
+    range_days: int = 30
+
+
+class MemberAnalyticsSliceResponse(BaseModel):
+    """Member drill-down without reloading the full team overview."""
+
+    detail: Optional[RepDetailedProgress] = None
+    sessions: list[RepSkillSessionRow] = []
+    range_days: int = 30
+
+
 class AdminCohortTeam(BaseModel):
     """Hatch course cohort shown as a team in skill analytics."""
 
@@ -108,12 +149,6 @@ class AdminCohortTeam(BaseModel):
 
 class AdminCohortsResponse(BaseModel):
     teams: list[AdminCohortTeam] = []
-
-
-class RepSkillSessionRow(BaseModel):
-    name: str
-    date: str
-    score: int
 
 
 class RepCourseRecRow(BaseModel):

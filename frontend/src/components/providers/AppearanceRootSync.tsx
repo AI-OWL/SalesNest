@@ -5,49 +5,38 @@ import { useEffect, useLayoutEffect } from 'react';
 import {
   applyAppearanceDocument,
   readAppearancePrefs,
-  resolveEffectiveColorMode,
   SN_APPEARANCE_KEY,
+  resolveEffectiveColorMode,
 } from '@/lib/appearance/applyAppearance';
 
 /**
- * Hydrates theme from `sn-appearance` (if present) and reapplies accent variables when resolved theme changes.
+ * Applies accent/font/density when resolved light/dark changes.
+ * Optionally reads `theme` pref from `sn-appearance` once before next-themes finishes hydrating.
  */
 export function AppearanceRootSync() {
-  const { setTheme, resolvedTheme } = useTheme();
-
-  useLayoutEffect(() => {
-    try {
-      setTheme('dark');
-      const p = readAppearancePrefs();
-      if (p.theme && p.theme !== 'dark') {
-        try {
-          const merged = { ...p, theme: 'dark' as const };
-          localStorage.setItem(SN_APPEARANCE_KEY, JSON.stringify(merged));
-        } catch {
-          /* ignore */
-        }
-      }
-    } catch {
-      setTheme('dark');
-    }
-  }, [setTheme]);
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== SN_APPEARANCE_KEY) return;
-      const mode = resolvedTheme === 'dark' ? 'dark' : 'light';
-      applyAppearanceDocument(mode);
+      if (e.key !== SN_APPEARANCE_KEY && e.key !== 'salesnest-theme') return;
+      const p = readAppearancePrefs();
+      const modeFromPrefs = resolveEffectiveColorMode(p.theme);
+      const modeFromDOM = resolvedTheme === 'dark' ? 'dark' : 'light';
+      applyAppearanceDocument(resolvedTheme ? modeFromDOM : modeFromPrefs);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [resolvedTheme]);
 
   useLayoutEffect(() => {
+    const p = readAppearancePrefs();
+
+    /* Cross-tab pref updates shouldn't force next-themes; only drive accent overlays. */
     if (!resolvedTheme) {
-      const p = readAppearancePrefs();
       applyAppearanceDocument(resolveEffectiveColorMode(p.theme));
       return;
     }
+
     applyAppearanceDocument(resolvedTheme === 'dark' ? 'dark' : 'light');
   }, [resolvedTheme]);
 

@@ -23,10 +23,15 @@ import {
   Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
+import {
+  prefetchAnalyticsOverview,
+  prefetchAnalyticsSearchableMembers,
+} from '@/lib/analytics/analyticsQuery';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { displayNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
@@ -38,6 +43,7 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
+import { SidebarThemeSwitcher } from '@/components/theme/SidebarThemeSwitcher';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -128,6 +134,7 @@ function SidebarNavLink({
   onNavigate,
   badge,
   badgeVariant,
+  onPrefetch,
 }: {
   href: string;
   label: string;
@@ -137,6 +144,7 @@ function SidebarNavLink({
   onNavigate?: () => void;
   badge?: number;
   badgeVariant?: 'sessions' | 'alert';
+  onPrefetch?: () => void;
 }) {
   const showBadge = badge !== undefined && badge > 0;
   return (
@@ -144,6 +152,8 @@ function SidebarNavLink({
       href={href}
       prefetch
       onClick={() => onNavigate?.()}
+      onMouseEnter={() => onPrefetch?.()}
+      onFocus={() => onPrefetch?.()}
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
@@ -169,7 +179,9 @@ function SidebarNavLink({
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user, role, profile, signOut } = useAuthStore();
+  const queryClient = useQueryClient();
+  const { user, profile, signOut } = useAuthStore();
+  const role = useAuthRole();
   useGamificationStore();
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -223,7 +235,7 @@ export function Sidebar() {
   const closeMobileMenu = () => setMobileOpen(false);
 
   const avatarUrl = user?.user_metadata?.avatar_url;
-  const showAvatar = role !== 'salesrep' && avatarUrl && !avatarError;
+  const showAvatar = role != null && role !== 'salesrep' && avatarUrl && !avatarError;
   useEffect(() => {
     setAvatarError(false);
   }, [avatarUrl]);
@@ -246,18 +258,20 @@ export function Sidebar() {
   const showTeam = role === 'manager' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
   const libraryModuleCount = useHatchAdminStore((s) => s.enhancedDashboard?.course_summary?.module_count ?? 0);
-  const canCreateModules = role === 'owner' || role === 'admin' || role === 'manager';
+  const canCreateModules =
+    role === 'owner' || role === 'admin' || role === 'manager';
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
-    role === 'salesrep' ||
-    role === 'manager' ||
-    role === 'admin' ||
-    (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn')));
+    role != null &&
+    (role === 'salesrep' ||
+      role === 'manager' ||
+      role === 'admin' ||
+      (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn'))));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
-  const brandHomeHref = defaultAppHomeForRole(role);
+  const brandHomeHref = role ? defaultAppHomeForRole(role) : '/workspace';
 
   const isActiveHref = (href: string) => {
     if (href === '/home') return pathname === '/home' || pathname === '/';
@@ -304,7 +318,7 @@ export function Sidebar() {
   const hidePrimaryRailForImmersiveHatchLearn =
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
-  const workspaceHref = defaultAppHomeForRole(role);
+  const workspaceHref = role ? defaultAppHomeForRole(role) : '/workspace';
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
   const { data: dnaSidebar } = useQuery({
@@ -322,7 +336,10 @@ export function Sidebar() {
       ? dnaSidebar.health_scores.overall < 70
       : false;
 
+  const roleNavLoading = role == null;
+
   const primaryMenu = useMemo(() => {
+    if (role == null) return [];
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
@@ -480,19 +497,44 @@ export function Sidebar() {
           </div>
         )}
 
-        <nav className="sn-sidebar__nav-wrap" aria-label="Main">
-          {primaryMenu.map((item) => (
-            <SidebarNavLink
-              key={item.href}
-              href={item.href}
-              label={item.label}
-              icon={item.icon}
-              active={isActiveHref(item.href)}
-              collapsed={effectiveCollapsed}
-              onNavigate={isMobile ? closeMobileMenu : undefined}
-              badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
-            />
-          ))}
+        <nav className="sn-sidebar__nav-wrap" aria-label="Main" aria-busy={roleNavLoading}>
+          {roleNavLoading ? (
+            <div className="space-y-1.5 px-2 py-1" aria-label="Loading navigation">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 rounded-lg px-2 py-2.5">
+                  <div className="size-9 shrink-0 animate-pulse rounded-md bg-[color:var(--s3)]" aria-hidden />
+                  <div
+                    className={cn(
+                      'h-4 flex-1 max-w-[9rem] animate-pulse rounded bg-[color:var(--s3)]',
+                      effectiveCollapsed && 'hide-on-collapse',
+                    )}
+                    aria-hidden
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            primaryMenu.map((item) => (
+              <SidebarNavLink
+                key={item.href}
+                href={item.href}
+                label={item.label}
+                icon={item.icon}
+                active={isActiveHref(item.href)}
+                collapsed={effectiveCollapsed}
+                onNavigate={isMobile ? closeMobileMenu : undefined}
+                badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
+                onPrefetch={
+                  item.href === '/analytics'
+                    ? () => {
+                        void prefetchAnalyticsOverview(queryClient, 30);
+                        void prefetchAnalyticsSearchableMembers(queryClient);
+                      }
+                    : undefined
+                }
+              />
+            ))
+          )}
 
           {showTeam ? (
             <>
@@ -565,6 +607,8 @@ export function Sidebar() {
           </div>
         </div>
 
+        <SidebarThemeSwitcher collapsed={effectiveCollapsed} />
+
         <div className="sn-sidebar__user-footer">
           <button
             type="button"
@@ -594,7 +638,9 @@ export function Sidebar() {
               <p className="sn-sidebar__user-name">{displayName}</p>
               <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
             </div>
-            <p className="sn-sidebar__user-role">{formatRoleLabel(profile?.role ?? role)}</p>
+            <p className="sn-sidebar__user-role">
+              {role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
+            </p>
           </div>
           <button
             type="button"

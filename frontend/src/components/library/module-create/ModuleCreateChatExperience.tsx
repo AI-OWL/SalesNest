@@ -31,6 +31,8 @@ import { LibraryHatchCourseJobReviewPanel } from '@/components/library/module-cr
 import type { CompanyDnaWire, LibraryCourseJobStatusWire, LibraryHatchWizardMessageWire, LibraryHatchWizardStepResponseWire } from '@/types/companyDna'
 import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
+import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
+import { LIBRARY_COURSE_BUILD_STEPS, libCourseProgressFromJob } from '@/lib/library/courseBuildChecklist'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 
 type ChatBubble = { id: string; role: 'user' | 'assistant'; content: string }
@@ -524,7 +526,11 @@ export function ModuleCreateChatExperience({
   const [outlineModalOpen, setOutlineModalOpen] = useState(false)
   const [outlineRegenBusy, setOutlineRegenBusy] = useState(false)
   const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
-  const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
+  const [libCourseProgress, setLibCourseProgress] = useState({
+    pct: 0,
+    label: '' as string | undefined,
+    checklistIndex: 0,
+  })
   const [courseReviewId, setCourseReviewId] = useState<string | null>(null)
   const [libraryAudienceTag, setLibraryAudienceTag] = useState<LibraryPrimaryAudienceTag>('mixed')
   const [jobFailed, setJobFailed] = useState(false)
@@ -955,7 +961,7 @@ export function ModuleCreateChatExperience({
       fd.set('format', 'mixed')
       setCourseReviewId(null)
       setLibraryCourseJobId(null)
-      setLibCourseProgress({ pct: 2, label: 'Starting job…' })
+      setLibCourseProgress({ pct: 2, label: 'Starting job…', checklistIndex: 0 })
       const started = await postStartLibraryCourseJob(fd)
       if (started.error || !started.data?.job_id) {
         pushToast(started.error || 'Could not start course generation.', 'error')
@@ -1024,7 +1030,7 @@ export function ModuleCreateChatExperience({
     libraryCourseJobId,
     surface === 'building' && Boolean(libraryCourseJobId) && !courseReviewId && !jobFailed,
     useCallback((j: LibraryCourseJobStatusWire) => {
-      setLibCourseProgress({ pct: j.progress_pct, label: j.step_label ?? undefined })
+      setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
       (courseId, moduleCount) => {
@@ -1473,6 +1479,13 @@ export function ModuleCreateChatExperience({
                 </p>
                 <div className="mx-auto mt-6 h-0.5 max-w-xs overflow-hidden rounded-full bg-[color:var(--s3)]">
                   <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${libCourseProgress.pct}%` }} />
+                </div>
+                <p className="mt-2 text-[13px] tabular-nums text-[color:var(--t3)]">{libCourseProgress.pct}%</p>
+                <div className="mx-auto mt-6 max-w-md text-left">
+                  <CourseBuildChecklist
+                    steps={LIBRARY_COURSE_BUILD_STEPS}
+                    activeStepIndex={libCourseProgress.checklistIndex}
+                  />
                 </div>
                 <button
                   type="button"

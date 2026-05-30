@@ -77,29 +77,29 @@ export function Features() {
   }
 
   return (
-    <section id="features" className="bg-[#141416] px-5 py-8 sm:px-8 md:py-10 lg:px-12">
+    <section id="features" className="bg-[color:var(--cosmos-base)] px-5 py-8 sm:px-8 md:py-10 lg:px-12">
       <div className="mx-auto max-w-[1180px]">
         <div className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
             <div className="section-eyebrow">Key capabilities</div>
-            <h2 className="max-w-3xl font-[family-name:var(--font-display)] text-[clamp(1.9rem,3.6vw,3rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-[#F2F2F7]">
+            <h2 className="max-w-3xl font-[family-name:var(--font-display)] text-[clamp(1.9rem,3.6vw,3rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-[color:var(--text)]">
               Everything your team needs to train better and close consistently.
             </h2>
-            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#8E8E9A]">
+            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[color:var(--text-40)]">
               Choose a workflow to see how SalesNest turns company knowledge into onboarding, roleplay, feedback,
               coaching, and manager-ready proof.
             </p>
           </div>
           <Link
             href="/lp/request-demo"
-            className="inline-flex h-11 items-center justify-center rounded-full border border-white/14 px-5 text-sm font-semibold text-[#F2F2F7] transition-colors hover:border-[#4F8EF7]/70 hover:bg-[#4F8EF7]/10"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-[color:var(--border)] px-5 text-sm font-semibold text-[color:var(--text)] transition-colors hover:border-[color:color-mix(in_oklab,var(--brand)_42%,var(--border)_58%)] hover:bg-[rgba(79,142,247,0.10)]"
           >
             Try interactive demo
           </Link>
         </div>
 
         <div
-          className="rounded-[24px] border border-white/[0.08] bg-[#1C1C1F] p-4 shadow-[0_18px_60px_rgba(0,0,0,0.2)] sm:p-5"
+          className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg2)] p-4 shadow-[0_16px_52px_rgba(0,0,0,0.16)] sm:p-5"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
           onFocusCapture={() => setIsPaused(true)}
@@ -123,13 +123,16 @@ export function Features() {
                     className={[
                       'inline-flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-semibold transition-all',
                       selected
-                        ? 'border-[#4F8EF7] bg-[#4F8EF7]/10 text-[#F2F2F7] shadow-[0_0_0_1px_rgba(79,142,247,0.18)]'
-                        : 'border-white/[0.07] bg-[#222226] text-[#8E8E9A] hover:border-white/[0.16] hover:text-[#F2F2F7]',
+                        ? 'border-[#4F8EF7] bg-[#4F8EF7]/10 text-[color:var(--text)] shadow-[0_0_0_1px_rgba(79,142,247,0.18)]'
+                        : 'border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] hover:text-[color:var(--text)]',
                     ].join(' ')}
                   >
                     <span
-                      className="flex size-7 shrink-0 items-center justify-center rounded-lg text-white"
-                      style={{ background: selected ? active.accent : 'rgba(255,255,255,0.07)' }}
+                      className={[
+                        'flex size-7 shrink-0 items-center justify-center rounded-lg',
+                        selected ? 'text-white' : 'text-[color:var(--brand)]',
+                      ].join(' ')}
+                      style={{ background: selected ? active.accent : 'var(--bg4)' }}
                     >
                       <TabIcon className="size-3.5" aria-hidden />
                     </span>
@@ -144,9 +147,9 @@ export function Features() {
             </ArrowButton>
           </div>
 
-          <div className="mb-3 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
-            <p className="text-[11px] font-medium text-[#8E8E9A]">
-              Auto-playing <span className="font-semibold text-[#F2F2F7]">{activeIndex + 1}</span> of {capabilities.length}
+          <div className="mb-3 flex items-center justify-between gap-3 border-t border-[color:var(--border)] pt-3">
+            <p className="text-[11px] font-medium text-[color:var(--text-40)]">
+              Auto-playing <span className="font-semibold text-[color:var(--text)]">{activeIndex + 1}</span> of {capabilities.length}
             </p>
             <div className="flex gap-1.5" aria-hidden>
               {capabilities.map((item, index) => (
@@ -155,7 +158,7 @@ export function Features() {
                   className="h-1.5 rounded-full transition-all duration-300"
                   style={{
                     width: index === activeIndex ? 24 : 7,
-                    background: index === activeIndex ? active.accent : 'rgba(255,255,255,0.16)',
+                    background: index === activeIndex ? active.accent : 'var(--border-hover)',
                   }}
                 />
               ))}
@@ -173,18 +176,18 @@ export function Features() {
                 transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                 className="grid gap-4 lg:grid-cols-[0.85fr_1fr_1.08fr] lg:items-stretch"
               >
-                <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141416]">
+                <div className="overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--cosmos-base)]">
                   <div className="relative min-h-[198px] p-4">
                     <div
                       className="absolute inset-0 opacity-25"
                       style={{
-                        background: `radial-gradient(circle at 30% 18%, ${active.accent} 0, transparent 32%), linear-gradient(135deg, rgba(255,255,255,0.08), transparent 48%)`,
+                        background: `radial-gradient(circle at 30% 18%, ${active.accent} 0, transparent 32%), linear-gradient(135deg, color-mix(in oklab, var(--bg2) 42%, transparent), transparent 48%)`,
                       }}
                       aria-hidden
                     />
                     <div className="relative flex h-full min-h-[166px] flex-col justify-between">
                       <div className="flex items-center justify-between">
-                        <span className="rounded-full border border-white/[0.08] bg-white/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8E8E9A]">
+                        <span className="rounded-full border border-[color:var(--border)] bg-[color:var(--bg3)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[color:var(--text-40)]">
                           {active.eyebrow}
                         </span>
                         <span className="flex size-9 items-center justify-center rounded-xl text-white" style={{ background: active.accent }}>
@@ -197,15 +200,15 @@ export function Features() {
                           {['NH', 'AE', 'CS'].map((initial) => (
                             <span
                               key={initial}
-                              className="flex size-9 items-center justify-center rounded-full border border-[#141416] bg-[#2A2A2F] text-xs font-semibold text-[#F2F2F7]"
+                              className="flex size-9 items-center justify-center rounded-full border border-[color:var(--cosmos-base)] bg-[color:var(--bg4)] text-xs font-semibold text-[color:var(--text)]"
                             >
                               {initial}
                             </span>
                           ))}
                         </div>
                         <div>
-                          <p className="text-[13px] font-semibold text-[#F2F2F7]">{active.label}</p>
-                          <p className="mt-1 text-[13px] leading-relaxed text-[#8E8E9A]">
+                          <p className="text-[13px] font-semibold text-[color:var(--text)]">{active.label}</p>
+                          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--text-40)]">
                             {active.eyebrow} with modules built from your product, buyers, and sales motion.
                           </p>
                         </div>
@@ -213,7 +216,7 @@ export function Features() {
                           {['Ramp faster', 'Close more', 'Train with clarity'].map((item) => (
                             <span
                               key={item}
-                              className="rounded-xl border border-white/[0.07] bg-white/[0.04] px-2.5 py-2 text-[10px] font-semibold leading-tight text-[#C9C9D3]"
+                              className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg3)] px-2.5 py-2 text-[10px] font-semibold leading-tight text-[color:var(--text-subhead)]"
                             >
                               {item}
                             </span>
@@ -226,7 +229,7 @@ export function Features() {
 
                 <FeatureScoreCard active={active} />
 
-                <div className="rounded-2xl border border-white/[0.08] bg-[#24242A] p-4">
+                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg4)] p-4">
                   <div className="grid h-full gap-3 sm:grid-cols-2">
                     <div className="rounded-2xl bg-[#F7F7FB] p-4 text-[#21174F]">
                       <div className="mb-4 flex items-center justify-between">
@@ -267,7 +270,7 @@ export function Features() {
                       </p>
                       <Link
                         href="/lp/request-demo"
-                        className="mt-4 inline-flex rounded-full bg-[#21174F] px-3.5 py-2 text-xs font-bold text-white"
+                        className="mt-4 inline-flex rounded-full bg-[color:var(--brand)] px-3.5 py-2 text-xs font-bold text-white hover:bg-[color:var(--brand-hover)]"
                       >
                         See workflow
                       </Link>
@@ -280,17 +283,17 @@ export function Features() {
 
           <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
             <div>
-              <p className="text-[clamp(1.35rem,2.4vw,2rem)] font-extrabold leading-tight tracking-[-0.035em] text-[#F2F2F7]">
+              <p className="text-[clamp(1.35rem,2.4vw,2rem)] font-extrabold leading-tight tracking-[-0.035em] text-[color:var(--text)]">
                 {active.title}
               </p>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#8E8E9A]">
+              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[color:var(--text-40)]">
                 {active.description}
               </p>
               <div className="mt-4">
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#505058]">Features</p>
-                <div className="flex flex-wrap gap-2 text-[13px] text-[#C9C9D3]">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[color:var(--text-40)]">Features</p>
+                <div className="flex flex-wrap gap-2 text-[13px] text-[color:var(--text-subhead)]">
                   {active.features.map((feature) => (
-                    <span key={feature} className="rounded-full border border-white/[0.07] bg-[#222226] px-3 py-1">
+                    <span key={feature} className="rounded-full border border-[color:var(--border)] bg-[color:var(--bg3)] px-3 py-1">
                       {feature}
                     </span>
                   ))}
@@ -326,7 +329,7 @@ function ArrowButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/[0.12] bg-[#222226] text-[#8E8E9A] transition-colors hover:border-[#4F8EF7]/70 hover:text-[#4F8EF7]"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[color:var(--border-hover)] bg-[color:var(--bg3)] text-[color:var(--text-40)] transition-colors hover:border-[color:color-mix(in_oklab,var(--brand)_45%,var(--border)_55%)] hover:text-[color:var(--brand)]"
     >
       {children}
     </button>
@@ -335,7 +338,7 @@ function ArrowButton({
 
 function FeatureScoreCard({ active }: { active: Capability }) {
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-[#E8EEF9] p-3 text-[#1E2740]">
+    <div className="rounded-2xl border border-[color:var(--border)] bg-[#E8EEF9] p-3 text-[#1E2740]">
       <div className="h-full rounded-2xl bg-white p-4 shadow-[0_14px_36px_rgba(43,31,92,0.12)]">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>

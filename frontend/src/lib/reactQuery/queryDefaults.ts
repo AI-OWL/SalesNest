@@ -23,7 +23,8 @@ export const defaultQueryClientOptions = {
     /** Short default so returning to a tab or route picks up fresh data without feeling “stuck”. */
     staleTime: queryStale.dashboard,
     gcTime: queryGc.long,
-    refetchOnMount: true,
+    /** Cached data renders immediately on route change; stale queries refetch in background. */
+    refetchOnMount: false,
     retry: 2,
     refetchOnWindowFocus: true,
   },

@@ -21,10 +21,15 @@ import {
   repHomeLearningResumeStripVisible,
 } from '@/features/home/repHomeLearningResumeStripVisibility';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
+import {
+  prefetchAnalyticsOverview,
+  prefetchAnalyticsSearchableMembers,
+} from '@/lib/analytics/analyticsQuery';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
 import { useAuthStore } from '@/store/authStore';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
@@ -53,7 +58,8 @@ export type AppShellProps = {
 
 export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const pathname = usePathname();
-  const { user, role } = useAuthStore();
+  const { user } = useAuthStore();
+  const role = useAuthRole();
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
   /** Company DNA dashboard already places the same control in {@link CompanyDnaInnerToolbar} (`/companydna`). */
   const resumeStripVisible = repHomeLearningResumeStripVisible(pathname ?? '', role);
@@ -73,6 +79,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const queryClient = useQueryClient();
   const { initialize, initialized } = useGamificationStore();
   const initRef = useRef(false);
+  const navPrefetchRef = useRef(false);
 
   useEffect(() => {
     if (!user || initialized || initRef.current) return;
@@ -80,10 +87,11 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     initialize();
   }, [user, initialized, initialize]);
 
-  // Warm main nav surfaces so route changes reuse cache (no refetch while stale).
+  // Warm main nav surfaces once per session (not on every route change).
   useEffect(() => {
     const uid = user?.id;
-    if (!uid) return;
+    if (!uid || navPrefetchRef.current) return;
+    navPrefetchRef.current = true;
     const common = { staleTime: TRAINING_DASHBOARD_STALE_MS } as const;
     void queryClient.prefetchQuery({
       queryKey: trainingDashboardQueryKey(uid),
@@ -111,11 +119,19 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       queryFn: () => getLeaderboard(lbLimit),
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
+    if (role === 'owner' || role === 'admin' || role === 'manager') {
+      void prefetchAnalyticsOverview(queryClient, 30).catch(() => {
+        /* analytics page handles errors */
+      });
+      void prefetchAnalyticsSearchableMembers(queryClient).catch(() => {
+        /* search handles errors */
+      });
+    }
   }, [user?.id, queryClient, role]);
 
   useEffect(() => {
-    if (!user?.id || !role) return;
-    if (!DNA_PREFETCH_ROLES.includes(role as (typeof DNA_PREFETCH_ROLES)[number])) return;
+    if (!user?.id || role == null || role === 'salesrep') return;
+    if (!DNA_PREFETCH_ROLES.includes(role)) return;
     void (async () => {
       try {
         await queryClient.prefetchQuery({

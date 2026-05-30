@@ -33,10 +33,14 @@ from .schemas import (
     OnboardingCoachHintsResponse,
     OnboardingPathSelection,
     OnboardingStatusResponse,
+    OnboardingStepSuggestionsRequest,
+    OnboardingStepSuggestionsResponse,
+    SkipOnboardingResponse,
     TeamOnboardingDraftPayload,
     TeamOnboardingDraftResponse,
     TeamOnboardingResponse,
 )
+from .step_suggestions import build_step_suggestions
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -186,6 +190,28 @@ def onboarding_coach_hints(body: OnboardingCoachHintsRequest):
 
 
 @router.post(
+    "/step-suggestions",
+    response_model=OnboardingStepSuggestionsResponse,
+)
+async def onboarding_step_suggestions(
+    body: OnboardingStepSuggestionsRequest,
+) -> OnboardingStepSuggestionsResponse:
+    """
+    Suggest answers for a team onboarding question using all prior answers + enrichment.
+    Unauthenticated like coach-hints (pre-org creation).
+    """
+    result = await build_step_suggestions(
+        body.step_key.strip(),
+        body.question_key.strip(),
+        dict(body.context or {}),
+    )
+    return OnboardingStepSuggestionsResponse(
+        suggestions=result.get("suggestions") or [],
+        hint=result.get("hint"),
+    )
+
+
+@router.post(
     "/improve-description",
     response_model=ImproveDescriptionResponse,
 )
@@ -332,6 +358,16 @@ def complete_legacy(
     user_id = str(user.id)
     try:
         return engine.complete_legacy(user_id, payload)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/skip", response_model=SkipOnboardingResponse)
+def skip_onboarding(user=Depends(get_current_user)):
+    """Mark onboarding complete with defaults so the user can leave the flow."""
+    user_id = str(user.id)
+    try:
+        return engine.skip_onboarding(user_id)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

@@ -1,8 +1,13 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Loader2 } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import {
+  generateHatchModuleContent,
+  pollHatchGenerationStatus,
+} from '@/lib/library/courseAdminApi'
 import { useHatchCourseStore } from '@/store/hatchCourseStore'
 import { libraryAudienceReviewLabel } from '@/lib/library/libraryAudienceLabels'
 
@@ -27,6 +32,37 @@ export function LibraryHatchCourseJobReviewPanel({ courseId, onNavigateAway }: L
     : []
   const aud = libraryAudienceReviewLabel(reviewCourse?.library_audience ?? null)
   const editHref = `/hatch/admin/course/edit?courseId=${encodeURIComponent(courseId)}`
+  const [regenerating, setRegenerating] = useState(false)
+  const [regenError, setRegenError] = useState<string | null>(null)
+
+  const handleRegenerateCourse = useCallback(async () => {
+    if (regenerating) return
+    setRegenerating(true)
+    setRegenError(null)
+    const started = await generateHatchModuleContent(courseId)
+    if (!started.ok) {
+      setRegenerating(false)
+      setRegenError(started.error ?? 'Could not start regeneration.')
+      return
+    }
+    for (let i = 0; i < 90; i++) {
+      const st = await pollHatchGenerationStatus(courseId)
+      if (st.error) {
+        setRegenerating(false)
+        setRegenError(st.error)
+        return
+      }
+      if (st.status === 'complete') {
+        setRegenerating(false)
+        void fetchHatchCourse(courseId)
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
+        return
+      }
+      await new Promise((r) => setTimeout(r, 2000))
+    }
+    setRegenerating(false)
+    setRegenError('Regeneration is taking longer than expected. Open the course to check progress.')
+  }, [courseId, fetchHatchCourse, regenerating])
 
   return (
     <div className="space-y-4">
@@ -72,7 +108,21 @@ export function LibraryHatchCourseJobReviewPanel({ courseId, onNavigateAway }: L
           )}
         </div>
       ) : null}
+      {regenError ? (
+        <p className="text-[13px] text-[color:var(--r)]" role="alert">
+          {regenError}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={regenerating}
+          onClick={() => void handleRegenerateCourse()}
+          className="inline-flex items-center justify-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:var(--line)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <RefreshCw className={cn('size-3.5', regenerating && 'animate-spin')} aria-hidden />
+          {regenerating ? 'Regenerating…' : 'Regenerate Course'}
+        </button>
         <Link
           href="/library?tab=courses"
           className="inline-flex items-center justify-center rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"

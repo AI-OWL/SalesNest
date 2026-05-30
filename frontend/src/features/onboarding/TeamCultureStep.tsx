@@ -11,15 +11,30 @@ import {
   teamOnboardingTextareaAttachPad,
 } from '@/features/onboarding/teamOnboardingDocAttach';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
-import { MAX_ONBOARDING_TEXT_WORDS, countWords, wordsOverLimit } from '@/features/onboarding/onbWordLimit';
+import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
+import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
+import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
+import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
+import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
 import { OnboardingMultiSelectOptions } from '@/components/ui/onboarding-multi-select-options';
+import {
+  handleReviewEditGoForward,
+  handleReviewEditGoPrev,
+  reviewEditBackLabel,
+  reviewEditForwardLabel,
+} from '@/features/onboarding/teamOnboardingReviewEditNav';
+import { formatCultureFoundation } from '@/features/onboarding/teamOnboardingCondensedFields';
 
 export const COMMUNICATION_STYLE_OPTIONS = [
   { id: 'formal', label: 'Formal' },
   { id: 'conversational', label: 'Conversational' },
   { id: 'data_driven', label: 'Data-driven' },
   { id: 'relationship_first', label: 'Relationship-first' },
+  { id: 'other', label: 'Other' },
 ] as const;
+
+const MAX_VOICE_STYLE_SELECTIONS = 3;
+const VOICE_STYLE_OTHER_ID = 'other';
 
 const VOICE_STYLE_ID_SET = new Set<string>(COMMUNICATION_STYLE_OPTIONS.map((o) => o.id));
 
@@ -28,21 +43,30 @@ export type CommunicationStyleId = (typeof COMMUNICATION_STYLE_OPTIONS)[number][
 /** Human-readable summary for review + legacy `communication_style` string. */
 export function formatVoiceReviewDisplay(ids: string[], custom: string): string {
   const uniq = [...new Set(ids.filter((id) => VOICE_STYLE_ID_SET.has(id)))];
-  const labels = uniq.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
+  const preset = uniq.filter((id) => id !== VOICE_STYLE_OTHER_ID);
+  const labels = preset.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
   const c = custom.trim();
-  if (!labels.length && !c) return '—';
-  if (labels.length && c) return `${labels.join(', ')}\n\nNotes: ${c}`;
-  if (labels.length) return labels.join(', ');
-  return c;
+  const hasOther = uniq.includes(VOICE_STYLE_OTHER_ID);
+  if (!labels.length && !hasOther && !c) return '—';
+  const parts: string[] = [];
+  if (labels.length) parts.push(labels.join(', '));
+  if (hasOther && c) parts.push(`Other: ${c}`);
+  else if (hasOther) parts.push('Other');
+  else if (!labels.length && c) parts.push(c);
+  return parts.join('\n\n');
 }
 
 export function buildVoiceStylePersistence(ids: string[], custom: string) {
   const uniq = [...new Set(ids.filter((id) => VOICE_STYLE_ID_SET.has(id)))];
   const c = custom.trim();
-  const labels = uniq.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
+  const preset = uniq.filter((id) => id !== VOICE_STYLE_OTHER_ID);
+  const labels = preset.map((id) => COMMUNICATION_STYLE_OPTIONS.find((o) => o.id === id)?.label ?? id);
+  const hasOther = uniq.includes(VOICE_STYLE_OTHER_ID);
   let communication_style = '';
-  if (labels.length && c) communication_style = `${labels.join(', ')} — ${c}`;
+  if (labels.length && hasOther && c) communication_style = `${labels.join(', ')} — ${c}`;
+  else if (labels.length && hasOther) communication_style = labels.join(', ');
   else if (labels.length) communication_style = labels.join(', ');
+  else if (hasOther && c) communication_style = c;
   else communication_style = c;
   return {
     communication_style: communication_style,
@@ -85,22 +109,17 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Voice',
     title: 'How does your company communicate?',
-    hint: 'This shapes tone across training scripts and the voice bot.',
+    hint: 'Select 1 to 3 traits that match how you sound — or choose Other and describe. Shapes training scripts and the voice bot.',
   },
   {
-    microLabel: 'Values',
-    title: 'Core company values (3–5)',
-    hint: 'Not the PR version — the ones you hire and fire by.',
-  },
-  {
-    microLabel: 'Day one',
-    title: 'What are you proud to tell every new hire?',
-    hint: 'What you want every employee to internalize from week one.',
+    microLabel: 'Culture',
+    title: 'Values and day-one pride',
+    hint: 'Core values you hire and fire by, plus the story every new hire hears in week one — not the PR version.',
   },
   {
     microLabel: 'Guardrails',
     title: 'What is off-limits?',
-    hint: 'Topics, competitors, or claims to avoid — especially for regulated industries.',
+    hint: 'One rule per line — discrete guardrails are easier to enforce in coaching. Especially important for regulated industries.',
   },
 ] as const;
 
@@ -119,17 +138,31 @@ function isStepValid(
   },
 ): boolean {
   const over = (s: string) => wordsOverLimit(s) > 0;
+  const presetIds = p.voiceStyleIds.filter((id) => id !== VOICE_STYLE_OTHER_ID);
+  const hasOther = p.voiceStyleIds.includes(VOICE_STYLE_OTHER_ID);
+  const selectionCount = presetIds.length + (hasOther ? 1 : 0);
   const voiceOk =
-    p.voiceStyleIds.length > 0 || p.voiceStyleCustom.trim().length >= 8;
+    selectionCount >= 1 &&
+    selectionCount <= MAX_VOICE_STYLE_SELECTIONS &&
+    (!hasOther || p.voiceStyleCustom.trim().length >= 8);
   switch (idx) {
     case 0:
       return voiceOk;
     case 1:
-      return p.coreValues.trim().length >= 20 && !over(p.coreValues);
-    case 2:
-      return p.dayOnePride.trim().length >= 20 && !over(p.dayOnePride);
-    case 3:
-      return p.offLimits.trim().length >= 15 && !over(p.offLimits);
+      return (
+        answerHasRealContent(p.coreValues, 20) &&
+        !over(p.coreValues) &&
+        answerHasRealContent(p.dayOnePride, 20) &&
+        !over(p.dayOnePride)
+      );
+    case 2: {
+      const lines = p.offLimits
+        .trim()
+        .split(/\n/)
+        .map((l) => l.trim().replace(/^[-•*]\s*/, ''))
+        .filter((l) => l.length >= 3);
+      return lines.length >= 2 && !over(p.offLimits);
+    }
     default:
       return false;
   }
@@ -157,6 +190,7 @@ export interface TeamCultureStepProps {
   onRemoveDocFile: (id: string) => void;
   controlledWizardIndex?: number;
   onWizardIndexChange?: (index: number) => void;
+  returnToFinalReview?: boolean;
 }
 
 export function TeamCultureStep({
@@ -181,6 +215,7 @@ export function TeamCultureStep({
   onRemoveDocFile,
   controlledWizardIndex,
   onWizardIndexChange,
+  returnToFinalReview,
 }: TeamCultureStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openDocPicker = () => fileInputRef.current?.click();
@@ -211,56 +246,50 @@ export function TeamCultureStep({
   const currentValid =
     !isReview && wizardIndex < QUESTION_COUNT ? isStepValid(wizardIndex, payload) : true;
 
-  const forwardDisabled = isReview
-    ? !canSubmit || busy
-    : isLastQuestion
-      ? !isStepValid(QUESTION_COUNT - 1, payload)
-      : !currentValid;
+  const forwardDisabled = returnToFinalReview
+    ? !currentValid || busy
+    : isReview
+      ? !canSubmit || busy
+      : isLastQuestion
+        ? !isStepValid(QUESTION_COUNT - 1, payload)
+        : !currentValid;
 
   const goForward = () => {
-    if (isReview) {
-      void onContinue();
-      return;
-    }
-    if (isLastQuestion) {
-      if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
-      setWizardIndex(REVIEW_INDEX);
-      return;
-    }
-    if (!currentValid) return;
-    setWizardIndex((i) => i + 1);
+    handleReviewEditGoForward(
+      returnToFinalReview,
+      isReview ? canSubmit && !busy : currentValid,
+      onContinue,
+      () => {
+        if (isReview) {
+          void onContinue();
+          return;
+        }
+        if (isLastQuestion) {
+          if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
+          setWizardIndex(REVIEW_INDEX);
+          return;
+        }
+        if (!currentValid) return;
+        setWizardIndex((i) => i + 1);
+      },
+    );
   };
 
   const goPrevQuestion = () => {
-    if (isReview) {
-      setWizardIndex(QUESTION_COUNT - 1);
-      return;
-    }
-    if (wizardIndex > 0) {
-      setWizardIndex((i) => i - 1);
-      return;
-    }
-    onBack();
+    handleReviewEditGoPrev(returnToFinalReview, onBack, () => {
+      if (isReview) {
+        setWizardIndex(QUESTION_COUNT - 1);
+        return;
+      }
+      if (wizardIndex > 0) {
+        setWizardIndex((i) => i - 1);
+        return;
+      }
+      onBack();
+    });
   };
 
   const meta = !isReview ? WIZARD_STEPS[wizardIndex] : null;
-
-  const wordHint = (s: string) => {
-    const w = countWords(s);
-    const over = wordsOverLimit(s);
-    if (over > 0) {
-      return (
-        <p className="mt-1 text-[11px] text-amber-500/95" role="status">
-          {over} word{over === 1 ? '' : 's'} over {MAX_ONBOARDING_TEXT_WORDS} — shorten or attach a document.
-        </p>
-      );
-    }
-    return (
-      <p className="mt-1 text-[11px] text-[color:var(--t3)]">
-        {w} / {MAX_ONBOARDING_TEXT_WORDS} words
-      </p>
-    );
-  };
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-4 sm:px-6">
@@ -273,9 +302,9 @@ export function TeamCultureStep({
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Back
+          {reviewEditBackLabel(returnToFinalReview)}
         </button>
-        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-[color:var(--t3)] sm:min-h-[1.35rem] sm:text-[14px]">
+        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
           Culture &amp; Communication
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
@@ -308,16 +337,17 @@ export function TeamCultureStep({
           {!isReview && meta ? (
           <>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] font-medium text-[color:var(--t2)]">
-              Question {wizardIndex + 1}
-              <span className="text-[color:var(--t3)]"> of {QUESTION_COUNT}</span>
-            </span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <OnboardingQuestionCounter
+              questionIndex={wizardIndex}
+              questionTotal={QUESTION_COUNT}
+              sectionHint="this section"
+            />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
               {meta.microLabel}
             </span>
           </div>
 
-          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.35rem]">
+          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
             {meta.title}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
@@ -329,62 +359,79 @@ export function TeamCultureStep({
               <OnboardingMultiSelectOptions
                 options={[...COMMUNICATION_STYLE_OPTIONS]}
                 value={voiceStyleIds}
-                onChange={onVoiceStyleIdsChange}
+                onChange={(next) => {
+                  const dedup = [...new Set(next.filter((id) => VOICE_STYLE_ID_SET.has(id)))];
+                  if (dedup.length > MAX_VOICE_STYLE_SELECTIONS) return;
+                  onVoiceStyleIdsChange(dedup);
+                  if (!dedup.includes(VOICE_STYLE_OTHER_ID)) onVoiceStyleCustomChange('');
+                }}
                 disabled={busy}
-                customLabel="Your own words (optional)"
-                customPlaceholder="Blend traits, channels, or tone rules — e.g. “Slack-first, no hype adjectives…”"
+                selectionHint="Select 1 to 3 — you can pick multiple traits (not just one)."
+                maxSelections={MAX_VOICE_STYLE_SELECTIONS}
+                showCustomWhenId={VOICE_STYLE_OTHER_ID}
+                customLabel="Other — describe"
+                customPlaceholder="How you actually sound — channels, tone, words you use or avoid…"
                 customValue={voiceStyleCustom}
                 onCustomChange={onVoiceStyleCustomChange}
-                customHint="Pick any traits that apply. Add nuance here if your voice is a mix or does not fit the list."
+                customHint="Required when Other is selected (8+ characters)."
               />
             ) : null}
             {wizardIndex === 1 ? (
-              <div className="relative">
-                <textarea
-                  rows={6}
-                  value={coreValues}
-                  onChange={(e) => onCoreValuesChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder={'One per line or short bullets — 3–5 real values.'}
-                />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(coreValues)}
+              <div className="space-y-4">
+                <div className="relative">
+                  <label htmlFor="b5-values" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Core values (3–5)
+                  </label>
+                  <textarea
+                    id="b5-values"
+                    rows={5}
+                    value={coreValues}
+                    onChange={(e) => onCoreValuesChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
+                  />
+                  <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                  <OnboardingWordCount text={coreValues} />
+                </div>
+                <div className="relative">
+                  <label htmlFor="b5-day1" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Day-one pride
+                  </label>
+                  <textarea
+                    id="b5-day1"
+                    rows={4}
+                    value={dayOnePride}
+                    onChange={(e) => onDayOnePrideChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder="e.g. We only win when customers see results in 90 days — not when we close fast…"
+                  />
+                  <OnboardingWordCount text={dayOnePride} />
+                </div>
               </div>
             ) : null}
             {wizardIndex === 2 ? (
               <div className="relative">
                 <textarea
                   rows={6}
-                  value={dayOnePride}
-                  onChange={(e) => onDayOnePrideChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="What you want every employee to carry into customer conversations…"
-                />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(dayOnePride)}
-              </div>
-            ) : null}
-            {wizardIndex === 3 ? (
-              <div className="relative">
-                <textarea
-                  rows={6}
                   value={offLimits}
                   onChange={(e) => onOffLimitsChange(e.target.value)}
                   className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="Claims, competitors, or phrases reps must never use on a live call."
+                  placeholder={
+                    '• Never guarantee outcomes we cannot document\n• Do not name Competitor X without approval\n• No medical or legal claims on calls'
+                  }
                 />
                 <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(offLimits)}
+                <OnboardingWordCount text={offLimits} />
               </div>
             ) : null}
           </div>
           </>
           ) : (
             <div className="pb-1 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to continue
               </p>
-              <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.45rem]">
+              <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.45rem]">
                 Review culture &amp; communication
               </h2>
               <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
@@ -401,22 +448,15 @@ export function TeamCultureStep({
                 <TeamBlockReviewRow
                   sectionLabel={WIZARD_STEPS[1].microLabel}
                   questionTitle={WIZARD_STEPS[1].title}
-                  valueDisplay={coreValues}
+                  valueDisplay={formatCultureFoundation(coreValues, dayOnePride)}
                   onEdit={() => setWizardIndex(1)}
                   valueClassName="whitespace-pre-wrap break-words"
                 />
                 <TeamBlockReviewRow
                   sectionLabel={WIZARD_STEPS[2].microLabel}
                   questionTitle={WIZARD_STEPS[2].title}
-                  valueDisplay={dayOnePride}
-                  onEdit={() => setWizardIndex(2)}
-                  valueClassName="whitespace-pre-wrap break-words"
-                />
-                <TeamBlockReviewRow
-                  sectionLabel={WIZARD_STEPS[3].microLabel}
-                  questionTitle={WIZARD_STEPS[3].title}
                   valueDisplay={offLimits}
-                  onEdit={() => setWizardIndex(3)}
+                  onEdit={() => setWizardIndex(2)}
                   valueClassName="whitespace-pre-wrap break-words"
                 />
               </div>
@@ -437,7 +477,7 @@ export function TeamCultureStep({
               type="button"
               onClick={goPrevQuestion}
               disabled={(wizardIndex === 0 && !isReview) || busy}
-              className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
+              className={onbWizardPrevBtn}
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
               Previous
@@ -447,7 +487,7 @@ export function TeamCultureStep({
               onClick={goForward}
               disabled={forwardDisabled}
               title={isReview && !canSubmit && !busy && submitDisabledHint ? submitDisabledHint : undefined}
-              className="inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-none transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+              className={onbWizardNextBtn}
             >
               {busy && isReview ? (
                 <>
@@ -456,7 +496,7 @@ export function TeamCultureStep({
                 </>
               ) : (
                 <>
-                  {isReview ? 'Continue' : isLastQuestion ? 'Review' : 'Next'}
+                  {reviewEditForwardLabel(returnToFinalReview, isReview, isLastQuestion)}
                   {!busy ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden /> : null}
                 </>
               )}

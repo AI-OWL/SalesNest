@@ -41,9 +41,23 @@
     height: 0;
   }
 
+  /** Onboarding: align native date/time & select chrome with resolved light/dark */
+  .sn-onboarding-scheme-light {
+    color-scheme: light;
+  }
+  .sn-onboarding-scheme-dark {
+    color-scheme: dark;
+  }
+
   .glass {
-    background: rgba(17, 17, 17, 0.8);
+    background: rgba(255, 255, 255, 0.78);
     backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(16, 24, 40, 0.06);
+  }
+  .dark .glass {
+    background: rgba(17, 17, 17, 0.82);
+    backdrop-filter: blur(12px);
+    border-bottom-color: transparent;
   }
 
   .no-scrollbar {
@@ -80,9 +94,16 @@
   }
 }
 
+html {
+  color-scheme: light dark;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
+    transition:
+      color 200ms cubic-bezier(0.4, 0, 0.2, 1),
+      background-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
@@ -1063,13 +1084,13 @@ tr.row-interactive {
     --ring: oklch(0.708 0 0);
 
     /* Enterprise shell — page canvas + semantic hex aliases (inline styles / charts) */
-    --bg-page: #f5f6f8;
+    --bg-page: #f5f7fa;
     --bg-surface: #ffffff;
-    --pri: #4f46e5;
-    --pri-dark: #4338ca;
-    --pri-08: rgba(79, 70, 229, 0.08);
-    --pri-12: rgba(79, 70, 229, 0.12);
-    --pri-bdr: rgba(79, 70, 229, 0.28);
+    --pri: #4f8cff;
+    --pri-dark: #3b7cff;
+    --pri-08: rgba(79, 140, 255, 0.08);
+    --pri-12: rgba(79, 140, 255, 0.12);
+    --pri-bdr: rgba(79, 140, 255, 0.24);
     --path-ros: #e11d48;
     --path-amb: #d97706;
     --path-vio: #7c3aed;
@@ -1472,12 +1493,12 @@ html {
    Surface + text tokens follow theme; semantic accents stay shared.
    ===================================================================== */
 :root {
-  /* Backgrounds — light: align with hsl(--background / --card / --muted) */
-  --sn-bg-deep:        #F9FAFB;
+  /* Backgrounds — light */
+  --sn-bg-deep:        #F5F7FA;
   --sn-bg-card:        #FFFFFF;
-  --sn-bg-elevated:    #F3F4F6;
-  --sn-bg-hover:       #E5E7EB;
-  --sn-bg-active:      #D1D5DB;
+  --sn-bg-elevated:    #FAFBFC;
+  --sn-bg-hover:       #F2F4F7;
+  --sn-bg-active:      #EEF2F6;
 
   /* Brand accent (legacy name `sn-red` — workspace blue) */
   --sn-red:            #4f8ef7;
@@ -1612,16 +1633,17 @@ html {
   --sn-dash-card-header-muted: #8e8e9a;
 }
 
-/* Light theme: dashboard sits on a light shell — use readable ink (fixes washed-out “Welcome back”) */
+/* Light theme: dashboard + cards on light shell — readable navy/slate ink */
 html:not(.dark) .sn-dashboard {
-  --sn-dash-text-primary: #f2f2f7;
-  --sn-dash-text-secondary: #8e8e9a;
-  --sn-dash-text-tertiary: #505058;
-  --sn-dash-text-brand: #4f8ef7;
-  --sn-dash-border-subtle: rgba(255, 255, 255, 0.07);
-  --sn-dash-overlay: #2a2a2f;
-  /* Slightly lighter than midnight so the strip still reads as a “hero cap” on white */
-  --sn-dash-card-header-bg: #1c1c1f;
+  --sn-dash-text-primary: #0f1728;
+  --sn-dash-text-secondary: #344054;
+  --sn-dash-text-tertiary: #667085;
+  --sn-dash-text-brand: #4f8cff;
+  --sn-dash-border-subtle: rgba(16, 24, 40, 0.07);
+  --sn-dash-overlay: #f9fafb;
+  --sn-dash-card-header-bg: #101828;
+  --sn-dash-card-header-fg: #f8fafc;
+  --sn-dash-card-header-muted: #98a2b3;
 }
 
 .dark .sn-dashboard {
@@ -2262,6 +2284,10 @@ html {
   margin: 18px 0;
 }
 
+html:not(.dark) .obsidian-cosmos .section-divider {
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 40, 0.08), transparent);
+}
+
 /* Respect reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   .glow-teal {
@@ -2666,4 +2692,20 @@ html {
 
 .sn-ws-skel {
   animation: sn-workspace-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes sn-login-splash-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.sn-login-splash-progress {
+  height: 100%;
+  width: 0%;
+  background-color: #4f8ef7;
+  animation: sn-login-splash-progress 1.8s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
 }

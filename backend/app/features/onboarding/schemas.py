@@ -92,6 +92,14 @@ class CompleteTeamOnboardingPayload(BaseModel):
         default=None,
         description="Communication style, values, pride, off-limits (JSON)",
     )
+    sales_team_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Sales team structure — geography, headcount, roles (JSON)",
+    )
+    sales_process_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Sales motion, cycle, ACV, scripts and closing (JSON)",
+    )
     onboarding_closing_notes: Optional[str] = Field(
         default=None,
         max_length=8000,
@@ -121,6 +129,14 @@ class TeamOnboardingDraftPayload(BaseModel):
     culture_block: Optional[dict[str, Any]] = Field(
         default=None,
         description="Block 5 — voice, values, compliance boundaries",
+    )
+    sales_team_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Sales team structure block",
+    )
+    sales_process_block: Optional[dict[str, Any]] = Field(
+        default=None,
+        description="Sales process block",
     )
     enrichment: Optional[dict[str, Any]] = Field(
         default=None,
@@ -199,6 +215,14 @@ class OnboardingStatusResponse(BaseModel):
     onboarding_data: Optional[dict] = None
 
 
+class SkipOnboardingResponse(BaseModel):
+    success: bool
+    onboarding_completed: bool
+    organization_id: Optional[str] = None
+    role: Optional[str] = None
+    redirect_to: str = "/home"
+
+
 # --- Coach hints (unified onboarding UI) ---
 
 
@@ -227,3 +251,20 @@ class ImproveDescriptionRequest(BaseModel):
 
 class ImproveDescriptionResponse(BaseModel):
     improved: str
+
+
+# --- Step answer suggestions (team onboarding) ---
+
+
+class OnboardingStepSuggestionsRequest(BaseModel):
+    step_key: str = Field(..., min_length=1, max_length=64)
+    question_key: str = Field(..., min_length=1, max_length=64)
+    context: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Cumulative onboarding answers + enrichment from client",
+    )
+
+
+class OnboardingStepSuggestionsResponse(BaseModel):
+    suggestions: list[str] = Field(default_factory=list)
+    hint: Optional[str] = None

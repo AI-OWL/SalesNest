@@ -20,15 +20,10 @@
 /* scroll-aware bg now applied via inline styles in Nav.tsx for precise control */
 
 .logo {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--text);
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
-}
-.logo span {
-  color: var(--teal);
+  line-height: 0;
 }
 
 .links {
@@ -68,13 +63,13 @@
   font-family: var(--font-body);
   font-size: 14px;
   font-weight: 500;
-  color: rgba(230, 225, 215, 0.72);
+  color: var(--text-subhead);
   text-decoration: none;
   transition: color 0.2s;
   padding: 8px 4px;
 }
 .loginBtn:hover {
-  color: var(--teal);
+  color: var(--brand);
 }
 
 .demoBtn {

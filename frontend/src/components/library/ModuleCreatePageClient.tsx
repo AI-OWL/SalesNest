@@ -247,7 +247,11 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
 
   const body =
     flow === 'course-wizard' ? (
-      <CourseCreationWizard key={flowKey} onClose={exitToLibrary} />
+      <CourseCreationWizard
+        key={flowKey}
+        onClose={exitToLibrary}
+        initialAudience={searchParams.get('cohort') ?? searchParams.get('audience')}
+      />
     ) : flow === 'chat' ? (
       <ModuleCreateChatExperience
         key={flowKey}

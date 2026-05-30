@@ -11,22 +11,37 @@ import {
   teamOnboardingTextareaAttachPad,
 } from '@/features/onboarding/teamOnboardingDocAttach';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
+import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
+import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
+import {
+  handleReviewEditGoForward,
+  handleReviewEditGoPrev,
+  reviewEditBackLabel,
+  reviewEditForwardLabel,
+} from '@/features/onboarding/teamOnboardingReviewEditNav';
+import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
+import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
+import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
+import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import {
+  formatPrimaryBuyerPersona,
+  objectionsStepValid,
+  primaryBuyerStepValid,
+} from '@/features/onboarding/teamIcpFieldHelpers';
+import { formatBuyerNuance, formatIcpAndBuyer } from '@/features/onboarding/teamOnboardingCondensedFields';
+
+const ICP_QUESTION_KEYS = [
+  'ideal_customer_profile',
+  'pain_points',
+  'common_objections',
+  'secondary_personas',
+] as const;
 
 const WIZARD_STEPS = [
   {
-    microLabel: 'ICP',
-    title: 'Describe your Ideal Customer Profile',
-    hint: 'Industry, company size, geography — what a great-fit account looks like.',
-  },
-  {
-    microLabel: 'Primary buyer',
-    title: 'Who is the primary buyer persona?',
-    hint: 'Role + seniority (e.g. VP Sales, 200-person SaaS). What they care about on the first call.',
-  },
-  {
-    microLabel: 'Other personas',
-    title: 'Who else is in the deal?',
-    hint: 'Champion, economic buyer, legal / procurement — short bullets or one per line.',
+    microLabel: 'ICP & buyer',
+    title: 'Ideal account and primary buyer',
+    hint: 'Describe the account (industry, size, geography), then who signs or says yes and what they need on the first call.',
   },
   {
     microLabel: 'Pain points',
@@ -36,12 +51,12 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Objections',
     title: 'What objections do you hear most?',
-    hint: '3–5 real lines (price, status quo, security). G2 is a good source if unsure.',
+    hint: 'One pair per line: objection | how you handle it. Rebuttals power role-play coaching.',
   },
   {
-    microLabel: 'Triggers',
-    title: 'What trigger events make them buy now?',
-    hint: 'Funding, growth spikes, leadership changes, compliance deadlines…',
+    microLabel: 'Buyer nuance',
+    title: 'Other personas & triggers (optional)',
+    hint: 'Who else is in the deal and what makes them buy now — skip if unsure.',
   },
 ] as const;
 
@@ -53,7 +68,8 @@ function isStepValid(
   idx: number,
   p: {
     icpSummary: string;
-    primaryBuyer: string;
+    primaryBuyerRole: string;
+    primaryBuyerCares: string;
     secondaryPersonas: string;
     painPoints: string;
     objections: string;
@@ -62,17 +78,13 @@ function isStepValid(
 ): boolean {
   switch (idx) {
     case 0:
-      return p.icpSummary.trim().length >= 20;
+      return answerHasRealContent(p.icpSummary, 20) && primaryBuyerStepValid(p.primaryBuyerRole, p.primaryBuyerCares);
     case 1:
-      return p.primaryBuyer.trim().length >= 15;
+      return answerHasRealContent(p.painPoints, 20);
     case 2:
-      return p.secondaryPersonas.trim().length >= 10;
+      return objectionsStepValid(p.objections);
     case 3:
-      return p.painPoints.trim().length >= 20;
-    case 4:
-      return p.objections.trim().length >= 15;
-    case 5:
-      return p.triggerEvents.trim().length >= 10;
+      return true;
     default:
       return false;
   }
@@ -81,8 +93,10 @@ function isStepValid(
 export interface TeamIcpStepProps {
   icpSummary: string;
   onIcpSummaryChange: (v: string) => void;
-  primaryBuyer: string;
-  onPrimaryBuyerChange: (v: string) => void;
+  primaryBuyerRole: string;
+  onPrimaryBuyerRoleChange: (v: string) => void;
+  primaryBuyerCares: string;
+  onPrimaryBuyerCaresChange: (v: string) => void;
   secondaryPersonas: string;
   onSecondaryPersonasChange: (v: string) => void;
   painPoints: string;
@@ -102,13 +116,17 @@ export interface TeamIcpStepProps {
   onRemoveDocFile: (id: string) => void;
   controlledWizardIndex?: number;
   onWizardIndexChange?: (index: number) => void;
+  suggestionContext?: OnboardingSuggestionContext;
+  returnToFinalReview?: boolean;
 }
 
 export function TeamIcpStep({
   icpSummary,
   onIcpSummaryChange,
-  primaryBuyer,
-  onPrimaryBuyerChange,
+  primaryBuyerRole,
+  onPrimaryBuyerRoleChange,
+  primaryBuyerCares,
+  onPrimaryBuyerCaresChange,
   secondaryPersonas,
   onSecondaryPersonasChange,
   painPoints,
@@ -128,6 +146,8 @@ export function TeamIcpStep({
   onRemoveDocFile,
   controlledWizardIndex,
   onWizardIndexChange,
+  suggestionContext,
+  returnToFinalReview,
 }: TeamIcpStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openDocPicker = () => fileInputRef.current?.click();
@@ -149,7 +169,8 @@ export function TeamIcpStep({
 
   const payload = {
     icpSummary,
-    primaryBuyer,
+    primaryBuyerRole,
+    primaryBuyerCares,
     secondaryPersonas,
     painPoints,
     objections,
@@ -165,36 +186,47 @@ export function TeamIcpStep({
   const currentValid =
     !isReview && wizardIndex < QUESTION_COUNT ? isStepValid(wizardIndex, payload) : true;
 
-  const forwardDisabled = isReview
-    ? !canSubmit || busy
-    : isLastQuestion
-      ? !isStepValid(QUESTION_COUNT - 1, payload)
-      : !currentValid;
+  const forwardDisabled = returnToFinalReview
+    ? !currentValid || busy
+    : isReview
+      ? !canSubmit || busy
+      : isLastQuestion
+        ? !isStepValid(QUESTION_COUNT - 1, payload)
+        : !currentValid;
 
   const goForward = () => {
-    if (isReview) {
-      void onContinue();
-      return;
-    }
-    if (isLastQuestion) {
-      if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
-      setWizardIndex(REVIEW_INDEX);
-      return;
-    }
-    if (!currentValid) return;
-    setWizardIndex((i) => i + 1);
+    handleReviewEditGoForward(
+      returnToFinalReview,
+      isReview ? canSubmit && !busy : currentValid,
+      onContinue,
+      () => {
+        if (isReview) {
+          void onContinue();
+          return;
+        }
+        if (isLastQuestion) {
+          if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
+          setWizardIndex(REVIEW_INDEX);
+          return;
+        }
+        if (!currentValid) return;
+        setWizardIndex((i) => i + 1);
+      },
+    );
   };
 
   const goPrevQuestion = () => {
-    if (isReview) {
-      setWizardIndex(QUESTION_COUNT - 1);
-      return;
-    }
-    if (wizardIndex > 0) {
-      setWizardIndex((i) => i - 1);
-      return;
-    }
-    onBack();
+    handleReviewEditGoPrev(returnToFinalReview, onBack, () => {
+      if (isReview) {
+        setWizardIndex(QUESTION_COUNT - 1);
+        return;
+      }
+      if (wizardIndex > 0) {
+        setWizardIndex((i) => i - 1);
+        return;
+      }
+      onBack();
+    });
   };
 
   const meta = !isReview ? WIZARD_STEPS[wizardIndex] : null;
@@ -202,17 +234,11 @@ export function TeamIcpStep({
   const rowsForStep = (idx: number): number => {
     switch (idx) {
       case 0:
-        return 5;
+        return 4;
       case 1:
-        return 4;
+        return 5;
       case 2:
-        return 4;
-      case 3:
         return 5;
-      case 4:
-        return 5;
-      case 5:
-        return 4;
       default:
         return 4;
     }
@@ -221,18 +247,122 @@ export function TeamIcpStep({
   const icpFieldValue = (idx: number): string => {
     switch (idx) {
       case 0:
-        return icpSummary;
+        return formatIcpAndBuyer(icpSummary, primaryBuyerRole, primaryBuyerCares);
       case 1:
-        return primaryBuyer;
-      case 2:
-        return secondaryPersonas;
-      case 3:
         return painPoints;
-      case 4:
+      case 2:
         return objections;
-      default:
-        return triggerEvents;
+      default: {
+        const nuance = formatBuyerNuance(secondaryPersonas, triggerEvents);
+        return nuance.trim() || '— (skipped)';
+      }
     }
+  };
+
+  const renderPrimaryBuyerFields = () => {
+    if (suggestionContext) {
+      return (
+        <div className="space-y-4">
+          <div>
+            <label
+              htmlFor="b3-buyer-role-suggest"
+              className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]"
+            >
+              Role + seniority
+            </label>
+            <OnboardingSuggestionField
+              stepKey="icp"
+              questionKey="primary_buyer_role"
+              context={suggestionContext}
+              value={primaryBuyerRole}
+              onChange={onPrimaryBuyerRoleChange}
+              rows={2}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="b3-buyer-cares"
+              className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]"
+            >
+              What they care about on the first call
+            </label>
+            <OnboardingSuggestionField
+              stepKey="icp"
+              questionKey="primary_buyer_first_call_priorities"
+              context={suggestionContext}
+              value={primaryBuyerCares}
+              onChange={onPrimaryBuyerCaresChange}
+              rows={4}
+            />
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="b3-buyer-role" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+            Role + seniority
+          </label>
+          <input
+            id="b3-buyer-role"
+            type="text"
+            value={primaryBuyerRole}
+            onChange={(e) => onPrimaryBuyerRoleChange(e.target.value)}
+            className={onbQuizInputCls()}
+            placeholder="e.g. Owner-operator, 12-person HVAC company; or VP Sales, 200-person SaaS"
+          />
+        </div>
+        <div>
+          <label htmlFor="b3-buyer-cares" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+            What they care about on the first call
+          </label>
+          <textarea
+            id="b3-buyer-cares"
+            rows={4}
+            value={primaryBuyerCares}
+            onChange={(e) => onPrimaryBuyerCaresChange(e.target.value)}
+            className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none')}
+            placeholder="e.g. Fast install timeline, predictable monthly cost, proof it works for shops their size"
+          />
+          <OnboardingWordCount text={primaryBuyerCares} />
+        </div>
+      </div>
+    );
+  };
+
+  const renderObjectionsField = () => {
+    const field = (
+      <textarea
+        id="b3-objections"
+        rows={6}
+        value={objections}
+        onChange={(e) => onObjectionsChange(e.target.value)}
+        className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
+        placeholder={
+          'One pair per line:\nBudget is tight | We map payback inside 90 days with similar customers\nWe already have a vendor | We plug gaps they miss on onboarding and support'
+        }
+      />
+    );
+    if (suggestionContext) {
+      return (
+        <OnboardingSuggestionField
+          stepKey="icp"
+          questionKey="common_objections"
+          context={suggestionContext}
+          value={objections}
+          onChange={onObjectionsChange}
+          rows={6}
+        />
+      );
+    }
+    return (
+      <div className="relative">
+        {field}
+        <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+        <OnboardingWordCount text={objections} />
+      </div>
+    );
   };
 
   return (
@@ -246,13 +376,13 @@ export function TeamIcpStep({
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Back
+          {reviewEditBackLabel(returnToFinalReview)}
         </button>
-        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-[color:var(--t3)] sm:min-h-[1.35rem] sm:text-[14px]">
-          How they sell
+        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
+          Ideal customer profile
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Without this, practice defaults to generic buyers and weak roleplay. Keep it concrete.
+          Who you sell to and what they care about — use AI suggestions from your company profile or enter your own.
         </p>
       </div>
 
@@ -281,16 +411,17 @@ export function TeamIcpStep({
           {!isReview && meta ? (
             <>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] font-medium text-[color:var(--t2)]">
-              Question {wizardIndex + 1}
-              <span className="text-[color:var(--t3)]"> of {QUESTION_COUNT}</span>
-            </span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <OnboardingQuestionCounter
+              questionIndex={wizardIndex}
+              questionTotal={QUESTION_COUNT}
+              sectionHint="this section"
+            />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
               {meta.microLabel}
             </span>
           </div>
 
-          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.35rem]">
+          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
             {meta.title}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
@@ -298,45 +429,98 @@ export function TeamIcpStep({
           </p>
 
           <div className="mt-4 sm:mt-5">
-            <div className="relative">
-              <textarea
-                id={`b3-field-${wizardIndex}`}
+            {wizardIndex === 0 ? (
+              <div className="space-y-4">
+                {suggestionContext ? (
+                  <OnboardingSuggestionField
+                    stepKey="icp"
+                    questionKey="ideal_customer_profile"
+                    context={suggestionContext}
+                    value={icpSummary}
+                    onChange={onIcpSummaryChange}
+                    rows={4}
+                  />
+                ) : (
+                  <div className="relative">
+                    <label htmlFor="b3-icp" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                      Ideal account
+                    </label>
+                    <textarea
+                      id="b3-icp"
+                      rows={4}
+                      value={icpSummary}
+                      onChange={(e) => onIcpSummaryChange(e.target.value)}
+                      className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
+                      placeholder="e.g. Regional employers, 50–500 staff; or mid-market manufacturers in the Midwest"
+                    />
+                    <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                    <OnboardingWordCount text={icpSummary} />
+                  </div>
+                )}
+                {renderPrimaryBuyerFields()}
+              </div>
+            ) : wizardIndex === 2 ? (
+              renderObjectionsField()
+            ) : wizardIndex === 3 ? (
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="b3-secondary" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Who else is in the deal?
+                  </label>
+                  <textarea
+                    id="b3-secondary"
+                    rows={3}
+                    value={secondaryPersonas}
+                    onChange={(e) => onSecondaryPersonasChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[80px] resize-none')}
+                    placeholder="e.g. Ops manager, spouse co-owner, procurement on larger deals"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="b3-triggers" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Trigger events
+                  </label>
+                  <textarea
+                    id="b3-triggers"
+                    rows={3}
+                    value={triggerEvents}
+                    onChange={(e) => onTriggerEventsChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[80px] resize-none')}
+                    placeholder="Funding, growth spikes, leadership changes, compliance deadlines…"
+                  />
+                </div>
+              </div>
+            ) : suggestionContext ? (
+              <OnboardingSuggestionField
+                stepKey="icp"
+                questionKey={ICP_QUESTION_KEYS[wizardIndex]}
+                context={suggestionContext}
+                value={painPoints}
+                onChange={onPainPointsChange}
                 rows={rowsForStep(wizardIndex)}
-                value={icpFieldValue(wizardIndex)}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (wizardIndex === 0) onIcpSummaryChange(v);
-                  else if (wizardIndex === 1) onPrimaryBuyerChange(v);
-                  else if (wizardIndex === 2) onSecondaryPersonasChange(v);
-                  else if (wizardIndex === 3) onPainPointsChange(v);
-                  else if (wizardIndex === 4) onObjectionsChange(v);
-                  else onTriggerEventsChange(v);
-                }}
-                className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder={
-                  wizardIndex === 0
-                    ? 'e.g. US B2B SaaS, 100–800 employees…'
-                    : wizardIndex === 1
-                      ? 'What they care about on the first call…'
-                      : wizardIndex === 2
-                        ? 'Short bullets or one per line.'
-                        : wizardIndex === 3
-                          ? '1. …\n2. …\n3. …'
-                          : wizardIndex === 4
-                            ? 'One per line, or split with commas or | (e.g. Budget pushback | “We’re happy with the status quo”).'
-                            : 'Bullets are fine.'
-                }
               />
-              <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-            </div>
+            ) : (
+              <div className="relative">
+                <textarea
+                  id="b3-pains"
+                  rows={rowsForStep(wizardIndex)}
+                  value={painPoints}
+                  onChange={(e) => onPainPointsChange(e.target.value)}
+                  className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
+                  placeholder={'1. …\n2. …\n3. …'}
+                />
+                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                <OnboardingWordCount text={painPoints} />
+              </div>
+            )}
           </div>
             </>
           ) : (
             <div className="pb-1 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to continue
               </p>
-              <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.45rem]">
+              <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.45rem]">
                 Review your ICP
               </h2>
               <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
@@ -376,7 +560,7 @@ export function TeamIcpStep({
               type="button"
               onClick={goPrevQuestion}
               disabled={(wizardIndex === 0 && !isReview) || busy}
-              className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
+              className={onbWizardPrevBtn}
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
               Previous
@@ -386,7 +570,7 @@ export function TeamIcpStep({
               onClick={goForward}
               disabled={forwardDisabled}
               title={isReview && !canSubmit && !busy && submitDisabledHint ? submitDisabledHint : undefined}
-              className="inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-none transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+              className={onbWizardNextBtn}
             >
               {busy && isReview ? (
                 <>
@@ -395,7 +579,7 @@ export function TeamIcpStep({
                 </>
               ) : (
                 <>
-                  {isReview ? 'Continue' : isLastQuestion ? 'Review' : 'Next'}
+                  {reviewEditForwardLabel(returnToFinalReview, isReview, isLastQuestion)}
                   {!busy ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden /> : null}
                 </>
               )}

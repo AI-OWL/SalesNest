@@ -352,10 +352,10 @@ export function IndividualOnboardingFlow() {
         )}
       >
         <div className="mb-8 space-y-3 text-center md:text-left">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-black dark:text-foreground">
             Nest setup
           </p>
-          <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+          <h1 className="text-balance text-3xl font-semibold tracking-tight text-black dark:text-foreground md:text-4xl">
             One calm flow.{' '}
             <span className="text-muted-foreground">We capture context once — then tune the whole product.</span>
           </h1>
@@ -407,7 +407,7 @@ export function IndividualOnboardingFlow() {
                     <User className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground">Individual contributor</p>
+                    <p className="font-semibold text-black dark:text-foreground">Individual contributor</p>
                     <p className="text-xs text-muted-foreground">You carry the quota yourself.</p>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -425,7 +425,7 @@ export function IndividualOnboardingFlow() {
                     <Users className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground">Sales manager</p>
+                    <p className="font-semibold text-black dark:text-foreground">Sales manager</p>
                     <p className="text-xs text-muted-foreground">You coach sellers and inspect the funnel.</p>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />

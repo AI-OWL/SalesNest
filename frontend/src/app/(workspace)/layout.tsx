@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { AppShell } from '@/components/layout'
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 
 /**
  * Operator / Hatch / Library routes share one AppShell so the sidebar does not remount
@@ -17,6 +18,8 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
     pathname.startsWith('/company-dna') ||
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/workspace') ||
+    pathname.startsWith('/analytics') ||
+    pathname.startsWith('/team') ||
     pathname.startsWith('/lab') ||
     /** Align with standalone enterprise pages (e.g. `/analytics`) — same tokens. */
     pathname.startsWith('/hatch/admin')
@@ -28,7 +31,9 @@ export default function WorkspaceShellLayout({ children }: { children: ReactNode
   const enterpriseFrame = pathUsesEnterpriseFrame(pathname)
 
   return (
-    <ProtectedRoute>
+    <ProtectedRoute
+      loadingFallback={<RouteMorphLoading label="Loading workspace" />}
+    >
       <AppShell enterpriseFrame={enterpriseFrame}>{children}</AppShell>
     </ProtectedRoute>
   )

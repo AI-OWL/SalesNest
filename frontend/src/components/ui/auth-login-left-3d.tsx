@@ -3,7 +3,6 @@
 import * as React from 'react'
 import { Marquee } from '@/components/ui/3d-testimonails'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 /** Curated Unsplash portraits (allowed in next.config remotePatterns). */
@@ -60,30 +59,30 @@ function TestimonialCard({
   tag,
 }: (typeof testimonials)[number]) {
   return (
-    <Card
-      variant="glass"
+    <div
       className={cn(
-        'w-[200px] shrink-0 border-white/[0.07] bg-[#222226]/90 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
-        'transition-transform duration-300 hover:border-white/[0.11]',
+        'sn-auth-tcard w-[200px] shrink-0 rounded-xl transition-transform duration-300 hover:border-[color:var(--border-hover)]',
       )}
     >
-      <CardContent className="p-4 pt-4">
+      <div className="p-4 pt-4">
         <div className="flex items-center gap-2.5">
-          <Avatar className="size-9 border border-white/10">
+          <Avatar className="size-9 border border-[color:var(--border)]">
             <AvatarImage src={img} alt="" />
-            <AvatarFallback className="bg-[rgba(79,142,247,0.10)] text-xs font-semibold text-[#4F8EF7]">{name[0]}</AvatarFallback>
+            <AvatarFallback className="bg-[color:color-mix(in_oklab,var(--brand)_12%,transparent)] text-xs font-semibold text-[color:var(--brand)]">
+              {name[0]}
+            </AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1 flex-col">
-            <p className="truncate text-sm font-medium text-[#F2F2F7]">{name}</p>
-            <p className="truncate text-[11px] font-medium text-[#8E8E9A]">{username}</p>
+            <p className="truncate text-sm font-medium text-[color:var(--text)]">{name}</p>
+            <p className="truncate text-[11px] font-medium text-[color:var(--text-40)]">{username}</p>
           </div>
         </div>
-        <span className="mt-2 inline-block rounded-full border border-[rgba(79,142,247,0.18)] bg-[rgba(79,142,247,0.10)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#4F8EF7]">
+        <span className="sn-auth-tag mt-2 inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide">
           {tag}
         </span>
-        <blockquote className="mt-2.5 text-[13px] leading-snug text-[#F2F2F7]">&ldquo;{body}&rdquo;</blockquote>
-      </CardContent>
-    </Card>
+        <blockquote className="mt-2.5 text-[13px] leading-snug text-[color:var(--text)]">&ldquo;{body}&rdquo;</blockquote>
+      </div>
+    </div>
   )
 }
 
@@ -102,8 +101,8 @@ export function AuthLoginLeft3dTestimonials({ className }: { className?: string 
       className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
       aria-hidden
     >
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(79,142,247,0.08),transparent_65%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_45%_at_80%_20%,rgba(79,142,247,0.06),transparent_55%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,color-mix(in_oklab,var(--brand)_10%,transparent),transparent_65%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_45%_at_80%_20%,color-mix(in_oklab,var(--brand)_8%,transparent),transparent_55%)]" />
 
       <div className="flex h-full w-full items-center justify-center [perspective:1100px]">
         <div
@@ -129,10 +128,10 @@ export function AuthLoginLeft3dTestimonials({ className }: { className?: string 
         </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[18%] bg-gradient-to-b from-[#141416]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[22%] bg-gradient-to-t from-[#141416]" />
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[12%] bg-gradient-to-r from-[#141416]" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[14%] bg-gradient-to-l from-[#141416]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[18%] bg-gradient-to-b from-[color:var(--cosmos-base)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[22%] bg-gradient-to-t from-[color:var(--cosmos-base)]" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[12%] bg-gradient-to-r from-[color:var(--cosmos-base)]" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[14%] bg-gradient-to-l from-[color:var(--cosmos-base)]" />
     </div>
   )
 }

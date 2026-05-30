@@ -196,6 +196,10 @@ class OnboardingEngine:
                 onboarding_blob["great_looks_block"] = payload.great_looks_block
             if payload.culture_block is not None:
                 onboarding_blob["culture_block"] = payload.culture_block
+            if payload.sales_team_block is not None:
+                onboarding_blob["sales_team_block"] = payload.sales_team_block
+            if payload.sales_process_block is not None:
+                onboarding_blob["sales_process_block"] = payload.sales_process_block
             cn = (
                 str(payload.onboarding_closing_notes or "").strip()
                 if payload.onboarding_closing_notes
@@ -265,6 +269,10 @@ class OnboardingEngine:
                 team_draft["great_looks_block"] = payload.great_looks_block
             if payload.culture_block is not None:
                 team_draft["culture_block"] = payload.culture_block
+            if payload.sales_team_block is not None:
+                team_draft["sales_team_block"] = payload.sales_team_block
+            if payload.sales_process_block is not None:
+                team_draft["sales_process_block"] = payload.sales_process_block
             if payload.enrichment is not None:
                 team_draft["enrichment"] = payload.enrichment
             if payload.flow_progress is not None:
@@ -300,6 +308,54 @@ class OnboardingEngine:
             db.flush()
 
             return {"success": True}
+
+    def skip_onboarding(self, user_id: str) -> dict:
+        """Mark onboarding complete with minimal defaults so the user can enter the app."""
+        with get_db_session() as db:
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            if not profile:
+                raise ValueError("Profile not found")
+
+            if profile.onboarding_completed:
+                return {
+                    "success": True,
+                    "onboarding_completed": True,
+                    "organization_id": (
+                        str(profile.organization_id) if profile.organization_id else None
+                    ),
+                    "role": profile.role,
+                    "redirect_to": "/home",
+                }
+
+            organization_id = profile.organization_id
+            if not organization_id:
+                organization = Organization(name="My Organization")
+                db.add(organization)
+                db.flush()
+                organization_id = organization.id
+                profile.organization_id = organization_id
+
+            if not profile.role:
+                profile.role = "owner"
+            if not profile.onboarding_path:
+                profile.onboarding_path = "team"
+            if not profile.account_type:
+                profile.account_type = "team"
+
+            bucket = dict(profile.onboarding_data or {})
+            bucket["skipped"] = True
+            profile.onboarding_data = bucket
+            profile.onboarding_completed = True
+            db.flush()
+
+            redirect_to = "/workspace" if profile.role in ("owner", "admin") else "/home"
+            return {
+                "success": True,
+                "onboarding_completed": True,
+                "organization_id": str(organization_id),
+                "role": profile.role,
+                "redirect_to": redirect_to,
+            }
 
     def reset_onboarding(self, user_id: str) -> dict:
         """Reset onboarding state for a user (useful for testing)."""

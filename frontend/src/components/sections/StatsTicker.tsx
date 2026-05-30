@@ -44,7 +44,7 @@ export function StatsTicker() {
 
   return (
     <section
-      className="relative overflow-hidden border-y border-white/[0.06] bg-[radial-gradient(900px_160px_at_50%_-30%,rgba(79,142,247,0.20),transparent_70%),linear-gradient(180deg,rgba(16,16,18,0.72),rgba(16,16,18,0.2))]"
+      className="sn-cosmos-partners-strip relative overflow-hidden border-y"
       aria-label="Trusted partners"
     >
       <style>{`
@@ -60,14 +60,18 @@ export function StatsTicker() {
         }
       `}</style>
       <div className="relative mx-auto flex min-h-[88px] max-w-[144rem] items-center px-5 sm:px-8">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-28 bg-gradient-to-r from-[#111113] to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-28 bg-gradient-to-l from-[#111113] to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-28 bg-gradient-to-r from-[color:var(--sn-partner-edge)] to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-28 bg-gradient-to-l from-[color:var(--sn-partner-edge)] to-transparent" />
+        <div className="sn-cosmos-partners-hairline pointer-events-none absolute inset-x-0 top-0 z-10 h-px" />
 
         <div className="relative grid w-full grid-cols-1 items-center gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
           <div className="z-20 hidden md:block">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#5D5D68]">Trusted partners</p>
-            <p className="mt-1 text-sm font-medium text-[#D8D8E0]">Works with your revenue stack</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[color:var(--sn-partner-caption)]">
+              Trusted partners
+            </p>
+            <p className="mt-1 text-sm font-medium text-[color:var(--sn-partner-caption-strong)]">
+              Works with your revenue stack
+            </p>
           </div>
 
           <div className="relative min-w-0 overflow-hidden">
@@ -78,7 +82,7 @@ export function StatsTicker() {
               {logos.map(({ name, icon: Icon }, index) => (
                 <div
                   key={`${name}-${index}`}
-                  className="flex items-center gap-2.5 text-xl font-bold tracking-[-0.04em] text-[#F2F2F7] opacity-82 transition-opacity hover:opacity-100 sm:text-2xl"
+                  className="flex items-center gap-2.5 text-xl font-bold tracking-[-0.04em] text-[color:var(--sn-partner-logo)] opacity-[0.82] transition-opacity hover:opacity-100 sm:text-2xl"
                 >
                   <Icon className="size-5 shrink-0 sm:size-6" aria-hidden />
                   {name}

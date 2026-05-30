@@ -60,7 +60,6 @@ export function TeamInviteModal({
   const [emailInput, setEmailInput] = useState('');
   const [emails, setEmails] = useState<string[]>([]);
   const [role, setRole] = useState('salesrep');
-  const [hatchRequired, setHatchRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [generatedUrl, setGeneratedUrl] = useState('');
   const [copied, setCopied] = useState(false);
@@ -125,7 +124,7 @@ export function TeamInviteModal({
       setError('Add at least one email.');
       return;
     }
-    const result = await onSendInvites(allEmails, role, hatchRequired);
+    const result = await onSendInvites(allEmails, role, false);
     if (!result) return;
     if ((result.failed ?? []).length === 0) {
       setEmails([]);
@@ -143,7 +142,7 @@ export function TeamInviteModal({
       role,
       max_uses: maxUsesInput ? Number(maxUsesInput) : null,
       expires_in_days: expiresInDaysInput ? Number(expiresInDaysInput) : null,
-      hatch_required: hatchRequired,
+      hatch_required: false,
     });
     if (!result) return;
     setGeneratedUrl(result.url);
@@ -235,32 +234,19 @@ export function TeamInviteModal({
               <Label className="text-xs font-medium uppercase tracking-[0.06em] text-[#86868b]">
                 Role
               </Label>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-                <div className="min-w-0">
-                  <Select value={role} onValueChange={setRole}>
-                    <SelectTrigger className="h-10 w-full rounded-md border border-white/[0.09] bg-[#161618] text-[#f5f5f7] shadow-none hover:bg-[#232326] focus-visible:border-[#4f8ef7] focus-visible:ring-2 focus-visible:ring-[#4f8ef7]/25 focus-visible:ring-offset-0 [&_svg]:text-[#86868b]">
-                      <SelectValue placeholder="Select role" />
-                    </SelectTrigger>
-                    <SelectContent className="z-[250] border border-white/[0.09] bg-[#1c1c1f] text-[#f5f5f7] shadow-xl">
-                      <SelectItem value="salesrep" className="focus:bg-[#2a2a2e] focus:text-white">
-                        Sales Rep
-                      </SelectItem>
-                      <SelectItem value="manager" className="focus:bg-[#2a2a2e] focus:text-white">
-                        Manager
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <label className="flex h-10 max-w-full cursor-pointer items-center gap-2.5 self-start text-sm text-[#86868b] transition-colors hover:text-[#f5f5f7] sm:max-w-[260px] sm:justify-self-end sm:pl-2">
-                  <input
-                    type="checkbox"
-                    checked={hatchRequired}
-                    onChange={(event) => setHatchRequired(event.target.checked)}
-                    className="h-4 w-4 shrink-0 rounded border-white/[0.12] bg-[#161618] accent-[#4f8ef7]"
-                  />
-                  <span className="leading-tight">Require Hatch onboarding</span>
-                </label>
-              </div>
+              <Select value={role} onValueChange={setRole}>
+                <SelectTrigger className="h-10 w-full rounded-md border border-white/[0.09] bg-[#161618] text-[#f5f5f7] shadow-none hover:bg-[#232326] focus-visible:border-[#4f8ef7] focus-visible:ring-2 focus-visible:ring-[#4f8ef7]/25 focus-visible:ring-offset-0 [&_svg]:text-[#86868b]">
+                  <SelectValue placeholder="Select role" />
+                </SelectTrigger>
+                <SelectContent className="z-[250] border border-white/[0.09] bg-[#1c1c1f] text-[#f5f5f7] shadow-xl">
+                  <SelectItem value="salesrep" className="focus:bg-[#2a2a2e] focus:text-white">
+                    Sales Rep
+                  </SelectItem>
+                  <SelectItem value="manager" className="focus:bg-[#2a2a2e] focus:text-white">
+                    Manager
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             {tab === 'email' ? (

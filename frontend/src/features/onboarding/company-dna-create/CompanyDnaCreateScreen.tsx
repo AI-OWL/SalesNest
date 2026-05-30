@@ -38,6 +38,9 @@ import {
 } from '@/features/onboarding/companyDnaEnrichment';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
+import { onbWizardNextBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { isPlaceholderAnswer } from '@/features/onboarding/onbAnswerGuards';
+import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 
 export type IndustryOption = { id: string; label: string };
 
@@ -89,6 +92,8 @@ export interface CompanyDnaCreateScreenProps {
   submitDisabledHint?: string | null;
   /** Embedded team: navigate back (e.g. to path picker). */
   onBack?: () => void;
+  /** When set, wizard save returns to final review instead of advancing the linear flow. */
+  returnToFinalReview?: boolean;
   /** Specific sub-vertical (e.g. outbound SaaS for logistics) — stored in company_identity. */
   industrySubvertical?: string;
   onIndustrySubverticalChange?: (v: string) => void;
@@ -340,8 +345,8 @@ const HOW_YOU_SELL_STAGE_OPTIONS = [...HOW_YOU_SELL_OPTIONS] as const;
 const EMBEDDED_WIZARD_STEPS = [
   {
     label: 'Company profile',
-    title: 'Company profile',
-    hint: '',
+    title: 'What is your company name?',
+    hint: 'Legal or brand name — this appears on your workspace.',
   },
   {
     label: 'Industry',
@@ -349,34 +354,14 @@ const EMBEDDED_WIZARD_STEPS = [
     hint: 'Pick the closest option, or describe it precisely in your own words.',
   },
   {
-    label: 'Market niche',
-    title: 'What is your market niche?',
-    hint: 'Be specific — e.g. mid-market logistics SaaS, regional commercial insurance, fleet telematics for SMBs.',
-  },
-  {
-    label: 'How you sell',
-    title: 'How do you sell?',
-    hint: 'Choose the motion that best matches how your team wins deals today.',
-  },
-  {
-    label: 'What you sell',
-    title: 'What do you sell, and who buys it?',
-    hint: 'Product or service, buyer, and motion — a short paragraph is enough.',
-  },
-  {
     label: 'Website',
     title: 'What is your primary website?',
-    hint: 'Use https:// — we can pull public information from your site to prefill answers you can edit.',
+    hint: 'Use https:// — we pull public information from your site to prefill later steps.',
   },
   {
-    label: 'Markets & team',
-    title: 'Where do you sell, and how big is the team?',
-    hint: 'Rough numbers are fine — they help tune practice scenarios for your team.',
-  },
-  {
-    label: 'Sources',
-    title: 'Add anything else we should read',
-    hint: 'Optional URLs, PDFs or DOCX, and notes — skip anything you do not have yet.',
+    label: 'Market niche',
+    title: 'What is your market niche?',
+    hint: 'Be specific — e.g. mid-market logistics SaaS, regional commercial insurance.',
   },
 ] as const;
 
@@ -555,6 +540,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     submitButtonLabel = 'Create Identification',
     industrySuggestTag = null,
     onBack,
+    returnToFinalReview = false,
     submitDisabledHint = null,
     industrySubvertical = '',
     onIndustrySubverticalChange,
@@ -754,15 +740,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
           if (!w.verticalId) return false;
           if (w.verticalId === 'other' && customVertical.trim().length < 2) return false;
           return true;
-        case 2:
-          return industrySubvertical.trim().length >= 2;
-        case 3:
-          if (!companyStage) return false;
-          if (companyStage === 'Other' && companyStageOther.trim().length < 2) return false;
-          return true;
-        case 4:
-          return w.whatSelling.trim().length >= 3;
-        case 5: {
+        case 2: {
           const site = w.website.trim();
           if (websiteRequired) {
             if (!site) return false;
@@ -781,57 +759,54 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
             return false;
           }
         }
-        case 6:
-          return (
-            geography.trim().length >= 2 &&
-            headcountTotal.trim().length >= 1 &&
-            onboardingTeamCount.trim().length >= 1
-          );
-        case 7:
-          return true;
+        case 3:
+          return industrySubvertical.trim().length >= 2 && !isPlaceholderAnswer(industrySubvertical);
         default:
           return true;
       }
     },
-    [
-      watched,
-      customVertical,
-      industrySubvertical,
-      companyStage,
-      companyStageOther,
-      websiteRequired,
-      geography,
-      headcountTotal,
-      onboardingTeamCount,
-    ],
+    [watched, customVertical, industrySubvertical, websiteRequired],
   );
 
   const goNext = useCallback(async () => {
-    if (wizardIndex === 4) await trigger('whatSelling');
-    if (wizardIndex === 5) await trigger('website');
+    if (returnToFinalReview) {
+      if (wizardIndex === 2) await trigger('website');
+      if (!isStepValid(wizardIndex)) return;
+      void onSubmit();
+      return;
+    }
+    if (wizardIndex === 2) await trigger('website');
     if (!isStepValid(wizardIndex)) return;
     if (wizardIndex < WIZARD_CONTENT_COUNT - 1) {
       setWizardIndexResolved((i) => i + 1);
     } else {
       setWizardIndexResolved(WIZARD_REVIEW_INDEX);
     }
-  }, [wizardIndex, isStepValid, trigger, setWizardIndexResolved]);
+  }, [wizardIndex, isStepValid, trigger, setWizardIndexResolved, returnToFinalReview, onSubmit]);
 
   const goPrev = useCallback(() => {
+    if (returnToFinalReview) {
+      onBack?.();
+      return;
+    }
     if (wizardIndex === WIZARD_REVIEW_INDEX) {
       setWizardIndexResolved(WIZARD_CONTENT_COUNT - 1);
       return;
     }
     if (wizardIndex > 0) setWizardIndexResolved((i) => i - 1);
-  }, [wizardIndex, setWizardIndexResolved]);
+  }, [wizardIndex, setWizardIndexResolved, returnToFinalReview, onBack]);
 
   const handleHeaderBack = useCallback(() => {
+    if (returnToFinalReview) {
+      onBack?.();
+      return;
+    }
     if (wizardIndex > 0 || wizardIndex === WIZARD_REVIEW_INDEX) {
       goPrev();
       return;
     }
     onBack?.();
-  }, [wizardIndex, goPrev, onBack]);
+  }, [wizardIndex, goPrev, onBack, returnToFinalReview]);
 
   const runWebProfile = useCallback(async () => {
     setEnrichMsg(null);
@@ -914,38 +889,17 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
       customVertical.trim(),
     ].filter(Boolean).join(' — ');
 
-    const stageLine = companyStage === 'Other' ? (companyStageOther.trim() || 'Other') : companyStage;
-
-    const marketsLine = [
-      geography.trim(),
-      headcountTotal.trim() && `${headcountTotal} people company-wide`,
-      onboardingTeamCount.trim() && `${onboardingTeamCount} on the sales team`,
-    ].filter(Boolean).join(' · ');
-
-    const sourcesLine = `${docFiles.length} file${docFiles.length === 1 ? '' : 's'}, ${linkedUrls.length} URL${linkedUrls.length === 1 ? '' : 's'}`;
-
     return [
       { stepIndex: 0, value: w.companyName.trim() },
       { stepIndex: 1, value: industryLine },
-      { stepIndex: 2, value: industrySubvertical.trim() },
-      { stepIndex: 3, value: stageLine },
-      { stepIndex: 4, value: w.whatSelling.trim() },
-      { stepIndex: 5, value: w.website.trim() },
-      { stepIndex: 6, value: marketsLine },
-      { stepIndex: 7, value: sourcesLine },
+      { stepIndex: 2, value: w.website.trim() },
+      { stepIndex: 3, value: industrySubvertical.trim() },
     ] as const;
   }, [
     watched,
     industryOptions,
     customVertical,
-    companyStage,
-    companyStageOther,
-    geography,
-    headcountTotal,
-    onboardingTeamCount,
     industrySubvertical,
-    docFiles.length,
-    linkedUrls.length,
   ]);
 
   return (
@@ -1028,6 +982,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   <span className="text-[11px] font-medium text-[color:var(--t2)]">
                     Question {wizardIndex + 1}
                     <span className="text-[color:var(--t3)]"> of {WIZARD_CONTENT_COUNT}</span>
+                    <span className="text-[color:var(--t3)]"> · company profile</span>
                   </span>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
                     {EMBEDDED_WIZARD_STEPS[wizardIndex].label}
@@ -1045,11 +1000,11 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
                 {EMBEDDED_WIZARD_STEPS[wizardIndex].title}
               </h2>
-              {(wizardIndex === 5 && !websiteRequired
+              {(wizardIndex === 2 && !websiteRequired
                 ? 'Optional — add a public site if you have one (include https://).'
                 : EMBEDDED_WIZARD_STEPS[wizardIndex].hint) ? (
                 <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  {wizardIndex === 5 && !websiteRequired
+                  {wizardIndex === 2 && !websiteRequired
                     ? 'Optional — add a public site if you have one (include https://).'
                     : EMBEDDED_WIZARD_STEPS[wizardIndex].hint}
                 </p>
@@ -1145,98 +1100,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   </div>
                 ) : null}
 
-                {/* Step 2 — Sub-vertical */}
+                {/* Step 2 — Website (early for web scrape) */}
                 {wizardIndex === 2 ? (
-                  <div className={EMB_FIELD}>
-                    <label htmlFor="emb-subvertical" className={EMB_LABEL}>Market niche</label>
-                    <div className="relative">
-                      <textarea
-                        id="emb-subvertical"
-                        rows={3}
-                        value={industrySubvertical}
-                        onChange={(e) => onIndustrySubverticalChange?.(e.target.value)}
-                        placeholder='e.g. "Outbound sales SaaS for mid-market logistics"'
-                        className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-[14px] leading-relaxed')}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
-                        aria-label="Attach file" title="Upload PDF or DOCX"
-                      >
-                        <Paperclip className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* Step 3 — How you sell */}
-                {wizardIndex === 3 ? (
-                  <div className="flex flex-col gap-3">
-                    <ProfileStepWideOptions
-                      options={STAGE_WIDE_OPTIONS}
-                      valueId={companyStage || null}
-                      onSelect={(id) => {
-                        onCompanyStageChange?.(id);
-                        if (id !== 'Other') onCompanyStageOtherChange?.('');
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[color:var(--s3)] py-2.5 text-[13px] font-medium text-[color:var(--t2)] ring-1 ring-[color:rgba(255,255,255,0.07)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/40 sm:w-auto sm:self-start sm:px-4"
-                    >
-                      <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      Attach PDF or DOCX
-                    </button>
-                    {companyStage === 'Other' ? (
-                      <div className={EMB_FIELD}>
-                        <label htmlFor="emb-stage-custom" className={EMB_LABEL}>Describe how you sell</label>
-                        <div className="relative">
-                          <input
-                            id="emb-stage-custom"
-                            value={companyStageOther}
-                            onChange={(e) => onCompanyStageOtherChange?.(e.target.value)}
-                            placeholder="e.g. hybrid outbound + channel partners in EMEA"
-                            className={cn(embInputCls(false), 'pr-10')}
-                          />
-                          <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                        </div>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {/* Step 4 — What you sell */}
-                {wizardIndex === 4 ? (
-                  <div className={EMB_FIELD}>
-                    <label htmlFor="emb-what-sell" className={EMB_LABEL}>Your answer</label>
-                    <div className="relative">
-                      <textarea
-                        id="emb-what-sell"
-                        rows={4}
-                        placeholder="Product or service, buyer, motion"
-                        aria-invalid={!!errors.whatSelling}
-                        {...register('whatSelling', { onChange: (e) => onWhatSellingChange(e.target.value) })}
-                        className={cn(embInputCls(!!errors.whatSelling), 'min-h-[100px] resize-y pb-9 text-[14px] leading-relaxed')}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
-                        aria-label="Attach file" title="Upload PDF or DOCX"
-                      >
-                        <Paperclip className="h-3.5 w-3.5" aria-hidden />
-                      </button>
-                    </div>
-                    {errors.whatSelling ? (
-                      <p role="alert" className="text-[11px] text-[color:var(--r)]">{errors.whatSelling.message}</p>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {/* Step 5 — Website */}
-                {wizardIndex === 5 ? (
                   <div className={EMB_FIELD}>
                     <label htmlFor="emb-website" className={EMB_LABEL}>Website URL</label>
                     <div className="relative">
@@ -1259,124 +1124,36 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   </div>
                 ) : null}
 
-                {/* Step 6 — Markets & team */}
-                {wizardIndex === 6 ? (
-                  <div className="flex flex-col gap-4">
-                    <div className={EMB_FIELD}>
-                      <label htmlFor="emb-geo" className={EMB_LABEL}>Geography / markets served</label>
-                      <div className="relative">
-                        <input
-                          id="emb-geo"
-                          type="text"
-                          value={geography}
-                          onChange={(e) => onGeographyChange?.(e.target.value)}
-                          placeholder="e.g. US only, EMEA, Global"
-                          className={cn(embInputCls(false), 'pr-10')}
-                        />
-                        <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className={EMB_FIELD}>
-                        <label htmlFor="emb-headcount" className={EMB_LABEL}>Company headcount</label>
-                        <div className="relative">
-                          <input
-                            id="emb-headcount"
-                            inputMode="numeric"
-                            value={headcountTotal}
-                            onChange={(e) => onHeadcountTotalChange?.(e.target.value.replace(/\D/g, ''))}
-                            placeholder="e.g. 120"
-                            className={cn(embInputCls(false), 'pr-10')}
-                          />
-                          <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                        </div>
-                      </div>
-                      <div className={EMB_FIELD}>
-                        <label htmlFor="emb-onboard-team" className={EMB_LABEL}>Sales team</label>
-                        <div className="relative">
-                          <input
-                            id="emb-onboard-team"
-                            inputMode="numeric"
-                            value={onboardingTeamCount}
-                            onChange={(e) => onOnboardingTeamCountChange?.(e.target.value.replace(/\D/g, ''))}
-                            placeholder="e.g. 8"
-                            className={cn(embInputCls(false), 'pr-10')}
-                          />
-                          <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-
-                {/* Step 7 — Sources */}
-                {wizardIndex === 7 ? (
-                  <div className="flex flex-col gap-3">
-                    <button
-                      type="button"
-                      disabled={enrichBusy || busy}
-                      onClick={() => void runWebProfile()}
-                      className={embPrimarySoftBtn}
-                    >
-                      {enrichBusy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : null}
-                      Pull from web
-                    </button>
-                    {enrichMsg ? <p className={cn(EMB_HELP)}>{enrichMsg}</p> : null}
-
-                    <div className="flex gap-2">
-                      <div className="relative min-w-0 flex-1">
-                        <input
-                          type="text"
-                          value={urlDraft}
-                          onChange={(e) => onUrlDraftChange(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') { e.preventDefault(); onAddLinkedUrl(); }
-                          }}
-                          placeholder="https://your-page.com"
-                          className={cn(embInputCls(false), 'w-full pr-10')}
-                        />
-                        <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                      </div>
+                {/* Step 3 — Market niche */}
+                {wizardIndex === 3 ? (
+                  <div className={EMB_FIELD}>
+                    <label htmlFor="emb-subvertical" className={EMB_LABEL}>Market niche</label>
+                    <div className="relative">
+                      <textarea
+                        id="emb-subvertical"
+                        rows={3}
+                        value={industrySubvertical}
+                        onChange={(e) => onIndustrySubverticalChange?.(e.target.value)}
+                        placeholder='e.g. "Outbound sales SaaS for mid-market logistics"'
+                        className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-[14px] leading-relaxed')}
+                      />
                       <button
                         type="button"
-                        className={cn(embGhostBtn, 'h-auto w-auto shrink-0 px-3')}
-                        onClick={onAddLinkedUrl}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
+                        aria-label="Attach file" title="Upload PDF or DOCX"
                       >
-                        Add URL
+                        <Paperclip className="h-3.5 w-3.5" aria-hidden />
                       </button>
                     </div>
-
-                    <div className={EMB_FIELD}>
-                      <label htmlFor="emb-extra-notes" className={EMB_LABEL}>Notes &amp; context</label>
-                      <div className="relative">
-                        <textarea
-                          id="emb-extra-notes"
-                          rows={3}
-                          value={extraNotes}
-                          onChange={(e) => onExtraNotesChange(e.target.value)}
-                          placeholder="ICP, methodology, regions, objections…"
-                          className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-[14px] leading-relaxed')}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
-                          aria-label="Attach file" title="Upload PDF or DOCX"
-                        >
-                          <Paperclip className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                      </div>
-                      {docUploadError ? (
-                        <p className="text-[11px] text-[color:var(--r)]" role="alert">{docUploadError}</p>
-                      ) : null}
-                    </div>
+                    <OnboardingWordCount text={industrySubvertical} />
                   </div>
                 ) : null}
 
               </div>{/* end main answer */}
 
-              {/* ── Additional context — visible on every step (steps 0-6) ── */}
-              {wizardIndex < 7 ? (
+              {/* ── Additional context — visible on every step ── */}
+              {wizardIndex < WIZARD_CONTENT_COUNT ? (
                 <div className="mt-5">
                   <StepAddendumField
                     id={`wiz-ctx-${wizardIndex}`}
@@ -1426,8 +1203,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                       valueDisplay={value}
                       onEdit={() => setWizardIndexResolved(stepIndex)}
                       valueClassName={cn(
-                        stepIndex === 4 && 'whitespace-pre-wrap break-words',
-                        stepIndex === 5 && 'break-all',
+                        stepIndex === 3 && 'whitespace-pre-wrap break-words',
+                        stepIndex === 2 && 'break-all',
                       )}
                     />
                   );
@@ -1443,19 +1220,23 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   <button
                     type="button"
                     onClick={goPrev}
-                    disabled={wizardIndex === 0}
+                    disabled={!returnToFinalReview && wizardIndex === 0}
                     className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-                    Previous
+                    {returnToFinalReview ? 'Back to review' : 'Previous'}
                   </button>
                   <button
                     type="button"
                     onClick={() => void goNext()}
                     disabled={!isStepValid(wizardIndex)}
-                    className="inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--color-primary)] px-5 text-[14px] font-semibold text-[color:var(--color-primary-text)] shadow-none transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+                    className={cn(onbWizardNextBtn, 'bg-[color:var(--onb-blue)] text-white')}
                   >
-                    {wizardIndex === WIZARD_CONTENT_COUNT - 1 ? 'Review' : 'Next'}
+                    {returnToFinalReview
+                      ? 'Save and return to review'
+                      : wizardIndex === WIZARD_CONTENT_COUNT - 1
+                        ? 'Review'
+                        : 'Next'}
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                   </button>
                 </div>

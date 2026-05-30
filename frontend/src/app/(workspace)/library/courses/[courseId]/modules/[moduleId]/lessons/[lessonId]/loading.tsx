@@ -1,5 +1,4 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-
+/** Lesson-to-lesson navigation uses in-memory course cache — avoid full-page morph loader. */
 export default function LibraryLessonDetailLoading() {
-  return <RouteMorphLoading label="Loading lesson" variant="embedded" />
+  return null
 }

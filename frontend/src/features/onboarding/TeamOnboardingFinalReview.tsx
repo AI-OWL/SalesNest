@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, FileUp, Loader2, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { onbQuizInputCls } from '@/app/onboarding/onboardingBlockTheme';
+import { onbPrimaryCta, onbQuizInputCls, onbSecondaryCta, onbWizardNextBtn } from '@/app/onboarding/onboardingBlockTheme';
 import { Textarea } from '@/components/ui/textarea';
 
 export type FinalReviewRow = {
@@ -78,7 +78,7 @@ export function TeamOnboardingFinalReview({
   if (phase === 'extras') {
     if (busy) {
       return (
-        <div className="flex min-h-[40vh] flex-1 flex-col items-center justify-center gap-4 px-4 py-12">
+        <div className="mx-auto flex min-h-[40vh] w-full max-w-4xl flex-1 flex-col items-center justify-center gap-4 px-4 py-12 sm:px-6">
           <Loader2 className="h-10 w-10 shrink-0 animate-spin text-[color:var(--onb-blue)]" aria-hidden />
           <p className="text-center text-[15px] font-medium text-black dark:text-[color:var(--t1)]">Generating your Company DNA…</p>
           <p className="max-w-sm text-center text-[13px] text-[color:var(--t2)]">
@@ -89,7 +89,7 @@ export function TeamOnboardingFinalReview({
     }
 
     return (
-      <div className="flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-6">
+      <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-6">
         <button
           type="button"
           className="mb-3 inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
@@ -112,14 +112,14 @@ export function TeamOnboardingFinalReview({
           refine everything later on the Company DNA page.
         </p>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
           <button
             type="button"
             disabled={busy}
             onClick={() => {
               void onFinish({ closingNotes: '', closingFile: null });
             }}
-            className="rounded-full bg-[color:var(--s3)] px-4 py-2 text-[13px] font-semibold text-[color:var(--t2)] ring-1 ring-[color:var(--line)] transition-colors hover:bg-[color:var(--s4)]"
+            className={cn(onbPrimaryCta, 'h-12 min-h-[48px] w-full sm:min-w-[200px] sm:flex-1')}
           >
             No — generate DNA
           </button>
@@ -128,10 +128,10 @@ export function TeamOnboardingFinalReview({
             disabled={busy}
             onClick={() => setWantsExtras(true)}
             className={cn(
-              'rounded-full px-4 py-2 text-[13px] font-semibold transition-colors',
-              wantsExtras === true
-                ? 'bg-[color:var(--onb-blue)] text-white'
-                : 'bg-[color:var(--s3)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s4)]',
+              onbSecondaryCta,
+              'h-12 min-h-[48px] w-full sm:min-w-[200px] sm:flex-1',
+              wantsExtras === true &&
+                'border-[color:color-mix(in_oklab,var(--onb-blue)_45%,var(--line)_55%)] bg-[color:var(--onb-blue-soft)]',
             )}
           >
             Yes — I have more
@@ -174,7 +174,7 @@ export function TeamOnboardingFinalReview({
               type="button"
               disabled={busy}
               onClick={() => void onFinish({ closingNotes: closingNotes.trim(), closingFile })}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[color:var(--color-primary)] px-5 text-[14px] font-semibold text-[color:var(--color-primary-text)] disabled:opacity-40 sm:w-auto"
+              className={cn(onbPrimaryCta, 'h-12 w-full sm:w-auto sm:min-w-[260px]')}
             >
               {busy ? (
                 <>
@@ -192,7 +192,7 @@ export function TeamOnboardingFinalReview({
   }
 
   return (
-    <div className="flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-6">
+    <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-6">
       <button
         type="button"
         className="mb-3 inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
@@ -210,7 +210,8 @@ export function TeamOnboardingFinalReview({
         Step {idx + 1} of {sections.length}
       </p>
       <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
-        Each block shows what you entered. Edit in place, or jump back with the pencil. When all six look right, continue.
+        Each block shows what you entered. Use the pencil to edit a field — you will return here after saving. When every
+        section looks right, continue.
       </p>
 
       <div className="mb-4 mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Review sections">
@@ -306,7 +307,7 @@ export function TeamOnboardingFinalReview({
             type="button"
             onClick={() => setIdx((i) => Math.min(maxIdx, i + 1))}
             disabled={busy}
-            className="inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white disabled:opacity-40"
+            className={onbWizardNextBtn}
           >
             Next
             <ArrowRight className="h-4 w-4" aria-hidden />
@@ -319,7 +320,7 @@ export function TeamOnboardingFinalReview({
               setPhase('extras');
             }}
             disabled={busy}
-            className="inline-flex h-11 min-w-[140px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white disabled:opacity-40"
+            className={onbWizardNextBtn}
           >
             Continue
             <ArrowRight className="h-4 w-4" aria-hidden />

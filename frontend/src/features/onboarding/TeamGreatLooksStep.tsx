@@ -11,33 +11,34 @@ import {
   teamOnboardingTextareaAttachPad,
 } from '@/features/onboarding/teamOnboardingDocAttach';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
-import { MAX_ONBOARDING_TEXT_WORDS, countWords, wordsOverLimit } from '@/features/onboarding/onbWordLimit';
+import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
+import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
+import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
+import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
+import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import {
+  handleReviewEditGoForward,
+  handleReviewEditGoPrev,
+  reviewEditBackLabel,
+  reviewEditForwardLabel,
+} from '@/features/onboarding/teamOnboardingReviewEditNav';
+import { formatTopPerformerWithMetrics, formatWinLossStory } from '@/features/onboarding/teamOnboardingCondensedFields';
 
 const WIZARD_STEPS = [
   {
     microLabel: 'Top performers',
-    title: 'Describe your best rep or employee in 3–4 sentences',
-    hint: 'What do they do differently day to day? This becomes the behavioral anchor for coaching.',
-  },
-  {
-    microLabel: 'Metrics',
-    title: 'What are they measured on?',
-    hint: 'Quota, calls per day, NPS, time-to-value — whatever your team actually optimizes for.',
+    title: 'Best rep and how they are measured',
+    hint: 'What your best (or ideal) rep does differently day to day, and what performance is scored on — quota, retention, CSAT, billable hours, etc.',
   },
   {
     microLabel: 'Ramp & failure',
     title: 'Biggest reason new hires fail or take too long to ramp',
-    hint: 'Honest signal for the modules we prioritize first.',
+    hint: 'Honest signal for the modules we prioritize first — messaging, discovery, process, tools, or industry knowledge.',
   },
   {
-    microLabel: 'Win story',
-    title: 'A real example of a won deal or success (optional)',
-    hint: 'Even a short anecdote gives reps realistic success patterns to mirror.',
-  },
-  {
-    microLabel: 'Loss story',
-    title: 'A real example of a lost deal or miss (optional)',
-    hint: 'Powers the most realistic objection-handling scenarios.',
+    microLabel: 'Deal story',
+    title: 'One deal that went well or badly (optional)',
+    hint: 'A short win or loss anecdote powers realistic scenarios. Names redacted is fine — skip if you prefer.',
   },
 ] as const;
 
@@ -58,15 +59,19 @@ function isStepValid(
   const over = (s: string) => wordsOverLimit(s) > 0;
   switch (idx) {
     case 0:
-      return p.topPerformer.trim().length >= 40 && !over(p.topPerformer);
+      return (
+        answerHasRealContent(p.topPerformer, 40) &&
+        !over(p.topPerformer) &&
+        answerHasRealContent(p.keyMetrics, 12) &&
+        !over(p.keyMetrics)
+      );
     case 1:
-      return p.keyMetrics.trim().length >= 12 && !over(p.keyMetrics);
+      return answerHasRealContent(p.newHireFailure, 20) && !over(p.newHireFailure);
     case 2:
-      return p.newHireFailure.trim().length >= 20 && !over(p.newHireFailure);
-    case 3:
-      return !p.winStory.trim() || !over(p.winStory);
-    case 4:
-      return !p.lossStory.trim() || !over(p.lossStory);
+      return (
+        (!p.winStory.trim() && !p.lossStory.trim()) ||
+        ((!p.winStory.trim() || !over(p.winStory)) && (!p.lossStory.trim() || !over(p.lossStory)))
+      );
     default:
       return false;
   }
@@ -94,6 +99,7 @@ export interface TeamGreatLooksStepProps {
   onRemoveDocFile: (id: string) => void;
   controlledWizardIndex?: number;
   onWizardIndexChange?: (index: number) => void;
+  returnToFinalReview?: boolean;
 }
 
 export function TeamGreatLooksStep({
@@ -118,6 +124,7 @@ export function TeamGreatLooksStep({
   onRemoveDocFile,
   controlledWizardIndex,
   onWizardIndexChange,
+  returnToFinalReview,
 }: TeamGreatLooksStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openDocPicker = () => fileInputRef.current?.click();
@@ -154,57 +161,50 @@ export function TeamGreatLooksStep({
   const currentValid =
     !isReview && wizardIndex < QUESTION_COUNT ? isStepValid(wizardIndex, payload) : true;
 
-  const forwardDisabled = isReview
-    ? !canSubmit || busy
-    : isLastQuestion
-      ? !isStepValid(QUESTION_COUNT - 1, payload)
-      : !currentValid;
+  const forwardDisabled = returnToFinalReview
+    ? !currentValid || busy
+    : isReview
+      ? !canSubmit || busy
+      : isLastQuestion
+        ? !isStepValid(QUESTION_COUNT - 1, payload)
+        : !currentValid;
 
   const goForward = () => {
-    if (isReview) {
-      void onContinue();
-      return;
-    }
-    if (isLastQuestion) {
-      if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
-      setWizardIndex(REVIEW_INDEX);
-      return;
-    }
-    if (!currentValid) return;
-    setWizardIndex((i) => i + 1);
+    handleReviewEditGoForward(
+      returnToFinalReview,
+      isReview ? canSubmit && !busy : currentValid,
+      onContinue,
+      () => {
+        if (isReview) {
+          void onContinue();
+          return;
+        }
+        if (isLastQuestion) {
+          if (!isStepValid(QUESTION_COUNT - 1, payload)) return;
+          setWizardIndex(REVIEW_INDEX);
+          return;
+        }
+        if (!currentValid) return;
+        setWizardIndex((i) => i + 1);
+      },
+    );
   };
 
   const goPrevQuestion = () => {
-    if (isReview) {
-      setWizardIndex(QUESTION_COUNT - 1);
-      return;
-    }
-    if (wizardIndex > 0) {
-      setWizardIndex((i) => i - 1);
-      return;
-    }
-    onBack();
+    handleReviewEditGoPrev(returnToFinalReview, onBack, () => {
+      if (isReview) {
+        setWizardIndex(QUESTION_COUNT - 1);
+        return;
+      }
+      if (wizardIndex > 0) {
+        setWizardIndex((i) => i - 1);
+        return;
+      }
+      onBack();
+    });
   };
 
   const meta = !isReview ? WIZARD_STEPS[wizardIndex] : null;
-
-  const wordHint = (s: string) => {
-    const w = countWords(s);
-    const over = wordsOverLimit(s);
-    if (over > 0) {
-      return (
-        <p className="mt-1 text-[11px] text-amber-500/95" role="status">
-          {over} word{over === 1 ? '' : 's'} over {MAX_ONBOARDING_TEXT_WORDS} — shorten your answer or attach a PDF/DOCX
-          instead.
-        </p>
-      );
-    }
-    return (
-      <p className="mt-1 text-[11px] text-[color:var(--t3)]">
-        {w} / {MAX_ONBOARDING_TEXT_WORDS} words
-      </p>
-    );
-  };
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-4 sm:px-6">
@@ -217,7 +217,7 @@ export function TeamGreatLooksStep({
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          Back
+          {reviewEditBackLabel(returnToFinalReview)}
         </button>
         <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
           What &quot;Great&quot; Looks Like
@@ -252,10 +252,11 @@ export function TeamGreatLooksStep({
           {!isReview && meta ? (
           <>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-[11px] font-medium text-[color:var(--t2)]">
-              Question {wizardIndex + 1}
-              <span className="text-[color:var(--t3)]"> of {QUESTION_COUNT}</span>
-            </span>
+            <OnboardingQuestionCounter
+              questionIndex={wizardIndex}
+              questionTotal={QUESTION_COUNT}
+              sectionHint="this section"
+            />
             <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
               {meta.microLabel}
             </span>
@@ -270,32 +271,39 @@ export function TeamGreatLooksStep({
 
           <div className="mt-4 sm:mt-5">
             {wizardIndex === 0 ? (
-              <div className="relative">
-                <textarea
-                  rows={6}
-                  value={topPerformer}
-                  onChange={(e) => onTopPerformerChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="Name behaviors, habits, and outcomes your top people deliver…"
-                />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(topPerformer)}
+              <div className="space-y-4">
+                <div className="relative">
+                  <label htmlFor="b4-top" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Behaviors
+                  </label>
+                  <textarea
+                    id="b4-top"
+                    rows={5}
+                    value={topPerformer}
+                    onChange={(e) => onTopPerformerChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder="Best rep today, or the ideal rep you would hire — habits and outcomes they deliver…"
+                  />
+                  <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                  <OnboardingWordCount text={topPerformer} />
+                </div>
+                <div className="relative">
+                  <label htmlFor="b4-metrics" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Measured on
+                  </label>
+                  <textarea
+                    id="b4-metrics"
+                    rows={4}
+                    value={keyMetrics}
+                    onChange={(e) => onKeyMetricsChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder="e.g. closed revenue, renewal rate, CSAT/NPS, course completion %, billable hours…"
+                  />
+                  <OnboardingWordCount text={keyMetrics} />
+                </div>
               </div>
             ) : null}
             {wizardIndex === 1 ? (
-              <div className="relative">
-                <textarea
-                  rows={5}
-                  value={keyMetrics}
-                  onChange={(e) => onKeyMetricsChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="e.g. quota %, pipeline coverage, SQLs/week…"
-                />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(keyMetrics)}
-              </div>
-            ) : null}
-            {wizardIndex === 2 ? (
               <div className="relative">
                 <textarea
                   rows={6}
@@ -305,33 +313,39 @@ export function TeamGreatLooksStep({
                   placeholder="Where ramp breaks — messaging, discovery, process, tools…"
                 />
                 <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(newHireFailure)}
+                <OnboardingWordCount text={newHireFailure} />
               </div>
             ) : null}
-            {wizardIndex === 3 ? (
-              <div className="relative">
-                <textarea
-                  rows={6}
-                  value={winStory}
-                  onChange={(e) => onWinStoryChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="Optional — names redacted is fine."
-                />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(winStory)}
-              </div>
-            ) : null}
-            {wizardIndex === 4 ? (
-              <div className="relative">
-                <textarea
-                  rows={6}
-                  value={lossStory}
-                  onChange={(e) => onLossStoryChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-                  placeholder="Optional — helps realism in objection scenarios."
-                />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                {wordHint(lossStory)}
+            {wizardIndex === 2 ? (
+              <div className="space-y-4">
+                <div className="relative">
+                  <label htmlFor="b4-win" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Won / success (optional)
+                  </label>
+                  <textarea
+                    id="b4-win"
+                    rows={4}
+                    value={winStory}
+                    onChange={(e) => onWinStoryChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder="What happened, what worked. Names redacted is fine."
+                  />
+                  <OnboardingWordCount text={winStory} />
+                </div>
+                <div className="relative">
+                  <label htmlFor="b4-loss" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    Lost / miss (optional)
+                  </label>
+                  <textarea
+                    id="b4-loss"
+                    rows={4}
+                    value={lossStory}
+                    onChange={(e) => onLossStoryChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder="What went wrong and the lesson. Names redacted is fine."
+                  />
+                  <OnboardingWordCount text={lossStory} />
+                </div>
               </div>
             ) : null}
           </div>
@@ -356,17 +370,13 @@ export function TeamGreatLooksStep({
                     questionTitle={step.title}
                     valueDisplay={
                       i === 0
-                        ? topPerformer
+                        ? formatTopPerformerWithMetrics(topPerformer, keyMetrics)
                         : i === 1
-                          ? keyMetrics
-                          : i === 2
-                            ? newHireFailure
-                            : i === 3
-                              ? winStory || '—'
-                              : lossStory || '—'
+                          ? newHireFailure
+                          : formatWinLossStory(winStory, lossStory)
                     }
                     onEdit={() => setWizardIndex(i)}
-                    valueClassName={i <= 2 || (i === 3 && winStory) || (i === 4 && lossStory) ? 'whitespace-pre-wrap break-words' : undefined}
+                    valueClassName="whitespace-pre-wrap break-words"
                   />
                 ))}
               </div>
@@ -387,7 +397,7 @@ export function TeamGreatLooksStep({
               type="button"
               onClick={goPrevQuestion}
               disabled={(wizardIndex === 0 && !isReview) || busy}
-              className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
+              className={onbWizardPrevBtn}
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
               Previous
@@ -397,7 +407,7 @@ export function TeamGreatLooksStep({
               onClick={goForward}
               disabled={forwardDisabled}
               title={isReview && !canSubmit && !busy && submitDisabledHint ? submitDisabledHint : undefined}
-              className="inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-none transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+              className={onbWizardNextBtn}
             >
               {busy && isReview ? (
                 <>
@@ -406,7 +416,7 @@ export function TeamGreatLooksStep({
                 </>
               ) : (
                 <>
-                  {isReview ? 'Continue' : isLastQuestion ? 'Review' : 'Next'}
+                  {reviewEditForwardLabel(returnToFinalReview, isReview, isLastQuestion)}
                   {!busy ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden /> : null}
                 </>
               )}

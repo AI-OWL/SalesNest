@@ -7,7 +7,7 @@ import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
 
-const SPLASH_MIN_MS = 1600;
+const SPLASH_MIN_MS = 700;
 
 /**
  * OAuth / SSO return: show the same Instagram-style splash as email login, then route.

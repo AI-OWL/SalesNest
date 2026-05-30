@@ -9,16 +9,20 @@ import {
   AtSign,
   ChevronLeft,
   Github,
-  Grid2x2Plus,
   Loader2,
   Eye,
   EyeOff,
+  Grid2x2Plus,
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { useHatchAdminStore } from '@/store/hatchAdminStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire, loadModuleSuggestions } from '@/lib/companyDnaQuery'
+import {
+  prefetchAnalyticsOverview,
+  prefetchAnalyticsSearchableMembers,
+} from '@/lib/analytics/analyticsQuery'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -220,6 +224,12 @@ export function AuthPage() {
       // This fills the Zustand store so KPI cards are ready when the workspace mounts.
       void fetchEnhancedDashboard()
 
+      const loginRole = useAuthStore.getState().role
+      if (loginRole === 'owner' || loginRole === 'admin' || loginRole === 'manager') {
+        void prefetchAnalyticsOverview(queryClient, 30)
+        void prefetchAnalyticsSearchableMembers(queryClient)
+      }
+
       // Pre-fetch Company DNA then module suggestions into the React Query cache.
       // The banner strip (CompanyDnaResumeStrip) waits for BOTH before rendering,
       // so we chain them so both are ready before navigation completes.
@@ -247,9 +257,8 @@ export function AuthPage() {
         role: st.role,
       })
 
-      // Hold the splash for at least 1.6 s so the progress bar completes visually,
-      // then navigate. The prefetch runs concurrently so it's 1.6 s ahead.
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 1600))
+      // Brief splash so the transition feels intentional; prefetch runs in parallel.
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 700))
       router.replace(next)
     }
   }
@@ -273,11 +282,11 @@ export function AuthPage() {
         <main className="relative grid h-full min-h-0 grid-rows-1 overflow-hidden lg:grid-cols-2">
         <div className="sn-auth-left relative hidden h-full min-h-0 flex-col border-r border-[color:var(--border)] p-8 lg:flex">
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[color:var(--cosmos-base)] via-transparent to-[color:color-mix(in_oklab,var(--cosmos-base)_72%,transparent)]" />
-          <div className="relative z-20 flex shrink-0 items-center gap-2 text-lg font-semibold text-[color:var(--text)]">
+          <div className="relative z-20 flex shrink-0 items-center gap-2">
             <div className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--brand)]">
               <Grid2x2Plus className="size-5 text-white" aria-hidden />
             </div>
-            <span className="font-display tracking-tight">
+            <span className="font-display text-lg font-bold tracking-tight text-[color:var(--text)]">
               Sales<span className="text-[color:var(--brand)]">Nest</span>
             </span>
           </div>
@@ -317,9 +326,9 @@ export function AuthPage() {
           <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-3 pt-10 sm:pt-8 lg:pt-0">
             <div className="flex items-center gap-2 lg:hidden">
               <Grid2x2Plus className="size-5 text-[color:var(--brand)]" aria-hidden />
-              <p className="font-display text-lg font-bold tracking-tight text-[color:var(--text)]">
+              <span className="font-display text-base font-bold tracking-tight text-[color:var(--text)]">
                 Sales<span className="text-[color:var(--brand)]">Nest</span>
-              </p>
+              </span>
             </div>
 
             <div className="space-y-0.5">

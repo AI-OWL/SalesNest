@@ -23,8 +23,12 @@ import {
   Trophy,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
+import {
+  prefetchAnalyticsOverview,
+  prefetchAnalyticsSearchableMembers,
+} from '@/lib/analytics/analyticsQuery';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
@@ -130,6 +134,7 @@ function SidebarNavLink({
   onNavigate,
   badge,
   badgeVariant,
+  onPrefetch,
 }: {
   href: string;
   label: string;
@@ -139,6 +144,7 @@ function SidebarNavLink({
   onNavigate?: () => void;
   badge?: number;
   badgeVariant?: 'sessions' | 'alert';
+  onPrefetch?: () => void;
 }) {
   const showBadge = badge !== undefined && badge > 0;
   return (
@@ -146,6 +152,8 @@ function SidebarNavLink({
       href={href}
       prefetch
       onClick={() => onNavigate?.()}
+      onMouseEnter={() => onPrefetch?.()}
+      onFocus={() => onPrefetch?.()}
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
@@ -171,6 +179,7 @@ function SidebarNavLink({
 
 export function Sidebar() {
   const pathname = usePathname();
+  const queryClient = useQueryClient();
   const { user, profile, signOut } = useAuthStore();
   const role = useAuthRole();
   useGamificationStore();
@@ -515,6 +524,14 @@ export function Sidebar() {
                 collapsed={effectiveCollapsed}
                 onNavigate={isMobile ? closeMobileMenu : undefined}
                 badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
+                onPrefetch={
+                  item.href === '/analytics'
+                    ? () => {
+                        void prefetchAnalyticsOverview(queryClient, 30);
+                        void prefetchAnalyticsSearchableMembers(queryClient);
+                      }
+                    : undefined
+                }
               />
             ))
           )}

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Sparkles } from 'lucide-react'
+import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
+import type { CourseBuildChecklistStep } from '@/lib/library/courseBuildChecklist'
 import { cn } from '@/lib/utils'
 
 /** Smooth 0–cap% progress for indeterminate waits (auth boot, Suspense, etc.). */
@@ -29,9 +31,19 @@ export type ProgressLoadingStateProps = {
   label: string
   pct: number
   className?: string
+  /** Optional step-by-step checklist shown below the progress bar. */
+  checklistSteps?: CourseBuildChecklistStep[]
+  activeChecklistIndex?: number
 }
 
-export function ProgressLoadingState({ title, label, pct, className }: ProgressLoadingStateProps) {
+export function ProgressLoadingState({
+  title,
+  label,
+  pct,
+  className,
+  checklistSteps,
+  activeChecklistIndex = 0,
+}: ProgressLoadingStateProps) {
   const value = Math.max(0, Math.min(100, Math.round(pct)))
   const ring = 2 * Math.PI * 40
 
@@ -72,6 +84,9 @@ export function ProgressLoadingState({ title, label, pct, className }: ProgressL
         />
       </div>
       <p className="text-[13px] tabular-nums text-[color:var(--t3)]">{value}%</p>
+      {checklistSteps && checklistSteps.length > 0 ? (
+        <CourseBuildChecklist steps={checklistSteps} activeStepIndex={activeChecklistIndex} />
+      ) : null}
     </div>
   )
 }

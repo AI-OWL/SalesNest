@@ -43,6 +43,7 @@ export async function proxyBackendAuthRequest(
     headers,
     ...(body !== undefined ? { body } : {}),
     cache: 'no-store',
+    signal: AbortSignal.timeout(30_000),
   })
 
   const text = await r.text()

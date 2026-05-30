@@ -29,6 +29,8 @@ import {
   DNA_SKILL_PRESETS,
   type DnaAttachmentItem,
 } from '@/components/library/module-create/dnaCreateModuleSpec'
+import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
+import { LIBRARY_COURSE_BUILD_STEPS, libCourseProgressFromJob } from '@/lib/library/courseBuildChecklist'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
@@ -597,7 +599,11 @@ export function WizardCreateFlow({
   const [generationBrief, setGenerationBrief] = useState('')
   const [moduleLength, setModuleLength] = useState<'short' | 'standard' | 'deep'>('standard')
   const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
-  const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
+  const [libCourseProgress, setLibCourseProgress] = useState({
+    pct: 0,
+    label: '' as string | undefined,
+    checklistIndex: 0,
+  })
   const [courseReviewId, setCourseReviewId] = useState<string | null>(null)
   const [libraryAudienceTag, setLibraryAudienceTag] = useState<LibraryPrimaryAudienceTag>('mixed')
   const [jobFailed, setJobFailed] = useState(false)
@@ -687,7 +693,7 @@ export function WizardCreateFlow({
     libraryCourseJobId,
     phase === 'building' && Boolean(libraryCourseJobId) && !courseReviewId && !jobFailed,
     useCallback((j: LibraryCourseJobStatusWire) => {
-      setLibCourseProgress({ pct: j.progress_pct, label: j.step_label ?? undefined })
+      setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
       (courseId, moduleCount) => {
@@ -726,7 +732,7 @@ export function WizardCreateFlow({
     setPrepNotes('')
     setLibraryCourseJobId(null)
     setCourseReviewId(null)
-    setLibCourseProgress({ pct: 0, label: undefined })
+    setLibCourseProgress({ pct: 0, label: undefined, checklistIndex: 0 })
     setLibraryAudienceTag('mixed')
     setJobFailed(false)
   }
@@ -744,7 +750,7 @@ export function WizardCreateFlow({
     setPrepNotes('')
     setLibraryCourseJobId(null)
     setCourseReviewId(null)
-    setLibCourseProgress({ pct: 0, label: undefined })
+    setLibCourseProgress({ pct: 0, label: undefined, checklistIndex: 0 })
     setLibraryAudienceTag('mixed')
     setJobFailed(false)
     setPhase('dialogue')
@@ -920,7 +926,7 @@ export function WizardCreateFlow({
     fd.set('format', 'mixed')
     setCourseReviewId(null)
     setLibraryCourseJobId(null)
-    setLibCourseProgress({ pct: 2, label: 'Starting job…' })
+    setLibCourseProgress({ pct: 2, label: 'Starting job…', checklistIndex: 0 })
     setPhase('building')
     const started = await postStartLibraryCourseJob(fd)
     if (started.error || !started.data?.job_id) {
@@ -1525,6 +1531,10 @@ export function WizardCreateFlow({
             <p className="mt-2 text-[11px] text-[color:var(--t3)]">{libCourseProgress.label}</p>
           ) : null}
         </div>
+        <CourseBuildChecklist
+          steps={LIBRARY_COURSE_BUILD_STEPS}
+          activeStepIndex={libCourseProgress.checklistIndex}
+        />
         <InfoBanner>You can close this window — the course is saved on the server when the job finishes.</InfoBanner>
         <div className="flex items-center justify-between gap-3">
           <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
@@ -1601,7 +1611,11 @@ export function UploadCreateFlow({
   const [jobFailed, setJobFailed] = useState(false)
   const [courseReviewId, setCourseReviewId] = useState<string | null>(null)
   const [libraryCourseJobId, setLibraryCourseJobId] = useState<string | null>(null)
-  const [libCourseProgress, setLibCourseProgress] = useState({ pct: 0, label: '' as string | undefined })
+  const [libCourseProgress, setLibCourseProgress] = useState({
+    pct: 0,
+    label: '' as string | undefined,
+    checklistIndex: 0,
+  })
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -1639,7 +1653,7 @@ export function UploadCreateFlow({
     libraryCourseJobId,
     step === 3 && Boolean(libraryCourseJobId) && !courseReviewId,
     useCallback((j: LibraryCourseJobStatusWire) => {
-      setLibCourseProgress({ pct: j.progress_pct, label: j.step_label ?? undefined })
+      setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
       (courseId, moduleCount) => {
@@ -1713,7 +1727,7 @@ export function UploadCreateFlow({
     setJobId(null)
     setGenerated(null)
     setLibraryCourseJobId(null)
-    setLibCourseProgress({ pct: 2, label: 'Starting job…' })
+    setLibCourseProgress({ pct: 2, label: 'Starting job…', checklistIndex: 0 })
     setStep(3)
     const fd = new FormData()
     if (file) fd.set('file', file)
@@ -1942,6 +1956,12 @@ export function UploadCreateFlow({
             />
           </div>
         </div>
+        {libraryCourseJobId ? (
+          <CourseBuildChecklist
+            steps={LIBRARY_COURSE_BUILD_STEPS}
+            activeStepIndex={libCourseProgress.checklistIndex}
+          />
+        ) : null}
         <div className="mt-3">
           <InfoBanner>
             {libraryCourseJobId

@@ -46,9 +46,6 @@ export function useHatchCommandCenterData() {
 
   useEffect(() => {
     if (!initialized) {
-      void authFetch('/api/hatch/admin/new-hire-program/ensure', { method: 'POST' }).catch(
-        () => undefined,
-      );
       void fetchEnhancedDashboard();
       // Fallback to lightweight dashboard payload if enhanced endpoint is slow.
       const t = window.setTimeout(() => {

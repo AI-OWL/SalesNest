@@ -73,14 +73,20 @@
 }
 
 .sn-sidebar__logo-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--blue);
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  line-height: 0;
+}
+
+.sn-sidebar__logo-full {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  line-height: 0;
 }
 
 .sn-sidebar__collapse-btn {

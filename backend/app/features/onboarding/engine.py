@@ -196,6 +196,10 @@ class OnboardingEngine:
                 onboarding_blob["great_looks_block"] = payload.great_looks_block
             if payload.culture_block is not None:
                 onboarding_blob["culture_block"] = payload.culture_block
+            if payload.sales_team_block is not None:
+                onboarding_blob["sales_team_block"] = payload.sales_team_block
+            if payload.sales_process_block is not None:
+                onboarding_blob["sales_process_block"] = payload.sales_process_block
             cn = (
                 str(payload.onboarding_closing_notes or "").strip()
                 if payload.onboarding_closing_notes
@@ -265,6 +269,10 @@ class OnboardingEngine:
                 team_draft["great_looks_block"] = payload.great_looks_block
             if payload.culture_block is not None:
                 team_draft["culture_block"] = payload.culture_block
+            if payload.sales_team_block is not None:
+                team_draft["sales_team_block"] = payload.sales_team_block
+            if payload.sales_process_block is not None:
+                team_draft["sales_process_block"] = payload.sales_process_block
             if payload.enrichment is not None:
                 team_draft["enrichment"] = payload.enrichment
             if payload.flow_progress is not None:

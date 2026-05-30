@@ -33,11 +33,14 @@ from .schemas import (
     OnboardingCoachHintsResponse,
     OnboardingPathSelection,
     OnboardingStatusResponse,
+    OnboardingStepSuggestionsRequest,
+    OnboardingStepSuggestionsResponse,
     SkipOnboardingResponse,
     TeamOnboardingDraftPayload,
     TeamOnboardingDraftResponse,
     TeamOnboardingResponse,
 )
+from .step_suggestions import build_step_suggestions
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -184,6 +187,28 @@ def onboarding_coach_hints(body: OnboardingCoachHintsRequest):
     anonymous onboarding, and the response is derived only from the request body.
     """
     return build_coach_hints(body.path, dict(body.payload or {}))
+
+
+@router.post(
+    "/step-suggestions",
+    response_model=OnboardingStepSuggestionsResponse,
+)
+async def onboarding_step_suggestions(
+    body: OnboardingStepSuggestionsRequest,
+) -> OnboardingStepSuggestionsResponse:
+    """
+    Suggest answers for a team onboarding question using all prior answers + enrichment.
+    Unauthenticated like coach-hints (pre-org creation).
+    """
+    result = await build_step_suggestions(
+        body.step_key.strip(),
+        body.question_key.strip(),
+        dict(body.context or {}),
+    )
+    return OnboardingStepSuggestionsResponse(
+        suggestions=result.get("suggestions") or [],
+        hint=result.get("hint"),
+    )
 
 
 @router.post(

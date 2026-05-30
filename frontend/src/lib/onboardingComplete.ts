@@ -61,8 +61,12 @@ export interface CompleteTeamPayload {
   company_identity?: Record<string, unknown>;
   /** Block 2 — product, pricing, cycle, competitors (JSON on profile / org context) */
   what_you_sell_block?: Record<string, unknown>;
+  /** Sales team structure — geography, headcount, roles (JSON) */
+  sales_team_block?: Record<string, unknown>;
   /** Block 3 — ICP, personas, pains, objections, triggers (JSON) */
   icp_block?: Record<string, unknown>;
+  /** Sales motion, cycle, ACV, scripts (JSON) */
+  sales_process_block?: Record<string, unknown>;
   /** Performance culture — top reps, metrics, ramp, stories (JSON) */
   great_looks_block?: Record<string, unknown>;
   /** Voice, values, guardrails (JSON) */
@@ -73,11 +77,13 @@ export interface CompleteTeamPayload {
 
 /** Persisted on profile under onboarding_data.team_onboarding_draft.flow_progress */
 export interface TeamOnboardingFlowProgress {
-  /** 0 profile · 1 sell · 2 ICP · 3 great · 4 culture · 5 integrations · 6 final review */
+  /** 0 company · 1 team · 2 ICP · 3 products · 4 process · 5 training · 6 comms · 7 AI data · 8 review */
   team_flow_step: number;
-  /** Embedded company DNA wizard: 0–7 questions, 8 review */
+  /** Embedded company setup: 0–3 questions, 4 review */
   company_wizard_index?: number;
-  /** Block 2 wizard: 0–6 questions, 7 review */
+  team_structure_wizard_index?: number;
+  process_wizard_index?: number;
+  /** Products wizard: 0–3 questions, 4 review */
   sell_wizard_index?: number;
   /** Block 3 wizard: 0–5 questions, 6 review */
   icp_wizard_index?: number;
@@ -90,7 +96,9 @@ export interface TeamOnboardingFlowProgress {
 export interface TeamOnboardingDraftPayload {
   company_identity?: Record<string, unknown>;
   what_you_sell_block?: Record<string, unknown>;
+  sales_team_block?: Record<string, unknown>;
   icp_block?: Record<string, unknown>;
+  sales_process_block?: Record<string, unknown>;
   great_looks_block?: Record<string, unknown>;
   culture_block?: Record<string, unknown>;
   enrichment?: Record<string, unknown>;

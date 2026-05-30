@@ -13,7 +13,7 @@ export default function SkillsAnalyticsClient() {
   const loading = useAuthStore((s) => s.loading);
 
   if (!initialized || loading) {
-    return <InAppRouteLoading label="Loading team skill analytics" />;
+    return <InAppRouteLoading label="Loading team skill analytics" embedded />;
   }
 
   if (MANAGER_ROLES.has(role)) {

@@ -3,10 +3,14 @@ Hatch Admin Monitoring Service - Business logic for monitoring rep progress
 """
 
 import logging
-from collections import Counter
+from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
+
+from sqlalchemy import func
+from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
 from app.models.hatch_courses import HatchCourse
@@ -16,14 +20,19 @@ from app.models.hatch_modules import HatchModule
 from app.models.profiles import Profile
 from app.models.rep_flags import RepFlag
 from app.models.session_scores import SessionScore
+from app.models.team_invitations import TeamInvitation
 from app.models.training_sessions import TrainingSession
 
 from .monitoring_schemas import (
     AdminCohortsResponse,
     AdminCohortTeam,
     AllRepsProgressResponse,
+    AnalyticsOverviewResponse,
+    AnalyticsSearchableMember,
+    AnalyticsSearchableMembersResponse,
     CompletionPoint,
     HeatmapCell,
+    MemberAnalyticsSliceResponse,
     ModuleProgressSummary,
     RepCourseRecRow,
     RepDetailedProgress,
@@ -114,6 +123,242 @@ def _append_rep_summary(
     )
 
 
+@dataclass
+class _OrgMonitoringBundle:
+    enrollments: list[HatchEnrollment]
+    profiles_by_user: dict[UUID, Profile]
+    modules_by_course: dict[UUID, list[HatchModule]]
+    progress_by_enrollment: dict[UUID, list[HatchModuleProgress]]
+
+
+def _load_org_monitoring_bundle(db, organization_id: UUID) -> _OrgMonitoringBundle:
+    """Bulk-load org monitoring data in a fixed number of queries (no N+1)."""
+    enrollments = (
+        db.query(HatchEnrollment).filter(HatchEnrollment.organization_id == organization_id).all()
+    )
+    if not enrollments:
+        return _OrgMonitoringBundle([], {}, {}, {})
+
+    user_ids = list({e.user_id for e in enrollments})
+    profiles = db.query(Profile).filter(Profile.id.in_(user_ids)).all()
+    profiles_by_user = {p.id: p for p in profiles}
+
+    course_ids = list({e.course_id for e in enrollments if e.course_id})
+    modules_by_course: dict[UUID, list[HatchModule]] = defaultdict(list)
+    if course_ids:
+        modules = (
+            db.query(HatchModule)
+            .options(joinedload(HatchModule.content_blocks))
+            .filter(HatchModule.course_id.in_(course_ids))
+            .order_by(HatchModule.order_index)
+            .all()
+        )
+        for module in modules:
+            modules_by_course[module.course_id].append(module)
+
+    enrollment_ids = [e.id for e in enrollments]
+    progress_by_enrollment: dict[UUID, list[HatchModuleProgress]] = defaultdict(list)
+    if enrollment_ids:
+        progress_rows = (
+            db.query(HatchModuleProgress)
+            .filter(HatchModuleProgress.enrollment_id.in_(enrollment_ids))
+            .all()
+        )
+        for row in progress_rows:
+            progress_by_enrollment[row.enrollment_id].append(row)
+
+    return _OrgMonitoringBundle(
+        enrollments=enrollments,
+        profiles_by_user=profiles_by_user,
+        modules_by_course=dict(modules_by_course),
+        progress_by_enrollment=dict(progress_by_enrollment),
+    )
+
+
+def _scoped_rep_user_ids(
+    db, organization_id: UUID, viewer_id: UUID, viewer_role: str
+) -> Optional[set[UUID]]:
+    """
+    None = owner may see all sales-rep enrollments in the org.
+    Set = admin/manager may only see reps they invited (accepted email invites).
+    """
+    role_l = (viewer_role or "").lower()
+    if role_l in ("owner", "superadmin"):
+        return None
+
+    rows = (
+        db.query(TeamInvitation.accepted_by_id)
+        .filter(
+            TeamInvitation.organization_id == organization_id,
+            TeamInvitation.invited_by_id == viewer_id,
+            TeamInvitation.status == "accepted",
+            TeamInvitation.accepted_by_id.isnot(None),
+        )
+        .all()
+    )
+    return {row[0] for row in rows if row[0]}
+
+
+def _viewer_may_access_rep(
+    db, organization_id: UUID, viewer_id: UUID, viewer_role: str, target_user_id: UUID
+) -> bool:
+    allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
+    if allowed is None:
+        return True
+    return target_user_id in allowed
+
+
+def _iter_salesrep_enrollments(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]] = None,
+):
+    for enrollment in bundle.enrollments:
+        if allowed_user_ids is not None and enrollment.user_id not in allowed_user_ids:
+            continue
+        profile = bundle.profiles_by_user.get(enrollment.user_id)
+        if not profile:
+            continue
+        role_l = (profile.role or "").lower()
+        if role_l not in ("salesrep", ""):
+            continue
+        yield enrollment, profile
+
+
+def _build_all_reps_from_bundle(
+    bundle: _OrgMonitoringBundle,
+    allowed_user_ids: Optional[set[UUID]] = None,
+) -> AllRepsProgressResponse:
+    reps: list[RepProgressSummary] = []
+    total_completed = 0
+    total_graduated = 0
+
+    for enrollment, profile in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        modules = bundle.modules_by_course.get(enrollment.course_id, [])
+        all_progress = bundle.progress_by_enrollment.get(enrollment.id, [])
+
+        if enrollment.status == "completed":
+            total_completed += 1
+        if enrollment.status == "graduated":
+            total_graduated += 1
+
+        reps.append(
+            _append_rep_summary(
+                enrollment=enrollment,
+                profile=profile,
+                modules=modules,
+                all_progress=all_progress,
+            )
+        )
+
+    return AllRepsProgressResponse(
+        reps=reps,
+        total_enrolled=len(reps),
+        total_completed=total_completed,
+        total_graduated=total_graduated,
+    )
+
+
+def _build_team_analytics_from_bundle(
+    bundle: _OrgMonitoringBundle,
+    reps: list[RepProgressSummary],
+    days: int,
+    allowed_user_ids: Optional[set[UUID]] = None,
+) -> TeamAnalyticsResponse:
+    days = max(7, min(days, 90))
+    today = date.today()
+
+    buckets = [
+        ScoreBucket(label="0-20", count=0),
+        ScoreBucket(label="20-40", count=0),
+        ScoreBucket(label="40-60", count=0),
+        ScoreBucket(label="60-80", count=0),
+        ScoreBucket(label="80-100", count=0),
+    ]
+    for r in reps:
+        s = r.avg_score or 0
+        idx = min(4, int(s // 20))
+        if s >= 100:
+            idx = 4
+        buckets[idx].count += 1
+
+    heatmap: list[HeatmapCell] = []
+    modules_published = 0
+    total_assigned_modules = 0
+    completed_dates: list[date] = []
+
+    salesrep_count = 0
+    for enrollment, profile in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        if salesrep_count >= 40:
+            break
+        salesrep_count += 1
+
+        modules = bundle.modules_by_course.get(enrollment.course_id, [])
+        modules_published = max(modules_published, len(modules))
+        total_assigned_modules += len(modules)
+        prog_rows = bundle.progress_by_enrollment.get(enrollment.id, [])
+        pmap = {str(p.module_id): p for p in prog_rows}
+        rep_name = profile.full_name or profile.email or "Rep"
+
+        for m in modules:
+            p = pmap.get(str(m.id))
+            status = "not_started"
+            score = None
+            if p:
+                if p.status == "completed":
+                    status = "passed"
+                    if p.completed_at is not None:
+                        completed_dates.append(p.completed_at.date())
+                    if p.assessment_quiz_score is not None:
+                        score = float(p.assessment_quiz_score)
+                    elif p.milestone_call_score is not None:
+                        score = float(p.milestone_call_score)
+                    else:
+                        score = 80.0
+                elif p.status == "in_progress":
+                    status = "in_progress"
+                    score = float(p.assessment_quiz_score or p.milestone_call_score or 40)
+            meta = getattr(m, "module_metadata", None)
+            mp = getattr(p, "module_practice", None) if p else None
+            ven, vpass, vatt, vscore = _voice_practice_fields(meta, mp)
+            heatmap.append(
+                HeatmapCell(
+                    module_id=str(m.id),
+                    module_title=m.title,
+                    user_id=str(enrollment.user_id),
+                    rep_name=rep_name,
+                    score=score,
+                    status=status,
+                    end_of_module_voice_enabled=ven,
+                    voice_practice_passed=vpass,
+                    voice_practice_attempts=vatt,
+                    voice_practice_last_score=vscore,
+                )
+            )
+
+    completed_dates.sort()
+    completed_running = 0
+    idx = 0
+    completion_over_time: list[CompletionPoint] = []
+    for i in range(days - 1, -1, -1):
+        d = today - timedelta(days=i)
+        while idx < len(completed_dates) and completed_dates[idx] <= d:
+            completed_running += 1
+            idx += 1
+        pct = (
+            round((completed_running / total_assigned_modules) * 100, 1)
+            if total_assigned_modules > 0
+            else 0.0
+        )
+        completion_over_time.append(CompletionPoint(date=d.isoformat(), completion_pct=pct))
+
+    return TeamAnalyticsResponse(
+        completion_over_time=completion_over_time,
+        score_distribution=buckets,
+        heatmap=heatmap,
+        modules_published=modules_published,
+    )
+
+
 def _module_progress_summary(
     m: HatchModule, p: Optional[HatchModuleProgress]
 ) -> ModuleProgressSummary:
@@ -140,63 +385,161 @@ def _module_progress_summary(
 
 
 class HatchMonitoringService:
-    def get_all_reps_progress(self, organization_id: UUID) -> AllRepsProgressResponse:
+    def get_all_reps_progress(
+        self, organization_id: UUID, viewer_id: UUID, viewer_role: str
+    ) -> AllRepsProgressResponse:
         with get_db_session() as db:
-            enrollments = (
-                db.query(HatchEnrollment)
-                .filter(HatchEnrollment.organization_id == organization_id)
-                .all()
-            )
+            allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
+            bundle = _load_org_monitoring_bundle(db, organization_id)
+            return _build_all_reps_from_bundle(bundle, allowed)
 
-            reps = []
-            total_completed = 0
-            total_graduated = 0
+    def get_searchable_members(
+        self, organization_id: UUID, viewer_id: UUID, viewer_role: str
+    ) -> AnalyticsSearchableMembersResponse:
+        """Fast member list for analytics search — scoped to viewer's invited reps."""
+        with get_db_session() as db:
+            allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
+            bundle = _load_org_monitoring_bundle(db, organization_id)
+            reps_resp = _build_all_reps_from_bundle(bundle, allowed)
+            progress_by_user = {r.user_id: r for r in reps_resp.reps}
 
-            for enrollment in enrollments:
-                profile = db.query(Profile).filter(Profile.id == enrollment.user_id).first()
-                if not profile:
-                    continue
-                role_l = (profile.role or "").lower()
-                if role_l not in ("salesrep", ""):
-                    continue
+            q = db.query(Profile).filter(Profile.organization_id == organization_id)
+            q = q.filter(func.lower(Profile.role).in_(("salesrep", "")))
+            if allowed is not None:
+                if not allowed:
+                    return AnalyticsSearchableMembersResponse(members=[])
+                q = q.filter(Profile.id.in_(allowed))
 
-                # Count modules
-                modules = (
-                    db.query(HatchModule)
-                    .filter(HatchModule.course_id == enrollment.course_id)
-                    .all()
-                )
-                all_progress = (
-                    db.query(HatchModuleProgress)
-                    .filter(HatchModuleProgress.enrollment_id == enrollment.id)
-                    .all()
-                )
-
-                if enrollment.status == "completed":
-                    total_completed += 1
-                if enrollment.status == "graduated":
-                    total_graduated += 1
-
-                reps.append(
-                    _append_rep_summary(
-                        enrollment=enrollment,
-                        profile=profile,
-                        modules=modules,
-                        all_progress=all_progress,
+            profiles = q.order_by(Profile.full_name.asc().nullslast(), Profile.email.asc()).all()
+            members: list[AnalyticsSearchableMember] = []
+            for profile in profiles:
+                rep = progress_by_user.get(profile.id)
+                members.append(
+                    AnalyticsSearchableMember(
+                        user_id=profile.id,
+                        full_name=profile.full_name,
+                        email=profile.email,
+                        progress_percent=rep.progress_percent if rep else 0.0,
                     )
                 )
+            return AnalyticsSearchableMembersResponse(members=members)
 
-            return AllRepsProgressResponse(
-                reps=reps,
-                total_enrolled=len(reps),
-                total_completed=total_completed,
-                total_graduated=total_graduated,
+    def get_analytics_overview(
+        self, organization_id: UUID, viewer_id: UUID, viewer_role: str, days: int = 30
+    ) -> AnalyticsOverviewResponse:
+        """One round trip for the admin analytics page."""
+        with get_db_session() as db:
+            allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
+            bundle = _load_org_monitoring_bundle(db, organization_id)
+            reps_resp = _build_all_reps_from_bundle(bundle, allowed)
+            team = _build_team_analytics_from_bundle(bundle, reps_resp.reps, days, allowed)
+            return AnalyticsOverviewResponse(
+                reps=reps_resp.reps,
+                total_enrolled=reps_resp.total_enrolled,
+                total_completed=reps_resp.total_completed,
+                total_graduated=reps_resp.total_graduated,
+                completion_over_time=team.completion_over_time,
+                score_distribution=team.score_distribution,
+                heatmap=team.heatmap,
+                modules_published=team.modules_published,
+                range_days=max(7, min(days, 90)),
             )
 
-    def get_rep_detailed_progress(
-        self, organization_id: UUID, user_id: str
-    ) -> Optional[RepDetailedProgress]:
+    def get_member_analytics_slice(
+        self,
+        organization_id: UUID,
+        user_id: str,
+        viewer_id: UUID,
+        viewer_role: str,
+        days: int = 30,
+    ) -> MemberAnalyticsSliceResponse:
+        """Member drill-down in one request (detail + session trend)."""
+        range_days = max(7, min(days, 90))
+        try:
+            target_uuid = UUID(str(user_id))
+        except ValueError:
+            return MemberAnalyticsSliceResponse(detail=None, sessions=[], range_days=range_days)
+
         with get_db_session() as db:
+            if not _viewer_may_access_rep(db, organization_id, viewer_id, viewer_role, target_uuid):
+                return MemberAnalyticsSliceResponse(detail=None, sessions=[], range_days=range_days)
+
+            enrollment = (
+                db.query(HatchEnrollment)
+                .filter(
+                    HatchEnrollment.organization_id == organization_id,
+                    HatchEnrollment.user_id == user_id,
+                )
+                .first()
+            )
+            if not enrollment:
+                return MemberAnalyticsSliceResponse(detail=None, sessions=[], range_days=range_days)
+
+            profile = db.query(Profile).filter(Profile.id == user_id).first()
+            modules = (
+                db.query(HatchModule)
+                .options(joinedload(HatchModule.content_blocks))
+                .filter(HatchModule.course_id == enrollment.course_id)
+                .order_by(HatchModule.order_index)
+                .all()
+            )
+            all_progress = (
+                db.query(HatchModuleProgress)
+                .filter(HatchModuleProgress.enrollment_id == enrollment.id)
+                .all()
+            )
+            progress_map = {str(p.module_id): p for p in all_progress}
+
+            module_summaries = []
+            completed_count = 0
+            total_time = 0
+            for m in modules:
+                p = progress_map.get(str(m.id))
+                if p and p.status == "completed":
+                    completed_count += 1
+                if p:
+                    total_time += p.time_spent_seconds or 0
+                module_summaries.append(_module_progress_summary(m, p))
+
+            total_modules = len(modules)
+            progress_pct = (completed_count / total_modules * 100) if total_modules > 0 else 0
+
+            detail = RepDetailedProgress(
+                user_id=enrollment.user_id,
+                full_name=profile.full_name if profile else None,
+                email=profile.email if profile else None,
+                enrollment_id=enrollment.id,
+                enrollment_status=enrollment.status,
+                enrolled_at=enrollment.enrolled_at,
+                started_at=enrollment.started_at,
+                completed_at=enrollment.completed_at,
+                graduated_at=enrollment.graduated_at,
+                modules=module_summaries,
+                completed_modules=completed_count,
+                total_modules=total_modules,
+                progress_percent=round(progress_pct, 1),
+                total_time_spent_seconds=total_time,
+            )
+
+        skill = self.get_rep_skill_analytics(organization_id, user_id, days)
+        return MemberAnalyticsSliceResponse(
+            detail=detail,
+            sessions=skill.sessions,
+            range_days=range_days,
+        )
+
+    def get_rep_detailed_progress(
+        self, organization_id: UUID, user_id: str, viewer_id: UUID, viewer_role: str
+    ) -> Optional[RepDetailedProgress]:
+        try:
+            target_uuid = UUID(str(user_id))
+        except ValueError:
+            return None
+
+        with get_db_session() as db:
+            if not _viewer_may_access_rep(db, organization_id, viewer_id, viewer_role, target_uuid):
+                return None
+
             enrollment = (
                 db.query(HatchEnrollment)
                 .filter(
@@ -211,6 +554,7 @@ class HatchMonitoringService:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             modules = (
                 db.query(HatchModule)
+                .options(joinedload(HatchModule.content_blocks))
                 .filter(HatchModule.course_id == enrollment.course_id)
                 .order_by(HatchModule.order_index)
                 .all()
@@ -255,119 +599,15 @@ class HatchMonitoringService:
                 total_time_spent_seconds=total_time,
             )
 
-    def get_team_analytics(self, organization_id: UUID, days: int = 30) -> TeamAnalyticsResponse:
+    def get_team_analytics(
+        self, organization_id: UUID, viewer_id: UUID, viewer_role: str, days: int = 30
+    ) -> TeamAnalyticsResponse:
         """Charts + heatmap data for owner team progress UI."""
-        days = max(7, min(days, 90))
-        today = date.today()
-        summary = self.get_all_reps_progress(organization_id)
-        reps = summary.reps
-
-        buckets = [
-            ScoreBucket(label="0-20", count=0),
-            ScoreBucket(label="20-40", count=0),
-            ScoreBucket(label="40-60", count=0),
-            ScoreBucket(label="60-80", count=0),
-            ScoreBucket(label="80-100", count=0),
-        ]
-        for r in reps:
-            s = r.avg_score or 0
-            idx = min(4, int(s // 20))
-            if s >= 100:
-                idx = 4
-            buckets[idx].count += 1
-
-        heatmap: list[HeatmapCell] = []
-        modules_published = 0
-        completion_over_time: list[CompletionPoint] = []
-        total_assigned_modules = 0
-        completed_dates: list[date] = []
-
         with get_db_session() as db:
-            enrollments = (
-                db.query(HatchEnrollment)
-                .filter(HatchEnrollment.organization_id == organization_id)
-                .all()
-            )
-            for en in enrollments[:40]:
-                profile = db.query(Profile).filter(Profile.id == en.user_id).first()
-                if not profile:
-                    continue
-                role_l = (profile.role or "").lower()
-                if role_l not in ("salesrep", ""):
-                    continue
-                modules = (
-                    db.query(HatchModule)
-                    .filter(HatchModule.course_id == en.course_id)
-                    .order_by(HatchModule.order_index)
-                    .all()
-                )
-                modules_published = max(modules_published, len(modules))
-                total_assigned_modules += len(modules)
-                prog_rows = (
-                    db.query(HatchModuleProgress)
-                    .filter(HatchModuleProgress.enrollment_id == en.id)
-                    .all()
-                )
-                pmap = {str(p.module_id): p for p in prog_rows}
-                rep_name = profile.full_name or profile.email or "Rep"
-                for m in modules:
-                    p = pmap.get(str(m.id))
-                    status = "not_started"
-                    score = None
-                    if p:
-                        if p.status == "completed":
-                            status = "passed"
-                            if p.completed_at is not None:
-                                completed_dates.append(p.completed_at.date())
-                            if p.assessment_quiz_score is not None:
-                                score = float(p.assessment_quiz_score)
-                            elif p.milestone_call_score is not None:
-                                score = float(p.milestone_call_score)
-                            else:
-                                score = 80.0
-                        elif p.status == "in_progress":
-                            status = "in_progress"
-                            score = float(p.assessment_quiz_score or p.milestone_call_score or 40)
-                    meta = getattr(m, "module_metadata", None)
-                    mp = getattr(p, "module_practice", None) if p else None
-                    ven, vpass, vatt, vscore = _voice_practice_fields(meta, mp)
-                    heatmap.append(
-                        HeatmapCell(
-                            module_id=str(m.id),
-                            module_title=m.title,
-                            user_id=str(en.user_id),
-                            rep_name=rep_name,
-                            score=score,
-                            status=status,
-                            end_of_module_voice_enabled=ven,
-                            voice_practice_passed=vpass,
-                            voice_practice_attempts=vatt,
-                            voice_practice_last_score=vscore,
-                        )
-                    )
-
-        # Real cumulative completion trend from module completion timestamps (no synthetic ramp).
-        completed_dates.sort()
-        completed_running = 0
-        idx = 0
-        for i in range(days - 1, -1, -1):
-            d = today - timedelta(days=i)
-            while idx < len(completed_dates) and completed_dates[idx] <= d:
-                completed_running += 1
-                idx += 1
-            pct = (
-                round((completed_running / total_assigned_modules) * 100, 1)
-                if total_assigned_modules > 0
-                else 0.0
-            )
-            completion_over_time.append(CompletionPoint(date=d.isoformat(), completion_pct=pct))
-
-        return TeamAnalyticsResponse(
-            completion_over_time=completion_over_time,
-            score_distribution=buckets,
-            heatmap=heatmap,
-            modules_published=modules_published,
-        )
+            allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
+            bundle = _load_org_monitoring_bundle(db, organization_id)
+            reps_resp = _build_all_reps_from_bundle(bundle, allowed)
+            return _build_team_analytics_from_bundle(bundle, reps_resp.reps, days, allowed)
 
     def get_admin_cohorts(self, organization_id: UUID) -> AdminCohortsResponse:
         """Cohorts = Hatch courses with at least one enrollment (team selector)."""

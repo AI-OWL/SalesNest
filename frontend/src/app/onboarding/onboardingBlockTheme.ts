@@ -129,6 +129,13 @@ export const onbPrimaryCta =
 export const onbAccentPrimaryCta =
   'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:h-[52px] sm:text-base';
 
+/** Wizard footer — primary forward (crisp blue when enabled, clearly muted when disabled). */
+export const onbWizardNextBtn =
+  'inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-[0_0_12px_rgba(59,130,246,0.22)] transition-[filter,opacity,box-shadow] hover:brightness-110 disabled:pointer-events-none disabled:bg-[color:color-mix(in_oklab,var(--onb-blue)_35%,var(--s3)_65%)] disabled:text-white/70 disabled:opacity-100 disabled:shadow-none disabled:saturate-[0.65]';
+
+export const onbWizardPrevBtn =
+  'inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35';
+
 /** Secondary / enterprise-style CTA. */
 export const onbSecondaryCta =
   'h-12 w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] text-sm font-semibold text-[color:var(--t1)] shadow-none transition-colors hover:border-[color:var(--line2)] hover:bg-[color:var(--s4)] sm:text-[15px]';

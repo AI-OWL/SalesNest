@@ -21,6 +21,10 @@ import {
   repHomeLearningResumeStripVisible,
 } from '@/features/home/repHomeLearningResumeStripVisibility';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
+import {
+  prefetchAnalyticsOverview,
+  prefetchAnalyticsSearchableMembers,
+} from '@/lib/analytics/analyticsQuery';
 import { SettingsModal } from '@/components/settings/SettingsModal';
 import { HatchAdminFooter } from '@/components/hatch/HatchAdminFooter';
 import { StreakAtRiskReminder } from '@/features/home/StreakAtRiskReminder';
@@ -115,6 +119,14 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       queryFn: () => getLeaderboard(lbLimit),
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
+    if (role === 'owner' || role === 'admin' || role === 'manager') {
+      void prefetchAnalyticsOverview(queryClient, 30).catch(() => {
+        /* analytics page handles errors */
+      });
+      void prefetchAnalyticsSearchableMembers(queryClient).catch(() => {
+        /* search handles errors */
+      });
+    }
   }, [user?.id, queryClient, role]);
 
   useEffect(() => {

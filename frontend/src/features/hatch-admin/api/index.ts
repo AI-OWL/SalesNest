@@ -457,6 +457,49 @@ export async function fetchTeamAnalytics(rangeDays = 30) {
   }>(`/api/hatch/admin/analytics/team?range_days=${rangeDays}`);
 }
 
+export type AnalyticsOverviewPayload = {
+  reps: HatchRepProgressRow[];
+  total_enrolled: number;
+  total_completed: number;
+  total_graduated: number;
+  completion_over_time: { date: string; completion_pct: number }[];
+  score_distribution: { label: string; count: number }[];
+  heatmap: HatchTeamHeatmapCell[];
+  modules_published: number;
+  range_days: number;
+};
+
+export type MemberAnalyticsSlicePayload = {
+  detail: HatchRepDetailedProgressPayload | null;
+  sessions: RepSkillSessionRow[];
+  range_days: number;
+};
+
+export type AnalyticsSearchableMemberRow = {
+  user_id: string;
+  full_name: string | null;
+  email: string | null;
+  progress_percent: number;
+};
+
+export async function fetchAnalyticsSearchableMembers() {
+  return api.get<{ members: AnalyticsSearchableMemberRow[] }>(
+    '/api/hatch/admin/analytics/members',
+  );
+}
+
+export async function fetchAnalyticsOverview(rangeDays = 30) {
+  return api.get<AnalyticsOverviewPayload>(
+    `/api/hatch/admin/analytics/overview?range_days=${rangeDays}`,
+  );
+}
+
+export async function fetchMemberAnalyticsSlice(userId: string, rangeDays = 30) {
+  return api.get<MemberAnalyticsSlicePayload>(
+    `/api/hatch/admin/analytics/member/${encodeURIComponent(userId)}?range_days=${rangeDays}`,
+  );
+}
+
 export type AdminCohortTeam = {
   id: string;
   name: string;

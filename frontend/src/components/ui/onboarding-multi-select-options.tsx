@@ -14,6 +14,12 @@ export interface OnboardingMultiSelectOptionsProps {
   onChange: (next: string[]) => void;
   disabled?: boolean;
   className?: string;
+  /** Shown above options (e.g. “Select 1 to 3”). */
+  selectionHint?: string;
+  /** Cap how many options can be selected at once. */
+  maxSelections?: number;
+  /** Only show the custom field when this option id is selected. */
+  showCustomWhenId?: string;
   /** Optional free-text field shown below the list (e.g. “Other” nuance). */
   customLabel?: string;
   customPlaceholder?: string;
@@ -32,6 +38,9 @@ export function OnboardingMultiSelectOptions({
   onChange,
   disabled = false,
   className,
+  selectionHint,
+  maxSelections,
+  showCustomWhenId,
   customLabel,
   customPlaceholder,
   customValue = '',
@@ -39,17 +48,27 @@ export function OnboardingMultiSelectOptions({
   customHint,
 }: OnboardingMultiSelectOptionsProps) {
   const selected = new Set(value);
+  const showCustom =
+    customLabel != null &&
+    onCustomChange != null &&
+    (showCustomWhenId ? selected.has(showCustomWhenId) : true);
 
   function toggle(id: string) {
     if (disabled) return;
     const next = new Set(selected);
     if (next.has(id)) next.delete(id);
-    else next.add(id);
+    else {
+      if (maxSelections != null && next.size >= maxSelections) return;
+      next.add(id);
+    }
     onChange([...next]);
   }
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
+      {selectionHint ? (
+        <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">{selectionHint}</p>
+      ) : null}
       <div className="flex flex-col gap-2.5" role="group" aria-label="Selectable options">
         {options.map((opt) => {
           const isOn = selected.has(opt.id);
@@ -77,7 +96,7 @@ export function OnboardingMultiSelectOptions({
                 />
               ) : (
                 <span
-                  className="h-5 w-5 shrink-0 rounded-md border border-[color:var(--line)] bg-[color:var(--s2)]/80 opacity-80"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border-2 border-[color:color-mix(in_oklab,var(--t3)_55%,var(--line)_45%)] bg-[color:var(--s2)]"
                   aria-hidden
                 />
               )}
@@ -86,7 +105,7 @@ export function OnboardingMultiSelectOptions({
         })}
       </div>
 
-      {customLabel != null && onCustomChange ? (
+      {showCustom ? (
         <div className="mt-1">
           <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
             {customLabel}

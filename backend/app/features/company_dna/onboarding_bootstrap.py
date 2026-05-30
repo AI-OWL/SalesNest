@@ -67,12 +67,43 @@ def _objection_phrase_tokens(raw: str, *, max_items: int) -> List[str]:
     return _split_bullet_lines(s, max_items=max_items)
 
 
+def _objection_line_to_entry(line: str) -> Optional[Dict[str, Any]]:
+    t = line.strip().lstrip("-*0123456789.) ").strip()
+    if len(t) < 8:
+        return None
+    if "|" in t:
+        obj, _, reb = t.partition("|")
+        objection = obj.strip()
+        rebuttal = reb.strip()
+        if len(objection) >= 3:
+            return {
+                "text": objection[:500],
+                "frequency": "common",
+                "ai_response": rebuttal[:2000],
+            }
+    return {"text": t[:500], "frequency": "common", "ai_response": ""}
+
+
 def _lines_to_objections(text: str, *, max_items: int = 14) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
+    if "\n" in text or "•" in text:
+        for line in text.replace("\r", "").split("\n"):
+            entry = _objection_line_to_entry(line)
+            if entry:
+                out.append(entry)
+            if len(out) >= max_items:
+                return out
+    if out:
+        return out
     for t in _objection_phrase_tokens(text, max_items=max_items * 2):
         if len(t) < 8:
             continue
-        out.append({"text": t[:500], "frequency": "common", "ai_response": ""})
+        if "|" in t:
+            entry = _objection_line_to_entry(t)
+            if entry:
+                out.append(entry)
+        else:
+            out.append({"text": t[:500], "frequency": "common", "ai_response": ""})
         if len(out) >= max_items:
             break
     return out
@@ -185,7 +216,7 @@ def rehydrate_structured_dna_from_saved_blocks(row: CompanyDna) -> bool:
         if merged_icp and not (icp.get("description") or "").strip():
             icp["description"] = merged_icp[:20000]
             changed = True
-        br = _s(icp_b.get("primary_buyer_persona"))
+        br = _s(icp_b.get("primary_buyer_role")) or _s(icp_b.get("primary_buyer_persona"))
         if br and not (icp.get("buyer_role") or "").strip():
             icp["buyer_role"] = br[:500]
             changed = True
@@ -254,7 +285,7 @@ def bootstrap_company_dna_from_team_onboarding(
         merged_icp = "\n\n".join(p for p in desc_parts if p)
         if merged_icp:
             icp["description"] = merged_icp[:20000]
-        br = _s(icp_block.get("primary_buyer_persona"))
+        br = _s(icp_block.get("primary_buyer_role")) or _s(icp_block.get("primary_buyer_persona"))
         if br:
             icp["buyer_role"] = br[:500]
         pains = _split_bullet_lines(_s(icp_block.get("pain_points")), max_items=14)

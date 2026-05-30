@@ -6,24 +6,48 @@
  * All colours from app CSS tokens (var(--bg), var(--s1)…) to match workspace theme.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   Plus,
+  RefreshCw,
   Sparkles,
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
 import { postStartLibraryCourseJob } from '@/lib/api/companyDna'
+import {
+  generateHatchModuleContent,
+  pollHatchGenerationStatus,
+} from '@/lib/library/courseAdminApi'
+import { ensureNewHireProgram, pollNewHireContentStatus } from '@/lib/library/ensureNewHireProgram'
+import {
+  customScopeLabel,
+  isBrandNewHireAudience,
+  NEW_HIRE_EXTENDED_MODULE_COUNT,
+  NEW_HIRE_SHORTENED_MODULE_COUNT,
+  NEW_HIRE_STANDARD_LESSONS_PER_MODULE,
+  NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
+  STANDARD_NEW_HIRE_MODULE_COUNT,
+  standardNewHireScopeLabel,
+  type NewHireScopeMode,
+} from '@/lib/library/newHireCourseWizard'
 import type { CompanyDnaWire } from '@/types/companyDna'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { ProgressLoadingState } from '@/components/ui/progress-loading-state'
+import {
+  libraryJobActiveStepIndex,
+  newHireActiveStepIndex,
+  regenerateActiveStepIndex,
+  stepsForBuildMode,
+  type CourseBuildChecklistMode,
+} from '@/lib/library/courseBuildChecklist'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -54,9 +78,9 @@ const INITIAL: WizardState = {
   courseGoal: '',
   expectations: '',
   difficulty: 'standard',
-  numModules: 3,
-  lessonsPerModule: 3,
-  durationPerLesson: 10,
+  numModules: STANDARD_NEW_HIRE_MODULE_COUNT,
+  lessonsPerModule: NEW_HIRE_STANDARD_LESSONS_PER_MODULE,
+  durationPerLesson: NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
   learningFocus: [],
   extraNotes: '',
 }
@@ -376,13 +400,27 @@ function ReviewRow({ label, value, onEdit }: { label: string; value: string; onE
 
 // ─── Building overlay ─────────────────────────────────────────────────────────
 
-function BuildingOverlay({ pct, label }: { pct: number; label: string }) {
+function BuildingOverlay({
+  pct,
+  label,
+  title = 'Building your course…',
+  checklistMode,
+  activeChecklistIndex,
+}: {
+  pct: number
+  label: string
+  title?: string
+  checklistMode: CourseBuildChecklistMode
+  activeChecklistIndex: number
+}) {
   return (
     <ProgressLoadingState
-      title="Building your course…"
+      title={title}
       label={label}
       pct={pct}
       className="flex-1 py-24"
+      checklistSteps={stepsForBuildMode(checklistMode)}
+      activeChecklistIndex={activeChecklistIndex}
     />
   )
 }
@@ -393,12 +431,14 @@ function CourseGenerationComplete({
   warning,
   onOpenCourse,
   onBackToLibrary,
+  onRegenerate,
 }: {
   courseName: string
   moduleCount: number
   warning?: string | null
   onOpenCourse: () => void
   onBackToLibrary: () => void
+  onRegenerate: () => void
 }) {
   return (
     <div className="flex flex-col items-center gap-8 py-10 text-center animate-in fade-in duration-300">
@@ -423,22 +463,35 @@ function CourseGenerationComplete({
           {warning}
         </div>
       ) : null}
-      <div className="flex w-full max-w-sm flex-col gap-3 sm:flex-row sm:justify-center">
+      <div className="flex w-full max-w-lg flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            onClick={onOpenCourse}
+            className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)]"
+          >
+            Open course
+            <ArrowRight className="size-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={onBackToLibrary}
+            className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+          >
+            Back to library
+          </button>
+        </div>
         <button
           type="button"
-          onClick={onOpenCourse}
-          className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)]"
+          onClick={onRegenerate}
+          className="flex w-full items-center justify-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-3 text-[14px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
         >
-          Open course
-          <ArrowRight className="size-4" aria-hidden />
+          <RefreshCw className="size-4" aria-hidden />
+          Regenerate Course
         </button>
-        <button
-          type="button"
-          onClick={onBackToLibrary}
-          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-        >
-          Back to library
-        </button>
+        <p className="text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+          Rebuilds all lesson content from your Company DNA using the same course outline.
+        </p>
       </div>
     </div>
   )
@@ -497,8 +550,38 @@ function CustomInputCard({
 
 // ─── Main wizard ──────────────────────────────────────────────────────────────
 
-export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
+function applyStandardNewHireDefaults(
+  setState: Dispatch<SetStateAction<WizardState>>,
+  companyName?: string,
+) {
+  setState((p) => ({
+    ...p,
+    audienceType: 'new_hire',
+    numModules: STANDARD_NEW_HIRE_MODULE_COUNT,
+    lessonsPerModule: NEW_HIRE_STANDARD_LESSONS_PER_MODULE,
+    durationPerLesson: NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
+    courseName:
+      p.courseName.trim().length >= 3
+        ? p.courseName
+        : companyName
+          ? `${companyName} New Hire Onboarding`
+          : 'New Hire Onboarding',
+    courseGoal:
+      p.courseGoal.trim() ||
+      'Ramp new hires from Company DNA through live-call readiness with voice checks on every module.',
+  }))
+}
+
+export function CourseCreationWizard({
+  onClose,
+  initialAudience,
+}: {
+  onClose: () => void
+  /** e.g. `new_hire` from `/library/new?cohort=new_hire` */
+  initialAudience?: string | null
+}) {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [step, setStep] = useState<WizardStep>(0)
   const [state, setState] = useState<WizardState>(INITIAL)
   const [customAudienceText, setCustomAudienceText] = useState('')
@@ -510,11 +593,18 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
   const [building, setBuilding] = useState(false)
   const [buildPct, setBuildPct] = useState(0)
   const [buildLabel, setBuildLabel] = useState('Starting…')
+  const [buildChecklistMode, setBuildChecklistMode] = useState<CourseBuildChecklistMode>('library')
+  const [buildChecklistIndex, setBuildChecklistIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [completedCourseId, setCompletedCourseId] = useState<string | null>(null)
   const [completedModuleCount, setCompletedModuleCount] = useState(0)
   const [contentWarning, setContentWarning] = useState<string | null>(null)
+  const [buildingTitle, setBuildingTitle] = useState('Building your course…')
+  const [newHireScopeMode, setNewHireScopeMode] = useState<NewHireScopeMode>('standard')
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  const brandNewHire = isBrandNewHireAudience(state.audienceType, state.audienceCustom)
+  const useStandardNewHireProgram = brandNewHire && newHireScopeMode === 'standard'
 
   const { data: dna } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
@@ -539,12 +629,25 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
     if (!state.team) upd('team', 'sales')
   }, [state.team, upd])
 
+  // Deep-link / cohort: pre-select brand-new hire audience and standard program defaults
+  useEffect(() => {
+    const fromUrl = searchParams.get('cohort') ?? searchParams.get('audience') ?? initialAudience
+    if (fromUrl !== 'new_hire') return
+    setShowCustomAudience(false)
+    applyStandardNewHireDefaults(setState, dna?.company_name)
+    setNewHireScopeMode('standard')
+  }, [searchParams, initialAudience, dna?.company_name])
+
   useLibraryCourseJobPoll(
     jobId,
     building && Boolean(jobId) && !completedCourseId,
     useCallback((j) => {
+      setBuildChecklistMode('library')
       setBuildPct(j.progress_pct ?? 0)
       setBuildLabel(j.step_label ?? 'Working…')
+      setBuildChecklistIndex(
+        libraryJobActiveStepIndex(j.current_step ?? 0, j.status),
+      )
       if (j.status === 'complete' && j.course_id?.trim()) {
         setContentWarning(j.content_warning ?? null)
       }
@@ -613,12 +716,86 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
         : [...p.learningFocus, t],
     }))
 
-  const generate = useCallback(async () => {
+  const generateStandardNewHireProgram = useCallback(async () => {
     setBuilding(true)
+    setBuildingTitle('Building your course…')
     setError(null)
     setCompletedCourseId(null)
     setCompletedModuleCount(0)
     setContentWarning(null)
+    setBuildChecklistMode('new_hire')
+    setBuildChecklistIndex(0)
+    setBuildPct(0)
+    setBuildLabel('Creating standard Sales Ramp…')
+
+    const ensured = await ensureNewHireProgram()
+    if (!ensured.ok || !ensured.courseId) {
+      setBuilding(false)
+      setError('Could not create the standard new-hire program. Try again or customize the structure.')
+      return
+    }
+
+    const courseId = ensured.courseId
+    if (!ensured.contentQueued) {
+      setBuilding(false)
+      setCompletedCourseId(courseId)
+      setCompletedModuleCount(STANDARD_NEW_HIRE_MODULE_COUNT)
+      window.dispatchEvent(new CustomEvent('library-modules-changed'))
+      return
+    }
+
+    for (let i = 0; i < 120; i++) {
+      const st = await pollNewHireContentStatus()
+      if (st.error) {
+        setBuilding(false)
+        setError(st.error)
+        return
+      }
+      setBuildPct(st.percent)
+      setBuildChecklistIndex(newHireActiveStepIndex(st.percent, st.modulesTotal))
+      setBuildLabel(
+        st.modulesTotal > 0
+          ? `Generating lessons (${st.modulesDone}/${st.modulesTotal})…`
+          : 'Generating lesson content…',
+      )
+      if (st.status === 'complete') {
+        setCompletedCourseId(courseId)
+        setCompletedModuleCount(st.modulesTotal || STANDARD_NEW_HIRE_MODULE_COUNT)
+        setBuilding(false)
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
+        return
+      }
+      if (st.status === 'failed') {
+        setBuilding(false)
+        setError(st.error ?? 'Lesson generation failed. Open the course to retry empty modules.')
+        return
+      }
+      await new Promise((r) => setTimeout(r, 3000))
+    }
+
+    setBuilding(false)
+    setCompletedCourseId(courseId)
+    setCompletedModuleCount(STANDARD_NEW_HIRE_MODULE_COUNT)
+    setContentWarning(
+      'Program scaffolding is ready; lesson generation is still running. Open the course to check progress.',
+    )
+    window.dispatchEvent(new CustomEvent('library-modules-changed'))
+  }, [])
+
+  const generate = useCallback(async () => {
+    if (useStandardNewHireProgram) {
+      await generateStandardNewHireProgram()
+      return
+    }
+
+    setBuilding(true)
+    setBuildingTitle('Building your course…')
+    setError(null)
+    setCompletedCourseId(null)
+    setCompletedModuleCount(0)
+    setContentWarning(null)
+    setBuildChecklistMode('library')
+    setBuildChecklistIndex(0)
     setBuildPct(0)
     setBuildLabel('Initializing…')
 
@@ -660,7 +837,61 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
       setBuilding(false)
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
     }
-  }, [state])
+  }, [state, useStandardNewHireProgram, generateStandardNewHireProgram])
+
+  const regenerateCourse = useCallback(async () => {
+    const courseId = completedCourseId
+    if (!courseId || building) return
+
+    setBuilding(true)
+    setBuildingTitle('Regenerating your course…')
+    setError(null)
+    setContentWarning(null)
+    setBuildChecklistMode('regenerate')
+    setBuildChecklistIndex(0)
+    setBuildPct(0)
+    setBuildLabel('Starting regeneration…')
+
+    const started = await generateHatchModuleContent(courseId)
+    if (!started.ok) {
+      setBuilding(false)
+      setError(started.error ?? 'Could not start regeneration.')
+      return
+    }
+
+    const maxAttempts = 90
+    const intervalMs = 2000
+    for (let i = 0; i < maxAttempts; i++) {
+      const st = await pollHatchGenerationStatus(courseId)
+      if (st.error) {
+        setBuilding(false)
+        setError(st.error)
+        return
+      }
+      setBuildPct(st.percent)
+      setBuildChecklistIndex(regenerateActiveStepIndex(st.percent, st.totalModules))
+      setBuildLabel(
+        st.totalModules > 0
+          ? `Writing lessons (${st.modulesReady}/${st.totalModules})…`
+          : 'Writing lesson content…',
+      )
+      if (st.status === 'complete') {
+        if (st.totalModules > 0 && st.modulesReady < st.totalModules) {
+          setContentWarning(
+            `Lesson content was only generated for ${st.modulesReady} of ${st.totalModules} modules. Open the course to finish any empty modules.`,
+          )
+        }
+        setCompletedModuleCount(st.totalModules)
+        setBuilding(false)
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
+        return
+      }
+      await new Promise((r) => setTimeout(r, intervalMs))
+    }
+
+    setBuilding(false)
+    setError('Regeneration is taking longer than expected. Open the course to check progress.')
+  }, [building, completedCourseId])
 
   // Display labels for review
   const audienceLabel =
@@ -679,11 +910,22 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
           warning={contentWarning}
           onOpenCourse={openCompletedCourse}
           onBackToLibrary={openLibraryCourses}
+          onRegenerate={() => void regenerateCourse()}
         />
       )
     }
 
-    if (building) return <BuildingOverlay pct={buildPct} label={buildLabel} />
+    if (building) {
+      return (
+        <BuildingOverlay
+          pct={buildPct}
+          label={buildLabel}
+          title={buildingTitle}
+          checklistMode={buildChecklistMode}
+          activeChecklistIndex={buildChecklistIndex}
+        />
+      )
+    }
 
     if (step === 0) return (
       <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
@@ -696,7 +938,16 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
             key={o.id}
             option={o}
             selected={state.audienceType === o.id && !showCustomAudience}
-            onClick={() => { upd('audienceType', o.id); setShowCustomAudience(false) }}
+            onClick={() => {
+              upd('audienceType', o.id)
+              setShowCustomAudience(false)
+              if (o.id === 'new_hire') {
+                applyStandardNewHireDefaults(setState, dna?.company_name)
+                setNewHireScopeMode('standard')
+              } else {
+                setNewHireScopeMode('custom')
+              }
+            }}
           />
         ))}
         {!showCustomAudience ? (
@@ -807,20 +1058,107 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
       </div>
     )
 
-    if (step === 3) return (
-      <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
+    if (step === 3) {
+      const moduleMax = brandNewHire && newHireScopeMode === 'custom' ? NEW_HIRE_EXTENDED_MODULE_COUNT : 8
+
+      if (useStandardNewHireProgram) {
+        return (
+          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
+            <StepHeading
+              title="Standard new hire program"
+              sub="We use your org’s Sales Ramp — a fixed 13-module path from Company DNA through voice readiness. No need to pick module counts."
+            />
+            <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
+                Included in Sales Ramp
+              </p>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <li>Company DNA, role, ICP, product, objections, and methodology</li>
+                <li>Learning reads, examples, guided practice, and a voice check per module</li>
+                <li>Content generated from your Company DNA — edit any module after creation</li>
+              </ul>
+            </div>
+            <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
+              <Sparkles className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+              <p className="text-[13px] text-[color:var(--t2)]">
+                <span className="font-semibold text-[color:var(--t1)]">
+                  {STANDARD_NEW_HIRE_MODULE_COUNT} modules
+                </span>
+                {' · guided practice and voice readiness on each module'}
+              </p>
+            </div>
+            <div className="rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
+              <p className="text-[12px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
+                Optional adjustments
+              </p>
+              <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+                Need something different? Choose an option — you can still edit modules later.
+              </p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setNewHireScopeMode('custom')}
+                  className="rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                >
+                  Make changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewHireScopeMode('custom')
+                    upd('numModules', NEW_HIRE_SHORTENED_MODULE_COUNT)
+                  }}
+                  className="rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                >
+                  Shorten course
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewHireScopeMode('custom')
+                    upd('numModules', NEW_HIRE_EXTENDED_MODULE_COUNT)
+                  }}
+                  className="rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                >
+                  Add additional modules
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+      return (
+        <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
           title="Course scope"
-          sub="Set the size and structure. You can edit individual modules after the course is created."
+          sub={
+            brandNewHire
+              ? 'Custom structure for this course. The standard 13-module Sales Ramp is recommended for most new hires.'
+              : 'Set the size and structure. You can edit individual modules after the course is created.'
+          }
         />
 
-        {/* Grouped counter card — all three rows share one border */}
+        {brandNewHire ? (
+          <button
+            type="button"
+            onClick={() => {
+              applyStandardNewHireDefaults(setState, dna?.company_name)
+              setNewHireScopeMode('standard')
+            }}
+            className="self-start text-[13px] font-medium text-[color:var(--blue)] hover:underline"
+          >
+            ← Use standard {STANDARD_NEW_HIRE_MODULE_COUNT}-module Sales Ramp instead
+          </button>
+        ) : null}
+
         <div className="overflow-hidden rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)]">
           <CounterRow
             label="Modules"
             hint="How many modules in this course?"
             value={state.numModules}
-            min={1} max={8}
+            min={1}
+            max={moduleMax}
             unit=""
             onChange={(v) => upd('numModules', v)}
           />
@@ -828,7 +1166,8 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
             label="Lessons per module"
             hint="Number of lessons inside each module"
             value={state.lessonsPerModule}
-            min={1} max={6}
+            min={1}
+            max={6}
             unit=""
             onChange={(v) => upd('lessonsPerModule', v)}
           />
@@ -836,14 +1175,14 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
             label="Minutes per lesson"
             hint="Estimated length of each lesson"
             value={state.durationPerLesson}
-            min={5} max={30}
+            min={5}
+            max={30}
             unit="min"
             onChange={(v) => upd('durationPerLesson', v)}
             isLast
           />
         </div>
 
-        {/* Summary row */}
         <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
           <Sparkles className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
           <p className="text-[13px] text-[color:var(--t2)]">
@@ -858,7 +1197,8 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
           </p>
         </div>
       </div>
-    )
+      )
+    }
 
     if (step === 4) {
       const customTopics = state.learningFocus.filter((f) => !suggestions.includes(f))
@@ -974,7 +1314,15 @@ export function CourseCreationWizard({ onClose }: { onClose: () => void }) {
           <ReviewRow label="Goal" value={state.courseGoal} onEdit={() => setStep(2)} />
           <ReviewRow
             label="Scope"
-            value={`${state.numModules} modules · ${state.lessonsPerModule} lessons each · ${state.durationPerLesson} min/lesson`}
+            value={
+              useStandardNewHireProgram
+                ? standardNewHireScopeLabel()
+                : customScopeLabel(
+                    state.numModules,
+                    state.lessonsPerModule,
+                    state.durationPerLesson,
+                  )
+            }
             onEdit={() => setStep(3)}
           />
           <ReviewRow label="Practice topics" value={state.learningFocus.join(', ')} onEdit={() => setStep(4)} />

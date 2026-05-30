@@ -1,5 +1,4 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-
+/** Route shell stays mounted; page client renders its own skeleton. */
 export default function AnalyticsLoading() {
-  return <RouteMorphLoading label="Loading analytics" variant="embedded" />
+  return null;
 }

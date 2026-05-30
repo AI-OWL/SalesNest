@@ -12,11 +12,13 @@ export function GlobalSettingsButton({ className }: { className?: string }) {
       prefetch
       aria-label="Settings"
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/40',
+        'flex size-10 shrink-0 items-center justify-center rounded-xl text-[color:var(--t1)]',
+        'transition-colors hover:bg-white/[0.06] active:scale-[0.98]',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
         className,
       )}
     >
-      <Settings className="size-5" strokeWidth={1.5} aria-hidden />
+      <Settings className="size-[18px]" strokeWidth={1.75} aria-hidden />
     </Link>
   );
 }

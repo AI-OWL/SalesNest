@@ -157,7 +157,11 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
           );
         }
         if (result.error) {
-          set({ error: result.error, moduleLoading: false });
+          set({
+            error: result.error,
+            moduleLoading: false,
+            ...(result.status === 403 ? { currentModule: null } : {}),
+          });
           return;
         }
         if (!result.data) {
@@ -208,15 +212,28 @@ export const useHatchCourseRoomsStore = create<HatchCourseRoomsState>(
       const { course, currentModule } = get();
       if (!course || !currentModule) return;
 
-      // 1. Update localStorage (instant UI)
       setBlockCompleted(course.id, currentModule.id, blockId, true);
 
-      // 2. Call backend API (durability — fire and forget)
-      api
-        .post(`/api/hatch/learn/blocks/${blockId}/complete`)
-        .catch(() => {
-          // Silently fail — localStorage is the source of truth for UI
-        });
+      const completed = new Set(currentModule.blocksCompleted ?? []);
+      completed.add(blockId);
+      const blocksCompleted = [...completed];
+
+      set({
+        currentModule: {
+          ...currentModule,
+          blocksCompleted,
+        },
+        course: course
+          ? {
+              ...course,
+              modules: course.modules.map((m) =>
+                m.id === currentModule.id ? { ...m, blocksCompleted } : m,
+              ),
+            }
+          : null,
+      });
+
+      void api.post(`/api/hatch/learn/blocks/${blockId}/complete`);
     },
 
     completeModule: async (moduleId: string) => {

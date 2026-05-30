@@ -51,7 +51,7 @@ function PlacementPageContent() {
 
   // Config not found or not enabled — redirect to course
   if (initialized && !config?.enabled) {
-    router.push('/hatch/learn');
+    router.push('/home#rep-course-map');
     return null;
   }
 
@@ -64,7 +64,7 @@ function PlacementPageContent() {
         <Button
           variant="outline"
           className="mt-4"
-          onClick={() => router.push('/hatch/learn')}
+          onClick={() => router.push('/home#rep-course-map')}
         >
           Go to learning home
         </Button>
@@ -78,7 +78,7 @@ function PlacementPageContent() {
         badge="Placement"
         title="Skills placement"
         description="Short assessment and practice calls so we can tailor your Hatch path."
-        backHref="/hatch/learn"
+        backHref="/home#rep-course-map"
         backLabel="Back to course"
       />
       <PlacementProgress currentStep={currentStep} />

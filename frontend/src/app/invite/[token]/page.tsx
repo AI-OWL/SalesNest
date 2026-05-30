@@ -147,7 +147,7 @@ export default function InviteLandingPage() {
         if (result.data?.requires_personal_setup) {
           router.push('/onboarding/personal-setup');
         } else if (result.data?.requires_hatch) {
-          router.push('/hatch/learn');
+          router.push('/home#rep-course-map');
         } else {
           router.push('/home');
         }

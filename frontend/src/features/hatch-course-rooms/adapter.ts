@@ -31,6 +31,7 @@ interface BackendContentBlock {
   /** JSON object from API; rarely a JSON string if stored double-encoded. */
   content: Record<string, unknown> | string | null;
   is_completed?: boolean;
+  is_locked?: boolean;
 }
 
 interface BackendModuleSummary {
@@ -279,6 +280,7 @@ export function adaptModuleDetail(
       mpp && typeof mpp === 'object' && !Array.isArray(mpp)
         ? (mpp as ModulePracticeProgress)
         : null,
+    blocksCompleted: detail.blocks_completed ?? [],
   };
 }
 

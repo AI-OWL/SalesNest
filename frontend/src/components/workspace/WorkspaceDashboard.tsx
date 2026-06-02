@@ -1,8 +1,6 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import {
@@ -23,7 +21,10 @@ import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRada
 import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
 import { WorkspaceLeaderboard, type LeaderboardRep } from '@/components/workspace/WorkspaceLeaderboard';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
+import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
+import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
+import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 
@@ -116,7 +117,7 @@ export function WorkspaceDashboard({
   });
 
   const skillSix = useMemo(() => {
-    const reps = cc.skill_radar_reps;
+    const reps = cc.skill_radar_reps ?? [];
     if (!reps.length) {
       const z: SkillRadarSix = { pitch: 0, discovery: 0, objections: 0, closing: 0, followup: 0, tone: 0 };
       return { team: z, top: z };
@@ -152,7 +153,7 @@ export function WorkspaceDashboard({
   }, [bundle?.modules]);
 
   const leaderboardRows = useMemo((): LeaderboardRep[] => {
-    const sorted = [...cc.rep_details]
+    const sorted = [...(cc.rep_details ?? [])]
       .map((r) => ({ r, score: repAvg(r) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, 6);
@@ -171,7 +172,15 @@ export function WorkspaceDashboard({
 
   const showDataSetupPrompt =
     (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
-    dashboard.team_stats.total_enrolled === 0;
+    (dashboard.team_stats?.total_enrolled ?? 0) === 0;
+
+  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
+    totalEnrolled: dashboard.team_stats?.total_enrolled,
+    moduleCount: dashboard.course_summary?.module_count,
+    hasRepAnalyticsData:
+      (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
+  });
+  const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -195,25 +204,17 @@ export function WorkspaceDashboard({
               Get started
             </p>
             <h2 className="mt-2 text-[clamp(1.35rem,2.8vw,1.65rem)] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
-              {workspaceCopy.firstRun.title}
+              {setupCopy.title || workspaceCopy.firstRun.title}
             </h2>
             <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-              {workspaceCopy.firstRun.sub}
+              {setupCopy.description || workspaceCopy.firstRun.sub}
             </p>
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <Link
-                href="/library/create?cohort=new_hire&from=workspace"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 py-3 text-[14px] font-semibold text-white shadow-sm transition-[opacity,transform] hover:opacity-95 active:scale-[0.99]"
-              >
-                {workspaceCopy.firstRun.cta}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-              <Link
-                href="/team/invite"
-                className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
-              >
-                {workspaceCopy.firstRun.secondaryCta}
-              </Link>
+            <div className="mt-5">
+              <WorkspaceOnboardingEmptyActions
+                phase={onboardingPhase}
+                createCourseHref="/library/create?cohort=new_hire&from=workspace"
+                className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
+              />
             </div>
           </section>
         ) : null}
@@ -246,6 +247,7 @@ export function WorkspaceDashboard({
                 cc={cc}
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
+                onboardingPhase={onboardingPhase}
                 className="min-h-0 flex-1"
               />
             </div>

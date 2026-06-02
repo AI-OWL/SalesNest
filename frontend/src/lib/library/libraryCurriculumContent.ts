@@ -113,6 +113,14 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     const mission = pickString(c, ['missionTitle'])
     if (mission) sections.push({ type: 'heading', title: mission })
 
+    const body = pickString(c, ['body'])
+    if (body) sections.push({ type: 'paragraph', text: body })
+
+    const whatYoullDo = stringArray(c.whatYoullDo)
+    if (whatYoullDo.length) {
+      sections.push({ type: 'bullets', title: "What you'll do", items: whatYoullDo })
+    }
+
     const overview = asRecord(c.companyOverview)
     if (overview) {
       const learnHeading = pickString(overview, ['learnHeading'])

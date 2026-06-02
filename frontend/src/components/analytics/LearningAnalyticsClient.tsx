@@ -27,6 +27,9 @@ import {
   prefetchMemberAnalyticsSlice,
   type AnalyticsRangeDays,
 } from '@/lib/analytics/analyticsQuery';
+import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
+import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 const RANGES: { id: AnalyticsRangeDays; label: string }[] = [
@@ -164,6 +167,11 @@ export default function LearningAnalyticsClient() {
   const noData = !overviewPending && !overviewQuery.isError && reps.length === 0 && heatmap.length === 0;
   const memberDetailLoading = Boolean(selectedMemberId) && memberQuery.isFetching && !memberQuery.data?.detail;
 
+  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
+    hasRepAnalyticsData: reps.length > 0 || heatmap.length > 0,
+  });
+  const analyticsEmptyCopy = workspaceEmptyStateCopy(onboardingPhase);
+
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
@@ -249,23 +257,15 @@ export default function LearningAnalyticsClient() {
           <AnalyticsDashboardSkeleton />
         ) : noData ? (
           <section className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-6 p-10 text-center')}>
-            <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">No analytics data yet</h2>
+            <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">
+              {analyticsEmptyCopy.title || 'No analytics data yet'}
+            </h2>
             <p className="mt-2 text-[13px] text-[color:var(--t2)]">
-              Invite reps and assign modules to populate this dashboard.
+              {analyticsEmptyCopy.description ||
+                'Invite reps and assign modules to populate this dashboard.'}
             </p>
-            <div className="mt-5 flex justify-center gap-2">
-              <Link
-                href="/team/invite"
-                className="rounded-[8px] bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white"
-              >
-                Invite reps
-              </Link>
-              <Link
-                href="/library"
-                className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[12px] font-semibold text-[color:var(--t1)]"
-              >
-                Assign modules
-              </Link>
+            <div className="mt-5 flex justify-center">
+              <WorkspaceOnboardingEmptyActions phase={onboardingPhase} />
             </div>
           </section>
         ) : (

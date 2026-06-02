@@ -40,6 +40,8 @@ import {
 import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
 import {
   customScopeLabel,
+  CUSTOM_COURSE_DEFAULT_MODULE_COUNT,
+  CUSTOM_COURSE_MAX_MODULE_COUNT,
   isBrandNewHireAudience,
   NEW_HIRE_EXTENDED_MODULE_COUNT,
   NEW_HIRE_SHORTENED_MODULE_COUNT,
@@ -629,6 +631,15 @@ function suggestedCourseName(companyName: string | undefined, audienceType: stri
   return company ? `${company} Sales Training` : 'Sales Training Course'
 }
 
+function applyCustomCourseDefaults(setState: Dispatch<SetStateAction<WizardState>>) {
+  setState((p) => ({
+    ...p,
+    numModules: CUSTOM_COURSE_DEFAULT_MODULE_COUNT,
+    lessonsPerModule: NEW_HIRE_STANDARD_LESSONS_PER_MODULE,
+    durationPerLesson: NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
+  }))
+}
+
 function applyStandardNewHireDefaults(
   setState: Dispatch<SetStateAction<WizardState>>,
   companyName?: string,
@@ -1023,6 +1034,9 @@ export function CourseCreationWizard({
     fd.set('library_audience', aud)
     fd.set('difficulty', state.difficulty)
     fd.set('expectations', state.expectations || state.courseGoal || '')
+    fd.set('num_modules', String(state.numModules))
+    fd.set('lessons_per_module', String(state.lessonsPerModule))
+    fd.set('duration_per_lesson', String(state.durationPerLesson))
 
     try {
       const res = await postStartLibraryCourseJob(fd)
@@ -1108,6 +1122,7 @@ export function CourseCreationWizard({
                 setNewHireScopeMode('standard')
               } else {
                 setNewHireScopeMode('custom')
+                applyCustomCourseDefaults(setState)
               }
             }}
           />
@@ -1202,7 +1217,10 @@ export function CourseCreationWizard({
     )
 
     if (step === 2) {
-      const moduleMax = brandNewHire && newHireScopeMode === 'custom' ? NEW_HIRE_EXTENDED_MODULE_COUNT : 8
+      const moduleMax =
+        brandNewHire && newHireScopeMode === 'custom'
+          ? NEW_HIRE_EXTENDED_MODULE_COUNT
+          : CUSTOM_COURSE_MAX_MODULE_COUNT
 
       if (useStandardNewHireProgram) {
         return (

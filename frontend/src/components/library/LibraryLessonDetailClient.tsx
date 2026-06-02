@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Play,
 } from 'lucide-react'
+import { buildLibraryLearnerPreviewHref } from '@/lib/hatch/libraryLearnerPreview'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
   generateHatchBlockContent,
@@ -303,7 +304,15 @@ export function LibraryLessonDetailClient({
 
           <div className="flex flex-wrap gap-2">
             <Link
-              href={`/hatch/learn/modules/${encodeURIComponent(moduleId)}?courseId=${encodeURIComponent(courseId)}&blockId=${encodeURIComponent(lesson.id)}`}
+              href={
+                canManage
+                  ? buildLibraryLearnerPreviewHref({
+                      courseId,
+                      moduleId,
+                      blockId: lesson.id,
+                    })
+                  : `/hatch/learn/modules/${encodeURIComponent(moduleId)}?blockId=${encodeURIComponent(lesson.id)}`
+              }
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
             >
               <Play className="size-3.5" aria-hidden="true" />

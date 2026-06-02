@@ -86,6 +86,7 @@ export function ScreenContent({
             payload: rampPayload as CompanyExamplesPayload,
           }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     }
@@ -97,6 +98,7 @@ export function ScreenContent({
           payload: rampPayload as CompanyMissionValuesPayload,
         }}
         onComplete={onStepComplete}
+        variant={variant}
       />
     );
   }
@@ -124,6 +126,7 @@ export function ScreenContent({
               payload: screen.payload as CompanyMissionValuesPayload,
             }}
             onComplete={onStepComplete}
+            variant={variant}
           />
         );
       }
@@ -136,6 +139,7 @@ export function ScreenContent({
               payload: screen.payload as CompanyExamplesPayload,
             }}
             onComplete={onStepComplete}
+            variant={variant}
           />
         );
       }
@@ -148,17 +152,18 @@ export function ScreenContent({
       );
     }
     case "read_company_who_we_are":
-      return <CompanyWhoWeAreLesson screen={screen} onComplete={onStepComplete} />;
+      return <CompanyWhoWeAreLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
     case "read_company_examples":
-      return <CompanyExamplesLesson screen={screen} onComplete={onStepComplete} />;
+      return <CompanyExamplesLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
     case "read_company_mission_values":
-      return <CompanyMissionValuesLesson screen={screen} onComplete={onStepComplete} />;
+      return <CompanyMissionValuesLesson screen={screen} onComplete={onStepComplete} variant={variant} />;
     case "read_role_understanding":
     case "read_role_business_impact":
       return (
         <CompanyWhoWeAreLesson
           screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_role_examples":
@@ -167,6 +172,7 @@ export function ScreenContent({
         <CompanyExamplesLesson
           screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_role_performance":
@@ -174,6 +180,7 @@ export function ScreenContent({
         <CompanyMissionValuesLesson
           screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_icp_prospect":
@@ -181,6 +188,7 @@ export function ScreenContent({
         <CompanyWhoWeAreLesson
           screen={{ type: "read_company_who_we_are", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_icp_examples":
@@ -190,6 +198,7 @@ export function ScreenContent({
         <CompanyExamplesLesson
           screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_icp_pain":
@@ -200,6 +209,7 @@ export function ScreenContent({
         <CompanyMissionValuesLesson
           screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_icp_personality_conscientious":
@@ -218,6 +228,7 @@ export function ScreenContent({
         <CompanyMissionValuesLesson
           screen={{ type: "read_company_mission_values", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_pitch_examples":
@@ -227,6 +238,7 @@ export function ScreenContent({
         <CompanyExamplesLesson
           screen={{ type: "read_company_examples", id: screen.id, payload: screen.payload }}
           onComplete={onStepComplete}
+          variant={variant}
         />
       );
     case "read_personality_types":

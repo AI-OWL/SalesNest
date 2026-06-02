@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Any, Dict, List
+import re
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.features.company_dna.crm_intelligence import format_wire_crm_supplement
 from app.features.company_dna.dna_generation_context import build_generation_context_from_wire
@@ -23,6 +24,61 @@ from app.features.hatch_ai.llm import openai_chat_json
 logger = logging.getLogger(__name__)
 
 _ALLOWED_LESSON_TYPES = frozenset({"voice_drill", "ai_scored", "reading"})
+_MAX_MODULES = 16
+_MAX_LESSONS_PER_MODULE = 6
+
+
+def _parse_scope_from_brief(
+    wizard_brief: str,
+) -> Tuple[Optional[int], Optional[int], Optional[int]]:
+    """Parse ``N modules · M lessons each · K min/lesson`` from the wizard brief."""
+    m = re.search(
+        r"(\d+)\s*modules?\s*[·•\-]\s*(\d+)\s*lessons?\s*each\s*[·•\-]\s*(\d+)\s*min",
+        wizard_brief or "",
+        re.I,
+    )
+    if not m:
+        return None, None, None
+    try:
+        return int(m.group(1)), int(m.group(2)), int(m.group(3))
+    except (TypeError, ValueError):
+        return None, None, None
+
+
+def _resolve_scope(
+    wizard_brief: str,
+    num_modules: Optional[int],
+    lessons_per_module: Optional[int],
+    duration_per_lesson: Optional[int],
+) -> Tuple[Optional[int], Optional[int], Optional[int]]:
+    parsed_nm, parsed_lpm, parsed_dpl = _parse_scope_from_brief(wizard_brief)
+    nm = num_modules if num_modules is not None else parsed_nm
+    lpm = lessons_per_module if lessons_per_module is not None else parsed_lpm
+    dpl = duration_per_lesson if duration_per_lesson is not None else parsed_dpl
+    if nm is not None:
+        nm = max(1, min(_MAX_MODULES, nm))
+    if lpm is not None:
+        lpm = max(1, min(_MAX_LESSONS_PER_MODULE, lpm))
+    if dpl is not None:
+        dpl = max(5, min(30, dpl))
+    return nm, lpm, dpl
+
+
+def _scope_prompt_block(
+    num_modules: Optional[int],
+    lessons_per_module: Optional[int],
+    duration_per_lesson: Optional[int],
+) -> str:
+    if num_modules is None and lessons_per_module is None and duration_per_lesson is None:
+        return ""
+    parts: List[str] = []
+    if num_modules is not None:
+        parts.append(f"EXACTLY {num_modules} modules (no more, no fewer)")
+    if lessons_per_module is not None:
+        parts.append(f"EXACTLY {lessons_per_module} lesson topics per module")
+    if duration_per_lesson is not None:
+        parts.append(f"about {duration_per_lesson} minutes per lesson")
+    return "ADMIN SCOPE (mandatory): " + "; ".join(parts) + "."
 
 
 def _clip(s: str | None, n: int) -> str:
@@ -48,15 +104,20 @@ def _dna_context_block(wire: CompanyDnaWire) -> str:
     return base
 
 
-def _normalize_lesson(raw: Dict[str, Any], idx: int) -> LibraryCourseLessonOutline:
+def _normalize_lesson(
+    raw: Dict[str, Any],
+    idx: int,
+    *,
+    default_duration: int = 8,
+) -> LibraryCourseLessonOutline:
     title = str(raw.get("title") or f"Lesson {idx + 1}").strip()[:200]
     t = str(raw.get("type") or "voice_drill").strip()
     if t not in _ALLOWED_LESSON_TYPES:
         t = "voice_drill"
     try:
-        dur = int(raw.get("duration_minutes") or 8)
+        dur = int(raw.get("duration_minutes") or default_duration)
     except (TypeError, ValueError):
-        dur = 8
+        dur = default_duration
     dur = max(3, min(45, dur))
     try:
         order = int(raw.get("order") or idx)
@@ -65,7 +126,40 @@ def _normalize_lesson(raw: Dict[str, Any], idx: int) -> LibraryCourseLessonOutli
     return LibraryCourseLessonOutline(title=title, type=t, duration_minutes=dur, order=order)
 
 
-def _normalize_module(raw: Dict[str, Any], idx: int) -> LibraryCourseModuleOutline | None:
+def _default_lessons(
+    count: int = 3,
+    *,
+    duration_minutes: int = 8,
+) -> List[LibraryCourseLessonOutline]:
+    templates = (
+        ("Warm-up practice", "voice_drill"),
+        ("Applied scenario", "ai_scored"),
+        ("Read & reflect", "reading"),
+        ("Live-call drill", "voice_drill"),
+        ("Scenario review", "ai_scored"),
+        ("Key takeaways", "reading"),
+    )
+    out: List[LibraryCourseLessonOutline] = []
+    for i in range(max(1, min(_MAX_LESSONS_PER_MODULE, count))):
+        title, lesson_type = templates[i % len(templates)]
+        out.append(
+            LibraryCourseLessonOutline(
+                title=title,
+                type=lesson_type,
+                duration_minutes=duration_minutes,
+                order=i,
+            )
+        )
+    return out
+
+
+def _normalize_module(
+    raw: Dict[str, Any],
+    idx: int,
+    *,
+    default_lessons: int = 3,
+    default_duration: int = 8,
+) -> LibraryCourseModuleOutline | None:
     title = str(raw.get("title") or "").strip()
     if not title:
         return None
@@ -74,21 +168,11 @@ def _normalize_module(raw: Dict[str, Any], idx: int) -> LibraryCourseModuleOutli
     if not isinstance(lessons_raw, list):
         lessons_raw = []
     lessons: List[LibraryCourseLessonOutline] = []
-    for i, lr in enumerate(lessons_raw[:6]):
+    for i, lr in enumerate(lessons_raw[:_MAX_LESSONS_PER_MODULE]):
         if isinstance(lr, dict):
-            lessons.append(_normalize_lesson(lr, i))
+            lessons.append(_normalize_lesson(lr, i, default_duration=default_duration))
     if not lessons:
-        lessons = [
-            LibraryCourseLessonOutline(
-                title="Warm-up practice", type="voice_drill", duration_minutes=8, order=0
-            ),
-            LibraryCourseLessonOutline(
-                title="Applied scenario", type="ai_scored", duration_minutes=12, order=1
-            ),
-            LibraryCourseLessonOutline(
-                title="Read & reflect", type="reading", duration_minutes=6, order=2
-            ),
-        ]
+        lessons = _default_lessons(default_lessons, duration_minutes=default_duration)
     return LibraryCourseModuleOutline(title=title[:200], description=desc, lessons=lessons)
 
 
@@ -116,23 +200,116 @@ def _ensure_min_modules(
     return modules
 
 
-def _coerce_response(parsed: Dict[str, Any]) -> LibraryCourseGenResponse:
+def _enforce_lesson_count(
+    lessons: List[LibraryCourseLessonOutline],
+    target: int,
+    duration: int,
+    module_title: str,
+) -> List[LibraryCourseLessonOutline]:
+    trimmed = lessons[:target]
+    out: List[LibraryCourseLessonOutline] = []
+    for i, lesson in enumerate(trimmed):
+        out.append(lesson.model_copy(update={"order": i, "duration_minutes": duration}))
+    while len(out) < target:
+        n = len(out) + 1
+        out.append(
+            LibraryCourseLessonOutline(
+                title=f"{module_title}: practice {n}"[:200],
+                type="reading",
+                duration_minutes=duration,
+                order=len(out),
+            )
+        )
+    return out
+
+
+def _pad_module(
+    course_title: str,
+    idx: int,
+    lessons_per: int,
+    duration: int,
+) -> LibraryCourseModuleOutline:
+    ct = (course_title or "Program").strip()[:60] or "Program"
+    title = f"{ct}: module {idx + 1}"
+    return LibraryCourseModuleOutline(
+        title=title[:200],
+        description=f"Continued practice for {ct}.",
+        lessons=_enforce_lesson_count([], lessons_per, duration, title),
+    )
+
+
+def _enforce_scope(
+    response: LibraryCourseGenResponse,
+    *,
+    num_modules: Optional[int],
+    lessons_per_module: Optional[int],
+    duration_per_lesson: Optional[int],
+) -> LibraryCourseGenResponse:
+    if num_modules is None and lessons_per_module is None and duration_per_lesson is None:
+        return response
+
+    modules = list(response.modules)
+    duration = duration_per_lesson or 10
+    lessons_target = lessons_per_module or (
+        len(modules[0].lessons) if modules and modules[0].lessons else 3
+    )
+
+    if num_modules is not None:
+        if len(modules) > num_modules:
+            modules = modules[:num_modules]
+        while len(modules) < num_modules:
+            modules.append(
+                _pad_module(response.course_title, len(modules), lessons_target, duration)
+            )
+
+    if lessons_per_module is not None or duration_per_lesson is not None:
+        modules = [
+            mod.model_copy(
+                update={
+                    "lessons": _enforce_lesson_count(
+                        mod.lessons, lessons_target, duration, mod.title
+                    )
+                }
+            )
+            for mod in modules
+        ]
+
+    return response.model_copy(update={"modules": modules})
+
+
+def _coerce_response(
+    parsed: Dict[str, Any],
+    *,
+    max_modules: int = _MAX_MODULES,
+    default_lessons: int = 3,
+    default_duration: int = 8,
+) -> LibraryCourseGenResponse:
     ct = str(parsed.get("course_title") or parsed.get("title") or "Generated course").strip()[:240]
     cd = str(parsed.get("course_description") or parsed.get("description") or "").strip()[:2000]
     mods_raw = parsed.get("modules") or []
     if not isinstance(mods_raw, list):
         mods_raw = []
     modules: List[LibraryCourseModuleOutline] = []
-    for i, m in enumerate(mods_raw[:8]):
+    cap = max(1, min(_MAX_MODULES, max_modules))
+    for i, m in enumerate(mods_raw[:cap]):
         if isinstance(m, dict):
-            nm = _normalize_module(m, i)
+            nm = _normalize_module(
+                m,
+                i,
+                default_lessons=default_lessons,
+                default_duration=default_duration,
+            )
             if nm:
                 modules.append(nm)
     modules = _ensure_min_modules(ct, modules)
     return LibraryCourseGenResponse(course_title=ct, course_description=cd, modules=modules)
 
 
-def _coerce_skeleton(parsed: Any) -> tuple[str, str, List[Dict[str, Any]]]:
+def _coerce_skeleton(
+    parsed: Any,
+    *,
+    max_modules: int = _MAX_MODULES,
+) -> tuple[str, str, List[Dict[str, Any]]]:
     if not isinstance(parsed, dict):
         return "", "", []
     ct = str(parsed.get("course_title") or parsed.get("title") or "").strip()[:240]
@@ -141,7 +318,8 @@ def _coerce_skeleton(parsed: Any) -> tuple[str, str, List[Dict[str, Any]]]:
     if not isinstance(mods_raw, list):
         mods_raw = []
     skeleton: List[Dict[str, Any]] = []
-    for m in mods_raw[:8]:
+    cap = max(1, min(_MAX_MODULES, max_modules))
+    for m in mods_raw[:cap]:
         if not isinstance(m, dict):
             continue
         title = str(m.get("title") or "").strip()
@@ -206,20 +384,29 @@ async def _llm_course_one_shot(
     bundle: str,
     meta: Dict[str, Any],
     wizard_brief: str,
+    *,
+    scope_block: str = "",
 ) -> Dict[str, Any]:
     """Single compact LLM call — faster than skeleton + fill for typical outlines."""
+    module_rule = "3 to 6 MODULES"
+    if meta.get("num_modules"):
+        module_rule = f"EXACTLY {meta['num_modules']} MODULES"
+    lesson_rule = "3 to 5 LESSON TOPICS (learning content only)"
+    if meta.get("lessons_per_module"):
+        lesson_rule = f"EXACTLY {meta['lessons_per_module']} LESSON TOPICS per module"
     system = (
-        """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
-Design a training COURSE with 3 to 6 MODULES. Each module has 3 to 5 LESSON TOPICS (learning content only)."""
+        f"""You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
+Design a training COURSE with {module_rule}. Each module has {lesson_rule}."""
         + _SENIOR_REP_OUTLINE_RULES
     )
     wb = (wizard_brief or "").strip()
     extra = f"\n--- WIZARD SUMMARY ---\n{wb[:6000]}\n" if wb else ""
+    scope = f"\n{scope_block}\n" if scope_block else ""
     user_prompt = f"""Company / DNA (may be partial):
 {dna_block[:3500]}
 
 Designer metadata: {json.dumps(meta)[:800]}
-{extra}
+{scope}{extra}
 Source material:
 {bundle[:22000]}
 
@@ -239,12 +426,12 @@ Return JSON:
 }}
 
 Rules:
-- 3 to 12 modules when the admin brief requests more; no artificial cap below what the admin selected.
+- Honor ADMIN SCOPE counts exactly when specified.
 - Match module count from the admin brief when specified (e.g. 5, 7, or 10 modules).
 - FIRST module title MUST be "Company DNA" or "Company DNA — Overview" for onboarding audiences.
-- Each module: 3 to 5 lesson topics (type "reading"); topics are learning objectives, not activities.
+- Each module: lesson topics (type "reading"); topics are learning objectives, not activities.
 - Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
-- 5–15 minutes per lesson.
+- 5–15 minutes per lesson (use admin duration when given).
 - Honor difficulty and time constraints from the admin brief.
 - Titles and descriptions MUST use specifics from Company DNA and web sources — never generic placeholders."""
     parsed = await openai_chat_json(system, user_prompt, temperature=0.28, timeout=52.0)
@@ -258,7 +445,12 @@ async def _llm_course_skeleton(
     bundle: str,
     meta: Dict[str, Any],
     wizard_brief: str,
+    *,
+    scope_block: str = "",
 ) -> Dict[str, Any]:
+    module_rule = "3 to 12 modules when the admin brief requests more (prefer 4–6 when unspecified)"
+    if meta.get("num_modules"):
+        module_rule = f"EXACTLY {meta['num_modules']} modules"
     system = (
         """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
 Design a cohesive training COURSE outline: titles and module blurbs only — no lessons yet."""
@@ -266,6 +458,7 @@ Design a cohesive training COURSE outline: titles and module blurbs only — no 
     )
     wb = (wizard_brief or "").strip()
     extra = f"\n--- HATCH / UPLOAD WIZARD SUMMARY ---\n{wb[:8000]}\n" if wb else ""
+    scope = f"\n{scope_block}\n" if scope_block else ""
     user_prompt = f"""Company / DNA context (may be partial):
 {dna_block}
 
@@ -273,7 +466,7 @@ Designer metadata (JSON): {json.dumps(meta)}
 
 Learner-facing source material:
 {bundle[:38000]}
-{extra}
+{scope}{extra}
 
 Return JSON:
 {{
@@ -285,7 +478,7 @@ Return JSON:
 }}
 
 Rules:
-- 3 to 12 modules when the admin brief requests more (prefer 4–6 when unspecified).
+- {module_rule}.
 - FIRST module MUST be titled "Company DNA — Overview" when audience is new hires or onboarding.
 - Titles must be specific to the company/material (not generic placeholders).
 - Descriptions: one sentence each on what reps practice; pull facts from DNA and web context."""
@@ -304,6 +497,8 @@ async def _llm_fill_lessons(
     skeleton: List[Dict[str, Any]],
     course_title: str,
     course_description: str,
+    *,
+    scope_block: str = "",
 ) -> Dict[str, Any]:
     system = """You are a sales enablement curriculum designer. Return ONLY valid JSON (no markdown).
 Add lesson rows to each module; keep module order and titles exactly as given."""
@@ -317,11 +512,15 @@ Add lesson rows to each module; keep module order and titles exactly as given.""
     )
     wb = (wizard_brief or "").strip()
     coach = f"\n--- HATCH / WIZARD SUMMARY ---\n{wb[:6000]}\n" if wb else ""
+    scope = f"\n{scope_block}\n" if scope_block else ""
+    lesson_rule = "3 to 5 lesson topics per module (prefer count from admin brief when given)"
+    if meta.get("lessons_per_module"):
+        lesson_rule = f"EXACTLY {meta['lessons_per_module']} lesson topics per module"
     user_prompt = f"""Company / DNA (truncated):
 {dna_block[:4000]}
 
 Designer metadata: {json.dumps(meta)[:900]}
-{coach}
+{scope}{coach}
 Source excerpt:
 {bundle[:14000]}
 
@@ -342,9 +541,9 @@ Return JSON with the SAME modules array length and same each "title", each objec
 }}
 
 Rules:
-- 3 to 5 lesson topics per module (prefer count from admin brief when given).
+- {lesson_rule}.
 - Lesson titles = specific skills reps practice on calls (from Company DNA), not "Lesson 1" placeholders.
-- type "reading" for learning topics; durations 5–15 minutes; orders 0..n-1.
+- type "reading" for learning topics; durations 5–15 minutes (use admin duration when given); orders 0..n-1.
 - Honor module count and lessons-per-module from the admin brief when specified."""
 
     parsed = await openai_chat_json(system, user_prompt, temperature=0.3, timeout=48.0)
@@ -420,6 +619,9 @@ async def generate_library_course_outline(
     format_pref: str,
     audience_type: str = "",
     team: str = "",
+    num_modules: Optional[int] = None,
+    lessons_per_module: Optional[int] = None,
+    duration_per_lesson: Optional[int] = None,
 ) -> LibraryCourseGenResponse:
     user_parts: List[str] = []
     pt = (pasted_text or "").strip()
@@ -435,12 +637,27 @@ async def generate_library_course_outline(
             user_parts.append(f"--- USER FILE ({file_name}) ---\n{extracted[:24000]}")
     bundle = "\n\n".join(user_parts).strip()
     wb = (wizard_brief or "").strip()
+    scope_nm, scope_lpm, scope_dpl = _resolve_scope(
+        wb, num_modules, lessons_per_module, duration_per_lesson
+    )
+    scope_block = _scope_prompt_block(scope_nm, scope_lpm, scope_dpl)
+    coerce_kw = {
+        "max_modules": scope_nm or _MAX_MODULES,
+        "default_lessons": scope_lpm or 3,
+        "default_duration": scope_dpl or 8,
+    }
     meta = {
         "extract_goals": extract_goals[:12],
         "audience": audience[:4],
         "outcome": (outcome or "").strip()[:600],
         "format_pref": (format_pref or "mixed").strip()[:40],
     }
+    if scope_nm is not None:
+        meta["num_modules"] = scope_nm
+    if scope_lpm is not None:
+        meta["lessons_per_module"] = scope_lpm
+    if scope_dpl is not None:
+        meta["duration_per_lesson"] = scope_dpl
     meta_blob = json.dumps(meta, ensure_ascii=False)
     if len(bundle) + len(wb) + min(len(meta_blob), 400) < 100:
         raise ValueError(
@@ -457,28 +674,43 @@ async def generate_library_course_outline(
         meta["team"] = team.strip()[:32]
 
     try:
-        fast = await _llm_course_one_shot(dna_block, bundle, meta, wb)
-        return _coerce_response(fast)
+        fast = await _llm_course_one_shot(dna_block, bundle, meta, wb, scope_block=scope_block)
+        outline = _coerce_response(fast, **coerce_kw)
+        return _enforce_scope(
+            outline,
+            num_modules=scope_nm,
+            lessons_per_module=scope_lpm,
+            duration_per_lesson=scope_dpl,
+        )
     except Exception as e:
         logger.warning("library course one-shot failed, using two-phase fallback: %s", e)
 
     sk_titles: tuple[str, str, List[Dict[str, Any]]]
     try:
-        p1 = await _llm_course_skeleton(dna_block, bundle, meta, wb)
-        sk_titles = _coerce_skeleton(p1)
+        p1 = await _llm_course_skeleton(dna_block, bundle, meta, wb, scope_block=scope_block)
+        sk_titles = _coerce_skeleton(p1, max_modules=scope_nm or _MAX_MODULES)
     except Exception as e:
         logger.warning("library course skeleton LLM failed: %s", e)
         sk_titles = _coerce_skeleton(_default_skeleton(wire, meta, bundle[:500]))
 
     ct, cd, skeleton = sk_titles
-    if len(skeleton) < 2:
+    if len(skeleton) < 2 and scope_nm is None:
         sk_titles = _coerce_skeleton(_default_skeleton(wire, meta, bundle[:500]))
         ct, cd, skeleton = sk_titles
 
     base_title = (ct or "").strip() or "Generated course"
     merged: Dict[str, Any]
     try:
-        p2 = await _llm_fill_lessons(dna_block, bundle, meta, wb, skeleton, base_title, cd)
+        p2 = await _llm_fill_lessons(
+            dna_block,
+            bundle,
+            meta,
+            wb,
+            skeleton,
+            base_title,
+            cd,
+            scope_block=scope_block,
+        )
         merged = _merge_skeleton_with_lessons(base_title, cd, skeleton, p2)
     except Exception as e:
         logger.warning("library course lessons LLM failed, using default lessons: %s", e)
@@ -488,4 +720,10 @@ async def generate_library_course_outline(
             "modules": [{**m, "lessons": []} for m in skeleton],
         }
 
-    return _coerce_response(merged)
+    outline = _coerce_response(merged, **coerce_kw)
+    return _enforce_scope(
+        outline,
+        num_modules=scope_nm,
+        lessons_per_module=scope_lpm,
+        duration_per_lesson=scope_dpl,
+    )

@@ -5,6 +5,7 @@ import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
 import { isFirstTimeCompanyDnaOnboardingUser } from "@/lib/firstTimeCompanyDnaOnboarding";
+import { profileMustChangePassword } from "@/lib/auth/mustChangePassword";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 
 interface ProtectedRouteProps {
@@ -59,6 +60,15 @@ export function ProtectedRoute({
   useEffect(() => {
     if (authState !== "authenticated") return;
     if (profile === null) return;
+
+    if (profileMustChangePassword(profile)) {
+      const currentPath = pathname ?? (typeof window !== "undefined" ? window.location.pathname : "");
+      if (!currentPath.startsWith("/auth/required-password-change")) {
+        router.replace("/auth/required-password-change");
+      }
+      return;
+    }
+
     if (role === "salesrep") return;
     if (profile.onboarding_completed) return;
     if (checkingOnboarding) return;
@@ -85,13 +95,14 @@ export function ProtectedRoute({
       return;
     }
     router.replace("/onboarding");
-  }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding]);
+  }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname]);
 
   useEffect(() => {
     const effectiveRole = (profile?.role ?? role) as string | undefined;
     if (
       authState === "authenticated" &&
       profile &&
+      !profileMustChangePassword(profile) &&
       profile.onboarding_completed &&
       profile.hatch_required &&
       effectiveRole === "salesrep"

@@ -9,6 +9,7 @@ import { Note, type TNoteType } from '@/components/ui/note';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
+import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 /** Matches {@link CompanyDNACard} shell — workspace tokens from `tokens.css`. */
@@ -20,6 +21,7 @@ export type WorkspaceAttentionPanelProps = {
   cc: CommandCenterResponse;
   dashboard: EnhancedDashboardData;
   teamAnalytics: TeamAnalyticsLite;
+  onboardingPhase?: WorkspaceOnboardingPhase;
   className?: string;
 };
 
@@ -97,6 +99,7 @@ function buildAttentionItems(
   cc: CommandCenterResponse,
   dashboard: EnhancedDashboardData,
   teamAnalytics: TeamAnalyticsLite,
+  onboardingPhase: WorkspaceOnboardingPhase = 'invite_team',
 ): AttentionItem[] {
   const out: AttentionItem[] = [];
   const push = (item: AttentionItem) => {
@@ -112,15 +115,37 @@ function buildAttentionItems(
   const totalEnrolled = dashboard.team_stats.total_enrolled ?? 0;
 
   if (totalEnrolled === 0 && out.length < ATTENTION_MAX) {
-    push({
-      id: 'no-team',
-      tone: 'amber',
-      noteType: 'warning',
-      title: 'No reps enrolled yet',
-      detail: 'Invite your team first so workspace alerts and coaching priorities can start tracking.',
-      href: '/team/invite',
-      actionLabel: 'Fix',
-    });
+    if (onboardingPhase === 'invite_team') {
+      push({
+        id: 'no-team',
+        tone: 'amber',
+        noteType: 'warning',
+        title: 'No teammates yet',
+        detail: 'Invite your team so workspace alerts and coaching priorities can start tracking.',
+        href: '/team/invite',
+        actionLabel: 'Fix',
+      });
+    } else if (onboardingPhase === 'create_course') {
+      push({
+        id: 'no-course',
+        tone: 'amber',
+        noteType: 'warning',
+        title: 'Create a training course',
+        detail: 'Your team is on the roster. Publish a course before assigning reps to practice.',
+        href: '/library/create',
+        actionLabel: 'Fix',
+      });
+    } else if (onboardingPhase === 'assign_course') {
+      push({
+        id: 'no-enrollment',
+        tone: 'amber',
+        noteType: 'warning',
+        title: 'Assign a course to your team',
+        detail: 'Reps have joined — assign a course from Library so practice sessions and scores appear here.',
+        href: '/library',
+        actionLabel: 'Fix',
+      });
+    }
   }
 
   if (!cc.company_dna_ready && !dashboard.setup_completed && out.length < ATTENTION_MAX) {
@@ -161,7 +186,7 @@ function buildAttentionItems(
       detail:
         trackedUsers > 0
           ? '—confirm enrollments and help them open the first module.'
-          : '—assign a course and invite reps to get started.',
+          : '—assign a course so reps can start practice.',
       href: '/library',
       actionLabel: 'View',
     });
@@ -273,11 +298,12 @@ export function WorkspaceAttentionPanel({
   cc,
   dashboard,
   teamAnalytics,
+  onboardingPhase = 'invite_team',
   className,
 }: WorkspaceAttentionPanelProps) {
   const items = useMemo(
-    () => buildAttentionItems(cc, dashboard, teamAnalytics),
-    [cc, dashboard, teamAnalytics],
+    () => buildAttentionItems(cc, dashboard, teamAnalytics, onboardingPhase),
+    [cc, dashboard, teamAnalytics, onboardingPhase],
   );
   const count = items.length;
   const busy = count > 0;

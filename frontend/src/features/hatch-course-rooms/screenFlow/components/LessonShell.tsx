@@ -34,6 +34,8 @@ export interface LessonShellProps {
   embedded?: boolean;
   /** Passed to TopProgress when embedded (e.g. "Back to editor"). */
   embeddedBackLabel?: string;
+  /** Override top back label (e.g. library preview: "Back to lesson"). */
+  backLabel?: string;
 }
 
 export function LessonShell({
@@ -55,6 +57,7 @@ export function LessonShell({
   className,
   embedded = false,
   embeddedBackLabel,
+  backLabel,
 }: LessonShellProps) {
   return (
     <div
@@ -73,7 +76,9 @@ export function LessonShell({
         title={screenTitle}
         rightAction={topBarRightAction}
         minimal={minimalHeader}
-        backLabel={embedded ? (embeddedBackLabel ?? "Back to editor") : undefined}
+        backLabel={
+          backLabel ?? (embedded ? (embeddedBackLabel ?? "Back to editor") : undefined)
+        }
         titleMultiline={embedded}
       />
       <main

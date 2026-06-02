@@ -1,64 +1,124 @@
 'use client';
 
-import { useEffect, useCallback, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { useAuthStore } from '@/store/authStore';
 import { useHatchCourseRoomsStore } from '@/store/hatchCourseRoomsStore';
 import { ModuleRoom } from '@/features/hatch-course-rooms';
+import type { Course, Module } from '@/features/hatch-course-rooms/types';
 import { HatchLearnModuleRoomSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
+import {
+  buildLibraryLearnerPreviewHref,
+  fetchLibraryPreviewModule,
+  libraryLearnerPreviewBackHref,
+  parseLibraryLearnerPreviewSearchParams,
+} from '@/lib/hatch/libraryLearnerPreview';
 
-export default function ModuleLearningPage() {
+function ModuleLearningInner() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const role = useAuthStore((s) => s.role);
   const moduleId = params.moduleId as string;
-  const initialBlockId = searchParams.get('blockId');
 
+  const preview = useMemo(
+    () => parseLibraryLearnerPreviewSearchParams(searchParams),
+    [searchParams],
+  );
+
+  const initialBlockId = preview.blockId;
+
+  const enrollmentStore = useHatchCourseRoomsStore();
   const {
-    course,
-    currentModule,
-    moduleLoading,
-    error,
+    course: enrollmentCourse,
+    currentModule: enrollmentModule,
+    moduleLoading: enrollmentModuleLoading,
+    error: enrollmentError,
     fetchCourse,
     fetchModule,
     completeModule,
     setJustCompletedModuleId,
-  } = useHatchCourseRoomsStore();
+    reset: resetEnrollmentStore,
+  } = enrollmentStore;
 
-  const [completeError, setCompleteError] = useState<string | null>(null);
+  const [previewCourse, setPreviewCourse] = useState<Course | null>(null);
+  const [previewModule, setPreviewModule] = useState<Module | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
 
-  const nextModuleId = course?.modules
-    ? (() => {
-        const i = course.modules.findIndex((m) => m.id === moduleId);
-        const next = course.modules[i + 1];
-        return next?.id ?? null;
-      })()
-    : null;
+  const courseHubHref =
+    role === 'salesrep' ? '/home#rep-course-map' : '/hatch/learn/training';
 
-  // Ensure the course is loaded first (if user navigates directly to module URL)
-  useEffect(() => {
-    fetchCourse();
-  }, [fetchCourse]);
+  const previewBackHref = useMemo(() => {
+    if (!preview.isLibraryPreview || !preview.courseId) return null;
+    return libraryLearnerPreviewBackHref({
+      courseId: preview.courseId,
+      moduleId,
+      returnTo: preview.returnTo,
+    });
+  }, [preview, moduleId]);
 
-  useEffect(() => {
-    const isCurrentModuleReady =
-      currentModule?.id === moduleId &&
-      Array.isArray(currentModule.blocks);
-    if (moduleId && !isCurrentModuleReady) {
-      fetchModule(moduleId);
+  const loadLibraryPreview = useCallback(async () => {
+    const courseId = preview.courseId;
+    if (!courseId) return;
+    setPreviewLoading(true);
+    setPreviewError(null);
+    const result = await fetchLibraryPreviewModule(courseId, moduleId);
+    if ('error' in result) {
+      setPreviewError(result.error);
+      setPreviewCourse(null);
+      setPreviewModule(null);
+    } else {
+      setPreviewCourse(result.course);
+      setPreviewModule(result.module);
     }
-  }, [moduleId, fetchModule, currentModule]);
+    setPreviewLoading(false);
+  }, [preview.courseId, moduleId]);
+
+  useEffect(() => {
+    if (!preview.isLibraryPreview || !preview.courseId) return;
+    resetEnrollmentStore();
+    void loadLibraryPreview();
+  }, [preview.isLibraryPreview, preview.courseId, loadLibraryPreview, resetEnrollmentStore]);
+
+  useEffect(() => {
+    if (preview.isLibraryPreview) return;
+    void fetchCourse();
+  }, [preview.isLibraryPreview, fetchCourse]);
+
+  useEffect(() => {
+    if (preview.isLibraryPreview) return;
+    const isCurrentModuleReady =
+      enrollmentModule?.id === moduleId && Array.isArray(enrollmentModule.blocks);
+    if (moduleId && !isCurrentModuleReady) {
+      void fetchModule(moduleId);
+    }
+  }, [preview.isLibraryPreview, moduleId, fetchModule, enrollmentModule]);
 
   const handleBack = useCallback(() => {
-    router.push('/hatch/learn');
-  }, [router]);
-
-  const handleCompleteModule = useCallback(async () => {
-    setCompleteError(null);
-    const out = await completeModule(moduleId);
-    if (!out.ok) {
-      setCompleteError(out.error);
+    if (previewBackHref) {
+      router.push(previewBackHref);
       return;
     }
+    router.push(courseHubHref);
+  }, [router, previewBackHref, courseHubHref]);
+
+  const nextModuleId = useMemo(() => {
+    const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
+    if (!course?.modules) return null;
+    const i = course.modules.findIndex((m) => m.id === moduleId);
+    return course.modules[i + 1]?.id ?? null;
+  }, [preview.isLibraryPreview, previewCourse, enrollmentCourse, moduleId]);
+
+  const handleCompleteModule = useCallback(async () => {
+    if (preview.isLibraryPreview && previewBackHref) {
+      router.push(previewBackHref);
+      return;
+    }
+
+    const out = await completeModule(moduleId);
+    if (!out.ok) return;
     setJustCompletedModuleId(moduleId);
     const resolvedNextModuleId = out.nextModuleId ?? nextModuleId;
     if (resolvedNextModuleId && resolvedNextModuleId !== moduleId) {
@@ -66,54 +126,85 @@ export default function ModuleLearningPage() {
     } else if (out.courseCompleted) {
       router.push('/hatch/learn/complete');
     } else {
-      router.push('/hatch/learn');
+      router.push(courseHubHref);
     }
-  }, [moduleId, nextModuleId, completeModule, setJustCompletedModuleId, router]);
+  }, [
+    preview.isLibraryPreview,
+    previewBackHref,
+    moduleId,
+    nextModuleId,
+    completeModule,
+    setJustCompletedModuleId,
+    router,
+    courseHubHref,
+  ]);
 
-  if (moduleLoading) {
+  const loading = preview.isLibraryPreview ? previewLoading : enrollmentModuleLoading;
+  const error = preview.isLibraryPreview ? previewError : enrollmentError;
+  const course = preview.isLibraryPreview ? previewCourse : enrollmentCourse;
+  const currentModule = preview.isLibraryPreview ? previewModule : enrollmentModule;
+
+  if (loading) {
     return <HatchLearnModuleRoomSkeleton />;
   }
 
   if (error) {
+    const locked = !preview.isLibraryPreview && error.toLowerCase().includes('previous section');
     return (
-      <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center">
+      <div className="mx-auto max-w-lg space-y-4 rounded-lg border border-destructive/20 bg-destructive/5 p-6 text-center">
         <p className="text-destructive">{error}</p>
+        {preview.isLibraryPreview && previewBackHref ? (
+          <Link
+            href={previewBackHref}
+            className="text-sm font-medium text-primary underline"
+          >
+            Back to library lesson
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className="text-sm font-medium text-primary underline"
+            onClick={() => router.push(preview.isLibraryPreview ? '/library?tab=courses' : '/hatch/learn')}
+          >
+            {locked ? 'Back to course overview' : 'Try again'}
+          </button>
+        )}
       </div>
     );
   }
 
-  if (!currentModule) {
+  if (!currentModule || !course) {
     return (
       <div className="rounded-lg border border-border bg-card p-6 text-center">
         <p className="text-muted-foreground">Module not found.</p>
+        {previewBackHref ? (
+          <Link href={previewBackHref} className="mt-3 inline-block text-sm font-medium text-primary underline">
+            Back to library
+          </Link>
+        ) : null}
       </div>
     );
   }
 
-  const courseIdForRoom = course?.id ?? '';
-
   return (
-    <div className="space-y-4">
-      {completeError && (
-        <div className="mx-auto max-w-2xl rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-center text-sm text-foreground">
-          {completeError}{' '}
-          <button
-            type="button"
-            className="font-medium text-primary underline"
-            onClick={() => setCompleteError(null)}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-      <ModuleRoom
-        courseId={courseIdForRoom}
-        module={currentModule}
-        onBack={handleBack}
-        onCompleteModule={handleCompleteModule}
-        onRefreshModule={() => fetchModule(moduleId)}
-        initialBlockId={initialBlockId}
-      />
-    </div>
+    <ModuleRoom
+      courseId={course.id}
+      module={currentModule}
+      onBack={handleBack}
+      onCompleteModule={handleCompleteModule}
+      onRefreshModule={
+        preview.isLibraryPreview ? loadLibraryPreview : () => fetchModule(moduleId)
+      }
+      initialBlockId={initialBlockId}
+      backLabel={preview.isLibraryPreview ? 'Back to course' : undefined}
+    />
+  );
+}
+
+export default function ModuleLearningPage() {
+  return (
+    <Suspense fallback={<HatchLearnModuleRoomSkeleton />}>
+      <ModuleLearningInner />
+    </Suspense>
   );
 }

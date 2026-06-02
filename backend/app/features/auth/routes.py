@@ -34,6 +34,22 @@ def _default_training_difficulty_for_client(
     return None
 
 
+def _must_change_password_from_onboarding(onboarding_data: Any) -> bool:
+    if not isinstance(onboarding_data, dict):
+        return False
+    return bool(onboarding_data.get("must_change_password"))
+
+
+def _client_profile_extras(onboarding_data: Any, top_level_fallback: Any = None) -> dict:
+    dd = _default_training_difficulty_for_client(onboarding_data, top_level_fallback)
+    extras: dict = {
+        "must_change_password": _must_change_password_from_onboarding(onboarding_data),
+    }
+    if dd is not None:
+        extras["default_difficulty"] = dd
+    return extras
+
+
 class JWTUser:
     """Lightweight user object from a locally-decoded JWT."""
 
@@ -108,9 +124,7 @@ def profile_to_client_dict(p) -> dict:
     a trigger-inserted row before the API updates role/org.
     """
     if isinstance(p, dict):
-        dd = _default_training_difficulty_for_client(
-            p.get("onboarding_data"), p.get("default_difficulty")
-        )
+        od = p.get("onboarding_data")
         return {
             "id": p.get("id", ""),
             "email": p.get("email", ""),
@@ -120,14 +134,13 @@ def profile_to_client_dict(p) -> dict:
             "onboarding_completed": p.get("onboarding_completed", False),
             "account_type": p.get("account_type"),
             "onboarding_path": p.get("onboarding_path"),
-            "onboarding_data": p.get("onboarding_data"),
+            "onboarding_data": od,
             "hatch_required": p.get("hatch_required", False),
             "created_at": p.get("created_at"),
             "updated_at": p.get("updated_at"),
-            **({"default_difficulty": dd} if dd is not None else {}),
+            **_client_profile_extras(od, p.get("default_difficulty")),
         }
     od = getattr(p, "onboarding_data", None)
-    dd = _default_training_difficulty_for_client(od, None)
     # ORM object path — caller must ensure session is still open
     return {
         "id": str(p.id),
@@ -138,11 +151,11 @@ def profile_to_client_dict(p) -> dict:
         "onboarding_completed": p.onboarding_completed,
         "account_type": p.account_type,
         "onboarding_path": p.onboarding_path,
-        "onboarding_data": p.onboarding_data,
+        "onboarding_data": od,
         "hatch_required": p.hatch_required,
         "created_at": p.created_at.isoformat() if p.created_at else None,
         "updated_at": p.updated_at.isoformat() if p.updated_at else None,
-        **({"default_difficulty": dd} if dd is not None else {}),
+        **_client_profile_extras(od),
     }
 
 
@@ -347,6 +360,55 @@ async def get_me(user=Depends(get_current_user)):
         "id": user.id,
         "email": user.email,
         "profile": profile_to_client_dict(profile_data) if profile_data else None,
+    }
+
+
+@router.post("/me/complete-password-change")
+async def complete_password_change(user=Depends(get_current_user)):
+    """
+    Clear the must_change_password flag after the user sets a new password
+    (invite provisioning sets this on first login).
+    """
+    user_id = str(user.id)
+    profile_data_after: Optional[dict] = None
+
+    try:
+        with get_db_session() as db:
+            row = db.query(Profile).filter(Profile.id == user_id).first()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Profile not found")
+
+            od = dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
+            od.pop("must_change_password", None)
+            row.onboarding_data = od or None
+            db.commit()
+
+            refreshed = db.query(Profile).filter(Profile.id == user_id).first()
+            if refreshed is not None:
+                profile_data_after = _profile_to_dict_inside_session(refreshed)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[Auth] complete_password_change failed for {user_id}: {e}")
+        raise HTTPException(status_code=400, detail="Could not update profile")
+
+    supabase_admin = get_supabase_admin()
+    if supabase_admin:
+        try:
+            user_resp = supabase_admin.auth.admin.get_user_by_id(user_id)
+            meta = dict(getattr(user_resp.user, "user_metadata", None) or {})
+            meta.pop("must_change_password", None)
+            supabase_admin.auth.admin.update_user_by_id(
+                user_id,
+                {"user_metadata": meta},
+            )
+        except Exception as e:
+            logger.warning(
+                f"[Auth] complete_password_change: auth metadata sync failed for {user_id}: {e}"
+            )
+
+    return {
+        "profile": profile_to_client_dict(profile_data_after) if profile_data_after else None,
     }
 
 

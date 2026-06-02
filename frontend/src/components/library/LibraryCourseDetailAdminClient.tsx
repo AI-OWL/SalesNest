@@ -121,28 +121,33 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const [tab, setTab] = useState<TabId>('curriculum')
   const [enrollOpen, setEnrollOpen] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent === true
+    if (!silent) setLoading(true)
     setErr(null)
     try {
       const res = await fetchLibraryCourseById<HatchCourseDetailPayload>(courseId)
       if (res.error || !res.data) {
-        setErr(res.error || 'Could not load course')
-        setData(null)
-      } else {
-        setData(res.data)
-        setCachedLibraryCourse(courseId, {
-          id: res.data.id,
-          title: res.data.title,
-          modules: res.data.modules ?? [],
-        })
+        if (!silent) {
+          setErr(res.error || 'Could not load course')
+          setData(null)
+        }
+        return
       }
+      setData(res.data)
+      setCachedLibraryCourse(courseId, {
+        id: res.data.id,
+        title: res.data.title,
+        modules: res.data.modules ?? [],
+      })
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [courseId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load({ silent: Boolean(getCachedLibraryCourse(courseId)) })
+  }, [load, courseId])
 
   const contentEnsureRef = useRef(false)
   useEffect(() => {

@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuthStore } from '@/store/authStore';
 import { buildInviteSwitchLoginUrl } from '@/lib/auth/inviteAuth';
+import { profileMustChangePassword, requiredPasswordChangeHref } from '@/lib/auth/mustChangePassword';
 import {
   validateToken,
   acceptInvitation,
   type ValidateTokenResponse,
+  type AcceptInvitationResponse,
 } from '@/features/invitations/api';
 import { InviteWrongWorkspaceCard } from '@/features/invitations/components/InviteWrongWorkspaceCard';
 import { HatchInviteAcceptSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
@@ -41,6 +43,15 @@ function inviteTokenFromParams(tokenParam: string | string[] | undefined): strin
   return '';
 }
 
+function postAcceptDestination(data: Pick<
+  AcceptInvitationResponse,
+  'requires_personal_setup' | 'requires_hatch'
+>): string {
+  if (data.requires_personal_setup) return '/onboarding/personal-setup';
+  if (data.requires_hatch) return '/home#rep-course-map';
+  return '/home';
+}
+
 function InviteShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[color:var(--bg)] px-4 py-10 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -67,6 +78,7 @@ export default function InviteLandingPage() {
   const [accepting, setAccepting] = useState(false);
   const [acceptError, setAcceptError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+  const [postAcceptHref, setPostAcceptHref] = useState<string | null>(null);
   const [reconcileError, setReconcileError] = useState<string | null>(null);
   const reconcileAttemptedRef = useRef(false);
 
@@ -75,6 +87,38 @@ export default function InviteLandingPage() {
       void initialize();
     }
   }, [initialized, initialize]);
+
+  useEffect(() => {
+    if (!initialized || !user || !profile || !token) return;
+    if (profileMustChangePassword(profile)) {
+      router.replace(requiredPasswordChangeHref(`/invite/${encodeURIComponent(token)}`));
+    }
+  }, [initialized, user, profile, token, router]);
+
+  useEffect(() => {
+    if (!accepted || !postAcceptHref) return;
+
+    let cancelled = false;
+
+    const navigate = () => {
+      if (cancelled) return;
+      router.replace(postAcceptHref);
+    };
+
+    const immediate = window.setTimeout(navigate, 600);
+    const fallback = window.setTimeout(() => {
+      if (cancelled) return;
+      if (window.location.pathname.startsWith('/invite/')) {
+        window.location.assign(postAcceptHref);
+      }
+    }, 2500);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(immediate);
+      window.clearTimeout(fallback);
+    };
+  }, [accepted, postAcceptHref, router]);
 
   useEffect(() => {
     async function validate() {
@@ -126,7 +170,9 @@ export default function InviteLandingPage() {
         );
         return;
       }
-      router.replace('/home');
+      await useAuthStore.getState().fetchProfile({ force: true });
+      setPostAcceptHref(postAcceptDestination(result.data));
+      setAccepted(true);
     })();
     return () => {
       cancelled = true;
@@ -155,16 +201,8 @@ export default function InviteLandingPage() {
 
     if (result.data?.success) {
       await useAuthStore.getState().fetchProfile({ force: true });
+      setPostAcceptHref(postAcceptDestination(result.data));
       setAccepted(true);
-      setTimeout(() => {
-        if (result.data?.requires_personal_setup) {
-          router.push('/onboarding/personal-setup');
-        } else if (result.data?.requires_hatch) {
-          router.push('/home#rep-course-map');
-        } else {
-          router.push('/home');
-        }
-      }, 1500);
     } else {
       setAcceptError(result.data?.message || 'Failed to accept invitation');
       setAccepting(false);
@@ -208,6 +246,7 @@ export default function InviteLandingPage() {
   }
 
   if (accepted) {
+    const continueHref = postAcceptHref ?? '/home';
     return (
       <InviteShell>
         <div className="w-full max-w-[400px] rounded-2xl border border-[color:var(--gb)] bg-[color:var(--gt)] p-8 text-center">
@@ -216,6 +255,21 @@ export default function InviteLandingPage() {
           <p className="mt-2 text-[14px] text-[color:var(--t2)]">
             You&apos;ve joined {validation.organization_name}. Redirecting…
           </p>
+          <Button
+            variant="gradient"
+            className="mt-6 h-11 w-full text-[14px] font-semibold"
+            onClick={() => {
+              router.replace(continueHref);
+              window.setTimeout(() => {
+                if (window.location.pathname.startsWith('/invite/')) {
+                  window.location.assign(continueHref);
+                }
+              }, 400);
+            }}
+          >
+            Continue
+            <ArrowRight className="ml-1 size-4" aria-hidden />
+          </Button>
         </div>
       </InviteShell>
     );

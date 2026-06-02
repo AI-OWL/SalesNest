@@ -1,5 +1,9 @@
 import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { getTeamOnboardingDraft, shouldOfferTeamResume } from '@/lib/teamOnboardingPersistence';
+import {
+  profileMustChangePassword,
+  requiredPasswordChangeHref,
+} from '@/lib/auth/mustChangePassword';
 
 type MinimalUser = { is_anonymous?: boolean; email?: string | null } | null;
 
@@ -23,6 +27,10 @@ export function resolvePostAuthOnboardingHref(opts: {
   const { redirectFromQuery, profile, user, defaultHomeForRole, role } = opts;
   const profileRole = (profile as { role?: string } | null | undefined)?.role;
   const effectiveRole = role ?? profileRole;
+
+  if (profileMustChangePassword(profile)) {
+    return requiredPasswordChangeHref(redirectFromQuery);
+  }
 
   if (isSalesRepRole(effectiveRole)) {
     const r = typeof redirectFromQuery === 'string' ? redirectFromQuery.trim() : '';

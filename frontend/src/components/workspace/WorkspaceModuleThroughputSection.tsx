@@ -7,7 +7,10 @@ import { ArrowRight } from 'lucide-react';
 import { ModulePerformanceTable } from '@/components/ui/server-management-table';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
+import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
+import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 import { buildModulePerformanceRows } from '@/components/workspace/workspaceModuleRows';
@@ -30,6 +33,13 @@ export function WorkspaceModuleThroughputSection({
     () => buildModulePerformanceRows(teamAnalytics, dashboard, cc),
     [teamAnalytics, dashboard, cc],
   );
+
+  const { phase } = useWorkspaceOnboardingPhase({
+    totalEnrolled: dashboard.team_stats?.total_enrolled,
+    moduleCount: dashboard.course_summary?.module_count,
+    hasRepAnalyticsData: (teamAnalytics?.heatmap?.length ?? 0) > 0 || (moduleRows?.length ?? 0) > 0,
+  });
+  const emptyCopy = workspaceEmptyStateCopy(phase);
 
   return (
     <section aria-label="Module performance" className="min-w-0 shrink-0 pt-5 sm:pt-8">
@@ -63,24 +73,17 @@ export function WorkspaceModuleThroughputSection({
         <ModulePerformanceTable bare modules={moduleRows} />
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">{workspaceCopy.modulePerformance.emptyTitle}</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {workspaceCopy.modulePerformance.emptySub}
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+            {phase === 'assign_course'
+              ? workspaceCopy.modulePerformance.emptyTitle
+              : emptyCopy.title || workspaceCopy.modulePerformance.emptyTitle}
           </p>
-          <div className="mt-3 flex gap-2">
-            <Link
-              href="/library/create"
-              className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
-            >
-              {workspaceCopy.modulePerformance.createCourse}
-            </Link>
-            <Link
-              href="/team/invite"
-              className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)]"
-            >
-              {workspaceCopy.modulePerformance.inviteTeam}
-            </Link>
-          </div>
+          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            {phase === 'assign_course'
+              ? 'Your team is ready — assign a course so reps can practice and module scores appear here.'
+              : emptyCopy.description || workspaceCopy.modulePerformance.emptySub}
+          </p>
+          <WorkspaceOnboardingEmptyActions phase={phase} className="mt-3" />
         </div>
       )}
     </section>

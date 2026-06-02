@@ -122,15 +122,15 @@ def list_course_generation_overlays(organization_id: UUID) -> Dict[str, Dict[str
             .limit(400)
             .all()
         )
-    out: Dict[str, Dict[str, Any]] = {}
-    for row in rows:
-        if not row.course_id:
-            continue
-        cid = str(row.course_id)
-        if cid in out:
-            continue
-        out[cid] = _job_to_dict(row)
-    return out
+        out: Dict[str, Dict[str, Any]] = {}
+        for row in rows:
+            if not row.course_id:
+                continue
+            cid = str(row.course_id)
+            if cid in out:
+                continue
+            out[cid] = _job_to_dict(row)
+        return out
 
 
 def _job_to_dict(job: HatchLibraryCourseGenerationJob) -> Dict[str, Any]:

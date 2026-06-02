@@ -11,6 +11,8 @@ export interface DataTablePaginationProps {
   itemsPerPage: number
   onPageChange: (page: number) => void
   className?: string
+  /** When true, render disabled controls for 0 items instead of hiding. */
+  showWhenEmpty?: boolean
 }
 
 export function DataTablePagination({
@@ -20,8 +22,38 @@ export function DataTablePagination({
   itemsPerPage,
   onPageChange,
   className,
+  showWhenEmpty = false,
 }: DataTablePaginationProps) {
-  if (totalItems === 0) return null
+  if (totalItems === 0) {
+    if (!showWhenEmpty) return null
+    return (
+      <div
+        className={cn(
+          'not-italic flex flex-col gap-3 border-t border-[color:color-mix(in_oklab,var(--line2)_24%,transparent)] bg-[color:var(--s2)]/45 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between rounded-b-[inherit]',
+          className
+        )}
+      >
+        <p className="text-sm text-muted-foreground">
+          Showing{' '}
+          <span className="font-medium text-foreground tabular-nums">0</span> of{' '}
+          <span className="font-medium text-foreground tabular-nums">0</span>
+        </p>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" disabled className="h-9 rounded-lg px-3">
+            <ChevronLeft className="mr-1 h-4 w-4" />
+            Previous
+          </Button>
+          <span className="min-w-[7.5rem] text-center text-sm text-muted-foreground tabular-nums">
+            Page 1 of 1
+          </span>
+          <Button variant="outline" size="sm" disabled className="h-9 rounded-lg px-3">
+            Next
+            <ChevronRight className="ml-1 h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    )
+  }
 
   const safeItemsPerPage =
     Number.isFinite(itemsPerPage) && itemsPerPage > 0

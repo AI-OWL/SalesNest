@@ -473,6 +473,7 @@ function CourseGenerationComplete({
   modulesWithLessons,
   warning,
   canOpenCourse,
+  openingCourse,
   onOpenCourse,
   onBackToLibrary,
 }: {
@@ -481,6 +482,7 @@ function CourseGenerationComplete({
   modulesWithLessons: number
   warning?: string | null
   canOpenCourse: boolean
+  openingCourse?: boolean
   onOpenCourse: () => void
   onBackToLibrary: () => void
 }) {
@@ -528,11 +530,12 @@ function CourseGenerationComplete({
           {canOpenCourse ? (
             <button
               type="button"
+              disabled={openingCourse}
               onClick={onOpenCourse}
-              className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)]"
+              className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-wait disabled:opacity-70"
             >
-              Open course
-              <ArrowRight className="size-4" aria-hidden />
+              {openingCourse ? 'Opening course…' : 'Open course'}
+              {!openingCourse ? <ArrowRight className="size-4" aria-hidden /> : null}
             </button>
           ) : null}
           <button
@@ -689,6 +692,7 @@ export function CourseCreationWizard({
   const [completedModuleCount, setCompletedModuleCount] = useState(0)
   const [completedModulesWithLessons, setCompletedModulesWithLessons] = useState(0)
   const [contentWarning, setContentWarning] = useState<string | null>(null)
+  const [openingCourse, setOpeningCourse] = useState(false)
   const [buildingTitle, setBuildingTitle] = useState('Building your course…')
   const [newHireScopeMode, setNewHireScopeMode] = useState<NewHireScopeMode>('standard')
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -796,19 +800,26 @@ export function CourseCreationWizard({
   )
 
   const openCompletedCourse = useCallback(async () => {
-    if (!completedCourseId) return
-    const res = await fetchLibraryCourseById<{ id: string }>(completedCourseId)
-    if (res.error || !res.data?.id) {
-      setError(
-        res.status === 403
-          ? 'This course belongs to another workspace. Switch to the correct organization, or open it from the Library courses tab.'
-          : 'This course is not in your library yet. Return to the Library — it may still be generating.',
+    if (!completedCourseId || openingCourse) return
+    setOpeningCourse(true)
+    setError(null)
+    try {
+      const res = await fetchLibraryCourseById<{ id: string; title?: string; modules?: unknown[] }>(
+        completedCourseId,
       )
-      return
+      if (res.error || !res.data?.id) {
+        setError(
+          res.status === 403
+            ? 'This course belongs to another workspace. Switch to the correct organization, or open it from the Library courses tab.'
+            : 'This course is not in your library yet. Return to the Library — it may still be generating.',
+        )
+        return
+      }
+      router.push(`/library/courses/${encodeURIComponent(completedCourseId)}`)
+    } finally {
+      setOpeningCourse(false)
     }
-    router.push(`/library/courses/${completedCourseId}`)
-    router.refresh()
-  }, [completedCourseId, router])
+  }, [completedCourseId, openingCourse, router])
 
   const openLibraryCourses = useCallback(() => {
     router.push('/library?tab=courses')
@@ -1059,6 +1070,7 @@ export function CourseCreationWizard({
           modulesWithLessons={completedModulesWithLessons}
           warning={contentWarning}
           canOpenCourse={canOpen}
+          openingCourse={openingCourse}
           onOpenCourse={() => void openCompletedCourse()}
           onBackToLibrary={openLibraryCourses}
         />

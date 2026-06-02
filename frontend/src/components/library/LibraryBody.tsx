@@ -10,7 +10,11 @@ import { TracksSection } from '@/components/library/TracksSection'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
 import { LibraryCoursesSection } from '@/components/library/LibraryCoursesSection'
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
-import { fetchHatchCoursesForLibrary, filterCatalogLibraryCourses } from '@/lib/library/hatchCoursesForLibrary'
+import {
+  fetchHatchCoursesForLibraryWithMeta,
+  filterCatalogLibraryCourses,
+  peekLibraryCoursesListCache,
+} from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
 import { useResumeLibraryCourseJob } from '@/lib/library/useResumeLibraryCourseJob'
 
@@ -36,9 +40,15 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   const searchParams = useSearchParams()
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
   const [tracks, setTracks] = useState<LearningTrack[]>(initialTracks)
-  const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
-  const [coursesLoading, setCoursesLoading] = useState(true)
-  const coursesLoadedOnce = useRef(false)
+  const cachedList = peekLibraryCoursesListCache()
+  const [courses, setCourses] = useState<LibraryCourse[]>(
+    () => cachedList?.courses ?? initialCourses,
+  )
+  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList)
+  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(
+    () => cachedList?.error ?? null,
+  )
+  const coursesLoadedOnce = useRef(Boolean(cachedList))
   const newHireEnsureAttempted = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
   const [activeTab, setActiveTab] = useState<LibraryMainTab>('courses')
@@ -87,18 +97,38 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
     const isInitial = !coursesLoadedOnce.current
     if (isInitial) setCoursesLoading(true)
     try {
-      const next = await fetchHatchCoursesForLibrary()
+      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta()
       setCourses(next)
+      setCoursesLoadError(error)
       coursesLoadedOnce.current = true
-      if (!opts?.skipEnsure && !newHireEnsureAttempted.current) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('library-courses-loaded', {
+            detail: { count: filterCatalogLibraryCourses(next).length },
+          }),
+        )
+      }
+      if (!opts?.skipEnsure && !newHireEnsureAttempted.current && !error) {
         newHireEnsureAttempted.current = true
         void ensureNewHireProgram().then(async (ensured) => {
+          const refreshAfterEnsure = async () => {
+            const refreshed = await fetchHatchCoursesForLibraryWithMeta()
+            setCourses(refreshed.courses)
+            setCoursesLoadError(refreshed.error)
+            window.dispatchEvent(
+              new CustomEvent('library-courses-loaded', {
+                detail: { count: filterCatalogLibraryCourses(refreshed.courses).length },
+              }),
+            )
+          }
           if (ensured.contentQueued) {
             const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
-            await waitForNewHireContent({ maxAttempts: 40, intervalMs: 3000 })
+            void waitForNewHireContent({ maxAttempts: 40, intervalMs: 3000 }).then(() =>
+              refreshAfterEnsure(),
+            )
+          } else if (ensured.ok) {
+            void refreshAfterEnsure()
           }
-          const refreshed = await fetchHatchCoursesForLibrary()
-          setCourses(refreshed)
         })
       }
     } finally {
@@ -113,6 +143,14 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   })
 
   useEffect(() => {
+    const warm = peekLibraryCoursesListCache()
+    if (warm && typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('library-courses-loaded', {
+          detail: { count: filterCatalogLibraryCourses(warm.courses).length },
+        }),
+      )
+    }
     void refreshCoursesFromApi()
   }, [refreshCoursesFromApi])
 
@@ -198,6 +236,23 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
             </>
           }
         />
+
+        {coursesLoadError ? (
+          <div
+            className="mx-7 -mt-2 rounded-xl border border-[color:var(--rb,rgba(255,69,58,0.35))] bg-[color:var(--rt)] px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t1)]"
+            role="alert"
+          >
+            <p className="font-semibold">Could not load your courses</p>
+            <p className="mt-1 text-[color:var(--t2)]">{coursesLoadError}</p>
+            <button
+              type="button"
+              className="mt-3 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              onClick={() => void refreshCoursesFromApi({ skipEnsure: true })}
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
 
         {generationToast ? (
           <div className="mx-7 -mt-2 rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-4 py-3 text-[13px] text-[color:var(--t1)]">

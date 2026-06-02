@@ -373,7 +373,7 @@ jobs:
               --region "$AWS_REGION" \
               --instance-ids "$INSTANCE_ID" \
               --document-name "AWS-RunShellScript" \
-              --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push.outputs.frontend_image }}'","export CONTAINER_NAME=frontend","export PORT=3000","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE"]' \
+              --parameters 'commands=["set -e","export REGION='${{ env.AWS_REGION }}'","export IMAGE='${{ needs.build-and-push.outputs.frontend_image }}'","export CONTAINER_NAME=frontend","export PORT=3000","export API_URL='${{ vars.API_PUBLIC_URL }}'","export NEXT_PUBLIC_API_URL='${{ vars.API_PUBLIC_URL }}'","aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)","docker pull $IMAGE || true","docker stop $CONTAINER_NAME 2>/dev/null || true","docker rm $CONTAINER_NAME 2>/dev/null || true","docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e API_URL=$API_URL -e NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL $IMAGE"]' \
               --timeout-seconds 1800 \
               --comment "GitHub Actions deploy frontend" \
               --query 'Command.CommandId' \

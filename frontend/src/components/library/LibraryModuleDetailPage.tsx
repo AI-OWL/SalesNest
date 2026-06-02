@@ -17,12 +17,12 @@ import {
   Users,
 } from 'lucide-react'
 import type { ModuleCategory, ModuleStatus, TrainingModule } from '@/types/module'
-import { authFetch } from '@/lib/api/authFetch'
 import {
   findCourseIdForHatchModule,
   hatchCourseDetailToTrainingModule,
   type HatchCourseDetailWire,
 } from '@/lib/library/hatchCoursesForLibrary'
+import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { cn } from '@/lib/utils'
 
@@ -127,9 +127,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
         setErr('Could not load this course.')
         return
       }
-      const hatch = await authFetch<HatchCourseDetailWire>(
-        `/api/library/courses/${encodeURIComponent(moduleId)}`,
-      )
+      const hatch = await fetchLibraryCourseById<HatchCourseDetailWire>(moduleId)
       if (hatch.data) {
         router.replace(libraryCourseDetailHref(hatch.data.id ?? moduleId))
         return

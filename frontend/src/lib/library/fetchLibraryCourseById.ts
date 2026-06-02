@@ -1,15 +1,18 @@
 import { authFetch, type AuthFetchResult } from '@/lib/api/authFetch'
+import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 
-const RETRY_DELAYS_MS = [0, 400, 900]
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+function pickCourseResult<T>(
+  proxied: AuthFetchResult<T>,
+  direct: AuthFetchResult<T>,
+): AuthFetchResult<T> | null {
+  if (!proxied.error && proxied.data) return proxied
+  if (!direct.error && direct.data) return direct
+  return null
 }
 
 /**
  * Load a Hatch course for library detail / post-generation "Open course".
- * Tries the Next proxy (`/api/library/courses/*`) with short retries, then
- * falls back to the Python API (`/api/hatch/courses/*`) if the proxy 404s.
+ * Fetches proxy + direct API in parallel (whichever responds first wins).
  */
 export async function fetchLibraryCourseById<T = unknown>(
   courseId: string,
@@ -20,25 +23,31 @@ export async function fetchLibraryCourseById<T = unknown>(
     return { data: null, error: 'Invalid course id', status: 0 }
   }
 
+  const opts = {
+    ...init,
+    timeoutMs: init?.timeoutMs ?? LIBRARY_API_TIMEOUT_MS,
+  }
+
   const proxied = `/api/library/courses/${encodeURIComponent(id)}`
   const direct = `/api/hatch/courses/${encodeURIComponent(id)}`
 
-  let last: AuthFetchResult<T> = { data: null, error: 'Course not found', status: 404 }
+  const [proxiedRes, directRes] = await Promise.all([
+    authFetch<T>(proxied, opts),
+    authFetch<T>(direct, opts),
+  ])
 
-  for (let i = 0; i < RETRY_DELAYS_MS.length; i++) {
-    if (RETRY_DELAYS_MS[i] > 0) await sleep(RETRY_DELAYS_MS[i])
-    const res = await authFetch<T>(proxied, init)
-    if (!res.error && res.data) return res
-    last = res
-    if (res.status !== 404) break
+  const hit = pickCourseResult(proxiedRes, directRes)
+  if (hit) return hit
+
+  const err =
+    proxiedRes.error ||
+    directRes.error ||
+    (proxiedRes.status === 0 || directRes.status === 0
+      ? 'Could not reach the server. Check your connection and try again.'
+      : 'Course not found')
+  return {
+    data: null,
+    error: err,
+    status: proxiedRes.status || directRes.status || 404,
   }
-
-  if (last.status === 404) {
-    const fallback = await authFetch<T>(direct, init)
-    if (!fallback.error && fallback.data) return fallback
-    if (fallback.status !== 404) return fallback
-    last = fallback
-  }
-
-  return last
 }

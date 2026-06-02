@@ -1,14 +1,15 @@
-import { Suspense } from 'react';
-import { getLibraryPageData } from '@/lib/library/getLibraryPageData';
+'use client';
+
+import { libraryGetModules, libraryGetTracks } from '@/lib/library/libraryMockStore';
 import { LibraryPageGate } from '@/components/library/LibraryPageGate';
 
-export const dynamic = 'force-dynamic';
-
-export default async function LibraryPage() {
-  const { modules, tracks, courses } = await getLibraryPageData();
+/** Client-only shell — avoids `force-dynamic` RSC + Supabase on every sidebar click. */
+export default function LibraryPage() {
   return (
-    <Suspense fallback={<div className="min-h-[50vh] bg-[color:var(--bg)]" aria-hidden />}>
-      <LibraryPageGate initialModules={modules} initialTracks={tracks} initialCourses={courses} />
-    </Suspense>
+    <LibraryPageGate
+      initialModules={libraryGetModules()}
+      initialTracks={libraryGetTracks()}
+      initialCourses={[]}
+    />
   );
 }

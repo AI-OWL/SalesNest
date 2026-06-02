@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
+import { getCachedLibraryCourse, setCachedLibraryCourse } from '@/lib/library/courseLessonNavCache'
 import {
   countLessons,
   deriveCourseIncludes,
@@ -100,10 +101,22 @@ function StatCard({ icon, label, value }: { icon: ReactNode; label: string; valu
   )
 }
 
+function payloadFromCache(courseId: string): HatchCourseDetailPayload | null {
+  const cached = getCachedLibraryCourse(courseId)
+  if (!cached) return null
+  return {
+    id: cached.id,
+    title: cached.title,
+    status: 'draft',
+    modules: cached.modules ?? [],
+  }
+}
+
 /** Admin/owner library course detail — develop tabbed Curriculum / About UI. */
 export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string }) {
-  const [data, setData] = useState<HatchCourseDetailPayload | null>(null)
-  const [loading, setLoading] = useState(true)
+  const initialCached = payloadFromCache(courseId)
+  const [data, setData] = useState<HatchCourseDetailPayload | null>(initialCached)
+  const [loading, setLoading] = useState(!initialCached)
   const [err, setErr] = useState<string | null>(null)
   const [tab, setTab] = useState<TabId>('curriculum')
   const [enrollOpen, setEnrollOpen] = useState(false)
@@ -111,14 +124,22 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const load = useCallback(async () => {
     setLoading(true)
     setErr(null)
-    const res = await fetchLibraryCourseById<HatchCourseDetailPayload>(courseId)
-    if (res.error || !res.data) {
-      setErr(res.error || 'Could not load course')
-      setData(null)
-    } else {
-      setData(res.data)
+    try {
+      const res = await fetchLibraryCourseById<HatchCourseDetailPayload>(courseId)
+      if (res.error || !res.data) {
+        setErr(res.error || 'Could not load course')
+        setData(null)
+      } else {
+        setData(res.data)
+        setCachedLibraryCourse(courseId, {
+          id: res.data.id,
+          title: res.data.title,
+          modules: res.data.modules ?? [],
+        })
+      }
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }, [courseId])
 
   useEffect(() => { void load() }, [load])

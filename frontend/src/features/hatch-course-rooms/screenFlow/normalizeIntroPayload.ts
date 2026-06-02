@@ -1,4 +1,4 @@
-import type { IntroScreenPayload } from "./screenFlowTypes";
+import type { CompanyOverviewBrief, IntroScreenPayload } from "./screenFlowTypes";
 
 function stringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -10,6 +10,30 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     return value as Record<string, unknown>;
   }
   return null;
+}
+
+function parseCompanyOverview(rec: Record<string, unknown> | null): CompanyOverviewBrief | undefined {
+  if (!rec) return undefined;
+  const learnItems = stringArray(rec.learnItems);
+  const outcomes = stringArray(rec.outcomes);
+  const certificationCriteria = stringArray(rec.certificationCriteria);
+  if (learnItems.length === 0 && outcomes.length === 0 && certificationCriteria.length === 0) {
+    return undefined;
+  }
+  return {
+    learnHeading: typeof rec.learnHeading === "string" ? rec.learnHeading : undefined,
+    learnItems,
+    outcomesHeading: typeof rec.outcomesHeading === "string" ? rec.outcomesHeading : undefined,
+    outcomes,
+    certificationHeading:
+      typeof rec.certificationHeading === "string" ? rec.certificationHeading : undefined,
+    certificationIntro: typeof rec.certificationIntro === "string" ? rec.certificationIntro : undefined,
+    certificationCriteriaHeading:
+      typeof rec.certificationCriteriaHeading === "string"
+        ? rec.certificationCriteriaHeading
+        : undefined,
+    certificationCriteria,
+  };
 }
 
 /** Unwrap nested `payload` and hoist company-overview fields for intro screens. */
@@ -26,7 +50,7 @@ export function normalizeIntroPayload(raw: Record<string, unknown>): IntroScreen
   const subtitle = typeof p.subtitle === "string" ? p.subtitle : undefined;
   const whatYoullDo = stringArray(p.whatYoullDo);
 
-  let companyOverview = asRecord(p.companyOverview) as IntroScreenPayload["companyOverview"] | undefined;
+  let companyOverview = parseCompanyOverview(asRecord(p.companyOverview));
   const topLearn = stringArray(p.learnItems);
   const topOutcomes = stringArray(p.outcomes);
 

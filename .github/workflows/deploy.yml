@@ -219,7 +219,7 @@ jobs:
               "docker system prune -a -f || true",
               "df -h || true",
               "docker pull $IMAGE",
-              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE"
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e API_URL=${{ vars.API_PUBLIC_URL }} -e NEXT_PUBLIC_API_URL=${{ vars.API_PUBLIC_URL }} $IMAGE"
             ]' \
             --timeout-seconds 1800 \
             --comment "GitHub Actions deploy frontend" \

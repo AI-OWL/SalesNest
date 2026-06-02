@@ -205,10 +205,10 @@ function contentToPayload(
       title: (content.title as string) ?? 'Welcome',
       body: content.body as string,
       whatYoullDo: content.whatYoullDo as string[] | undefined,
-    });
+    }) as unknown as Record<string, unknown>;
   }
   if (screenType === 'intro') {
-    return normalizeIntroPayload(content);
+    return normalizeIntroPayload(content) as unknown as Record<string, unknown>;
   }
   // Already screen payload or generic
   return content;

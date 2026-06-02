@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { BookOpen, Layers, Plus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Layers } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
+import { LibraryCreateCourseEmptyState } from '@/components/library/LibraryCreateCourseEmptyState'
 import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { authFetch } from '@/lib/api/authFetch'
 import {
@@ -114,8 +116,10 @@ export function LibraryCoursesSection({
   onCoursesChange,
   libraryCourseView = 'catalog',
 }: LibraryCoursesSectionProps) {
+  const router = useRouter()
   const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
   const [busy, setBusy] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [attachFor, setAttachFor] = useState<string | null>(null)
   const [statusScope, setStatusScope] = useState<'all' | 'draft' | 'published'>('all')
   const [audienceScope, setAudienceScope] = useState<LibraryAudienceScope>('all')
@@ -141,16 +145,21 @@ export function LibraryCoursesSection({
     [modules],
   )
 
-  const createCourse = async () => {
+  const createCourse = async (rawTitle: string) => {
     setBusy(true)
+    setCreateError(null)
     try {
-      const title = window.prompt('Course title', 'New hire ramp')?.trim()
-      if (title == null) return
+      const title = rawTitle.trim() || 'Untitled course'
       const res = await authFetch<{ id: string }>(`/api/library/courses`, {
         method: 'POST',
-        body: JSON.stringify({ title: title || 'Untitled course', description: '' }),
+        body: JSON.stringify({ title, description: '' }),
       })
-      if (!res.error) await refresh()
+      if (res.error || !res.data?.id) {
+        setCreateError(res.error ?? 'Could not create course. Try again.')
+        return
+      }
+      await refresh()
+      router.push(libraryCourseDetailHref(res.data.id))
     } finally {
       setBusy(false)
     }
@@ -418,25 +427,11 @@ export function LibraryCoursesSection({
           <RouteMorphLoading label="Loading courses" variant="embedded" />
         </div>
       ) : courses.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/60 px-6 py-14 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--s3)]">
-            <BookOpen className="size-6 text-[color:var(--t3)]" aria-hidden />
-          </div>
-          <p className="mt-4 text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">No courses yet</p>
-          <p className="mt-2 max-w-[40ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Create a course here or use Library → Create to generate one from your company profile.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-5 rounded-lg font-medium"
-            disabled={busy}
-            onClick={() => void createCourse()}
-          >
-            Create your first course
-          </Button>
-        </div>
+        <LibraryCreateCourseEmptyState
+          busy={busy}
+          error={createError}
+          onCreate={createCourse}
+        />
       ) : courses.length > 0 &&
         libraryCourseView === 'catalog' &&
         coursesForBrowse.length === 0 &&

@@ -8,6 +8,7 @@ import type { LibraryCourse } from '@/types/module'
 import { CourseCardHero } from '@/components/library/CourseCardHero'
 import { ProjectCard } from '@/components/ui/project-card'
 import { cn } from '@/lib/utils'
+import { prefetchLibraryCourseNav } from '@/lib/nav/prefetchMainNav'
 
 function libraryAudienceLabel(tag: string | null | undefined): string | null {
   if (!tag) return null
@@ -107,6 +108,11 @@ export function LibraryCourseGridCard({
   const detailHref = `/library/courses/${encodeURIComponent(c.id)}`
   const hatchEdit = `/hatch/admin/course/edit?courseId=${encodeURIComponent(c.id)}`
 
+  const warmCourseDetail = () => {
+    router.prefetch(detailHref)
+    prefetchLibraryCourseNav(c.id)
+  }
+
   const modulePreview =
     moduleOutline && moduleOutline.length > 0
       ? `Includes ${moduleOutline
@@ -144,6 +150,8 @@ export function LibraryCourseGridCard({
       headerClassName="!aspect-auto h-[112px]"
       role="link"
       tabIndex={0}
+      onMouseEnter={warmCourseDetail}
+      onFocus={warmCourseDetail}
       onClick={() => {
         onOpenCourse?.()
         router.push(detailHref)

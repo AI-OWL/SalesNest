@@ -22,7 +22,7 @@ export function LibraryStatsStrip({
     {
       title: 'In catalog',
       valueDisplay: catalogCourseCount.toLocaleString(),
-      priorDisplay: 'Visible courses',
+      priorDisplay: 'Visible',
       icon: BookOpen,
       iconClass: 'bg-emerald-500/10 text-emerald-300 ring-emerald-500/25',
     },
@@ -44,7 +44,7 @@ export function LibraryStatsStrip({
     {
       title: 'Archived',
       valueDisplay: archivedCourseCount.toLocaleString(),
-      priorDisplay: 'Retired programs',
+      priorDisplay: 'Archived',
       icon: Archive,
       iconClass: 'bg-[color:var(--s4)] text-[color:var(--t2)] ring-[color:var(--line)]',
     },
@@ -66,7 +66,7 @@ export function LibraryStatsStrip({
           valueDisplay={item.valueDisplay}
           deltaDisplay="—"
           tone="neutral"
-          comparisonLead="scope"
+          comparisonLead=""
           priorDisplay={item.priorDisplay}
           motionDelayMs={index * 55}
           headerIcon={item.icon}

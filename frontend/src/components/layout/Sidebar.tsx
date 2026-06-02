@@ -32,7 +32,7 @@ import {
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { displayNameFromAuth } from '@/lib/utils/display';
+import { greetingFirstNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
@@ -43,7 +43,6 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
-import { SidebarThemeSwitcher } from '@/components/theme/SidebarThemeSwitcher';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -242,7 +241,7 @@ export function Sidebar() {
 
   const displayName = user
     ? (() => {
-        const d = displayNameFromAuth(user, profile);
+        const d = greetingFirstNameFromAuth(user, profile);
         return d !== 'there' ? d : user.email?.split('@')[0] ?? 'SalesNest User';
       })()
     : 'SalesNest User';
@@ -606,8 +605,6 @@ export function Sidebar() {
             />
           </div>
         </div>
-
-        <SidebarThemeSwitcher collapsed={effectiveCollapsed} />
 
         <div className="sn-sidebar__user-footer">
           <button

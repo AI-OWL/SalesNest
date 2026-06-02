@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '@/store/authStore'
-import { displayNameFromAuth } from '@/lib/utils/display'
+import { greetingFirstNameFromAuth } from '@/lib/utils/display'
 import { useGamificationStore } from '@/store/gamificationStore'
 import { api, authFetch } from '@/lib/api/authFetch'
 import { IndustryContextBadge } from '@/components/layout/IndustryContextBadge'
@@ -348,7 +348,7 @@ export function ManagerHomeContent() {
 
 
   // ── Derived values ──
-  const authDisplay = user != null ? displayNameFromAuth(user, profile) : 'there'
+  const authDisplay = user != null ? greetingFirstNameFromAuth(user, profile) : 'there'
   const displayName = authDisplay === 'there' ? user?.email?.split('@')[0] || 'User' : authDisplay
 
   const organizationLine = useMemo(() => {

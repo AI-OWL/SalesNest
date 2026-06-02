@@ -82,7 +82,7 @@ export function QuickActions() {
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="text-[10px] font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--blue)]">
-                Hatch-generated
+                AI-assisted
               </span>
               <span className="truncate text-[12px] font-medium text-[color:var(--t1)]">Create custom module</span>
               <span className="truncate text-[11px] text-[color:var(--t3)]">From Company DNA or a wizard</span>

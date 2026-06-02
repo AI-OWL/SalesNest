@@ -373,7 +373,7 @@ function ModuleDetailBody({ module: m, onStatusChange }: ModuleDetailBodyProps) 
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
                   <Users className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
-                  Cohort context
+                  Enrollments
                 </h3>
                 <p className="text-[11px] text-[color:var(--t3)]">Pass · completion · headroom</p>
               </div>
@@ -613,7 +613,7 @@ function statusBadge(status: ModuleHealthStatus) {
  */
 export function ModulePerformanceTable({
   title = 'Module performance',
-  subtitle = 'Enrollment throughput and pass mix · select a row for quick posture (local preview)',
+  subtitle = 'Pass rates and scores by module — tap a row for a quick coaching snapshot.',
   modules: initialModules = DEFAULT_MODULES,
   onStatusChange,
   className,
@@ -667,7 +667,7 @@ export function ModulePerformanceTable({
         <div className="hidden grid-cols-12 gap-x-2 gap-y-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)] sm:grid">
           <div className="col-span-1">#</div>
           <div className="col-span-4">Module</div>
-          <div className="col-span-3">Cohort</div>
+          <div className="col-span-3">Enrollments</div>
           <div className="col-span-2">Target</div>
           <div className="col-span-1">Score</div>
           <div className="col-span-1 text-right">Health</div>

@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, X } from 'lucide-react'
 import {
   companyDnaQueryKeys,
   companyDnaStaleMs,
@@ -12,6 +13,15 @@ import {
 } from '@/lib/companyDnaQuery'
 import type { CompanyDnaWire, HealthScores, ModuleSuggestion } from '@/types/companyDna'
 import { useAuthStore } from '@/store/authStore'
+import {
+  dismissCompanyDnaResumeStrip,
+  isCompanyDnaResumeStripDismissed,
+} from '@/lib/companyDna/dnaResumeStripDismiss'
+import {
+  companyDnaContinueHrefFromWire,
+  dnaNeedsResumeStripAttention,
+  DNA_READY_OVERALL_PCT,
+} from '@/lib/companyDna/dnaGuidance'
 import { cn } from '@/lib/utils'
 
 const DNA_ROLES = new Set(['owner', 'admin', 'manager'])
@@ -52,25 +62,12 @@ function weakestPillar(hs: HealthScores): { key: PillarKey; score: number } | nu
   return best
 }
 
-/** Heuristic “needs work” from live DNA payload (sources + health), aligned with dashboard. */
-function dnaNeedsAttention(dna: CompanyDnaWire): boolean {
-  if (!dna.dna_built_at) return true
-  const o = Math.min(100, Math.max(0, Number(dna.health_scores.overall) || 0))
-  if (o < 78) return true
-  const src = countSourceKinds(dna.source_files)
-  if (src.total < 2) return true
-  for (const k of PILLAR_ORDER) {
-    if ((Number(dna.health_scores[k]) || 0) < 42) return true
-  }
-  return false
-}
-
 function moduleIdeasNeedWork(suggestions: ModuleSuggestion[]): boolean {
   return suggestions.some((s) => !s.ready)
 }
 
 function stripShouldShow(dna: CompanyDnaWire, suggestions: ModuleSuggestion[]): boolean {
-  return dnaNeedsAttention(dna) || moduleIdeasNeedWork(suggestions)
+  return dnaNeedsResumeStripAttention(dna) || moduleIdeasNeedWork(suggestions)
 }
 
 /** Fallback copy derived only from live `CompanyDnaWire` fields (no invented numbers). */
@@ -106,10 +103,10 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
     }
   }
 
-  if (overall < 78) {
+  if (overall < DNA_READY_OVERALL_PCT) {
     return {
       headline: 'Raise your company profile score',
-      detail: 'Small additions to sources and sections compound into stronger Hatch practice.',
+      detail: 'Small additions to sources and sections compound into stronger training content.',
     }
   }
 
@@ -147,26 +144,13 @@ function resumeCopyFromBackend(dna: CompanyDnaWire, suggestions: ModuleSuggestio
   return resumeCopyHeuristic(dna)
 }
 
-/** Deep-link into Company DNA so “Continue” opens the right section (rewrites to `/company-dna`). */
+/** Deep-link into Company DNA so “Continue” opens the right section. */
 export function companyDnaContinueHref(dna: CompanyDnaWire, suggestions: ModuleSuggestion[]): string {
   const base = '/companydna'
-  const src = countSourceKinds(dna.source_files)
-  if (!dna.dna_built_at || src.total === 0 || src.urls < 1 || src.total < 2) {
-    return `${base}#company-dna-sources`
-  }
   if (suggestions.some((s) => !s.ready)) {
     return `${base}#company-dna-suggested-modules`
   }
-  const hs = dna.health_scores
-  const w = weakestPillar(hs)
-  if (w && w.score < 48) {
-    return `${base}#company-dna-profile-checklist`
-  }
-  const overall = Math.min(100, Math.max(0, Number(hs.overall) || 0))
-  if (overall < 78) {
-    return `${base}#company-dna-profile-checklist`
-  }
-  return `${base}#company-dna-profile-checklist`
+  return companyDnaContinueHrefFromWire(dna)
 }
 
 export type CompanyDnaResumeStripProps = {
@@ -177,16 +161,36 @@ export type CompanyDnaResumeStripProps = {
  * Slim status row: live DNA health %, backend-driven “what’s left”, link into Company DNA at the right anchor.
  * Rendered at the top of the shell scroll column so it remains reachable on long pages (workspace, library, etc.).
  */
+/** Creation / editor flows — DNA strip is distracting here; use Settings or Company DNA nav instead. */
+function isFocusedCreationRoute(pathname: string): boolean {
+  if (pathname.startsWith('/library/create') || pathname.startsWith('/library/new')) return true
+  if (pathname.startsWith('/hatch/admin/course/create')) return true
+  if (/^\/library\/[^/]+\/(edit|modules)/.test(pathname)) return true
+  return false
+}
+
 export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps) {
   const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
+  const [dismissed, setDismissed] = useState(false)
+
+  useEffect(() => {
+    setDismissed(isCompanyDnaResumeStripDismissed())
+  }, [])
+
+  const onDismiss = useCallback(() => {
+    dismissCompanyDnaResumeStrip()
+    setDismissed(true)
+  }, [])
 
   const hideByRoute =
     pathname.startsWith('/companydna') ||
     pathname.startsWith('/company-dna') ||
+    pathname.startsWith('/workspace') ||
     pathname.startsWith('/hatch') ||
     pathname.startsWith('/auth') ||
-    pathname.startsWith('/onboarding')
+    pathname.startsWith('/onboarding') ||
+    isFocusedCreationRoute(pathname)
 
   const stripEnabled = !hideByRoute && DNA_ROLES.has(role)
 
@@ -208,7 +212,7 @@ export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps)
     refetchInterval: 30_000,
   })
 
-  if (!stripEnabled) return null
+  if (!stripEnabled || dismissed) return null
   if (dnaQuery.isLoading || dnaQuery.isError || !dnaQuery.data) return null
 
   const dna = dnaQuery.data
@@ -233,7 +237,15 @@ export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps)
         className,
       )}
     >
-      <div className="mx-auto flex w-full min-w-0 max-w-[1400px] flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="relative mx-auto flex w-full min-w-0 max-w-[1400px] flex-col gap-2.5 pr-9 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pr-10">
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="absolute right-0 top-0 inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+          aria-label="Dismiss company profile reminder for one week"
+        >
+          <X className="size-4" strokeWidth={2} aria-hidden />
+        </button>
         <div className="min-w-0 flex-1 sm:flex sm:min-w-0 sm:items-start sm:gap-3 sm:pr-2">
           <span className="mt-0.5 hidden h-7 w-0.5 shrink-0 rounded-full bg-[color:var(--blue)] sm:block" aria-hidden />
           <div className="min-w-0">
@@ -242,7 +254,7 @@ export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps)
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 sm:flex-nowrap">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap sm:gap-3">
           <div className="flex w-full min-w-0 max-w-full items-center gap-2 sm:w-[min(220px,calc(100vw-12rem))] sm:max-w-[220px]">
             <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
               <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />

@@ -1,4 +1,5 @@
 import { authFetch } from '@/lib/api/authFetch'
+import { dedupeAsync } from '@/lib/async/inFlightDedupe'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
 /** Draft Hatch rows with no modules and a generic title (org churn) — hidden from default library catalog. */
@@ -11,6 +12,13 @@ export function isUntitledPlaceholderTitle(title: string | undefined | null): bo
 
 export function isEmptyShellHatchCourse(course: LibraryCourse): boolean {
   if (course.course_source !== 'hatch') return false
+  if (
+    course.generation_status === 'queued' ||
+    course.generation_status === 'running' ||
+    course.generation_status === 'failed'
+  ) {
+    return false
+  }
   if (course.status !== 'draft') return false
   if (course.module_ids.length > 0) return false
   const outlineLen = course.hatch_module_outline?.length ?? 0
@@ -44,6 +52,10 @@ export type HatchCourseListRow = {
   library_audience?: string | null
   dna_stale?: boolean
   stale_module_count?: number
+  generation_status?: 'queued' | 'running' | 'failed' | null
+  generation_progress_pct?: number | null
+  generation_step_label?: string | null
+  generation_warning?: string | null
 }
 
 function normalizeLibraryStatus(raw: string): LibraryCourse['status'] {
@@ -81,15 +93,29 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
         typeof (r as HatchCourseListRow).stale_module_count === 'number'
           ? (r as HatchCourseListRow).stale_module_count
           : undefined,
+      generation_status:
+        r.generation_status === 'queued' ||
+        r.generation_status === 'running' ||
+        r.generation_status === 'failed'
+          ? r.generation_status
+          : null,
+      generation_progress_pct:
+        typeof r.generation_progress_pct === 'number' ? r.generation_progress_pct : null,
+      generation_step_label:
+        typeof r.generation_step_label === 'string' ? r.generation_step_label : null,
+      generation_warning:
+        typeof r.generation_warning === 'string' ? r.generation_warning : null,
     }
   })
 }
 
 /** Loads Hatch-backed courses for the Library “Courses” tab via Next `GET /api/library/courses`. */
 export async function fetchHatchCoursesForLibrary(): Promise<LibraryCourse[]> {
-  const res = await authFetch<unknown>(`/api/library/courses`)
-  if (res.error || !res.data) return []
-  return hatchCourseListRowsToLibraryCourses(res.data)
+  return dedupeAsync('library:courses:list', async () => {
+    const res = await authFetch<unknown>(`/api/library/courses`)
+    if (res.error || !res.data) return []
+    return hatchCourseListRowsToLibraryCourses(res.data)
+  })
 }
 
 export function countHiddenEmptyDraftShells(courses: LibraryCourse[]): number {

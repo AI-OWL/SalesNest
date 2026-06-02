@@ -79,7 +79,14 @@ export function LibraryCourseGridCard({
   const isRep = variant === 'rep'
   const audLabel = libraryAudienceLabel(c.library_audience)
   const audTag = c.library_audience?.trim() ?? ''
-  const status = statusBadge(c.status)
+  const isGenerating =
+    c.generation_status === 'queued' || c.generation_status === 'running'
+  const isFailed = c.generation_status === 'failed'
+  const status = isGenerating
+    ? { label: 'Generating', className: cn(pillClass, 'text-[color:var(--blue)]') }
+    : isFailed
+      ? { label: 'Needs attention', className: cn(pillClass, 'text-[color:var(--r)]') }
+      : statusBadge(c.status)
   const isNewHire = audTag === 'new_hire'
   const showSelect = typeof onToggleSelect === 'function'
 
@@ -106,9 +113,15 @@ export function LibraryCourseGridCard({
           .slice(0, 3)
           .map((m) => m.title)
           .join(', ')}${moduleOutline.length > 3 ? `, and ${moduleOutline.length - 3} more` : ''}.`
-      : outlineIsPlanned
-        ? 'Module outline is being generated for this program.'
-        : null
+      : isGenerating
+        ? (c.generation_step_label ||
+            `Generating… ${c.generation_progress_pct != null ? `${c.generation_progress_pct}%` : ''}`.trim())
+        : isFailed
+          ? (c.generation_warning ||
+              'Generation did not finish. Open the course to generate lessons or try again.')
+          : outlineIsPlanned
+          ? 'Module outline is being generated for this program.'
+          : null
 
   const description =
     modulePreview ||

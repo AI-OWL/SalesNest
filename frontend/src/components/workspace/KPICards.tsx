@@ -71,12 +71,14 @@ const CARDS: CardDef[] = [
   },
 ];
 
+const KPI_NO_DATA = 'No data yet';
+
 function formatDelta(
   n: number | null | undefined,
   asPercent: boolean,
 ): { text: string; tone: 'up' | 'down' | 'neutral' } {
-  if (n == null || Number.isNaN(n)) return { text: '—', tone: 'neutral' };
-  if (n === 0) return { text: '—', tone: 'neutral' };
+  if (n == null || Number.isNaN(n)) return { text: KPI_NO_DATA, tone: 'neutral' };
+  if (n === 0) return { text: KPI_NO_DATA, tone: 'neutral' };
   const up = n > 0;
   const abs = Math.abs(n);
   const body = Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
@@ -114,7 +116,7 @@ function formatKpiPriorDisplay(
   deltaAsPercent: boolean,
   valueKey: CardDef['valueKey'],
 ): string {
-  if (rawDelta == null || Number.isNaN(rawDelta)) return '—';
+  if (rawDelta == null || Number.isNaN(rawDelta)) return KPI_NO_DATA;
   const prior = value - rawDelta;
   if (valueKey === 'avg_completion') return `${Math.round(Math.max(0, Math.min(100, prior)))}%`;
   if (deltaAsPercent || unit === '%') return `${Math.round(Math.max(0, prior))}%`;

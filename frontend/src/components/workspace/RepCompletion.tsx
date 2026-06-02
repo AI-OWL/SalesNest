@@ -26,7 +26,7 @@ export function RepCompletion({ reps }: { reps: RepCompletionRow[] }) {
       aria-label="Rep completion"
     >
       <div className="border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-3">
-        <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Cohort</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Team</p>
         <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Rep completion</h2>
       </div>
       <div className="px-[18px] pb-3 pt-[14px]">

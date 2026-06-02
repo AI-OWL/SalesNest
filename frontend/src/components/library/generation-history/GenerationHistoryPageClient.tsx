@@ -30,7 +30,7 @@ const TABS: {
 }[] = [
   { key: 'all', label: 'All', hint: 'Modules, courses & workspace activity', Icon: LayoutGrid },
   { key: 'modules', label: 'Modules', hint: 'Hatch-assisted & imported module bodies', Icon: BookOpen },
-  { key: 'courses', label: 'Courses', hint: 'Hatch programs and versions', Icon: Folder },
+  { key: 'courses', label: 'Courses', hint: 'Training courses and versions', Icon: Folder },
   { key: 'practice', label: 'Practice', hint: 'Coach flows, voice milestones, drills', Icon: Target },
   { key: 'challenges', label: 'Challenges', hint: 'Quizzes & assessments', Icon: Trophy },
 ]

@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Dna, Sparkles, Target } from 'lucide-react';
+import { workspaceCopy } from '@/lib/branding/workspaceCopy';
+import { companyDnaPillarHref, DNA_READY_OVERALL_PCT } from '@/lib/companyDna/dnaGuidance';
 import { cn } from '@/lib/utils';
 import type { HealthScores } from '@/types/companyDna';
 
@@ -49,17 +51,15 @@ const PILLARS: {
   },
 ];
 
-const TARGET_PCT = 80;
-
 function completionTone(overall: number) {
-  if (overall >= TARGET_PCT) {
+  if (overall >= DNA_READY_OVERALL_PCT) {
     return {
       label: 'Ready',
       icon: CheckCircle2,
       text: 'text-[color:var(--g)]',
       bg: 'bg-[color:var(--gt)]',
       border: 'border-[color:var(--gb)]',
-      message: 'You are in a strong range for Hatch-assisted content.',
+      message: workspaceCopy.companyDna.readyMessage,
     };
   }
   if (overall >= 45) {
@@ -69,7 +69,7 @@ function completionTone(overall: number) {
       text: 'text-[color:var(--blue)]',
       bg: 'bg-[color:var(--bt)]',
       border: 'border-[color:var(--bb)]',
-      message: 'A few more details will make Hatch drafts sharper and more on-brand.',
+      message: 'Add a few more details so generated training sounds like your company.',
     };
   }
   return {
@@ -99,7 +99,7 @@ export function CompanyDnaWalletCard({
   compact = false,
 }: CompanyDnaWalletCardProps) {
   const overall = Math.round(hs.overall ?? 0);
-  const ptsToGoal = Math.max(0, TARGET_PCT - overall);
+  const ptsToGoal = Math.max(0, DNA_READY_OVERALL_PCT - overall);
   const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
   const showNotice = zeroCount > 0;
   const tone = completionTone(overall);
@@ -145,7 +145,7 @@ export function CompanyDnaWalletCard({
                 {companyName || 'Your workspace'}
               </h2>
               <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
-                Brand memory for modules, roleplays, and coaching prompts
+                {workspaceCopy.companyDna.subtitle}
               </p>
             </div>
             <span
@@ -166,7 +166,7 @@ export function CompanyDnaWalletCard({
               {overall}%
             </span>
             <span className="pb-1.5 text-[13px] tabular-nums text-[color:var(--t2)]">
-              profile completeness · {TARGET_PCT}% recommended
+              profile completeness · {DNA_READY_OVERALL_PCT}% recommended
             </span>
           </div>
 
@@ -178,23 +178,23 @@ export function CompanyDnaWalletCard({
               />
               <div
                 className="pointer-events-none absolute top-1/2 h-5 w-px -translate-y-1/2 bg-[color:var(--t1)]/35"
-                style={{ left: `${TARGET_PCT}%` }}
+                style={{ left: `${DNA_READY_OVERALL_PCT}%` }}
                 aria-hidden
               />
             </div>
             <div className="mt-1.5 flex justify-between text-[10px] font-medium tabular-nums text-[color:var(--t3)]">
               <span>Started</span>
-              <span>{TARGET_PCT}% target</span>
+              <span>{DNA_READY_OVERALL_PCT}% target</span>
             </div>
           </div>
 
-          {overall < TARGET_PCT && ptsToGoal > 0 ? (
+          {overall < DNA_READY_OVERALL_PCT && ptsToGoal > 0 ? (
             <div className="mt-4 rounded-xl border border-[color:var(--ab)] bg-[color:var(--at)] px-3.5 py-3">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
                 <span className="font-semibold text-[color:var(--a)]">{ptsToGoal} points to goal.</span> {tone.message}
               </p>
             </div>
-          ) : overall >= TARGET_PCT ? (
+          ) : overall >= DNA_READY_OVERALL_PCT ? (
             <div className="mt-4 rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-3.5 py-3">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{tone.message}</p>
             </div>
@@ -218,11 +218,16 @@ export function CompanyDnaWalletCard({
             {PILLARS.map(({ key, label, hint, accent, rail, text }) => {
               const v = Math.round((hs[key] as number) ?? 0);
               const empty = v === 0;
+              const href = companyDnaPillarHref(key);
               return (
-                <div
+                <Link
                   key={key}
+                  href={href}
+                  aria-label={`Improve ${label} in Company DNA — ${v} out of 100`}
                   className={cn(
                     'flex min-h-[5.75rem] flex-col justify-between rounded-xl border px-3 py-3 transition-colors',
+                    'hover:border-[color:var(--blue)]/35 hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s2)_45%)]',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
                     empty
                       ? 'border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s3)_26%,var(--s2)_74%)]'
                       : 'border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s3)_44%,var(--s2)_56%)]',
@@ -254,7 +259,7 @@ export function CompanyDnaWalletCard({
                       />
                     </div>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
@@ -281,14 +286,14 @@ export function CompanyDnaWalletCard({
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]',
             )}
           >
-            Open Company DNA
+            {workspaceCopy.companyDna.openProfile}
             <ArrowRight className="size-4 shrink-0 opacity-95" strokeWidth={2} aria-hidden />
           </button>
           <Link
             href="/library/create"
             className="rounded-lg py-1.5 text-center text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           >
-            Create a module
+            {workspaceCopy.companyDna.createCourse}
           </Link>
         </div>
       </div>

@@ -294,8 +294,8 @@ export function LibraryCoursesSection({
     libraryCourseView === 'catalog' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
         A <span className="font-semibold text-[color:var(--t1)]">program</span> is the container (e.g. “New hire week 1”).
-        These are your live <span className="font-semibold text-[color:var(--t1)]">Hatch</span> programs — open a course to
-        edit blocks, or use Team admin to assign reps.
+        These are your live <span className="font-semibold text-[color:var(--t1)]">training courses</span> — open one to
+        edit modules, or use Team to assign reps.
       </p>
     ) : libraryCourseView === 'published' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
@@ -424,7 +424,7 @@ export function LibraryCoursesSection({
           </div>
           <p className="mt-4 text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">No courses yet</p>
           <p className="mt-2 max-w-[40ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Create a Hatch program or generate one from Library → Create.
+            Create a course here or use Library → Create to generate one from your company profile.
           </p>
           <Button
             type="button"
@@ -445,7 +445,7 @@ export function LibraryCoursesSection({
         <div className="flex flex-col items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/30 px-6 py-14 text-center shadow-sm">
           <h3 className="text-[16px] font-bold text-[color:var(--t1)]">Only empty draft shells in the database</h3>
           <p className="mx-auto mt-2.5 max-w-[54ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-            We hide draft Hatch programs that still use the default “Untitled” name and have no courses. Your real program should appear once it has a title and courses.
+            We hide draft courses that still use the default “Untitled” name and have no modules. Your course should appear once it has a title and content.
           </p>
           <Button type="button" variant="outline" className="mt-6 rounded-lg font-medium shadow-sm" onClick={() => setShowEmptyShells(true)}>
             Show {hiddenShellCount} hidden shell{hiddenShellCount === 1 ? '' : 's'}

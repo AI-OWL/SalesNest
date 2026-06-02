@@ -8,6 +8,7 @@ import { ArrowRight, Bell, CheckCircle2, Coffee } from 'lucide-react';
 import { Note, type TNoteType } from '@/components/ui/note';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
+import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { cn } from '@/lib/utils';
 
 /** Matches {@link CompanyDNACard} shell — workspace tokens from `tokens.css`. */
@@ -73,6 +74,25 @@ function completionTrendDelta(teamAnalytics: TeamAnalyticsLite): number | null {
   return Math.round((avg(recent) - avg(prev)) * 10) / 10;
 }
 
+function setupChecklistAttentionItems(dashboard: EnhancedDashboardData): AttentionItem[] {
+  if (dashboard.setup_completed) return [];
+  const items = [...(dashboard.checklist?.items ?? [])].sort((a, b) => a.order - b.order);
+  const next = items.find((i) => !i.completed);
+  if (!next) return [];
+  const remaining = Math.max(0, (dashboard.checklist?.total_count ?? items.length) - (dashboard.checklist?.completed_count ?? 0));
+  return [
+    {
+      id: `setup:${next.key}`,
+      tone: 'amber',
+      noteType: 'warning',
+      title: remaining === 1 ? 'One step until training begins' : `${remaining} steps until training begins`,
+      detail: `Next: ${next.label}. Finish setup so reps can start practice.`,
+      href: next.route,
+      actionLabel: 'Fix',
+    },
+  ];
+}
+
 function buildAttentionItems(
   cc: CommandCenterResponse,
   dashboard: EnhancedDashboardData,
@@ -82,6 +102,10 @@ function buildAttentionItems(
   const push = (item: AttentionItem) => {
     if (out.length < ATTENTION_MAX) out.push(item);
   };
+
+  for (const item of setupChecklistAttentionItems(dashboard)) {
+    push(item);
+  }
 
   const heatmap = teamAnalytics?.heatmap ?? [];
   const { trackedUsers, engagedUsers } = heatmapLearnerEngagement(teamAnalytics);
@@ -99,14 +123,14 @@ function buildAttentionItems(
     });
   }
 
-  if (!cc.company_dna_ready && out.length < ATTENTION_MAX) {
+  if (!cc.company_dna_ready && !dashboard.setup_completed && out.length < ATTENTION_MAX) {
     push({
       id: 'company-dna',
       tone: 'red',
       noteType: 'alert',
-      title: 'Generate Company DNA',
+      title: 'Finish your company profile',
       detail:
-        'Company DNA is required before creating high-quality modules. Generate it first, then assign modules to unlock reliable coaching insights.',
+        'Add your product, buyers, and objections so SalesNest can build accurate courses and coaching.',
       href: '/companydna',
       actionLabel: 'Fix',
     });
@@ -117,8 +141,8 @@ function buildAttentionItems(
       id: 'no-modules',
       tone: 'amber',
       noteType: 'warning',
-      title: 'No modules published',
-      detail: 'Create your first module to start collecting performance and readiness signals.',
+      title: 'No courses yet',
+      detail: 'Create your first course, then assign reps to start tracking progress.',
       href: '/library/create',
       actionLabel: 'Fix',
     });
@@ -129,15 +153,15 @@ function buildAttentionItems(
       id: 'module-throughput',
       tone: 'red',
       noteType: 'error',
-      title: 'Module throughput',
+      title: 'Reps have not started modules',
       highlight:
         trackedUsers > 0
-          ? `${trackedUsers} learner${trackedUsers === 1 ? '' : 's'} · 0% throughput`
-          : '0 learners in assigned paths',
+          ? `${trackedUsers} rep${trackedUsers === 1 ? '' : 's'} assigned · none started yet`
+          : 'No reps in assigned courses',
       detail:
         trackedUsers > 0
-          ? '—keep required modules unblocked and confirm enrollments so onboarding does not stall.'
-          : '—keep required modules unblocked so onboarding does not stall.',
+          ? '—confirm enrollments and help them open the first module.'
+          : '—assign a course and invite reps to get started.',
       href: '/library',
       actionLabel: 'View',
     });
@@ -166,8 +190,8 @@ function buildAttentionItems(
       tone: 'amber',
       noteType: 'warning',
       title: 'Course completion',
-      highlight: `Cohort average ${cohortPct}%`,
-      detail: ' across modules—prioritize anyone under 40% for two weeks running.',
+      highlight: `Team average ${cohortPct}% complete`,
+      detail: ' across modules — follow up with anyone under 40% for two weeks.',
       href: '/analytics',
       actionLabel: 'Review',
     });
@@ -326,7 +350,7 @@ export function WorkspaceAttentionPanel({
 
       <div className="flex shrink-0 flex-col gap-3 border-t border-[color:var(--line)] px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
         <p className={cn('m-0 max-w-none text-[11px] leading-snug sm:max-w-[21rem]', muted)}>
-          Roster and ranks stay on Team; timelines and mixes stay under Analytics history.
+          {workspaceCopy.attentionFooter}
         </p>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <Link

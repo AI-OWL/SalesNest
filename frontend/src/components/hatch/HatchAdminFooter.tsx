@@ -1,5 +1,6 @@
 'use client';
 
+import { AI_CONTENT_DISCLAIMER } from '@/lib/branding/productCopy';
 import { cn } from '@/lib/utils';
 
 type HatchAdminFooterProps = {
@@ -7,7 +8,7 @@ type HatchAdminFooterProps = {
 };
 
 /**
- * Admin-side disclaimer bar — always visible at the bottom of the admin panel.
+ * Workspace disclaimer bar — always visible at the bottom of the main panel.
  * Intentionally minimal so it does not compete with page content.
  */
 export function HatchAdminFooter({ className }: HatchAdminFooterProps) {
@@ -18,12 +19,11 @@ export function HatchAdminFooter({ className }: HatchAdminFooterProps) {
         className,
       )}
       role="contentinfo"
-      aria-label="Hatch-generated content disclaimer"
+      aria-label="AI-generated content disclaimer"
     >
-      <p className="m-0 truncate text-[10px] leading-relaxed text-[color:color-mix(in_oklab,var(--t3)_75%,transparent)]">
-        <span className="font-medium text-[color:var(--t3)]">Hatch-generated content —</span>{' '}
-        Training modules and materials are created with Hatch and may contain errors or
-        inaccuracies. Review and validate all content before deployment. Not professional advice.
+      <p className="m-0 text-[10px] leading-relaxed text-[color:color-mix(in_oklab,var(--t3)_75%,transparent)] sm:truncate">
+        <span className="font-medium text-[color:var(--t3)]">{AI_CONTENT_DISCLAIMER.label} —</span>{' '}
+        {AI_CONTENT_DISCLAIMER.body}
       </p>
     </footer>
   );

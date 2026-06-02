@@ -2,16 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import Link from 'next/link';
+import { ArrowRight, CheckCircle, XCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Zap, CheckCircle, XCircle } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { buildInviteSwitchLoginUrl } from '@/lib/auth/inviteAuth';
 import {
   validateToken,
   acceptInvitation,
   type ValidateTokenResponse,
 } from '@/features/invitations/api';
+import { InviteWrongWorkspaceCard } from '@/features/invitations/components/InviteWrongWorkspaceCard';
 import { HatchInviteAcceptSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -39,12 +41,26 @@ function inviteTokenFromParams(tokenParam: string | string[] | undefined): strin
   return '';
 }
 
+function InviteShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[color:var(--bg)] px-4 py-10 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+      <div className="mb-8 flex items-center gap-2">
+        <div className="flex size-9 items-center justify-center rounded-lg bg-[color:var(--blue)]">
+          <Zap className="size-5 text-white" aria-hidden />
+        </div>
+        <span className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">SalesNest</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export default function InviteLandingPage() {
   const params = useParams();
   const router = useRouter();
   const token = inviteTokenFromParams(params.token as string | string[] | undefined);
 
-  const { user, profile, initialize, initialized, signOut } = useAuthStore();
+  const { user, profile, initialize, initialized } = useAuthStore();
 
   const [validation, setValidation] = useState<ValidateTokenResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,14 +70,12 @@ export default function InviteLandingPage() {
   const [reconcileError, setReconcileError] = useState<string | null>(null);
   const reconcileAttemptedRef = useRef(false);
 
-  // Initialize auth
   useEffect(() => {
     if (!initialized) {
-      initialize();
+      void initialize();
     }
   }, [initialized, initialize]);
 
-  // Validate token on mount
   useEffect(() => {
     async function validate() {
       if (!token) {
@@ -77,7 +91,7 @@ export default function InviteLandingPage() {
       }
       setLoading(false);
     }
-    validate();
+    void validate();
   }, [token]);
 
   useEffect(() => {
@@ -85,7 +99,6 @@ export default function InviteLandingPage() {
     setReconcileError(null);
   }, [token]);
 
-  // After OAuth, user may already have an org before POST /accept ran — reconcile so the invite row is "accepted"
   useEffect(() => {
     if (loading || !validation?.valid || !initialized || !user || !profile?.organization_id || !token) {
       return;
@@ -141,8 +154,8 @@ export default function InviteLandingPage() {
     }
 
     if (result.data?.success) {
+      await useAuthStore.getState().fetchProfile({ force: true });
       setAccepted(true);
-      // Redirect based on requirements
       setTimeout(() => {
         if (result.data?.requires_personal_setup) {
           router.push('/onboarding/personal-setup');
@@ -159,58 +172,55 @@ export default function InviteLandingPage() {
   };
 
   const handleLoginRedirect = () => {
-    const redirect = encodeURIComponent(`/invite/${token}`);
-    const message = validation?.email
-      ? encodeURIComponent(`Sign in with ${validation.email} to accept your invitation.`)
-      : '';
-    router.push(`/auth/login?redirect=${redirect}${message ? `&message=${message}` : ''}`);
+    const loginUrl = buildInviteSwitchLoginUrl(token, {
+      loginHint: validation?.email ?? undefined,
+      message: validation?.email
+        ? `Sign in with ${validation.email} to accept your invitation.`
+        : 'Sign in to accept your invitation.',
+    });
+    router.push(loginUrl);
   };
 
   if (loading) {
-    return <HatchInviteAcceptSkeleton />;
+    return (
+      <InviteShell>
+        <HatchInviteAcceptSkeleton />
+      </InviteShell>
+    );
   }
 
-  // Invalid token
   if (!validation?.valid) {
     const errorKey = validation?.error || 'not_found';
     return (
-      <div className="min-h-screen  flex items-center justify-center p-6">
-        <Card className="w-full max-w-md border-0" variant="elevated">
-          <CardHeader className="text-center">
-            <XCircle className="w-12 h-12 text-destructive mx-auto mb-2" />
-            <CardTitle>Invalid Invitation</CardTitle>
-            <CardDescription>
-              {ERROR_MESSAGES[errorKey] || 'This invitation link is invalid.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center">
-            <Button variant="outline" onClick={() => router.push('/')}>
-              Go Home
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <InviteShell>
+        <div className="w-full max-w-[400px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-8 text-center">
+          <XCircle className="mx-auto size-12 text-[color:var(--r)]" aria-hidden />
+          <h1 className="mt-4 text-[20px] font-semibold text-[color:var(--t1)]">Invalid invitation</h1>
+          <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+            {ERROR_MESSAGES[errorKey] || 'This invitation link is invalid.'}
+          </p>
+          <Button variant="outline" className="mt-6" asChild>
+            <Link href="/">Go home</Link>
+          </Button>
+        </div>
+      </InviteShell>
     );
   }
 
-  // Accepted state
   if (accepted) {
     return (
-      <div className="min-h-screen  flex items-center justify-center p-6">
-        <Card className="w-full max-w-md border-0" variant="elevated">
-          <CardHeader className="text-center">
-            <CheckCircle className="w-12 h-12 text-success mx-auto mb-2" />
-            <CardTitle>Welcome Aboard!</CardTitle>
-            <CardDescription>
-              You've joined {validation.organization_name}. Redirecting...
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
+      <InviteShell>
+        <div className="w-full max-w-[400px] rounded-2xl border border-[color:var(--gb)] bg-[color:var(--gt)] p-8 text-center">
+          <CheckCircle className="mx-auto size-12 text-[color:var(--g)]" aria-hidden />
+          <h1 className="mt-4 text-[20px] font-semibold text-[color:var(--t1)]">Welcome aboard</h1>
+          <p className="mt-2 text-[14px] text-[color:var(--t2)]">
+            You&apos;ve joined {validation.organization_name}. Redirecting…
+          </p>
+        </div>
+      </InviteShell>
     );
   }
 
-  // Valid invite but user already belongs to an org (e.g. finished OAuth after joining)
   const isLoggedIn = !!user;
   const hasOrg = !!profile?.organization_id;
   const inviteOrgId = validation?.organization_id;
@@ -226,124 +236,103 @@ export default function InviteLandingPage() {
 
   if (inviteOrgMismatch) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
-        <Card className="w-full max-w-md border-0" variant="elevated">
-          <CardHeader className="text-center">
-            <XCircle className="w-12 h-12 text-destructive mx-auto mb-2" />
-            <CardTitle>Wrong workspace</CardTitle>
-            <CardDescription className="text-left space-y-2">
-              <span className="block">
-                This invitation is for <strong>{validation.organization_name}</strong>, but you’re already
-                signed in to a different workspace. We can’t add you to this team while your account is
-                linked to the other one.
-              </span>
-              <span className="block text-sm text-muted-foreground">
-                Try signing out and opening the link again with the Google account that should join this
-                team, or ask your admin for help. You can also continue to the workspace you’re already
-                using.
-              </span>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2">
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => signOut(`/invite/${token}`)}
-            >
-              Sign out and try again
-            </Button>
-            <Button variant="gradient" className="w-full" onClick={() => router.push('/home')}>
-              Continue to my current dashboard
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <InviteShell>
+        <InviteWrongWorkspaceCard
+          inviteToken={token}
+          targetOrgName={validation.organization_name || 'this team'}
+          inviteEmail={validation.email}
+          userEmail={user?.email}
+          onJoinWorkspace={handleAccept}
+          joining={accepting}
+        />
+        {acceptError ? (
+          <Alert variant="destructive" className="mt-4 max-w-[440px]">
+            <AlertDescription>{acceptError}</AlertDescription>
+          </Alert>
+        ) : null}
+      </InviteShell>
     );
   }
 
   if (validation?.valid && initialized && isLoggedIn && hasOrg) {
     if (reconcileError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6">
+        <InviteShell>
           <Alert variant="destructive" className="max-w-md">
             <AlertDescription>{reconcileError}</AlertDescription>
           </Alert>
-          <Button variant="outline" onClick={() => router.replace('/home')}>
+          <Button variant="outline" className="mt-4" onClick={() => router.replace('/home')}>
             Go to dashboard
           </Button>
-        </div>
+        </InviteShell>
       );
     }
-    return <HatchInviteAcceptSkeleton />;
+    return (
+      <InviteShell>
+        <HatchInviteAcceptSkeleton />
+      </InviteShell>
+    );
   }
 
-  // Valid token — show accept / sign-in
   return (
-    <div className="min-h-screen  flex items-center justify-center p-6">
-      <Card className="w-full max-w-md border-0" variant="elevated">
-        <CardHeader className="text-center">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-primary">
-              <Zap className="h-5 w-5 text-white" />
-            </div>
-          </div>
-          <CardTitle>You're Invited!</CardTitle>
-          <CardDescription>
-            {validation.inviter_name
-              ? `${validation.inviter_name} invited you to join`
-              : 'You have been invited to join'}
-          </CardDescription>
-          <p className="text-lg font-semibold text-foreground mt-1">
-            {validation.organization_name}
-          </p>
-          <p className="text-sm text-muted-foreground mt-1">
-            Role: <span>{roleLabel(validation.role)}</span>
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {acceptError && (
+    <InviteShell>
+      <div className="w-full max-w-[440px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 sm:p-8">
+        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
+          Team invitation
+        </p>
+        <h1 className="mt-2 text-center text-[24px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+          You&apos;re invited
+        </h1>
+        <p className="mt-2 text-center text-[14px] text-[color:var(--t2)]">
+          {validation.inviter_name
+            ? `${validation.inviter_name} invited you to join`
+            : 'You have been invited to join'}
+        </p>
+        <p className="mt-1 text-center text-[18px] font-semibold text-[color:var(--t1)]">
+          {validation.organization_name}
+        </p>
+        <p className="mt-2 text-center text-[13px] text-[color:var(--t3)]">
+          Role: <span className="text-[color:var(--t2)]">{roleLabel(validation.role)}</span>
+        </p>
+
+        <div className="mt-6 space-y-3">
+          {acceptError ? (
             <Alert variant="destructive">
               <AlertDescription>{acceptError}</AlertDescription>
             </Alert>
-          )}
+          ) : null}
 
-          {isLoggedIn && !hasOrg && (
+          {isLoggedIn && !hasOrg ? (
             <Button
               variant="gradient"
-              className="w-full"
-              size="lg"
-              onClick={handleAccept}
+              className="h-11 w-full text-[14px] font-semibold"
+              onClick={() => void handleAccept()}
               disabled={accepting}
             >
-              {accepting ? (
-                <>
-                  <span className="sn-sk-circle mr-2 inline-block h-4 w-4 shrink-0" aria-hidden />
-                  Joining...
-                </>
-              ) : (
-                'Accept Invitation'
-              )}
+              {accepting ? 'Joining…' : 'Accept invitation'}
+              {!accepting ? <ArrowRight className="ml-1 size-4" aria-hidden /> : null}
             </Button>
-          )}
+          ) : null}
 
-          {!isLoggedIn && (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground text-center">
-                Sign in with your invited email to accept this invitation. If this is your first time, use
-                “Forgot password” to set your password.
+          {!isLoggedIn ? (
+            <>
+              <p className="text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+                {validation.email
+                  ? `Sign in with ${validation.email} to join this workspace.`
+                  : 'Sign in to accept this invitation.'}
               </p>
               <Button
                 variant="gradient"
-                className="w-full"
-                size="lg"
+                className="h-11 w-full text-[14px] font-semibold"
                 onClick={handleLoginRedirect}
               >
-                Sign In to Accept
+                Sign in to accept
+                <ArrowRight className="ml-1 size-4" aria-hidden />
               </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </InviteShell>
   );
 }

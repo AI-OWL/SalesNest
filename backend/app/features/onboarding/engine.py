@@ -239,7 +239,7 @@ class OnboardingEngine:
             except Exception:
                 logger.warning("onboarding.bootstrap_company_dna_failed", exc_info=True)
 
-            redirect_to = "/hatch/dashboard" if payload.hatch_enabled else "/home"
+            redirect_to = "/library/create?cohort=new_hire&from=onboarding"
 
             return {
                 "success": True,

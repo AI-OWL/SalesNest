@@ -33,6 +33,10 @@ import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '
 import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
 import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
 import { LIBRARY_COURSE_BUILD_STEPS, libCourseProgressFromJob } from '@/lib/library/courseBuildChecklist'
+import {
+  clearLibraryCourseJob,
+  saveLibraryCourseJob,
+} from '@/lib/library/libraryCourseGenerationJob'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 
 type ChatBubble = { id: string; role: 'user' | 'assistant'; content: string }
@@ -969,6 +973,14 @@ export function ModuleCreateChatExperience({
       }
       setComposer('')
       setLibraryCourseJobId(started.data.job_id)
+      if (started.data.course_id) {
+        saveLibraryCourseJob({
+          jobId: started.data.job_id,
+          courseId: started.data.course_id,
+          startedAt: Date.now(),
+        })
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
+      }
       setSurface('building')
     } finally {
       setGenerating(false)
@@ -1033,19 +1045,22 @@ export function ModuleCreateChatExperience({
       setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
-      (courseId, moduleCount) => {
+      (j) => {
         setLibraryCourseJobId(null)
+        clearLibraryCourseJob()
         clearLibraryChatDraft()
-        setCourseReviewId(courseId)
+        setCourseReviewId(j.course_id ?? '')
         setSurface('review')
         window.dispatchEvent(new CustomEvent('library-modules-changed'))
-        pushToast(`Hatch course ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`, 'success')
+        const n = j.module_count ?? 0
+        pushToast(`Hatch course ready with ${n} draft module${n === 1 ? '' : 's'}.`, 'success')
       },
       [pushToast],
     ),
     useCallback(
       (msg) => {
         setLibraryCourseJobId(null)
+        clearLibraryCourseJob()
         setJobFailed(true)
         setSurface('ready')
         pushToast(msg || 'Course generation failed.', 'error')

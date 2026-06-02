@@ -543,7 +543,7 @@ export default function TeamSkillsAnalyticsView() {
               </div>
               <h2 className="text-[17px] font-bold text-[color:var(--t1)]">No team skill data yet</h2>
               <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
-                Enroll reps on a Hatch program and run scored simulations. Skill profiles appear here once sessions are recorded.
+                Enroll reps on a training course and run practice sessions. Skill profiles appear here once sessions are recorded.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Link href="/team" className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white hover:brightness-110">

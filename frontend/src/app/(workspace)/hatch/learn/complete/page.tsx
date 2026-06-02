@@ -32,7 +32,7 @@ export default function HatchCompletePage() {
     return <HatchCelebrationSkeleton />;
   }
 
-  const courseName = enrollment?.course_title || 'Hatch Program';
+  const courseName = enrollment?.course_title || 'Your course';
   const stats = {
     completedModules: progress?.completed_modules || enrollment?.completed_modules || 0,
     totalModules: progress?.total_modules || enrollment?.total_modules || 0,

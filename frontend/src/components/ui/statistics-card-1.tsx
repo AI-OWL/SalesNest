@@ -62,7 +62,15 @@ function DeltaPill({
         !neutral && up && 'bg-[color:color-mix(in_oklab\,var(--g)_18%\,transparent)] text-[color:var(--g)]',
         !neutral && !up && 'bg-[color:color-mix(in_oklab\,var(--r)_18%\,transparent)] text-[color:var(--r)]',
       )}
-      aria-label={neutral ? 'No change' : up ? 'Up versus prior period' : 'Down versus prior period'}
+      aria-label={
+        neutral
+          ? deltaDisplay === 'No data yet'
+            ? 'No comparison data yet'
+            : 'No change'
+          : up
+            ? 'Up versus prior period'
+            : 'Down versus prior period'
+      }
     >
       {neutral ? null : up ? <ArrowUp className="size-3.5 shrink-0 opacity-95" strokeWidth={2.5} /> : <ArrowDown className="size-3.5 shrink-0 opacity-95" strokeWidth={2.5} />}
       {deltaDisplay}
@@ -156,8 +164,14 @@ export function WorkspaceKpiStatisticCard({
         </div>
 
         <p className="text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-          <span className="font-medium">Vs {comparisonLead}:</span>{' '}
-          <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
+          {comparisonLead ? (
+            <>
+              <span className="font-medium">Vs {comparisonLead}:</span>{' '}
+              <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
+            </>
+          ) : (
+            <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
+          )}
         </p>
       </div>
     </article>

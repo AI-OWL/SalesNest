@@ -2386,7 +2386,14 @@ export function TeamOnboardingFlow() {
           /* ignore */
         }
         finishPath = teamCompleteRedirectPath(result);
-        if (finishPath === '/hatch/dashboard' || finishPath === '/home') finishPath = '/companydna';
+        if (
+          finishPath === '/hatch/dashboard' ||
+          finishPath === '/home' ||
+          finishPath === '/workspace' ||
+          finishPath === '/companydna'
+        ) {
+          finishPath = '/library/create?cohort=new_hire&from=onboarding';
+        }
         try { useOnboardingStore.getState().reset(); } catch { /* */ }
       } catch (e) {
         console.error('[runFinish] completeTeamOnboarding FAILED', e);

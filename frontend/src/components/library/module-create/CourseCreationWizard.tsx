@@ -10,22 +10,33 @@ import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateA
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
   Plus,
-  RefreshCw,
   Sparkles,
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
 import { postStartLibraryCourseJob } from '@/lib/api/companyDna'
+import { authFetch } from '@/lib/api/authFetch'
 import {
-  generateHatchModuleContent,
-  pollHatchGenerationStatus,
-} from '@/lib/library/courseAdminApi'
-import { ensureNewHireProgram, pollNewHireContentStatus } from '@/lib/library/ensureNewHireProgram'
+  ensureNewHireProgram,
+  patchLibraryCourseTitle,
+  pollNewHireContentStatus,
+} from '@/lib/library/ensureNewHireProgram'
+import {
+  courseCanOpenFromGeneration,
+  courseGenerationOutcome,
+  type CourseGenerationOutcome,
+} from '@/lib/library/courseGenerationOutcome'
+import {
+  clearLibraryCourseJob,
+  saveLibraryCourseJob,
+} from '@/lib/library/libraryCourseGenerationJob'
+import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
 import {
   customScopeLabel,
   isBrandNewHireAudience,
@@ -44,14 +55,16 @@ import { ProgressLoadingState } from '@/components/ui/progress-loading-state'
 import {
   libraryJobActiveStepIndex,
   newHireActiveStepIndex,
-  regenerateActiveStepIndex,
   stepsForBuildMode,
   type CourseBuildChecklistMode,
 } from '@/lib/library/courseBuildChecklist'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type WizardStep = 0 | 1 | 2 | 3 | 4 | 5
+export type WizardStep = 0 | 1 | 2 | 3 | 4
+
+const TOPIC_SELECT_MIN = 1
+const TOPIC_SELECT_MAX = 5
 
 interface WizardState {
   audienceType: string
@@ -86,12 +99,11 @@ const INITIAL: WizardState = {
 }
 
 const STEPS = [
-  { short: 'Audience',  full: 'Who is this for?' },
-  { short: 'Team',      full: 'Which team?' },
-  { short: 'Details',   full: 'Name & goal' },
-  { short: 'Scope',     full: 'Course scope' },
-  { short: 'Topics',    full: 'Practice topics' },
-  { short: 'Review',    full: 'Review & generate' },
+  { short: 'Audience', full: 'Who is this for?' },
+  { short: 'Details', full: 'Name & goal' },
+  { short: 'Scope', full: 'Course scope' },
+  { short: 'Topics', full: 'Practice topics' },
+  { short: 'Review', full: 'Review & generate' },
 ]
 
 const AUDIENCE_OPTIONS = [
@@ -425,37 +437,84 @@ function BuildingOverlay({
   )
 }
 
+const OUTCOME_COPY: Record<
+  CourseGenerationOutcome,
+  { eyebrow: string; title: string; body: (name: string, mc: number, ml: number) => string }
+> = {
+  success: {
+    eyebrow: 'Done',
+    title: 'Course generation complete',
+    body: (name, mc) =>
+      `“${name}” is ready with ${mc} draft module${mc === 1 ? '' : 's'} and lesson content.`,
+  },
+  not_created: {
+    eyebrow: 'Not created',
+    title: 'Course was not saved',
+    body: () => 'We could not save modules for this course. Nothing was added to your library.',
+  },
+  no_lessons: {
+    eyebrow: 'Needs attention',
+    title: 'Outline saved — lessons missing',
+    body: (name, mc) =>
+      `“${name}” has ${mc} module outline${mc === 1 ? '' : 's'}, but no lesson content was generated yet.`,
+  },
+  partial: {
+    eyebrow: 'Needs attention',
+    title: 'Course saved — some lessons missing',
+    body: (name, mc, ml) =>
+      `“${name}” has ${mc} modules; ${ml} have lesson content so far.`,
+  },
+}
+
 function CourseGenerationComplete({
   courseName,
   moduleCount,
+  modulesWithLessons,
   warning,
+  canOpenCourse,
   onOpenCourse,
   onBackToLibrary,
-  onRegenerate,
 }: {
   courseName: string
   moduleCount: number
+  modulesWithLessons: number
   warning?: string | null
+  canOpenCourse: boolean
   onOpenCourse: () => void
   onBackToLibrary: () => void
-  onRegenerate: () => void
 }) {
+  const outcome = courseGenerationOutcome(moduleCount, modulesWithLessons, warning)
+  const isSuccess = outcome === 'success'
+  const copy = OUTCOME_COPY[outcome]
+
   return (
     <div className="flex flex-col items-center gap-8 py-10 text-center animate-in fade-in duration-300">
-      <div className="flex size-20 items-center justify-center rounded-full bg-[color:var(--bt)] ring-4 ring-[color:var(--bb)]">
-        <Check className="size-10 text-[color:var(--blue)]" strokeWidth={2.5} aria-hidden />
+      <div
+        className={cn(
+          'flex size-20 items-center justify-center rounded-full ring-4',
+          isSuccess
+            ? 'bg-[color:var(--bt)] ring-[color:var(--bb)]'
+            : 'bg-[color:var(--rt)] ring-[color:var(--rb,rgba(255,69,58,0.25))]',
+        )}
+      >
+        {isSuccess ? (
+          <Check className="size-10 text-[color:var(--blue)]" strokeWidth={2.5} aria-hidden />
+        ) : (
+          <AlertTriangle className="size-10 text-[color:var(--r)]" strokeWidth={2.5} aria-hidden />
+        )}
       </div>
       <div className="max-w-md space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
-          Done
+        <p
+          className={cn(
+            'text-[11px] font-semibold uppercase tracking-[0.12em]',
+            isSuccess ? 'text-[color:var(--blue)]' : 'text-[color:var(--r)]',
+          )}
+        >
+          {copy.eyebrow}
         </p>
-        <h2 className="text-[24px] font-semibold tracking-tight text-[color:var(--t1)]">
-          Course generation complete
-        </h2>
+        <h2 className="text-[24px] font-semibold tracking-tight text-[color:var(--t1)]">{copy.title}</h2>
         <p className="text-[14px] leading-relaxed text-[color:var(--t2)]">
-          {moduleCount > 0
-            ? `“${courseName}” is ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`
-            : `“${courseName}” is ready in your library.`}
+          {copy.body(courseName, moduleCount, modulesWithLessons)}
         </p>
       </div>
       {warning ? (
@@ -465,33 +524,32 @@ function CourseGenerationComplete({
       ) : null}
       <div className="flex w-full max-w-lg flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <button
-            type="button"
-            onClick={onOpenCourse}
-            className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)]"
-          >
-            Open course
-            <ArrowRight className="size-4" aria-hidden />
-          </button>
+          {canOpenCourse ? (
+            <button
+              type="button"
+              onClick={onOpenCourse}
+              className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)]"
+            >
+              Open course
+              <ArrowRight className="size-4" aria-hidden />
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onBackToLibrary}
-            className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            className={cn(
+              'flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+              !canOpenCourse && 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)] hover:text-white',
+            )}
           >
-            Back to library
+            {canOpenCourse ? 'Back to library' : 'Go to library'}
           </button>
         </div>
-        <button
-          type="button"
-          onClick={onRegenerate}
-          className="flex w-full items-center justify-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-6 py-3 text-[14px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
-        >
-          <RefreshCw className="size-4" aria-hidden />
-          Regenerate Course
-        </button>
-        <p className="text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
-          Rebuilds all lesson content from your Company DNA using the same course outline.
-        </p>
+        {canOpenCourse && !isSuccess ? (
+          <p className="text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+            Open the course to generate lessons on empty modules. Regenerate is available inside the course editor.
+          </p>
+        ) : null}
       </div>
     </div>
   )
@@ -550,6 +608,23 @@ function CustomInputCard({
 
 // ─── Main wizard ──────────────────────────────────────────────────────────────
 
+function suggestedCourseName(companyName: string | undefined, audienceType: string, audienceCustom: string): string {
+  const company = companyName?.trim()
+  if (audienceType === 'new_hire' && !audienceCustom.trim()) {
+    return company ? `${company} New Hire Onboarding` : 'New Hire Onboarding'
+  }
+  if (audienceType === 'experienced_new_hire') {
+    return company ? `${company} Experienced Hire Ramp` : 'Experienced Hire Ramp'
+  }
+  if (audienceType === 'existing_employee') {
+    return company ? `${company} Upskill Course` : 'Team Upskill Course'
+  }
+  if (audienceCustom.trim()) {
+    return company ? `${company} — ${audienceCustom.trim().slice(0, 48)}` : audienceCustom.trim().slice(0, 80)
+  }
+  return company ? `${company} Sales Training` : 'Sales Training Course'
+}
+
 function applyStandardNewHireDefaults(
   setState: Dispatch<SetStateAction<WizardState>>,
   companyName?: string,
@@ -557,19 +632,34 @@ function applyStandardNewHireDefaults(
   setState((p) => ({
     ...p,
     audienceType: 'new_hire',
+    team: 'sales',
     numModules: STANDARD_NEW_HIRE_MODULE_COUNT,
     lessonsPerModule: NEW_HIRE_STANDARD_LESSONS_PER_MODULE,
     durationPerLesson: NEW_HIRE_STANDARD_MINUTES_PER_LESSON,
     courseName:
       p.courseName.trim().length >= 3
         ? p.courseName
-        : companyName
-          ? `${companyName} New Hire Onboarding`
-          : 'New Hire Onboarding',
+        : suggestedCourseName(companyName, 'new_hire', ''),
     courseGoal:
       p.courseGoal.trim() ||
       'Ramp new hires from Company DNA through live-call readiness with voice checks on every module.',
+    expectations:
+      p.expectations.trim() ||
+      'Run discovery and handle top objections on live calls without manager support.',
   }))
+}
+
+function ensureCourseNameForReview(
+  setState: Dispatch<SetStateAction<WizardState>>,
+  companyName?: string,
+) {
+  setState((p) => {
+    if (p.courseName.trim().length >= 3) return p
+    return {
+      ...p,
+      courseName: suggestedCourseName(companyName, p.audienceType, p.audienceCustom),
+    }
+  })
 }
 
 export function CourseCreationWizard({
@@ -585,9 +675,7 @@ export function CourseCreationWizard({
   const [step, setStep] = useState<WizardStep>(0)
   const [state, setState] = useState<WizardState>(INITIAL)
   const [customAudienceText, setCustomAudienceText] = useState('')
-  const [customTeamText, setCustomTeamText] = useState('')
   const [showCustomAudience, setShowCustomAudience] = useState(false)
-  const [showCustomTeam, setShowCustomTeam] = useState(false)
   const [topicInput, setTopicInput] = useState('')
   const [jobId, setJobId] = useState<string | null>(null)
   const [building, setBuilding] = useState(false)
@@ -598,6 +686,7 @@ export function CourseCreationWizard({
   const [error, setError] = useState<string | null>(null)
   const [completedCourseId, setCompletedCourseId] = useState<string | null>(null)
   const [completedModuleCount, setCompletedModuleCount] = useState(0)
+  const [completedModulesWithLessons, setCompletedModulesWithLessons] = useState(0)
   const [contentWarning, setContentWarning] = useState<string | null>(null)
   const [buildingTitle, setBuildingTitle] = useState('Building your course…')
   const [newHireScopeMode, setNewHireScopeMode] = useState<NewHireScopeMode>('standard')
@@ -612,6 +701,17 @@ export function CourseCreationWizard({
     staleTime: companyDnaStaleMs,
   })
   const suggestions = buildSuggestions(dna)
+
+  // Seed practice topics from Company DNA when the user reaches the topics step
+  useEffect(() => {
+    if (step !== 3) return
+    setState((p) => {
+      if (p.learningFocus.length > 0) return p
+      const seed = suggestions.slice(0, Math.min(3, TOPIC_SELECT_MAX))
+      if (!seed.length) return p
+      return { ...p, learningFocus: seed }
+    })
+  }, [step, suggestions])
 
   const upd = useCallback(
     <K extends keyof WizardState>(k: K, v: WizardState[K]) =>
@@ -638,6 +738,14 @@ export function CourseCreationWizard({
     setNewHireScopeMode('standard')
   }, [searchParams, initialAudience, dna?.company_name])
 
+  // Post-onboarding: land in wizard with Sales Ramp defaults (uses answers already in Company DNA)
+  useEffect(() => {
+    if (searchParams.get('from') !== 'onboarding') return
+    setShowCustomAudience(false)
+    applyStandardNewHireDefaults(setState, dna?.company_name)
+    setNewHireScopeMode('standard')
+  }, [searchParams, dna?.company_name])
+
   useLibraryCourseJobPoll(
     jobId,
     building && Boolean(jobId) && !completedCourseId,
@@ -659,21 +767,45 @@ export function CourseCreationWizard({
         )
       }
     }, []),
-    useCallback((courseId, moduleCount) => {
+    useCallback((j: LibraryCourseJobStatusWire) => {
       setBuilding(false)
-      setCompletedCourseId(courseId)
-      setCompletedModuleCount(moduleCount)
+      setCompletedCourseId(j.course_id ?? null)
+      setCompletedModuleCount(j.module_count ?? 0)
+      setCompletedModulesWithLessons(j.modules_with_lessons ?? 0)
+      setContentWarning(j.content_warning ?? null)
       window.dispatchEvent(new CustomEvent('library-modules-changed'))
+      window.dispatchEvent(
+        new CustomEvent('library-course-generation-complete', {
+          detail: {
+            courseId: j.course_id,
+            success:
+              (j.module_count ?? 0) > 0 &&
+              (j.modules_with_lessons ?? 0) >= (j.module_count ?? 0),
+          },
+        }),
+      )
     }, []),
     useCallback((msg) => {
       setBuilding(false)
-      setError(msg ?? 'Generation failed. Please try again.')
+      setError(
+        msg ??
+          "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing.",
+      )
     }, []),
   )
 
-  const openCompletedCourse = useCallback(() => {
+  const openCompletedCourse = useCallback(async () => {
     if (!completedCourseId) return
-    router.push(`/library/courses/${encodeURIComponent(completedCourseId)}`)
+    const res = await authFetch<{ id: string }>(
+      `/api/library/courses/${encodeURIComponent(completedCourseId)}`,
+    )
+    if (res.error || !res.data?.id) {
+      setError(
+        'This course is not in your library yet. Return to the Library — it may still be generating.',
+      )
+      return
+    }
+    router.push(`/library/courses/${completedCourseId}`)
     router.refresh()
   }, [completedCourseId, router])
 
@@ -684,39 +816,54 @@ export function CourseCreationWizard({
 
   const canProceed = () => {
     if (step === 0) return !!(state.audienceType || (showCustomAudience && customAudienceText.trim()))
-    if (step === 1) return !!(state.team || (showCustomTeam && customTeamText.trim()))
-    if (step === 2) return state.courseName.trim().length >= 3
-    if (step === 3) return true
-    if (step === 4) return state.learningFocus.length > 0 || topicInput.trim().length > 3
+    if (step === 1) return state.courseName.trim().length >= 3
+    if (step === 2) return true
+    if (step === 3) {
+      const count = state.learningFocus.length
+      return count >= TOPIC_SELECT_MIN && count <= TOPIC_SELECT_MAX
+    }
     return true
   }
 
   const advance = () => {
     if (!canProceed()) return
-    if (step === 0 && showCustomAudience && customAudienceText.trim())
-      upd('audienceCustom', customAudienceText.trim())
-    if (step === 1 && showCustomTeam && customTeamText.trim())
-      upd('teamCustom', customTeamText.trim())
-    if (step === 4 && topicInput.trim().length >= 3) {
+    if (step === 0) {
+      if (showCustomAudience && customAudienceText.trim()) {
+        upd('audienceCustom', customAudienceText.trim())
+      }
+      upd('team', 'sales')
+      if (state.courseName.trim().length < 3) {
+        setState((p) => ({
+          ...p,
+          courseName: suggestedCourseName(dna?.company_name, p.audienceType, p.audienceCustom),
+          team: 'sales',
+        }))
+      }
+    }
+    if (step === 3 && topicInput.trim().length >= 3) {
       const t = topicInput.trim()
-      setState((p) => ({
-        ...p,
-        learningFocus: p.learningFocus.includes(t) ? p.learningFocus : [...p.learningFocus, t],
-      }))
+      setState((p) => {
+        if (p.learningFocus.includes(t) || p.learningFocus.length >= TOPIC_SELECT_MAX) return p
+        return { ...p, learningFocus: [...p.learningFocus, t] }
+      })
       setTopicInput('')
     }
-    setStep((s) => Math.min(5, s + 1) as WizardStep)
+    if (step === 3) {
+      ensureCourseNameForReview(setState, dna?.company_name)
+    }
+    setStep((s) => Math.min(4, s + 1) as WizardStep)
   }
 
   const toggleTopic = (t: string) =>
-    setState((p) => ({
-      ...p,
-      learningFocus: p.learningFocus.includes(t)
-        ? p.learningFocus.filter((x) => x !== t)
-        : [...p.learningFocus, t],
-    }))
+    setState((p) => {
+      if (p.learningFocus.includes(t)) {
+        return { ...p, learningFocus: p.learningFocus.filter((x) => x !== t) }
+      }
+      if (p.learningFocus.length >= TOPIC_SELECT_MAX) return p
+      return { ...p, learningFocus: [...p.learningFocus, t] }
+    })
 
-  const generateStandardNewHireProgram = useCallback(async () => {
+  const generateStandardNewHireProgram = useCallback(async (titleOverride?: string) => {
     setBuilding(true)
     setBuildingTitle('Building your course…')
     setError(null)
@@ -731,15 +878,23 @@ export function CourseCreationWizard({
     const ensured = await ensureNewHireProgram()
     if (!ensured.ok || !ensured.courseId) {
       setBuilding(false)
-      setError('Could not create the standard new-hire program. Try again or customize the structure.')
+      setError(
+        ensured.error ??
+          "Generation didn't complete. This is on our side, not your setup. Try again, and contact support if it keeps failing.",
+      )
       return
     }
 
     const courseId = ensured.courseId
+    const wizardTitle = (titleOverride ?? state.courseName).trim()
+    if (wizardTitle.length >= 3) {
+      await patchLibraryCourseTitle(courseId, wizardTitle)
+    }
     if (!ensured.contentQueued) {
       setBuilding(false)
       setCompletedCourseId(courseId)
       setCompletedModuleCount(STANDARD_NEW_HIRE_MODULE_COUNT)
+      setCompletedModulesWithLessons(STANDARD_NEW_HIRE_MODULE_COUNT)
       window.dispatchEvent(new CustomEvent('library-modules-changed'))
       return
     }
@@ -759,10 +914,31 @@ export function CourseCreationWizard({
           : 'Generating lesson content…',
       )
       if (st.status === 'complete') {
+        const total = st.modulesTotal || STANDARD_NEW_HIRE_MODULE_COUNT
+        const done = st.modulesDone
+        if (total > 0 && done === 0) {
+          setBuilding(false)
+          setError(
+            'Program outline was saved but lesson generation did not finish. Open the course from Library to retry, or contact support if this keeps failing.',
+          )
+          window.dispatchEvent(new CustomEvent('library-modules-changed'))
+          return
+        }
         setCompletedCourseId(courseId)
-        setCompletedModuleCount(st.modulesTotal || STANDARD_NEW_HIRE_MODULE_COUNT)
+        setCompletedModuleCount(total)
+        setCompletedModulesWithLessons(done)
+        if (done > 0 && done < total) {
+          setContentWarning(
+            `Lesson content was only generated for ${done} of ${total} modules. Open the course to finish the rest.`,
+          )
+        }
         setBuilding(false)
         window.dispatchEvent(new CustomEvent('library-modules-changed'))
+        window.dispatchEvent(
+          new CustomEvent('library-course-generation-complete', {
+            detail: { courseId, success: done >= total },
+          }),
+        )
         return
       }
       if (st.status === 'failed') {
@@ -776,15 +952,25 @@ export function CourseCreationWizard({
     setBuilding(false)
     setCompletedCourseId(courseId)
     setCompletedModuleCount(STANDARD_NEW_HIRE_MODULE_COUNT)
+    setCompletedModulesWithLessons(0)
     setContentWarning(
       'Program scaffolding is ready; lesson generation is still running. Open the course to check progress.',
     )
     window.dispatchEvent(new CustomEvent('library-modules-changed'))
-  }, [])
+  }, [state.courseName])
 
   const generate = useCallback(async () => {
+    const resolvedCourseName =
+      state.courseName.trim().length >= 3
+        ? state.courseName.trim()
+        : suggestedCourseName(dna?.company_name, state.audienceType, state.audienceCustom)
+
+    if (resolvedCourseName !== state.courseName.trim()) {
+      setState((p) => ({ ...p, courseName: resolvedCourseName }))
+    }
+
     if (useStandardNewHireProgram) {
-      await generateStandardNewHireProgram()
+      await generateStandardNewHireProgram(resolvedCourseName)
       return
     }
 
@@ -802,7 +988,7 @@ export function CourseCreationWizard({
     const aud = state.audienceCustom || state.audienceType
     const tm = state.teamCustom || state.team
     const brief = [
-      state.courseName && `Course: ${state.courseName}`,
+      resolvedCourseName && `Course: ${resolvedCourseName}`,
       state.courseGoal && `Goal: ${state.courseGoal}`,
       state.expectations && `Expected outcomes: ${state.expectations}`,
       `Difficulty: ${state.difficulty}`,
@@ -815,7 +1001,7 @@ export function CourseCreationWizard({
 
     const fd = new FormData()
     fd.set('wizard_brief', brief)
-    fd.set('outcome', state.courseGoal || state.courseName)
+    fd.set('outcome', state.courseGoal || resolvedCourseName)
     fd.set('audience_type', aud)
     fd.set('team', tm)
     fd.set('extract_goals', JSON.stringify(state.learningFocus.slice(0, 8)))
@@ -828,70 +1014,27 @@ export function CourseCreationWizard({
 
     try {
       const res = await postStartLibraryCourseJob(fd)
-      if (res.data?.job_id) {
+      if (res.data?.job_id && res.data?.course_id) {
         setJobId(res.data.job_id)
+        saveLibraryCourseJob({
+          jobId: res.data.job_id,
+          courseId: res.data.course_id,
+          startedAt: Date.now(),
+        })
+        window.dispatchEvent(new CustomEvent('library-modules-changed'))
       } else {
         throw new Error(res.error ?? 'Failed to start job')
       }
     } catch (e) {
       setBuilding(false)
-      setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')
-    }
-  }, [state, useStandardNewHireProgram, generateStandardNewHireProgram])
-
-  const regenerateCourse = useCallback(async () => {
-    const courseId = completedCourseId
-    if (!courseId || building) return
-
-    setBuilding(true)
-    setBuildingTitle('Regenerating your course…')
-    setError(null)
-    setContentWarning(null)
-    setBuildChecklistMode('regenerate')
-    setBuildChecklistIndex(0)
-    setBuildPct(0)
-    setBuildLabel('Starting regeneration…')
-
-    const started = await generateHatchModuleContent(courseId)
-    if (!started.ok) {
-      setBuilding(false)
-      setError(started.error ?? 'Could not start regeneration.')
-      return
-    }
-
-    const maxAttempts = 90
-    const intervalMs = 2000
-    for (let i = 0; i < maxAttempts; i++) {
-      const st = await pollHatchGenerationStatus(courseId)
-      if (st.error) {
-        setBuilding(false)
-        setError(st.error)
-        return
-      }
-      setBuildPct(st.percent)
-      setBuildChecklistIndex(regenerateActiveStepIndex(st.percent, st.totalModules))
-      setBuildLabel(
-        st.totalModules > 0
-          ? `Writing lessons (${st.modulesReady}/${st.totalModules})…`
-          : 'Writing lesson content…',
+      clearLibraryCourseJob()
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Generation didn't start. Try again, and contact support if it keeps failing.",
       )
-      if (st.status === 'complete') {
-        if (st.totalModules > 0 && st.modulesReady < st.totalModules) {
-          setContentWarning(
-            `Lesson content was only generated for ${st.modulesReady} of ${st.totalModules} modules. Open the course to finish any empty modules.`,
-          )
-        }
-        setCompletedModuleCount(st.totalModules)
-        setBuilding(false)
-        window.dispatchEvent(new CustomEvent('library-modules-changed'))
-        return
-      }
-      await new Promise((r) => setTimeout(r, intervalMs))
     }
-
-    setBuilding(false)
-    setError('Regeneration is taking longer than expected. Open the course to check progress.')
-  }, [building, completedCourseId])
+  }, [state, dna?.company_name, useStandardNewHireProgram, generateStandardNewHireProgram])
 
   // Display labels for review
   const audienceLabel =
@@ -903,14 +1046,20 @@ export function CourseCreationWizard({
 
   function renderStep() {
     if (completedCourseId) {
+      const canOpen = courseCanOpenFromGeneration(
+        completedModuleCount,
+        completedModulesWithLessons,
+        contentWarning,
+      )
       return (
         <CourseGenerationComplete
           courseName={state.courseName.trim() || 'Your course'}
           moduleCount={completedModuleCount}
+          modulesWithLessons={completedModulesWithLessons}
           warning={contentWarning}
-          onOpenCourse={openCompletedCourse}
+          canOpenCourse={canOpen}
+          onOpenCourse={() => void openCompletedCourse()}
           onBackToLibrary={openLibraryCourses}
-          onRegenerate={() => void regenerateCourse()}
         />
       )
     }
@@ -971,25 +1120,6 @@ export function CourseCreationWizard({
     )
 
     if (step === 1) return (
-      <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <StepHeading
-          title="Built for your sales team"
-          sub="Courses use sales-specific scenarios, talk tracks, and objections from your Company DNA."
-        />
-        <div className="grid grid-cols-1 gap-3 sm:max-w-md">
-          {TEAM_OPTIONS.map((o) => (
-            <TeamCard
-              key={o.id}
-              option={o}
-              selected={state.team === o.id}
-              onClick={() => { upd('team', o.id); setShowCustomTeam(false) }}
-            />
-          ))}
-        </div>
-      </div>
-    )
-
-    if (step === 2) return (
       <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
         <StepHeading
           title="Name your course"
@@ -1022,7 +1152,7 @@ export function CourseCreationWizard({
           <textarea
             value={state.expectations}
             onChange={(e) => upd('expectations', e.target.value)}
-            placeholder="What should reps be able to do on live calls after this course?"
+            placeholder="e.g. Run discovery, handle the top 3 objections, and book a next step without manager support."
             maxLength={600}
             rows={2}
             className={cn(fieldBase, 'resize-none')}
@@ -1058,7 +1188,7 @@ export function CourseCreationWizard({
       </div>
     )
 
-    if (step === 3) {
+    if (step === 2) {
       const moduleMax = brandNewHire && newHireScopeMode === 'custom' ? NEW_HIRE_EXTENDED_MODULE_COUNT : 8
 
       if (useStandardNewHireProgram) {
@@ -1066,7 +1196,7 @@ export function CourseCreationWizard({
           <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <StepHeading
               title="Standard new hire program"
-              sub="We use your org’s Sales Ramp — a fixed 13-module path from Company DNA through voice readiness. No need to pick module counts."
+              sub="Your org’s Sales Ramp — a fixed 13-module path from Company DNA through voice readiness."
             />
             <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4">
               <p className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
@@ -1200,13 +1330,14 @@ export function CourseCreationWizard({
       )
     }
 
-    if (step === 4) {
+    if (step === 3) {
       const customTopics = state.learningFocus.filter((f) => !suggestions.includes(f))
+      const topicCount = state.learningFocus.length
       return (
         <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-200">
           <StepHeading
             title="What should reps practice?"
-            sub="Pick skill areas for lessons and roleplay drills. Your primary goal (previous step) is the outcome — these topics shape the scenarios and exercises."
+            sub={`Pick ${TOPIC_SELECT_MIN} to ${TOPIC_SELECT_MAX} skill areas for lessons and roleplay drills (${topicCount} selected).`}
           />
 
           {/* Topic chips — suggestions pre-selected, custom topics appended */}
@@ -1309,9 +1440,11 @@ export function CourseCreationWizard({
 
         <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5">
           <ReviewRow label="Audience" value={audienceLabel} onEdit={() => setStep(0)} />
-          <ReviewRow label="Team" value={teamLabel} onEdit={() => setStep(1)} />
-          <ReviewRow label="Course name" value={state.courseName} onEdit={() => setStep(2)} />
-          <ReviewRow label="Goal" value={state.courseGoal} onEdit={() => setStep(2)} />
+          <ReviewRow label="Course name" value={state.courseName.trim() || '—'} onEdit={() => setStep(1)} />
+          <ReviewRow label="Goal" value={state.courseGoal} onEdit={() => setStep(1)} />
+          {state.expectations.trim() ? (
+            <ReviewRow label="Expected outcomes" value={state.expectations} onEdit={() => setStep(1)} />
+          ) : null}
           <ReviewRow
             label="Scope"
             value={
@@ -1323,12 +1456,12 @@ export function CourseCreationWizard({
                     state.durationPerLesson,
                   )
             }
-            onEdit={() => setStep(3)}
+            onEdit={() => setStep(2)}
           />
-          <ReviewRow label="Practice topics" value={state.learningFocus.join(', ')} onEdit={() => setStep(4)} />
-          {state.extraNotes && (
-            <ReviewRow label="Extra notes" value={state.extraNotes} onEdit={() => setStep(4)} />
-          )}
+          <ReviewRow label="Practice topics" value={state.learningFocus.join(', ')} onEdit={() => setStep(3)} />
+          {state.extraNotes ? (
+            <ReviewRow label="Extra notes" value={state.extraNotes} onEdit={() => setStep(3)} />
+          ) : null}
         </div>
 
         {dna && (
@@ -1427,7 +1560,7 @@ export function CourseCreationWizard({
               {step === 0 ? 'Cancel' : 'Back'}
             </button>
 
-            {step < 5 ? (
+            {step < 4 ? (
               <button
                 type="button"
                 disabled={!canProceed()}

@@ -1,76 +1,170 @@
-"""In-process async jobs: library course outline + Hatch persistence (replace with Redis/worker in production)."""
+"""DB-backed async jobs: library course outline + Hatch persistence."""
 
 from __future__ import annotations
 
 import logging
-import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
+from sqlalchemy import or_
 from starlette.concurrency import run_in_threadpool
 
+from app.database import get_db_session
 from app.features.company_dna.library_course_gen import generate_library_course_outline
 from app.features.company_dna.library_course_hatch_persist import (
     derive_library_audience_tag,
     persist_outline_to_hatch,
+    title_from_wizard_brief,
 )
 from app.features.company_dna.service import CompanyDnaSalesnestService
 from app.features.hatch_courses.content_completion import module_has_complete_content
+from app.features.hatch_courses.service import HatchCourseService
+from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
+from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
 
 _svc = CompanyDnaSalesnestService()
 
-_LIBRARY_COURSE_JOBS: Dict[str, Dict[str, Any]] = {}
+
+def _utcnow():
+    return datetime.now(timezone.utc)
 
 
-def create_library_course_job(organization_id: UUID, user_id: UUID) -> str:
-    job_id = str(uuid.uuid4())
-    _LIBRARY_COURSE_JOBS[job_id] = {
-        "organization_id": str(organization_id),
-        "user_id": str(user_id),
-        "status": "queued",
-        "progress_pct": 0,
-        "current_step": 0,
-        "step_label": "Queued",
-        "error": None,
-        "course_id": None,
-        "module_count": None,
-        "modules_with_lessons": None,
-        "content_warning": None,
-    }
-    return job_id
+def create_library_course_job(
+    organization_id: UUID,
+    user_id: UUID,
+    *,
+    placeholder_title: str,
+    library_audience: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Create a draft course row immediately, then a job row pointing at it.
+    Generation continues in a background task tied to this course_id.
+    """
+    svc = HatchCourseService()
+    la = (library_audience or "").strip()[:32] or None
+    course = svc.create_course(
+        organization_id=organization_id,
+        created_by=user_id,
+        title=(placeholder_title or "Generating course…")[:255],
+        description="Course generation in progress.",
+        library_audience=la,
+    )
+    course_id = UUID(str(course["id"]))
+
+    with get_db_session() as db:
+        job = HatchLibraryCourseGenerationJob(
+            organization_id=organization_id,
+            initiated_by_id=user_id,
+            course_id=course_id,
+            status="queued",
+            progress_pct=0,
+            current_step=0,
+            step_label="Queued",
+        )
+        db.add(job)
+        db.flush()
+        job_id = str(job.id)
+
+    return {"job_id": job_id, "course_id": str(course_id)}
 
 
 def get_library_course_job(job_id: str, organization_id: UUID) -> Optional[Dict[str, Any]]:
-    job = _LIBRARY_COURSE_JOBS.get(job_id)
-    if not job:
+    try:
+        jid = UUID(str(job_id).strip())
+    except ValueError:
         return None
-    if str(organization_id) != job.get("organization_id"):
-        return None
-    return job
+    with get_db_session() as db:
+        job = (
+            db.query(HatchLibraryCourseGenerationJob)
+            .filter(
+                HatchLibraryCourseGenerationJob.id == jid,
+                HatchLibraryCourseGenerationJob.organization_id == organization_id,
+            )
+            .first()
+        )
+        if not job:
+            return None
+        return _job_to_dict(job)
 
 
-def _job_public_view(job: Dict[str, Any]) -> Dict[str, Any]:
+def list_active_library_course_jobs(organization_id: UUID) -> List[Dict[str, Any]]:
+    """Jobs still running — used to show Generating cards in Library."""
+    with get_db_session() as db:
+        rows = (
+            db.query(HatchLibraryCourseGenerationJob)
+            .filter(
+                HatchLibraryCourseGenerationJob.organization_id == organization_id,
+                HatchLibraryCourseGenerationJob.status.in_(("queued", "running")),
+            )
+            .order_by(HatchLibraryCourseGenerationJob.created_at.desc())
+            .all()
+        )
+        return [_job_to_dict(r) for r in rows]
+
+
+def list_course_generation_overlays(organization_id: UUID) -> Dict[str, Dict[str, Any]]:
+    """Latest generation job per course (for Library list badges and progress)."""
+    cutoff = _utcnow() - timedelta(days=14)
+    with get_db_session() as db:
+        rows = (
+            db.query(HatchLibraryCourseGenerationJob)
+            .filter(
+                HatchLibraryCourseGenerationJob.organization_id == organization_id,
+                or_(
+                    HatchLibraryCourseGenerationJob.status.in_(("queued", "running")),
+                    HatchLibraryCourseGenerationJob.updated_at >= cutoff,
+                ),
+            )
+            .order_by(HatchLibraryCourseGenerationJob.updated_at.desc())
+            .limit(400)
+            .all()
+        )
+    out: Dict[str, Dict[str, Any]] = {}
+    for row in rows:
+        if not row.course_id:
+            continue
+        cid = str(row.course_id)
+        if cid in out:
+            continue
+        out[cid] = _job_to_dict(row)
+    return out
+
+
+def _job_to_dict(job: HatchLibraryCourseGenerationJob) -> Dict[str, Any]:
     return {
-        "status": job.get("status"),
-        "progress_pct": int(job.get("progress_pct") or 0),
-        "current_step": int(job.get("current_step") or 0),
-        "step_label": job.get("step_label"),
-        "error": job.get("error"),
-        "course_id": job.get("course_id"),
-        "module_count": job.get("module_count"),
-        "modules_with_lessons": job.get("modules_with_lessons"),
-        "content_warning": job.get("content_warning"),
+        "job_id": str(job.id),
+        "status": job.status,
+        "progress_pct": int(job.progress_pct or 0),
+        "current_step": int(job.current_step or 0),
+        "step_label": job.step_label,
+        "error": job.error_detail,
+        "course_id": str(job.course_id) if job.course_id else None,
+        "module_count": job.module_count,
+        "modules_with_lessons": job.modules_with_lessons,
+        "content_warning": job.content_warning,
     }
 
 
-def _count_modules_with_lessons(course_id: UUID, organization_id: UUID) -> tuple[int, int]:
-    """Return (modules_with_blocks, total_modules)."""
-    from app.database import get_db_session
-    from app.features.hatch_courses.service import HatchCourseService
-    from app.models.hatch_modules import HatchModule
+def _patch_job(job_id: UUID, **kwargs: Any) -> None:
+    with get_db_session() as db:
+        row = (
+            db.query(HatchLibraryCourseGenerationJob)
+            .filter(HatchLibraryCourseGenerationJob.id == job_id)
+            .first()
+        )
+        if not row:
+            return
+        for k, v in kwargs.items():
+            if hasattr(row, k):
+                setattr(row, k, v)
+        row.updated_at = _utcnow()
+        db.flush()
 
+
+def _count_modules_with_lessons(course_id: UUID, organization_id: UUID) -> tuple[int, int]:
     svc = HatchCourseService()
     course = svc.get_course_for_org(course_id, organization_id)
     if not course:
@@ -107,19 +201,50 @@ async def run_library_course_job(
     difficulty: str = "standard",
     expectations: str = "",
 ) -> None:
-    job = _LIBRARY_COURSE_JOBS.get(job_id)
-    if not job:
-        logger.error("library_course_job missing job row %s", job_id)
+    try:
+        jid = UUID(str(job_id).strip())
+    except ValueError:
+        logger.error("library_course_job invalid job_id %s", job_id)
         return
 
-    def _patch(**kwargs: Any) -> None:
-        job.update(kwargs)
+    with get_db_session() as db:
+        job_row = (
+            db.query(HatchLibraryCourseGenerationJob)
+            .filter(
+                HatchLibraryCourseGenerationJob.id == jid,
+                HatchLibraryCourseGenerationJob.organization_id == organization_id,
+            )
+            .first()
+        )
+        if not job_row:
+            logger.error("library_course_job missing job row %s", job_id)
+            return
+        course_uuid = job_row.course_id
+
+    def _fail(msg: str) -> None:
+        _patch_job(
+            jid,
+            status="failed",
+            error_detail=msg[:2000],
+            step_label="Failed",
+        )
 
     try:
-        _patch(status="running", progress_pct=5, current_step=1, step_label="Loading Company DNA")
+        _patch_job(
+            jid,
+            status="running",
+            progress_pct=5,
+            current_step=1,
+            step_label="Loading Company DNA",
+        )
         wire = await run_in_threadpool(_svc.get_or_create, organization_id)
 
-        _patch(progress_pct=20, current_step=2, step_label="Designing curriculum with AI")
+        _patch_job(
+            jid,
+            progress_pct=20,
+            current_step=2,
+            step_label="Designing curriculum with AI",
+        )
         outline = await generate_library_course_outline(
             wire,
             pasted_text=pasted_text or "",
@@ -135,7 +260,12 @@ async def run_library_course_job(
             team=team or "",
         )
 
-        _patch(progress_pct=55, current_step=3, step_label="Saving course to Hatch")
+        _patch_job(
+            jid,
+            progress_pct=55,
+            current_step=3,
+            step_label="Saving course to Hatch",
+        )
 
         def _persist() -> Dict[str, Any]:
             la = (library_audience_override or "").strip()[:32] or None
@@ -145,6 +275,7 @@ async def run_library_course_job(
                 organization_id,
                 user_id,
                 outline,
+                course_id=course_uuid,
                 library_audience=la,
                 creation_brief=wizard_brief or "",
                 difficulty=(difficulty or "standard").strip()[:32],
@@ -152,14 +283,22 @@ async def run_library_course_job(
             )
 
         result = await run_in_threadpool(_persist)
-
-        course_uuid = UUID(str(result["course_id"]))
         module_count = int(result.get("module_count") or 0)
+        if module_count == 0:
+            _fail(
+                "We could not build any modules for this course. "
+                "Check Company DNA and try again, or contact support if this keeps happening."
+            )
+            return
+
         content_warning: Optional[str] = None
         modules_ready = 0
 
-        _patch(
-            progress_pct=72, current_step=4, step_label="Writing lesson content for every module"
+        _patch_job(
+            jid,
+            progress_pct=72,
+            current_step=4,
+            step_label="Writing lesson content for every module",
         )
         try:
             from app.features.hatch_courses.ai_content_generator import ContentGenerator
@@ -180,9 +319,9 @@ async def run_library_course_job(
                     modules_ready,
                     total,
                 )
-        except Exception as exc:
+        except Exception:
             logger.exception(
-                "library_course_job %s: Hatch modules saved but AI content generation failed",
+                "library_course_job %s: modules saved but AI content generation failed",
                 job_id,
             )
             content_warning = (
@@ -193,18 +332,27 @@ async def run_library_course_job(
                 _count_modules_with_lessons, course_uuid, organization_id
             )
 
-        _patch(
-            status="complete",
+        final_status = "complete"
+        if modules_ready == 0 and module_count > 0:
+            final_status = "failed"
+            content_warning = (
+                content_warning
+                or "No lesson content was generated. Open the course to generate modules manually."
+            )
+
+        _patch_job(
+            jid,
+            status=final_status,
             progress_pct=100,
             current_step=5,
-            step_label="Done",
-            course_id=result.get("course_id"),
+            step_label="Done" if final_status == "complete" else "Failed",
+            course_id=course_uuid,
             module_count=module_count,
             modules_with_lessons=modules_ready,
             content_warning=content_warning,
-            error=None,
+            error_detail=content_warning if final_status == "failed" else None,
         )
     except Exception as e:
         logger.exception("library_course_job %s failed", job_id)
-        msg = str(e).strip() or "Job failed"
-        _patch(status="failed", error=msg[:2000], step_label="Failed")
+        msg = str(e).strip() or "Generation did not complete. This is on our side — try again."
+        _fail(msg)

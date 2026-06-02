@@ -13,9 +13,11 @@ from starlette.concurrency import run_in_threadpool
 
 from app.features.auth import AuthContext, require_minimum_role_ctx
 from app.features.auth.rbac import UserRole
+from app.features.company_dna.library_course_hatch_persist import title_from_wizard_brief
 from app.features.company_dna.library_course_jobs import (
     create_library_course_job,
     get_library_course_job,
+    list_active_library_course_jobs,
     run_library_course_job,
 )
 from app.features.company_dna.library_hatch_wizard import (
@@ -321,7 +323,25 @@ async def start_generate_library_course(
         fname = file.filename
         ct = file.content_type or "application/octet-stream"
 
-    job_id = create_library_course_job(auth.org_id, auth.user_id)
+    placeholder_title = title_from_wizard_brief(
+        wizard_brief or "",
+        fallback=(outcome or "").strip() or "Generating course…",
+    )
+    la_tag = (library_audience or "").strip()[:32] or None
+    if not la_tag and aud_s:
+        from app.features.company_dna.library_course_hatch_persist import (
+            derive_library_audience_tag,
+        )
+
+        la_tag = derive_library_audience_tag(aud_s)
+
+    started = create_library_course_job(
+        auth.org_id,
+        auth.user_id,
+        placeholder_title=placeholder_title,
+        library_audience=la_tag,
+    )
+    job_id = started["job_id"]
     background_tasks.add_task(
         run_library_course_job,
         job_id,
@@ -342,7 +362,17 @@ async def start_generate_library_course(
         difficulty=(difficulty or "standard").strip(),
         expectations=(expectations or "").strip(),
     )
-    return LibraryCourseJobStartResponse(job_id=job_id)
+    return LibraryCourseJobStartResponse(job_id=job_id, course_id=started["course_id"])
+
+
+@router.get("/generate-library-course/active-jobs")
+async def list_active_library_course_generation_jobs(
+    auth: AuthContext = Depends(_require_manager()),
+):
+    """In-progress library course jobs for Generating cards in the Library."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    return list_active_library_course_jobs(auth.org_id)
 
 
 @router.get(

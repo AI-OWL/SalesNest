@@ -46,8 +46,8 @@ const TRACK_LABEL: Record<ModuleTrack, string> = {
 };
 
 const SOURCE_LABEL: Record<ModuleSource, string> = {
-  dna: 'Hatch-generated',
-  wizard: 'Hatch-generated',
+  dna: 'AI-assisted',
+  wizard: 'AI-assisted',
   upload: 'Upload',
   manual: 'Manual',
 };

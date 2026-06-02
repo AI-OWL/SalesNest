@@ -22,7 +22,7 @@ function throughputToModuleRows(throughput: ModuleThroughputRow[], courseTitle: 
       moduleTitle: r.title,
       format: FORMAT_ROTATION[i % FORMAT_ROTATION.length]!,
       track: courseTitle || 'Program',
-      cohortLabel: `${r.repCount} enrollments · ${r.passRate}% passed`,
+      cohortLabel: `${r.repCount} rep${r.repCount === 1 ? '' : 's'} · ${r.passRate}% passed`,
       moduleCode: code,
       targetDate: 'Rolling',
       completionPct: Math.min(100, Math.max(0, pct)),

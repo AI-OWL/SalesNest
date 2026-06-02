@@ -119,7 +119,6 @@ export function HatchManagerCommandCenter({
             onRangeDaysChange={onRangeDaysChange}
             cc={cc}
             teamAnalytics={teamAnalytics}
-            setupBanner={setupBanner}
             compactToLog
           />
         </>

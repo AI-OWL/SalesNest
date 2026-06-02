@@ -12,6 +12,7 @@ import { LibraryCoursesSection } from '@/components/library/LibraryCoursesSectio
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
 import { fetchHatchCoursesForLibrary, filterCatalogLibraryCourses } from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
+import { useResumeLibraryCourseJob } from '@/lib/library/useResumeLibraryCourseJob'
 
 type LibraryBodyProps = {
   initialModules: TrainingModule[]
@@ -86,24 +87,60 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
     const isInitial = !coursesLoadedOnce.current
     if (isInitial) setCoursesLoading(true)
     try {
-      if (!opts?.skipEnsure && !newHireEnsureAttempted.current) {
-        newHireEnsureAttempted.current = true
-        const ensured = await ensureNewHireProgram()
-        if (ensured.contentQueued) {
-          const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
-          await waitForNewHireContent()
-        }
-      }
       const next = await fetchHatchCoursesForLibrary()
       setCourses(next)
       coursesLoadedOnce.current = true
+      if (!opts?.skipEnsure && !newHireEnsureAttempted.current) {
+        newHireEnsureAttempted.current = true
+        void ensureNewHireProgram().then(async (ensured) => {
+          if (ensured.contentQueued) {
+            const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
+            await waitForNewHireContent({ maxAttempts: 40, intervalMs: 3000 })
+          }
+          const refreshed = await fetchHatchCoursesForLibrary()
+          setCourses(refreshed)
+        })
+      }
     } finally {
       if (isInitial) setCoursesLoading(false)
     }
   }, [])
 
+  const [generationToast, setGenerationToast] = useState<string | null>(null)
+
+  useResumeLibraryCourseJob(() => {
+    void refreshCoursesFromApi({ skipEnsure: true })
+  })
+
   useEffect(() => {
     void refreshCoursesFromApi()
+  }, [refreshCoursesFromApi])
+
+  const hasGeneratingCourse = useMemo(
+    () => courses.some((c) => c.generation_status === 'queued' || c.generation_status === 'running'),
+    [courses],
+  )
+
+  useEffect(() => {
+    if (!hasGeneratingCourse) return
+    const id = window.setInterval(() => {
+      void refreshCoursesFromApi({ skipEnsure: true })
+    }, 4000)
+    return () => window.clearInterval(id)
+  }, [hasGeneratingCourse, refreshCoursesFromApi])
+
+  useEffect(() => {
+    const onComplete = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ courseId?: string; success?: boolean }>).detail
+      void refreshCoursesFromApi({ skipEnsure: true })
+      setGenerationToast(
+        detail?.success
+          ? 'Your course finished generating. It is in your library now.'
+          : 'Course outline is in your library — open it to finish lesson generation.',
+      )
+    }
+    window.addEventListener('library-course-generation-complete', onComplete)
+    return () => window.removeEventListener('library-course-generation-complete', onComplete)
   }, [refreshCoursesFromApi])
 
   useEffect(() => {
@@ -161,6 +198,21 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
             </>
           }
         />
+
+        {generationToast ? (
+          <div className="mx-7 -mt-2 rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-4 py-3 text-[13px] text-[color:var(--t1)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p>{generationToast}</p>
+              <button
+                type="button"
+                className="text-[12px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                onClick={() => setGenerationToast(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-6 sm:gap-7">
           <LibraryStatsStrip

@@ -14,7 +14,7 @@ export function HatchModuleThroughputCard({ rows }: Props) {
           <Layers className="h-4 w-4" aria-hidden />
         </span>
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-100">Module throughput</h2>
+          <h2 className="text-sm font-semibold tracking-tight text-zinc-100">Module performance</h2>
           <p className="mt-0.5 text-xs text-zinc-500">Pass rate by module across enrolled reps</p>
         </div>
       </div>

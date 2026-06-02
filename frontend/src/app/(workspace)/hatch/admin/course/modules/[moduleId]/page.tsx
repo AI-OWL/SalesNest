@@ -3,6 +3,7 @@
 import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
+import { libraryCourseDetailHref, libraryModuleDetailHref } from '@/lib/library/moduleEditorHref';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
 import { AdminModuleView } from '@/features/hatch-course/components/AdminModuleView';
 import { HatchModuleEditorSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
@@ -53,7 +54,11 @@ function ModuleEditorPageInner() {
             Back to library
           </Link>
           <Link
-            href={`/library/${moduleId}`}
+            href={
+              courseIdFromQuery
+                ? libraryCourseDetailHref(courseIdFromQuery, { moduleId })
+                : libraryModuleDetailHref(moduleId)
+            }
             className="rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:brightness-110"
           >
             View in library

@@ -202,6 +202,7 @@ export function AdminModuleLearnerView({
         }}
         onActiveScreenChange={(screen) => setActiveScreen(screen)}
         embedded={embedded}
+        embeddedBackLabel="Back to editor"
       />
       </div>
 

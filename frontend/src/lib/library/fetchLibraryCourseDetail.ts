@@ -1,4 +1,4 @@
-import { authFetch } from '@/lib/api/authFetch'
+import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import type { CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import {
   getProgress,
@@ -169,9 +169,7 @@ export async function fetchLibraryCourseDetailBundle(
 ): Promise<LibraryCourseDetailBundle> {
   const { loadProgress = false, repView = false } = options
 
-  const courseRes = await authFetch<HatchCourseWire>(
-    `/api/library/courses/${encodeURIComponent(courseId)}`,
-  )
+  const courseRes = await fetchLibraryCourseById<HatchCourseWire>(courseId)
   if (courseRes.error || !courseRes.data) {
     throw new Error(courseRes.error || 'Could not load course')
   }

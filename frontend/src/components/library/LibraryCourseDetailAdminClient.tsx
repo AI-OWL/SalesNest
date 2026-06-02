@@ -15,7 +15,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { authFetch } from '@/lib/api/authFetch'
+import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
   countLessons,
   deriveCourseIncludes,
@@ -111,7 +111,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const load = useCallback(async () => {
     setLoading(true)
     setErr(null)
-    const res = await authFetch<HatchCourseDetailPayload>(`/api/library/courses/${encodeURIComponent(courseId)}`)
+    const res = await fetchLibraryCourseById<HatchCourseDetailPayload>(courseId)
     if (res.error || !res.data) {
       setErr(res.error || 'Could not load course')
       setData(null)
@@ -179,11 +179,19 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   }
 
   if (err || !data) {
+    const errLine =
+      err && err !== 'Not Found' && err !== 'Not found'
+        ? err
+        : 'This course is missing or you may not have access. Open another course from the Library tab.'
     return (
       <CourseDetailShell>
-        <div className={cn(PAGE_SCROLL, 'items-center justify-center')}>
-          <p className="text-[15px] font-medium text-[color:var(--t1)]">{err ?? 'Course not found'}</p>
-          <Link href="/library?tab=courses" className="mt-3 text-[13px] font-semibold text-[color:var(--blue)] hover:underline">
+        <div className={cn(PAGE_SCROLL, 'flex flex-col items-center justify-center gap-3 text-center')}>
+          <p className="text-[17px] font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
+          <p className="max-w-md text-[14px] leading-relaxed text-[color:var(--t2)]">{errLine}</p>
+          <Link
+            href="/library?tab=courses"
+            className="mt-2 text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+          >
             ← Back to library
           </Link>
         </div>

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-import { libraryModuleDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { authFetch } from '@/lib/api/authFetch'
 import {
   countHiddenEmptyDraftShells,
@@ -547,7 +547,10 @@ export function LibraryCoursesSection({
                       <ol className="marker:text-[color:var(--t3)] mt-3 list-decimal space-y-1.5 pl-6 text-[13px] text-[color:var(--t2)]">
                         {c.module_ids.map((mid) => (
                           <li key={mid}>
-                            <Link href={libraryModuleDetailHref(mid)} className="font-medium text-[color:var(--blue)] hover:underline">
+                            <Link
+                              href={libraryCourseDetailHref(c.id, { moduleId: mid })}
+                              className="font-medium text-[color:var(--blue)] hover:underline"
+                            >
                               {moduleTitle(mid)}
                             </Link>
                           </li>

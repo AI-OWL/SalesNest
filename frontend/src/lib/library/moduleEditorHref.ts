@@ -1,6 +1,23 @@
-/** Enterprise module library — detail (metadata, lessons, assignments). */
-export function libraryModuleDetailHref(moduleId: string): string {
-  return `/library/${moduleId}`
+/** Canonical Hatch library course detail URL. */
+export function libraryCourseDetailHref(
+  courseId: string,
+  opts?: { moduleId?: string | null },
+): string {
+  const cid = courseId.trim()
+  const base = `/library/courses/${encodeURIComponent(cid)}`
+  const mid = typeof opts?.moduleId === 'string' ? opts.moduleId.trim() : ''
+  return mid && mid !== cid ? `${base}#module-${encodeURIComponent(mid)}` : base
+}
+
+/**
+ * Legacy module deep-link — prefer {@link libraryCourseDetailHref} when you know the course id.
+ * `/library/[id]` resolves course vs module ids and redirects to the course detail page.
+ */
+export function libraryModuleDetailHref(moduleId: string, courseId?: string | null): string {
+  const mid = moduleId.trim()
+  const cid = typeof courseId === 'string' ? courseId.trim() : ''
+  if (cid) return libraryCourseDetailHref(cid, { moduleId: mid })
+  return `/library/${encodeURIComponent(mid)}`
 }
 
 /** Lightweight edit shell after creation flows (full Hatch editor optional). */

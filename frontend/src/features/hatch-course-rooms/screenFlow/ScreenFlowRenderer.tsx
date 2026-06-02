@@ -357,6 +357,8 @@ export function ScreenFlowRenderer({
                     : undefined
                 }
                 moduleId={flow.moduleId}
+                onBack={isIntroScreen ? onBack : undefined}
+                backLabel="Back to map"
               />
             )}
           </div>

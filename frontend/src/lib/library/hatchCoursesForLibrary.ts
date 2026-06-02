@@ -63,6 +63,19 @@ function normalizeLibraryStatus(raw: string): LibraryCourse['status'] {
   return 'draft'
 }
 
+/** Find which Hatch course owns a module id (for legacy `/library/{moduleId}` links). */
+export async function findCourseIdForHatchModule(moduleId: string): Promise<string | null> {
+  const needle = moduleId.trim()
+  if (!needle) return null
+  const courses = await fetchHatchCoursesForLibrary()
+  for (const c of courses) {
+    if (c.id === needle) return c.id
+    if (c.module_ids.includes(needle)) return c.id
+    if (c.hatch_module_outline?.some((m) => m.id === needle)) return c.id
+  }
+  return null
+}
+
 export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCourse[] {
   if (!Array.isArray(rows)) return []
   return rows.map((raw) => {

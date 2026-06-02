@@ -391,7 +391,10 @@ async def get_course(
     auth: AuthContext = Depends(require_course_read_access),
 ):
     service = HatchCourseService()
-    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    try:
+        course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
     return course

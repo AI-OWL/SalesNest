@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
 import type { IntroScreen } from "../screenFlowTypes";
+import { normalizeIntroPayload } from "../normalizeIntroPayload";
+import { cn } from "@/lib/utils";
 
 export interface IntroCardProps {
   screen: IntroScreen;
@@ -11,6 +14,9 @@ export interface IntroCardProps {
   onEnterBuilding?: () => void;
   /** When true (default), show the module label pill (e.g. INTRO). Admin preview can hide it. */
   showModuleLabelBadge?: boolean;
+  /** Exit intro / return to editor or module map. */
+  onBack?: () => void;
+  backLabel?: string;
 }
 
 /**
@@ -18,38 +24,81 @@ export interface IntroCardProps {
  */
 type ObjectiveItem = { num: string; text: string; tag: string };
 
+const DEFAULT_OBJECTIVES: ObjectiveItem[] = [
+  { num: "01", text: "Review the key ideas and examples in this module", tag: "READ" },
+  { num: "02", text: "Practice applying them in guided activities", tag: "APPLY" },
+  { num: "03", text: "Complete the module assessment to unlock the next step", tag: "VOICE" },
+];
+
+function IntroBackButton({
+  onBack,
+  label,
+}: {
+  onBack: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      className="absolute left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s1)_88%,transparent)] px-3 py-2 text-[13px] font-semibold text-[color:var(--t2)] shadow-sm backdrop-blur-sm transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
+      aria-label={label}
+    >
+      <ArrowLeft className="size-4 shrink-0" aria-hidden />
+      {label}
+    </button>
+  );
+}
+
 export function IntroCard({
   screen,
   onComplete,
   onEnterBuilding,
   showModuleLabelBadge = true,
+  onBack,
+  backLabel = "Back",
 }: IntroCardProps) {
-  const p = screen.payload;
-  const moduleLabel = p.moduleLabel ?? p.subtitle ?? "";
+  const p = useMemo(
+    () => normalizeIntroPayload(screen.payload as unknown as Record<string, unknown>),
+    [screen.payload],
+  );
   const title = p.title ?? "";
   const titleAccent = p.titleAccent ?? "";
   const subtitle = p.subtitle ?? "";
-  const floorLabel = p.floorLabel ?? "Mission Briefing";
-  const missionTitle = p.missionTitle ?? p.title ?? "What you'll learn";
-  const objectives: ObjectiveItem[] = p.objectives ?? (p.whatYoullDo?.map((text, i) => ({ num: String(i + 1), text, tag: "" })) ?? []);
+  const introBody = (p.body ?? "").trim();
+  const floorLabel = p.floorLabel ?? "Mission briefing";
+  const missionTitle = p.missionTitle ?? "About this module";
+  const objectives: ObjectiveItem[] =
+    p.objectives?.length
+      ? p.objectives
+      : p.whatYoullDo?.map((text, i) => ({
+          num: String(i + 1).padStart(2, "0"),
+          text,
+          tag: "",
+        })) ?? DEFAULT_OBJECTIVES;
   const reward = p.reward ?? { icon: "🎯", label: "Reward", text: "Complete to unlock next module" };
   const accentColor = p.accentColor ?? "cyan";
   const buildingSvg = p.buildingSvg;
   const isBlue = accentColor === "cyan";
 
   const overview = p.companyOverview;
+  const useOverviewLayout =
+    overview &&
+    ((overview.learnItems?.length ?? 0) > 0 || (overview.outcomes?.length ?? 0) > 0);
 
   useEffect(() => {
     onComplete();
   }, [onComplete]);
 
-  if (overview && overview.learnItems?.length) {
+  if (useOverviewLayout && overview) {
     return (
       <CompanyOverviewIntro
         title={title}
         titleAccent={titleAccent}
-        subtitle={subtitle || p.body}
+        subtitle={subtitle || introBody}
         overview={overview}
+        onBack={onBack}
+        backLabel={backLabel}
         onEnter={() => {
           p.onEnter?.();
           onEnterBuilding?.();
@@ -94,6 +143,7 @@ export function IntroCard({
       }}
       className="max-sm:!grid-cols-1 max-sm:!grid-rows-[auto_1fr]"
     >
+      {onBack ? <IntroBackButton onBack={onBack} label={backLabel} /> : null}
 
       {/* Left panel — module icon + entry CTA (fills grid cell) */}
       <div
@@ -282,6 +332,31 @@ export function IntroCard({
           {missionTitle}
         </motion.div>
 
+        {(introBody || subtitle) && (
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.12 }}
+            style={{
+              padding: "14px 16px",
+              borderRadius: 10,
+              background: "hsl(var(--muted) / 0.45)",
+              border: "1px solid hsl(var(--border) / 0.55)",
+            }}
+          >
+            <p
+              style={{
+                margin: 0,
+                fontSize: "0.88rem",
+                lineHeight: 1.65,
+                color: "hsl(var(--foreground) / 0.92)",
+              }}
+            >
+              {introBody || subtitle}
+            </p>
+          </motion.div>
+        )}
+
         {/* Objectives  ·  .bi-objectives */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -403,12 +478,16 @@ function CompanyOverviewIntro({
   subtitle,
   overview,
   onEnter,
+  onBack,
+  backLabel = "Back",
 }: {
   title: string;
   titleAccent?: string;
   subtitle?: string;
   overview: NonNullable<IntroScreen["payload"]["companyOverview"]>;
   onEnter: () => void;
+  onBack?: () => void;
+  backLabel?: string;
 }) {
   const colClass =
     "rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 text-left";
@@ -418,9 +497,10 @@ function CompanyOverviewIntro({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[color:var(--s1)] p-6 sm:p-8"
+      className="relative flex h-full min-h-0 w-full flex-col overflow-y-auto bg-[color:var(--s1)] p-6 sm:p-8"
     >
-      <header className="mb-6 shrink-0">
+      {onBack ? <IntroBackButton onBack={onBack} label={backLabel} /> : null}
+      <header className={cn("mb-6 shrink-0", onBack && "pt-10")}>
         <h1 className="text-2xl font-bold tracking-tight text-[color:var(--t1)] sm:text-3xl">
           {title}
           {titleAccent ? (

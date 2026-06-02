@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
 import { postStartLibraryCourseJob } from '@/lib/api/companyDna'
 import { authFetch } from '@/lib/api/authFetch'
+import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
   ensureNewHireProgram,
   patchLibraryCourseTitle,
@@ -796,12 +797,12 @@ export function CourseCreationWizard({
 
   const openCompletedCourse = useCallback(async () => {
     if (!completedCourseId) return
-    const res = await authFetch<{ id: string }>(
-      `/api/library/courses/${encodeURIComponent(completedCourseId)}`,
-    )
+    const res = await fetchLibraryCourseById<{ id: string }>(completedCourseId)
     if (res.error || !res.data?.id) {
       setError(
-        'This course is not in your library yet. Return to the Library — it may still be generating.',
+        res.status === 403
+          ? 'This course belongs to another workspace. Switch to the correct organization, or open it from the Library courses tab.'
+          : 'This course is not in your library yet. Return to the Library — it may still be generating.',
       )
       return
     }

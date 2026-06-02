@@ -53,6 +53,9 @@ export interface ScreenContentProps {
   moduleId?: string;
   /** Optional rendering variant. 'admin' is used for admin module preview; default is 'learner'. */
   variant?: "learner" | "admin";
+  /** Intro / immersive screens: return to editor or module map. */
+  onBack?: () => void;
+  backLabel?: string;
   /** In-module assessment → report handoff (admin / embedded learner shell). */
   moduleAssessmentSessionId?: string | null;
   onModuleAssessmentCallFinished?: (sessionId: string) => void;
@@ -69,6 +72,8 @@ export function ScreenContent({
   variant = "learner",
   moduleAssessmentSessionId,
   onModuleAssessmentCallFinished,
+  onBack,
+  backLabel,
 }: ScreenContentProps) {
   if (isSalesRampReadScreenType(screen.type)) {
     const rampPayload = screen.payload as CompanyMissionValuesPayload | CompanyExamplesPayload;
@@ -104,6 +109,8 @@ export function ScreenContent({
           onComplete={onStepComplete}
           onEnterBuilding={onEnterBuilding}
           showModuleLabelBadge={variant !== "admin"}
+          onBack={onBack}
+          backLabel={backLabel}
         />
       );
     case "read": {

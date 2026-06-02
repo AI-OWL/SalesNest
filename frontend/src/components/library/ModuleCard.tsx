@@ -83,7 +83,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
   }
 
   const goDetail = () => {
-    router.push(libraryModuleDetailHref(module.id))
+    router.push(libraryModuleDetailHref(module.id, module.course_id))
   }
 
   const badge = statusBadge(module.status)

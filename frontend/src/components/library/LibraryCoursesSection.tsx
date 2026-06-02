@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { BookOpen, Layers, Plus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Layers } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { LearningTrack, LibraryCourse, TrainingModule } from '@/types/module'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-import { libraryModuleDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import { LibraryCreateCourseEmptyState } from '@/components/library/LibraryCreateCourseEmptyState'
+import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { authFetch } from '@/lib/api/authFetch'
 import {
   countHiddenEmptyDraftShells,
@@ -114,8 +116,10 @@ export function LibraryCoursesSection({
   onCoursesChange,
   libraryCourseView = 'catalog',
 }: LibraryCoursesSectionProps) {
+  const router = useRouter()
   const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
   const [busy, setBusy] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [attachFor, setAttachFor] = useState<string | null>(null)
   const [statusScope, setStatusScope] = useState<'all' | 'draft' | 'published'>('all')
   const [audienceScope, setAudienceScope] = useState<LibraryAudienceScope>('all')
@@ -141,16 +145,21 @@ export function LibraryCoursesSection({
     [modules],
   )
 
-  const createCourse = async () => {
+  const createCourse = async (rawTitle: string) => {
     setBusy(true)
+    setCreateError(null)
     try {
-      const title = window.prompt('Course title', 'New hire ramp')?.trim()
-      if (title == null) return
+      const title = rawTitle.trim() || 'Untitled course'
       const res = await authFetch<{ id: string }>(`/api/library/courses`, {
         method: 'POST',
-        body: JSON.stringify({ title: title || 'Untitled course', description: '' }),
+        body: JSON.stringify({ title, description: '' }),
       })
-      if (!res.error) await refresh()
+      if (res.error || !res.data?.id) {
+        setCreateError(res.error ?? 'Could not create course. Try again.')
+        return
+      }
+      await refresh()
+      router.push(libraryCourseDetailHref(res.data.id))
     } finally {
       setBusy(false)
     }
@@ -294,8 +303,8 @@ export function LibraryCoursesSection({
     libraryCourseView === 'catalog' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
         A <span className="font-semibold text-[color:var(--t1)]">program</span> is the container (e.g. “New hire week 1”).
-        These are your live <span className="font-semibold text-[color:var(--t1)]">Hatch</span> programs — open a course to
-        edit blocks, or use Team admin to assign reps.
+        These are your live <span className="font-semibold text-[color:var(--t1)]">training courses</span> — open one to
+        edit modules, or use Team to assign reps.
       </p>
     ) : libraryCourseView === 'published' ? (
       <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
@@ -418,25 +427,11 @@ export function LibraryCoursesSection({
           <RouteMorphLoading label="Loading courses" variant="embedded" />
         </div>
       ) : courses.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/60 px-6 py-14 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--s3)]">
-            <BookOpen className="size-6 text-[color:var(--t3)]" aria-hidden />
-          </div>
-          <p className="mt-4 text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">No courses yet</p>
-          <p className="mt-2 max-w-[40ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Create a Hatch program or generate one from Library → Create.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-5 rounded-lg font-medium"
-            disabled={busy}
-            onClick={() => void createCourse()}
-          >
-            Create your first course
-          </Button>
-        </div>
+        <LibraryCreateCourseEmptyState
+          busy={busy}
+          error={createError}
+          onCreate={createCourse}
+        />
       ) : courses.length > 0 &&
         libraryCourseView === 'catalog' &&
         coursesForBrowse.length === 0 &&
@@ -445,7 +440,7 @@ export function LibraryCoursesSection({
         <div className="flex flex-col items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/30 px-6 py-14 text-center shadow-sm">
           <h3 className="text-[16px] font-bold text-[color:var(--t1)]">Only empty draft shells in the database</h3>
           <p className="mx-auto mt-2.5 max-w-[54ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-            We hide draft Hatch programs that still use the default “Untitled” name and have no courses. Your real program should appear once it has a title and courses.
+            We hide draft courses that still use the default “Untitled” name and have no modules. Your course should appear once it has a title and content.
           </p>
           <Button type="button" variant="outline" className="mt-6 rounded-lg font-medium shadow-sm" onClick={() => setShowEmptyShells(true)}>
             Show {hiddenShellCount} hidden shell{hiddenShellCount === 1 ? '' : 's'}
@@ -547,7 +542,10 @@ export function LibraryCoursesSection({
                       <ol className="marker:text-[color:var(--t3)] mt-3 list-decimal space-y-1.5 pl-6 text-[13px] text-[color:var(--t2)]">
                         {c.module_ids.map((mid) => (
                           <li key={mid}>
-                            <Link href={libraryModuleDetailHref(mid)} className="font-medium text-[color:var(--blue)] hover:underline">
+                            <Link
+                              href={libraryCourseDetailHref(c.id, { moduleId: mid })}
+                              className="font-medium text-[color:var(--blue)] hover:underline"
+                            >
                               {moduleTitle(mid)}
                             </Link>
                           </li>

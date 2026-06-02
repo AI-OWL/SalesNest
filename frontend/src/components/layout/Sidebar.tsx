@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -26,13 +26,15 @@ import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import {
-  prefetchAnalyticsOverview,
-  prefetchAnalyticsSearchableMembers,
-} from '@/lib/analytics/analyticsQuery';
+  prefetchAnalyticsNav,
+  prefetchCompanyDnaNav,
+  prefetchLibraryNav,
+  prefetchWorkspaceNav,
+} from '@/lib/nav/prefetchMainNav';
 import { hatchLearnIsImmersivePathname } from '@/lib/hatchLearnImmersive';
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { displayNameFromAuth } from '@/lib/utils/display';
+import { greetingFirstNameFromAuth } from '@/lib/utils/display';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import {
@@ -43,7 +45,6 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { fetchCompanyDna } from '@/lib/api/companyDna';
-import { SidebarThemeSwitcher } from '@/components/theme/SidebarThemeSwitcher';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -242,7 +243,7 @@ export function Sidebar() {
 
   const displayName = user
     ? (() => {
-        const d = displayNameFromAuth(user, profile);
+        const d = greetingFirstNameFromAuth(user, profile);
         return d !== 'there' ? d : user.email?.split('@')[0] ?? 'SalesNest User';
       })()
     : 'SalesNest User';
@@ -257,7 +258,15 @@ export function Sidebar() {
 
   const showTeam = role === 'manager' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
-  const libraryModuleCount = useHatchAdminStore((s) => s.enhancedDashboard?.course_summary?.module_count ?? 0);
+  const [libraryCourseCount, setLibraryCourseCount] = useState(0);
+  useEffect(() => {
+    const sync = (ev: Event) => {
+      const n = (ev as CustomEvent<{ count?: number }>).detail?.count;
+      if (typeof n === 'number' && n >= 0) setLibraryCourseCount(n);
+    };
+    window.addEventListener('library-courses-loaded', sync);
+    return () => window.removeEventListener('library-courses-loaded', sync);
+  }, []);
   const canCreateModules =
     role === 'owner' || role === 'admin' || role === 'manager';
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
@@ -338,6 +347,27 @@ export function Sidebar() {
 
   const roleNavLoading = role == null;
 
+  const navPrefetchForHref = useCallback(
+    (href: string) => {
+      if (href === '/library' || href === '/library/create') {
+        prefetchLibraryNav();
+        return;
+      }
+      if (href === '/workspace' || href === '/dashboard') {
+        prefetchWorkspaceNav();
+        return;
+      }
+      if (href === '/analytics') {
+        prefetchAnalyticsNav(queryClient);
+        return;
+      }
+      if (href === '/companydna') {
+        prefetchCompanyDnaNav(queryClient);
+      }
+    },
+    [queryClient],
+  );
+
   const primaryMenu = useMemo(() => {
     if (role == null) return [];
     if (role === 'salesrep') {
@@ -369,12 +399,12 @@ export function Sidebar() {
         label: 'Library',
         href: '/library',
         icon: 'modulesLines' as const,
-        badge: libraryModuleCount > 0 ? libraryModuleCount : undefined,
+        badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
       },
       { label: 'Integrations', href: '/settings/integrations', icon: Briefcase },
     )
     return items
-  }, [workspaceHref, workspaceLabel, role, libraryModuleCount, canCreateModules]);
+  }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
 
   /** Settings moved to in-page icon on rep home + Hatch learn surfaces — keep sidebar focused on navigation. */
   const accountMenu = useMemo((): readonly { label: string; href: string; icon: LucideIcon }[] => [], []);
@@ -524,14 +554,7 @@ export function Sidebar() {
                 collapsed={effectiveCollapsed}
                 onNavigate={isMobile ? closeMobileMenu : undefined}
                 badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
-                onPrefetch={
-                  item.href === '/analytics'
-                    ? () => {
-                        void prefetchAnalyticsOverview(queryClient, 30);
-                        void prefetchAnalyticsSearchableMembers(queryClient);
-                      }
-                    : undefined
-                }
+                onPrefetch={() => navPrefetchForHref(item.href)}
               />
             ))
           )}
@@ -606,8 +629,6 @@ export function Sidebar() {
             />
           </div>
         </div>
-
-        <SidebarThemeSwitcher collapsed={effectiveCollapsed} />
 
         <div className="sn-sidebar__user-footer">
           <button

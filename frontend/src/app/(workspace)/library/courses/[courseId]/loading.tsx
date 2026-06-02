@@ -1,10 +1,4 @@
-import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell'
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-
+/** Course detail is client-rendered; avoid full-page morph spinner on fast navigations. */
 export default function LibraryCourseDetailLoading() {
-  return (
-    <HatchLearnDashboardShell innerClassName="!px-10 pb-16">
-      <RouteMorphLoading label="Loading course details" variant="embedded" />
-    </HatchLearnDashboardShell>
-  )
+  return <div className="min-h-[40vh] flex-1 bg-[color:var(--bg)]" aria-hidden />;
 }

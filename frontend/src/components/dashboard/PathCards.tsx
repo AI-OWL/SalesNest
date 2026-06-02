@@ -28,7 +28,7 @@ const paths = [
     highlight: false,
   },
   {
-    tag: 'Hatch-generated',
+    tag: 'AI-assisted',
     icon: Plus,
     title: 'Create custom module',
     desc: 'Start from Company DNA, a playbook upload, or a guided wizard.',

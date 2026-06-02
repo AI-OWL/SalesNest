@@ -53,3 +53,15 @@ export function displayNameFromAuth(
     email: user.email,
   });
 }
+
+/** First token only — use for greetings and sidebar so both surfaces match. */
+export function greetingFirstNameFromAuth(
+  user: User | null,
+  profile: { full_name?: string | null; first_name?: string | null } | null,
+): string {
+  const raw = displayNameFromAuth(user, profile);
+  if (raw === 'there') return raw;
+  const token = raw.trim().split(/\s+/)[0];
+  if (!token) return raw;
+  return token.charAt(0).toUpperCase() + token.slice(1);
+}

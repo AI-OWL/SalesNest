@@ -106,17 +106,16 @@ export function WorkspaceKpiChartsRow({ dashboard, cc, rangeDays, onRangeDaysCha
   }, [cc.metrics.active_modules, cc.metrics.avg_days_to_ready, cc.metrics.sim_mastery_pct]);
 
   return (
-    <section aria-label="Skill trajectory and rep cohorts" className="min-w-0 pt-5 sm:pt-8">
+    <section aria-label="Skill trends and team mix" className="min-w-0 pt-5 sm:pt-8">
       <div className="mb-3 flex flex-col gap-2">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Practice pulse</p>
           <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
-            Skills vs cohort shape
+            Skills and team mix
           </h2>
         </div>
         <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-          Same time range on the left; on the right, skill-mix donut from the same averages — cohorts sit in the row
-          above.
+          Skill trends on the left; team skill mix on the right — both use the same date range.
         </p>
       </div>
 

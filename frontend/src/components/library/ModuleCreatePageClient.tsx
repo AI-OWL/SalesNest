@@ -204,7 +204,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         return
       }
       if (opts?.navigateTo === 'detail') {
-        router.push(libraryModuleDetailHref(newModule.id))
+        router.push(libraryModuleDetailHref(newModule.id, newModule.course_id))
         router.refresh()
         return
       }

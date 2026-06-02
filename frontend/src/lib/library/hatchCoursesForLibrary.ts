@@ -1,4 +1,6 @@
 import { authFetch } from '@/lib/api/authFetch'
+import { dedupeAsync } from '@/lib/async/inFlightDedupe'
+import { LIBRARY_API_TIMEOUT_MS } from '@/lib/library/libraryApiTimeouts'
 import type { LibraryCourse, ModuleCategory, ModuleLesson, TrainingModule } from '@/types/module'
 
 /** Draft Hatch rows with no modules and a generic title (org churn) — hidden from default library catalog. */
@@ -11,6 +13,13 @@ export function isUntitledPlaceholderTitle(title: string | undefined | null): bo
 
 export function isEmptyShellHatchCourse(course: LibraryCourse): boolean {
   if (course.course_source !== 'hatch') return false
+  if (
+    course.generation_status === 'queued' ||
+    course.generation_status === 'running' ||
+    course.generation_status === 'failed'
+  ) {
+    return false
+  }
   if (course.status !== 'draft') return false
   if (course.module_ids.length > 0) return false
   const outlineLen = course.hatch_module_outline?.length ?? 0
@@ -44,11 +53,28 @@ export type HatchCourseListRow = {
   library_audience?: string | null
   dna_stale?: boolean
   stale_module_count?: number
+  generation_status?: 'queued' | 'running' | 'failed' | null
+  generation_progress_pct?: number | null
+  generation_step_label?: string | null
+  generation_warning?: string | null
 }
 
 function normalizeLibraryStatus(raw: string): LibraryCourse['status'] {
   if (raw === 'published' || raw === 'archived' || raw === 'draft') return raw
   return 'draft'
+}
+
+/** Find which Hatch course owns a module id (for legacy `/library/{moduleId}` links). */
+export async function findCourseIdForHatchModule(moduleId: string): Promise<string | null> {
+  const needle = moduleId.trim()
+  if (!needle) return null
+  const courses = await fetchHatchCoursesForLibrary()
+  for (const c of courses) {
+    if (c.id === needle) return c.id
+    if (c.module_ids.includes(needle)) return c.id
+    if (c.hatch_module_outline?.some((m) => m.id === needle)) return c.id
+  }
+  return null
 }
 
 export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCourse[] {
@@ -81,15 +107,117 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
         typeof (r as HatchCourseListRow).stale_module_count === 'number'
           ? (r as HatchCourseListRow).stale_module_count
           : undefined,
+      generation_status:
+        r.generation_status === 'queued' ||
+        r.generation_status === 'running' ||
+        r.generation_status === 'failed'
+          ? r.generation_status
+          : null,
+      generation_progress_pct:
+        typeof r.generation_progress_pct === 'number' ? r.generation_progress_pct : null,
+      generation_step_label:
+        typeof r.generation_step_label === 'string' ? r.generation_step_label : null,
+      generation_warning:
+        typeof r.generation_warning === 'string' ? r.generation_warning : null,
     }
   })
 }
 
-/** Loads Hatch-backed courses for the Library “Courses” tab via Next `GET /api/library/courses`. */
+export type FetchLibraryCoursesResult = {
+  courses: LibraryCourse[]
+  error: string | null
+  /** Where the list was loaded from (helps debug prod proxy vs direct API). */
+  source: 'proxy' | 'direct' | 'none'
+}
+
+const LIBRARY_LIST_CACHE_MS = 45_000
+let libraryListCache: FetchLibraryCoursesResult | null = null
+let libraryListCachedAt = 0
+
+/** Recent list fetch (e.g. sidebar prefetch) — lets Library mount without a blank wait. */
+export function peekLibraryCoursesListCache(): FetchLibraryCoursesResult | null {
+  if (!libraryListCache) return null
+  if (Date.now() - libraryListCachedAt > LIBRARY_LIST_CACHE_MS) return null
+  return libraryListCache
+}
+
+function rememberLibraryListCache(result: FetchLibraryCoursesResult): void {
+  libraryListCache = result
+  libraryListCachedAt = Date.now()
+}
+
+function friendlyLibraryListError(status: number, raw: string | null): string {
+  const t = (raw || '').trim()
+  if (status === 401) return 'Your session expired. Sign in again to load courses.'
+  if (status === 403) return 'You do not have permission to view library courses in this workspace.'
+  if (t && t !== 'Not Found' && t !== 'Not found') return t
+  if (status === 404) return 'Course list API is unavailable. Try refreshing; if this persists, contact support.'
+  if (status === 0) return 'Could not reach the server. Check your connection and try again.'
+  return 'Could not load courses from your workspace.'
+}
+
+/**
+ * Loads Hatch-backed courses for the Library “Courses” tab.
+ * Tries Next proxy `/api/library/courses` first, then direct `GET /api/hatch/courses/list`
+ * (production fix when the frontend container has no `API_URL` for server-side proxy).
+ */
+export async function fetchHatchCoursesForLibraryWithMeta(): Promise<FetchLibraryCoursesResult> {
+  try {
+    return await dedupeAsync(
+    'library:courses:list',
+    async () => {
+      const fetchOpts = { timeoutMs: LIBRARY_API_TIMEOUT_MS }
+      const [proxied, direct] = await Promise.all([
+        authFetch<unknown>('/api/library/courses', fetchOpts),
+        authFetch<unknown>('/api/hatch/courses/list', fetchOpts),
+      ])
+
+      if (!proxied.error && proxied.data != null) {
+        const hit: FetchLibraryCoursesResult = {
+          courses: hatchCourseListRowsToLibraryCourses(proxied.data),
+          error: null,
+          source: 'proxy',
+        }
+        rememberLibraryListCache(hit)
+        return hit
+      }
+
+      if (!direct.error && direct.data != null) {
+        const hit: FetchLibraryCoursesResult = {
+          courses: hatchCourseListRowsToLibraryCourses(direct.data),
+          error: null,
+          source: 'direct',
+        }
+        rememberLibraryListCache(hit)
+        return hit
+      }
+
+      const err = friendlyLibraryListError(
+        proxied.status || direct.status,
+        proxied.error || direct.error,
+      )
+      const miss: FetchLibraryCoursesResult = { courses: [], error: err, source: 'none' }
+      rememberLibraryListCache(miss)
+      return miss
+    },
+    { timeoutMs: LIBRARY_API_TIMEOUT_MS + 2_000 },
+  )
+  } catch (e) {
+    const timedOut = e instanceof Error && /timed out/i.test(e.message)
+    return {
+      courses: [],
+      error: timedOut
+        ? 'Loading courses took too long. Check your connection and tap Retry.'
+        : 'Could not load courses from your workspace.',
+      source: 'none',
+    }
+  }
+}
+
+/** @deprecated Prefer {@link fetchHatchCoursesForLibraryWithMeta} when surfacing errors in UI. */
 export async function fetchHatchCoursesForLibrary(): Promise<LibraryCourse[]> {
-  const res = await authFetch<unknown>(`/api/library/courses`)
-  if (res.error || !res.data) return []
-  return hatchCourseListRowsToLibraryCourses(res.data)
+  const { courses } = await fetchHatchCoursesForLibraryWithMeta()
+  return courses
 }
 
 export function countHiddenEmptyDraftShells(courses: LibraryCourse[]): number {

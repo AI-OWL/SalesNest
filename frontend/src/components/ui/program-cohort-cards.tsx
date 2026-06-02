@@ -155,26 +155,26 @@ export function getProgramCohortCardModels(
       completionPct: 0,
       tertiaryLabel: 'To first sim',
       tertiaryValue: '—',
-      footnote: 'Shows real rep grouping after sessions are captured.',
+      footnote: 'Updates after reps complete practice sessions.',
       icon: GraduationCap,
       accent: 'text-[color:var(--blue)]',
     },
     {
       id: 'experienced',
       title: 'Experienced',
-      subtitle: 'Mid-practice grouping',
+      subtitle: 'Reps building momentum',
       repCount: 0,
       completionPct: 0,
-      tertiaryLabel: 'Cohort age',
+      tertiaryLabel: 'Avg sessions',
       tertiaryValue: '—',
-      footnote: 'No backend practice depth signal yet for this cohort.',
+      footnote: 'Shows progress once reps have a few sessions on record.',
       icon: Users,
       accent: 'text-[color:var(--blue)]',
     },
     {
       id: 'existing',
       title: 'Existing reps',
-      subtitle: 'Advanced-practice grouping',
+      subtitle: 'Experienced reps',
       repCount: 0,
       completionPct: 0,
       tertiaryLabel: 'Graduated',
@@ -250,7 +250,7 @@ export function ProgramCohortCards({
 
   return (
     <section
-      aria-label="Program cohorts"
+      aria-label="Rep progress by group"
       className={cn(
         'min-w-0',
         panel &&
@@ -265,17 +265,17 @@ export function ProgramCohortCards({
         )}
       >
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">Cohorts</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">Your team</p>
           <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
-            How reps group
+            How your reps are doing
           </h2>
           {panel ? (
             <p className="mt-1.5 max-w-[56ch] text-[11px] leading-relaxed text-[color:var(--t2)]">
-              By practice depth — ramp, steady practice, and senior learners.
+              Grouped by progress — new hires, experienced reps, and drafts.
             </p>
           ) : (
             <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-              By practice depth · rep averages per group, plus Library drafts
+              Grouped by progress, plus courses still in draft in the Library.
             </p>
           )}
         </div>

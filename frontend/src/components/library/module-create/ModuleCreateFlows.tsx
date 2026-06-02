@@ -31,6 +31,10 @@ import {
 } from '@/components/library/module-create/dnaCreateModuleSpec'
 import { CourseBuildChecklist } from '@/components/ui/course-build-checklist'
 import { LIBRARY_COURSE_BUILD_STEPS, libCourseProgressFromJob } from '@/lib/library/courseBuildChecklist'
+import {
+  clearLibraryCourseJob,
+  saveLibraryCourseJob,
+} from '@/lib/library/libraryCourseGenerationJob'
 import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
@@ -696,18 +700,27 @@ export function WizardCreateFlow({
       setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
-      (courseId, moduleCount) => {
+      (j) => {
         setLibraryCourseJobId(null)
+        clearLibraryCourseJob()
+        const courseId = j.course_id ?? ''
         setCourseReviewId(courseId)
         setPhase('review')
         window.dispatchEvent(new CustomEvent('library-modules-changed'))
-        pushToast(`Hatch course ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`, 'success')
+        const n = j.module_count ?? 0
+        const ready = j.modules_with_lessons ?? 0
+        if (n > 0 && ready === 0) {
+          pushToast(j.content_warning || 'Course outline saved — open the course to finish lesson content.', 'info')
+        } else {
+          pushToast(`Hatch course ready with ${n} draft module${n === 1 ? '' : 's'}.`, 'success')
+        }
       },
       [pushToast],
     ),
     useCallback(
       (msg) => {
         setLibraryCourseJobId(null)
+        clearLibraryCourseJob()
         setPhase('dialogue')
         setSufficient(true)
         setJobFailed(true)
@@ -937,6 +950,14 @@ export function WizardCreateFlow({
     }
     setJobFailed(false)
     setLibraryCourseJobId(started.data.job_id)
+    if (started.data.course_id) {
+      saveLibraryCourseJob({
+        jobId: started.data.job_id,
+        courseId: started.data.course_id,
+        startedAt: Date.now(),
+      })
+      window.dispatchEvent(new CustomEvent('library-modules-changed'))
+    }
   }
 
   if (phase === 'pick') {
@@ -1656,17 +1677,20 @@ export function UploadCreateFlow({
       setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
-      (courseId, moduleCount) => {
+      (j) => {
         setLibraryCourseJobId(null)
-        setCourseReviewId(courseId)
+        clearLibraryCourseJob()
+        setCourseReviewId(j.course_id ?? '')
         setStep(4)
-        pushToast(`Hatch course ready with ${moduleCount} draft module${moduleCount === 1 ? '' : 's'}.`, 'success')
+        const n = j.module_count ?? 0
+        pushToast(`Hatch course ready with ${n} draft module${n === 1 ? '' : 's'}.`, 'success')
       },
       [pushToast],
     ),
     useCallback(
       (msg) => {
         setLibraryCourseJobId(null)
+        clearLibraryCourseJob()
         setStep(2)
         pushToast(msg || 'Course generation failed.', 'error')
       },
@@ -1761,6 +1785,14 @@ export function UploadCreateFlow({
       return
     }
     setLibraryCourseJobId(started.data.job_id)
+    if (started.data.course_id) {
+      saveLibraryCourseJob({
+        jobId: started.data.job_id,
+        courseId: started.data.course_id,
+        startedAt: Date.now(),
+      })
+      window.dispatchEvent(new CustomEvent('library-modules-changed'))
+    }
   }
 
   const patchStatus = async (status: 'draft' | 'live') => {

@@ -101,7 +101,7 @@ export function deriveLearningOutcomes(modules: CourseDetailModule[]): string[] 
 }
 
 export function relatedTopicTags(audience: string | null | undefined): string[] {
-  const tags: string[] = ['Sales training', 'Hatch program']
+  const tags: string[] = ['Sales training', 'Training course']
   const a = (audience || '').trim()
   if (a === 'new_hire') tags.push('New hire ramp', 'Onboarding', 'Company DNA')
   else if (a === 'experienced') tags.push('Experienced reps', 'Advanced skills')

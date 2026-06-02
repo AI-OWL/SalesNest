@@ -348,6 +348,40 @@ async def list_courses(
 ):
     service = HatchCourseService()
     courses = service.list_courses_for_org(auth.org_id)
+    try:
+        from app.features.company_dna.library_course_jobs import list_course_generation_overlays
+
+        overlays = list_course_generation_overlays(auth.org_id)
+        for row in courses:
+            job = overlays.get(str(row.get("id") or ""))
+            if not job:
+                row["generation_status"] = None
+                row["generation_progress_pct"] = None
+                row["generation_step_label"] = None
+                row["generation_warning"] = None
+                continue
+            st = job.get("status")
+            mc = int(job.get("module_count") or 0)
+            ml = int(job.get("modules_with_lessons") or 0)
+            if st in ("queued", "running"):
+                row["generation_status"] = st
+                row["generation_progress_pct"] = job.get("progress_pct", 0)
+                row["generation_step_label"] = job.get("step_label")
+                row["generation_warning"] = None
+            elif st == "failed" or (st == "complete" and mc > 0 and ml == 0):
+                row["generation_status"] = "failed"
+                row["generation_progress_pct"] = None
+                row["generation_step_label"] = job.get("step_label") or "Generation incomplete"
+                row["generation_warning"] = job.get("content_warning") or job.get("error")
+            else:
+                row["generation_status"] = None
+                row["generation_progress_pct"] = None
+                row["generation_step_label"] = None
+                row["generation_warning"] = (
+                    job.get("content_warning") if mc > 0 and ml < mc else None
+                )
+    except Exception:
+        logger.warning("list_courses: could not attach generation job overlay", exc_info=True)
     return courses
 
 
@@ -357,7 +391,10 @@ async def get_course(
     auth: AuthContext = Depends(require_course_read_access),
 ):
     service = HatchCourseService()
-    course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    try:
+        course = service.get_course_for_org(UUID(course_id), auth.org_id)
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e)) from e
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
     return course

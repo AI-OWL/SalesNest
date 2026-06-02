@@ -215,13 +215,7 @@ jobs:
               "aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin $(echo $IMAGE | cut -d/ -f1)",
               "echo [deploy] pull $IMAGE",
               "docker pull $IMAGE",
-              "echo [deploy] stop old container",
-              "docker stop -t 20 $CONTAINER_NAME 2>/dev/null || true",
-              "docker rm -f $CONTAINER_NAME 2>/dev/null || true",
-              "echo [deploy] start container",
-              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT $IMAGE",
-              "echo [deploy] done",
-              "docker ps --filter name=$CONTAINER_NAME"
+              "docker run -d --name $CONTAINER_NAME --restart unless-stopped -p $PORT:$PORT -e API_URL=${{ vars.API_PUBLIC_URL }} -e NEXT_PUBLIC_API_URL=${{ vars.API_PUBLIC_URL }} $IMAGE"
             ]' \
             --timeout-seconds 1800 \
             --comment "GitHub Actions deploy frontend" \

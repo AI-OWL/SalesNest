@@ -165,18 +165,18 @@ function defaultSignals(stats: EnhancedDashboardData['team_stats']): CoachingSig
   return [
     {
       color: 'hsl(var(--success))',
-      label: 'Module throughput',
-      body: `${stats.in_progress} learners in assigned paths—keep required modules unblocked so onboarding does not stall.`,
+      label: 'Module progress',
+      body: `${stats.in_progress} reps in assigned courses — help them start the first module so onboarding does not stall.`,
     },
     {
       color: 'hsl(var(--warning))',
       label: 'Course completion',
-      body: `Cohort average ${Math.round(stats.avg_progress_percent)}% across modules — prioritize anyone under 40% for two weeks running.`,
+      body: `Team average ${Math.round(stats.avg_progress_percent)}% across modules — follow up with anyone under 40% for two weeks.`,
     },
     {
       color: 'hsl(var(--muted-foreground))',
       label: 'Program milestones',
-      body: `${stats.graduated} finished the track—schedule capstones and refresh assignments for the next onboarding class.`,
+      body: `${stats.graduated} finished the track — schedule capstones and refresh assignments for the next class.`,
     },
   ];
 }
@@ -200,15 +200,15 @@ function coachingBlock(dashboard: EnhancedDashboardData): { title: string; body:
     if (!setup_completed) {
       const setupHint = setupSteps
         ? `Owner setup is ${setupSteps} steps complete${has_company_dna ? ', company DNA on' : ''}${has_hatch_config ? ', training config on' : ''}.`
-        : 'Finish owner setup so the cohort sees modules, scenarios, and scored sims in one place.';
+        : 'Finish owner setup so your team sees courses, practice, and scores in one place.';
       return {
-        title: 'Finish setup, then enroll your first cohort',
-        body: `${organization_name}: ${modules} published module${modules === 1 ? '' : 's'} in ${courseLabel}. ${setupHint} After learners enroll, velocity and completion charts populate automatically.`,
+        title: 'Finish setup, then invite your team',
+        body: `${organization_name}: ${modules} published module${modules === 1 ? '' : 's'} in ${courseLabel}. ${setupHint} After reps enroll, progress charts populate automatically.`,
       };
     }
     return {
-      title: 'Invite your first cohort',
-      body: `${organization_name}: setup is complete with ${modules} live module${modules === 1 ? '' : 's'} in ${courseLabel}. Invite learners so velocity, activity, and the skill matrix reflect real usage.`,
+      title: 'Invite your first reps',
+      body: `${organization_name}: setup is complete with ${modules} live module${modules === 1 ? '' : 's'} in ${courseLabel}. Invite reps so activity and skill trends reflect real practice.`,
     };
   }
 
@@ -223,8 +223,8 @@ function coachingBlock(dashboard: EnhancedDashboardData): { title: string; body:
   }
 
   return {
-    title: `${t.in_progress} active learners · cohort readiness ${readiness}%`,
-    body: `${organization_name}: ${t.total_enrolled} enrolled (${t.graduated} graduated, ${t.completed} completed tracks), ${modules} live module${modules === 1 ? '' : 's'}. Use velocity and the matrix to unblock learners and align practice with milestones.`,
+    title: `${t.in_progress} active reps · ${readiness}% average progress`,
+    body: `${organization_name}: ${t.total_enrolled} enrolled (${t.graduated} graduated, ${t.completed} completed tracks), ${modules} live module${modules === 1 ? '' : 's'}. Use trends and skill views to unblock reps and align practice with your plan.`,
   };
 }
 

@@ -32,6 +32,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { prefetchLibraryNav, prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav';
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
 import { getTrainingDashboard } from '@/features/training/api';
@@ -126,28 +127,28 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       void prefetchAnalyticsSearchableMembers(queryClient).catch(() => {
         /* search handles errors */
       });
+      prefetchWorkspaceNav();
+      prefetchLibraryNav();
     }
   }, [user?.id, queryClient, role]);
 
   useEffect(() => {
     if (!user?.id || role == null || role === 'salesrep') return;
     if (!DNA_PREFETCH_ROLES.includes(role)) return;
-    void (async () => {
-      try {
-        await queryClient.prefetchQuery({
-          queryKey: companyDnaQueryKeys.workspace,
-          queryFn: loadCompanyDnaWire,
-          staleTime: companyDnaStaleMs,
-        });
-        await queryClient.prefetchQuery({
-          queryKey: companyDnaQueryKeys.suggestions,
-          queryFn: loadModuleSuggestions,
-          staleTime: companyDnaStaleMs,
-        });
-      } catch {
-        /* strip/page handle missing DNA or suggestions */
-      }
-    })();
+    void Promise.all([
+      queryClient.prefetchQuery({
+        queryKey: companyDnaQueryKeys.workspace,
+        queryFn: loadCompanyDnaWire,
+        staleTime: companyDnaStaleMs,
+      }),
+      queryClient.prefetchQuery({
+        queryKey: companyDnaQueryKeys.suggestions,
+        queryFn: loadModuleSuggestions,
+        staleTime: companyDnaStaleMs,
+      }),
+    ]).catch(() => {
+      /* strip/page handle missing DNA or suggestions */
+    });
   }, [user?.id, role, queryClient]);
 
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */

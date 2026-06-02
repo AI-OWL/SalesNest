@@ -3,7 +3,7 @@
 import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard';
-import { displayNameFromAuth } from '@/lib/utils/display';
+import { greetingFirstNameFromAuth } from '@/lib/utils/display';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { HatchAdminPageSkeleton } from '@/components/hatch/HatchAdminPageSkeleton';
 import { HatchManagerCommandCenter } from '@/features/hatch-admin/components/HatchManagerCommandCenter';
@@ -71,7 +71,7 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
   if (!effectiveDashboard) return null;
 
   const { checklist, organization_name, setup_completed } = effectiveDashboard;
-  const nameFromAuth = user ? displayNameFromAuth(user, profile) : 'there';
+  const nameFromAuth = user ? greetingFirstNameFromAuth(user, profile) : 'there';
   const displayFirstName =
     nameFromAuth !== 'there' ? nameFromAuth : organization_name?.trim().split(/\s+/)[0] || 'there';
   const checklistItems = [...checklist.items].sort((a, b) => a.order - b.order);

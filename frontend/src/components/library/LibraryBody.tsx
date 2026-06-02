@@ -10,8 +10,13 @@ import { TracksSection } from '@/components/library/TracksSection'
 import { LibraryStatsStrip } from '@/components/library/LibraryStatsStrip'
 import { LibraryCoursesSection } from '@/components/library/LibraryCoursesSection'
 import { ensureNewHireProgram } from '@/lib/library/ensureNewHireProgram'
-import { fetchHatchCoursesForLibrary, filterCatalogLibraryCourses } from '@/lib/library/hatchCoursesForLibrary'
+import {
+  fetchHatchCoursesForLibraryWithMeta,
+  filterCatalogLibraryCourses,
+  peekLibraryCoursesListCache,
+} from '@/lib/library/hatchCoursesForLibrary'
 import { hasResumableLibraryChatDraft } from '@/lib/library/libraryChatCreateDraft'
+import { useResumeLibraryCourseJob } from '@/lib/library/useResumeLibraryCourseJob'
 
 type LibraryBodyProps = {
   initialModules: TrainingModule[]
@@ -35,9 +40,15 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
   const searchParams = useSearchParams()
   const [modules, setModules] = useState<TrainingModule[]>(initialModules)
   const [tracks, setTracks] = useState<LearningTrack[]>(initialTracks)
-  const [courses, setCourses] = useState<LibraryCourse[]>(initialCourses)
-  const [coursesLoading, setCoursesLoading] = useState(true)
-  const coursesLoadedOnce = useRef(false)
+  const cachedList = peekLibraryCoursesListCache()
+  const [courses, setCourses] = useState<LibraryCourse[]>(
+    () => cachedList?.courses ?? initialCourses,
+  )
+  const [coursesLoading, setCoursesLoading] = useState(() => !cachedList)
+  const [coursesLoadError, setCoursesLoadError] = useState<string | null>(
+    () => cachedList?.error ?? null,
+  )
+  const coursesLoadedOnce = useRef(Boolean(cachedList))
   const newHireEnsureAttempted = useRef(false)
   const [resumeCoachVisible, setResumeCoachVisible] = useState(false)
   const [activeTab, setActiveTab] = useState<LibraryMainTab>('courses')
@@ -86,24 +97,88 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
     const isInitial = !coursesLoadedOnce.current
     if (isInitial) setCoursesLoading(true)
     try {
-      if (!opts?.skipEnsure && !newHireEnsureAttempted.current) {
-        newHireEnsureAttempted.current = true
-        const ensured = await ensureNewHireProgram()
-        if (ensured.contentQueued) {
-          const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
-          await waitForNewHireContent()
-        }
-      }
-      const next = await fetchHatchCoursesForLibrary()
+      const { courses: next, error } = await fetchHatchCoursesForLibraryWithMeta()
       setCourses(next)
+      setCoursesLoadError(error)
       coursesLoadedOnce.current = true
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('library-courses-loaded', {
+            detail: { count: filterCatalogLibraryCourses(next).length },
+          }),
+        )
+      }
+      if (!opts?.skipEnsure && !newHireEnsureAttempted.current && !error) {
+        newHireEnsureAttempted.current = true
+        void ensureNewHireProgram().then(async (ensured) => {
+          const refreshAfterEnsure = async () => {
+            const refreshed = await fetchHatchCoursesForLibraryWithMeta()
+            setCourses(refreshed.courses)
+            setCoursesLoadError(refreshed.error)
+            window.dispatchEvent(
+              new CustomEvent('library-courses-loaded', {
+                detail: { count: filterCatalogLibraryCourses(refreshed.courses).length },
+              }),
+            )
+          }
+          if (ensured.contentQueued) {
+            const { waitForNewHireContent } = await import('@/lib/library/ensureNewHireProgram')
+            void waitForNewHireContent({ maxAttempts: 40, intervalMs: 3000 }).then(() =>
+              refreshAfterEnsure(),
+            )
+          } else if (ensured.ok) {
+            void refreshAfterEnsure()
+          }
+        })
+      }
     } finally {
       if (isInitial) setCoursesLoading(false)
     }
   }, [])
 
+  const [generationToast, setGenerationToast] = useState<string | null>(null)
+
+  useResumeLibraryCourseJob(() => {
+    void refreshCoursesFromApi({ skipEnsure: true })
+  })
+
   useEffect(() => {
+    const warm = peekLibraryCoursesListCache()
+    if (warm && typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('library-courses-loaded', {
+          detail: { count: filterCatalogLibraryCourses(warm.courses).length },
+        }),
+      )
+    }
     void refreshCoursesFromApi()
+  }, [refreshCoursesFromApi])
+
+  const hasGeneratingCourse = useMemo(
+    () => courses.some((c) => c.generation_status === 'queued' || c.generation_status === 'running'),
+    [courses],
+  )
+
+  useEffect(() => {
+    if (!hasGeneratingCourse) return
+    const id = window.setInterval(() => {
+      void refreshCoursesFromApi({ skipEnsure: true })
+    }, 4000)
+    return () => window.clearInterval(id)
+  }, [hasGeneratingCourse, refreshCoursesFromApi])
+
+  useEffect(() => {
+    const onComplete = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ courseId?: string; success?: boolean }>).detail
+      void refreshCoursesFromApi({ skipEnsure: true })
+      setGenerationToast(
+        detail?.success
+          ? 'Your course finished generating. It is in your library now.'
+          : 'Course outline is in your library — open it to finish lesson generation.',
+      )
+    }
+    window.addEventListener('library-course-generation-complete', onComplete)
+    return () => window.removeEventListener('library-course-generation-complete', onComplete)
   }, [refreshCoursesFromApi])
 
   useEffect(() => {
@@ -161,6 +236,38 @@ export function LibraryBody({ initialModules, initialTracks, initialCourses }: L
             </>
           }
         />
+
+        {coursesLoadError ? (
+          <div
+            className="mx-7 -mt-2 rounded-xl border border-[color:var(--rb,rgba(255,69,58,0.35))] bg-[color:var(--rt)] px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t1)]"
+            role="alert"
+          >
+            <p className="font-semibold">Could not load your courses</p>
+            <p className="mt-1 text-[color:var(--t2)]">{coursesLoadError}</p>
+            <button
+              type="button"
+              className="mt-3 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              onClick={() => void refreshCoursesFromApi({ skipEnsure: true })}
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
+
+        {generationToast ? (
+          <div className="mx-7 -mt-2 rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-4 py-3 text-[13px] text-[color:var(--t1)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p>{generationToast}</p>
+              <button
+                type="button"
+                className="text-[12px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                onClick={() => setGenerationToast(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         <div className="flex flex-col gap-6 sm:gap-7">
           <LibraryStatsStrip

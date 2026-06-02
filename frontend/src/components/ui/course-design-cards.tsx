@@ -14,6 +14,7 @@ import {
   type DraftModuleStats,
   type ProgramCohortId,
 } from '@/components/ui/program-cohort-cards';
+import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { cn } from '@/lib/utils';
 
 export type CourseDesignMember = {
@@ -206,14 +207,16 @@ export type CourseDesignCardsRowProps = {
 export function CourseDesignCardsRow({ items, className }: CourseDesignCardsRowProps) {
   const hasRepGroupingData = items.some((d) => d.id !== 'drafts' && d.repCount > 0);
   return (
-    <section aria-label="Program cohorts and drafts" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
+    <section aria-label="Rep progress and drafts" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
-        <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">Cohorts</p>
+        <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">
+          {workspaceCopy.repProgress.eyebrow}
+        </p>
         <h2 className="mt-1.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:color-mix(in_oklab\,var(--t1)_76%\,var(--t2)_24%)] sm:text-[15px]">
-          How reps group
+          {workspaceCopy.repProgress.title}
         </h2>
         <p className="mt-2 max-w-[64ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
-          By practice depth · rep averages per group, plus Library drafts.
+          {workspaceCopy.repProgress.sub}
         </p>
       </header>
       {hasRepGroupingData ? (
@@ -224,22 +227,22 @@ export function CourseDesignCardsRow({ items, className }: CourseDesignCardsRowP
         </div>
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">No rep grouping data yet</p>
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">{workspaceCopy.repProgress.emptyTitle}</p>
           <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-            This section updates after reps begin practice sessions. Invite reps and assign modules to start seeing cohort depth.
+            {workspaceCopy.repProgress.emptySub}
           </p>
           <div className="mt-3 flex gap-2">
             <Link
               href="/team/invite"
               className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
             >
-              Invite reps
+              {workspaceCopy.repProgress.inviteReps}
             </Link>
             <Link
               href="/library"
               className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)]"
             >
-              Assign modules
+              {workspaceCopy.repProgress.assignCourse}
             </Link>
           </div>
         </div>

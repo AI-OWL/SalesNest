@@ -14,6 +14,7 @@ import type {
   ModulePracticeProgress,
 } from './types';
 import type { Screen, ScreenType } from './screenFlow/screenFlowTypes';
+import { normalizeIntroPayload } from './screenFlow/normalizeIntroPayload';
 import {
   isSalesRampReadScreenType,
   SALES_RAMP_READ_SCREEN_TYPES,
@@ -200,11 +201,14 @@ function contentToPayload(
   }
   // Legacy intro (old block shape) → intro payload
   if (screenType === 'intro' && content.body && !content.payload) {
-    return {
+    return normalizeIntroPayload({
       title: (content.title as string) ?? 'Welcome',
       body: content.body as string,
       whatYoullDo: content.whatYoullDo as string[] | undefined,
-    };
+    }) as unknown as Record<string, unknown>;
+  }
+  if (screenType === 'intro') {
+    return normalizeIntroPayload(content) as unknown as Record<string, unknown>;
   }
   // Already screen payload or generic
   return content;

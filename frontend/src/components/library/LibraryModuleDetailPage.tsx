@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -16,12 +17,13 @@ import {
   Users,
 } from 'lucide-react'
 import type { ModuleCategory, ModuleStatus, TrainingModule } from '@/types/module'
-import { authFetch } from '@/lib/api/authFetch'
 import {
+  findCourseIdForHatchModule,
   hatchCourseDetailToTrainingModule,
   type HatchCourseDetailWire,
 } from '@/lib/library/hatchCoursesForLibrary'
-import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
+import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
+import { libraryCourseDetailHref, libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { cn } from '@/lib/utils'
 
 function statusLabel(status: TrainingModule['status']): string {
@@ -96,6 +98,7 @@ function purposeCopy(mod: TrainingModule): string {
 }
 
 export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
+  const router = useRouter()
   const [mod, setMod] = useState<TrainingModule | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -106,7 +109,17 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
     try {
       const res = await fetch(`/api/modules/${encodeURIComponent(moduleId)}`)
       if (res.ok) {
-        setMod((await res.json()) as TrainingModule)
+        const mock = (await res.json()) as TrainingModule
+        const parentCourseId = mock.course_id?.trim()
+        if (parentCourseId) {
+          router.replace(
+            libraryCourseDetailHref(parentCourseId, {
+              moduleId: mock.id !== parentCourseId ? mock.id : undefined,
+            }),
+          )
+          return
+        }
+        setMod(mock)
         return
       }
       if (res.status !== 404) {
@@ -114,11 +127,18 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
         setErr('Could not load this course.')
         return
       }
-      const hatch = await authFetch<HatchCourseDetailWire>(
-        `/api/library/courses/${encodeURIComponent(moduleId)}`,
-      )
+      const hatch = await fetchLibraryCourseById<HatchCourseDetailWire>(moduleId)
       if (hatch.data) {
-        setMod(hatchCourseDetailToTrainingModule(hatch.data))
+        router.replace(libraryCourseDetailHref(hatch.data.id ?? moduleId))
+        return
+      }
+      const parentCourseId = await findCourseIdForHatchModule(moduleId)
+      if (parentCourseId) {
+        router.replace(
+          libraryCourseDetailHref(parentCourseId, {
+            moduleId: parentCourseId !== moduleId ? moduleId : undefined,
+          }),
+        )
         return
       }
       setMod(null)
@@ -129,7 +149,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
     } finally {
       setLoading(false)
     }
-  }, [moduleId])
+  }, [moduleId, router])
 
   useEffect(() => {
     void load()

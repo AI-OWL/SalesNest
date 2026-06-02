@@ -66,7 +66,12 @@ export function ProtectedRoute({
     if (userId && onboardingRefreshUserId !== userId) {
       let cancelled = false;
       setCheckingOnboarding(true);
-      void fetchProfile().finally(() => {
+      void Promise.race([
+        fetchProfile(),
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 8_000);
+        }),
+      ]).finally(() => {
         if (cancelled) return;
         setOnboardingRefreshUserId(userId);
         setCheckingOnboarding(false);

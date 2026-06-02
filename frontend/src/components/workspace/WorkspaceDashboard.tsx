@@ -2,6 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import {
@@ -22,6 +23,7 @@ import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRada
 import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
 import { WorkspaceLeaderboard, type LeaderboardRep } from '@/components/workspace/WorkspaceLeaderboard';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
+import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 
@@ -75,7 +77,6 @@ export type WorkspaceDashboardProps = {
   onRangeDaysChange: (days: number) => void;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
-  setupBanner?: ReactNode;
   belowLeaderboard?: ReactNode;
   /**
    * When true, hides quick actions, skill radar + activity, and leaderboard so content
@@ -92,7 +93,6 @@ export function WorkspaceDashboard({
   onRangeDaysChange,
   cc,
   teamAnalytics,
-  setupBanner,
   belowLeaderboard,
   compactToLog = false,
 }: WorkspaceDashboardProps) {
@@ -187,42 +187,53 @@ export function WorkspaceDashboard({
         />
 
         {showDataSetupPrompt ? (
-          <div className="rounded-[12px] border border-[color:var(--ab)] bg-[color:var(--at)] px-4 py-3">
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">No live workspace data yet</p>
-            <p className="mt-1 text-[12px] font-medium text-[color:var(--t1)]/90">
-              Invite your team and assign at least one module to start showing realtime trends, leaderboard movement, and coaching insights.
+          <section
+            aria-label="Get started"
+            className="rounded-2xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-6 py-6 sm:px-8 sm:py-7"
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+              Get started
             </p>
-            <div className="mt-3 flex gap-2">
+            <h2 className="mt-2 text-[clamp(1.35rem,2.8vw,1.65rem)] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+              {workspaceCopy.firstRun.title}
+            </h2>
+            <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+              {workspaceCopy.firstRun.sub}
+            </p>
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link
+                href="/library/create?cohort=new_hire&from=workspace"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 py-3 text-[14px] font-semibold text-white shadow-sm transition-[opacity,transform] hover:opacity-95 active:scale-[0.99]"
+              >
+                {workspaceCopy.firstRun.cta}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
               <Link
                 href="/team/invite"
-                className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+                className="inline-flex items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
               >
-                Invite reps
-              </Link>
-              <Link
-                href="/library"
-                className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
-              >
-                Assign modules
+                {workspaceCopy.firstRun.secondaryCta}
               </Link>
             </div>
-          </div>
+          </section>
         ) : null}
 
         <div className="shrink-0 pb-3">
           <KPICards range={rangeKey} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
         </div>
 
-        <section aria-label="Company DNA and manager priorities" className="min-w-0 pb-3">
+        <section aria-label="Company DNA and what to do next" className="min-w-0 pb-3">
           <div className="mb-3 mt-2 flex flex-col gap-2">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Workspace readiness</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                {workspaceCopy.whatToDoNext.eyebrow}
+              </p>
               <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
-                Company context and what to prioritize next
+                {workspaceCopy.whatToDoNext.title}
               </h2>
             </div>
             <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-            Prioritize DNA integrity, then target high-impact bottlenecks.
+              {workspaceCopy.whatToDoNext.sub}
             </p>
           </div>
 
@@ -244,8 +255,6 @@ export function WorkspaceDashboard({
         <div className="min-w-0 shrink-0">
           <WorkspaceCourseDesignCards dashboard={dashboard} cc={cc} draftStats={draftStats} />
         </div>
-
-        {setupBanner ? <div className="min-w-0">{setupBanner}</div> : null}
 
         <WorkspaceModuleThroughputSection dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
 

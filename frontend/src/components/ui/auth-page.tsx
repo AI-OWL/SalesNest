@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
 import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
+import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
 
 /**
@@ -158,6 +159,8 @@ export function AuthPage() {
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect')
   const message = searchParams.get('message')
+  const inviteSwitch = isInviteSwitchLogin(searchParams)
+  const loginHint = loginHintFromSearchParams(searchParams)
   const showLoginSplash = useLoginSplashStore((s) => s.show)
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
   const { signIn, signInWithGoogle, initialize, initialized } = useAuthStore()
@@ -179,6 +182,10 @@ export function AuthPage() {
   React.useEffect(() => {
     if (!initialized) void initialize()
   }, [initialized, initialize])
+
+  React.useEffect(() => {
+    if (loginHint) setLoginEmail(loginHint)
+  }, [loginHint])
 
   React.useEffect(() => {
     if (isLocalMode) return
@@ -267,7 +274,7 @@ export function AuthPage() {
     setGoogleLoading(true)
     setError(null)
     try {
-      const { error: err } = await signInWithGoogle(redirectTo || undefined)
+      const { error: err } = await signInWithGoogle(redirectTo || undefined, loginHint ?? undefined)
       if (err) {
         setError(err.message || 'Could not sign in with Google')
       }
@@ -333,15 +340,24 @@ export function AuthPage() {
 
             <div className="space-y-0.5">
               <h1 className="font-display text-xl font-bold tracking-tight text-[color:var(--text)] sm:text-2xl">
-                Sign in
+                {inviteSwitch ? 'Sign in to accept invite' : 'Sign in'}
               </h1>
               <p className="text-xs leading-snug text-[color:var(--text-subhead)] sm:text-sm">
-                Use your work email and password, or continue with Google.
+                {inviteSwitch
+                  ? 'Choose the Google account that received the invitation. We signed you out so the wrong workspace cannot stick.'
+                  : 'Use your work email and password, or continue with Google.'}
               </p>
             </div>
 
             <div className="flex min-h-0 flex-col gap-2 overflow-hidden">
               {isLocalMode && <AuthAlert variant="warn">Local dev: email and password only.</AuthAlert>}
+              {inviteSwitch ? (
+                <AuthAlert variant="ok">
+                  {loginHint
+                    ? `Use ${loginHint} when Google asks which account to continue with.`
+                    : 'When Google opens, pick the account that should join this team — not your previous workspace.'}
+                </AuthAlert>
+              ) : null}
               {message ? <AuthAlert variant="ok">{message}</AuthAlert> : null}
               {searchParams.get('error') ? <AuthAlert variant="error">{searchParams.get('error')}</AuthAlert> : null}
               {authOriginMismatch ? <AuthAlert variant="warn">{authOriginMismatch}</AuthAlert> : null}
@@ -352,8 +368,12 @@ export function AuthPage() {
                   <Button
                     type="button"
                     size="lg"
-                    variant="outline"
-                    className="h-10 w-full border border-[color:var(--border)] bg-[color:var(--bg3)] text-sm font-semibold text-[color:var(--text)] shadow-none hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)] hover:shadow-none"
+                    variant={inviteSwitch ? 'gradient' : 'outline'}
+                    className={cn(
+                      'h-10 w-full text-sm font-semibold shadow-none',
+                      !inviteSwitch &&
+                        'border border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)] hover:shadow-none',
+                    )}
                     onClick={handleGoogle}
                     disabled={googleLoading || loading}
                   >
@@ -362,7 +382,7 @@ export function AuthPage() {
                     ) : (
                       <>
                         <AuthGoogleGlyph className="me-2 size-4" />
-                        Continue with Google
+                        {inviteSwitch ? 'Choose Google account' : 'Continue with Google'}
                       </>
                     )}
                   </Button>

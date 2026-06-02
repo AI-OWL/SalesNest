@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
 import { isLocalMode } from '@/lib/auth/authMode';
+import { clearClientAuthStorage } from '@/lib/auth/clearClientAuthStorage';
 
 const log = createLogger('store.auth');
 
@@ -98,6 +99,11 @@ function redirectToCanonicalSiteBeforeOAuth(): boolean {
   }
 }
 
+export type SignOutOptions = {
+  /** Revoke refresh tokens server-side (required for invite / account-switch flows). */
+  global?: boolean;
+};
+
 interface AuthState {
   user: User | null;
   session: Session | null;
@@ -125,10 +131,10 @@ interface AuthState {
   signInAnonymously: () => Promise<{ error: any }>;
   convertAnonToReal: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   registerUser: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
-  signOut: (redirectTo?: string) => Promise<void>;
+  signOut: (redirectTo?: string, options?: SignOutOptions) => Promise<void>;
   getToken: () => Promise<string | null>;
   forceRefreshToken: () => Promise<string | null>;
-  fetchProfile: () => Promise<void>;
+  fetchProfile: (options?: { force?: boolean }) => Promise<void>;
   fetchPermissions: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<{ error: any }>;
   updatePassword: (password: string) => Promise<{ error: any }>;
@@ -709,10 +715,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signOut: async (redirectTo?: string) => {
+  signOut: async (redirectTo?: string, options?: SignOutOptions) => {
     lastProfileFetchAt = 0;
     profileFetchInFlight = null;
-    set({ loading: true });
+    initializing = false;
+    if (authStateChangeUnsubscribe) {
+      authStateChangeUnsubscribe();
+      authStateChangeUnsubscribe = null;
+    }
 
     const loginUrl =
       typeof redirectTo === 'string' &&
@@ -720,6 +730,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       !redirectTo.startsWith('//')
         ? redirectTo
         : '/auth/login';
+
+    set({
+      session: null,
+      user: null,
+      profile: null,
+      role: 'salesrep',
+      permissions: [],
+      loading: true,
+      initialized: false,
+    });
 
     if (isLocalMode) {
       set({
@@ -761,59 +781,46 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
 
+    const signOutScope = options?.global === false ? 'local' : 'global';
+
     try {
       await Promise.race([
-        supabase.auth.signOut({ scope: 'local' }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Signout timeout')), 3000)),
+        supabase.auth.signOut({ scope: signOutScope }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Signout timeout')), 5000)),
       ]).catch((err) => {
         log.warn('supabase_sign_out_timeout', withError(err));
       });
     } catch (error) {
       log.error('sign_out_exception', withError(error));
-    } finally {
-      set({
-        session: null,
-        user: null,
-        profile: null,
-        role: 'salesrep',
-        permissions: [],
-        loading: true,
-      });
+    }
 
-      if (typeof window !== 'undefined') {
-        try {
-          sessionStorage.removeItem('sn_team_resume_dismissed');
-        } catch (_) {
-          /* ignore */
-        }
-        const keysToRemove = Object.keys(localStorage).filter(
-          (key) => key.startsWith('sb-') || key.includes('supabase')
-        );
-        keysToRemove.forEach((key) => localStorage.removeItem(key));
+    if (typeof window !== 'undefined') {
+      clearClientAuthStorage();
 
-        try {
-          const { useGamificationStore } = await import('@/store/gamificationStore');
-          const { useCRMStore } = await import('@/store/crmStore');
-          const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
-          const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
-          const { useHatchCourseRoomsStore } = await import('@/store/hatchCourseRoomsStore');
-          const { useHatchLearningStore } = await import('@/store/hatchLearningStore');
-          const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
-          const { useInvitationsStore } = await import('@/store/invitationsStore');
-          const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
-          useGamificationStore.getState().reset?.();
-          useCRMStore.getState().reset?.();
-          useHatchAdminStore.getState().reset?.();
-          useHatchCourseStore.getState().reset?.();
-          useHatchCourseRoomsStore.getState().reset?.();
-          useHatchLearningStore.getState().reset?.();
-          useHatchPlacementStore.getState().reset?.();
-          useInvitationsStore.getState().reset?.();
-          useVoiceSessionStore.getState().reset?.();
-        } catch (_) { /* stores may not have reset */ }
-
-        window.location.replace(loginUrl);
+      try {
+        const { useGamificationStore } = await import('@/store/gamificationStore');
+        const { useCRMStore } = await import('@/store/crmStore');
+        const { useHatchAdminStore } = await import('@/store/hatchAdminStore');
+        const { useHatchCourseStore } = await import('@/store/hatchCourseStore');
+        const { useHatchCourseRoomsStore } = await import('@/store/hatchCourseRoomsStore');
+        const { useHatchLearningStore } = await import('@/store/hatchLearningStore');
+        const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
+        const { useInvitationsStore } = await import('@/store/invitationsStore');
+        const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
+        useGamificationStore.getState().reset?.();
+        useCRMStore.getState().reset?.();
+        useHatchAdminStore.getState().reset?.();
+        useHatchCourseStore.getState().reset?.();
+        useHatchCourseRoomsStore.getState().reset?.();
+        useHatchLearningStore.getState().reset?.();
+        useHatchPlacementStore.getState().reset?.();
+        useInvitationsStore.getState().reset?.();
+        useVoiceSessionStore.getState().reset?.();
+      } catch (_) {
+        /* stores may not have reset */
       }
+
+      window.location.replace(loginUrl);
     }
   },
      

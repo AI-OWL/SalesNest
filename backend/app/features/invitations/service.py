@@ -319,6 +319,28 @@ def accept_invitation(
 
         if profile.organization_id:
             if invitation.organization_id != profile.organization_id:
+                if match_email and invite_email and match_email == invite_email:
+                    org_id = invitation.organization_id
+                    invitation.status = "accepted"
+                    invitation.accepted_at = _now_utc()
+                    invitation.accepted_by_id = acceptor_profile_id
+                    profile.organization_id = org_id
+                    profile.role = role
+                    profile.hatch_required = hatch_required
+                    profile.account_type = profile.account_type or "team"
+                    profile.onboarding_path = profile.onboarding_path or "team"
+                    if not (profile.email or "").strip():
+                        profile.email = invitation.email
+                    db.flush()
+                    return {
+                        "success": True,
+                        "profile_id": profile.id,
+                        "organization_id": org_id,
+                        "role": role,
+                        "requires_personal_setup": role == "salesrep",
+                        "requires_hatch": hatch_required,
+                        "message": "Workspace updated — invitation accepted",
+                    }
                 return {"success": False, "message": "Already in an organization"}
             if invitation.status == "pending":
                 invitation.status = "accepted"

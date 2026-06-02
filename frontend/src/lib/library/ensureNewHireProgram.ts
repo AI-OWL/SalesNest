@@ -8,17 +8,38 @@ export type NewHireContentStatus = {
   error: string | null
 }
 
+function formatEnsureNewHireError(raw: string | null | undefined): string {
+  const t = (raw || '').trim()
+  if (!t) {
+    return (
+      "Generation didn't complete. This is on our side, not your setup. " +
+      'Try again, and contact support if it keeps failing.'
+    )
+  }
+  if (/complete company dna|prefilled|dna first/i.test(t)) {
+    return (
+      'Company DNA needs more content before we can build the standard Sales Ramp. ' +
+      'Open Company DNA, add your product and buyer context, then try again.'
+    )
+  }
+  if (/rate limit|429/i.test(t)) {
+    return 'Our AI provider is rate-limited. Wait a minute and try Generate course again.'
+  }
+  return t.length > 240 ? `${t.slice(0, 237)}…` : t
+}
+
 /** Create or refresh the org Sales Ramp (new-hire) Hatch course scaffolding from Company DNA. */
 export async function ensureNewHireProgram(): Promise<{
   ok: boolean
   courseId: string | null
   contentQueued: boolean
+  error: string | null
 }> {
   const res = await authFetch<{
     course_id?: string
     content_generation_status?: string
     modules_queued_for_generation?: number
-  }>('/api/hatch/admin/new-hire-program/ensure', { method: 'POST', timeoutMs: 30_000 })
+  }>('/api/hatch/admin/new-hire-program/ensure', { method: 'POST', timeoutMs: 120_000 })
   const ok = !res.error && Boolean(res.data?.course_id)
   return {
     ok,
@@ -26,6 +47,7 @@ export async function ensureNewHireProgram(): Promise<{
     contentQueued:
       (res.data?.modules_queued_for_generation ?? 0) > 0 ||
       res.data?.content_generation_status === 'generating',
+    error: ok ? null : formatEnsureNewHireError(res.error),
   }
 }
 
@@ -70,4 +92,21 @@ export async function waitForNewHireContent(opts?: {
     await new Promise((r) => setTimeout(r, interval))
   }
   return false
+}
+
+/** Apply wizard course title after standard Sales Ramp scaffolding is created. */
+export async function patchLibraryCourseTitle(
+  courseId: string,
+  title: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  const trimmed = title.trim()
+  if (trimmed.length < 2) return { ok: false, error: 'Title too short' }
+  const res = await authFetch<{ id?: string }>(
+    `/api/library/courses/${encodeURIComponent(courseId)}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ title: trimmed.slice(0, 255) }),
+    },
+  )
+  return { ok: !res.error, error: res.error ?? null }
 }

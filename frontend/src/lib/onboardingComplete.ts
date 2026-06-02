@@ -171,7 +171,7 @@ export function teamCompleteRedirectPath(data: TeamOnboardingCompleteResponse): 
   if (data.redirect_to && isSafeInternalReturnPath(data.redirect_to)) {
     return data.redirect_to;
   }
-  return '/hatch/dashboard';
+  return '/library/create?cohort=new_hire&from=onboarding';
 }
 
 /**

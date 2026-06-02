@@ -9,7 +9,7 @@ import {
   ExternalLink,
   Play,
 } from 'lucide-react'
-import { authFetch } from '@/lib/api/authFetch'
+import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import {
   generateHatchBlockContent,
   saveLessonAdminContext,
@@ -83,38 +83,49 @@ export function LibraryLessonDetailClient({
   const [hatchOpen, setHatchOpen] = useState(false)
   const lessonContentRef = useRef<HTMLElement>(null)
 
+  const lessonInPayload = useCallback(
+    (payload: CachedLibraryCoursePayload | null, mid: string, lid: string) => {
+      const m = payload?.modules?.find((x) => x.id === mid)
+      return Boolean(m?.content_blocks?.some((b) => b.id === lid))
+    },
+    [],
+  )
+
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent === true
-    if (!silent) {
-      const hasCache = Boolean(getCachedLibraryCourse(courseId))
-      if (!hasCache) setLoading(true)
-    }
+    if (!silent) setLoading(true)
     setErr(null)
-    const res = await authFetch<CachedLibraryCoursePayload>(
-      `/api/library/courses/${encodeURIComponent(courseId)}`,
-    )
-    if (res.error || !res.data) {
-      if (!silent) {
-        setErr(res.error ?? 'Could not load course')
-        setData(null)
+    try {
+      const res = await fetchLibraryCourseById<CachedLibraryCoursePayload>(courseId)
+      if (res.error || !res.data) {
+        if (!silent) {
+          setErr(res.error ?? 'Could not load course')
+          setData(null)
+        }
+        return
       }
-    } else {
       setCachedLibraryCourse(courseId, res.data)
       setData(res.data)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }, [courseId])
 
   useEffect(() => {
     const cached = getCachedLibraryCourse(courseId)
-    if (cached) {
+    if (cached && lessonInPayload(cached, moduleId, lessonId)) {
       setData(cached)
+      setErr(null)
       setLoading(false)
       void load({ silent: true })
       return
     }
+    if (cached) {
+      setData(cached)
+      setLoading(true)
+    }
     void load()
-  }, [courseId, load])
+  }, [courseId, moduleId, lessonId, load, lessonInPayload])
 
   const mod = useMemo(
     () => data?.modules?.find((m) => m.id === moduleId) ?? null,

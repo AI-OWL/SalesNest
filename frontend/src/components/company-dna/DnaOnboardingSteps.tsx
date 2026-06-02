@@ -1542,9 +1542,12 @@ function StepCard({
   const badges = effectiveBadges(step.id, draft, step.getBadges(draft), step.getValues, dna)
 
   return (
-    <button type="button" onClick={onClick}
+    <button
+      type="button"
+      id={`company-dna-step-${step.id}`}
+      onClick={onClick}
       className={cn(
-        'group relative flex h-full flex-col overflow-hidden rounded-xl border bg-[color:var(--s2)] text-left transition-all duration-200',
+        'group relative scroll-mt-24 flex h-full flex-col overflow-hidden rounded-xl border bg-[color:var(--s2)] text-left transition-all duration-200',
         'hover:-translate-y-[2px] hover:shadow-[0_12px_28px_-12px_rgba(0,0,0,0.4)]',
         status === 'empty'
           ? 'border-dashed border-[color:var(--line2)] hover:border-[color:var(--blue)]'
@@ -1686,7 +1689,7 @@ export function DnaOnboardingSteps({
 
   return (
     <>
-      <section>
+      <section id="company-dna-profile-checklist">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Onboarding profile</h2>

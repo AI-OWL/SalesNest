@@ -103,9 +103,17 @@ async def ensure_new_hire_program_route(
             auth.user_id,
             background_content=True,
         )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         logger.exception("ensure_new_hire_program failed")
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Generation didn't complete. This is on our side, not your setup. "
+                "Try again, and contact support if it keeps failing."
+            ),
+        ) from e
 
     schedule_new_hire_content_from_result(background_tasks, auth.org_id, result)
     return result

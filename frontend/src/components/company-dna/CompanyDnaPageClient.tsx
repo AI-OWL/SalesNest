@@ -675,7 +675,7 @@ function DnaCanvas({
   onConnectCrm: () => void
 }) {
   return (
-    <div className="w-full">
+    <div id="company-dna-sources" className="w-full scroll-mt-24">
       <div className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[color:var(--line2)] px-6 py-5 sm:px-7">
@@ -849,6 +849,18 @@ export function CompanyDnaPageClient() {
   const openSourceModal = (tab: DnaSourceTab = 'url', opts?: { fileSubview?: 'upload' | 'paste' }) => {
     setAddTab(tab); setAddFileSubview(opts?.fileSubview ?? 'upload'); setAddOpen(true)
   }
+
+  useEffect(() => {
+    if (!dna) return
+    const hash = typeof window !== 'undefined' ? window.location.hash.slice(1) : ''
+    if (!hash.startsWith('company-dna-')) return
+    const el = document.getElementById(hash)
+    if (!el) return
+    const t = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 120)
+    return () => window.clearTimeout(t)
+  }, [dna])
 
   useEffect(() => {
     if (searchParams.get('dna_ready') !== '1' || !dna) return

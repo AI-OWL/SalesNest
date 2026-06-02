@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
+from app.database import get_db_session
 from app.features.company_dna.schemas import LibraryCourseGenResponse
 from app.features.hatch_courses.course_pedagogy import (
     build_module_block_flow,
@@ -14,6 +16,8 @@ from app.features.hatch_courses.course_pedagogy import (
     pick_module_activity,
 )
 from app.features.hatch_courses.service import HatchCourseService
+from app.models.hatch_courses import HatchCourse
+from app.models.hatch_modules import HatchModule
 
 logger = logging.getLogger(__name__)
 
@@ -36,31 +40,63 @@ def derive_library_audience_tag(audience: List[str]) -> Optional[str]:
     return "mixed"
 
 
+def title_from_wizard_brief(wizard_brief: str, *, fallback: str = "Generating course…") -> str:
+    """Parse `Course: …` line from wizard brief (Create course wizard)."""
+    for line in (wizard_brief or "").splitlines():
+        m = re.match(r"^\s*course\s*:\s*(.+)\s*$", line, re.I)
+        if m:
+            t = m.group(1).strip()
+            if len(t) >= 2:
+                return t[:255]
+    return (fallback or "Generating course…")[:255]
+
+
 def persist_outline_to_hatch(
     organization_id: UUID,
     user_id: UUID,
     outline: LibraryCourseGenResponse,
     *,
+    course_id: Optional[UUID] = None,
     library_audience: Optional[str] = None,
     creation_brief: str = "",
     difficulty: str = "standard",
     expectations: str = "",
 ) -> Dict[str, Any]:
     """
-    Create a HatchCourse and one HatchModule per outline module.
-    Each module gets a validated default block_flow shell (content blocks can be filled in Hatch UI / AI flows).
+    Create or update a HatchCourse and one HatchModule per outline module.
+    When course_id is set, replaces existing modules on that course (early-persist flow).
     """
     svc = HatchCourseService()
     cd = (outline.course_description or "").strip()
     la = (library_audience or "").strip()[:32] or None
-    course = svc.create_course(
-        organization_id=organization_id,
-        created_by=user_id,
-        title=(outline.course_title or "Generated course")[:255],
-        description=cd[:8000] if cd else None,
-        library_audience=la,
-    )
-    course_id = UUID(str(course["id"]))
+    title = (outline.course_title or "Generated course")[:255]
+
+    if course_id is None:
+        course = svc.create_course(
+            organization_id=organization_id,
+            created_by=user_id,
+            title=title,
+            description=cd[:8000] if cd else None,
+            library_audience=la,
+        )
+        course_id = UUID(str(course["id"]))
+    else:
+        with get_db_session() as db:
+            row = (
+                db.query(HatchCourse)
+                .filter(HatchCourse.id == course_id, HatchCourse.organization_id == organization_id)
+                .first()
+            )
+            if not row:
+                raise ValueError("Course not found for organization")
+            row.title = title
+            row.description = cd[:8000] if cd else row.description
+            if la:
+                row.library_audience = la
+            for existing in list(row.modules or []):
+                db.delete(existing)
+            db.flush()
+
     count = 0
     brief = (creation_brief or "").strip()
     for i, mod in enumerate(outline.modules):

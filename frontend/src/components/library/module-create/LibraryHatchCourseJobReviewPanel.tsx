@@ -15,9 +15,15 @@ type LibraryHatchCourseJobReviewPanelProps = {
   courseId: string
   /** Fires when user follows a primary navigation link (library prefetch / parent state). */
   onNavigateAway?: () => void | Promise<void>
+  /** Regenerate belongs in the course editor, not first-run completion screens. */
+  showRegenerate?: boolean
 }
 
-export function LibraryHatchCourseJobReviewPanel({ courseId, onNavigateAway }: LibraryHatchCourseJobReviewPanelProps) {
+export function LibraryHatchCourseJobReviewPanel({
+  courseId,
+  onNavigateAway,
+  showRegenerate = false,
+}: LibraryHatchCourseJobReviewPanelProps) {
   const fetchHatchCourse = useHatchCourseStore((s) => s.fetchCourse)
   const hatchCourseForReview = useHatchCourseStore((s) => s.course)
   const hatchCourseLoading = useHatchCourseStore((s) => s.loading)
@@ -114,15 +120,17 @@ export function LibraryHatchCourseJobReviewPanel({ courseId, onNavigateAway }: L
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={regenerating}
-          onClick={() => void handleRegenerateCourse()}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:var(--line)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw className={cn('size-3.5', regenerating && 'animate-spin')} aria-hidden />
-          {regenerating ? 'Regenerating…' : 'Regenerate Course'}
-        </button>
+        {showRegenerate ? (
+          <button
+            type="button"
+            disabled={regenerating}
+            onClick={() => void handleRegenerateCourse()}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:var(--line)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw className={cn('size-3.5', regenerating && 'animate-spin')} aria-hidden />
+            {regenerating ? 'Regenerating…' : 'Regenerate course'}
+          </button>
+        ) : null}
         <Link
           href="/library?tab=courses"
           className="inline-flex items-center justify-center rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white hover:opacity-90"

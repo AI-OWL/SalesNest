@@ -16,6 +16,8 @@ from app.models import Organization, Profile, RepPersonalSetup, Subscription, Te
 from app.models.team_invite_links import TeamInviteLink
 from app.services.email_service import send_invite_email
 
+from .invite_auth import auth_user_exists, provision_invited_auth_user
+
 logger = logging.getLogger(__name__)
 
 # Plan limits for team members (including owner)
@@ -184,6 +186,15 @@ def create_email_invitation(
     inviter = db.query(Profile).filter(Profile.id == invited_by_id).first()
     org = db.query(Organization).filter(Organization.id == org_id).first()
     invite_url = f"{settings.FRONTEND_URL}/invite/{invitation.invite_token}"
+
+    _, temporary_password = provision_invited_auth_user(db, email_norm, role_normalized)
+
+    if temporary_password is None and not auth_user_exists(db, email_norm):
+        raise ValueError(
+            "Could not create a login for this email. "
+            "Ensure SUPABASE_SERVICE_ROLE_KEY is configured on the server, then try again."
+        )
+
     email_error = send_invite_email(
         to_email=email_norm,
         inviter_name=inviter.full_name if inviter else "Unknown",
@@ -192,6 +203,7 @@ def create_email_invitation(
         role=role_normalized,
         expiry_days=INVITE_EXPIRY_DAYS,
         hatch_required=hatch_required,
+        temporary_password=temporary_password,
     )
     if email_error:
         raise ValueError(f"Email delivery failed: {email_error}")

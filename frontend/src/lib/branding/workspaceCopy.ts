@@ -13,9 +13,9 @@ export const workspaceCopy = {
     eyebrow: 'Your team',
     title: 'How your reps are doing',
     sub: 'Grouped by progress — new hires, experienced reps, and courses still in draft.',
-    emptyTitle: 'No rep data yet',
+    emptyTitle: 'No rep progress yet',
     emptySub: 'Invite reps and assign a course to see progress here.',
-    inviteReps: 'Invite reps',
+    inviteReps: 'Invite team',
     assignCourse: 'Assign a course',
   },
   modulePerformance: {
@@ -26,6 +26,7 @@ export const workspaceCopy = {
     emptySub: 'Assign reps to a course and start practice sessions to see pass rates and scores here.',
     createCourse: 'Create course',
     inviteTeam: 'Invite team',
+    assignCourse: 'Assign a course',
     viewLibrary: 'View modules in Library',
   },
   companyDna: {

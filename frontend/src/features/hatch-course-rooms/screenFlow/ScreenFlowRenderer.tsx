@@ -64,6 +64,8 @@ export interface ScreenFlowRendererProps {
   onCompleteModule: () => void;
   /** Open directly on this content block (library lesson preview). */
   initialBlockId?: string | null;
+  /** Override top back label (library admin preview). */
+  backLabel?: string;
 }
 
 export function ScreenFlowRenderer({
@@ -71,6 +73,7 @@ export function ScreenFlowRenderer({
   onBack,
   onCompleteModule,
   initialBlockId = null,
+  backLabel,
 }: ScreenFlowRendererProps) {
   const screens = flow.screens;
   const [currentIndex, setCurrentIndex] = useState(() =>
@@ -315,6 +318,7 @@ export function ScreenFlowRenderer({
       successFlash={successFlash}
       failFlash={failFlash}
       minimalHeader={minimalHeader}
+      backLabel={backLabel}
     >
       <AnimatePresence mode="wait">
         <motion.div

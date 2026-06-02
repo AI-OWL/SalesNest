@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
+import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowSquareOut } from '@phosphor-icons/react';
 import {
   Legend,
   PolarAngleAxis,
@@ -249,7 +251,9 @@ function SkillDimensionLegend({ payload }: { payload?: LegendPayloadEntry[] }) {
 export type TeamSkillRadarProps = {
   skill_radar_reps: SkillRadarRepSeries[];
   team_focus_area: TeamFocusArea;
+  /** @deprecated Use `onboardingEmptyPhase` */
   inviteEmptyState?: boolean;
+  onboardingEmptyPhase?: WorkspaceOnboardingPhase;
   flushSurface?: boolean;
   analyticsVariant?: boolean;
 };
@@ -262,9 +266,13 @@ export function TeamSkillRadar({
   skill_radar_reps,
   team_focus_area,
   inviteEmptyState = false,
+  onboardingEmptyPhase,
   flushSurface = false,
   analyticsVariant = false,
 }: TeamSkillRadarProps) {
+  const emptyPhase =
+    onboardingEmptyPhase ?? (inviteEmptyState ? ('invite_team' as const) : undefined);
+  const emptyCopy = emptyPhase ? workspaceEmptyStateCopy(emptyPhase) : null;
   const strokePalette = analyticsVariant ? ANALYTICS_RADAR_STROKES : RADAR_STROKES;
 
   const chartReps = useMemo(() => skill_radar_reps.slice(0, MAX_REP_SPOKES), [skill_radar_reps]);
@@ -319,7 +327,7 @@ export function TeamSkillRadar({
       ? 'flex min-h-[260px] flex-1 flex-col bg-transparent p-0 sm:min-h-[300px]'
       : cn(
           'mt-3 flex min-h-[260px] flex-1 flex-col sm:min-h-[300px]',
-          inviteEmptyState && radarEmpty
+          emptyPhase && radarEmpty
             ? 'items-center justify-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-8'
             : 'rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-3 sm:p-4',
         );
@@ -357,23 +365,17 @@ export function TeamSkillRadar({
           <div className={wellClass}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
               {radarEmpty ? (
-                inviteEmptyState ? (
+                emptyPhase && emptyCopy ? (
                   <div className="flex max-w-md flex-col items-center justify-center gap-4 text-center">
                     <div>
                       <p className="text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
-                        No reps in the analysis yet
+                        {emptyCopy.title}
                       </p>
                       <p className="mt-2 text-[11px] leading-snug text-[color:var(--t3)]">
-                        Invite your team to enroll. Scores and this radar fill in after simulations run.
+                        {emptyCopy.description}
                       </p>
                     </div>
-                    <Link
-                      href="/team/invite"
-                      className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white transition-all hover:brightness-110"
-                    >
-                      Invite reps
-                      <ArrowSquareOut className="h-4 w-4" aria-hidden />
-                    </Link>
+                    <WorkspaceOnboardingEmptyActions phase={emptyPhase} />
                   </div>
                 ) : (
                   <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-[12px] text-[color:var(--t3)]">

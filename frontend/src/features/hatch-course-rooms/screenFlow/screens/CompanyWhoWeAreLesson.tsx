@@ -9,9 +9,14 @@ const fontApp = "var(--font-app)";
 export interface CompanyWhoWeAreLessonProps {
   screen: CompanyWhoWeAreScreen;
   onComplete: () => void;
+  variant?: "learner" | "admin";
 }
 
-export function CompanyWhoWeAreLesson({ screen, onComplete }: CompanyWhoWeAreLessonProps) {
+export function CompanyWhoWeAreLesson({
+  screen,
+  onComplete,
+  variant = "learner",
+}: CompanyWhoWeAreLessonProps) {
   const { title, columns, adminCustomizationArea } = screen.payload;
 
   useEffect(() => {
@@ -103,11 +108,11 @@ export function CompanyWhoWeAreLesson({ screen, onComplete }: CompanyWhoWeAreLes
                   {col.body}
                 </p>
               ) : null}
-              {(adminCustomizationArea || col.adminCustomizationArea) && (
+              {variant === "admin" && (adminCustomizationArea || col.adminCustomizationArea) ? (
                 <p className="mt-4 text-xs font-medium text-red-500/90">
                   Admin customization area — edit in the lesson builder after generation.
                 </p>
-              )}
+              ) : null}
             </motion.article>
           ))}
         </motion.div>

@@ -97,11 +97,12 @@ export function getProgramCohortCardModels(
   const ts = dashboard.team_stats;
   const courseTitle = dashboard.course_summary?.title?.trim();
   const pathHint = courseTitle ? `On ${courseTitle}` : 'On your program path';
-  const { newHire, experienced, existing } = splitReps(cc.rep_details);
+  const repDetails = cc.rep_details ?? [];
+  const { newHire, experienced, existing } = splitReps(repDetails);
   const draftCard = draftCardModel(draftStats);
 
-  if (cc.rep_details.length > 0) {
-    const learning = cc.pipeline.learning.length;
+  if (repDetails.length > 0) {
+    const learning = cc.pipeline?.learning?.length ?? 0;
     const newHireSubtitle =
       learning > 0 ? `About ${learning} in ramp · under 5 practice sessions` : 'Under 5 practice sessions';
 

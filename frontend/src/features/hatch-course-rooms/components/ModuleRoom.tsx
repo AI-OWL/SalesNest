@@ -37,6 +37,8 @@ export interface ModuleRoomProps {
   onRefreshModule?: () => Promise<void>;
   /** Jump to a specific lesson block (from library lesson preview). */
   initialBlockId?: string | null;
+  /** Top bar back label (library admin preview). */
+  backLabel?: string;
 }
 
 export function ModuleRoom({
@@ -46,6 +48,7 @@ export function ModuleRoom({
   onCompleteModule,
   onRefreshModule,
   initialBlockId = null,
+  backLabel,
 }: ModuleRoomProps) {
   const { setHideNav } = useHatchLearnTheme();
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
@@ -184,6 +187,7 @@ export function ModuleRoom({
         onBack={onBack}
         onCompleteModule={afterLearningContentDone}
         initialBlockId={initialBlockId}
+        backLabel={backLabel}
       />
 
       {showPracticeGate && module.endOfModulePractice && (

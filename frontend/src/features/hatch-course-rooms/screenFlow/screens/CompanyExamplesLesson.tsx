@@ -9,6 +9,7 @@ const fontApp = "var(--font-app)";
 export interface CompanyExamplesLessonProps {
   screen: CompanyExamplesScreen;
   onComplete: () => void;
+  variant?: "learner" | "admin";
 }
 
 function ExamplePair({
@@ -72,7 +73,11 @@ function ExamplePair({
   );
 }
 
-export function CompanyExamplesLesson({ screen, onComplete }: CompanyExamplesLessonProps) {
+export function CompanyExamplesLesson({
+  screen,
+  onComplete,
+  variant = "learner",
+}: CompanyExamplesLessonProps) {
   const p = screen.payload;
 
   useEffect(() => {
@@ -109,7 +114,7 @@ export function CompanyExamplesLesson({ screen, onComplete }: CompanyExamplesLes
         {cards.map((card, i) => (
           <ExamplePair key={`${card.prospectQuestion}-${i}`} {...card} />
         ))}
-        {p.adminCustomizationArea ? (
+        {variant === "admin" && p.adminCustomizationArea ? (
           <p className="mt-8 text-xs font-medium text-red-500/90">
             Admin customization area — refine examples in the lesson builder.
           </p>

@@ -122,15 +122,15 @@ def list_course_generation_overlays(organization_id: UUID) -> Dict[str, Dict[str
             .limit(400)
             .all()
         )
-    out: Dict[str, Dict[str, Any]] = {}
-    for row in rows:
-        if not row.course_id:
-            continue
-        cid = str(row.course_id)
-        if cid in out:
-            continue
-        out[cid] = _job_to_dict(row)
-    return out
+        out: Dict[str, Dict[str, Any]] = {}
+        for row in rows:
+            if not row.course_id:
+                continue
+            cid = str(row.course_id)
+            if cid in out:
+                continue
+            out[cid] = _job_to_dict(row)
+        return out
 
 
 def _job_to_dict(job: HatchLibraryCourseGenerationJob) -> Dict[str, Any]:
@@ -200,6 +200,9 @@ async def run_library_course_job(
     team: str = "",
     difficulty: str = "standard",
     expectations: str = "",
+    num_modules: int | None = None,
+    lessons_per_module: int | None = None,
+    duration_per_lesson: int | None = None,
 ) -> None:
     try:
         jid = UUID(str(job_id).strip())
@@ -258,6 +261,9 @@ async def run_library_course_job(
             format_pref=format_pref or "mixed",
             audience_type=audience_type or "",
             team=team or "",
+            num_modules=num_modules,
+            lessons_per_module=lessons_per_module,
+            duration_per_lesson=duration_per_lesson,
         )
 
         _patch_job(

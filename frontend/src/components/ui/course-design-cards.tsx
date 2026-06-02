@@ -14,7 +14,11 @@ import {
   type DraftModuleStats,
   type ProgramCohortId,
 } from '@/components/ui/program-cohort-cards';
+import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
+import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
+import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 export type CourseDesignMember = {
@@ -118,7 +122,7 @@ export function buildWorkspaceCourseDesignCards(
   draftStats: DraftModuleStats,
 ): CourseDesignCardData[] {
   const models = getProgramCohortCardModels(dashboard, cc, draftStats);
-  return models.map((m, i) => mapCohortModelToCourseCard(m, cc.rep_details, i));
+  return models.map((m, i) => mapCohortModelToCourseCard(m, cc.rep_details ?? [], i));
 }
 
 export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
@@ -199,13 +203,19 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
 export type CourseDesignCardsRowProps = {
   items: CourseDesignCardData[];
   className?: string;
+  onboardingPhase?: WorkspaceOnboardingPhase;
 };
 
 /**
  * Course-style track row (solid surfaces, no glass) — pairs with `buildWorkspaceCourseDesignCards`.
  */
-export function CourseDesignCardsRow({ items, className }: CourseDesignCardsRowProps) {
+export function CourseDesignCardsRow({
+  items,
+  className,
+  onboardingPhase = 'invite_team',
+}: CourseDesignCardsRowProps) {
   const hasRepGroupingData = items.some((d) => d.id !== 'drafts' && d.repCount > 0);
+  const emptyCopy = workspaceEmptyStateCopy(onboardingPhase);
   return (
     <section aria-label="Rep progress and drafts" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
@@ -227,24 +237,13 @@ export function CourseDesignCardsRow({ items, className }: CourseDesignCardsRowP
         </div>
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">{workspaceCopy.repProgress.emptyTitle}</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {workspaceCopy.repProgress.emptySub}
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+            {emptyCopy.title || workspaceCopy.repProgress.emptyTitle}
           </p>
-          <div className="mt-3 flex gap-2">
-            <Link
-              href="/team/invite"
-              className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90"
-            >
-              {workspaceCopy.repProgress.inviteReps}
-            </Link>
-            <Link
-              href="/library"
-              className="inline-flex items-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)]"
-            >
-              {workspaceCopy.repProgress.assignCourse}
-            </Link>
-          </div>
+          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            {emptyCopy.description || workspaceCopy.repProgress.emptySub}
+          </p>
+          <WorkspaceOnboardingEmptyActions phase={onboardingPhase} className="mt-3" />
         </div>
       )}
     </section>
@@ -266,5 +265,13 @@ export function WorkspaceCourseDesignCards({
     () => buildWorkspaceCourseDesignCards(dashboard, cc, draftStats),
     [dashboard, cc, draftStats],
   );
-  return <CourseDesignCardsRow items={items} className={className} />;
+  const { phase } = useWorkspaceOnboardingPhase({
+    totalEnrolled: dashboard.team_stats.total_enrolled,
+    moduleCount: dashboard.course_summary.module_count,
+    hasRepAnalyticsData:
+      (cc.rep_details?.length ?? 0) > 0 ||
+      (cc.skill_radar_reps?.length ?? 0) > 0 ||
+      items.some((d) => d.id !== 'drafts' && d.repCount > 0),
+  });
+  return <CourseDesignCardsRow items={items} onboardingPhase={phase} className={className} />;
 }

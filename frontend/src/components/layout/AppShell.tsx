@@ -75,7 +75,8 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     pathname === '/analytics' ||
     pathname === '/hatch/admin' ||
     pathname === '/leaderboard' ||
-    Boolean(pathname?.startsWith('/library'));
+    Boolean(pathname?.startsWith('/library')) ||
+    immersiveHatchLearn;
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const queryClient = useQueryClient();
   const { initialize, initialized } = useGamificationStore();

@@ -19,6 +19,9 @@ import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCe
 import type { CommandCenterResponse, RepDetail, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import type { UserRole } from '@/store/authStore';
 import { useAuthStore } from '@/store/authStore';
+import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
+import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
 
 function programRoleEyebrow(role: UserRole): string {
   if (role === 'owner') return 'Owner';
@@ -95,6 +98,15 @@ export function HatchManagerCommandCenter({
     () => buildCommandCenterResponse(dashboard, teamAnalytics, enrolledProgressReps),
     [dashboard, teamAnalytics, enrolledProgressReps],
   );
+  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
+    totalEnrolled: dashboard.team_stats?.total_enrolled,
+    moduleCount: dashboard.course_summary?.module_count,
+    hasRepAnalyticsData:
+      (cc.skill_radar_reps?.length ?? 0) > 0 ||
+      (cc.skill_matrix?.length ?? 0) > 0 ||
+      (teamAnalytics?.heatmap?.length ?? 0) > 0,
+  });
+  const skillMatrixEmptyCopy = workspaceEmptyStateCopy(onboardingPhase);
   const [selectedRep, setSelectedRep] = useState<RepDetail | null>(null);
 
   const simHigh = cc.metrics.sim_mastery_pct > 80;
@@ -399,7 +411,7 @@ export function HatchManagerCommandCenter({
           <TeamSkillRadar
             skill_radar_reps={cc.skill_radar_reps}
             team_focus_area={cc.team_focus_area}
-            inviteEmptyState={false}
+            onboardingEmptyPhase={isEnterprise ? onboardingPhase : undefined}
             flushSurface={false}
           />
           ) : null}
@@ -466,13 +478,11 @@ export function HatchManagerCommandCenter({
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-center">
-                  <Link
-                    href="/team/invite"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border-0 bg-[#4F8EF7] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#3D7DE0]"
-                  >
-                    Invite reps
-                  </Link>
+                <div className="flex flex-col items-center justify-center gap-3 text-center">
+                  <p className="max-w-sm text-sm text-muted-foreground">
+                    {skillMatrixEmptyCopy.description}
+                  </p>
+                  <WorkspaceOnboardingEmptyActions phase={onboardingPhase} />
                 </div>
               </div>
             ) : (

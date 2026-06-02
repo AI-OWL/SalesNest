@@ -140,6 +140,8 @@ interface AuthState {
   updatePassword: (password: string) => Promise<{ error: any }>;
   /** Verifies current password, then sets the new one (email/password accounts). */
   changePasswordWithCurrent: (currentPassword: string, newPassword: string) => Promise<{ error: any }>;
+  /** Set a new password and clear the invite must_change_password flag. */
+  completeRequiredPasswordChange: (newPassword: string) => Promise<{ error: any }>;
   checkEmailExists: (email: string) => Promise<boolean>;
 }
 
@@ -485,9 +487,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // Supabase mode: real signin
     try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const normalizedPassword = password.trim();
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+        email: normalizedEmail,
+        password: normalizedPassword,
       });
 
       if (error) return { error };
@@ -878,6 +882,51 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: updateError };
     } catch (error: any) {
       return { error: error?.message ? { message: String(error.message) } : error };
+    }
+  },
+
+  completeRequiredPasswordChange: async (newPassword: string) => {
+    if (isLocalMode) {
+      return { error: { message: 'Password change is not available in local dev mode.' } };
+    }
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+      if (updateError) {
+        return { error: updateError };
+      }
+
+      const token = await get().getToken();
+      if (!token) {
+        return { error: { message: 'Not signed in.' } };
+      }
+
+      const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${API_BASE}/api/auth/me/complete-password-change`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!res.ok) {
+        let detail = 'Could not finalize password change.';
+        try {
+          const body = (await res.json()) as { detail?: string };
+          if (typeof body.detail === 'string' && body.detail.trim()) {
+            detail = body.detail;
+          }
+        } catch {
+          /* ignore */
+        }
+        return { error: { message: detail } };
+      }
+
+      await get().fetchProfile({ force: true });
+      return { error: null };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Password change failed.';
+      return { error: { message } };
     }
   },
 

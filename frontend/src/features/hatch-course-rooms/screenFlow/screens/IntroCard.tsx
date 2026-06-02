@@ -124,6 +124,12 @@ export function IntroCard({
     ? "color-mix(in oklab, var(--blue) 30%, transparent)"
     : "hsl(var(--hatch-flow-accent) / 0.2)";
   const fontApp = "var(--font-app)";
+  const textPrimary = "var(--t1)";
+  const textSecondary = "var(--t2)";
+  const textMuted = "var(--t3)";
+  const surfacePanel = "var(--s2)";
+  const surfaceMuted = "color-mix(in oklab, var(--s3) 55%, transparent)";
+  const lineSubtle = "var(--line2)";
 
   return (
     <motion.div
@@ -132,7 +138,7 @@ export function IntroCard({
       transition={{ duration: 0.4, ease: [0.34, 1.1, 0.64, 1] }}
       style={{
         flex: 1,
-        minHeight: 0,
+        minHeight: "min(420px, 65dvh)",
         width: "100%",
         height: "100%",
         display: "grid",
@@ -154,8 +160,8 @@ export function IntroCard({
           alignItems: "center",
           justifyContent: "center",
           padding: "32px 40px 32px",
-          background: "hsl(var(--muted) / 0.3)",
-          borderRight: "1px solid hsl(var(--border))",
+          background: surfaceMuted,
+          borderRight: `1px solid ${lineSubtle}`,
           overflow: "hidden",
           minHeight: 0,
           minWidth: 0,
@@ -212,7 +218,7 @@ export function IntroCard({
             letterSpacing: "-0.01em",
             lineHeight: 0.88,
             textAlign: "center",
-            color: "hsl(var(--foreground))",
+            color: textPrimary,
             marginBottom: 8,
           }}
         >
@@ -237,7 +243,7 @@ export function IntroCard({
             position: "relative",
             zIndex: 2,
             fontSize: "0.84rem",
-            color: "hsl(var(--muted-foreground))",
+            color: textSecondary,
             lineHeight: 1.65,
             textAlign: "center",
             maxWidth: 260,
@@ -290,7 +296,7 @@ export function IntroCard({
           display: "flex",
           flexDirection: "column",
           gap: 20,
-          background: "hsl(var(--card))",
+          background: surfacePanel,
           minHeight: 0,
           minWidth: 0,
           overflowY: "auto",
@@ -306,7 +312,7 @@ export function IntroCard({
             fontSize: "0.62rem",
             letterSpacing: "0.22em",
             textTransform: "uppercase",
-            color: "hsl(var(--muted-foreground))",
+            color: textMuted,
             display: "flex",
             alignItems: "center",
             gap: 8,
@@ -326,7 +332,7 @@ export function IntroCard({
             fontSize: "1.5rem",
             textTransform: "uppercase",
             letterSpacing: "0.04em",
-            color: "hsl(var(--foreground))",
+            color: textPrimary,
           }}
         >
           {missionTitle}
@@ -340,8 +346,8 @@ export function IntroCard({
             style={{
               padding: "14px 16px",
               borderRadius: 10,
-              background: "hsl(var(--muted) / 0.45)",
-              border: "1px solid hsl(var(--border) / 0.55)",
+              background: surfaceMuted,
+              border: `1px solid ${lineSubtle}`,
             }}
           >
             <p
@@ -349,7 +355,7 @@ export function IntroCard({
                 margin: 0,
                 fontSize: "0.88rem",
                 lineHeight: 1.65,
-                color: "hsl(var(--foreground) / 0.92)",
+                color: textSecondary,
               }}
             >
               {introBody || subtitle}
@@ -413,7 +419,7 @@ export function IntroCard({
                 fontSize: "0.95rem",
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
-                color: "hsl(var(--foreground) / 0.9)",
+                color: textPrimary,
               }}
             >
               {reward.text}
@@ -577,6 +583,9 @@ function CompanyOverviewIntro({
 function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
   const bar = compact ? 2 : 3;
   const pad = compact ? "8px 10px" : "11px 14px";
+  const accentBar = "hsl(var(--hatch-flow-accent))";
+  const accentBarSoft = "hsl(var(--hatch-flow-accent) / 0.08)";
+  const accentBarBorder = "hsl(var(--hatch-flow-accent) / 0.3)";
   return (
     <div
       style={{
@@ -586,8 +595,8 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
         alignItems: "start",
         padding: pad,
         borderRadius: 8,
-        background: "hsl(var(--muted) / 0.65)",
-        border: "1px solid hsl(var(--border) / 0.5)",
+        background: "color-mix(in oklab, var(--s3) 55%, transparent)",
+        border: "1px solid var(--line2)",
         position: "relative",
         overflow: "hidden",
       }}
@@ -600,7 +609,7 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
           top: 0,
           bottom: 0,
           width: bar,
-          background: "hsl(var(--hatch-flow-accent))",
+          background: accentBar,
           borderRadius: "2px 0 0 2px",
         }}
       />
@@ -609,7 +618,7 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
         style={{
           fontFamily: "var(--font-app)",
           fontSize: compact ? "0.68rem" : "0.75rem",
-          color: "hsl(var(--hatch-flow-accent))",
+          color: accentBar,
           fontWeight: 700,
           paddingTop: 2,
         }}
@@ -622,7 +631,7 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
           style={{
             fontSize: compact ? "0.8rem" : "0.85rem",
             lineHeight: 1.5,
-            color: "hsl(var(--foreground))",
+            color: "var(--t1)",
           }}
         >
           {text}
@@ -638,9 +647,9 @@ function ObjectiveRow({ num, text, tag, compact }: ObjectiveRowProps) {
               textTransform: "uppercase",
               padding: "2px 7px",
               borderRadius: 6,
-              border: "1px solid hsl(var(--hatch-flow-accent) / 0.3)",
-              color: "hsl(var(--hatch-flow-accent))",
-              background: "hsl(var(--hatch-flow-accent) / 0.08)",
+              border: `1px solid ${accentBarBorder}`,
+              color: accentBar,
+              background: accentBarSoft,
             }}
           >
             {tag}

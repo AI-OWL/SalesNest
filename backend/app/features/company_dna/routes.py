@@ -290,6 +290,9 @@ async def start_generate_library_course(
     team: str = Form(""),
     difficulty: str = Form("standard"),
     expectations: str = Form(""),
+    num_modules: str = Form(""),
+    lessons_per_module: str = Form(""),
+    duration_per_lesson: str = Form(""),
     file: UploadFile | None = File(None),
     auth: AuthContext = Depends(_require_manager()),
 ):
@@ -310,6 +313,19 @@ async def start_generate_library_course(
         aud = []
     goals_s = [str(x) for x in goals if str(x).strip()][:12]
     aud_s = [str(x) for x in aud if str(x).strip()][:4]
+
+    def _optional_int(raw: str) -> int | None:
+        t = (raw or "").strip()
+        if not t:
+            return None
+        try:
+            return int(t)
+        except ValueError:
+            return None
+
+    scope_modules = _optional_int(num_modules)
+    scope_lessons = _optional_int(lessons_per_module)
+    scope_duration = _optional_int(duration_per_lesson)
 
     raw_bytes: bytes | None = None
     fname: str | None = None
@@ -361,6 +377,9 @@ async def start_generate_library_course(
         team=(team or "").strip(),
         difficulty=(difficulty or "standard").strip(),
         expectations=(expectations or "").strip(),
+        num_modules=scope_modules,
+        lessons_per_module=scope_lessons,
+        duration_per_lesson=scope_duration,
     )
     return LibraryCourseJobStartResponse(job_id=job_id, course_id=started["course_id"])
 

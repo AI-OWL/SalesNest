@@ -99,12 +99,15 @@ def _btn(label: str, url: str, bg: str = "#2563eb") -> str:
     )
 
 
-def _info_box(rows: list[tuple[str, str]]) -> str:
-    """Render a key-value info box."""
+def _info_box(rows: list[tuple[str, str]], *, raw_values: Optional[set[str]] = None) -> str:
+    """Render a key-value info box. Values listed in raw_values are not HTML-escaped."""
+    raw_values = raw_values or set()
     inner = "".join(
         f'<tr><td style="padding:6px 0;font-weight:600;color:#374151;width:140px;vertical-align:top;">'
         f"{_html_escape(k)}</td>"
-        f'<td style="padding:6px 0;color:#6b7280;">{_html_escape(v)}</td></tr>'
+        f'<td style="padding:6px 0;color:#111827;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;'
+        f'font-size:13px;letter-spacing:0.02em;">'
+        f"{v if k in raw_values else _html_escape(v)}</td></tr>"
         for k, v in rows
     )
     return (
@@ -117,6 +120,17 @@ def _info_box(rows: list[tuple[str, str]]) -> str:
 # ── 1. Team invite email ──────────────────────────────────────
 
 
+def _invite_role_label(role: str) -> str:
+    labels = {
+        "manager": "Manager",
+        "admin": "Admin",
+        "owner": "Owner",
+        "salesrep": "Sales Rep",
+        "rep": "Sales Rep",
+    }
+    return labels.get((role or "").strip().lower(), "Team Member")
+
+
 def _invite_email_html(
     inviter_name: str,
     _org_name: str,
@@ -125,9 +139,10 @@ def _invite_email_html(
     invited_email: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
     hatch_required: bool = False,
+    temporary_password: Optional[str] = None,
 ) -> str:
     app = _public_app_label()
-    role_label = "Manager" if role == "manager" else "Sales Rep"
+    role_label = _invite_role_label(role)
     invite_path = urlparse(invite_url).path or "/invite"
     login_url = (
         f"{settings.FRONTEND_URL.rstrip('/')}/auth/login?redirect={quote(invite_path, safe='')}"
@@ -138,13 +153,28 @@ def _invite_email_html(
         if hatch_required
         else ""
     )
-    invite_info_rows = [
-        ("Your email", invited_email),
-        (
-            "Password",
-            'Use your existing password, or set one via "Forgot password" on the login page.',
-        ),
-    ]
+    if temporary_password:
+        password_value = temporary_password
+        password_note = (
+            '<p style="font-size:13px;color:#6b7280;margin:12px 0 0;">'
+            "This is a temporary password. After signing in, you&apos;ll be asked to "
+            "choose a new password before continuing."
+            "</p>"
+        )
+        invite_info_rows = [
+            ("Your email", invited_email),
+            ("Password", password_value),
+        ]
+        info_box = _info_box(invite_info_rows, raw_values={"Password"})
+    else:
+        password_note = (
+            '<p style="font-size:13px;color:#6b7280;margin:12px 0 0;">'
+            "You already have a SalesNest account — sign in with your existing password. "
+            "If you forgot it, use <strong>Forgot password</strong> on the login page."
+            "</p>"
+        )
+        invite_info_rows = [("Your email", invited_email)]
+        info_box = _info_box(invite_info_rows)
 
     body = f"""
       <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;letter-spacing:-0.02em;">
@@ -165,7 +195,8 @@ def _invite_email_html(
         This link expires in <strong>{expiry_days} days</strong>.
       </p>
 
-      {_info_box(invite_info_rows)}
+      {info_box}
+      {password_note}
 
       <div style="margin-top:20px;">
         {_btn("Open login page", login_url, bg="#111827")}
@@ -187,6 +218,7 @@ def send_invite_email(
     role: str,
     expiry_days: int = DEFAULT_EXPIRY_DAYS,
     hatch_required: bool = False,
+    temporary_password: Optional[str] = None,
 ) -> Optional[str]:
     """
     Send a team invitation email via Resend.
@@ -215,6 +247,7 @@ def send_invite_email(
             invited_email=to_email,
             expiry_days=expiry_days,
             hatch_required=hatch_required,
+            temporary_password=temporary_password,
         )
         resend.Emails.send(
             {

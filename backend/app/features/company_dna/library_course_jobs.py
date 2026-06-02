@@ -200,6 +200,9 @@ async def run_library_course_job(
     team: str = "",
     difficulty: str = "standard",
     expectations: str = "",
+    num_modules: int | None = None,
+    lessons_per_module: int | None = None,
+    duration_per_lesson: int | None = None,
 ) -> None:
     try:
         jid = UUID(str(job_id).strip())
@@ -258,6 +261,9 @@ async def run_library_course_job(
             format_pref=format_pref or "mixed",
             audience_type=audience_type or "",
             team=team or "",
+            num_modules=num_modules,
+            lessons_per_module=lessons_per_module,
+            duration_per_lesson=duration_per_lesson,
         )
 
         _patch_job(

@@ -11,7 +11,15 @@ import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnb
 import { reviewEditBackLabel, reviewEditForwardLabel } from '@/features/onboarding/teamOnboardingReviewEditNav';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
+import {
+  onbChoiceChip,
+  onbChoiceChipActive,
+  onbChoiceChipInactive,
+  onbWizardNextBtn,
+  onbWizardPrevBtn,
+  onbWizardQuestionTitle,
+} from '@/app/onboarding/onboardingBlockTheme';
 
 const WIZARD_STEPS = [
   { title: 'How does your team sell?', hint: 'Primary motion — outbound, inbound, field, channel, etc.' },
@@ -121,6 +129,7 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]">
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview ? (
             <>
               <OnboardingQuestionCounter
@@ -128,8 +137,10 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
                 questionTotal={QUESTION_COUNT}
                 sectionHint="this section"
               />
-              <h2 className="mt-3 text-[1.25rem] font-semibold text-[color:var(--t1)]">{WIZARD_STEPS[wizardIndex].title}</h2>
-              <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">{WIZARD_STEPS[wizardIndex].hint}</p>
+              <h2 className={cn(onbWizardQuestionTitle, 'mt-3')}>{WIZARD_STEPS[wizardIndex].title}</h2>
+              <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+                {WIZARD_STEPS[wizardIndex].hint}
+              </p>
               <div className="mt-4">
                 {wizardIndex === 0 ? (
                   <div className="flex flex-wrap gap-2">
@@ -139,10 +150,8 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
                         type="button"
                         onClick={() => onSalesMotionChange(opt)}
                         className={cn(
-                          'rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors',
-                          salesMotion === opt
-                            ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
-                            : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:bg-[color:var(--s4)]',
+                          onbChoiceChip,
+                          salesMotion === opt ? onbChoiceChipActive : onbChoiceChipInactive,
                         )}
                       >
                         {opt}

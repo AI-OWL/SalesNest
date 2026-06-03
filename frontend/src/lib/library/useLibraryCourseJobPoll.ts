@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { fetchLibraryCourseJob } from '@/lib/api/companyDna'
 import { clearLibraryCourseJob } from '@/lib/library/libraryCourseGenerationJob'
+import { verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
 import type { LibraryCourseJobStatusWire } from '@/types/companyDna'
 
 const POLL_MS_MIN = 1400
@@ -64,6 +65,15 @@ export function useLibraryCourseJobPoll(
               j.content_warning ??
                 j.error ??
                 'Course outline was saved but no lesson content was generated. Open the course to generate lessons, or try again.',
+            )
+            return
+          }
+          const verified = await verifyLibraryCourseExists(j.course_id)
+          if (!verified.exists) {
+            onFailedRef.current(
+              verified.error ??
+                j.content_warning ??
+                'Generation finished but the course is not in your library yet.',
             )
             return
           }

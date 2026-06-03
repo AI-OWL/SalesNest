@@ -6,6 +6,19 @@ import type {
   ConnectionMethodOption,
 } from '@/types/onboarding';
 
+export type OnboardingEntryHandoff = {
+  entrySourcesCompleted: boolean;
+  teamCompanyWebsite: string;
+  teamLinkedUrls: string[];
+  teamExtraNotes: string;
+  onboardingEnrichment: Record<string, unknown> | null;
+  entryVerticalId?: string;
+  entryCustomVertical?: string;
+  entryIndustrySubvertical?: string;
+  organizationName?: string;
+  whatSelling?: string;
+};
+
 interface OnboardingState {
   path: OnboardingPath | null;
   roleType: IndividualRoleType | null;
@@ -18,6 +31,8 @@ interface OnboardingState {
   integrations: string[];
   organizationName: string;
   teamCompanyWebsite: string;
+  teamLinkedUrls: string[];
+  teamExtraNotes: string;
   industry: string;
   whatSelling: string;
   teamSize: number | null;
@@ -25,6 +40,11 @@ interface OnboardingState {
   connectionMethod: ConnectionMethodOption | null;
   teamComparisonEnabled: boolean;
   hatchEnabled: boolean;
+  entrySourcesCompleted: boolean;
+  onboardingEnrichment: Record<string, unknown> | null;
+  entryVerticalId: string;
+  entryCustomVertical: string;
+  entryIndustrySubvertical: string;
 
   setPath: (path: OnboardingPath) => void;
   setRoleType: (roleType: IndividualRoleType) => void;
@@ -37,9 +57,12 @@ interface OnboardingState {
   setIntegrations: (integrations: string[]) => void;
   setOrganizationName: (name: string) => void;
   setTeamCompanyWebsite: (url: string) => void;
+  setTeamLinkedUrls: (urls: string[]) => void;
+  setTeamExtraNotes: (notes: string) => void;
   setIndustry: (industry: string) => void;
   setWhatSelling: (value: string) => void;
   setTeamSize: (size: number) => void;
+  setEntryHandoff: (handoff: OnboardingEntryHandoff) => void;
   setLeadAcquisitionMethods: (methods: string[]) => void;
   setConnectionMethod: (method: ConnectionMethodOption) => void;
   setTeamComparisonEnabled: (enabled: boolean) => void;
@@ -59,9 +82,16 @@ const initialState = {
   integrations: [] as string[],
   organizationName: '',
   teamCompanyWebsite: '',
+  teamLinkedUrls: [] as string[],
+  teamExtraNotes: '',
   industry: '',
   whatSelling: '',
   teamSize: null as number | null,
+  entrySourcesCompleted: false,
+  onboardingEnrichment: null as Record<string, unknown> | null,
+  entryVerticalId: '',
+  entryCustomVertical: '',
+  entryIndustrySubvertical: '',
   leadAcquisitionMethods: [] as string[],
   connectionMethod: null as ConnectionMethodOption | null,
   teamComparisonEnabled: true,
@@ -84,9 +114,24 @@ export const useOnboardingStore = create<OnboardingState>()(
       setIntegrations: (integrations) => set({ integrations }),
       setOrganizationName: (organizationName) => set({ organizationName }),
       setTeamCompanyWebsite: (teamCompanyWebsite) => set({ teamCompanyWebsite }),
+      setTeamLinkedUrls: (teamLinkedUrls) => set({ teamLinkedUrls }),
+      setTeamExtraNotes: (teamExtraNotes) => set({ teamExtraNotes }),
       setIndustry: (industry) => set({ industry }),
       setWhatSelling: (whatSelling) => set({ whatSelling }),
       setTeamSize: (teamSize) => set({ teamSize }),
+      setEntryHandoff: (handoff) =>
+        set({
+          entrySourcesCompleted: handoff.entrySourcesCompleted,
+          teamCompanyWebsite: handoff.teamCompanyWebsite,
+          teamLinkedUrls: handoff.teamLinkedUrls,
+          teamExtraNotes: handoff.teamExtraNotes,
+          onboardingEnrichment: handoff.onboardingEnrichment,
+          entryVerticalId: handoff.entryVerticalId ?? '',
+          entryCustomVertical: handoff.entryCustomVertical ?? '',
+          entryIndustrySubvertical: handoff.entryIndustrySubvertical ?? '',
+          ...(handoff.organizationName != null ? { organizationName: handoff.organizationName } : {}),
+          ...(handoff.whatSelling != null ? { whatSelling: handoff.whatSelling } : {}),
+        }),
       setLeadAcquisitionMethods: (leadAcquisitionMethods) => set({ leadAcquisitionMethods }),
       setConnectionMethod: (connectionMethod) => set({ connectionMethod }),
       setTeamComparisonEnabled: (teamComparisonEnabled) => set({ teamComparisonEnabled }),
@@ -100,9 +145,16 @@ export const useOnboardingStore = create<OnboardingState>()(
         path: state.path,
         organizationName: state.organizationName,
         teamCompanyWebsite: state.teamCompanyWebsite,
+        teamLinkedUrls: state.teamLinkedUrls,
+        teamExtraNotes: state.teamExtraNotes,
         industry: state.industry,
         whatSelling: state.whatSelling,
         teamSize: state.teamSize,
+        entrySourcesCompleted: state.entrySourcesCompleted,
+        onboardingEnrichment: state.onboardingEnrichment,
+        entryVerticalId: state.entryVerticalId,
+        entryCustomVertical: state.entryCustomVertical,
+        entryIndustrySubvertical: state.entryIndustrySubvertical,
         leadAcquisitionMethods: state.leadAcquisitionMethods,
         connectionMethod: state.connectionMethod,
         teamComparisonEnabled: state.teamComparisonEnabled,

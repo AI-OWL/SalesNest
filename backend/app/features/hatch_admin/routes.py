@@ -314,6 +314,7 @@ async def analyze_company(
             product_description=payload.product_description,
             value_proposition=payload.value_proposition,
             document_text=payload.document_text,
+            additional_urls=payload.additional_urls,
         )
         return AnalyzeCompanyResponse(**result)
     except Exception as e:

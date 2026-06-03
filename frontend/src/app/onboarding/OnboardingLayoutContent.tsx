@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useAuthStore } from '@/store/authStore';
-import { OnboardingLogoutControl } from '@/app/onboarding/components/OnboardingLogoutControl';
+import { OnboardingHeaderActions } from '@/app/onboarding/components/OnboardingHeaderActions';
 import { OnboardingSkipControl } from '@/app/onboarding/components/OnboardingSkipControl';
 import { useLoginSplashStore } from '@/store/loginSplashStore';
 
@@ -42,7 +42,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     >
       {children}
       <OnboardingSkipControl />
-      <OnboardingLogoutControl />
+      <OnboardingHeaderActions />
     </div>
   );
 }

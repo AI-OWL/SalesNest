@@ -7,7 +7,6 @@ import { useOnboardingStore } from '@/lib/onboardingStore';
 import { skipOnboarding } from '@/lib/onboardingComplete';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { isSafeInternalReturnPath } from '@/lib/crmOAuthReturnTo';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 /**
@@ -67,20 +66,18 @@ export function OnboardingSkipControl() {
         'pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))]',
       )}
     >
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        size="sm"
         disabled={busy}
         onClick={() => void handleSkip()}
         className={cn(
-          'pointer-events-auto h-9 rounded-full border border-[color:var(--line)]/80 px-3',
-          'bg-[color:var(--s1)]/90 text-xs font-medium text-[color:var(--t2)] shadow-sm backdrop-blur-sm',
-          'hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+          'pointer-events-auto inline-flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-[color:var(--t3)]',
+          'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]',
         )}
       >
         {busy ? 'Skipping…' : 'Skip setup'}
-      </Button>
+      </button>
       {error ? (
         <p className="pointer-events-auto max-w-[14rem] rounded-md bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
           {error}

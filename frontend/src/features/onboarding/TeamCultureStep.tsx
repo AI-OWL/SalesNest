@@ -15,7 +15,10 @@ import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
 import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
+import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
+import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
+import { onbWizardNextBtn, onbWizardPrevBtn, onbWizardQuestionTitle } from '@/app/onboarding/onboardingBlockTheme';
 import { OnboardingMultiSelectOptions } from '@/components/ui/onboarding-multi-select-options';
 import {
   handleReviewEditGoForward,
@@ -191,6 +194,7 @@ export interface TeamCultureStepProps {
   controlledWizardIndex?: number;
   onWizardIndexChange?: (index: number) => void;
   returnToFinalReview?: boolean;
+  suggestionContext?: OnboardingSuggestionContext | null;
 }
 
 export function TeamCultureStep({
@@ -216,6 +220,7 @@ export function TeamCultureStep({
   controlledWizardIndex,
   onWizardIndexChange,
   returnToFinalReview,
+  suggestionContext,
 }: TeamCultureStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openDocPicker = () => fileInputRef.current?.click();
@@ -305,7 +310,7 @@ export function TeamCultureStep({
           {reviewEditBackLabel(returnToFinalReview)}
         </button>
         <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
-          Culture &amp; Communication
+          Communication standards
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
           Ground every practice module in how you actually sound — and what you never say.
@@ -334,8 +339,9 @@ export function TeamCultureStep({
 
       <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview && meta ? (
-          <>
+            <>
           <div className="mb-3 flex items-center justify-between gap-3">
             <OnboardingQuestionCounter
               questionIndex={wizardIndex}
@@ -347,14 +353,12 @@ export function TeamCultureStep({
             </span>
           </div>
 
-          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
-            {meta.title}
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+          <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
+          <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
             {meta.hint}
           </p>
 
-          <div className="mt-4 sm:mt-5">
+          <div className="mt-4">
             {wizardIndex === 0 ? (
               <OnboardingMultiSelectOptions
                 options={[...COMMUNICATION_STYLE_OPTIONS]}
@@ -382,47 +386,97 @@ export function TeamCultureStep({
                   <label htmlFor="b5-values" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
                     Core values (3–5)
                   </label>
-                  <textarea
-                    id="b5-values"
-                    rows={5}
-                    value={coreValues}
-                    onChange={(e) => onCoreValuesChange(e.target.value)}
-                    className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                    placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
-                  />
-                  <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                  <OnboardingWordCount text={coreValues} />
+                  {suggestionContext ? (
+                    <OnboardingSuggestionField
+                      stepKey="communication"
+                      questionKey="core_values"
+                      context={suggestionContext}
+                      value={coreValues}
+                      onChange={onCoreValuesChange}
+                      rows={5}
+                      placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
+                      disabled={busy}
+                      expandTitle="Core values"
+                      attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
+                    />
+                  ) : (
+                    <>
+                      <textarea
+                        id="b5-values"
+                        rows={5}
+                        value={coreValues}
+                        onChange={(e) => onCoreValuesChange(e.target.value)}
+                        className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
+                        placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
+                      />
+                      <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                      <OnboardingWordCount text={coreValues} />
+                    </>
+                  )}
                 </div>
                 <div className="relative">
                   <label htmlFor="b5-day1" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
                     Day-one pride
                   </label>
-                  <textarea
-                    id="b5-day1"
-                    rows={4}
-                    value={dayOnePride}
-                    onChange={(e) => onDayOnePrideChange(e.target.value)}
-                    className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
-                    placeholder="e.g. We only win when customers see results in 90 days — not when we close fast…"
-                  />
-                  <OnboardingWordCount text={dayOnePride} />
+                  {suggestionContext ? (
+                    <OnboardingSuggestionField
+                      stepKey="communication"
+                      questionKey="day_one_pride"
+                      context={suggestionContext}
+                      value={dayOnePride}
+                      onChange={onDayOnePrideChange}
+                      rows={4}
+                      placeholder="e.g. We only win when customers see results in 90 days — not when we close fast…"
+                      disabled={busy}
+                      expandTitle="Day-one pride"
+                    />
+                  ) : (
+                    <>
+                      <textarea
+                        id="b5-day1"
+                        rows={4}
+                        value={dayOnePride}
+                        onChange={(e) => onDayOnePrideChange(e.target.value)}
+                        className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
+                        placeholder="e.g. We only win when customers see results in 90 days — not when we close fast…"
+                      />
+                      <OnboardingWordCount text={dayOnePride} />
+                    </>
+                  )}
                 </div>
               </div>
             ) : null}
             {wizardIndex === 2 ? (
-              <div className="relative">
-                <textarea
-                  rows={6}
+              suggestionContext ? (
+                <OnboardingSuggestionField
+                  stepKey="communication"
+                  questionKey="off_limits_topics"
+                  context={suggestionContext}
                   value={offLimits}
-                  onChange={(e) => onOffLimitsChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
+                  onChange={onOffLimitsChange}
+                  rows={6}
                   placeholder={
                     '• Never guarantee outcomes we cannot document\n• Do not name Competitor X without approval\n• No medical or legal claims on calls'
                   }
+                  disabled={busy}
+                  expandTitle="Off-limits topics"
+                  attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
                 />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                <OnboardingWordCount text={offLimits} />
-              </div>
+              ) : (
+                <div className="relative">
+                  <textarea
+                    rows={6}
+                    value={offLimits}
+                    onChange={(e) => onOffLimitsChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder={
+                      '• Never guarantee outcomes we cannot document\n• Do not name Competitor X without approval\n• No medical or legal claims on calls'
+                    }
+                  />
+                  <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                  <OnboardingWordCount text={offLimits} />
+                </div>
+              )
             ) : null}
           </div>
           </>

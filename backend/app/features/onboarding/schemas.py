@@ -268,3 +268,40 @@ class OnboardingStepSuggestionsRequest(BaseModel):
 class OnboardingStepSuggestionsResponse(BaseModel):
     suggestions: list[str] = Field(default_factory=list)
     hint: Optional[str] = None
+
+
+# --- Onboarding source analysis (pre-org; no admin gate) ---
+
+
+class OnboardingAnalyzeSourcesRequest(BaseModel):
+    company_name: str = Field(..., min_length=1, max_length=255)
+    website_url: Optional[str] = Field(None, max_length=512)
+    additional_urls: Optional[list[str]] = Field(default=None, max_length=6)
+    product_description: Optional[str] = Field(None, max_length=8000)
+    value_proposition: Optional[str] = Field(None, max_length=2000)
+    document_text: Optional[str] = Field(None, max_length=120000)
+
+
+class OnboardingAnalyzeSourcesResponse(BaseModel):
+    industry: str
+    company_description: str
+    icp_description: str
+    prospect_roles: list[str]
+    prospect_company_size_range: str
+    sales_methodology: str
+    common_objections: list[str]
+    core_value_proposition: str
+    website_scraped: bool
+    sources_used: list[str]
+    analyst_snapshot: str = ""
+    competitive_context: str = ""
+    market_signals: str = ""
+    org_culture_ethics: str = ""
+    gaps_and_risks: str = ""
+    scraped_url_excerpts: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class OnboardingExtractDocumentResponse(BaseModel):
+    text: str
+    char_count: int
+    source_type: str

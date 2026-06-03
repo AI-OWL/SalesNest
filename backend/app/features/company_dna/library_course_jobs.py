@@ -297,6 +297,16 @@ async def run_library_course_job(
             )
             return
 
+        course_row = await run_in_threadpool(
+            HatchCourseService().get_course_for_org, course_uuid, organization_id
+        )
+        if not course_row:
+            _fail(
+                "Course outline could not be saved to your library. "
+                "Try again, or contact support if this keeps happening."
+            )
+            return
+
         content_warning: Optional[str] = None
         modules_ready = 0
 
@@ -345,6 +355,16 @@ async def run_library_course_job(
                 content_warning
                 or "No lesson content was generated. Open the course to generate modules manually."
             )
+
+        course_row = await run_in_threadpool(
+            HatchCourseService().get_course_for_org, course_uuid, organization_id
+        )
+        if not course_row:
+            _fail(
+                "Generation finished but the course record is missing from your library. "
+                "Try again, or contact support if this keeps happening."
+            )
+            return
 
         _patch_job(
             jid,

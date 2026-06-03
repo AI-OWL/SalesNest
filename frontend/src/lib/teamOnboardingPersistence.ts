@@ -2,8 +2,35 @@ import type { PricingModelValue } from '@/features/onboarding/TeamWhatYouSellSte
 import { PRICING_MODEL_OPTIONS } from '@/features/onboarding/TeamWhatYouSellStep';
 import type { TeamOnboardingFlowProgress } from '@/lib/onboardingComplete';
 
-/** Embedded company setup: 4 content steps (0–3) + review at 4 */
-export const TEAM_COMPANY_WIZARD_REVIEW_INDEX = 4;
+/** Embedded company setup: name → industry → niche (0–2) + review at 3 when sources collected at entry */
+export const TEAM_COMPANY_WIZARD_REVIEW_INDEX = 3;
+export const COMPANY_WIZARD_SCHEMA_VERSION = 3;
+
+/** Remap saved wizard index across schema versions. */
+export function migrateCompanyWizardIndex(index: number, schemaVersion?: number): number {
+  if (schemaVersion === COMPANY_WIZARD_SCHEMA_VERSION) {
+    return clamp(index, 0, TEAM_COMPANY_WIZARD_REVIEW_INDEX);
+  }
+  if (schemaVersion === 2) {
+    // v2: sources(0) name(1) industry(2) niche(3) review(4) → v3 drops sources
+    const v2ToV3 = [0, 0, 1, 2, 3] as const;
+    return v2ToV3[index] ?? clamp(index > 0 ? index - 1 : 0, 0, TEAM_COMPANY_WIZARD_REVIEW_INDEX);
+  }
+  const legacyToV2 = [1, 2, 0, 3, 4] as const;
+  const viaV2 = legacyToV2[index] ?? index;
+  const v2ToV3 = [0, 0, 1, 2, 3] as const;
+  return v2ToV3[viaV2] ?? clamp(viaV2 > 0 ? viaV2 - 1 : 0, 0, TEAM_COMPANY_WIZARD_REVIEW_INDEX);
+}
+/** Sales team structure: 3 questions (0–2) + review at 3 */
+export const TEAM_SALES_TEAM_WIZARD_REVIEW_INDEX = 3;
+
+/** Remap saved wizard index when sales-team-size question was removed (v3 flow). */
+export function migrateTeamStructureWizardIndex(index: number): number {
+  if (index >= 4) return TEAM_SALES_TEAM_WIZARD_REVIEW_INDEX;
+  if (index === 3) return 2;
+  return clamp(index, 0, TEAM_SALES_TEAM_WIZARD_REVIEW_INDEX);
+}
+
 /** Products & services: 4 questions (0–3) + review at 4 */
 export const TEAM_SELL_WIZARD_REVIEW_INDEX = 4;
 /** ICP: 4 questions (0–3) + review at 4 */
@@ -56,7 +83,12 @@ export function parseFlowProgress(raw: unknown): TeamOnboardingFlowProgress {
   const step = typeof raw.team_flow_step === 'number' ? clamp(raw.team_flow_step, 0, 8) : 0;
   const company_wizard_index =
     typeof raw.company_wizard_index === 'number'
-      ? clamp(raw.company_wizard_index, 0, TEAM_COMPANY_WIZARD_REVIEW_INDEX)
+      ? migrateCompanyWizardIndex(
+          raw.company_wizard_index,
+          typeof raw.company_wizard_schema_version === 'number'
+            ? raw.company_wizard_schema_version
+            : undefined,
+        )
       : undefined;
   const sell_wizard_index =
     typeof raw.sell_wizard_index === 'number'
@@ -74,6 +106,12 @@ export function parseFlowProgress(raw: unknown): TeamOnboardingFlowProgress {
     typeof raw.culture_wizard_index === 'number'
       ? clamp(raw.culture_wizard_index, 0, TEAM_CULTURE_WIZARD_REVIEW_INDEX)
       : undefined;
+  const team_structure_wizard_index =
+    typeof raw.team_structure_wizard_index === 'number'
+      ? migrateTeamStructureWizardIndex(raw.team_structure_wizard_index)
+      : undefined;
+  const process_wizard_index =
+    typeof raw.process_wizard_index === 'number' ? clamp(raw.process_wizard_index, 0, 2) : undefined;
   return {
     team_flow_step: step,
     ...(company_wizard_index !== undefined ? { company_wizard_index } : {}),
@@ -81,6 +119,8 @@ export function parseFlowProgress(raw: unknown): TeamOnboardingFlowProgress {
     ...(icp_wizard_index !== undefined ? { icp_wizard_index } : {}),
     ...(great_wizard_index !== undefined ? { great_wizard_index } : {}),
     ...(culture_wizard_index !== undefined ? { culture_wizard_index } : {}),
+    ...(team_structure_wizard_index !== undefined ? { team_structure_wizard_index } : {}),
+    ...(process_wizard_index !== undefined ? { process_wizard_index } : {}),
   };
 }
 

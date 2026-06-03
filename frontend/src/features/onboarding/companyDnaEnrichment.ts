@@ -87,6 +87,16 @@ export function buildProfileEnrichmentPatch(
     }
   }
 
+  if (!current.customVertical.trim()) {
+    const industryDesc = [
+      data.industry?.trim(),
+      data.company_description?.split('.')[0]?.split('—')[0]?.trim(),
+    ]
+      .filter(Boolean)
+      .join(' — ');
+    if (industryDesc) patch.customVertical = industryDesc.slice(0, 400);
+  }
+
   const motion = inferHowYouSellFromText(
     [data.sales_methodology, data.company_description, data.core_value_proposition].filter(Boolean).join(' '),
   );

@@ -7,10 +7,16 @@ import traceback
 from typing import Any, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 
 from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
+from app.features.hatch_admin.ai_company_analyzer import CompanyAnalyzer
+from app.features.hatch_admin.doc_extract import (
+    ALLOWED_CONTENT_TYPES,
+    ALLOWED_EXTENSIONS,
+    extract_text,
+)
 from app.features.hatch_ai.deep_enrichment import (
     OnboardingContext,
     deep_enrich_company,
@@ -29,8 +35,11 @@ from .schemas import (
     ImproveDescriptionRequest,
     ImproveDescriptionResponse,
     IndividualOnboardingResponse,
+    OnboardingAnalyzeSourcesRequest,
+    OnboardingAnalyzeSourcesResponse,
     OnboardingCoachHintsRequest,
     OnboardingCoachHintsResponse,
+    OnboardingExtractDocumentResponse,
     OnboardingPathSelection,
     OnboardingStatusResponse,
     OnboardingStepSuggestionsRequest,
@@ -208,6 +217,86 @@ async def onboarding_step_suggestions(
     return OnboardingStepSuggestionsResponse(
         suggestions=result.get("suggestions") or [],
         hint=result.get("hint"),
+    )
+
+
+@router.post(
+    "/analyze-sources",
+    response_model=OnboardingAnalyzeSourcesResponse,
+)
+async def onboarding_analyze_sources(
+    body: OnboardingAnalyzeSourcesRequest,
+) -> OnboardingAnalyzeSourcesResponse:
+    """
+    Scrape website + extra URLs, merge uploaded document text, and infer company profile.
+    Unauthenticated — used during onboarding before org/admin exists (same as step-suggestions).
+    """
+    try:
+        analyzer = CompanyAnalyzer()
+        extra = [u.strip() for u in (body.additional_urls or []) if (u or "").strip()][:6]
+        result = await analyzer.analyze(
+            company_name=body.company_name.strip(),
+            website_url=body.website_url,
+            product_description=body.product_description,
+            value_proposition=body.value_proposition,
+            document_text=body.document_text,
+            additional_urls=extra or None,
+        )
+        return OnboardingAnalyzeSourcesResponse(**result)
+    except ValueError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("onboarding analyze-sources failed")
+        raise HTTPException(status_code=500, detail="Failed to analyze company sources") from e
+
+
+@router.post(
+    "/extract-document",
+    response_model=OnboardingExtractDocumentResponse,
+)
+async def onboarding_extract_document(
+    file: UploadFile = File(...),
+) -> OnboardingExtractDocumentResponse:
+    """Extract text from PDF/DOCX during onboarding (no admin org required). Max 10MB."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="No file provided")
+
+    contents = await file.read()
+    if len(contents) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File too large. Max 10MB.")
+
+    filename_lower = file.filename.lower()
+    ext = "." + file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file type. Upload PDF or DOCX.",
+        )
+
+    content_type = file.content_type or ""
+    if content_type and content_type not in ALLOWED_CONTENT_TYPES:
+        content_type = "application/octet-stream"
+
+    try:
+        text = extract_text(file.filename, contents, content_type)
+    except Exception as e:
+        logger.error("Onboarding document extraction failed: %s", e)
+        raise HTTPException(status_code=500, detail="Failed to extract text") from e
+
+    if not text or not text.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Could not extract text from this file. Try a different PDF or DOCX.",
+        )
+
+    text = text.strip()[:120_000]
+    source_type = "pdf" if filename_lower.endswith(".pdf") else "docx"
+
+    return OnboardingExtractDocumentResponse(
+        text=text,
+        char_count=len(text),
+        source_type=source_type,
     )
 
 

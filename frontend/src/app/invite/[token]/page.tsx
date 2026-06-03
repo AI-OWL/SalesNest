@@ -71,7 +71,7 @@ export default function InviteLandingPage() {
   const router = useRouter();
   const token = inviteTokenFromParams(params.token as string | string[] | undefined);
 
-  const { user, profile, initialize, initialized } = useAuthStore();
+  const { user, profile, initialize, initialized, signOut } = useAuthStore();
 
   const [validation, setValidation] = useState<ValidateTokenResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -216,7 +216,7 @@ export default function InviteLandingPage() {
         ? `Sign in with ${validation.email} to accept your invitation.`
         : 'Sign in to accept your invitation.',
     });
-    router.push(loginUrl);
+    void signOut(loginUrl, { global: true });
   };
 
   if (loading) {

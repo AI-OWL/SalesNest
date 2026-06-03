@@ -143,3 +143,25 @@ export const onbSecondaryCta =
 /** Icon tile in path cards. */
 export const onbIconTile =
   'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t2)] sm:h-12 sm:w-12';
+
+/** Wizard in-card question title */
+export const onbWizardQuestionTitle =
+  'text-[1.2rem] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.28rem]';
+
+/** Subtle badge when a field was pre-filled from sources */
+export const onbPrefillBadge =
+  'inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_oklab,var(--onb-blue)_22%,var(--line)_78%)] bg-[color:color-mix(in_oklab,var(--onb-blue)_8%,var(--s3)_92%)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]';
+
+/** Industry / option chips in company setup */
+export const onbChoiceChip =
+  'rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
+
+export const onbChoiceChipActive =
+  'border-[color:color-mix(in_oklab,var(--onb-blue)_45%,var(--line2)_55%)] bg-[color:var(--s4)] text-[color:var(--t1)]';
+
+export const onbChoiceChipInactive =
+  'border-[color:var(--line2)] bg-[color:var(--s3)]/80 text-[color:var(--t2)] hover:border-[color:color-mix(in_oklab,var(--t3)_20%,var(--line2)_80%)] hover:text-[color:var(--t1)]';
+
+/** Optional field section label */
+export const onbOptionalSectionLabel =
+  'text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]';

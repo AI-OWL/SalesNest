@@ -10,6 +10,7 @@ import {
   loadCompanyDnaWire,
 } from '@/lib/companyDnaQuery';
 import { CompanyDnaWalletCard } from '@/components/workspace/CompanyDnaWalletCard';
+import { resolveCompanyDnaReadinessStatus } from '@/lib/companyDna/dnaGuidance';
 import { cn } from '@/lib/utils';
 
 function pillarFillColor(score: number): string {
@@ -113,10 +114,10 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
   }
 
   const hs = data.health_scores;
-  const overall = hs.overall ?? 0;
+  const readiness = resolveCompanyDnaReadinessStatus(data);
+  const overall = readiness.overallPct;
   const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
   const showNotice = zeroCount > 0;
-  const overallGood = overall >= 70;
 
   if (column) {
     return (
@@ -125,6 +126,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
         className="h-full min-h-0 w-full flex-1"
         companyName={data.company_name || 'Your workspace'}
         healthScores={hs}
+        readiness={readiness}
         onViewProfile={goToDna}
       />
     );
@@ -192,7 +194,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
         <div className="flex w-full shrink-0 flex-col px-5 py-[14px] text-left md:w-[90px] md:text-right">
           <p
             className="text-[17px] font-medium tabular-nums tracking-[-0.03em]"
-            style={{ color: overallGood ? 'var(--g)' : 'var(--a)' }}
+            style={{ color: readiness.isProfileReady ? 'var(--g)' : 'var(--a)' }}
           >
             {overall}%
           </p>
@@ -200,10 +202,12 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
           <span
             className={cn(
               'mt-1 inline-block rounded px-[7px] py-0.5 text-[10px] font-medium',
-              overallGood ? 'bg-[color:var(--gt)] text-[color:var(--g)]' : 'bg-[color:var(--at)] text-[color:var(--a)]',
+              readiness.isProfileReady
+                ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
+                : 'bg-[color:var(--at)] text-[color:var(--a)]',
             )}
           >
-            {overallGood ? 'Good' : 'Needs work'}
+            {readiness.badgeLabel}
           </span>
         </div>
       </div>

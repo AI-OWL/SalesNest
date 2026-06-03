@@ -19,8 +19,9 @@ import {
 } from '@/lib/companyDna/dnaResumeStripDismiss'
 import {
   companyDnaContinueHrefFromWire,
-  dnaNeedsResumeStripAttention,
+  countDnaSourceKinds,
   DNA_READY_OVERALL_PCT,
+  resolveCompanyDnaReadinessStatus,
 } from '@/lib/companyDna/dnaGuidance'
 import { cn } from '@/lib/utils'
 
@@ -39,18 +40,17 @@ const PILLAR_LABEL: Record<PillarKey, string> = {
 }
 
 function countSourceKinds(files: Record<string, unknown>[]) {
-  let urls = 0
+  const { urls, total } = countDnaSourceKinds(files)
   let docs = 0
   let crm = 0
   for (const raw of files) {
-    const f = raw as { type?: string; source?: string; url?: string; source_url?: string }
+    const f = raw as { type?: string; source?: string }
     const type = String(f.type ?? '').toLowerCase()
     const source = String(f.source ?? '').toLowerCase()
-    if (type === 'url' || source === 'web' || Boolean(f.url || f.source_url)) urls += 1
-    else if (type === 'pdf' || type === 'doc' || type === 'docx') docs += 1
+    if (type === 'pdf' || type === 'doc' || type === 'docx') docs += 1
     else if (source === 'hubspot' || source === 'salesforce' || type === 'call') crm += 1
   }
-  return { urls, docs, crm, total: files.length }
+  return { urls, docs, crm, total }
 }
 
 function weakestPillar(hs: HealthScores): { key: PillarKey; score: number } | null {
@@ -60,14 +60,6 @@ function weakestPillar(hs: HealthScores): { key: PillarKey; score: number } | nu
     if (!best || s < best.score) best = { key: k, score: s }
   }
   return best
-}
-
-function moduleIdeasNeedWork(suggestions: ModuleSuggestion[]): boolean {
-  return suggestions.some((s) => !s.ready)
-}
-
-function stripShouldShow(dna: CompanyDnaWire, suggestions: ModuleSuggestion[]): boolean {
-  return dnaNeedsResumeStripAttention(dna) || moduleIdeasNeedWork(suggestions)
 }
 
 /** Fallback copy derived only from live `CompanyDnaWire` fields (no invented numbers). */
@@ -147,7 +139,8 @@ function resumeCopyFromBackend(dna: CompanyDnaWire, suggestions: ModuleSuggestio
 /** Deep-link into Company DNA so “Continue” opens the right section. */
 export function companyDnaContinueHref(dna: CompanyDnaWire, suggestions: ModuleSuggestion[]): string {
   const base = '/companydna'
-  if (suggestions.some((s) => !s.ready)) {
+  const status = resolveCompanyDnaReadinessStatus(dna)
+  if (!status.isProfileReady && suggestions.some((s) => !s.ready)) {
     return `${base}#company-dna-suggested-modules`
   }
   return companyDnaContinueHrefFromWire(dna)
@@ -216,14 +209,14 @@ export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps)
   if (dnaQuery.isLoading || dnaQuery.isError || !dnaQuery.data) return null
 
   const dna = dnaQuery.data
+  const readiness = resolveCompanyDnaReadinessStatus(dna)
+  if (!readiness.showNaggingResumeStrip) return null
 
-  if (dna && !suggestionsQuery.isFetched) return null
+  if (!suggestionsQuery.isFetched) return null
 
   const suggestions: ModuleSuggestion[] = suggestionsQuery.isError ? [] : (suggestionsQuery.data ?? [])
 
-  if (!stripShouldShow(dna, suggestions)) return null
-
-  const overall = Math.min(100, Math.max(0, Math.round(Number(dna.health_scores.overall) || 0)))
+  const overall = readiness.overallPct
   const { headline, detail } = resumeCopyFromBackend(dna, suggestions)
   const continueHref = companyDnaContinueHref(dna, suggestions)
 

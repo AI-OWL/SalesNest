@@ -22,7 +22,9 @@ export function courseCanOpenFromGeneration(
   moduleCount: number,
   modulesWithLessons: number,
   warning?: string | null,
+  courseResolved = false,
 ): boolean {
+  if (!courseResolved) return false
   if (moduleCount <= 0) return false
   const outcome = courseGenerationOutcome(moduleCount, modulesWithLessons, warning)
   return outcome === 'success' || outcome === 'partial'

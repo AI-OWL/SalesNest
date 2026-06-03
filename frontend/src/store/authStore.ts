@@ -104,6 +104,28 @@ export type SignOutOptions = {
   global?: boolean;
 };
 
+export type BeginCredentialLoginOptions = {
+  /** Revoke refresh tokens on other devices (invite account-switch). Default: local browser only. */
+  revokeRemoteSession?: boolean;
+};
+
+function profileIdFromRow(row: unknown): string | null {
+  if (!row || typeof row !== 'object') return null;
+  const id = (row as { id?: unknown }).id;
+  return typeof id === 'string' ? id : null;
+}
+
+/** Drop cached identity so the next sign-in cannot reuse another user's profile/role. */
+function clearStaleAuthIdentity(set: (partial: Partial<AuthState>) => void) {
+  lastProfileFetchAt = 0;
+  profileFetchInFlight = null;
+  set({
+    profile: null,
+    permissions: [],
+    role: 'salesrep',
+  });
+}
+
 interface AuthState {
   user: User | null;
   session: Session | null;
@@ -132,6 +154,11 @@ interface AuthState {
   convertAnonToReal: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   registerUser: (email: string, password: string, fullName: string) => Promise<{ error: any }>;
   signOut: (redirectTo?: string, options?: SignOutOptions) => Promise<void>;
+  /**
+   * Clear any persisted browser session before the login form is shown.
+   * Prevents Supabase localStorage from silently restoring the previous user.
+   */
+  beginCredentialLogin: (options?: BeginCredentialLoginOptions) => Promise<void>;
   getToken: () => Promise<string | null>;
   forceRefreshToken: () => Promise<string | null>;
   fetchProfile: (options?: { force?: boolean }) => Promise<void>;
@@ -176,12 +203,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!user || isLocalMode) return;
 
     const now = Date.now();
+    const cachedProfile = get().profile;
+    const cachedProfileId = profileIdFromRow(cachedProfile);
+    const profileMatchesUser = Boolean(cachedProfileId && cachedProfileId === user.id);
     if (
       !options?.force &&
-      get().profile &&
+      cachedProfile &&
+      profileMatchesUser &&
       now - lastProfileFetchAt < PROFILE_CACHE_MS
     ) {
       return;
+    }
+    if (cachedProfile && !profileMatchesUser) {
+      clearStaleAuthIdentity(set);
     }
 
     if (profileFetchInFlight && !options?.force) {
@@ -314,8 +348,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     /* Avoid re-running Supabase setup on every route mount when the session is already warm. */
     const state = get();
     if (state.initialized && state.session) {
+      const sessionUserId = state.session.user?.id;
+      const profileId = profileIdFromRow(state.profile);
+      if (sessionUserId && profileId && profileId !== sessionUserId) {
+        clearStaleAuthIdentity(set);
+        await get().fetchProfile({ force: true });
+        return;
+      }
       if (state.session.user && !state.profile) {
-        await state.fetchProfile();
+        await state.fetchProfile({ force: true });
       }
       return;
     }
@@ -467,9 +508,42 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  beginCredentialLogin: async (options?: BeginCredentialLoginOptions) => {
+    lastProfileFetchAt = 0;
+    profileFetchInFlight = null;
+    initializing = false;
+
+    if (authStateChangeUnsubscribe) {
+      authStateChangeUnsubscribe();
+      authStateChangeUnsubscribe = null;
+    }
+
+    set({
+      session: null,
+      user: null,
+      profile: null,
+      role: 'salesrep',
+      permissions: [],
+      loading: false,
+      initialized: false,
+    });
+
+    if (isLocalMode) return;
+
+    try {
+      await supabase.auth.signOut({
+        scope: options?.revokeRemoteSession ? 'global' : 'local',
+      });
+    } catch (error) {
+      log.warn('begin_credential_login_sign_out', withError(error));
+    }
+    clearClientAuthStorage();
+  },
+
   signIn: async (email: string, password: string) => {
     // Local mode: instant signin
     if (isLocalMode) {
+      clearStaleAuthIdentity(set);
       set({
         session: mockSession,
         user: mockUser,
@@ -487,6 +561,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     // Supabase mode: real signin
     try {
+      clearStaleAuthIdentity(set);
+
       const normalizedEmail = email.trim().toLowerCase();
       const normalizedPassword = password.trim();
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -500,9 +576,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         session: data.session,
         user: data.user,
         loading: false,
+        initialized: true,
       });
 
-      await get().fetchProfile();
+      await get().fetchProfile({ force: true });
+
+      const signedInId = data.user?.id;
+      const loadedProfileId = profileIdFromRow(get().profile);
+      if (signedInId && loadedProfileId && loadedProfileId !== signedInId) {
+        log.warn('sign_in_profile_user_mismatch', { signedInId, loadedProfileId });
+        clearStaleAuthIdentity(set);
+        await get().fetchProfile({ force: true });
+      }
+
       return { error: null };
     } catch (error: any) {
       log.error('sign_in_exception', withError(error));

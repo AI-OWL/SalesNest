@@ -11,12 +11,12 @@ import { reviewEditBackLabel, reviewEditForwardLabel } from '@/features/onboardi
 import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
+import { onbWizardNextBtn, onbWizardPrevBtn, onbWizardQuestionTitle } from '@/app/onboarding/onboardingBlockTheme';
 
 const WIZARD_STEPS = [
-  { microLabel: 'Geography', title: 'Where do you sell?', hint: 'Regions, countries, or segments you focus on.' },
-  { microLabel: 'Headcount', title: 'Approximate company headcount', hint: 'Rough number is fine.' },
-  { microLabel: 'Sales team size', title: 'How many reps are you onboarding?', hint: 'The team size for this Hatch workspace.' },
+  { microLabel: 'Geography', title: 'Where do you sell?', hint: 'Regions, countries, or segments you focus on — not your ICP profile.' },
+  { microLabel: 'Headcount', title: 'Approximate company headcount', hint: 'Total employees across the company (rough number is fine).' },
   {
     microLabel: 'Structure',
     title: 'How is your sales team structured?',
@@ -34,8 +34,6 @@ function isValid(idx: number, p: Record<string, string>) {
     case 1:
       return p.headcount.trim().length >= 1;
     case 2:
-      return p.teamSize.trim().length >= 1;
-    case 3:
       return answerHasRealContent(p.structure, 20);
     default:
       return false;
@@ -47,10 +45,10 @@ export interface TeamSalesTeamStructureStepProps {
   onGeographyChange: (v: string) => void;
   headcount: string;
   onHeadcountChange: (v: string) => void;
-  teamSize: string;
-  onTeamSizeChange: (v: string) => void;
   structure: string;
   onStructureChange: (v: string) => void;
+  /** Workspace size chosen at onboarding entry — shown for context, not re-asked. */
+  workspaceTeamSizeLabel?: string;
   suggestionContext: OnboardingSuggestionContext;
   onBack: () => void;
   onContinue: () => void;
@@ -68,10 +66,9 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
     onGeographyChange,
     headcount,
     onHeadcountChange,
-    teamSize,
-    onTeamSizeChange,
     structure,
     onStructureChange,
+    workspaceTeamSizeLabel,
     suggestionContext,
     onBack,
     onContinue,
@@ -94,7 +91,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
   const [maxReached, setMaxReached] = useState(0);
   useEffect(() => setMaxReached((m) => Math.max(m, wizardIndex)), [wizardIndex]);
 
-  const payload = { geography, headcount, teamSize, structure };
+  const payload = { geography, headcount, structure };
   const isReview = wizardIndex === REVIEW_INDEX;
   const isLastQuestion = wizardIndex === QUESTION_COUNT - 1;
   const currentValid = !isReview ? isValid(wizardIndex, payload) : true;
@@ -128,79 +125,103 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
           <ArrowLeft className="h-3.5 w-3.5" /> {reviewEditBackLabel(returnToFinalReview)}
         </button>
         <h1 className="mt-1.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Sales team structure</h1>
-        <p className="mt-3 text-[13px] text-[color:var(--t2)]">Who is on the team and how you are organized — used to tune scenarios and coaching.</p>
+        {workspaceTeamSizeLabel ? (
+          <p className="mt-2 text-[12px] text-[color:var(--t2)]">
+            Workspace size: <span className="font-medium text-[color:var(--t1)]">{workspaceTeamSizeLabel}</span>
+            <span className="text-[color:var(--t3)]"> · set at signup</span>
+          </p>
+        ) : null}
       </div>
+
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]">
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+        <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview && meta ? (
             <>
-              <OnboardingQuestionCounter
-                questionIndex={wizardIndex}
-                questionTotal={QUESTION_COUNT}
-                sectionHint="this section"
-              />
-              <h2 className="mt-3 text-[1.25rem] font-semibold text-[color:var(--t1)]">{meta.title}</h2>
-              <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">{meta.hint}</p>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <OnboardingQuestionCounter
+                  questionIndex={wizardIndex}
+                  questionTotal={QUESTION_COUNT}
+                  sectionHint="this section"
+                />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">
+                  {meta.microLabel}
+                </span>
+              </div>
+              <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
+              <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">{meta.hint}</p>
               <div className="mt-4">
                 {wizardIndex === 0 ? (
-                  <OnboardingSuggestionField stepKey="sales_team" questionKey="geography" context={suggestionContext} value={geography} onChange={onGeographyChange} rows={3} />
+                  <OnboardingSuggestionField
+                    stepKey="sales_team"
+                    questionKey="geography"
+                    context={suggestionContext}
+                    value={geography}
+                    onChange={onGeographyChange}
+                    rows={2}
+                    placeholder="e.g. US & Canada — mid-market commercial"
+                    disabled={busy}
+                  />
                 ) : null}
                 {wizardIndex === 1 ? (
-                  <input className={onbQuizInputCls()} inputMode="numeric" value={headcount} onChange={(e) => onHeadcountChange(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 120" />
+                  <input
+                    type="text"
+                    value={headcount}
+                    onChange={(e) => onHeadcountChange(e.target.value)}
+                    placeholder="e.g. 120"
+                    className={onbQuizInputCls(false)}
+                  />
                 ) : null}
                 {wizardIndex === 2 ? (
-                  <input className={onbQuizInputCls()} inputMode="numeric" value={teamSize} onChange={(e) => onTeamSizeChange(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 8" />
-                ) : null}
-                {wizardIndex === 3 ? (
                   <>
-                    <OnboardingSuggestionField stepKey="sales_team" questionKey="team_structure" context={suggestionContext} value={structure} onChange={onStructureChange} rows={5} />
+                    <OnboardingSuggestionField
+                      stepKey="sales_team"
+                      questionKey="team_structure"
+                      context={suggestionContext}
+                      value={structure}
+                      onChange={onStructureChange}
+                      rows={4}
+                      placeholder="SDRs qualify inbound; AEs own mid-market West…"
+                      disabled={busy}
+                    />
                     <OnboardingWordCount text={structure} />
                   </>
                 ) : null}
-                {wizardIndex === 0 ? <OnboardingWordCount text={geography} /> : null}
               </div>
             </>
           ) : (
             <div className="space-y-3">
-              <TeamBlockReviewRow sectionLabel="Geography" valueDisplay={geography} onEdit={() => setWizardIndex(0)} />
-              <TeamBlockReviewRow sectionLabel="Headcount" valueDisplay={headcount} onEdit={() => setWizardIndex(1)} />
-              <TeamBlockReviewRow sectionLabel="Sales team" valueDisplay={teamSize} onEdit={() => setWizardIndex(2)} />
-              <TeamBlockReviewRow sectionLabel="Structure" valueDisplay={structure} onEdit={() => setWizardIndex(3)} />
+              <TeamBlockReviewRow sectionLabel="Geography" questionTitle={WIZARD_STEPS[0].title} valueDisplay={geography.trim() || '—'} onEdit={() => setWizardIndex(0)} />
+              <TeamBlockReviewRow sectionLabel="Headcount" questionTitle={WIZARD_STEPS[1].title} valueDisplay={headcount.trim() || '—'} onEdit={() => setWizardIndex(1)} />
+              {workspaceTeamSizeLabel ? (
+                <p className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/50 px-3 py-2.5 text-[12px] text-[color:var(--t2)]">
+                  Workspace size: <span className="font-medium text-[color:var(--t1)]">{workspaceTeamSizeLabel}</span>
+                  <span className="text-[color:var(--t3)]"> · from signup</span>
+                </p>
+              ) : null}
+              <TeamBlockReviewRow sectionLabel="Structure" questionTitle={WIZARD_STEPS[2].title} valueDisplay={structure.trim() || '—'} onEdit={() => setWizardIndex(2)} />
             </div>
           )}
         </div>
-        <div className="shrink-0 border-t border-[color:var(--line)] px-4 py-3 sm:px-5">
-          {submitDisabledHint && isReview ? (
-            <p className="mb-2 text-[11px] text-[color:var(--r)]">{submitDisabledHint}</p>
+
+        <div className="shrink-0 border-t border-[color:var(--line)] p-4 sm:p-5">
+          {!isReview ? (
+            <div className="flex justify-between gap-3">
+              <button type="button" onClick={handleBack} disabled={busy || wizardIndex === 0} className={onbWizardPrevBtn}>
+                <ArrowLeft className="h-4 w-4" /> Previous
+              </button>
+              <button type="button" onClick={handleForward} disabled={busy || !currentValid} className={onbWizardNextBtn}>
+                {isLastQuestion ? 'Review' : 'Next'} <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={handleForward} disabled={busy || !canSubmit} className={cn(onbWizardNextBtn, 'w-full')}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : reviewEditForwardLabel(returnToFinalReview, true, false)}
+            </button>
+          )}
+          {!canSubmit && submitDisabledHint ? (
+            <p className="mt-2 text-center text-[11px] text-[color:var(--t2)]">{submitDisabledHint}</p>
           ) : null}
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              className={onbWizardPrevBtn}
-              disabled={busy || (!returnToFinalReview && wizardIndex === 0 && !isReview)}
-              onClick={handleBack}
-            >
-              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
-              Previous
-            </button>
-            <button
-              type="button"
-              className={onbWizardNextBtn}
-              disabled={
-                busy ||
-                (returnToFinalReview
-                  ? !currentValid
-                  : isReview
-                    ? !canSubmit
-                    : !isValid(wizardIndex, payload))
-              }
-              onClick={handleForward}
-            >
-              {busy && isReview ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : null}
-              {reviewEditForwardLabel(returnToFinalReview, isReview, isLastQuestion)}
-              {!busy ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden /> : null}
-            </button>
-          </div>
         </div>
       </div>
     </div>

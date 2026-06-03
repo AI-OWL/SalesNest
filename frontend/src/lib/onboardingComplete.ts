@@ -79,8 +79,9 @@ export interface CompleteTeamPayload {
 export interface TeamOnboardingFlowProgress {
   /** 0 company · 1 team · 2 ICP · 3 products · 4 process · 5 training · 6 comms · 7 AI data · 8 review */
   team_flow_step: number;
-  /** Embedded company setup: 0–3 questions, 4 review */
+  /** Embedded company setup: 0 sources · 1 name · 2 industry · 3 niche · 4 review */
   company_wizard_index?: number;
+  company_wizard_schema_version?: number;
   team_structure_wizard_index?: number;
   process_wizard_index?: number;
   /** Products wizard: 0–3 questions, 4 review */

@@ -8,16 +8,16 @@ import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
 import { cn } from '@/lib/utils';
 import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
-import { PathSelector, type OnboardingPathChoice } from './components/PathSelector';
+import type { OnboardingPathChoice } from './components/PathSelector';
+import { OnboardingEntryFlow } from './components/OnboardingEntryFlow';
 import { OnboardingTopProgress } from './components/OnboardingTopProgress';
 import type { OnboardingPath } from '@/types/onboarding';
 import { useOnboardingShellTheme } from '@/hooks/useOnboardingShellTheme';
-import { MarketingThemeToggle } from '@/components/theme/MarketingThemeToggle';
 
 export default function OnboardingPage() {
   const router = useRouter();
   const { user, profile, role, initialized, initialize, fetchProfile, signInAnonymously } = useAuthStore();
-  const { path: storedPath, setPath, setTeamSize } = useOnboardingStore();
+  const { setPath, setTeamSize } = useOnboardingStore();
   const [isChecking, setIsChecking] = useState(true);
   const [completionRefreshUserId, setCompletionRefreshUserId] = useState<string | null>(null);
   const { style: onbThemeStyle, colorSchemeClass } = useOnboardingShellTheme();
@@ -112,9 +112,21 @@ export default function OnboardingPage() {
 
     if (choice.path === 'team') {
       router.push('/onboarding/team');
-    } else {
-      router.push('/lp/request-demo?source=onboarding');
+      return;
     }
+    router.push('/lp/request-demo?source=onboarding');
+  }
+
+  async function handleEnterprisePath() {
+    setPath('organization');
+    if (user && !user.is_anonymous) {
+      try {
+        await selectOnboardingPath('organization');
+      } catch {
+        /* non-blocking */
+      }
+    }
+    router.push('/lp/request-demo?source=onboarding');
   }
 
   if (!initialized || isChecking) {
@@ -147,32 +159,24 @@ export default function OnboardingPage() {
         aria-hidden
       />
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 border-b border-[color:var(--line)] bg-[color:var(--bg)]/94 backdrop-blur-md">
-        <MarketingThemeToggle className="pointer-events-auto absolute right-3 top-[max(0.35rem,env(safe-area-inset-top))] z-[1] sm:right-5" />
-        <div className="px-4 pb-2 pt-[max(0.4rem,env(safe-area-inset-top))] pr-[5.25rem] sm:pr-24">
-          <OnboardingTopProgress currentStep={1} label="Welcome" />
+        <div className="px-4 pb-2 pt-[max(0.4rem,env(safe-area-inset-top))] pl-[5.5rem] pr-[5.5rem] sm:pl-28 sm:pr-28">
+          <OnboardingTopProgress currentStep={1} label="Company & team" />
         </div>
       </div>
       <div
         className={cn(
-          'relative flex min-h-0 flex-1 flex-col pt-[max(3.25rem,calc(env(safe-area-inset-top)+2.75rem))] sm:pt-[max(3.5rem,calc(env(safe-area-inset-top)+3rem))]',
-          onboardingShellRowClass({ reserveRail: false })
+          'relative flex min-h-0 flex-1 flex-col overflow-hidden pt-[max(3rem,calc(env(safe-area-inset-top)+2.5rem))] sm:pt-[max(3.25rem,calc(env(safe-area-inset-top)+2.75rem))]',
+          onboardingShellRowClass({ reserveRail: false }),
         )}
       >
-        <div className="mx-auto flex w-full max-w-lg min-h-0 flex-1 flex-col justify-center">
-          <PathSelector onSelect={handlePathSelect} lockedPath={storedPath === 'team' ? 'team' : null} />
+        <div className="mx-auto flex w-full min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-8 sm:px-6 sm:pb-10">
+          <div className="my-auto flex w-full flex-col py-6 sm:py-10">
+            <OnboardingEntryFlow
+              onComplete={handlePathSelect}
+              onEnterprise={() => void handleEnterprisePath()}
+            />
+          </div>
         </div>
-        <footer className="mx-auto w-full max-w-lg shrink-0 border-t border-[color:var(--line)] px-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 text-center sm:pt-4">
-          <p className="text-xs leading-normal text-[color:var(--t2)] sm:text-sm">
-            Already have an account?{' '}
-            <button
-              type="button"
-              onClick={() => router.push('/auth/login')}
-              className="font-medium text-[color:var(--onb-blue)] underline decoration-[color:color-mix(in_oklab,var(--onb-blue)_45%,transparent)] underline-offset-2 transition-colors hover:text-[#60a5fa]"
-            >
-              Sign in
-            </button>
-          </p>
-        </footer>
       </div>
     </div>
   );

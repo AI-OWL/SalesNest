@@ -122,18 +122,18 @@ export function TeamOnboardingIntegrationsStep({
         AI training data
       </p>
       <h1 className="mt-1.5 text-[1.65rem] font-semibold leading-tight tracking-[-0.03em] text-black dark:text-[color:var(--t1)] sm:text-[1.85rem]">
-        Connect your stack
+        Feed our open feedback loop
       </h1>
       <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
-        Link CRM or upload material so we can sync context before generating your Company DNA. You can also
-        continue — connections can be added later.
+        Connect CRM, upload call recordings, meeting notes, or &quot;perfect call&quot; examples. This real-world signal
+        keeps Company DNA and generated courses grounded — skip anything now and add it later from settings.
       </p>
 
       <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <IntegrationCard
           icon={<PlugZap className="h-6 w-6 text-[color:var(--onb-blue)]" aria-hidden />}
           title="Connect CRM"
-          description="Pull deals, notes, and patterns into your workspace DNA."
+          description="Deal history, notes, and win/loss patterns sharpen scenario realism and coaching prompts."
           active={crmTouched}
           footer={
             <>
@@ -180,7 +180,7 @@ export function TeamOnboardingIntegrationsStep({
                   onClick={focusUploadPath}
                   disabled={finishingTeamSetup || crmOAuthBusy}
                 >
-                  We don&apos;t use a CRM — upload a doc instead
+                  We don&apos;t use a CRM — upload recordings or a doc instead
                 </button>
               ) : null}
             </>
@@ -190,8 +190,8 @@ export function TeamOnboardingIntegrationsStep({
         <div ref={uploadCardRef}>
           <IntegrationCard
             icon={<FileUp className="h-6 w-6 text-[color:var(--t2)]" aria-hidden />}
-            title="Upload a doc"
-            description="Playbook, battlecard, or deck — we index it for DNA and training."
+            title="Upload recordings & playbooks"
+            description="Call recordings, meeting transcripts, perfect-call examples, battlecards, or decks — we index them for DNA and course generation."
             active={docTouched}
             highlight={highlightUpload}
             footer={
@@ -253,8 +253,8 @@ export function TeamOnboardingIntegrationsStep({
 
         <IntegrationCard
           icon={<ArrowRight className="h-6 w-6 text-[color:var(--t3)]" aria-hidden />}
-          title="Skip integrations"
-          description="Continue to the final review and generate DNA — connect tools anytime from settings."
+          title="Skip for now"
+          description="Continue to final review — add CRM, recordings, and docs anytime. DNA generation works with what you&apos;ve already shared."
           footer={
             <button
               type="button"

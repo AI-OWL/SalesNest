@@ -163,7 +163,8 @@ export function AuthPage() {
   const loginHint = loginHintFromSearchParams(searchParams)
   const showLoginSplash = useLoginSplashStore((s) => s.show)
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
-  const { signIn, signInWithGoogle, initialize, initialized } = useAuthStore()
+  const { signIn, signInWithGoogle, beginCredentialLogin, initialize, initialized } = useAuthStore()
+  const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(false)
   const { fetchEnhancedDashboard } = useHatchAdminStore()
   const queryClient = useQueryClient()
 
@@ -180,8 +181,18 @@ export function AuthPage() {
   }, [hideLoginSplash])
 
   React.useEffect(() => {
-    if (!initialized) void initialize()
-  }, [initialized, initialize])
+    let cancelled = false
+    void (async () => {
+      setLoginSurfaceReady(false)
+      await beginCredentialLogin({ revokeRemoteSession: inviteSwitch })
+      if (cancelled) return
+      await initialize()
+      if (!cancelled) setLoginSurfaceReady(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [beginCredentialLogin, initialize, inviteSwitch])
 
   React.useEffect(() => {
     if (loginHint) setLoginEmail(loginHint)
@@ -218,6 +229,7 @@ export function AuthPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!loginSurfaceReady) return
     setLoading(true)
     setError(null)
     const { error: err } = await signIn(loginEmail, loginPassword)
@@ -225,6 +237,7 @@ export function AuthPage() {
       setError(err.message || 'Failed to sign in')
       setLoading(false)
     } else {
+      queryClient.clear()
       showLoginSplash()
 
       // Pre-fetch workspace data in parallel while the user sees the splash.
@@ -271,6 +284,7 @@ export function AuthPage() {
   }
 
   const handleGoogle = async () => {
+    if (!loginSurfaceReady) return
     setGoogleLoading(true)
     setError(null)
     try {
@@ -375,7 +389,7 @@ export function AuthPage() {
                         'border border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text)] hover:border-[color:var(--border-hover)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)] hover:shadow-none',
                     )}
                     onClick={handleGoogle}
-                    disabled={googleLoading || loading}
+                    disabled={googleLoading || loading || !loginSurfaceReady}
                   >
                     {googleLoading ? (
                       <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -423,7 +437,7 @@ export function AuthPage() {
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    disabled={loading}
+                    disabled={loading || !loginSurfaceReady}
                   />
                   <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[color:var(--text-40)] peer-disabled:opacity-50">
                     <AtSign className="size-4" aria-hidden />
@@ -437,7 +451,7 @@ export function AuthPage() {
                     required
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    disabled={loading}
+                    disabled={loading || !loginSurfaceReady}
                     placeholder="Password"
                     className="h-10 border-[color:var(--border)] bg-[color:var(--bg3)] pr-10 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0"
                   />
@@ -462,9 +476,13 @@ export function AuthPage() {
                   type="submit"
                   size="lg"
                   className="h-10 w-full border-0 bg-[color:var(--brand)] text-sm font-bold text-white hover:bg-[color:var(--brand-hover)] active:brightness-95"
-                  disabled={loading}
+                  disabled={loading || !loginSurfaceReady}
                 >
-                  {loading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : 'Sign in'}
+                  {loading || !loginSurfaceReady ? (
+                    <Loader2 className="size-4 animate-spin" aria-hidden />
+                  ) : (
+                    'Sign in'
+                  )}
                 </Button>
               </form>
 

@@ -1,4 +1,5 @@
 import type { CompanyDnaInput, HatchConfigInput } from '@/features/hatch-admin/api'
+import { DNA_BUILDING_OVERALL_PCT, DNA_READY_OVERALL_PCT } from '@/lib/companyDna/dnaGuidance'
 
 function pct(n: number, d: number): number {
   if (d <= 0) return 0
@@ -68,8 +69,9 @@ export function overallReadiness(rows: SectionScoreRow[]): number {
 
 export type StrengthLabel = 'strong' | 'building' | 'missing'
 
+/** Aligns section tiles with workspace DNA thresholds ({@link DNA_READY_OVERALL_PCT}). */
 export function scoreToStrength(score: number): StrengthLabel {
-  if (score >= 80) return 'strong'
-  if (score >= 40) return 'building'
+  if (score >= DNA_READY_OVERALL_PCT) return 'strong'
+  if (score >= DNA_BUILDING_OVERALL_PCT) return 'building'
   return 'missing'
 }

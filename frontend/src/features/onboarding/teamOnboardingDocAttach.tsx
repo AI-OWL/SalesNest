@@ -53,13 +53,22 @@ export function TeamOnboardingAttachInlineInput({
   );
 }
 
-/** Paperclip for textareas — bottom-right. */
-export function TeamOnboardingAttachInlineTextarea({ onClick }: { onClick: () => void }) {
+/** Paperclip for textareas — bottom-right when floating, or inline inside expandable fields. */
+export function TeamOnboardingAttachInlineTextarea({
+  onClick,
+  inline = false,
+}: {
+  onClick: () => void;
+  inline?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="absolute bottom-2.5 right-2.5 z-[1] inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--onb-blue)]/40"
+      className={cn(
+        'z-[1] inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--onb-blue)]/40',
+        inline ? 'relative' : 'absolute bottom-2.5 right-2.5',
+      )}
       aria-label="Attach file"
       title="Upload PDF or DOCX"
     >

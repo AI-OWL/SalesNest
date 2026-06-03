@@ -39,6 +39,7 @@ import { useLibraryCourseJobPoll } from '@/lib/library/useLibraryCourseJobPoll'
 import { LIBRARY_PRIMARY_AUDIENCE_CHIPS, type LibraryPrimaryAudienceTag } from '@/lib/library/libraryAudienceLabels'
 import { extractOutcomeFromWizardBrief } from '@/lib/library/wizardBriefParse'
 import { LibraryHatchCourseJobReviewPanel } from '@/components/library/module-create/LibraryHatchCourseJobReviewPanel'
+import { verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
 import { postLibraryHatchWizardExtractDocument, postLibraryHatchWizardStep, postStartLibraryCourseJob } from '@/lib/api/companyDna'
 import {
   HATCH_BRIEF_PREVIEW,
@@ -700,10 +701,21 @@ export function WizardCreateFlow({
       setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
-      (j) => {
+      async (j) => {
         setLibraryCourseJobId(null)
         clearLibraryCourseJob()
-        const courseId = j.course_id ?? ''
+        const courseId = (j.course_id ?? '').trim()
+        if (!courseId) {
+          pushToast('Course generation finished but no course id was returned.', 'error')
+          setPhase('dialogue')
+          return
+        }
+        const verified = await verifyLibraryCourseExists(courseId)
+        if (!verified.exists) {
+          pushToast(verified.error ?? 'Course was not saved to your library.', 'error')
+          setPhase('dialogue')
+          return
+        }
         setCourseReviewId(courseId)
         setPhase('review')
         window.dispatchEvent(new CustomEvent('library-modules-changed'))
@@ -1677,10 +1689,22 @@ export function UploadCreateFlow({
       setLibCourseProgress(libCourseProgressFromJob(j))
     }, []),
     useCallback(
-      (j) => {
+      async (j) => {
         setLibraryCourseJobId(null)
         clearLibraryCourseJob()
-        setCourseReviewId(j.course_id ?? '')
+        const courseId = (j.course_id ?? '').trim()
+        if (!courseId) {
+          pushToast('Course generation finished but no course id was returned.', 'error')
+          setStep(2)
+          return
+        }
+        const verified = await verifyLibraryCourseExists(courseId)
+        if (!verified.exists) {
+          pushToast(verified.error ?? 'Course was not saved to your library.', 'error')
+          setStep(2)
+          return
+        }
+        setCourseReviewId(courseId)
         setStep(4)
         const n = j.module_count ?? 0
         pushToast(`Hatch course ready with ${n} draft module${n === 1 ? '' : 's'}.`, 'success')

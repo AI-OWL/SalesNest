@@ -17,9 +17,14 @@ from pydantic import BaseModel, Field, field_validator
 class AnalyzeCompanyRequest(BaseModel):
     company_name: str = Field(..., min_length=1, max_length=255)
     website_url: Optional[str] = Field(None, max_length=512)
-    product_description: Optional[str] = Field(None, max_length=5000)
+    product_description: Optional[str] = Field(None, max_length=8000)
     value_proposition: Optional[str] = Field(None, max_length=2000)
-    document_text: Optional[str] = Field(None, max_length=30000)
+    document_text: Optional[str] = Field(None, max_length=120000)
+    additional_urls: Optional[List[str]] = Field(
+        default=None,
+        max_length=6,
+        description="Extra public URLs to scrape (pricing, LinkedIn, blog, etc.)",
+    )
 
 
 class AnalyzeCompanyResponse(BaseModel):
@@ -39,6 +44,7 @@ class AnalyzeCompanyResponse(BaseModel):
     market_signals: str = ""
     org_culture_ethics: str = ""
     gaps_and_risks: str = ""
+    scraped_url_excerpts: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 class ExtractDocumentResponse(BaseModel):

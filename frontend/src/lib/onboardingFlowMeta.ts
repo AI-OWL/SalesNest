@@ -1,16 +1,15 @@
-/** Full onboarding journey (welcome → 8 team blocks → review) — used for progress UI. */
+/** Full onboarding: 1 entry screen + 8 setup blocks + review. */
 export const ONBOARDING_FLOW_TOTAL_STEPS = 10;
 
-/** 1-based step index of the first team flow screen (after welcome / path pick). */
+/** 1-based step index of block 1 (Company setup) after entry. */
 export const ONBOARDING_TEAM_ENTRY_STEP = 2;
 
-/** Wizard questions per team block (company, sales team, ICP, products, process, training, culture). */
-export const TEAM_BLOCK_QUESTION_COUNTS = [4, 4, 4, 4, 2, 3, 3] as const;
+/** Wizard questions per block (company profile, sales team, ICP, products, process, training, culture). */
+export const TEAM_BLOCK_QUESTION_COUNTS = [3, 3, 4, 4, 2, 3, 3] as const;
 
 export const ONBOARDING_TOTAL_QUESTIONS = TEAM_BLOCK_QUESTION_COUNTS.reduce((a, b) => a + b, 0);
 
-/** Shown once at the start of team setup so step vs question counters make sense. */
-export const ONBOARDING_SCOPE_SUMMARY = `About ${ONBOARDING_TOTAL_QUESTIONS} questions across ${TEAM_BLOCK_QUESTION_COUNTS.length} setup sections (a few optional at the end of each), plus integrations and review.`;
+export const ONBOARDING_SCOPE_SUMMARY = `About ${ONBOARDING_TOTAL_QUESTIONS} focused questions across 8 setup sections. Company sources and team size are collected once up front; training customization is optional and can be finished later.`;
 
 /** Canonical team onboarding blocks (matches product spec). */
 export const TEAM_ONBOARDING_BLOCK_TITLES = [
@@ -25,9 +24,16 @@ export const TEAM_ONBOARDING_BLOCK_TITLES = [
   'Review & generate DNA',
 ] as const;
 
-/** Top bar label: `Step 3 of 10: Products & services` */
+/** Top bar label: `Step 2 of 10: Company setup` */
 export function formatOnboardingStepLabel(flowStep: number, blockStepIndex: number): string {
   const title = TEAM_ONBOARDING_BLOCK_TITLES[blockStepIndex] ?? '';
   const base = `Step ${flowStep} of ${ONBOARDING_FLOW_TOTAL_STEPS}`;
   return title ? `${base}: ${title}` : base;
+}
+
+/** Map team flow step (0–8) to block title index for progress UI. */
+export function teamFlowStepToBlockIndex(teamFlowStep: number): number {
+  if (teamFlowStep <= 0) return 0;
+  if (teamFlowStep >= 8) return 8;
+  return teamFlowStep;
 }

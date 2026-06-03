@@ -29,7 +29,20 @@ import { TEAM_SIZE_PRESETS, TEAM_SIZE_PRESET_CUSTOM_ID } from '@/lib/onboardingT
 import { DnaAnalysisOrb } from './DnaAnalysisOrb';
 import { DnaCreateKnowledgeModal } from './DnaCreateKnowledgeModal';
 import { DnaThreeDotStepper } from './DnaThreeDotStepper';
-import { analyzeCompany } from '@/features/hatch-admin/api/companyAnalyzer';
+import { analyzeCompany, extractDocument, type AnalyzeCompanyResult } from '@/features/hatch-admin/api/companyAnalyzer';
+import { analyzeOnboardingSources as runOnboardingSourceAnalysis, analyzeSuccessMessage } from '@/features/onboarding/analyzeOnboardingSources';
+import { CompanySourcesPanel } from '@/features/onboarding/company-dna-create/CompanySourcesPanel';
+import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
+import { OnboardingExpandableTextField } from '@/features/onboarding/OnboardingExpandableTextField';
+import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
+import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
+import {
+  getCachedOnboardingSuggestions,
+  subscribeOnboardingSuggestionCache,
+} from '@/features/onboarding/onboardingSuggestionCache';
+import { heuristicOnboardingSuggestions } from '@/features/onboarding/heuristicOnboardingSuggestions';
+import { pickBestSuggestion } from '@/features/onboarding/onboardingSuggestionUtils';
+import { inferCanonicalIndustryIdFromPayload } from '@/features/onboarding/localCoachHints';
 import {
   buildProfileEnrichmentPatch,
   enrichmentRequestKey,
@@ -38,7 +51,15 @@ import {
 } from '@/features/onboarding/companyDnaEnrichment';
 import { useDebounce } from '@/lib/hooks/useDebounce';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
-import { onbWizardNextBtn } from '@/app/onboarding/onboardingBlockTheme';
+import {
+  onbChoiceChip,
+  onbChoiceChipActive,
+  onbChoiceChipInactive,
+  onbFieldHelp,
+  onbOptionalSectionLabel,
+  onbWizardNextBtn,
+  onbWizardQuestionTitle,
+} from '@/app/onboarding/onboardingBlockTheme';
 import { isPlaceholderAnswer } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 
@@ -113,6 +134,12 @@ export interface CompanyDnaCreateScreenProps {
   onEmbeddedWizardIndexChange?: (index: number) => void;
   /** Bump after server draft hydration so react-hook-form resets from props. */
   draftSyncVersion?: number;
+  /** Cumulative context for LLM answer suggestions on profile questions. */
+  suggestionContext?: OnboardingSuggestionContext;
+  /** Called after sources are analyzed so parent can persist enrichment for later steps. */
+  onSourcesAnalyzed?: (enrichment: Record<string, unknown>) => void;
+  /** When true, sources were collected on `/onboarding` entry — wizard starts at company name. */
+  sourcesCollectedExternally?: boolean;
 }
 
 function FloatingCompanyNameField({
@@ -344,36 +371,55 @@ const HOW_YOU_SELL_STAGE_OPTIONS = [...HOW_YOU_SELL_OPTIONS] as const;
 
 const EMBEDDED_WIZARD_STEPS = [
   {
-    label: 'Company profile',
+    label: 'Sources',
+    title: 'Tell us where to learn about your company',
+    hint: 'Website, extra URLs, documents, and notes — we read these first, then suggest answers for the rest of setup.',
+  },
+  {
+    label: 'Company',
     title: 'What is your company name?',
-    hint: 'Legal or brand name — this appears on your workspace.',
+    hint: 'Legal or brand name — pick a suggestion or type your own.',
   },
   {
     label: 'Industry',
     title: 'Which industry are you in?',
-    hint: 'Pick the closest option, or describe it precisely in your own words.',
-  },
-  {
-    label: 'Website',
-    title: 'What is your primary website?',
-    hint: 'Use https:// — we pull public information from your site to prefill later steps.',
+    hint: 'Pick the closest option, or describe it in your own words.',
   },
   {
     label: 'Market niche',
     title: 'What is your market niche?',
-    hint: 'Be specific — e.g. mid-market logistics SaaS, regional commercial insurance.',
+    hint: 'Be specific — we suggest options from your sources.',
   },
 ] as const;
+
+function isValidSourceUrl(raw: string): boolean {
+  const t = raw.trim();
+  if (!t) return false;
+  try {
+    new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hasCompanySourcesInput(input: {
+  website: string;
+  linkedUrls: string[];
+  docCount: number;
+  notes: string;
+}): boolean {
+  return (
+    isValidSourceUrl(input.website) ||
+    input.linkedUrls.length > 0 ||
+    input.docCount > 0 ||
+    input.notes.trim().length >= 8
+  );
+}
 
 const WIZARD_CONTENT_COUNT = EMBEDDED_WIZARD_STEPS.length;
 const WIZARD_REVIEW_INDEX = WIZARD_CONTENT_COUNT;
 const STAGE_WIDE_OPTIONS = HOW_YOU_SELL_STAGE_OPTIONS.map((s) => ({ id: s, label: s }));
-
-/** Options — readable on `--s2` card; border separates from field wells. */
-const embChipInactive =
-  'rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)]/90 text-[12.5px] font-medium text-[color:var(--t2)] hover:border-[color:color-mix(in_oklab,var(--t3)_25%,var(--line2)_75%)] hover:bg-[color:var(--s4)]/80 hover:text-[color:var(--t1)]';
-const embChipActive =
-  'rounded-full border border-[color:color-mix(in_oklab,var(--onb-blue)_42%,var(--line2)_58%)] bg-[color:var(--s4)] text-[12.5px] font-semibold text-[color:var(--t1)]';
 
 const embGhostBtn =
   'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]/90 px-3 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:color-mix(in_oklab,var(--t3)_22%,var(--line2)_78%)] hover:bg-[color:var(--s4)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/40 disabled:cursor-not-allowed disabled:opacity-45';
@@ -383,56 +429,87 @@ const embPrimarySoftBtn =
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
-/** Optional extra detail below each question — user can edit or clear prefilled text. */
+/** Optional extra detail below each question — LLM pre-fill via suggestion pipeline. */
 function StepAddendumField({
   id,
   value,
   onChange,
   onUpload,
+  questionKey,
+  suggestionContext,
+  disabled,
 }: {
   id: string;
   value: string;
   onChange: (v: string) => void;
   onUpload: () => void;
+  questionKey: string;
+  suggestionContext?: OnboardingSuggestionContext | null;
+  disabled?: boolean;
 }) {
+  const attachControl = (
+    <button
+      type="button"
+      onClick={onUpload}
+      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+      aria-label="Attach file"
+      title="Upload PDF or DOCX"
+    >
+      <Paperclip className="h-3.5 w-3.5" aria-hidden />
+    </button>
+  );
+
   return (
-    <div className="mt-0 flex flex-col gap-1.5">
-      <label
-        htmlFor={id}
-        className="flex items-baseline gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]"
-      >
-        Extra detail
-        <span className="text-[10px] normal-case font-normal tracking-normal text-[color:var(--t3)]/70">
-          optional
-        </span>
-      </label>
-      <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
-        Add examples, regions, buyer titles, or caveats that clarify this answer. Leave blank if the main field is enough.
+    <div className="mt-6 border-t border-[color:var(--line)] pt-5">
+      <p className={cn(onbOptionalSectionLabel, 'mb-1')}>
+        Extra detail <span className="font-normal normal-case tracking-normal text-[color:var(--t3)]">(optional)</span>
       </p>
-      <div className="relative">
-        <textarea
-          id={id}
+      <p className={cn(onbFieldHelp, 'mb-2.5')}>
+        Examples, regions, buyer titles, or caveats — leave blank if the main answer is enough.
+      </p>
+      {suggestionContext ? (
+        <OnboardingSuggestionField
+          stepKey="company_setup"
+          questionKey={questionKey}
+          context={suggestionContext}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
+          rows={4}
           placeholder="e.g. we sell to VPs of Ops at 200–2k employee manufacturers in the US Midwest…"
-          rows={2}
-          className={cn(
-            embInputCls(false),
-            'min-h-[60px] resize-none pb-8 text-[13px] leading-relaxed placeholder:text-[color:var(--t3)]/80',
-          )}
+          disabled={disabled}
+          expandTitle="Extra detail"
+          expandDescription="Add examples, regions, buyer titles, or caveats that clarify this answer."
+          attachControl={attachControl}
         />
-        <button
-          type="button"
-          onClick={onUpload}
-          className="absolute bottom-2 right-2 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
-          aria-label="Attach file"
-          title="Upload PDF or DOCX"
-        >
-          <Paperclip className="h-3.5 w-3.5" aria-hidden />
-        </button>
-      </div>
+      ) : (
+        <div className="relative">
+          <OnboardingExpandableTextField
+            id={id}
+            value={value}
+            onChange={onChange}
+            placeholder="e.g. we sell to VPs of Ops at 200–2k employee manufacturers in the US Midwest…"
+            modalTitle="Extra detail"
+            modalDescription="Add examples, regions, buyer titles, or caveats that clarify this answer."
+            previewLines={2}
+            attachControl={attachControl}
+          />
+        </div>
+      )}
     </div>
   );
+}
+
+function companySetupAddendumKey(logicalIndex: number): string | null {
+  switch (logicalIndex) {
+    case 1:
+      return 'organization_name_detail';
+    case 2:
+      return 'industry_detail';
+    case 3:
+      return 'market_niche_detail';
+    default:
+      return null;
+  }
 }
 
 /** Upload icon button positioned absolute inside an input container. */
@@ -557,13 +634,27 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     draftSyncVersion = 0,
     embeddedWizardIndex,
     onEmbeddedWizardIndexChange,
+    suggestionContext,
+    onSourcesAnalyzed,
+    sourcesCollectedExternally = false,
   } = props;
+
+  const stepOffset = sourcesCollectedExternally ? 1 : 0;
+  const activeContentCount = WIZARD_CONTENT_COUNT - stepOffset;
+  const activeReviewIndex = activeContentCount;
 
   const embeddedSchemaResolved = useMemo(() => makeEmbeddedSchema(websiteRequired), [websiteRequired]);
 
-  const [enrichBusy, setEnrichBusy] = useState(false);
   const [enrichMsg, setEnrichMsg] = useState<string | null>(null);
   const enrichKeyRef = useRef('');
+  const enrichAppliedRef = useRef('');
+
+  const hasExternalEnrichment = Boolean(
+    sourcesCollectedExternally ||
+      (suggestionContext?.enrichment &&
+        typeof suggestionContext.enrichment === 'object' &&
+        (suggestionContext.enrichment as Record<string, unknown>).ai_analysis),
+  );
 
   const {
     register,
@@ -594,17 +685,18 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
   const [uncontrolledWizard, setUncontrolledWizard] = useState(0);
   const wizardControlled = embeddedWizardIndex !== undefined;
   const wizardIndex = wizardControlled ? embeddedWizardIndex : uncontrolledWizard;
+  const logicalIndex = wizardIndex + stepOffset;
 
   const setWizardIndexResolved = useCallback(
     (update: number | ((prev: number) => number)) => {
       const cur = wizardIndex;
       let next = typeof update === 'function' ? update(cur) : update;
       if (next < 0) next = 0;
-      if (next > WIZARD_REVIEW_INDEX) next = WIZARD_REVIEW_INDEX;
+      if (next > activeReviewIndex) next = activeReviewIndex;
       if (!wizardControlled) setUncontrolledWizard(next);
       onEmbeddedWizardIndexChange?.(next);
     },
-    [wizardControlled, wizardIndex, onEmbeddedWizardIndexChange],
+    [wizardControlled, wizardIndex, onEmbeddedWizardIndexChange, activeReviewIndex],
   );
 
   useEffect(() => {
@@ -631,13 +723,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
         onWhatSellingChange(next);
         setValue('whatSelling', next, { shouldValidate: true });
       }
-      if (patch.industrySubvertical?.trim()) onIndustrySubverticalChange?.(patch.industrySubvertical.trim());
-      if (patch.verticalId) {
-        onVerticalChange(patch.verticalId);
-        industryField.onChange(patch.verticalId);
-        if (patch.verticalId === 'other') onShowAddIndustry();
-      }
       if (patch.customVertical?.trim()) onCustomVerticalChange(patch.customVertical.trim());
+      if (patch.industrySubvertical?.trim()) onIndustrySubverticalChange?.(patch.industrySubvertical.trim());
       if (patch.companyStage) onCompanyStageChange?.(patch.companyStage);
       if (patch.howYouSellOther?.trim()) onCompanyStageOtherChange?.(patch.howYouSellOther.trim());
       if (patch.geography?.trim()) onGeographyChange?.(patch.geography.trim());
@@ -647,9 +734,6 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
       onWhatSellingChange,
       setValue,
       onIndustrySubverticalChange,
-      onVerticalChange,
-      industryField,
-      onShowAddIndustry,
       onCustomVerticalChange,
       onCompanyStageChange,
       onCompanyStageOtherChange,
@@ -659,6 +743,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
   );
 
   useEffect(() => {
+    if (hasExternalEnrichment) return;
+    if (wizardIndex < 1) return;
     if (!debouncedWebsite || !isValidEnrichmentUrl(debouncedWebsite)) return;
     const name = debouncedCompanyName || organizationName.trim() || 'Company';
     const key = enrichmentRequestKey(name, debouncedWebsite);
@@ -666,7 +752,6 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
 
     let cancelled = false;
     const run = async () => {
-      setEnrichBusy(true);
       try {
         const { data, error } = await analyzeCompany({
           company_name: name,
@@ -686,14 +771,9 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
         });
         if (Object.keys(patch).length > 0) {
           applyEnrichmentPatch(patch);
-          setEnrichMsg(
-            data.website_scraped
-              ? 'Prefilled answers from your website — change anything that does not look right.'
-              : 'Prefilled suggestions from available sources — edit as needed.',
-          );
         }
-      } finally {
-        if (!cancelled) setEnrichBusy(false);
+      } catch {
+        /* silent background enrich */
       }
     };
     void run();
@@ -714,6 +794,135 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
     geography,
     headcountTotal,
     applyEnrichmentPatch,
+    wizardIndex,
+    hasExternalEnrichment,
+  ]);
+
+  useEffect(() => {
+    const enrich = suggestionContext?.enrichment;
+    if (!enrich || typeof enrich !== 'object') return;
+    const aiRaw = (enrich as Record<string, unknown>).ai_analysis;
+    if (!aiRaw || typeof aiRaw !== 'object') return;
+
+    const token = JSON.stringify(enrich.sources_analyzed ?? aiRaw);
+    if (enrichAppliedRef.current === token) return;
+    enrichAppliedRef.current = token;
+
+    const patch = buildProfileEnrichmentPatch(aiRaw as AnalyzeCompanyResult, {
+      companyName: organizationName || watched.companyName,
+      verticalId: industryField.value || verticalId,
+      customVertical,
+      industrySubvertical,
+      companyStage,
+      whatSelling: watched.whatSelling || whatSelling,
+      geography,
+      headcountTotal,
+    });
+    if (Object.keys(patch).length > 0) {
+      applyEnrichmentPatch(patch);
+    }
+  }, [
+    suggestionContext?.enrichment,
+    organizationName,
+    watched.companyName,
+    watched.whatSelling,
+    industryField,
+    verticalId,
+    customVertical,
+    industrySubvertical,
+    companyStage,
+    whatSelling,
+    geography,
+    headcountTotal,
+    applyEnrichmentPatch,
+  ]);
+
+  useEffect(() => {
+    if (!sourcesCollectedExternally && !hasExternalEnrichment) return;
+    if (verticalId && industryField.value !== verticalId) {
+      industryField.onChange(verticalId);
+    }
+    const name = organizationName.trim();
+    if (name && (watched.companyName || '').trim() !== name) {
+      setValue('companyName', name, { shouldValidate: true });
+    }
+  }, [
+    sourcesCollectedExternally,
+    hasExternalEnrichment,
+    verticalId,
+    organizationName,
+    industryField,
+    setValue,
+    watched.companyName,
+  ]);
+
+  /** Pre-fill describe + extra-detail fields from enrichment/heuristics (all wizard steps). */
+  useEffect(() => {
+    const enrich = suggestionContext?.enrichment;
+    if (!enrich || typeof enrich !== 'object') return;
+    const ai = (enrich as Record<string, unknown>).ai_analysis;
+    if (!ai || typeof ai !== 'object') return;
+
+    const suggestFor = (questionKey: string): string => {
+      const cached = getCachedOnboardingSuggestions('company_setup', questionKey);
+      return pickBestSuggestion([
+        ...(cached?.suggestions ?? []),
+        ...heuristicOnboardingSuggestions('company_setup', questionKey, suggestionContext),
+      ]);
+    };
+
+    const syncIndustryChipFromText = (text: string) => {
+      const inferred = inferCanonicalIndustryIdFromPayload({ industry_label: text });
+      if (!inferred || industryField.value === inferred) return;
+      industryField.onChange(inferred);
+      onVerticalChange(inferred);
+    };
+
+    const run = () => {
+      if (!customVertical.trim()) {
+        const desc = suggestFor('industry_description');
+        if (desc) {
+          onCustomVerticalChange(desc);
+          syncIndustryChipFromText(desc);
+        }
+      }
+
+      const addendumSteps = sourcesCollectedExternally
+        ? ([
+            { idx: 0, key: 'organization_name_detail' },
+            { idx: 1, key: 'industry_detail' },
+            { idx: 2, key: 'market_niche_detail' },
+          ] as const)
+        : ([
+            { idx: 1, key: 'organization_name_detail' },
+            { idx: 2, key: 'industry_detail' },
+            { idx: 3, key: 'market_niche_detail' },
+          ] as const);
+
+      setStepAddenda((prev) => {
+        let changed = false;
+        const next = [...prev];
+        for (const { idx, key } of addendumSteps) {
+          if (next[idx]?.trim()) continue;
+          const text = suggestFor(key);
+          if (text) {
+            next[idx] = text.slice(0, 1200);
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    };
+
+    run();
+    return subscribeOnboardingSuggestionCache(run);
+  }, [
+    suggestionContext,
+    sourcesCollectedExternally,
+    customVertical,
+    onCustomVerticalChange,
+    industryField,
+    onVerticalChange,
   ]);
 
   const mergeWizardAddendaToNotes = useCallback(() => {
@@ -733,84 +942,159 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
   const isStepValid = useCallback(
     (idx: number): boolean => {
       const w = watched;
-      switch (idx) {
+      const logical = idx + stepOffset;
+      switch (logical) {
         case 0:
-          return w.companyName.trim().length >= 1;
+          return hasCompanySourcesInput({
+            website: w.website,
+            linkedUrls,
+            docCount: docFiles.length,
+            notes: extraNotes,
+          });
         case 1:
+          return w.companyName.trim().length >= 1;
+        case 2:
           if (!w.verticalId) return false;
           if (w.verticalId === 'other' && customVertical.trim().length < 2) return false;
           return true;
-        case 2: {
-          const site = w.website.trim();
-          if (websiteRequired) {
-            if (!site) return false;
-            try {
-              new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`);
-              return true;
-            } catch {
-              return false;
-            }
-          }
-          if (!site) return true;
-          try {
-            new URL(/^https?:\/\//i.test(site) ? site : `https://${site}`);
-            return true;
-          } catch {
-            return false;
-          }
-        }
         case 3:
           return industrySubvertical.trim().length >= 2 && !isPlaceholderAnswer(industrySubvertical);
         default:
           return true;
       }
     },
-    [watched, customVertical, industrySubvertical, websiteRequired],
+    [watched, linkedUrls, docFiles.length, extraNotes, customVertical, industrySubvertical, stepOffset],
   );
+
+  const analyzeSources = useCallback(async (): Promise<boolean> => {
+    setEnrichMsg(null);
+    try {
+      const site = embHref((watched.website || primaryUrl).trim());
+      const name = (watched.companyName || organizationName).trim() || 'Company';
+
+      const result = await runOnboardingSourceAnalysis({
+        website: site,
+        linkedUrls,
+        docFiles,
+        extraNotes,
+        companyName: name,
+        snapshot: {
+          verticalId: industryField.value || verticalId,
+          customVertical,
+          industrySubvertical,
+          companyStage,
+          whatSelling: watched.whatSelling || whatSelling,
+          geography,
+          headcountTotal,
+        },
+      });
+
+      if (!result.ok) {
+        setEnrichMsg(result.errorMessage ?? `Could not read a document. Try another PDF or DOCX.`);
+        return false;
+      }
+
+      if (result.errorMessage && !result.analyzeData) {
+        setEnrichMsg(result.errorMessage);
+        onSourcesAnalyzed?.(result.enrichment);
+        return true;
+      }
+
+      if (Object.keys(result.patch).length > 0) applyEnrichmentPatch(result.patch);
+
+      const curSell = (watched.whatSelling || whatSelling || '').trim();
+      if (!result.patch.whatSelling && result.mergedPitch && !curSell) {
+        onWhatSellingChange(result.mergedPitch.slice(0, 7800));
+      }
+
+      const icp = result.analyzeData
+        ? [result.analyzeData.icp_description, (result.analyzeData.prospect_roles || []).join(', ')]
+            .filter(Boolean)
+            .join('\n')
+        : '';
+      if (icp && !extraNotes.trim()) onExtraNotesChange(icp.trim().slice(0, 8000));
+
+      onSourcesAnalyzed?.(result.enrichment);
+
+      setEnrichMsg(
+        result.errorMessage ?? analyzeSuccessMessage(result.enrichment),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }, [
+    docFiles,
+    watched.companyName,
+    watched.website,
+    watched.whatSelling,
+    primaryUrl,
+    linkedUrls,
+    organizationName,
+    extraNotes,
+    industryField.value,
+    verticalId,
+    customVertical,
+    industrySubvertical,
+    companyStage,
+    whatSelling,
+    geography,
+    headcountTotal,
+    applyEnrichmentPatch,
+    onWhatSellingChange,
+    onExtraNotesChange,
+    onSourcesAnalyzed,
+  ]);
 
   const goNext = useCallback(async () => {
     if (returnToFinalReview) {
-      if (wizardIndex === 2) await trigger('website');
+      if (wizardIndex === 0) {
+        if (!isStepValid(0)) return;
+        void onSubmit();
+        return;
+      }
       if (!isStepValid(wizardIndex)) return;
       void onSubmit();
       return;
     }
-    if (wizardIndex === 2) await trigger('website');
     if (!isStepValid(wizardIndex)) return;
-    if (wizardIndex < WIZARD_CONTENT_COUNT - 1) {
+    if (logicalIndex === 0) {
+      const ok = await analyzeSources();
+      if (!ok) return;
+    }
+    if (wizardIndex < activeContentCount - 1) {
       setWizardIndexResolved((i) => i + 1);
     } else {
-      setWizardIndexResolved(WIZARD_REVIEW_INDEX);
+      setWizardIndexResolved(activeReviewIndex);
     }
-  }, [wizardIndex, isStepValid, trigger, setWizardIndexResolved, returnToFinalReview, onSubmit]);
+  }, [wizardIndex, logicalIndex, isStepValid, setWizardIndexResolved, returnToFinalReview, onSubmit, analyzeSources, activeContentCount, activeReviewIndex]);
 
   const goPrev = useCallback(() => {
     if (returnToFinalReview) {
       onBack?.();
       return;
     }
-    if (wizardIndex === WIZARD_REVIEW_INDEX) {
-      setWizardIndexResolved(WIZARD_CONTENT_COUNT - 1);
+    if (wizardIndex === activeReviewIndex) {
+      setWizardIndexResolved(activeContentCount - 1);
       return;
     }
     if (wizardIndex > 0) setWizardIndexResolved((i) => i - 1);
-  }, [wizardIndex, setWizardIndexResolved, returnToFinalReview, onBack]);
+  }, [wizardIndex, setWizardIndexResolved, returnToFinalReview, onBack, activeReviewIndex, activeContentCount]);
 
   const handleHeaderBack = useCallback(() => {
     if (returnToFinalReview) {
       onBack?.();
       return;
     }
-    if (wizardIndex > 0 || wizardIndex === WIZARD_REVIEW_INDEX) {
+    if (wizardIndex > 0 || wizardIndex === activeReviewIndex) {
       goPrev();
       return;
     }
     onBack?.();
-  }, [wizardIndex, goPrev, onBack, returnToFinalReview]);
+  }, [wizardIndex, goPrev, onBack, returnToFinalReview, activeReviewIndex]);
 
   const runWebProfile = useCallback(async () => {
     setEnrichMsg(null);
-    setEnrichBusy(true);
     try {
       const name = (watched.companyName || organizationName).trim() || 'Company';
       const site = (watched.website || primaryUrl).trim();
@@ -852,8 +1136,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
           ? 'Prefilled answers from your site and URLs — edit anything that looks off.'
           : 'Added profile hints from available sources.',
       );
-    } finally {
-      setEnrichBusy(false);
+    } catch {
+      /* silent */
     }
   }, [
     watched.companyName,
@@ -889,17 +1173,32 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
       customVertical.trim(),
     ].filter(Boolean).join(' — ');
 
+    const sourceParts = [
+      w.website.trim(),
+      linkedUrls.length ? `${linkedUrls.length} extra URL${linkedUrls.length === 1 ? '' : 's'}` : '',
+      docFiles.length ? `${docFiles.length} document${docFiles.length === 1 ? '' : 's'}` : '',
+      extraNotes.trim() ? 'Notes included' : '',
+    ].filter(Boolean);
+
+    const profileItems = [
+      { stepIndex: sourcesCollectedExternally ? 0 : 1, value: w.companyName.trim() },
+      { stepIndex: sourcesCollectedExternally ? 1 : 2, value: industryLine },
+      { stepIndex: sourcesCollectedExternally ? 2 : 3, value: industrySubvertical.trim() },
+    ];
+    if (sourcesCollectedExternally) return profileItems;
     return [
-      { stepIndex: 0, value: w.companyName.trim() },
-      { stepIndex: 1, value: industryLine },
-      { stepIndex: 2, value: w.website.trim() },
-      { stepIndex: 3, value: industrySubvertical.trim() },
-    ] as const;
+      { stepIndex: 0, value: sourceParts.join(' · ') || '—' },
+      ...profileItems,
+    ];
   }, [
     watched,
     industryOptions,
     customVertical,
     industrySubvertical,
+    linkedUrls.length,
+    docFiles.length,
+    extraNotes,
+    sourcesCollectedExternally,
   ]);
 
   return (
@@ -920,7 +1219,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
       <form
         noValidate
         onKeyDown={(e) => {
-          if (e.key !== 'Enter' || wizardIndex >= WIZARD_REVIEW_INDEX) return;
+          if (e.key !== 'Enter' || wizardIndex >= activeReviewIndex) return;
           const el = e.target as HTMLElement | null;
           if (el?.tagName === 'TEXTAREA') return;
           e.preventDefault();
@@ -944,18 +1243,18 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
             </button>
           ) : null}
           <h1 className="mt-0.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
-            Company profile
+            {sourcesCollectedExternally ? 'Company setup' : logicalIndex === 0 ? 'Company sources' : 'Company setup'}
           </h1>
         </div>
 
         {/* ── Step dot nav ── */}
         <div className="mb-3 flex items-center gap-1.5" role="navigation" aria-label="Profile questions">
-          {Array.from({ length: WIZARD_REVIEW_INDEX + 1 }).map((_, i) => (
+          {Array.from({ length: activeReviewIndex + 1 }).map((_, i) => (
             <button
               key={i}
               type="button"
               aria-current={wizardIndex === i ? 'step' : undefined}
-              aria-label={i === WIZARD_REVIEW_INDEX ? 'Review and submit' : `Question ${i + 1}`}
+              aria-label={i === activeReviewIndex ? 'Review and submit' : `Question ${i + 1}`}
               disabled={i > maxReachedStep}
               onClick={() => { if (i <= maxReachedStep) setWizardIndexResolved(i); }}
               className={cn(
@@ -973,7 +1272,10 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
             <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {wizardIndex < WIZARD_REVIEW_INDEX ? (
+          {wizardIndex < activeReviewIndex && suggestionContext?.enrichment ? (
+            <OnboardingRecheckNote className="mb-5" />
+          ) : null}
+          {wizardIndex < activeReviewIndex ? (
             <>
 
               {/* Q counter + progress bar */}
@@ -981,70 +1283,102 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-[11px] font-medium text-[color:var(--t2)]">
                     Question {wizardIndex + 1}
-                    <span className="text-[color:var(--t3)]"> of {WIZARD_CONTENT_COUNT}</span>
-                    <span className="text-[color:var(--t3)]"> · company profile</span>
+                    <span className="text-[color:var(--t3)]"> of {activeContentCount}</span>
+                    <span className="text-[color:var(--t3)]"> · company setup</span>
                   </span>
                   <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
-                    {EMBEDDED_WIZARD_STEPS[wizardIndex].label}
+                    {EMBEDDED_WIZARD_STEPS[logicalIndex].label}
                   </span>
                 </div>
                 <div className="h-0.5 overflow-hidden rounded-full bg-[color:var(--s4)]">
                   <div
                     className="h-full rounded-full bg-[color:var(--color-primary)] transition-[width] duration-500 ease-out"
-                    style={{ width: `${((wizardIndex + 1) / WIZARD_CONTENT_COUNT) * 100}%` }}
+                    style={{ width: `${((wizardIndex + 1) / activeContentCount) * 100}%` }}
                   />
                 </div>
               </div>
 
               {/* Question title + hint */}
-              <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
-                {EMBEDDED_WIZARD_STEPS[wizardIndex].title}
+              <h2 className={cn(onbWizardQuestionTitle, 'mt-1')}>
+                {EMBEDDED_WIZARD_STEPS[logicalIndex].title}
               </h2>
-              {(wizardIndex === 2 && !websiteRequired
-                ? 'Optional — add a public site if you have one (include https://).'
-                : EMBEDDED_WIZARD_STEPS[wizardIndex].hint) ? (
-                <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  {wizardIndex === 2 && !websiteRequired
-                    ? 'Optional — add a public site if you have one (include https://).'
-                    : EMBEDDED_WIZARD_STEPS[wizardIndex].hint}
+              {(EMBEDDED_WIZARD_STEPS[logicalIndex].hint) ? (
+                <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {EMBEDDED_WIZARD_STEPS[logicalIndex].hint}
                 </p>
-              ) : null}
-              {enrichBusy ? (
-                <p className="mt-2 flex items-center gap-2 text-[12px] text-[color:var(--t2)]">
-                  <Loader2 className="size-3.5 animate-spin shrink-0" aria-hidden />
-                  Pulling information from your website…
-                </p>
-              ) : enrichMsg ? (
-                <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--color-success)]">{enrichMsg}</p>
               ) : null}
 
               {/* ── Main answer control ── */}
-              <div className="mt-5 flex flex-col gap-3">
+              <div className="mt-4 flex flex-col gap-4">
 
-                {/* Step 0 — Company name */}
-                {wizardIndex === 0 ? (
-                  <div className={EMB_FIELD}>
-                    <label htmlFor="emb-company" className={EMB_LABEL}>Company name</label>
-                    <div className="relative">
-                      <input
-                        id="emb-company"
-                        type="text"
-                        placeholder="e.g. Acme Corp"
-                        autoComplete="organization"
-                        aria-invalid={!!errors.companyName}
-                        {...register('companyName', { onChange: (e) => onOrganizationNameChange(e.target.value) })}
-                        className={cn(embInputCls(!!errors.companyName), 'pr-10')}
-                      />
-                      <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                    </div>
-                    {errors.companyName ? (
-                      <p role="alert" className="text-[11px] text-[color:var(--r)]">{errors.companyName.message}</p>
-                    ) : null}
-                  </div>
+                {/* Step 0 — Sources */}
+                {logicalIndex === 0 ? (
+                  <CompanySourcesPanel
+                    primaryUrl={watched.website || primaryUrl}
+                    onPrimaryUrlChange={(v) => {
+                      onPrimaryUrlChange(v);
+                      setValue('website', v, { shouldValidate: true });
+                    }}
+                    websiteError={
+                      watched.website.trim() && !isValidSourceUrl(watched.website) ? 'Enter a valid URL — include https://' : null
+                    }
+                    linkedUrls={linkedUrls}
+                    urlDraft={urlDraft}
+                    onUrlDraftChange={onUrlDraftChange}
+                    onAddLinkedUrl={onAddLinkedUrl}
+                    onRemoveLinkedUrl={onRemoveLinkedUrl}
+                    docFiles={docFiles}
+                    docUploadError={docUploadError}
+                    fileInputRef={fileInputRef}
+                    onAddDocFiles={onAddDocFiles}
+                    onRemoveDocFile={onRemoveDocFile}
+                    extraNotes={extraNotes}
+                    onExtraNotesChange={onExtraNotesChange}
+                    analyzing={false}
+                    analyzeMessage={null}
+                  />
                 ) : null}
 
-                {/* Step 1 — Industry */}
-                {wizardIndex === 1 ? (
+                {/* Step 1 — Company name */}
+                {logicalIndex === 1 ? (
+                  suggestionContext ? (
+                    <OnboardingSuggestionField
+                      stepKey="company_setup"
+                      questionKey="organization_name"
+                      context={suggestionContext}
+                      value={watched.companyName || organizationName}
+                      onChange={(v) => {
+                        onOrganizationNameChange(v);
+                        setValue('companyName', v, { shouldValidate: true });
+                      }}
+                      multiline={false}
+                      placeholder="e.g. Acme Corp"
+                      disabled={busy}
+                    />
+                  ) : (
+                    <div className={EMB_FIELD}>
+                      <label htmlFor="emb-company" className={EMB_LABEL}>Company name</label>
+                      <div className="relative">
+                        <input
+                          id="emb-company"
+                          type="text"
+                          placeholder="e.g. Acme Corp"
+                          autoComplete="organization"
+                          aria-invalid={!!errors.companyName}
+                          {...register('companyName', { onChange: (e) => onOrganizationNameChange(e.target.value) })}
+                          className={cn(embInputCls(!!errors.companyName), 'pr-10')}
+                        />
+                        <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
+                      </div>
+                      {errors.companyName ? (
+                        <p role="alert" className="text-[11px] text-[color:var(--r)]">{errors.companyName.message}</p>
+                      ) : null}
+                    </div>
+                  )
+                ) : null}
+
+                {/* Step 2 — Industry */}
+                {logicalIndex === 2 ? (
                   <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={EMB_GROUP}>Pick one</span>
@@ -1064,9 +1398,8 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                               industryField.onChange(o.id);
                               onVerticalChange(o.id);
                               if (o.id === 'other') onShowAddIndustry();
-                              else onCustomVerticalChange('');
                             }}
-                            className={cn('px-3 py-1.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/35', active ? embChipActive : embChipInactive)}
+                            className={cn(onbChoiceChip, active ? onbChoiceChipActive : onbChoiceChipInactive)}
                           >
                             {o.label}
                           </button>
@@ -1075,24 +1408,39 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                     </div>
                     <div className={EMB_FIELD}>
                       <label htmlFor="emb-custom-ind" className={EMB_LABEL}>Or describe in your own words</label>
-                      <div className="relative">
-                        <input
-                          id="emb-custom-ind"
+                      {suggestionContext ? (
+                        <OnboardingSuggestionField
+                          stepKey="company_setup"
+                          questionKey="industry_description"
+                          context={suggestionContext}
                           value={customVertical}
-                          onChange={(e) => {
-                            const v = e.target.value;
-                            onCustomVerticalChange(v);
-                            if (v.trim()) {
-                              industryField.onChange('other');
-                              onVerticalChange('other');
-                              onShowAddIndustry();
-                            }
-                          }}
+                          onChange={onCustomVerticalChange}
                           placeholder="e.g. commercial solar installation"
-                          className={cn(embInputCls(false), 'pr-10')}
+                          expandDescription="Short phrase if none of the chips fit."
+                          disabled={busy}
+                          expandTitle="Industry description"
+                          attachControl={<InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />}
                         />
-                        <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                      </div>
+                      ) : (
+                        <div className="relative">
+                          <input
+                            id="emb-custom-ind"
+                            value={customVertical}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              onCustomVerticalChange(v);
+                              if (v.trim()) {
+                                industryField.onChange('other');
+                                onVerticalChange('other');
+                                onShowAddIndustry();
+                              }
+                            }}
+                            placeholder="e.g. commercial solar installation"
+                            className={cn(embInputCls(false), 'pr-10')}
+                          />
+                          <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
+                        </div>
+                      )}
                     </div>
                     {errors.verticalId ? (
                       <p role="alert" className="text-[11px] text-[color:var(--r)]">{errors.verticalId.message}</p>
@@ -1100,82 +1448,86 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   </div>
                 ) : null}
 
-                {/* Step 2 — Website (early for web scrape) */}
-                {wizardIndex === 2 ? (
-                  <div className={EMB_FIELD}>
-                    <label htmlFor="emb-website" className={EMB_LABEL}>Website URL</label>
-                    <div className="relative">
-                      <input
-                        id="emb-website"
-                        type="url"
-                        inputMode="url"
-                        autoComplete="url"
-                        placeholder="https://"
-                        aria-invalid={!!errors.website}
-                        aria-describedby={errors.website ? 'emb-website-error' : undefined}
-                        {...register('website', { onChange: (e) => onPrimaryUrlChange(e.target.value) })}
-                        className={cn(embInputCls(!!errors.website), 'pr-10')}
-                      />
-                      <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
-                    </div>
-                    {errors.website ? (
-                      <p id="emb-website-error" role="alert" className="text-[11px] text-[color:var(--r)]">{errors.website.message}</p>
-                    ) : null}
-                  </div>
-                ) : null}
-
                 {/* Step 3 — Market niche */}
-                {wizardIndex === 3 ? (
-                  <div className={EMB_FIELD}>
-                    <label htmlFor="emb-subvertical" className={EMB_LABEL}>Market niche</label>
-                    <div className="relative">
-                      <textarea
-                        id="emb-subvertical"
-                        rows={3}
-                        value={industrySubvertical}
-                        onChange={(e) => onIndustrySubverticalChange?.(e.target.value)}
-                        placeholder='e.g. "Outbound sales SaaS for mid-market logistics"'
-                        className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-[14px] leading-relaxed')}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
-                        aria-label="Attach file" title="Upload PDF or DOCX"
-                      >
-                        <Paperclip className="h-3.5 w-3.5" aria-hidden />
-                      </button>
+                {logicalIndex === 3 ? (
+                  suggestionContext ? (
+                    <OnboardingSuggestionField
+                      stepKey="company_setup"
+                      questionKey="market_niche"
+                      context={suggestionContext}
+                      value={industrySubvertical}
+                      onChange={(v) => onIndustrySubverticalChange?.(v)}
+                      rows={4}
+                      placeholder='e.g. "Outbound sales SaaS for mid-market logistics"'
+                      disabled={busy}
+                      attachControl={
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[color:var(--t3)] hover:bg-[color:var(--s3)]"
+                          aria-label="Attach file"
+                        >
+                          <Paperclip className="h-3.5 w-3.5" />
+                        </button>
+                      }
+                    />
+                  ) : (
+                    <div className={EMB_FIELD}>
+                      <label htmlFor="emb-subvertical" className={EMB_LABEL}>Market niche</label>
+                      <div className="relative">
+                        <textarea
+                          id="emb-subvertical"
+                          rows={3}
+                          value={industrySubvertical}
+                          onChange={(e) => onIndustrySubverticalChange?.(e.target.value)}
+                          placeholder='e.g. "Outbound sales SaaS for mid-market logistics"'
+                          className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-[14px] leading-relaxed')}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="absolute bottom-2.5 right-2.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
+                          aria-label="Attach file" title="Upload PDF or DOCX"
+                        >
+                          <Paperclip className="h-3.5 w-3.5" aria-hidden />
+                        </button>
+                      </div>
+                      <OnboardingWordCount text={industrySubvertical} />
                     </div>
-                    <OnboardingWordCount text={industrySubvertical} />
-                  </div>
+                  )
                 ) : null}
 
               </div>{/* end main answer */}
 
-              {/* ── Additional context — visible on every step ── */}
-              {wizardIndex < WIZARD_CONTENT_COUNT ? (
-                <div className="mt-5">
+              {/* ── Additional context — profile questions only ── */}
+              {logicalIndex > 0 && wizardIndex < activeContentCount ? (
+                <div>
                   <StepAddendumField
                     id={`wiz-ctx-${wizardIndex}`}
                     value={stepAddenda[wizardIndex] ?? ''}
                     onChange={(v) => setStepAddenda((p) => { const n = [...p]; n[wizardIndex] = v; return n; })}
                     onUpload={() => fileInputRef.current?.click()}
+                    questionKey={companySetupAddendumKey(logicalIndex) ?? 'market_niche_detail'}
+                    suggestionContext={suggestionContext}
+                    disabled={busy}
                   />
                 </div>
               ) : null}
 
-              {/* Compact file/URL chips shown on all steps */}
-              <FilePills
-                docFiles={docFiles}
-                linkedUrls={linkedUrls}
-                onRemoveDoc={onRemoveDocFile}
-                onRemoveUrl={onRemoveLinkedUrl}
-              />
-              {docFiles.length > 0 || linkedUrls.length > 0 ? null : (
-                <p className="mt-3 text-[11px] text-[color:var(--t3)]">
-                  Use the <Paperclip className="inline h-3 w-3" aria-hidden /> icon inside any field to attach a PDF or DOCX.
+              {logicalIndex > 0 ? (
+                <FilePills
+                  docFiles={docFiles}
+                  linkedUrls={linkedUrls}
+                  onRemoveDoc={onRemoveDocFile}
+                  onRemoveUrl={onRemoveLinkedUrl}
+                />
+              ) : null}
+              {wizardIndex > 0 && docFiles.length === 0 && linkedUrls.length === 0 ? (
+                <p className="mt-4 text-[11px] text-[color:var(--t3)]">
+                  <Paperclip className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden />
+                  Attach PDF or DOCX from any field if you have more context.
                 </p>
-              )}
+              ) : null}
 
             </>
           ) : (
@@ -1204,7 +1556,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                       onEdit={() => setWizardIndexResolved(stepIndex)}
                       valueClassName={cn(
                         stepIndex === 3 && 'whitespace-pre-wrap break-words',
-                        stepIndex === 2 && 'break-all',
+                        stepIndex === 0 && 'break-words',
                       )}
                     />
                   );
@@ -1215,7 +1567,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
             </div>
 
             <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-5 sm:pb-[max(1.25rem,env(safe-area-inset-bottom,0px))]">
-              {wizardIndex < WIZARD_REVIEW_INDEX ? (
+              {wizardIndex < activeReviewIndex ? (
                 <div className="flex items-center justify-between gap-3">
                   <button
                     type="button"
@@ -1234,9 +1586,11 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   >
                     {returnToFinalReview
                       ? 'Save and return to review'
-                      : wizardIndex === WIZARD_CONTENT_COUNT - 1
-                        ? 'Review'
-                        : 'Next'}
+                      : logicalIndex === 0
+                        ? 'Analyze & continue'
+                        : wizardIndex === activeContentCount - 1
+                          ? 'Review'
+                          : 'Next'}
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                   </button>
                 </div>
@@ -1244,7 +1598,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <button
                     type="button"
-                    onClick={() => setWizardIndexResolved(WIZARD_CONTENT_COUNT - 1)}
+                    onClick={() => setWizardIndexResolved(activeContentCount - 1)}
                     className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] sm:w-auto sm:min-w-[120px]"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />

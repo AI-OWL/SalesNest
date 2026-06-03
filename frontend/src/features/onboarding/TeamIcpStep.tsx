@@ -22,7 +22,8 @@ import {
 import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
+import { onbWizardNextBtn, onbWizardPrevBtn, onbWizardQuestionTitle } from '@/app/onboarding/onboardingBlockTheme';
 import {
   formatPrimaryBuyerPersona,
   objectionsStepValid,
@@ -408,6 +409,7 @@ export function TeamIcpStep({
 
       <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview && meta ? (
             <>
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -421,14 +423,12 @@ export function TeamIcpStep({
             </span>
           </div>
 
-          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
-            {meta.title}
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+          <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
+          <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
             {meta.hint}
           </p>
 
-          <div className="mt-4 sm:mt-5">
+          <div className="mt-4">
             {wizardIndex === 0 ? (
               <div className="space-y-4">
                 {suggestionContext ? (

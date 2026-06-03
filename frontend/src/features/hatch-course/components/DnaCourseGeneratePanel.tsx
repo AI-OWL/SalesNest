@@ -10,6 +10,7 @@ import {
 } from '@/features/hatch-admin/api';
 import { api } from '@/lib/api/authFetch';
 import { useHatchCourseStore } from '@/store/hatchCourseStore';
+import { verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById';
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 
 /**
@@ -67,6 +68,11 @@ export function DnaCourseGeneratePanel() {
       }
       if (!courseIdResolved) {
         setError('Could not generate modules. Complete Company DNA and try again.');
+        return;
+      }
+      const verified = await verifyLibraryCourseExists(courseIdResolved);
+      if (!verified.exists) {
+        setError(verified.error ?? 'Modules were generated but the course is not in your library yet.');
         return;
       }
       setCourseId(courseIdResolved);
@@ -166,9 +172,16 @@ export function DnaCourseGeneratePanel() {
             type="button"
             variant="secondary"
             onClick={() => {
-              void fetchCourse(courseId);
-              void fetchCourseWithFallback();
-              router.push(paths.courseOverview);
+              void (async () => {
+                const verified = await verifyLibraryCourseExists(courseId);
+                if (!verified.exists) {
+                  setError(verified.error ?? 'Course is not available yet.');
+                  return;
+                }
+                await fetchCourse(courseId);
+                await fetchCourseWithFallback();
+                router.push(paths.courseOverview);
+              })();
             }}
           >
             Open course

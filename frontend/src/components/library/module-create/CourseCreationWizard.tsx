@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { companyDnaQueryKeys, companyDnaStaleMs, loadCompanyDnaWire } from '@/lib/companyDnaQuery'
 import { postStartLibraryCourseJob } from '@/lib/api/companyDna'
 import { authFetch } from '@/lib/api/authFetch'
-import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
+import { fetchLibraryCourseById, verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
 import {
   ensureNewHireProgram,
   patchLibraryCourseTitle,
@@ -700,6 +700,7 @@ export function CourseCreationWizard({
   const [buildChecklistIndex, setBuildChecklistIndex] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [completedCourseId, setCompletedCourseId] = useState<string | null>(null)
+  const [completedCourseResolved, setCompletedCourseResolved] = useState(false)
   const [completedModuleCount, setCompletedModuleCount] = useState(0)
   const [completedModulesWithLessons, setCompletedModulesWithLessons] = useState(0)
   const [contentWarning, setContentWarning] = useState<string | null>(null)
@@ -762,6 +763,47 @@ export function CourseCreationWizard({
     setNewHireScopeMode('standard')
   }, [searchParams, dna?.company_name])
 
+  const applyVerifiedCourseCompletion = useCallback(
+    async (opts: {
+      courseId: string
+      moduleCount: number
+      modulesWithLessons: number
+      warning?: string | null
+      dispatchComplete?: boolean
+    }): Promise<boolean> => {
+      const verified = await verifyLibraryCourseExists(opts.courseId)
+      if (!verified.exists) {
+        setCompletedCourseResolved(false)
+        setCompletedCourseId(null)
+        setError(
+          verified.error ??
+            'Generation reported success, but the course is not in your library yet. Check the Library courses tab or try again.',
+        )
+        return false
+      }
+
+      setCompletedCourseId(opts.courseId)
+      setCompletedCourseResolved(true)
+      setCompletedModuleCount(opts.moduleCount)
+      setCompletedModulesWithLessons(opts.modulesWithLessons)
+      setContentWarning(opts.warning ?? null)
+      window.dispatchEvent(new CustomEvent('library-modules-changed'))
+      if (opts.dispatchComplete) {
+        window.dispatchEvent(
+          new CustomEvent('library-course-generation-complete', {
+            detail: {
+              courseId: opts.courseId,
+              success:
+                opts.moduleCount > 0 && opts.modulesWithLessons >= opts.moduleCount,
+            },
+          }),
+        )
+      }
+      return true
+    },
+    [],
+  )
+
   useLibraryCourseJobPoll(
     jobId,
     building && Boolean(jobId) && !completedCourseId,
@@ -783,24 +825,26 @@ export function CourseCreationWizard({
         )
       }
     }, []),
-    useCallback((j: LibraryCourseJobStatusWire) => {
+    useCallback(async (j: LibraryCourseJobStatusWire) => {
+      const courseId = j.course_id?.trim()
+      if (!courseId) {
+        setBuilding(false)
+        setError(
+          j.content_warning ??
+            'Your course was created, but we could not open it automatically. Check the Library courses tab.',
+        )
+        return
+      }
+      setBuildLabel('Confirming your course…')
+      await applyVerifiedCourseCompletion({
+        courseId,
+        moduleCount: j.module_count ?? 0,
+        modulesWithLessons: j.modules_with_lessons ?? 0,
+        warning: j.content_warning ?? null,
+        dispatchComplete: true,
+      })
       setBuilding(false)
-      setCompletedCourseId(j.course_id ?? null)
-      setCompletedModuleCount(j.module_count ?? 0)
-      setCompletedModulesWithLessons(j.modules_with_lessons ?? 0)
-      setContentWarning(j.content_warning ?? null)
-      window.dispatchEvent(new CustomEvent('library-modules-changed'))
-      window.dispatchEvent(
-        new CustomEvent('library-course-generation-complete', {
-          detail: {
-            courseId: j.course_id,
-            success:
-              (j.module_count ?? 0) > 0 &&
-              (j.modules_with_lessons ?? 0) >= (j.module_count ?? 0),
-          },
-        }),
-      )
-    }, []),
+    }, [applyVerifiedCourseCompletion]),
     useCallback((msg) => {
       setBuilding(false)
       setError(
@@ -811,7 +855,7 @@ export function CourseCreationWizard({
   )
 
   const openCompletedCourse = useCallback(async () => {
-    if (!completedCourseId || openingCourse) return
+    if (!completedCourseId || !completedCourseResolved || openingCourse) return
     setOpeningCourse(true)
     setError(null)
     try {
@@ -830,7 +874,7 @@ export function CourseCreationWizard({
     } finally {
       setOpeningCourse(false)
     }
-  }, [completedCourseId, openingCourse, router])
+  }, [completedCourseId, completedCourseResolved, openingCourse, router])
 
   const openLibraryCourses = useCallback(() => {
     router.push('/library?tab=courses')
@@ -891,7 +935,9 @@ export function CourseCreationWizard({
     setBuildingTitle('Building your course…')
     setError(null)
     setCompletedCourseId(null)
+    setCompletedCourseResolved(false)
     setCompletedModuleCount(0)
+    setCompletedModulesWithLessons(0)
     setContentWarning(null)
     setBuildChecklistMode('new_hire')
     setBuildChecklistIndex(0)
@@ -914,11 +960,14 @@ export function CourseCreationWizard({
       await patchLibraryCourseTitle(courseId, wizardTitle)
     }
     if (!ensured.contentQueued) {
+      setBuildLabel('Confirming your course…')
+      await applyVerifiedCourseCompletion({
+        courseId,
+        moduleCount: STANDARD_NEW_HIRE_MODULE_COUNT,
+        modulesWithLessons: STANDARD_NEW_HIRE_MODULE_COUNT,
+        dispatchComplete: true,
+      })
       setBuilding(false)
-      setCompletedCourseId(courseId)
-      setCompletedModuleCount(STANDARD_NEW_HIRE_MODULE_COUNT)
-      setCompletedModulesWithLessons(STANDARD_NEW_HIRE_MODULE_COUNT)
-      window.dispatchEvent(new CustomEvent('library-modules-changed'))
       return
     }
 
@@ -947,21 +996,18 @@ export function CourseCreationWizard({
           window.dispatchEvent(new CustomEvent('library-modules-changed'))
           return
         }
-        setCompletedCourseId(courseId)
-        setCompletedModuleCount(total)
-        setCompletedModulesWithLessons(done)
-        if (done > 0 && done < total) {
-          setContentWarning(
-            `Lesson content was only generated for ${done} of ${total} modules. Open the course to finish the rest.`,
-          )
-        }
+        setBuildLabel('Confirming your course…')
+        await applyVerifiedCourseCompletion({
+          courseId,
+          moduleCount: total,
+          modulesWithLessons: done,
+          warning:
+            done > 0 && done < total
+              ? `Lesson content was only generated for ${done} of ${total} modules. Open the course to finish the rest.`
+              : null,
+          dispatchComplete: true,
+        })
         setBuilding(false)
-        window.dispatchEvent(new CustomEvent('library-modules-changed'))
-        window.dispatchEvent(
-          new CustomEvent('library-course-generation-complete', {
-            detail: { courseId, success: done >= total },
-          }),
-        )
         return
       }
       if (st.status === 'failed') {
@@ -972,15 +1018,16 @@ export function CourseCreationWizard({
       await new Promise((r) => setTimeout(r, 3000))
     }
 
+    setBuildLabel('Confirming your course…')
+    await applyVerifiedCourseCompletion({
+      courseId,
+      moduleCount: STANDARD_NEW_HIRE_MODULE_COUNT,
+      modulesWithLessons: 0,
+      warning:
+        'Program scaffolding is ready; lesson generation is still running. Open the course to check progress.',
+    })
     setBuilding(false)
-    setCompletedCourseId(courseId)
-    setCompletedModuleCount(STANDARD_NEW_HIRE_MODULE_COUNT)
-    setCompletedModulesWithLessons(0)
-    setContentWarning(
-      'Program scaffolding is ready; lesson generation is still running. Open the course to check progress.',
-    )
-    window.dispatchEvent(new CustomEvent('library-modules-changed'))
-  }, [state.courseName])
+  }, [state.courseName, applyVerifiedCourseCompletion])
 
   const generate = useCallback(async () => {
     const resolvedCourseName =
@@ -1001,7 +1048,9 @@ export function CourseCreationWizard({
     setBuildingTitle('Building your course…')
     setError(null)
     setCompletedCourseId(null)
+    setCompletedCourseResolved(false)
     setCompletedModuleCount(0)
+    setCompletedModulesWithLessons(0)
     setContentWarning(null)
     setBuildChecklistMode('library')
     setBuildChecklistIndex(0)
@@ -1071,11 +1120,12 @@ export function CourseCreationWizard({
   // ── Step content ─────────────────────────────────────────────────────────
 
   function renderStep() {
-    if (completedCourseId) {
+    if (completedCourseId && completedCourseResolved) {
       const canOpen = courseCanOpenFromGeneration(
         completedModuleCount,
         completedModulesWithLessons,
         contentWarning,
+        completedCourseResolved,
       )
       return (
         <CourseGenerationComplete

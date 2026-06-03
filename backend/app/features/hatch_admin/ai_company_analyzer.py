@@ -7,7 +7,7 @@ parameters (e.g. ``reasoning_effort``) unless the configured model supports them
 """
 
 import logging
-from typing import Optional
+from typing import Any, Optional
 
 from app.config import settings
 from app.features.hatch_ai.llm import openai_chat_json
@@ -15,6 +15,21 @@ from app.features.intelligence.cache import get_cache
 from app.features.intelligence.search.scraper import get_scraper
 
 logger = logging.getLogger(__name__)
+
+# Total chars fed into the enrichment LLM prompt (website + extra URLs + documents).
+_MAX_CONTEXT_CHARS = 48_000
+_MAX_PRIMARY_WEBSITE_CHARS = 10_000
+_MAX_EXTRA_URL_CHARS = 5_000
+_MAX_EXTRA_URLS = 6
+
+
+def _normalize_url(raw: str) -> str:
+    t = (raw or "").strip()
+    if not t:
+        return ""
+    if not t.startswith(("http://", "https://")):
+        return f"https://{t}"
+    return t
 
 
 class CompanyAnalyzer:
@@ -28,6 +43,30 @@ class CompanyAnalyzer:
         if not self.api_key:
             raise ValueError("OPENAI_API_KEY not configured")
 
+    async def _scrape_url(self, raw_url: str) -> tuple[str, Optional[str]]:
+        """Return (normalized_url, page_text_or_none)."""
+        normalized = _normalize_url(raw_url)
+        if not normalized:
+            return "", None
+        try:
+            cache = get_cache()
+            scraper = get_scraper()
+
+            async def _fetch():
+                return await scraper.fetch_page(normalized)
+
+            content = await cache.get_or_fetch(
+                query=normalized,
+                cache_type="company_website",
+                fetch_fn=_fetch,
+                ttl_hours=24,
+            )
+            if content and not str(content).startswith("Error:"):
+                return normalized, str(content)
+        except Exception as e:
+            logger.warning("Website scrape failed for %s: %s", raw_url, e)
+        return normalized, None
+
     async def analyze(
         self,
         company_name: str,
@@ -35,48 +74,51 @@ class CompanyAnalyzer:
         product_description: Optional[str] = None,
         value_proposition: Optional[str] = None,
         document_text: Optional[str] = None,
+        additional_urls: Optional[list[str]] = None,
     ) -> dict:
         """
         Analyze company information and infer a full profile.
 
         Returns dict with: industry, company_description, icp_description,
         prospect_roles, prospect_company_size_range, sales_methodology,
-        common_objections, core_value_proposition, website_scraped, sources_used
+        common_objections, core_value_proposition, website_scraped, sources_used,
+        scraped_url_excerpts
         """
-        sources_used = []
+        sources_used: list[str] = []
         website_scraped = False
-        website_content = None
+        website_content: Optional[str] = None
+        scraped_url_excerpts: list[dict[str, Any]] = []
 
-        # 1. Scrape website if URL provided (with cache)
-        if website_url:
-            # Normalize URL: ensure protocol is present
-            normalized_url = website_url.strip()
-            if not normalized_url.startswith(("http://", "https://")):
-                normalized_url = f"https://{normalized_url}"
+        primary = _normalize_url(website_url or "")
+        seen_urls: set[str] = set()
 
-            try:
-                cache = get_cache()
-                scraper = get_scraper()
+        # 1. Scrape primary website
+        if primary:
+            seen_urls.add(primary)
+            _, website_content = await self._scrape_url(primary)
+            if website_content:
+                website_scraped = True
+                sources_used.append("website")
 
-                async def _fetch_website():
-                    return await scraper.fetch_page(normalized_url)
-
-                website_content = await cache.get_or_fetch(
-                    query=normalized_url,
-                    cache_type="company_website",
-                    fetch_fn=_fetch_website,
-                    ttl_hours=24,
+        # 2. Scrape additional URLs (LinkedIn, pricing, blog, etc.)
+        extra_raw = [u for u in (additional_urls or []) if (u or "").strip()]
+        for raw in extra_raw[:_MAX_EXTRA_URLS]:
+            norm, content = await self._scrape_url(raw)
+            if not norm or norm in seen_urls:
+                continue
+            seen_urls.add(norm)
+            if content:
+                excerpt = content[:_MAX_EXTRA_URL_CHARS]
+                scraped_url_excerpts.append(
+                    {
+                        "url": norm,
+                        "excerpt": excerpt,
+                        "char_count": len(excerpt),
+                        "is_primary": False,
+                    }
                 )
-                if website_content and not website_content.startswith("Error:"):
-                    website_scraped = True
-                    sources_used.append("website")
-                else:
-                    website_content = None
-            except Exception as e:
-                logger.warning(f"Website scrape failed for {website_url}: {e}")
-                website_content = None
+                sources_used.append(f"url:{norm}")
 
-        # 2. Track other sources
         if product_description:
             sources_used.append("product_description")
         if value_proposition:
@@ -84,19 +126,29 @@ class CompanyAnalyzer:
         if document_text:
             sources_used.append("uploaded_document")
 
-        # 3. Build combined context
         context = self._build_context(
             company_name=company_name,
             website_content=website_content,
+            scraped_url_excerpts=scraped_url_excerpts,
             product_description=product_description,
             value_proposition=value_proposition,
             document_text=document_text,
         )
 
-        # 4. Call AI to infer profile
         result = await self._call_ai(company_name, context)
         result["website_scraped"] = website_scraped
         result["sources_used"] = sources_used
+        result["scraped_url_excerpts"] = scraped_url_excerpts
+        if primary and website_content:
+            result["scraped_url_excerpts"] = [
+                {
+                    "url": primary,
+                    "excerpt": website_content[:_MAX_PRIMARY_WEBSITE_CHARS],
+                    "char_count": min(len(website_content), _MAX_PRIMARY_WEBSITE_CHARS),
+                    "is_primary": True,
+                },
+                *scraped_url_excerpts,
+            ]
 
         return result
 
@@ -104,26 +156,45 @@ class CompanyAnalyzer:
         self,
         company_name: str,
         website_content: Optional[str],
+        scraped_url_excerpts: list[dict[str, Any]],
         product_description: Optional[str],
         value_proposition: Optional[str],
         document_text: Optional[str],
     ) -> str:
         parts = [f"COMPANY NAME: {company_name}"]
+        budget = _MAX_CONTEXT_CHARS
 
         if website_content:
-            # Truncate to avoid token limits
-            truncated = website_content[:8000]
-            parts.append(f"\nWEBSITE CONTENT:\n{truncated}")
+            chunk = website_content[:_MAX_PRIMARY_WEBSITE_CHARS]
+            parts.append(f"\nPRIMARY WEBSITE CONTENT:\n{chunk}")
+            budget -= len(chunk)
+
+        for row in scraped_url_excerpts:
+            if row.get("is_primary"):
+                continue
+            if budget <= 0:
+                break
+            url = str(row.get("url") or "")
+            excerpt = str(row.get("excerpt") or "")[: min(_MAX_EXTRA_URL_CHARS, budget)]
+            if url and excerpt:
+                parts.append(f"\nADDITIONAL URL ({url}):\n{excerpt}")
+                budget -= len(excerpt)
 
         if product_description:
-            parts.append(f"\nPRODUCT DESCRIPTION:\n{product_description}")
+            chunk = product_description[: min(6000, budget)]
+            if chunk:
+                parts.append(f"\nUSER NOTES / CONTEXT:\n{chunk}")
+                budget -= len(chunk)
 
         if value_proposition:
-            parts.append(f"\nVALUE PROPOSITION:\n{value_proposition}")
+            chunk = value_proposition[: min(4000, budget)]
+            if chunk:
+                parts.append(f"\nVALUE PROPOSITION:\n{chunk}")
+                budget -= len(chunk)
 
-        if document_text:
-            truncated = document_text[:8000]
-            parts.append(f"\nUPLOADED DOCUMENT:\n{truncated}")
+        if document_text and budget > 0:
+            chunk = document_text[:budget]
+            parts.append(f"\nUPLOADED DOCUMENTS (extracted text):\n{chunk}")
 
         return "\n".join(parts)
 

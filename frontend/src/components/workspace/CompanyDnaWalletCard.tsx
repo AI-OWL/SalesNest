@@ -3,7 +3,11 @@
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Dna, Sparkles, Target } from 'lucide-react';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
-import { companyDnaPillarHref, DNA_READY_OVERALL_PCT } from '@/lib/companyDna/dnaGuidance';
+import {
+  companyDnaPillarHref,
+  DNA_READY_OVERALL_PCT,
+  type CompanyDnaReadinessStatus,
+} from '@/lib/companyDna/dnaGuidance';
 import { cn } from '@/lib/utils';
 import type { HealthScores } from '@/types/companyDna';
 
@@ -51,10 +55,10 @@ const PILLARS: {
   },
 ];
 
-function completionTone(overall: number) {
-  if (overall >= DNA_READY_OVERALL_PCT) {
+function completionTone(readiness: Pick<CompanyDnaReadinessStatus, 'badgeLabel' | 'badgeTone' | 'overallPct' | 'isProfileReady'>) {
+  if (readiness.badgeTone === 'ready') {
     return {
-      label: 'Ready',
+      label: readiness.badgeLabel,
       icon: CheckCircle2,
       text: 'text-[color:var(--g)]',
       bg: 'bg-[color:var(--gt)]',
@@ -62,9 +66,9 @@ function completionTone(overall: number) {
       message: workspaceCopy.companyDna.readyMessage,
     };
   }
-  if (overall >= 45) {
+  if (readiness.badgeTone === 'building') {
     return {
-      label: 'Building',
+      label: readiness.badgeLabel,
       icon: Sparkles,
       text: 'text-[color:var(--blue)]',
       bg: 'bg-[color:var(--bt)]',
@@ -73,7 +77,7 @@ function completionTone(overall: number) {
     };
   }
   return {
-    label: 'Needs context',
+    label: readiness.badgeLabel,
     icon: Target,
     text: 'text-[color:var(--a)]',
     bg: 'bg-[color:var(--at)]',
@@ -85,6 +89,8 @@ function completionTone(overall: number) {
 export type CompanyDnaWalletCardProps = {
   companyName: string;
   healthScores: HealthScores;
+  /** From {@link resolveCompanyDnaReadinessStatus} — keeps badge aligned with resume strip. */
+  readiness: CompanyDnaReadinessStatus;
   onViewProfile: () => void;
   className?: string;
   /** Tighter spacing for the workspace column. */
@@ -94,15 +100,16 @@ export type CompanyDnaWalletCardProps = {
 export function CompanyDnaWalletCard({
   companyName,
   healthScores: hs,
+  readiness,
   onViewProfile,
   className,
   compact = false,
 }: CompanyDnaWalletCardProps) {
-  const overall = Math.round(hs.overall ?? 0);
+  const overall = readiness.overallPct;
   const ptsToGoal = Math.max(0, DNA_READY_OVERALL_PCT - overall);
   const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
   const showNotice = zeroCount > 0;
-  const tone = completionTone(overall);
+  const tone = completionTone(readiness);
   const ToneIcon = tone.icon;
 
   return (
@@ -188,13 +195,13 @@ export function CompanyDnaWalletCard({
             </div>
           </div>
 
-          {overall < DNA_READY_OVERALL_PCT && ptsToGoal > 0 ? (
+          {!readiness.isProfileReady && ptsToGoal > 0 ? (
             <div className="mt-4 rounded-xl border border-[color:var(--ab)] bg-[color:var(--at)] px-3.5 py-3">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
                 <span className="font-semibold text-[color:var(--a)]">{ptsToGoal} points to goal.</span> {tone.message}
               </p>
             </div>
-          ) : overall >= DNA_READY_OVERALL_PCT ? (
+          ) : readiness.isProfileReady ? (
             <div className="mt-4 rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-3.5 py-3">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{tone.message}</p>
             </div>

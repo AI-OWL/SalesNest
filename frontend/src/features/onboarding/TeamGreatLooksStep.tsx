@@ -15,7 +15,10 @@ import { wordsOverLimit } from '@/features/onboarding/onbWordLimit';
 import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
+import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
+import type { OnboardingSuggestionContext } from '@/features/onboarding/fetchOnboardingStepSuggestions';
+import { onbWizardNextBtn, onbWizardPrevBtn, onbWizardQuestionTitle } from '@/app/onboarding/onboardingBlockTheme';
 import {
   handleReviewEditGoForward,
   handleReviewEditGoPrev,
@@ -90,6 +93,8 @@ export interface TeamGreatLooksStepProps {
   onLossStoryChange: (v: string) => void;
   onBack: () => void;
   onContinue: () => void;
+  /** Finish onboarding later — training modules can be tuned after DNA is generated. */
+  onSkip?: () => void;
   busy: boolean;
   canSubmit: boolean;
   submitDisabledHint?: string | null;
@@ -100,6 +105,7 @@ export interface TeamGreatLooksStepProps {
   controlledWizardIndex?: number;
   onWizardIndexChange?: (index: number) => void;
   returnToFinalReview?: boolean;
+  suggestionContext?: OnboardingSuggestionContext | null;
 }
 
 export function TeamGreatLooksStep({
@@ -115,6 +121,7 @@ export function TeamGreatLooksStep({
   onLossStoryChange,
   onBack,
   onContinue,
+  onSkip,
   busy,
   canSubmit,
   submitDisabledHint = null,
@@ -125,6 +132,7 @@ export function TeamGreatLooksStep({
   controlledWizardIndex,
   onWizardIndexChange,
   returnToFinalReview,
+  suggestionContext,
 }: TeamGreatLooksStepProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const openDocPicker = () => fileInputRef.current?.click();
@@ -220,11 +228,22 @@ export function TeamGreatLooksStep({
           {reviewEditBackLabel(returnToFinalReview)}
         </button>
         <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
-          What &quot;Great&quot; Looks Like
+          Training customization
         </h1>
         <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
-          Align coaching and drills with how your best people actually work — not generic scripts.
+          Optional now — tell us how top reps work so drills feel native. You can refine modules anytime after DNA is
+          generated.
         </p>
+        {onSkip && !returnToFinalReview ? (
+          <button
+            type="button"
+            onClick={onSkip}
+            disabled={busy}
+            className="mt-3 text-[12px] font-medium text-[color:var(--onb-blue)] underline-offset-2 hover:underline disabled:opacity-50"
+          >
+            Skip for now — customize training later
+          </button>
+        ) : null}
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-1.5 sm:mb-3.5" role="navigation" aria-label="Great looks questions">
@@ -249,8 +268,9 @@ export function TeamGreatLooksStep({
 
       <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview && meta ? (
-          <>
+            <>
           <div className="mb-3 flex items-center justify-between gap-3">
             <OnboardingQuestionCounter
               questionIndex={wizardIndex}
@@ -262,59 +282,105 @@ export function TeamGreatLooksStep({
             </span>
           </div>
 
-          <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
-            {meta.title}
-          </h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+          <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
+          <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
             {meta.hint}
           </p>
 
-          <div className="mt-4 sm:mt-5">
+          <div className="mt-4">
             {wizardIndex === 0 ? (
               <div className="space-y-4">
                 <div className="relative">
                   <label htmlFor="b4-top" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
                     Behaviors
                   </label>
-                  <textarea
-                    id="b4-top"
-                    rows={5}
-                    value={topPerformer}
-                    onChange={(e) => onTopPerformerChange(e.target.value)}
-                    className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                    placeholder="Best rep today, or the ideal rep you would hire — habits and outcomes they deliver…"
-                  />
-                  <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                  <OnboardingWordCount text={topPerformer} />
+                  {suggestionContext ? (
+                    <OnboardingSuggestionField
+                      stepKey="training"
+                      questionKey="top_performer_description"
+                      context={suggestionContext}
+                      value={topPerformer}
+                      onChange={onTopPerformerChange}
+                      rows={5}
+                      placeholder="Best rep today, or the ideal rep you would hire — habits and outcomes they deliver…"
+                      disabled={busy}
+                      expandTitle="Top performer behaviors"
+                      attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
+                    />
+                  ) : (
+                    <>
+                      <textarea
+                        id="b4-top"
+                        rows={5}
+                        value={topPerformer}
+                        onChange={(e) => onTopPerformerChange(e.target.value)}
+                        className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
+                        placeholder="Best rep today, or the ideal rep you would hire — habits and outcomes they deliver…"
+                      />
+                      <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                      <OnboardingWordCount text={topPerformer} />
+                    </>
+                  )}
                 </div>
                 <div className="relative">
                   <label htmlFor="b4-metrics" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
                     Measured on
                   </label>
-                  <textarea
-                    id="b4-metrics"
-                    rows={4}
-                    value={keyMetrics}
-                    onChange={(e) => onKeyMetricsChange(e.target.value)}
-                    className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
-                    placeholder="e.g. closed revenue, renewal rate, CSAT/NPS, course completion %, billable hours…"
-                  />
-                  <OnboardingWordCount text={keyMetrics} />
+                  {suggestionContext ? (
+                    <OnboardingSuggestionField
+                      stepKey="training"
+                      questionKey="key_metrics"
+                      context={suggestionContext}
+                      value={keyMetrics}
+                      onChange={onKeyMetricsChange}
+                      rows={4}
+                      placeholder="e.g. closed revenue, renewal rate, CSAT/NPS, course completion %, billable hours…"
+                      disabled={busy}
+                      expandTitle="Key metrics"
+                    />
+                  ) : (
+                    <>
+                      <textarea
+                        id="b4-metrics"
+                        rows={4}
+                        value={keyMetrics}
+                        onChange={(e) => onKeyMetricsChange(e.target.value)}
+                        className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
+                        placeholder="e.g. closed revenue, renewal rate, CSAT/NPS, course completion %, billable hours…"
+                      />
+                      <OnboardingWordCount text={keyMetrics} />
+                    </>
+                  )}
                 </div>
               </div>
             ) : null}
             {wizardIndex === 1 ? (
-              <div className="relative">
-                <textarea
-                  rows={6}
+              suggestionContext ? (
+                <OnboardingSuggestionField
+                  stepKey="training"
+                  questionKey="new_hire_failure_reasons"
+                  context={suggestionContext}
                   value={newHireFailure}
-                  onChange={(e) => onNewHireFailureChange(e.target.value)}
-                  className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
+                  onChange={onNewHireFailureChange}
+                  rows={6}
                   placeholder="Where ramp breaks — messaging, discovery, process, tools…"
+                  disabled={busy}
+                  expandTitle="New hire ramp challenges"
+                  attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
                 />
-                <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-                <OnboardingWordCount text={newHireFailure} />
-              </div>
+              ) : (
+                <div className="relative">
+                  <textarea
+                    rows={6}
+                    value={newHireFailure}
+                    onChange={(e) => onNewHireFailureChange(e.target.value)}
+                    className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
+                    placeholder="Where ramp breaks — messaging, discovery, process, tools…"
+                  />
+                  <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
+                  <OnboardingWordCount text={newHireFailure} />
+                </div>
+              )
             ) : null}
             {wizardIndex === 2 ? (
               <div className="space-y-4">

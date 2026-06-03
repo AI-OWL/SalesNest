@@ -3,12 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { onbQuizInputCls } from '@/app/onboarding/onboardingBlockTheme';
+import { TeamOnboardingLongAnswer } from '@/features/onboarding/TeamOnboardingLongAnswer';
 import {
-  TeamOnboardingAttachInlineTextarea,
   TeamOnboardingDocChips,
   TeamOnboardingHiddenDocInput,
-  teamOnboardingTextareaAttachPad,
 } from '@/features/onboarding/teamOnboardingDocAttach';
 import { TeamBlockReviewRow } from '@/features/onboarding/teamBlockReview';
 import { OnboardingSuggestionField } from '@/features/onboarding/OnboardingSuggestionField';
@@ -22,7 +20,8 @@ import {
 import { answerHasRealContent } from '@/features/onboarding/onbAnswerGuards';
 import { OnboardingWordCount } from '@/features/onboarding/OnboardingWordCount';
 import { OnboardingQuestionCounter } from '@/features/onboarding/onboardingWizardChrome';
-import { onbWizardNextBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
+import { OnboardingRecheckNote } from '@/features/onboarding/OnboardingRecheckNote';
+import { onbWizardNextBtn, onbWizardPrevBtn, onbWizardQuestionTitle } from '@/app/onboarding/onboardingBlockTheme';
 
 const PRODUCT_QUESTION_KEYS = [
   'core_product_service',
@@ -264,6 +263,8 @@ export function TeamWhatYouSellStep({
           value={value}
           onChange={onChange}
           rows={wizardIndex === 0 ? 6 : 6}
+          expandTitle={WIZARD_STEPS[wizardIndex].title}
+          expandDescription={WIZARD_STEPS[wizardIndex].hint}
         />
       );
     }
@@ -271,54 +272,48 @@ export function TeamWhatYouSellStep({
     switch (wizardIndex) {
       case 0:
         return (
-          <div className="relative">
-            <textarea
-              id="b2-core"
-              rows={6}
-              value={coreProduct}
-              onChange={(e) => onCoreProductChange(e.target.value)}
-              className={cn(onbQuizInputCls(), 'min-h-[140px] resize-none', teamOnboardingTextareaAttachPad)}
-              placeholder="One-line pitch, then what you deliver and who benefits day-to-day."
-            />
-            <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-          </div>
+          <TeamOnboardingLongAnswer
+            id="b2-core"
+            value={coreProduct}
+            onChange={onCoreProductChange}
+            modalTitle={WIZARD_STEPS[0].title}
+            modalDescription={WIZARD_STEPS[0].hint}
+            placeholder="One-line pitch, then what you deliver and who benefits day-to-day."
+            onAttach={openDocPicker}
+          />
         );
       case 1:
         return (
-          <div className="relative">
-            <textarea
-              id="b2-features"
-              rows={6}
-              value={keyFeatures}
-              onChange={(e) => onKeyFeaturesChange(e.target.value)}
-              className={cn(onbQuizInputCls(), 'min-h-[130px] resize-none', teamOnboardingTextareaAttachPad)}
-              placeholder={'• …\n• …\n• …'}
-            />
-            <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-          </div>
+          <TeamOnboardingLongAnswer
+            id="b2-features"
+            value={keyFeatures}
+            onChange={onKeyFeaturesChange}
+            modalTitle={WIZARD_STEPS[1].title}
+            modalDescription={WIZARD_STEPS[1].hint}
+            placeholder={'• …\n• …\n• …'}
+            onAttach={openDocPicker}
+          />
         );
       case 2:
         return (
-          <div className="relative">
-            <textarea
-              id="b2-comp"
-              rows={6}
-              value={competitors}
-              onChange={(e) => onCompetitorsChange(e.target.value)}
-              className={cn(onbQuizInputCls(), 'min-h-[130px] resize-none', teamOnboardingTextareaAttachPad)}
-              placeholder={'One per line, or comma-separated (e.g. Acme Co, Beta Inc, In-house build, Do nothing).'}
-            />
-            <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
-          </div>
+          <TeamOnboardingLongAnswer
+            id="b2-comp"
+            value={competitors}
+            onChange={onCompetitorsChange}
+            modalTitle={WIZARD_STEPS[2].title}
+            modalDescription={WIZARD_STEPS[2].hint}
+            placeholder="One per line, or comma-separated (e.g. Acme Co, Beta Inc, In-house build, Do nothing)."
+            onAttach={openDocPicker}
+          />
         );
       case 3:
         return (
-          <textarea
+          <TeamOnboardingLongAnswer
             id="b2-deal-econ"
-            rows={5}
             value={dealEconomics}
-            onChange={(e) => onDealEconomicsChange(e.target.value)}
-            className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none')}
+            onChange={onDealEconomicsChange}
+            modalTitle={WIZARD_STEPS[3].title}
+            modalDescription={WIZARD_STEPS[3].hint}
             placeholder={'Pricing: subscription\nTypical deal size: $10k – $50k\nSales cycle: 2–4 months'}
           />
         );
@@ -383,6 +378,7 @@ export function TeamWhatYouSellStep({
 
       <div className="flex min-h-0 w-full max-w-full flex-1 flex-col overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         <div className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          {!isReview && suggestionContext?.enrichment ? <OnboardingRecheckNote className="mb-4" /> : null}
           {!isReview && meta ? (
             <>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -396,14 +392,12 @@ export function TeamWhatYouSellStep({
                 </span>
               </div>
 
-              <h2 className="text-[1.25rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
-                {meta.title}
-              </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+              <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
+              <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
                 {meta.hint}
               </p>
 
-              <div className="mt-4 sm:mt-5">
+              <div className="mt-4">
                 {renderField()}
                 {[0, 1, 2, 3].includes(wizardIndex) ? (
                   <OnboardingWordCount

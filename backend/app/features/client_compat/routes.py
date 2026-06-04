@@ -98,6 +98,112 @@ def _score_label(score: float) -> str:
     return "Needs work"
 
 
+_SKILL_RADAR_KEYS = (
+    "empathy",
+    "confidence",
+    "objection_handling",
+    "clarity",
+    "pacing",
+    "active_listening",
+    "closing",
+    "rapport",
+)
+
+_SKILL_TIP_COPY: Dict[str, str] = {
+    "empathy": "Mirror the buyer's concern in one sentence before you pivot to your pitch.",
+    "confidence": "Lead with a crisp value statement, then pause — let silence do the work.",
+    "objection_handling": "Acknowledge the objection, ask one clarifying question, then respond with proof.",
+    "clarity": "Shorten answers to two sentences max; check understanding before moving on.",
+    "pacing": "Slow down on key points and leave a beat after questions so the buyer can respond.",
+    "active_listening": "Paraphrase what you heard before offering your next point.",
+    "closing": "Ask for a concrete next step with a specific date or time.",
+    "rapport": "Open with a genuine personal connection before diving into business.",
+}
+
+
+def _skill_snapshot_from_avgs(
+    ton: float,
+    pac: float,
+    obj: float,
+    tlr: float,
+    ovr: float,
+    n: int,
+) -> Dict[str, Any]:
+    return {
+        "empathy": int(max(0, min(100, ton * 0.95))),
+        "confidence": int(max(0, min(100, ovr * 0.98))),
+        "objection_handling": int(max(0, min(100, obj))),
+        "clarity": int(max(0, min(100, ton * 0.85 + pac * 0.15))),
+        "pacing": int(max(0, min(100, pac))),
+        "active_listening": int(max(0, min(100, tlr))),
+        "closing": int(max(0, min(100, ovr * 0.92 + obj * 0.08))),
+        "rapport": int(max(0, min(100, ton * 0.90 + ovr * 0.10))),
+        "calls_analyzed": int(n or 0),
+        "computed_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _query_skill_score_avgs(
+    db,
+    user_id: str,
+    *,
+    since: Optional[datetime] = None,
+    until: Optional[datetime] = None,
+):
+    q = (
+        db.query(
+            func.avg(SessionScore.tonality_score),
+            func.avg(SessionScore.pacing_score),
+            func.avg(SessionScore.objection_handling_score),
+            func.avg(SessionScore.talk_listen_ratio),
+            func.avg(SessionScore.overall_score),
+            func.count(SessionScore.id),
+        )
+        .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
+        .filter(TrainingSession.user_id == user_id)
+        .filter(SessionScore.overall_score.isnot(None))
+    )
+    if since is not None:
+        q = q.filter(TrainingSession.completed_at.isnot(None))
+        q = q.filter(TrainingSession.completed_at >= since)
+    if until is not None:
+        q = q.filter(TrainingSession.completed_at.isnot(None))
+        q = q.filter(TrainingSession.completed_at < until)
+    return q.first()
+
+
+def _row_to_skill_snapshot(row) -> Optional[Dict[str, Any]]:
+    if not row or not row[5] or int(row[5] or 0) == 0:
+        return None
+    ton, pac, obj, tlr, ovr, n = row
+    return _skill_snapshot_from_avgs(_num(ton), _num(pac), _num(obj), _num(tlr), _num(ovr), int(n or 0))
+
+
+def _build_skill_tips(
+    current: Dict[str, Any],
+    previous: Optional[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    ranked = sorted(
+        ((k, int(current.get(k) or 0)) for k in _SKILL_RADAR_KEYS),
+        key=lambda item: item[1],
+    )
+    tips: List[Dict[str, Any]] = []
+    for key, score in ranked[:3]:
+        label = key.replace("_", " ").title()
+        prev_score = int(previous.get(key) or 0) if previous else None
+        delta = round(score - prev_score, 1) if prev_score is not None else None
+        tips.append(
+            {
+                "skill": key,
+                "label": label,
+                "score": score,
+                "tip": _SKILL_TIP_COPY.get(key, f"Drill {label.lower()} in your next practice session."),
+                "delta": delta,
+            }
+        )
+    return tips
+
+
 def _normalize_disc_letter(raw: Optional[str]) -> Optional[str]:
     """Normalize persona.disc_type to a single DISC letter D/I/S/C."""
     if raw is None or not str(raw).strip():
@@ -509,58 +615,22 @@ async def daily_challenge_submit(current_user=Depends(get_current_user)):
 @router.get("/analytics/skill-radar")
 async def analytics_skill_radar(current_user=Depends(get_current_user)):
     uid = str(current_user.id)
-    neutral = {
-        "empathy": 50,
-        "confidence": 50,
-        "objection_handling": 50,
-        "clarity": 50,
-        "pacing": 50,
-        "active_listening": 50,
-        "closing": 50,
-        "rapport": 50,
-        "calls_analyzed": 0,
-        "computed_at": datetime.now(timezone.utc).isoformat(),
-    }
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+    two_weeks_ago = now - timedelta(days=14)
 
     with get_db_session() as db:
-        row = (
-            db.query(
-                func.avg(SessionScore.tonality_score),
-                func.avg(SessionScore.pacing_score),
-                func.avg(SessionScore.objection_handling_score),
-                func.avg(SessionScore.talk_listen_ratio),
-                func.avg(SessionScore.overall_score),
-                func.count(SessionScore.id),
-            )
-            .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-            .filter(TrainingSession.user_id == uid)
-            .first()
-        )
+        all_row = _query_skill_score_avgs(db, uid)
+        prev_row = _query_skill_score_avgs(db, uid, since=two_weeks_ago, until=week_ago)
 
-    if not row or not row[5] or int(row[5] or 0) == 0:
-        return {"current": neutral, "previous": None, "history": [], "tips": []}
+    current = _row_to_skill_snapshot(all_row)
+    if not current:
+        return {"current": None, "previous": None, "history": [], "tips": []}
 
-    ton, pac, obj, tlr, ovr, n = row
-    ton = _num(ton)
-    pac = _num(pac)
-    obj = _num(obj)
-    tlr = _num(tlr)
-    ovr = _num(ovr)
+    previous = _row_to_skill_snapshot(prev_row)
+    tips = _build_skill_tips(current, previous)
 
-    current = {
-        "empathy": int(max(0, min(100, ton * 0.95))),
-        "confidence": int(max(0, min(100, ovr * 0.98))),
-        "objection_handling": int(max(0, min(100, obj))),
-        "clarity": int(max(0, min(100, ton * 0.85 + pac * 0.15))),
-        "pacing": int(max(0, min(100, pac))),
-        "active_listening": int(max(0, min(100, tlr))),
-        "closing": int(max(0, min(100, ovr * 0.92 + obj * 0.08))),
-        "rapport": int(max(0, min(100, ton * 0.90 + ovr * 0.10))),
-        "calls_analyzed": int(n or 0),
-        "computed_at": datetime.now(timezone.utc).isoformat(),
-    }
-
-    return {"current": current, "previous": None, "history": [], "tips": []}
+    return {"current": current, "previous": previous, "history": [], "tips": tips}
 
 
 # CHANGED: now returns breakdown { quiz_score, activity_score, voice_score } per module.

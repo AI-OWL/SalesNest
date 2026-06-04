@@ -291,6 +291,7 @@ export function Sidebar() {
     }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
+    if (href === '/settings') return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
@@ -637,9 +638,12 @@ export function Sidebar() {
         <div className="sn-sidebar__user-footer">
           <button
             type="button"
-            className="shrink-0 rounded-full sn-focus-ring cursor-pointer hover:opacity-75 transition-opacity"
-            aria-label="Go to profile"
-            title={displayName}
+            className={cn(
+              'flex min-w-0 flex-1 items-center gap-2.5 rounded-lg border-0 bg-transparent p-0 text-left',
+              'cursor-pointer transition-opacity hover:opacity-80 sn-focus-ring',
+            )}
+            aria-label={`Open ${displayName}'s profile`}
+            title="Profile"
             onClick={() => router.push('/profile')}
           >
             {showAvatar ? (
@@ -657,16 +661,16 @@ export function Sidebar() {
                 {initials}
               </div>
             )}
-          </button>
-          <div className="sn-sidebar__user-text hide-on-collapse">
-            <div className="sn-sidebar__user-name-row">
-              <p className="sn-sidebar__user-name">{displayName}</p>
-              <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
+            <div className="sn-sidebar__user-text hide-on-collapse">
+              <div className="sn-sidebar__user-name-row">
+                <p className="sn-sidebar__user-name">{displayName}</p>
+                <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
+              </div>
+              <p className="sn-sidebar__user-role">
+                {role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
+              </p>
             </div>
-            <p className="sn-sidebar__user-role">
-              {role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
-            </p>
-          </div>
+          </button>
           <button
             type="button"
             className="sn-sidebar__logout-btn sn-focus-ring"

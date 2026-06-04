@@ -253,7 +253,6 @@ export function WorkspaceDashboard({
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
                 onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
-                onboardingReady={onboardingReady}
                 className="min-h-0 flex-1"
               />
             </div>

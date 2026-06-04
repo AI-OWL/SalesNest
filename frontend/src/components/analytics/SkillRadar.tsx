@@ -24,7 +24,7 @@ export interface SkillSnapshot {
 }
 
 export interface SkillRadarData {
-  current: SkillSnapshot
+  current: SkillSnapshot | null
   previous?: SkillSnapshot | null
   history?: Array<SkillSnapshot & { computed_at: string }>
   tips?: Array<{ skill: string; label: string; score: number; tip: string; delta: number | null }>
@@ -97,7 +97,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
   useEffect(() => { setMounted(true) }, [])
 
   if (loading || !mounted) return <SkillRadarSkeleton />
-  if (!data) return null
+  if (!data?.current) return null
 
   const radarData = buildRadarData(data.current, data.previous)
   const size = compact ? undefined : 380

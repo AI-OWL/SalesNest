@@ -1,7 +1,7 @@
 [project]
-name = "salesnest-backend"
+name = "salesnest-api"
 version = "1.0.0"
-description = "SalesNest FastAPI backend"
+description = "SalesNest FastAPI API (apps/api)"
 requires-python = ">=3.11"
 
 [tool.black]

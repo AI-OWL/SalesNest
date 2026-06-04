@@ -1,301 +1,232 @@
 # SalesNest
 
-AI-powered sales training platform that simulates real prospect conversations using dynamic buyer personas.
+SalesNest is an AI-powered sales training platform. Reps practice realistic buyer conversations, complete Hatch learning modules, and managers get analytics on skill gaps. The product connects to CRMs and (roadmap) workspace tools like Slack and Gmail for coaching signals.
 
-## Overview
+This repository is a **monorepo**: web app, API, shared packages, and infrastructure live together so we can split into microservices later without rewriting everything.
 
-SalesNest helps sales teams practice realistic conversations with AI-powered buyer personas based on industry, DISC personality types, demographics, and objection patterns. The platform provides real-time voice training with AI personas, lead research/enrichment, CRM integrations, and performance analytics.
+---
 
-## Tech Stack
+## Who this repo is for
 
-### Frontend
-- Next.js 14 (App Router)
-- TypeScript
-- TailwindCSS
-- Zustand (state management)
-- Supabase Auth
-- Deployed on **AWS** (EC2 + ECR)
+| Role | You will mostly work in |
+|------|-------------------------|
+| Frontend engineer | `frontend/` |
+| Backend engineer | `apps/api/` |
+| Platform / DevOps | `infrastructure/`, `.github/workflows/` |
+| ML / agent engineer | `apps/ai-orchestrator/`, `apps/mcp-data-services/` (scaffolds) |
 
-### Backend
-- FastAPI (Python 3.11+)
-- SQLAlchemy ORM
-- Supabase PostgreSQL
-- OpenAI Realtime API (voice)
-- Deployed on **AWS** (EC2 + ECR)
+---
 
-### Database
-- Supabase PostgreSQL
-- Row Level Security (RLS)
+## What the system does (high level)
 
-## Project Structure
+1. **Reps** log in (Supabase Auth), run **voice or text training** with AI buyer personas, and complete **Hatch** courses.
+2. **Admins** configure Company DNA, courses, teams, and CRM connections (HubSpot, Salesforce, etc.).
+3. The **API** (`apps/api`) handles auth, business logic, WebSockets, and integrations.
+4. The **frontend** (`frontend`) is the Next.js app reps and admins use in the browser.
+5. **Postgres** (Supabase) stores profiles, sessions, courses, CRM connections, and analytics.
 
-```
-├── frontend/                 # Next.js application
-│   ├── src/
-│   │   ├── app/             # App router pages
-│   │   ├── components/      # Reusable UI components
-│   │   ├── features/        # Feature modules (leads, training, crm, personas)
-│   │   ├── store/           # Zustand stores
-│   │   ├── lib/             # Utilities (audio, supabase client)
-│   │   └── types/           # TypeScript types
-│   └── ...
-├── backend/                  # FastAPI application
-│   ├── app/
-│   │   ├── features/        # Feature modules
-│   │   │   ├── auth/        # Supabase JWT auth
-│   │   │   ├── training/    # Training sessions
-│   │   │   ├── personas/    # Buyer personas
-│   │   │   ├── scoring/     # AI scoring engine
-│   │   │   ├── intelligence/# Lead research & enrichment
-│   │   │   └── crm/         # CRM integrations (HubSpot, Salesforce, Follow Up Boss)
-│   │   ├── models/          # SQLAlchemy models
-│   │   └── ...
-│   ├── main.py              # FastAPI entry point
-│   └── requirements.txt
-└── package.json             # Root workspace config
+Roadmap: **workspace watch** (Flow B) will ingest Slack/Gmail activity, detect skill gaps, and notify admins to create training modules.
+
+---
+
+## Repository map
+
+```text
+SalesNest/
+├── frontend/                 # Next.js 14 web application
+├── apps/
+│   └── api/                  # FastAPI — main REST + WebSocket API (run this for backend)
+│   ├── ingestion-worker/     # (scaffold) background sync jobs
+│   ├── mcp-data-services/    # (scaffold) MCP tool servers
+│   └── ai-orchestrator/      # (scaffold) LangGraph workflows
+├── packages/
+│   └── ts-types/             # @salesnest/ts-types — shared TypeScript types
+├── infrastructure/           # Terraform / AWS
+├── backend/                  # Legacy path → use apps/api instead
+├── MONOREPO.md               # Architecture and dependency rules
+└── package.json              # Root dev scripts (install, dev, test)
 ```
 
-## Getting Started
+Deeper detail: [`MONOREPO.md`](MONOREPO.md) and each folder’s `README.md`.
 
-### Prerequisites
-- Node.js 18+
-- Python 3.11+
-- Git
-- Supabase account
-- OpenAI API key
+---
 
-### Cloning the Repository
+## Prerequisites
+
+Install these before your first run:
+
+| Tool | Version | Used for |
+|------|---------|----------|
+| **Node.js** | 20.x LTS | Frontend, npm workspaces |
+| **npm** | 9+ | Install JS dependencies |
+| **Python** | 3.11+ | API |
+| **Git** | any recent | Clone repo |
+
+You also need:
+
+- A **Supabase** project (auth + Postgres), or local auth mode for UI-only dev
+- **API keys** in `apps/api/.env` (OpenAI, etc.) — see `apps/api/.env.example`
+
+Optional: Docker, AWS CLI (deploy), `make` (shortcut in `apps/api`).
+
+---
+
+## First-time setup (full stack)
+
+Run from the **repository root** unless a step says otherwise.
+
+### 1. Clone and install JavaScript dependencies
 
 ```bash
-git clone <repository-url>
+git clone <repo-url> SalesNest
 cd SalesNest
+npm run install:all
 ```
 
-### Local Development Setup
+This installs root and frontend dependencies. The frontend links `@salesnest/ts-types` from `packages/ts-types` automatically.
 
-1. **Install dependencies:**
+### 2. Configure the API
 
 ```bash
-# Install frontend dependencies
-cd frontend
-npm install
-
-# Install backend dependencies
-cd ../backend
+cd apps/api
 python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-python3 -m pip install -r requirements.txt
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env            # then edit .env with your secrets
 ```
 
-2. **Set up environment variables:**
+Required variables are documented in [`apps/api/.env.example`](apps/api/.env.example). At minimum for local dev: `DATABASE_URL` or `DIRECT_URL`, `SUPABASE_*`, `OPENAI_API_KEY`.
 
-Frontend (`frontend/.env.local`):
+### 3. Configure the frontend
+
+```bash
+cd frontend
+cp .env.local.example .env.local
+```
+
+Minimum for local dev with Supabase:
+
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_WS_URL=ws://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=<your-project-url>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
 ```
 
-Backend (`backend/.env`):
-```env
-# Database
-DATABASE_URL=postgresql://...
-SUPABASE_URL=your-supabase-url
-SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+For UI-only dev without Supabase, see [`frontend/README.md`](frontend/README.md) (local auth mode).
 
-# AI
-OPENAI_API_KEY=your-openai-key
-
-# CRM (optional)
-CREDENTIALS_ENCRYPTION_KEY=your-fernet-key
-HUBSPOT_CLIENT_ID=...
-HUBSPOT_CLIENT_SECRET=...
-SALESFORCE_CLIENT_ID=...
-SALESFORCE_CLIENT_SECRET=...
-
-# CORS
-FRONTEND_URL=http://localhost:3000
-```
-
-3. **Run development servers:**
+### 4. Install Python API dependencies from root (optional shortcut)
 
 ```bash
-# From project root, run both servers:
-npm run dev
+npm run install:backend
+```
 
-# Or run separately:
-# Frontend (localhost:3000)
-cd frontend
-npm run dev
+---
 
-# Backend (localhost:8000) - in a separate terminal
-cd backend
+## Running the application (daily dev)
+
+### Option A — API and frontend together (recommended)
+
+From repo root:
+
+```bash
+npm run dev
+```
+
+- Frontend: http://localhost:3000  
+- API: http://localhost:8000  
+- API docs: http://localhost:8000/docs  
+
+### Option B — Run separately (two terminals)
+
+**Terminal 1 — API**
+
+```bash
+cd apps/api
 source venv/bin/activate
-uvicorn main:app --reload
+uvicorn main:app --reload --port 8000
+# or: make run-dev
 ```
 
-## Developer Workflow
-
-### Before Pushing Code
-
-**Always run CI checks locally before pushing to ensure builds pass:**
-
-1. **Run the CI check script** (validates frontend build and backend code quality):
+**Terminal 2 — Frontend**
 
 ```bash
-# From project root
-./ci-check.sh
+npm run dev:frontend
 ```
 
-This script will:
-- Validate frontend build
-- Check backend code formatting (Black)
-- Check backend import sorting (isort)
-- Verify application imports
+### Verify it works
 
-2. **If formatting issues are found, fix them:**
+1. Open http://localhost:3000 and sign in (or use local auth mode).
+2. Open http://localhost:8000/health — should return healthy status when DB is configured.
+3. Browser network calls should go to `NEXT_PUBLIC_API_URL` (localhost:8000).
+
+---
+
+## Shared TypeScript types
+
+The package **`@salesnest/ts-types`** lives in `packages/ts-types/`. The frontend depends on it via a local `file:` link in `frontend/package.json`.
+
+```typescript
+import type { AdminAlertWire } from '@salesnest/ts-types'
+```
+
+After pulling changes that touch types:
 
 ```bash
-# Auto-format backend code
-cd backend
-python3 -m black .
-python3 -m isort .
+cd frontend && npm install    # refreshes the local types package link
 ```
 
-3. **Verify frontend build manually (optional):**
+Details: [`packages/ts-types/README.md`](packages/ts-types/README.md).
 
-```bash
-cd frontend
-npm run build
-```
+---
 
-### Pre-Push Checklist
+## Tests and quality checks
 
-Before pushing your code, ensure:
+| Check | Command |
+|-------|---------|
+| Frontend lint | `npm run lint:frontend` |
+| Frontend build | `npm run build:frontend` |
+| API tests | `npm run test:api` (needs `apps/api` venv + env vars) |
+| Local CI-style check | `./ci-check.sh` |
 
-- [ ] All local changes are committed
-- [ ] `./ci-check.sh` passes successfully
-- [ ] Frontend builds without errors (`npm run build` in `frontend/`)
-- [ ] Backend code is properly formatted (`python3 -m black .` and `python3 -m isort .`)
-- [ ] No TypeScript/ESLint errors in frontend
-- [ ] Application imports successfully
+GitHub Actions runs the same checks on pull requests (see `.github/workflows/pr-checks.yml`).
 
-### Recommended Workflow
+---
 
-```bash
-# 1. Make your changes
-# ... edit files ...
+## Deployment (overview)
 
-# 2. Stage your changes
-git add .
+- **CI/CD:** push to `main` triggers build and deploy via GitHub Actions (ECR + EC2).
+- **Docker:** `apps/api/Dockerfile`, `frontend/Dockerfile`.
+- **Infra:** `infrastructure/` (Terraform).
 
-# 3. Run CI checks BEFORE committing
-./ci-check.sh
+Production URLs and secrets are configured in GitHub repository variables/secrets, not in this README.
 
-# 4. If checks pass, commit
-git commit -m "Your commit message"
+---
 
-# 5. Push to GitHub
-git push
+## Common issues
 
-# 6. GitHub Actions CI will run automatically
-# Check results in GitHub → Actions tab or PR status
-```
+| Problem | What to check |
+|---------|----------------|
+| Frontend cannot reach API | `NEXT_PUBLIC_API_URL=http://localhost:8000`, API running on 8000 |
+| API DB errors | `apps/api/.env` `DIRECT_URL` / `DATABASE_URL`, Supabase pooler URL |
+| `Module not found: @salesnest/ts-types` | Run `cd frontend && npm install` |
+| Old `backend/` path | Code moved to `apps/api/` — see [`backend/README.md`](backend/README.md) |
+| Port already in use | Stop other uvicorn/next processes or change ports |
 
-### CI/CD Pipeline
+---
 
-GitHub Actions runs the **Pipeline** workflow (`.github/workflows/pr-checks.yml`):
+## Documentation index
 
-| When | What runs |
-|------|-----------|
-| **Pull requests** to `main` / `develop` | Full CI (lint, build, tests, Docker, Terraform validate) — **this must pass before merge** if branch protection is enabled |
-| **Push** to `main` / `develop` | Same CI; on `main` only, deploy runs **after** CI succeeds |
+| Document | Contents |
+|----------|----------|
+| [`MONOREPO.md`](MONOREPO.md) | Monorepo rules and service diagram |
+| [`frontend/README.md`](frontend/README.md) | Web app setup and structure |
+| [`apps/api/README.md`](apps/api/README.md) | API setup, Docker, tests |
+| [`apps/README.md`](apps/README.md) | All deployable apps |
+| [`packages/README.md`](packages/README.md) | Shared libraries |
 
-**Merge gating (recommended):** In GitHub → **Settings → Branches**, require the status check **`CI — all checks passed`**. See [`.github/CI.md`](.github/CI.md) for the full checklist and local commands.
+---
 
-Manual deploy without a code push: **Deploy (manual)** workflow (`.github/workflows/deploy.yml`).
+## License and support
 
-## Production Deployment
-
-### AWS (Frontend & Backend)
-
-On **push to `main`**, the Pipeline builds Docker images, pushes to ECR, and deploys to EC2 via SSM **only after** all CI jobs succeed. For a one-off redeploy, use the manual workflow above.
-
-**Frontend** (e.g. in your ALB/EC2 env or build-time):
-```
-NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-NEXT_PUBLIC_API_URL=https://your-backend-api.example.com
-NEXT_PUBLIC_WS_URL=wss://your-backend-api.example.com
-```
-
-**Backend** (e.g. EC2/ECS env):
-```
-DATABASE_URL=postgresql://...
-SUPABASE_URL=https://xxx.supabase.co
-SUPABASE_ANON_KEY=eyJ...
-SUPABASE_SERVICE_ROLE_KEY=eyJ...
-OPENAI_API_KEY=sk-...
-CREDENTIALS_ENCRYPTION_KEY=...
-FRONTEND_URL=https://your-frontend.example.com
-```
-
-### Supabase
-
-Required tables (run migrations in SQL Editor):
-- `profiles` - User profiles
-- `organizations` - Multi-tenant organizations
-- `personas` - AI buyer personas
-- `training_sessions` - Training session records
-- `leads` - Sales leads
-- `scouting_reports` - Lead research reports
-- `research_cache` - Research caching
-- `crm_connections` - CRM integration credentials
-- `personality_profiles` - Personality analysis results (see `backend/sql/create_personality_profiles.sql`)
-
-## Features
-
-### Voice Training
-Real-time voice conversations with AI buyer personas using OpenAI's Realtime API. Personas are based on DISC personality types with industry-specific backgrounds.
-
-### Lead Intelligence
-- Import leads from CRMs (HubSpot, Salesforce, Follow Up Boss)
-- AI-powered lead research and enrichment
-- Scouting reports with personalized talking points
-
-### CRM Integrations
-- **Follow Up Boss**: API key authentication
-- **HubSpot**: OAuth 2.0
-- **Salesforce**: OAuth 2.0
-
-### AI Scoring
-Post-session analysis scoring:
-- Tonality
-- Pacing
-- Objection handling
-- Talk/listen ratio
-
-## Authentication
-
-Uses Supabase Auth with JWT tokens. All API routes are protected - tokens are verified against Supabase on each request.
-
-### Google SSO: “Continue to …supabase.co”
-
-Google’s account picker shows the **OAuth redirect host** that Supabase uses for the token exchange (`https://<project-ref>.supabase.co/auth/v1/callback`). Your app’s `redirectTo` (`/auth/callback` on SalesNest) runs **after** that step, so changing only frontend copy cannot replace that hostname.
-
-To show your own domain (e.g. `api.salesnest.org`):
-
-1. **Supabase custom domain** (paid add-on; use a **subdomain**, not the apex). Supabase documents this for OAuth branding: [Custom domains](https://supabase.com/docs/guides/platform/custom-domains). Alternatively, a **vanity subdomain** on `*.supabase.co` improves the string but still shows `supabase.co`.
-2. **Before activating** the custom domain, in [Google Cloud Console](https://console.cloud.google.com/) → your OAuth client → **Authorized redirect URIs**, add  
-   `https://<your-supabase-custom-host>/auth/v1/callback`  
-   alongside the existing `https://<project-ref>.supabase.co/auth/v1/callback`.
-3. After activation, set **`NEXT_PUBLIC_SUPABASE_URL`** (and backend **`SUPABASE_URL`**) to `https://<your-supabase-custom-host>` so the browser talks to Auth on the branded host. Keys stay the same.
-4. In Supabase Dashboard → **Authentication** → **URL configuration**, keep **Site URL** and redirect URLs aligned with your real app origin (e.g. `https://salesnest.org`).
-
-Google’s **OAuth consent screen** (app name, logo, authorized domains) is configured separately in Google Cloud and affects branding in addition to the redirect host.
-
-## License
-
-Proprietary - All rights reserved.
+Internal AIOWL / SalesNest project. For access to Supabase, API keys, and deploy credentials, contact your team lead.

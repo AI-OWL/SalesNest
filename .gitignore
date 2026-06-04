@@ -15,6 +15,8 @@ ENV/
 .env.local
 .env.*.local
 backend/.env
+apps/api/.env
+apps/api/venv/
 frontend/.env.local
 # Next.js
 .next/
@@ -61,8 +63,9 @@ terraform.tfvars
 .turbo/
 
 # Local storage (audio files, etc.)
-backend/storage/audio/*.wav
-!backend/storage/audio/.gitkeep
+apps/api/storage/audio/*.wav
+!apps/api/storage/audio/.gitkeep
 # Voice in-memory SQLite session store (created at runtime)
+apps/api/voice_sessions.db
 backend/voice_sessions.db
 voice_sessions.db

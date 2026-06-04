@@ -42,6 +42,6 @@ async def db_connectivity_check():
                 "ok": False,
                 "db_mode": settings.DB_MODE,
                 "error": str(e),
-                "hint": "Check backend/.env DATABASE_URL points to Supabase Postgres (not localhost) and includes sslmode=require.",
+                "hint": "Check apps/api/.env DATABASE_URL points to Supabase Postgres (not localhost) and includes sslmode=require.",
             },
         )

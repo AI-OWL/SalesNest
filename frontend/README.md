@@ -1,75 +1,149 @@
-# SalesNest Frontend
+# Frontend (Next.js)
 
-Next.js 14 frontend with TypeScript, TailwindCSS, and Supabase.
+The SalesNest **web application** — what reps and admins use in the browser.
 
-## Setup
+| | |
+|---|---|
+| **Stack** | Next.js 14 (App Router), TypeScript, Tailwind CSS, Supabase Auth |
+| **Default URL** | http://localhost:3000 |
+| **Talks to** | API at `NEXT_PUBLIC_API_URL` (default http://localhost:8000) |
 
-1. Install dependencies:
+---
+
+## Prerequisites
+
+- Node.js **20.x**
+- npm **9+**
+- API running locally — see [`apps/api/README.md`](../apps/api/README.md)
+
+Install dependencies (from this folder):
+
 ```bash
 npm install
 ```
 
-2. Set up environment variables:
+Or from repo root: `npm run install:all` (installs root + frontend).
+
+---
+
+## Environment variables
+
+Copy the example file and edit:
+
 ```bash
 cp .env.local.example .env.local
-# Edit .env.local with your configuration
 ```
 
-### Local dev without Supabase (local auth mode)
+### Recommended (Supabase auth)
 
-If you want to run the UI **without Supabase configured**, set:
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_WS_URL=ws://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+### Local auth only (no Supabase)
+
+Useful for UI work without full backend auth:
 
 ```env
 NEXT_PUBLIC_AUTH_MODE=local
 NEXT_PUBLIC_API_URL=http://localhost:8000
-```
-
-This uses the built-in dev user/session and skips Supabase auth. (Supabase env vars are not required in this mode.)
-
-### Supabase-backed auth mode (recommended)
-
-Add these to `frontend/.env.local`:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_WS_URL=ws://localhost:8000
 ```
 
-3. Run the development server:
+---
+
+## Run locally
+
+From this folder:
+
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser.
+Or from repo root:
 
-## Architecture
-
-Feature-first structure:
-
-```
-src/
-├── app/              # Next.js App Router pages
-├── features/         # Feature modules
-│   └── {feature}/
-│       ├── components/   # Feature-specific components
-│       ├── hooks/        # Feature-specific hooks
-│       └── api/          # API calls for this feature
-├── lib/              # Shared utilities
-└── types/            # TypeScript types
+```bash
+npm run dev:frontend
 ```
 
-## Key Technologies
+Open http://localhost:3000.
 
-- **Next.js 14**: React framework with App Router
-- **TypeScript**: Type safety
-- **TailwindCSS**: Utility-first CSS
-- **Supabase**: Authentication and database
+### Clean dev (clear Next cache)
 
-## Building for Production
+```bash
+npm run dev:clean
+```
+
+---
+
+## Shared types (`@salesnest/ts-types`)
+
+Types shared with the API contract live in the monorepo package:
+
+```text
+packages/ts-types/   →  npm name: @salesnest/ts-types
+```
+
+**Import in new code:**
+
+```typescript
+import type { AdminAlertWire } from '@salesnest/ts-types'
+```
+
+**Re-export** (optional): `src/types/shared.ts` re-exports the package for convenience.
+
+If you see `Module not found: @salesnest/ts-types`, run `npm install` inside `frontend/` (refreshes the `file:../packages/ts-types` link).
+
+---
+
+## Project structure
+
+```text
+frontend/
+  src/
+    app/           # Routes (App Router)
+    features/      # Feature modules (training, hatch, crm, …)
+    components/    # Shared UI
+    lib/           # API client, Supabase, utilities
+    store/         # Zustand state
+    types/         # App-specific types + shared re-exports
+  public/
+  .env.local       # Your secrets (not committed)
+```
+
+---
+
+## Production build
 
 ```bash
 npm run build
-npm start
+npm run start
 ```
+
+CI uses the same `npm run build` with placeholder `NEXT_PUBLIC_*` env vars.
+
+---
+
+## Lint
+
+```bash
+npm run lint
+```
+
+---
+
+## Troubleshooting
+
+| Issue | Fix |
+|-------|-----|
+| API calls fail / CORS | Ensure API is up; `NEXT_PUBLIC_API_URL` must match API port |
+| Chunk load timeout in dev | Try `npm run dev:clean` |
+| Types package missing | `cd .. && npm install` |
+| WebSocket errors | Set `NEXT_PUBLIC_WS_URL=ws://localhost:8000` |
+
+More: root [`README.md`](../README.md).

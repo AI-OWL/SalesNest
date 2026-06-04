@@ -9,7 +9,7 @@ Requires: DB_MODE=supabase, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (via backend
 
 Usage (from repo root or backend/):
 
-  cd backend && PYTHONPATH=. python scripts/create_dna_onboarding_test_user.py
+  cd apps/api && PYTHONPATH=. python scripts/create_dna_onboarding_test_user.py
 
   PYTHONPATH=. python scripts/create_dna_onboarding_test_user.py \\
     --email you@example.com --password 'YourSecurePass1!' --role admin

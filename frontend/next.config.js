@@ -10,7 +10,11 @@ const nextConfig = {
     return config
   },
   // Spline is an ESM-only package — transpile it for webpack compatibility
-  transpilePackages: ['@splinetool/react-spline', '@splinetool/runtime'],
+  transpilePackages: [
+    '@salesnest/ts-types',
+    '@splinetool/react-spline',
+    '@splinetool/runtime',
+  ],
   experimental: {
     optimizePackageImports: [
       'lucide-react',

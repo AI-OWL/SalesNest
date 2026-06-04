@@ -54,7 +54,7 @@ See `backend/.env.example` for commented placeholders.
 From the `backend` directory, with DB and OpenAI credentials same as the API:
 
 ```bash
-cd backend
+cd apps/api
 export PYTHONPATH=.
 python -m app.features.hatch_admin.dna_module_generation_worker
 ```

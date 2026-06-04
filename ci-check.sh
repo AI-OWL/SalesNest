@@ -12,7 +12,7 @@ cd ..
 
 echo ""
 echo "Validating Backend Code Quality..."
-cd backend
+cd apps/api
 
 # Check if Python is available
 if ! command -v python3 &> /dev/null; then

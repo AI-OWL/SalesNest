@@ -174,13 +174,16 @@ export function WorkspaceDashboard({
     (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
     (dashboard.team_stats?.total_enrolled ?? 0) === 0;
 
-  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
     hasRepAnalyticsData:
       (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
   });
-  const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
+  const setupCopy =
+    onboardingReady && onboardingPhase
+      ? workspaceEmptyStateCopy(onboardingPhase)
+      : { title: workspaceCopy.firstRun.title, description: workspaceCopy.firstRun.sub };
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -212,7 +215,9 @@ export function WorkspaceDashboard({
             <div className="mt-5">
               <WorkspaceOnboardingEmptyActions
                 phase={onboardingPhase}
+                loading={!onboardingReady}
                 createCourseHref="/library/create?cohort=new_hire&from=workspace"
+                assignHref="/library?tab=courses"
                 className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
               />
             </div>
@@ -247,7 +252,8 @@ export function WorkspaceDashboard({
                 cc={cc}
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
-                onboardingPhase={onboardingPhase}
+                onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+                onboardingReady={onboardingReady}
                 className="min-h-0 flex-1"
               />
             </div>

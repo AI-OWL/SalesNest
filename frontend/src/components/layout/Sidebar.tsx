@@ -136,6 +136,7 @@ function SidebarNavLink({
   badge,
   badgeVariant,
   onPrefetch,
+  variant = 'default',
 }: {
   href: string;
   label: string;
@@ -146,6 +147,7 @@ function SidebarNavLink({
   badge?: number;
   badgeVariant?: 'sessions' | 'alert';
   onPrefetch?: () => void;
+  variant?: 'default' | 'cta';
 }) {
   const showBadge = badge !== undefined && badge > 0;
   return (
@@ -158,7 +160,7 @@ function SidebarNavLink({
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
-      className={cn('sn-ni', active && 'on')}
+      className={cn('sn-ni', variant === 'cta' && 'sn-ni--cta', active && 'on')}
     >
       <span className="sn-ni__icon">
         <NavIconRenderer kind={icon} />
@@ -384,9 +386,10 @@ export function Sidebar() {
       href: string
       icon: NavIcon
       badge?: number
+      variant?: 'default' | 'cta'
     }> = []
     if (canCreateModules) {
-      items.push({ label: 'New course', href: '/library/create', icon: Plus })
+      items.push({ label: 'New course', href: '/library/create', icon: Plus, variant: 'cta' })
     }
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
@@ -554,6 +557,7 @@ export function Sidebar() {
                 collapsed={effectiveCollapsed}
                 onNavigate={isMobile ? closeMobileMenu : undefined}
                 badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
+                variant={item.variant}
                 onPrefetch={() => navPrefetchForHref(item.href)}
               />
             ))

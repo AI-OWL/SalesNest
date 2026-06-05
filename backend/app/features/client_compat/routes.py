@@ -176,7 +176,9 @@ def _row_to_skill_snapshot(row) -> Optional[Dict[str, Any]]:
     if not row or not row[5] or int(row[5] or 0) == 0:
         return None
     ton, pac, obj, tlr, ovr, n = row
-    return _skill_snapshot_from_avgs(_num(ton), _num(pac), _num(obj), _num(tlr), _num(ovr), int(n or 0))
+    return _skill_snapshot_from_avgs(
+        _num(ton), _num(pac), _num(obj), _num(tlr), _num(ovr), int(n or 0)
+    )
 
 
 def _build_skill_tips(
@@ -197,7 +199,9 @@ def _build_skill_tips(
                 "skill": key,
                 "label": label,
                 "score": score,
-                "tip": _SKILL_TIP_COPY.get(key, f"Drill {label.lower()} in your next practice session."),
+                "tip": _SKILL_TIP_COPY.get(
+                    key, f"Drill {label.lower()} in your next practice session."
+                ),
                 "delta": delta,
             }
         )

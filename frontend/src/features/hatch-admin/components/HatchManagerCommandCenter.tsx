@@ -98,7 +98,7 @@ export function HatchManagerCommandCenter({
     () => buildCommandCenterResponse(dashboard, teamAnalytics, enrolledProgressReps),
     [dashboard, teamAnalytics, enrolledProgressReps],
   );
-  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
     hasRepAnalyticsData:
@@ -106,7 +106,10 @@ export function HatchManagerCommandCenter({
       (cc.skill_matrix?.length ?? 0) > 0 ||
       (teamAnalytics?.heatmap?.length ?? 0) > 0,
   });
-  const skillMatrixEmptyCopy = workspaceEmptyStateCopy(onboardingPhase);
+  const skillMatrixEmptyCopy =
+    onboardingReady && onboardingPhase
+      ? workspaceEmptyStateCopy(onboardingPhase)
+      : { title: '', description: 'Invite reps and assign courses to populate skill scores.' };
   const [selectedRep, setSelectedRep] = useState<RepDetail | null>(null);
 
   const simHigh = cc.metrics.sim_mastery_pct > 80;
@@ -411,7 +414,8 @@ export function HatchManagerCommandCenter({
           <TeamSkillRadar
             skill_radar_reps={cc.skill_radar_reps}
             team_focus_area={cc.team_focus_area}
-            onboardingEmptyPhase={isEnterprise ? onboardingPhase : undefined}
+            onboardingEmptyPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+            onboardingEmptyLoading={!onboardingReady}
             flushSurface={false}
           />
           ) : null}
@@ -482,7 +486,10 @@ export function HatchManagerCommandCenter({
                   <p className="max-w-sm text-sm text-muted-foreground">
                     {skillMatrixEmptyCopy.description}
                   </p>
-                  <WorkspaceOnboardingEmptyActions phase={onboardingPhase} />
+                  <WorkspaceOnboardingEmptyActions
+                    phase={onboardingPhase}
+                    loading={!onboardingReady}
+                  />
                 </div>
               </div>
             ) : (

@@ -3,11 +3,15 @@ from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
-from app.workspace.contracts import ConnectorCredentials
-
 from app.database import get_db_session
 from app.features.crm.encryption import decrypt_credentials, encrypt_credentials
-from app.models import OrgMcpToolRegistry, WorkspaceConnection, WorkspaceIngestEvent, WorkspaceSyncRun
+from app.models import (
+    OrgMcpToolRegistry,
+    WorkspaceConnection,
+    WorkspaceIngestEvent,
+    WorkspaceSyncRun,
+)
+from app.workspace.contracts import ConnectorCredentials
 
 from .dto import McpToolRegistryItem, WorkspaceConnectionResponse
 
@@ -72,7 +76,9 @@ class WorkspaceData:
             )
             return self.connection_to_response(row) if row else None
 
-    def get_connection_row(self, organization_id: UUID, provider: str) -> Optional[WorkspaceConnection]:
+    def get_connection_row(
+        self, organization_id: UUID, provider: str
+    ) -> Optional[WorkspaceConnection]:
         with get_db_session() as db:
             return (
                 db.query(WorkspaceConnection)
@@ -85,7 +91,11 @@ class WorkspaceData:
 
     def get_connection_by_id(self, connection_id: UUID) -> Optional[WorkspaceConnection]:
         with get_db_session() as db:
-            return db.query(WorkspaceConnection).filter(WorkspaceConnection.id == connection_id).first()
+            return (
+                db.query(WorkspaceConnection)
+                .filter(WorkspaceConnection.id == connection_id)
+                .first()
+            )
 
     async def upsert_credentials(
         self,
@@ -248,7 +258,11 @@ class WorkspaceData:
             run.error_message = error_message
             run.finished_at = datetime.utcnow()
 
-            conn = db.query(WorkspaceConnection).filter(WorkspaceConnection.id == run.connection_id).first()
+            conn = (
+                db.query(WorkspaceConnection)
+                .filter(WorkspaceConnection.id == run.connection_id)
+                .first()
+            )
             if conn:
                 conn.sync_cursor = cursor_after
                 conn.last_sync_at = datetime.utcnow()

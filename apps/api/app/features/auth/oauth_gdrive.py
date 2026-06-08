@@ -3,7 +3,11 @@ Google Workspace OAuth connect callback — Google Drive and future Gmail scopes
 """
 
 from app.core.config import settings
-from app.features.workspace.dto import OAuthCallbackRequest, OAuthURLResponse, WorkspaceConnectionResponse
+from app.features.workspace.dto import (
+    OAuthCallbackRequest,
+    OAuthURLResponse,
+    WorkspaceConnectionResponse,
+)
 from app.features.workspace.engine import WorkspaceEngine
 
 
@@ -22,6 +26,4 @@ async def handle_google_drive_oauth_callback(
 ) -> WorkspaceConnectionResponse:
     """Exchange the authorization code and persist the Google Drive connection."""
     redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/google_drive"
-    return await engine.handle_oauth_callback(
-        "google_drive", body.code, body.state, redirect_uri
-    )
+    return await engine.handle_oauth_callback("google_drive", body.code, body.state, redirect_uri)

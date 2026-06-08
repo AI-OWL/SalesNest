@@ -1482,6 +1482,7 @@ class PlaygroundService:
 
         from training_hub.data.real_estate_scenarios import get_scenario_by_id
         from training_hub.scenario_voice_start import start_predefined_scenario_session
+
         from app.voice.training_call_case import normalize_training_case
         from app.voice.training_call_direction import normalize_call_direction
 

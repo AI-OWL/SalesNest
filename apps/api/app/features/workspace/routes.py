@@ -12,6 +12,7 @@ from app.config import settings
 from app.features.auth.routes import get_current_user
 from app.features.company_dna.routes import _require_manager
 from app.features.crm.routes import get_organization_id
+
 from .dto import (
     McpToolRegistryListResponse,
     OAuthCallbackRequest,
@@ -85,9 +86,7 @@ async def oauth_callback(
 
             return await handle_slack_oauth_callback(engine, body)
         redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/{provider}"
-        return await engine.handle_oauth_callback(
-            provider, body.code, body.state, redirect_uri
-        )
+        return await engine.handle_oauth_callback(provider, body.code, body.state, redirect_uri)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

@@ -3,7 +3,11 @@ Slack OAuth connect callback — workspace thread ingestion (planned).
 """
 
 from app.core.config import settings
-from app.features.workspace.dto import OAuthCallbackRequest, OAuthURLResponse, WorkspaceConnectionResponse
+from app.features.workspace.dto import (
+    OAuthCallbackRequest,
+    OAuthURLResponse,
+    WorkspaceConnectionResponse,
+)
 from app.features.workspace.engine import WorkspaceEngine
 
 

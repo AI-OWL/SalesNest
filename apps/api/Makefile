@@ -39,9 +39,9 @@ test:
 
 lint:
 	@if command -v uv >/dev/null 2>&1; then \
-		uv run black app tests main.py && uv run isort app tests main.py; \
+		uv run black . && uv run isort .; \
 	else \
-		. venv/bin/activate && black app tests main.py && isort app tests main.py; \
+		. venv/bin/activate && black . && isort .; \
 	fi
 
 migrate:

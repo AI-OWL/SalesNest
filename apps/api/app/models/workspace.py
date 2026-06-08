@@ -5,7 +5,16 @@ Workspace integration models — Flow B (Slack, Gmail, Google Drive, etc.)
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
@@ -15,7 +24,9 @@ from . import Base
 class WorkspaceConnection(Base):
     __tablename__ = "workspace_connections"
     __table_args__ = (
-        UniqueConstraint("organization_id", "provider", name="workspace_connections_org_provider_unique"),
+        UniqueConstraint(
+            "organization_id", "provider", name="workspace_connections_org_provider_unique"
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -47,7 +58,9 @@ class WorkspaceConnection(Base):
     )
 
     organization = relationship("Organization", back_populates="workspace_connections")
-    sync_runs = relationship("WorkspaceSyncRun", back_populates="connection", cascade="all, delete-orphan")
+    sync_runs = relationship(
+        "WorkspaceSyncRun", back_populates="connection", cascade="all, delete-orphan"
+    )
     ingest_events = relationship(
         "WorkspaceIngestEvent", back_populates="connection", cascade="all, delete-orphan"
     )
@@ -163,7 +176,9 @@ class WorkspaceDocumentChunk(Base):
 class OrgMcpToolRegistry(Base):
     __tablename__ = "org_mcp_tool_registry"
     __table_args__ = (
-        UniqueConstraint("organization_id", "tool_id", name="org_mcp_tool_registry_org_tool_unique"),
+        UniqueConstraint(
+            "organization_id", "tool_id", name="org_mcp_tool_registry_org_tool_unique"
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

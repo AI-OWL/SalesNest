@@ -34,6 +34,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
+from training_hub.routes import router as training_hub_router
 
 from app.core.http_helpers import (
     correlation_id_from_request,
@@ -41,13 +42,11 @@ from app.core.http_helpers import (
     json_error_body,
 )
 from app.features.admin_dashboard import router as admin_dashboard_router
-from app.features.webhooks import router as webhooks_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
-from app.features.workspace import routes as workspace_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
 from app.features.hatch_admin import routes as hatch_admin_routes
@@ -71,8 +70,9 @@ from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
+from app.features.webhooks import router as webhooks_router
+from app.features.workspace import routes as workspace_routes
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
-from training_hub.routes import router as training_hub_router
 from app.voice.compat_router import router as voice_compat_router
 
 app = FastAPI(

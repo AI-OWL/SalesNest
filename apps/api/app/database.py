@@ -5,8 +5,8 @@ Prefer: ``from app.core.database import get_db, get_db_session, Base, engine``
 """
 
 from app.core.database import (
-    Base,
     DATABASE_URL,
+    Base,
     SessionLocal,
     engine,
     get_db,

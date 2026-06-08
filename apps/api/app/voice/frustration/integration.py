@@ -8,8 +8,8 @@ import re
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
 import structlog
-
 from training_hub.data.real_estate_scenarios import get_scenario_by_id
+
 from app.voice.frustration.engine import FrustrationEngine
 from app.voice.frustration.models import FrustrationEvent, FrustrationLevel, RecoveryEvent
 from app.voice.training_call_case import frustration_initial_adjustment, normalize_training_case

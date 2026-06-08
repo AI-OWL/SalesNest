@@ -5,10 +5,9 @@ Async workspace pull/webhook ingestion — used by API (manual sync) and ingesti
 import logging
 from uuid import UUID
 
-from app.workspace.connectors.registry import get_connector
-
 from app.config import settings
 from app.models import WorkspaceConnection
+from app.workspace.connectors.registry import get_connector
 
 from .data import WorkspaceData
 
@@ -26,7 +25,9 @@ class WorkspaceIngestionService:
             google_client_secret=settings.GOOGLE_CLIENT_SECRET,
         )
 
-    async def run_pull_sync(self, connection: WorkspaceConnection, *, trigger: str = "manual") -> int:
+    async def run_pull_sync(
+        self, connection: WorkspaceConnection, *, trigger: str = "manual"
+    ) -> int:
         connector = self._connector_for(connection.provider)
         if not connector:
             raise ValueError(f"No connector for provider: {connection.provider}")

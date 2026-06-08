@@ -8,14 +8,6 @@ from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnsw
 from .audit_logs import AuditLog
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
-from .workspace import (
-    AgentMemoryEntry,
-    OrgMcpToolRegistry,
-    WorkspaceConnection,
-    WorkspaceDocumentChunk,
-    WorkspaceIngestEvent,
-    WorkspaceSyncRun,
-)
 from .emotion_profile_db import EmotionProfileRecord
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
 from .hatch_call_attempts import HatchCallAttempt
@@ -56,6 +48,14 @@ from .subscriptions import Subscription
 from .team_invitations import TeamInvitation
 from .team_invite_links import TeamInviteLink
 from .training_sessions import TrainingSession
+from .workspace import (
+    AgentMemoryEntry,
+    OrgMcpToolRegistry,
+    WorkspaceConnection,
+    WorkspaceDocumentChunk,
+    WorkspaceIngestEvent,
+    WorkspaceSyncRun,
+)
 
 __all__ = [
     "AuditLog",

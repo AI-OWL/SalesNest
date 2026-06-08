@@ -3,11 +3,10 @@
 from typing import Dict, List, Optional
 from uuid import UUID
 
-from app.workspace.contracts import DocumentChunkV1
-from app.workspace.ingestion.chunking import chunk_text
-
 from app.database import get_db_session
 from app.models import WorkspaceDocumentChunk
+from app.workspace.contracts import DocumentChunkV1
+from app.workspace.ingestion.chunking import chunk_text
 
 
 class WorkspaceChunkingService:

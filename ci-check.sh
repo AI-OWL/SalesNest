@@ -39,7 +39,7 @@ python3 -m isort --check-only . || (echo "Import sorting validation failed. Run 
 echo "  → Verifying application module imports..."
 export DATABASE_URL="postgresql://test:test@localhost/test"
 export SUPABASE_URL="https://test.supabase.co"
-export SUPABASE_KEY="test_key"
+export SUPABASE_ANON_KEY="test_key"
 export OPENAI_API_KEY="test_key"
 export PERPLEXITY_API_KEY="test_key"
 

@@ -154,7 +154,9 @@ You are giving the rep a chance to prove themselves despite your cynicism.
 
 # ── Reaction mapping: user emotion → persona state transition ─────────────────
 
-from app.voice.emotion.user_emotion_detector import UserEmotion  # noqa: E402 (needed after enum def)
+from app.voice.emotion.user_emotion_detector import (  # noqa: E402 (needed after enum def)
+    UserEmotion,
+)
 
 _BASE_REACTIONS: dict[UserEmotion, PersonaEmotionState] = {
     UserEmotion.NEUTRAL: PersonaEmotionState.PROFESSIONAL,

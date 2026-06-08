@@ -47,7 +47,11 @@ from app.voice.core.latency_metrics import (
     wf_mark_stt_final,
     wf_mark_stt_partial_proxy,
 )
-from app.voice.core.llm_client import detect_sentence_boundary, detect_training_stream_flush, stream_llm
+from app.voice.core.llm_client import (
+    detect_sentence_boundary,
+    detect_training_stream_flush,
+    stream_llm,
+)
 from app.voice.core.session import State
 from app.voice.core.stt_client import DeepgramSTTClient, STTException, STTResult
 from app.voice.core.tts_engine import TTSEngine

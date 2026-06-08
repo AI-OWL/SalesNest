@@ -4,9 +4,8 @@ from datetime import datetime
 from typing import Dict, List, Optional
 from uuid import UUID
 
-from app.workspace.connectors.registry import get_connector
-
 from app.config import settings
+from app.workspace.connectors.registry import get_connector
 
 from .data import WorkspaceData
 from .dto import (

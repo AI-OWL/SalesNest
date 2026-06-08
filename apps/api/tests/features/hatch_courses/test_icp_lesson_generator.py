@@ -23,8 +23,21 @@ def test_heuristic_prospect_has_three_columns():
 
 
 @pytest.mark.asyncio
-async def test_generate_icp_bundle_has_all_screens():
+async def test_generate_icp_bundle_has_all_screens(monkeypatch):
     from uuid import uuid4
+
+    monkeypatch.setattr(
+        "app.ai_orchestrator.hatch.icp_understanding.lesson_generator.build_full_generation_context",
+        lambda _oid: "COMPANY: Acme Corp\nPRODUCT: widgets",
+    )
+
+    async def _no_llm(*_a, **_k):
+        raise RuntimeError("no llm in test")
+
+    monkeypatch.setattr(
+        "app.ai_orchestrator.hatch.icp_understanding.lesson_generator.openai_chat_json",
+        _no_llm,
+    )
 
     bundle = await generate_icp_bundle(uuid4())
     for bt in (

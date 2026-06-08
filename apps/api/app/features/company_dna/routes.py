@@ -4,15 +4,15 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import List
+from typing import List, Optional
 from urllib.parse import urlparse
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from app.features.auth import AuthContext, require_minimum_role_ctx
-from app.features.auth.rbac import UserRole
+from app.features.auth import AuthContext
+from app.features.company_dna.deps import require_manager
 from app.features.company_dna.library_course_hatch_persist import title_from_wizard_brief
 from app.features.company_dna.library_course_jobs import (
     create_library_course_job,
@@ -64,10 +64,6 @@ router = APIRouter()
 _service = CompanyDnaSalesnestService()
 
 
-def _require_manager():
-    return require_minimum_role_ctx(UserRole.MANAGER)
-
-
 def _schedule_new_hire_program_sync(
     background_tasks: BackgroundTasks,
     organization_id: UUID,
@@ -80,7 +76,7 @@ def _schedule_new_hire_program_sync(
 
 
 @router.get("", response_model=CompanyDnaWire)
-async def get_company_dna(auth: AuthContext = Depends(_require_manager())):
+async def get_company_dna(auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     return await run_in_threadpool(_service.get_or_create, auth.org_id)
@@ -90,7 +86,7 @@ async def get_company_dna(auth: AuthContext = Depends(_require_manager())):
 async def patch_company_dna(
     body: CompanyDnaPatch,
     background_tasks: BackgroundTasks,
-    auth: AuthContext = Depends(_require_manager()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
@@ -103,7 +99,7 @@ async def patch_company_dna(
 async def refresh_dna_from_crm(
     body: RefreshDnaFromCrmRequest,
     background_tasks: BackgroundTasks,
-    auth: AuthContext = Depends(_require_manager()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     """Re-pull CRM objections/contacts, update DNA, and mark draft modules stale until regenerated."""
     if not auth.org_id:
@@ -137,7 +133,7 @@ async def refresh_dna_from_crm(
 
 
 @router.get("/refresh-from-crm/status", response_model=RefreshDnaFromCrmStatusResponse)
-async def refresh_dna_from_crm_status(auth: AuthContext = Depends(_require_manager())):
+async def refresh_dna_from_crm_status(auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
 
@@ -165,7 +161,7 @@ async def refresh_dna_from_crm_status(auth: AuthContext = Depends(_require_manag
 
 
 @router.post("/regenerate", response_model=RegenerateJobResponse)
-async def regenerate_company_dna(auth: AuthContext = Depends(_require_manager())):
+async def regenerate_company_dna(auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     job_id = await run_in_threadpool(_service.start_regenerate_job, auth.org_id)
@@ -175,7 +171,7 @@ async def regenerate_company_dna(auth: AuthContext = Depends(_require_manager())
 @router.post("/analyze-file", response_model=AnalyzeFileResponse)
 async def analyze_file(
     file: UploadFile = File(...),
-    auth: AuthContext = Depends(_require_manager()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
@@ -197,14 +193,14 @@ async def analyze_file(
 
 
 @router.post("/add-text", response_model=CompanyDnaWire)
-async def add_text(body: AddTextBody, auth: AuthContext = Depends(_require_manager())):
+async def add_text(body: AddTextBody, auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     return await run_in_threadpool(_service.add_text, auth.org_id, body.text, body.label)
 
 
 @router.post("/add-url", response_model=CompanyDnaWire)
-async def add_company_url(body: AddUrlBody, auth: AuthContext = Depends(_require_manager())):
+async def add_company_url(body: AddUrlBody, auth: AuthContext = Depends(require_manager())):
     """Scrape a public page and merge extracted copy into Company DNA (same stack as intelligence WebScraper)."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
@@ -231,7 +227,7 @@ async def add_company_url(body: AddUrlBody, auth: AuthContext = Depends(_require
 @router.post("/library-hatch-wizard/step", response_model=LibraryHatchWizardStepResponse)
 async def library_hatch_wizard_step(
     body: LibraryHatchWizardStepRequest,
-    auth: AuthContext = Depends(_require_manager()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     """LLM-driven follow-up questions for library Hatch (uses partial Company DNA + optional document text)."""
     if not auth.org_id:
@@ -245,7 +241,7 @@ async def library_hatch_wizard_step(
 )
 async def library_hatch_wizard_extract_document(
     file: UploadFile = File(...),
-    auth: AuthContext = Depends(_require_manager()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     """Extract plain text from an uploaded document for Hatch Q&A (same extractor as library course gen)."""
     if not auth.org_id:
@@ -269,7 +265,7 @@ async def library_hatch_wizard_extract_document(
 
 
 @router.get("/module-suggestions", response_model=List[ModuleSuggestion])
-async def module_suggestions(auth: AuthContext = Depends(_require_manager())):
+async def module_suggestions(auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     raw = await run_in_threadpool(_service.module_suggestions, auth.org_id)
@@ -293,8 +289,8 @@ async def start_generate_library_course(
     num_modules: str = Form(""),
     lessons_per_module: str = Form(""),
     duration_per_lesson: str = Form(""),
-    file: UploadFile | None = File(None),
-    auth: AuthContext = Depends(_require_manager()),
+    file: Optional[UploadFile] = File(None),
+    auth: AuthContext = Depends(require_manager()),
 ):
     """Queue outline + Hatch draft course creation (poll GET …/jobs/{job_id})."""
     if not auth.org_id:
@@ -386,7 +382,7 @@ async def start_generate_library_course(
 
 @router.get("/generate-library-course/active-jobs")
 async def list_active_library_course_generation_jobs(
-    auth: AuthContext = Depends(_require_manager()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     """In-progress library course jobs for Generating cards in the Library."""
     if not auth.org_id:
@@ -398,7 +394,7 @@ async def list_active_library_course_generation_jobs(
     "/generate-library-course/jobs/{job_id}",
     response_model=LibraryCourseJobStatusResponse,
 )
-async def library_course_job_status(job_id: str, auth: AuthContext = Depends(_require_manager())):
+async def library_course_job_status(job_id: str, auth: AuthContext = Depends(require_manager())):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     job = get_library_course_job(job_id, auth.org_id)
@@ -426,7 +422,7 @@ async def library_course_job_status(job_id: str, auth: AuthContext = Depends(_re
 async def update_section(
     section_key: str,
     body: SectionUpdateBody,
-    auth: AuthContext = Depends(_require_manager()),
+    auth: AuthContext = Depends(require_manager()),
 ):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
@@ -439,7 +435,7 @@ async def update_section(
 
 
 @router.get("/jobs/{job_id}")
-async def regenerate_job_status(job_id: str, auth: AuthContext = Depends(_require_manager())):
+async def regenerate_job_status(job_id: str, auth: AuthContext = Depends(require_manager())):
     job = _REGEN_JOBS.get(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")

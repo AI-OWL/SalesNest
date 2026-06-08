@@ -1,11 +1,10 @@
-"""Minimal tests so pytest collects and passes in CI until more tests are added."""
+"""Smoke tests — config, training hub, and full FastAPI app import (CI gate)."""
 
-import sys
+from app.bootstrap_paths import ensure_app_paths
 
 
 def test_app_imports():
-    """Verify core modules and training-hub router import (smoke test)."""
-    from app.bootstrap_paths import ensure_app_paths
+    """Verify core modules, training-hub router, and main app load."""
     from app.config import settings  # noqa: F401
 
     ensure_app_paths()
@@ -13,10 +12,8 @@ def test_app_imports():
 
     assert router is not None
 
-    if sys.version_info < (3, 10):
-        # Full FastAPI app import needs 3.10+ union syntax in route annotations.
-        return
-
     from main import app  # noqa: F401
 
     assert app is not None
+    assert app.title == "SalesNest API"
+    assert len(app.routes) > 0

@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
 from app.config import settings
 from app.features.auth.routes import get_current_user
-from app.features.company_dna.routes import _require_manager
+from app.features.company_dna.deps import require_manager
 from app.features.crm.routes import get_organization_id
 
 from .dto import (
@@ -45,13 +45,13 @@ async def list_providers(user=Depends(get_current_user)):
 
 
 @router.get("/connections", response_model=WorkspaceConnectionListResponse)
-async def list_connections(user=Depends(_require_manager())):
+async def list_connections(user=Depends(require_manager())):
     org_id = get_organization_id(user)
     return await get_engine().list_connections(org_id)
 
 
 @router.get("/connections/{provider}/oauth/url", response_model=OAuthURLResponse)
-async def get_oauth_url(provider: str, user=Depends(_require_manager())):
+async def get_oauth_url(provider: str, user=Depends(require_manager())):
     org_id = get_organization_id(user)
     engine = get_engine()
     try:
@@ -73,7 +73,7 @@ async def get_oauth_url(provider: str, user=Depends(_require_manager())):
 async def oauth_callback(
     provider: str,
     body: OAuthCallbackRequest,
-    user=Depends(_require_manager()),
+    user=Depends(require_manager()),
 ):
     engine = get_engine()
     try:
@@ -95,7 +95,7 @@ async def oauth_callback(
 async def update_connection(
     provider: str,
     body: UpdateWorkspaceConnectionRequest,
-    user=Depends(_require_manager()),
+    user=Depends(require_manager()),
 ):
     org_id = get_organization_id(user)
     result = await get_engine().update_connection(
@@ -110,7 +110,7 @@ async def update_connection(
 
 
 @router.delete("/connections/{provider}")
-async def disconnect(provider: str, user=Depends(_require_manager())):
+async def disconnect(provider: str, user=Depends(require_manager())):
     org_id = get_organization_id(user)
     ok = await get_engine().disconnect(org_id, provider)
     if not ok:
@@ -122,7 +122,7 @@ async def disconnect(provider: str, user=Depends(_require_manager())):
 async def manual_sync(
     provider: str,
     background_tasks: BackgroundTasks,
-    user=Depends(_require_manager()),
+    user=Depends(require_manager()),
 ):
     org_id = get_organization_id(user)
     engine = get_engine()
@@ -146,7 +146,7 @@ async def provider_webhook(provider: str, request: Request, background_tasks: Ba
 
 
 @router.get("/mcp-tools", response_model=McpToolRegistryListResponse)
-async def list_mcp_tools(user=Depends(_require_manager())):
+async def list_mcp_tools(user=Depends(require_manager())):
     org_id = get_organization_id(user)
     tools = await get_engine().data.list_mcp_tools(org_id)
     return McpToolRegistryListResponse(tools=tools)
@@ -156,7 +156,7 @@ async def list_mcp_tools(user=Depends(_require_manager())):
 async def update_mcp_tool(
     tool_id: str,
     body: UpdateMcpToolRequest,
-    user=Depends(_require_manager()),
+    user=Depends(require_manager()),
 ):
     org_id = get_organization_id(user)
     result = await get_engine().data.update_mcp_tool(

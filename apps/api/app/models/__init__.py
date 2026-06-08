@@ -1,0 +1,119 @@
+"""
+Database Models - SQLAlchemy models mapping to Supabase tables
+"""
+
+from app.database import Base
+
+from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
+from .audit_logs import AuditLog
+from .company_dna import CompanyDna
+from .crm_connections import CRMConnection
+from .emotion_profile_db import EmotionProfileRecord
+from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
+from .hatch_call_attempts import HatchCallAttempt
+from .hatch_config import HatchConfig
+from .hatch_course_conversations import HatchCourseConversation
+from .hatch_courses import HatchCourse
+from .hatch_enrollments import HatchEnrollment
+from .hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
+from .hatch_module_content_blocks import HatchModuleContentBlock
+from .hatch_module_generation_job import HatchModuleGenerationJob
+from .hatch_module_progress import HatchModuleProgress
+from .hatch_module_snapshots import HatchModuleSnapshot
+from .hatch_modules import HatchModule
+from .hatch_placement_attempts import HatchPlacementAttempt
+from .hatch_placement_config import HatchPlacementConfig
+from .hatch_quiz_attempts import HatchQuizAttempt
+from .leads import Lead
+from .organization_onboarding import OrganizationOnboarding
+
+# Import ALL models so SQLAlchemy registers tables
+from .organizations import Organization
+from .personality_profiles import PersonalityProfile
+from .personas import Persona
+from .playground_scenarios import PlaygroundScenario
+from .profiles import Profile
+from .rbac_role_permissions import RbacRolePermission
+from .rep_flags import RepFlag
+from .rep_personal_setup import RepPersonalSetup
+from .research_cache import ResearchCache
+from .scouting_reports import ScoutingReport
+from .session_feedback import SessionFeedback
+from .session_report_cards import SessionReportCard
+from .session_scores import SessionScore
+from .session_transcripts import SessionTranscript
+from .skills import AIAnalysis, ManagerFeedback, Skill, SkillScore
+from .social_snapshot import SocialProfileSnapshot
+from .subscriptions import Subscription
+from .team_invitations import TeamInvitation
+from .team_invite_links import TeamInviteLink
+from .training_sessions import TrainingSession
+from .workspace import (
+    AgentMemoryEntry,
+    OrgMcpToolRegistry,
+    WorkspaceConnection,
+    WorkspaceDocumentChunk,
+    WorkspaceIngestEvent,
+    WorkspaceSyncRun,
+)
+
+__all__ = [
+    "AuditLog",
+    "Base",
+    "BlockEngagement",
+    "LearningEvent",
+    "LearningSession",
+    "Organization",
+    "OrganizationOnboarding",
+    "Profile",
+    "Persona",
+    "TrainingSession",
+    "SessionFeedback",
+    "SessionReportCard",
+    "SessionTranscript",
+    "SessionScore",
+    "SocialProfileSnapshot",
+    "EmotionProfileRecord",
+    "Lead",
+    "ScoutingReport",
+    "ResearchCache",
+    "CRMConnection",
+    "WorkspaceConnection",
+    "WorkspaceSyncRun",
+    "WorkspaceIngestEvent",
+    "WorkspaceDocumentChunk",
+    "OrgMcpToolRegistry",
+    "AgentMemoryEntry",
+    "UserGamification",
+    "XpEvent",
+    "Achievement",
+    "UserAchievement",
+    "Skill",
+    "SkillScore",
+    "AIAnalysis",
+    "ManagerFeedback",
+    "PersonalityProfile",
+    "PlaygroundScenario",
+    "CompanyDna",
+    "HatchConfig",
+    "HatchCourse",
+    "HatchLibraryCourseGenerationJob",
+    "HatchModuleGenerationJob",
+    "HatchCourseConversation",
+    "HatchModule",
+    "HatchModuleContentBlock",
+    "HatchModuleSnapshot",
+    "HatchEnrollment",
+    "HatchModuleProgress",
+    "HatchQuizAttempt",
+    "HatchCallAttempt",
+    "HatchPlacementConfig",
+    "HatchPlacementAttempt",
+    "QuizAnswerAnalysis",
+    "TeamInvitation",
+    "TeamInviteLink",
+    "RbacRolePermission",
+    "RepFlag",
+    "RepPersonalSetup",
+    "Subscription",
+]

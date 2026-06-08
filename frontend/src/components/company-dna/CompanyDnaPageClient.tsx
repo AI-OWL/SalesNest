@@ -46,6 +46,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
+import { CompanyDnaWorkspaceIntegrations } from '@/components/company-dna/CompanyDnaWorkspaceIntegrations'
+import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
 import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
@@ -778,6 +780,7 @@ export function CompanyDnaPageClient() {
   const [isRefreshing, setIsRefreshing]     = useState(false)
   const searchParams = useSearchParams()
   const [toasts, setToasts] = useState<{ id: string; kind: DnaPageToastKind; text: string }[]>([])
+  const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
 
   const pushToast = useCallback((text: string, kind: DnaPageToastKind = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -786,6 +789,38 @@ export function CompanyDnaPageClient() {
   }, [])
 
   const dismissToast = useCallback((id: string) => setToasts(p => p.filter(t => t.id !== id)), [])
+
+  useEffect(() => {
+    const err = searchParams.get('workspace_error')
+    if (err) {
+      pushToast(`Workspace connection failed: ${decodeURIComponent(err)}`, 'error')
+      router.replace('/companydna')
+    }
+  }, [searchParams, pushToast, router])
+
+  useEffect(() => {
+    if (searchParams.get('workspace_callback') !== 'true') return
+    const provider = searchParams.get('provider')
+    const code = searchParams.get('code')
+    const state = searchParams.get('state')
+    if (!provider || !code || !state) return
+
+    let cancelled = false
+    ;(async () => {
+      const token = await useAuthStore.getState().getToken()
+      if (!token || cancelled) return
+      try {
+        await completeWorkspaceOAuth(provider as 'google_drive', code, state, token)
+        pushToast('Workspace tool connected.', 'success')
+        router.replace('/companydna')
+      } catch {
+        pushToast('Workspace connection failed.', 'error')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [searchParams, completeWorkspaceOAuth, pushToast, router])
 
   const { data: dna, isPending, isError, error } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
@@ -979,6 +1014,8 @@ export function CompanyDnaPageClient() {
             onConnectCrm: () => router.push('/settings/integrations?from=/companydna'),
           }}
         />
+
+        <CompanyDnaWorkspaceIntegrations />
 
         <DnaCanvas
           dna={dna}

@@ -7,7 +7,6 @@ Modules:
   - ``security``   — Fernet encryption for OAuth tokens and API keys
   - ``http_helpers`` — correlation IDs, JSON error bodies
   - ``logging_config`` — structured console / JSON logging
-  - ``ttl_cache``  — in-process TTL cache
 """
 
 from app.core.config import Settings, settings

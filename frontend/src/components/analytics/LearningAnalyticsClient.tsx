@@ -29,7 +29,7 @@ import {
 } from '@/lib/analytics/analyticsQuery';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
-import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
+import { workspaceEmptyStateCopy, onboardingAssignCtaPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 const RANGES: { id: AnalyticsRangeDays; label: string }[] = [
@@ -167,10 +167,18 @@ export default function LearningAnalyticsClient() {
   const noData = !overviewPending && !overviewQuery.isError && reps.length === 0 && heatmap.length === 0;
   const memberDetailLoading = Boolean(selectedMemberId) && memberQuery.isFetching && !memberQuery.data?.detail;
 
-  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+    totalEnrolled: overview?.total_enrolled,
+    moduleCount: overview?.modules_published,
     hasRepAnalyticsData: reps.length > 0 || heatmap.length > 0,
   });
-  const analyticsEmptyCopy = workspaceEmptyStateCopy(onboardingPhase);
+  const analyticsEmptyCopy =
+    onboardingReady && onboardingPhase
+      ? workspaceEmptyStateCopy(onboardingAssignCtaPhase(onboardingPhase))
+      : {
+          title: 'No analytics data yet',
+          description: 'Invite reps and assign modules to populate this dashboard.',
+        };
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -205,6 +213,9 @@ export default function LearningAnalyticsClient() {
                     ? (membersQuery.error as Error)?.message ?? 'Could not load members'
                     : null
                 }
+                onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+                onboardingReady={onboardingReady}
+                onboardingVariant="repProgress"
                 onMemberPrefetch={(userId) => {
                   void prefetchMemberAnalyticsSlice(queryClient, userId, rangeDays);
                 }}
@@ -265,7 +276,13 @@ export default function LearningAnalyticsClient() {
                 'Invite reps and assign modules to populate this dashboard.'}
             </p>
             <div className="mt-5 flex justify-center">
-              <WorkspaceOnboardingEmptyActions phase={onboardingPhase} />
+              <WorkspaceOnboardingEmptyActions
+                phase={onboardingPhase}
+                loading={!onboardingReady}
+                variant="repProgress"
+                assignHref="/library?tab=courses"
+                className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
+              />
             </div>
           </section>
         ) : (

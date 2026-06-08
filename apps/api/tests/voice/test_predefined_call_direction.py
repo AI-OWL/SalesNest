@@ -1,7 +1,7 @@
 """Predefined scenario call direction — opening TTS and prompt framing."""
 
 from app.features.training.voice_persona_bridge import resolve_scenario_opening_line_override
-from voice.training_call_direction import call_direction_system_prompt_suffix
+from app.voice.training_call_direction import call_direction_system_prompt_suffix
 
 
 def test_opening_override_only_for_inbound():

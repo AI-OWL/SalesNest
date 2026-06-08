@@ -3,11 +3,11 @@
 import numpy as np
 import pytest
 
-from voice.audio import echo_guard
-from voice.config import voice_settings
-from voice.core import llm_client
-from voice.core.latency_metrics import build_waterfall_deltas, wf_reset_for_new_user_utterance
-from voice.persona import staged_ack
+from app.voice.audio import echo_guard
+from app.voice.config import voice_settings
+from app.voice.core import llm_client
+from app.voice.core.latency_metrics import build_waterfall_deltas, wf_reset_for_new_user_utterance
+from app.voice.persona import staged_ack
 
 
 class _Sess:

@@ -1,6 +1,13 @@
 """
-SalesNest FastAPI Application Entry Point
+SalesNest FastAPI application entry point — initialization and lifespan hooks.
+
+Package layout: ``app/core`` (config, DB, security), ``app/features`` (routers),
+``app/ai_orchestrator`` (LangGraph), ``app/voice``. Training Hub routes come from ``apps/training-hub/``.
 """
+
+from app.bootstrap_paths import ensure_app_paths
+
+ensure_app_paths()
 
 import logging
 
@@ -34,12 +41,15 @@ from app.core.http_helpers import (
     json_error_body,
 )
 from app.features.admin import routes as admin_routes
+from app.features.admin_dashboard import router as admin_dashboard_router
+from app.features.webhooks import router as webhooks_router
 from app.features.analytics import routes as analytics_routes
 from app.features.audit import routes as audit_routes
 from app.features.auth import routes as auth_routes
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
+from app.features.workspace import routes as workspace_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
 from app.features.hatch_admin import routes as hatch_admin_routes
@@ -66,7 +76,7 @@ from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from training_hub.routes import router as training_hub_router
-from voice.compat_router import router as voice_compat_router
+from app.voice.compat_router import router as voice_compat_router
 
 app = FastAPI(
     title="SalesNest API",
@@ -210,6 +220,12 @@ async def cors_test():
 
 # Include feature routers
 app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(webhooks_router.router, prefix="/api/webhooks", tags=["Webhooks"])
+app.include_router(
+    admin_dashboard_router.router,
+    prefix="/api/admin-dashboard",
+    tags=["Admin Dashboard"],
+)
 app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
@@ -220,6 +236,11 @@ app.include_router(
     location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]
 )
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
+app.include_router(
+    workspace_routes.router,
+    prefix="/api/workspace",
+    tags=["Workspace Integrations"],
+)
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])
 app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])

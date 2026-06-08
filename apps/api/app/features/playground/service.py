@@ -1482,8 +1482,8 @@ class PlaygroundService:
 
         from training_hub.data.real_estate_scenarios import get_scenario_by_id
         from training_hub.scenario_voice_start import start_predefined_scenario_session
-        from voice.training_call_case import normalize_training_case
-        from voice.training_call_direction import normalize_call_direction
+        from app.voice.training_call_case import normalize_training_case
+        from app.voice.training_call_direction import normalize_call_direction
 
         direction = normalize_call_direction(call_direction)
         tcase = normalize_training_case(training_case)
@@ -1546,7 +1546,7 @@ class PlaygroundService:
             if not persona:
                 raise ValueError("Persona not found for scenario")
 
-            from voice.emotion.focus_playbooks import playground_tags_to_focus_area
+            from app.voice.emotion.focus_playbooks import playground_tags_to_focus_area
 
             tags = scenario.tags or []
             focus_area = playground_tags_to_focus_area(list(tags) if isinstance(tags, list) else [])

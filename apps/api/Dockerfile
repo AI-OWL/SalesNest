@@ -1,5 +1,6 @@
 # ------------------------------------------------------------------------------
-# SalesNest Backend (FastAPI) - production multi-stage build
+# SalesNest Backend (FastAPI) — build from repo root:
+#   docker build -f apps/api/Dockerfile -t salesnest-api .
 # ------------------------------------------------------------------------------
 
 FROM python:3.11-slim AS builder
@@ -15,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY apps/api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # ------------------------------------------------------------------------------
@@ -27,7 +28,8 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PORT=8000 \
+    PYTHONPATH=/training-hub:/app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq5 \
@@ -37,9 +39,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-COPY . .
+COPY apps/api/ .
+COPY apps/training-hub/ /training-hub/
 
-# Headless Chromium for optional Facebook scraping (Playwright). Disable via FACEBOOK_SCRAPE_ENABLED=false to avoid runtime use.
 RUN python -m playwright install-deps chromium 2>/dev/null || true \
     && python -m playwright install chromium 2>/dev/null || true
 

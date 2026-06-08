@@ -1,5 +1,1 @@
-"""FastAPI middleware (tracing, future rate limits, etc.)."""
-
-from app.middleware.request_tracing import RequestTracingMiddleware
-
-__all__ = ["RequestTracingMiddleware"]
+"""Custom FastAPI request/response filters (tracing, auth guards, rate limits)."""

@@ -1,4 +1,4 @@
 /**
- * Re-export shared monorepo types. Prefer importing from '@salesnest/ts-types' in new code.
+ * Shared frontend types (workspace watch, admin alerts, etc.).
  */
-export * from '@salesnest/ts-types'
+export * from './workspace-watch'

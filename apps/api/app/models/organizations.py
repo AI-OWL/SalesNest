@@ -39,6 +39,9 @@ class Organization(Base):
     crm_connections = relationship(
         "CRMConnection", back_populates="organization", cascade="all, delete-orphan"
     )
+    workspace_connections = relationship(
+        "WorkspaceConnection", back_populates="organization", cascade="all, delete-orphan"
+    )
     company_dna = relationship("CompanyDna", back_populates="organization", uselist=False)
     hatch_config = relationship("HatchConfig", back_populates="organization", uselist=False)
     team_invitations = relationship(

@@ -1,23 +1,29 @@
-# apps/
+# SalesNest — Backend Apps
 
-**Deployable applications** — each subfolder is one program you run in Docker/ECS (or locally).  
-Think: “one folder ≈ one future microservice.”
+All backend services live here. **Start with the API** — everything else is optional for local dev.
 
-## What lives here
+## Quick start (API)
 
-| Folder | What it does (simple) |
-|--------|------------------------|
-| [`api/`](api/README.md) | HTTP API for the product — login, Hatch, CRM, webhooks (FastAPI). |
-| [`ingestion-worker/`](ingestion-worker/README.md) | Background jobs that **pull** Slack/Gmail/Drive data and save events to the database. |
-| [`mcp-data-services/`](mcp-data-services/README.md) | **MCP servers** — standard tool interface for AI/agents to read workspace data safely. |
-| [`ai-orchestrator/`](ai-orchestrator/README.md) | **LangGraph** workflows — e.g. detect skill gaps and create admin alerts (Flow B). |
+```bash
+cd apps/api
+cp .env.example .env    # edit secrets
+make install
+make dev
+```
 
-## What does *not* go here
+→ http://localhost:8000 · docs at `/docs`
 
-- Shared business libraries → [`packages/`](../packages/README.md)
-- React UI → [`frontend/`](../frontend/README.md)
-- Terraform → [`infrastructure/`](../infrastructure/README.md)
+## Folders
 
-## Status
+| Folder | Purpose |
+|--------|---------|
+| [`api/`](api/README.md) | **Main FastAPI app** — start here |
+| [`training-hub/`](training-hub/README.md) | Training scenarios (loaded by API) |
+| [`ingestion-worker/`](ingestion-worker/README.md) | Background workspace sync |
+| [`mcp-data-services/`](mcp-data-services/README.md) | MCP tool servers |
+| [`ai-orchestrator/`](ai-orchestrator/README.md) | LangGraph workflows |
+| [`hubspot/`](hubspot/README.md) | HubSpot dev project |
 
-**`api/`** contains all production API code. Other app folders are scaffolds for Flow B (ingestion, MCP, orchestrator).
+## Postman
+
+Import **`apps/api/postman/SalesNest.postman_collection.json`** into Postman to test all API routes with sample payloads.

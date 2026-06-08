@@ -1,14 +1,6 @@
-"""
-Jinja2 prompt template system for AI voice bot.
-"""
+"""Centralized LLM instruction repository — Jinja templates and prompt registry."""
 
 from .builder import PromptBuilder
-from .context import PromptContext, ProspectContext, ScoutingReportContext, SellerContext
+from .context import PromptContext
 
-__all__ = [
-    "PromptBuilder",
-    "PromptContext",
-    "ProspectContext",
-    "ScoutingReportContext",
-    "SellerContext",
-]
+__all__ = ["PromptBuilder", "PromptContext"]

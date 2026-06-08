@@ -35,16 +35,15 @@ Roadmap: **workspace watch** (Flow B) will ingest Slack/Gmail activity, detect s
 SalesNest/
 ├── frontend/                 # Next.js 14 web application
 ├── apps/
-│   └── api/                  # FastAPI — main REST + WebSocket API (run this for backend)
-│   ├── ingestion-worker/     # (scaffold) background sync jobs
-│   ├── mcp-data-services/    # (scaffold) MCP tool servers
-│   └── ai-orchestrator/      # (scaffold) LangGraph workflows
-├── packages/
-│   └── ts-types/             # @salesnest/ts-types — shared TypeScript types
+│   ├── api/                  # FastAPI — main REST + WebSocket API
+│   ├── training-hub/         # Predefined training scenarios (mounted by API)
+│   ├── hubspot/              # HubSpot developer project
+│   ├── ingestion-worker/     # Background workspace sync jobs
+│   ├── mcp-data-services/    # MCP tool servers
+│   └── ai-orchestrator/      # LangGraph workflows
+├── Makefile                  # make setup | make dev (API + frontend)
 ├── infrastructure/           # Terraform / AWS
-├── backend/                  # Legacy path → use apps/api instead
-├── MONOREPO.md               # Architecture and dependency rules
-└── package.json              # Root dev scripts (install, dev, test)
+└── package.json              # npm run dev → make dev
 ```
 
 Deeper detail: [`MONOREPO.md`](MONOREPO.md) and each folder’s `README.md`.
@@ -60,98 +59,65 @@ Install these before your first run:
 | **Node.js** | 20.x LTS | Frontend, npm workspaces |
 | **npm** | 9+ | Install JS dependencies |
 | **Python** | 3.11+ | API |
-| **Git** | any recent | Clone repo |
+| **make** | any recent | Local dev (`make dev`, `make setup`) |
+| **[uv](https://docs.astral.sh/uv/)** | optional | Faster Python install (`apps/api` auto-detects) |
 
 You also need:
 
 - A **Supabase** project (auth + Postgres), or local auth mode for UI-only dev
-- **API keys** in `apps/api/.env` (OpenAI, etc.) — see `apps/api/.env.example`
+- **API keys** in `apps/api/.env` (OpenAI, etc.) — copy from `apps/api/.env.example`
 
-Optional: Docker, AWS CLI (deploy), `make` (shortcut in `apps/api`).
+**Secrets:** never commit `.env` or `.env.local`. See [`docs/SECRETS.md`](docs/SECRETS.md).
+
+Optional: Docker, AWS CLI (deploy).
 
 ---
 
 ## First-time setup (full stack)
 
-Run from the **repository root** unless a step says otherwise.
-
-### 1. Clone and install JavaScript dependencies
+From the **repository root**:
 
 ```bash
 git clone <repo-url> SalesNest
 cd SalesNest
-npm run install:all
+make setup
+cp apps/api/.env.example apps/api/.env              # add your secrets here
+cp frontend/.env.local.example frontend/.env.local  # add Supabase keys here
 ```
 
-This installs root and frontend dependencies. The frontend links `@salesnest/ts-types` from `packages/ts-types` automatically.
+Do **not** commit `.env` or `.env.local` — see [`docs/SECRETS.md`](docs/SECRETS.md).
 
-### 2. Configure the API
-
-```bash
-cd apps/api
-python3 -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env            # then edit .env with your secrets
-```
-
-Required variables are documented in [`apps/api/.env.example`](apps/api/.env.example). At minimum for local dev: `DATABASE_URL` or `DIRECT_URL`, `SUPABASE_*`, `OPENAI_API_KEY`.
-
-### 3. Configure the frontend
-
-```bash
-cd frontend
-cp .env.local.example .env.local
-```
-
-Minimum for local dev with Supabase:
-
-```env
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=ws://localhost:8000
-NEXT_PUBLIC_SUPABASE_URL=<your-project-url>
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
-```
-
-For UI-only dev without Supabase, see [`frontend/README.md`](frontend/README.md) (local auth mode).
-
-### 4. Install Python API dependencies from root (optional shortcut)
-
-```bash
-npm run install:backend
-```
+`make setup` installs frontend npm deps and Python API deps (uses **uv** when installed, otherwise venv + pip).
 
 ---
 
-## Running the application (daily dev)
+## Running locally (daily dev)
 
-### Option A — API and frontend together (recommended)
-
-From repo root:
+**One command — API + frontend:**
 
 ```bash
-npm run dev
+make dev
+# or: npm run dev
 ```
 
-- Frontend: http://localhost:3000  
-- API: http://localhost:8000  
-- API docs: http://localhost:8000/docs  
+| Service | URL |
+|---------|-----|
+| Frontend | http://localhost:3000 |
+| API | http://localhost:8000 |
+| API docs | http://localhost:8000/docs |
 
-### Option B — Run separately (two terminals)
-
-**Terminal 1 — API**
+**Run separately:**
 
 ```bash
-cd apps/api
-source venv/bin/activate
-uvicorn main:app --reload --port 8000
-# or: make run-dev
+make dev-backend    # API only (uses apps/api/Makefile)
+make dev-frontend   # Next.js only
 ```
 
-**Terminal 2 — Frontend**
+Backend quick start from `apps/api/`:
 
 ```bash
-npm run dev:frontend
+make install   # uv or pip
+make dev       # uvicorn with reload
 ```
 
 ### Verify it works
@@ -164,19 +130,11 @@ npm run dev:frontend
 
 ## Shared TypeScript types
 
-The package **`@salesnest/ts-types`** lives in `packages/ts-types/`. The frontend depends on it via a local `file:` link in `frontend/package.json`.
+Workspace and admin-alert types live in `frontend/src/types/`:
 
 ```typescript
-import type { AdminAlertWire } from '@salesnest/ts-types'
+import type { AdminAlertWire } from '@/types/shared'
 ```
-
-After pulling changes that touch types:
-
-```bash
-cd frontend && npm install    # refreshes the local types package link
-```
-
-Details: [`packages/ts-types/README.md`](packages/ts-types/README.md).
 
 ---
 
@@ -209,7 +167,7 @@ Production URLs and secrets are configured in GitHub repository variables/secret
 |---------|----------------|
 | Frontend cannot reach API | `NEXT_PUBLIC_API_URL=http://localhost:8000`, API running on 8000 |
 | API DB errors | `apps/api/.env` `DIRECT_URL` / `DATABASE_URL`, Supabase pooler URL |
-| `Module not found: @salesnest/ts-types` | Run `cd frontend && npm install` |
+| Type import errors | Use `@/types/shared` or `@/types/workspace-watch` |
 | Old `backend/` path | Code moved to `apps/api/` — see [`backend/README.md`](backend/README.md) |
 | Port already in use | Stop other uvicorn/next processes or change ports |
 
@@ -219,11 +177,10 @@ Production URLs and secrets are configured in GitHub repository variables/secret
 
 | Document | Contents |
 |----------|----------|
-| [`MONOREPO.md`](MONOREPO.md) | Monorepo rules and service diagram |
+| [`docs/SECRETS.md`](docs/SECRETS.md) | **Env vars & GitHub secrets — read before pushing** |
 | [`frontend/README.md`](frontend/README.md) | Web app setup and structure |
 | [`apps/api/README.md`](apps/api/README.md) | API setup, Docker, tests |
 | [`apps/README.md`](apps/README.md) | All deployable apps |
-| [`packages/README.md`](packages/README.md) | Shared libraries |
 
 ---
 

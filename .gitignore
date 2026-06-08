@@ -10,14 +10,24 @@ env/
 ENV/
 .venv/
 
-# Environment variables (do not commit secrets)
+# Secrets — real keys belong in local files only, never in git
 .env
 .env.local
 .env.*.local
+!.env.example
+!.env.local.example
+**/.env
+**/.env.local
+**/.env.*.local
+!**/.env.example
+!**/.env.local.example
 backend/.env
 apps/api/.env
 apps/api/venv/
 frontend/.env.local
+
+# Cursor / IDE MCP config (may contain access tokens)
+.mcp.json
 # Next.js
 .next/
 out/

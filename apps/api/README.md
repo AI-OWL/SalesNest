@@ -1,168 +1,65 @@
-# API (FastAPI)
+# SalesNest API — Quick Start
 
-The SalesNest **backend API** — authentication, Hatch, training sessions, CRM, voice WebSockets, and admin features.
-
-| | |
-|---|---|
-| **Stack** | Python 3.11+, FastAPI, SQLAlchemy, Supabase Postgres |
-| **Entry** | `main.py` |
-| **Local URL** | http://localhost:8000 |
-| **OpenAPI** | http://localhost:8000/docs |
-
-The old `backend/` folder is only a redirect — all code lives here.
+FastAPI backend. Runs at **http://localhost:8000** · API docs at **http://localhost:8000/docs**
 
 ---
 
-## Prerequisites
+## 1. Prerequisites
 
 - Python **3.11+**
-- `pip` and `venv`
-- Supabase project (or compatible Postgres URL)
-- API keys: OpenAI (required for voice/AI), others per feature — see `.env.example`
+- [uv](https://docs.astral.sh/uv/) (optional, recommended) or `pip`
 
 ---
 
-## First-time setup
+## 2. Setup (one time)
 
 ```bash
 cd apps/api
-
-python3 -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-
-pip install -r requirements.txt
-
-cp .env.example .env
-# Edit .env — DATABASE_URL/DIRECT_URL, SUPABASE_*, OPENAI_API_KEY, etc.
+cp .env.example .env          # add your Supabase + OpenAI keys (never commit .env)
+make install                  # uv or venv + pip
 ```
 
-From repo root you can also run:
+See [`docs/SECRETS.md`](../../docs/SECRETS.md) for how to manage keys locally and in GitHub Actions.
+
+---
+
+## 3. Run
 
 ```bash
-npm run install:backend
+make dev
+```
+
+Or from repo root (API + frontend together):
+
+```bash
+make dev
 ```
 
 ---
 
-## Run locally
+## Test the API
 
-### Standard
+Import **`apps/api/postman/SalesNest.postman_collection.json`** into Postman (see `apps/api/postman/README.md`).
 
-```bash
-source venv/bin/activate
-uvicorn main:app --reload --port 8000
-```
+| What | URL |
+|------|-----|
+| Health | http://localhost:8000/health |
+| Swagger UI | http://localhost:8000/docs |
 
-### Using Make (same command, shorter)
+---
 
-```bash
-make run-dev
-```
-
-`make` reads the `Makefile` in this folder — it activates `venv` and starts uvicorn. You must already have `venv` and dependencies installed.
-
-### From repo root
+## Common commands
 
 ```bash
-npm run dev:backend
+make dev      # start server (reload)
+make test     # pytest
+make lint     # black + isort
 ```
 
 ---
 
-## Connect to the frontend
+## Need help?
 
-The Next.js app expects:
-
-```env
-# frontend/.env.local
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=ws://localhost:8000
-```
-
-CORS allows `http://localhost:3000` and `3001` by default (see `main.py`).
-
-**Full stack from root:**
-
-```bash
-npm run dev
-```
-
----
-
-## Project layout
-
-```text
-apps/api/
-  main.py              # FastAPI app, router registration
-  app/
-    features/          # auth, training, hatch, crm, company_dna, …
-    models/            # SQLAlchemy models
-    services/          # Shared services
-  voice/               # Voice agent pipeline
-  training_hub/        # Training hub routes
-  tests/               # pytest
-  migrations/          # SQL migrations (apply to Supabase manually)
-  scripts/             # One-off utilities
-  Dockerfile           # Production image (CI/CD)
-  requirements.txt
-  .env.example
-```
-
----
-
-## Database migrations
-
-SQL files are in `migrations/`. Apply with `psql` or the Supabase SQL editor. There is no automatic migrate-on-start — coordinate with your team before running new scripts on shared environments.
-
----
-
-## Tests and formatting
-
-```bash
-source venv/bin/activate
-
-pytest
-# or exclude slow/manual tests:
-pytest --ignore=tests/test_enrichment.py
-
-black --check .
-isort --check-only .
-```
-
-From repo root:
-
-```bash
-npm run test:api
-```
-
----
-
-## Docker (matches CI)
-
-```bash
-docker build -t salesnest-api:local .
-docker run -p 8000:8000 --env-file .env salesnest-api:local
-```
-
----
-
-## Health check
-
-```bash
-curl http://localhost:8000/health
-```
-
-If the database is misconfigured, health may report degraded — check `DIRECT_URL` in `.env`.
-
----
-
-## Troubleshooting
-
-| Issue | Fix |
-|-------|-----|
-| `No module named 'app'` | Run from `apps/api` with venv active; cwd must be this folder |
-| DB connection errors | Use Supabase **pooler** URL; see comments in `.env.example` |
-| Import errors after pull | `pip install -r requirements.txt` again |
-| Port 8000 in use | `lsof -i :8000` and stop other process |
-
-More: root [`README.md`](../../README.md).
+- Env vars: see `.env.example`
+- Postman import: see `postman/README.md`
+- Full repo setup: [`../../README.md`](../../README.md)

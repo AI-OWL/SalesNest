@@ -13,6 +13,7 @@ cd ..
 echo ""
 echo "Validating Backend Code Quality..."
 cd apps/api
+export PYTHONPATH="../training-hub:."
 
 # Check if Python is available
 if ! command -v python3 &> /dev/null; then

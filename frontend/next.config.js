@@ -11,7 +11,6 @@ const nextConfig = {
   },
   // Spline is an ESM-only package — transpile it for webpack compatibility
   transpilePackages: [
-    '@salesnest/ts-types',
     '@splinetool/react-spline',
     '@splinetool/runtime',
   ],

@@ -1,6 +1,6 @@
-from voice.audio.input_validator import InputValidator
-from voice.emotions.emotion_registry import EMOTION_REGISTRY, EmotionProfile
-from voice.emotions.emotion_state_machine import EmotionStateMachine
+from app.voice.audio.input_validator import InputValidator
+from app.voice.emotions.emotion_registry import EMOTION_REGISTRY, EmotionProfile
+from app.voice.emotions.emotion_state_machine import EmotionStateMachine
 
 
 def test_emotion_registry_complete_profiles():

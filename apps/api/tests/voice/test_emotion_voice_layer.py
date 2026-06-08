@@ -1,5 +1,5 @@
-from voice.config import VOICE_CONFIG
-from voice.persona.emotion_voice_layer import apply_emotion_modulation
+from app.voice.config import VOICE_CONFIG
+from app.voice.persona.emotion_voice_layer import apply_emotion_modulation
 
 
 class _E:

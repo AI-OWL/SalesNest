@@ -28,7 +28,7 @@ from app.features.training.engine import TrainingEngine
 from app.models import SessionTranscript
 from app.models.company_dna import CompanyDna
 from app.models.profiles import Profile
-from voice.training_call_direction import normalize_call_direction
+from app.voice.training_call_direction import normalize_call_direction
 
 log = structlog.get_logger(__name__)
 
@@ -470,7 +470,7 @@ async def prepare_human_agent_session(
         elif g in ("non-binary", "nonbinary"):
             gender_result = GenderResult("nonbinary", 0.8, "persona_row")
 
-    from voice.persona.voice_selector import get_all_voice_params_enhanced
+    from app.voice.persona.voice_selector import get_all_voice_params_enhanced
 
     voice_params: Dict[str, Any] = dict(
         get_all_voice_params_enhanced(ocean, emotion_profile, gender_result)

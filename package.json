@@ -4,15 +4,15 @@
   "private": true,
   "description": "AI-powered sales training platform",
   "scripts": {
-    "dev": "npm run dev:backend & npm run dev:frontend",
+    "dev": "make dev",
+    "setup": "make setup",
     "dev:frontend": "cd frontend && npm run dev",
-    "dev:backend": "cd apps/api && (test -d venv || python3 -m venv venv) && . venv/bin/activate && uvicorn main:app --reload --port 8000",
+    "dev:backend": "make -C apps/api dev",
     "build:frontend": "cd frontend && npm run build",
-    "install:all": "npm install && cd frontend && npm install",
-    "install:backend": "cd apps/api && python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt",
-    "setup": "npm run install:all && npm run install:backend",
+    "install:all": "make install",
+    "install:backend": "make -C apps/api install",
     "lint:frontend": "cd frontend && npm run lint",
-    "test:api": "cd apps/api && . venv/bin/activate && pytest --ignore=tests/test_enrichment.py"
+    "test:api": "make -C apps/api test"
   },
   "dependencies": {
     "pdfjs-dist": "4.10.38"

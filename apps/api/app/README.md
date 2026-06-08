@@ -1,14 +1,35 @@
-# apps/api/app/
+# SalesNest API application package
 
-Python application code for the FastAPI API (today’s production backend).
+Feature-driven FastAPI application aligned with the monorepo layout.
 
-| Folder | Simple purpose |
-|--------|----------------|
-| [`features/`](features/) | Product areas — each folder is routes + services (auth, hatch, crm, training, …). |
-| [`models/`](models/) | Database tables (SQLAlchemy). |
-| [`ai_orchestrator/`](ai_orchestrator/) | Hatch/course AI helpers and graphs (migrating toward [`apps/ai-orchestrator`](../../apps/ai-orchestrator/README.md)). |
-| [`services/`](services/) | Cross-cutting services (email, social, etc.). |
-| [`middleware/`](middleware/) | Request tracing, CORS helpers. |
-| [`core/`](core/) | Logging, HTTP helpers. |
+## Layout
 
-Entry point: [`../main.py`](../main.py).
+```text
+app/
+├── core/                 # Global infrastructure (config, database, security)
+├── models/               # SQLAlchemy table definitions
+│   ├── user.py           # Users, orgs, profiles
+│   ├── token.py          # OAuth token storage
+│   ├── alert.py          # Audit logs and flags
+│   └── course.py         # Hatch LMS tables
+├── services/             # Decoupled business logic
+│   ├── token_service.py
+│   ├── notification_service.py
+│   └── lms_service.py
+├── features/             # API routers by domain
+│   ├── auth/             # Identity + oauth_gdrive / oauth_slack
+│   ├── webhooks/         # Slack + GDrive inbound events
+│   ├── admin_dashboard/  # Admin alerts + course graph actions
+│   └── …                 # hatch_*, company_dna, workspace, etc.
+├── ai_orchestrator/      # LangGraph engine (Hatch + workspace watch)
+├── prompts/              # Centralized LLM instruction repository
+├── mcp_data_services/    # MCP client factory + server adapters
+├── workspace/            # Contracts, connectors, ingestion (no packages/ folder)
+├── middleware/           # FastAPI request/response filters
+├── utils/                # Text sanitization, logging helpers
+├── voice/                # Real-time voice agent (WebSocket)
+```
+
+Workspace connectors and ingestion helpers live in `app/workspace/` (no separate `packages/` folder).
+
+Sibling deployables live under `apps/` (`training-hub`, `ingestion-worker`, `mcp-data-services`, `ai-orchestrator`, `hubspot`).

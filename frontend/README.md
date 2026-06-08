@@ -1,149 +1,69 @@
-# Frontend (Next.js)
+# SalesNest Frontend — Quick Start
 
-The SalesNest **web application** — what reps and admins use in the browser.
-
-| | |
-|---|---|
-| **Stack** | Next.js 14 (App Router), TypeScript, Tailwind CSS, Supabase Auth |
-| **Default URL** | http://localhost:3000 |
-| **Talks to** | API at `NEXT_PUBLIC_API_URL` (default http://localhost:8000) |
+Next.js app. Runs at **http://localhost:3000**
 
 ---
 
-## Prerequisites
+## 1. Prerequisites
 
 - Node.js **20.x**
-- npm **9+**
-- API running locally — see [`apps/api/README.md`](../apps/api/README.md)
+- API running at http://localhost:8000 — see [`apps/api/README.md`](../apps/api/README.md)
 
-Install dependencies (from this folder):
+---
+
+## 2. Setup (one time)
 
 ```bash
+cd frontend
 npm install
+cp .env.local.example .env.local    # add your keys (never commit .env.local)
 ```
 
-Or from repo root: `npm run install:all` (installs root + frontend).
+See [`docs/SECRETS.md`](../docs/SECRETS.md).
 
----
-
-## Environment variables
-
-Copy the example file and edit:
-
-```bash
-cp .env.local.example .env.local
-```
-
-### Recommended (Supabase auth)
+Minimum `.env.local`:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_WS_URL=ws://localhost:8000
-NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-### Local auth only (no Supabase)
-
-Useful for UI work without full backend auth:
-
-```env
-NEXT_PUBLIC_AUTH_MODE=local
-NEXT_PUBLIC_API_URL=http://localhost:8000
-NEXT_PUBLIC_WS_URL=ws://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
 ---
 
-## Run locally
-
-From this folder:
+## 3. Run
 
 ```bash
 npm run dev
 ```
 
-Or from repo root:
+Or from repo root (API + frontend together):
 
 ```bash
-npm run dev:frontend
+make dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000
 
-### Clean dev (clear Next cache)
+---
+
+## Common commands
 
 ```bash
-npm run dev:clean
+npm run dev          # dev server
+npm run build        # production build
+npm run lint         # ESLint
+npm run dev:clean    # clear .next cache, then dev
 ```
 
 ---
 
-## Shared types (`@salesnest/ts-types`)
+## Local auth (no Supabase)
 
-Types shared with the API contract live in the monorepo package:
+For UI-only work:
 
-```text
-packages/ts-types/   →  npm name: @salesnest/ts-types
+```env
+NEXT_PUBLIC_AUTH_MODE=local
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
-
-**Import in new code:**
-
-```typescript
-import type { AdminAlertWire } from '@salesnest/ts-types'
-```
-
-**Re-export** (optional): `src/types/shared.ts` re-exports the package for convenience.
-
-If you see `Module not found: @salesnest/ts-types`, run `npm install` inside `frontend/` (refreshes the `file:../packages/ts-types` link).
-
----
-
-## Project structure
-
-```text
-frontend/
-  src/
-    app/           # Routes (App Router)
-    features/      # Feature modules (training, hatch, crm, …)
-    components/    # Shared UI
-    lib/           # API client, Supabase, utilities
-    store/         # Zustand state
-    types/         # App-specific types + shared re-exports
-  public/
-  .env.local       # Your secrets (not committed)
-```
-
----
-
-## Production build
-
-```bash
-npm run build
-npm run start
-```
-
-CI uses the same `npm run build` with placeholder `NEXT_PUBLIC_*` env vars.
-
----
-
-## Lint
-
-```bash
-npm run lint
-```
-
----
-
-## Troubleshooting
-
-| Issue | Fix |
-|-------|-----|
-| API calls fail / CORS | Ensure API is up; `NEXT_PUBLIC_API_URL` must match API port |
-| Chunk load timeout in dev | Try `npm run dev:clean` |
-| Types package missing | `cd .. && npm install` |
-| WebSocket errors | Set `NEXT_PUBLIC_WS_URL=ws://localhost:8000` |
-
-More: root [`README.md`](../README.md).

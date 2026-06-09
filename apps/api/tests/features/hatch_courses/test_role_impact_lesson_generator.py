@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.ai_orchestrator.hatch.role_impact.lesson_generator import (
+from hatch.role_impact.lesson_generator import (
     ROLE_IMPACT_BLOCK_TYPES,
     clear_role_impact_bundle_cache,
     generate_role_impact_bundle,
@@ -12,7 +12,7 @@ from app.ai_orchestrator.hatch.role_impact.lesson_generator import (
 @pytest.mark.asyncio
 async def test_role_impact_bundle_heuristic(monkeypatch):
     monkeypatch.setattr(
-        "app.ai_orchestrator.hatch.role_impact.lesson_generator.openai_chat_json",
+        "hatch.role_impact.lesson_generator.openai_chat_json",
         pytest.raises(Exception),  # type: ignore
     )
 
@@ -23,11 +23,11 @@ async def test_role_impact_bundle_heuristic(monkeypatch):
         raise RuntimeError("no llm in test")
 
     monkeypatch.setattr(
-        "app.ai_orchestrator.hatch.role_impact.lesson_generator.openai_chat_json",
+        "hatch.role_impact.lesson_generator.openai_chat_json",
         _fail,
     )
     monkeypatch.setattr(
-        "app.ai_orchestrator.hatch.role_impact.lesson_generator.build_full_generation_context",
+        "hatch.role_impact.lesson_generator.build_full_generation_context",
         lambda _oid: "COMPANY: Acme Corp\nPRODUCT: Training platform",
     )
 

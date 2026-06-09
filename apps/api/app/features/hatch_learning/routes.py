@@ -832,11 +832,11 @@ async def hatch_module_assessment_voice_session(
         raw_payload = assessment_block.content
         payload = dict(raw_payload) if isinstance(raw_payload, dict) else {}
 
-        from app.ai_orchestrator.hatch.module_assessment.certification import (
+        from hatch.module_assessment.certification import (
             build_certification_voice_instructions,
             default_opening_line,
         )
-        from app.ai_orchestrator.hatch.module_assessment.voice_digest import (
+        from hatch.module_assessment.voice_digest import (
             build_module_lesson_digest,
         )
 

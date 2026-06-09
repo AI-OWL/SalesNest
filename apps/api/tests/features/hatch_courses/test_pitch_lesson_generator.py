@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.ai_orchestrator.hatch.pitch.lesson_generator import (
+from hatch.pitch.lesson_generator import (
     PITCH_BLOCK_TYPES,
     generate_pitch_bundle,
 )
@@ -18,7 +18,7 @@ async def test_generate_pitch_bundle(monkeypatch):
     from uuid import uuid4
 
     monkeypatch.setattr(
-        "app.ai_orchestrator.hatch.pitch.lesson_generator.build_full_generation_context",
+        "hatch.pitch.lesson_generator.build_full_generation_context",
         lambda _oid: "COMPANY: Acme Corp\nPRODUCT: widgets",
     )
 
@@ -26,7 +26,7 @@ async def test_generate_pitch_bundle(monkeypatch):
         raise RuntimeError("no llm in test")
 
     monkeypatch.setattr(
-        "app.ai_orchestrator.hatch.pitch.lesson_generator.openai_chat_json",
+        "hatch.pitch.lesson_generator.openai_chat_json",
         _no_llm,
     )
 

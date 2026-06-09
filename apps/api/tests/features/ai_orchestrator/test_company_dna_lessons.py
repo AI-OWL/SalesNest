@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.ai_orchestrator.hatch.company_dna.lesson_generator import (
+from hatch.company_dna.lesson_generator import (
     COMPANY_DNA_BLOCK_TYPES,
     _heuristic_who_we_are,
     clear_company_dna_bundle_cache,

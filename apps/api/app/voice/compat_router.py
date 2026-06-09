@@ -8,7 +8,7 @@ End-to-end with SalesNest training:
 - First message: {type: "auth", token: "<jwt>"} (or ?token= on URL for legacy clients)
 - JWT validated; session must belong to the user
 - Persona loaded from DB (research pipeline persona) or lead fallback / generic — same as legacy voice
-- Bot plays the *customer* (buyer/seller/client); user is the real estate professional in training
+- Bot plays the *prospect/customer*; user is the sales professional in training
 """
 
 import asyncio
@@ -45,7 +45,6 @@ from app.voice.training_call_direction import (
     call_direction_system_prompt_suffix,
     normalize_call_direction,
 )
-from app.voice.training_roleplay import TRAINING_PROSPECT_ROLE_LOCK, client_description_context
 from app.voice.ws_adapter import JsonWebSocketAdapter
 
 log = structlog.get_logger(__name__)
@@ -243,30 +242,15 @@ async def voice_agent_websocket(
         system_prompt = f"{system_prompt}{_playbook}"
     if _emo_scenario_context:
         system_prompt = f"{system_prompt}{_emo_scenario_context}"
-    system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
-    _custom_prompt = str(meta.get("custom_prompt") or "").strip()
-    if _custom_prompt:
-        system_prompt = f"{system_prompt}\n\n{client_description_context(_custom_prompt)}"
-    if session._call_direction == "inbound":  # type: ignore[attr-defined]
-        _inb_reason = str(
-            meta.get("inbound_reason") or meta.get("scenario_title") or meta.get("title") or ""
-        ).strip()
-        if _inb_reason:
-            system_prompt = (
-                f"{system_prompt}\n\n## Why you called (inbound)\n"
-                f"You initiated this contact. Consistent motive: {_inb_reason}\n"
-                "Open the call aligned with this motive and keep subsequent turns credible."
-            )
-    _hatch_digest = str(meta.get("hatch_curriculum_digest") or "").strip()
-    if _hatch_digest:
-        _digest_cap = int(getattr(voice_settings, "TRAINING_HATCH_DIGEST_MAX_CHARS", 4000) or 4000)
-        system_prompt = (
-            f"{system_prompt}\n\n## What the rep studied (Hatch curriculum — reference only)\n"
-            f"{_hatch_digest[:_digest_cap]}\n\n"
-            "Use themes, vocabulary, and objections that fit this curriculum. "
-            "You are still the **customer** on a live call — test whether they apply what they learned "
-            "(discovery, positioning, handling concerns) without lecturing or breaking character."
-        )
+
+    from app.prompts.voice.compose import compose_training_system_prompt
+
+    _digest_cap = int(getattr(voice_settings, "TRAINING_HATCH_DIGEST_MAX_CHARS", 4000) or 4000)
+    system_prompt = compose_training_system_prompt(
+        system_prompt,
+        meta,
+        digest_max_chars=_digest_cap,
+    )
     session.history = ConversationHistory(
         system_prompt=system_prompt,
         window=max(2, int(getattr(voice_settings, "TRAINING_LLM_HISTORY_WINDOW", 5) or 5)),

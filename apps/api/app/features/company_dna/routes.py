@@ -70,7 +70,7 @@ def _schedule_new_hire_program_sync(
     user_id: UUID,
 ) -> None:
     """Keep Sales Ramp in sync after Company DNA changes (shell fast, content in background)."""
-    from app.ai_orchestrator.hatch.new_hire_program import schedule_new_hire_program_sync
+    from hatch.new_hire_program import schedule_new_hire_program_sync
 
     schedule_new_hire_program_sync(background_tasks, organization_id, user_id)
 

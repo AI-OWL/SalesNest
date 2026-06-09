@@ -386,7 +386,7 @@ async def generate_single_screen(
         from app.features.hatch_courses.course_pedagogy import module_uses_sales_ramp_pedagogy
 
         if module_uses_sales_ramp_pedagogy(meta):
-            from app.ai_orchestrator.hatch.custom_course import payload_for_pedagogy_block
+            from hatch.custom_course import payload_for_pedagogy_block
 
             pedagogy_payload = await payload_for_pedagogy_block(
                 organization_id,
@@ -401,14 +401,14 @@ async def generate_single_screen(
             if pedagogy_payload is not None:
                 return pedagogy_payload
 
-        from app.ai_orchestrator.hatch.new_hire_bundles.registry import (
+        from hatch.new_hire_bundles.registry import (
             is_dna_backed_module,
             payload_for_module_block,
         )
 
         if is_dna_backed_module(module_title):
             if block_type == "intro":
-                from app.ai_orchestrator.hatch.new_hire_bundles.registry import build_module_intro
+                from hatch.new_hire_bundles.registry import build_module_intro
 
                 return await build_module_intro(organization_id, module_title)
             dna_payload = await payload_for_module_block(organization_id, module_title, block_type)
@@ -791,7 +791,7 @@ class ContentGenerator:
 
         Expected total: ~35-40s for a 10-module course.
         """
-        from app.ai_orchestrator.hatch.new_hire_bundles.registry import clear_module_bundle_cache
+        from hatch.new_hire_bundles.registry import clear_module_bundle_cache
 
         clear_module_bundle_cache(self.organization_id)
 

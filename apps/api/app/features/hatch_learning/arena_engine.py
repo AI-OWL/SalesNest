@@ -15,7 +15,12 @@ import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
-from app.prompts.coach_voice import COACH_VOICE_RULES
+from app.prompts.hatch.arena.render import (
+    render_generate_prospect_prompt,
+    render_generate_session_prompt,
+    render_grade_call_prompt,
+    render_mentor_system_prompt,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -334,29 +339,7 @@ class ArenaOrchestrator:
         return state, session_payload
 
     async def _generate_prospect(self) -> ProspectPersona:
-        prompt = f"""You are creating a realistic B2B prospect for a sales training scenario.
-
-COMPANY CONTEXT:
-{self.company_context}
-
-Generate a single prospect who is an IDEAL CUSTOMER for this company's product. They must have pain points that the product actually solves.
-
-Return JSON with exactly these keys (all strings or arrays as specified):
-- name: Full name
-- role: Job title
-- company: Company name
-- industry: Industry
-- headline: LinkedIn-style headline (one line)
-- about: 2-3 sentence "About" section
-- background: 2-3 sentences on their situation
-- pain_points: array of 3 specific pains relevant to what the company sells
-- objections: array of 3 realistic objections (price, competitor, timing)
-- decision_criteria: What would make them say yes (1-2 sentences)
-- personality: How they behave on calls (1-2 sentences)
-- posts: array of 2 short LinkedIn post texts with buying signals
-- experience: array of objects with keys: role, company, period (e.g. {{"role": "VP Sales", "company": "Acme", "period": "2022-present"}})
-
-Return ONLY valid JSON, no markdown."""
+        prompt = render_generate_prospect_prompt(company_context=self.company_context)
         try:
             out = await _call_llm(
                 self.api_key,
@@ -421,43 +404,21 @@ The scenario should feel new and different, but the prospect should be no harder
 Do NOT increase resistance, add extra objections, or target the rep's weak areas.
 """
 
-        prompt = f"""You are creating a sales call scenario for one stage of a practice call.
-
-COMPANY CONTEXT:
-{self.company_context}
-
-PROSPECT (use this persona consistently):
-Name: {prospect.name}, Role: {prospect.role}, Company: {prospect.company}
-Background: {prospect.background}
-Pain points: {prospect.pain_points}
-Objections they may raise: {prospect.objections}
-Personality: {prospect.personality}
-{retry_instruction}
-
-STAGE: {config['title']}
-{config['description']}
-Prospect behavior in this stage: {config['prospect_behavior']}
-Duration: {config['duration_seconds']} seconds.
-
-Return JSON with exactly these keys:
-
-1) situation_brief: Object for the "situation_brief" screen. Must include:
-   - stageTitle: string (e.g. "Stage 1: Opening")
-   - stageIndex: number 0=your pitch, 1=discovery, 2=objections, 3=closing, 4=final full conversation
-   - profile: object with keys: name, headline, about, post1, post2, experience (array of {{role, company, period}})
-   Optional: location, connections, stressLevel (1-5), windowSeconds, intelPills (array of {{emoji, label}})
-
-2) call_setup: Object for the "arena_call" screen:
-   - stageTitle: string
-   - prospectName: string
-   - prospectSubtitle: string (e.g. "VP Sales · Company")
-   - instruction: string telling the rep what to accomplish in this call (stage-specific)
-
-3) bot_system_prompt: String. System prompt for the AI prospect for THIS stage only. Include how they should act
-   (from prospect_behavior), what they should reveal or push back on, and that they should stay in character.
-   Reference the prospect's name and background.
-
-Return ONLY valid JSON with keys situation_brief, call_setup, bot_system_prompt."""
+        prompt = render_generate_session_prompt(
+            company_context=self.company_context,
+            prospect_name=prospect.name,
+            prospect_role=prospect.role,
+            prospect_company=prospect.company,
+            prospect_background=prospect.background,
+            prospect_pain_points=str(prospect.pain_points),
+            prospect_objections=str(prospect.objections),
+            prospect_personality=prospect.personality,
+            retry_instruction=retry_instruction,
+            stage_title=config["title"],
+            stage_description=config["description"],
+            prospect_behavior=config["prospect_behavior"],
+            duration_seconds=config.get("duration_seconds", STAGE_DURATIONS.get(state.current_stage, 300)),
+        )
 
         try:
             out = await _call_llm(
@@ -523,32 +484,17 @@ Return ONLY valid JSON with keys situation_brief, call_setup, bot_system_prompt.
             ts = t.get("timestamp", "")
             transcript_text += f"[{ts}] {speaker}: {text}\n"
 
-        prompt = f"""Grade this sales call for the stage: {config['title']}.
-
-PROSPECT: {prospect.get('name', 'Prospect')} - {prospect.get('role', '')} at {prospect.get('company', '')}
-
-SUCCESS CRITERIA for this stage:
-{chr(10).join('- ' + c for c in config['success_criteria'])}
-
-COMMON MISTAKES to watch for:
-{chr(10).join('- ' + m for m in config['common_mistakes'])}
-
-CALL TRANSCRIPT (duration {duration_seconds}s):
-{transcript_text}
-
-Grading scale: 90-100 exceptional, 75-89 passed, 60-74 close, below 60 needs work. Pass threshold is 75.
-
-Return JSON with:
-- score: number 0-100
-- passed: boolean (true if score >= 75)
-- strengths: array of 2-3 strings (what they did well — cite a quote or moment; plain language, no buzzwords)
-- weaknesses: array of 2-3 strings (what to fix — cite the moment; tell them what to do differently)
-- specific_moments: array of objects with keys: timestamp (optional), what_happened, what_should_have_happened, skill_area
-- feedback_for_next_attempt: single string, the ONE concrete focus for a retry (talk-track level, not vague advice)
-
-{COACH_VOICE_RULES}
-
-Return ONLY valid JSON."""
+        prompt = render_grade_call_prompt(
+            stage_title=config["title"],
+            prospect_name=str(prospect.get("name", "Prospect")),
+            prospect_role=str(prospect.get("role", "")),
+            prospect_company=str(prospect.get("company", "")),
+            success_criteria="\n".join("- " + c for c in config["success_criteria"]),
+            common_mistakes="\n".join("- " + m for m in config["common_mistakes"]),
+            transcript_text=transcript_text,
+            duration_seconds=duration_seconds,
+            pass_threshold=PASS_THRESHOLD,
+        )
 
         try:
             out = await _call_llm(
@@ -639,27 +585,15 @@ Return ONLY valid JSON."""
 
         coach_opener = "\n".join(debrief_lines)
 
-        system_prompt = f"""You are a sales manager following up after a practice call. The rep already has a full debrief on screen — do NOT repeat it unless they ask.
-
-THE REP JUST FINISHED: {stage_cfg['title']}
-SCORE: {score.score}/100. {'PASSED' if passed else 'DID NOT PASS'}.
-
-Context for your answers:
-STRENGTHS:
-{strengths_text}
-
-GAPS:
-{weaknesses_text}
-
-MOMENTS:
-{moments_text}
-
-WHAT'S NEXT: {next_text}
-
-Instructions for follow-up messages:
-- Answer in 2-4 sentences, tied to their call. Give a line they could say next time when relevant.
-- If they say they're done or ready to continue, acknowledge briefly and tell them to hit Continue.
-{COACH_VOICE_RULES}"""
+        system_prompt = render_mentor_system_prompt(
+            stage_title=stage_cfg["title"],
+            score=int(score.score),
+            passed=passed,
+            strengths_text=strengths_text,
+            weaknesses_text=weaknesses_text,
+            moments_text=moments_text,
+            next_text=next_text,
+        )
 
         return {
             "stageTitle": f"Debrief: {stage_cfg['title']}",

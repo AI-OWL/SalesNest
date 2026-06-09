@@ -961,7 +961,7 @@ class HatchLearningService:
             db.flush()
 
             try:
-                from app.ai_orchestrator.hatch.notifications.admin_module_complete import (
+                from hatch.notifications.admin_module_complete import (
                     notify_admins_module_completed,
                     performance_from_assessment,
                 )

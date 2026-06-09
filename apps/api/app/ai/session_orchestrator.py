@@ -85,6 +85,7 @@ class SessionOrchestrator:
         organization_id: Optional[UUID] = None,
         call_type: str = "playground",
         scouting_report=None,
+        session_metadata: Optional[dict] = None,
     ):
         """
         Initialize session orchestrator.
@@ -105,6 +106,7 @@ class SessionOrchestrator:
         self.organization_id = organization_id
         self.call_type = call_type
         self.scouting_report = scouting_report
+        self.session_metadata = session_metadata or {}
 
         # AI Provider
         self.ai_provider: AIProvider = OpenAIRealtimeProvider(openai_api_key)
@@ -188,8 +190,14 @@ class SessionOrchestrator:
             scenario=scenario,
         )
 
-        # Render system prompt via Jinja2 templates
+        # Render system prompt via Jinja2 templates + shared training layers (role lock, Hatch digest)
+        from app.prompts.voice.compose import compose_training_system_prompt
+
         self._base_system_prompt = self._prompt_builder.render(self._prompt_context)
+        system_prompt = compose_training_system_prompt(
+            self._base_system_prompt,
+            self.session_metadata,
+        )
 
         # Emotion controller: keyword, time-based, and sentiment triggers
         scenario_rules = get_scenario_rules(scenario) if scenario else []
@@ -202,8 +210,6 @@ class SessionOrchestrator:
             f"[Session {self.session_id}] [Emotion] Controller active DISC={disc_type} "
             "(emotion will update on each user message; look for [Emotion] and User said: in logs)"
         )
-        # The emotion is already embedded in the template render, so use the full prompt directly
-        system_prompt = self._base_system_prompt
 
         # Connect to AI provider
         await self.ai_provider.connect(
@@ -478,9 +484,15 @@ class SessionOrchestrator:
                     )
                     if new_emotion:
                         self._emotion_controller.update_emotion(new_emotion, "trigger")
-                        # Re-render full prompt with updated emotion via Jinja2
-                        updated_prompt = self._prompt_builder.render_emotion_update(
+                        # Re-render full prompt with updated emotion via Jinja2 + shared training layers
+                        from app.prompts.voice.compose import compose_training_system_prompt
+
+                        updated_base = self._prompt_builder.render_emotion_update(
                             self._prompt_context, new_emotion
+                        )
+                        updated_prompt = compose_training_system_prompt(
+                            updated_base,
+                            self.session_metadata,
                         )
                         update_fn = getattr(self.ai_provider, "update_instructions", None)
                         if callable(update_fn):

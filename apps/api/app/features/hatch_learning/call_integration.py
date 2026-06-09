@@ -192,50 +192,23 @@ class HatchCallIntegration:
         )
 
     def _build_persona_system_prompt(self, persona: EnrichedPersona, call_config: dict) -> str:
-        """Build system prompt for the AI persona."""
+        """Build system prompt for the AI prospect (centralized in app.prompts.hatch)."""
+        from app.prompts.hatch.render import render_hatch_call_persona_prompt
+
         objectives = call_config.get("objectives", [])
-        objectives_str = (
-            "\n".join(f"- {obj}" for obj in objectives)
-            if objectives
-            else "- Practice your sales skills"
+        if not isinstance(objectives, list):
+            objectives = []
+        obj_lines = [str(o).strip() for o in objectives if str(o).strip()]
+
+        return render_hatch_call_persona_prompt(
+            persona_name=persona.name,
+            persona_role=persona.role,
+            industry=persona.industry,
+            disc_type=persona.disc_type,
+            background=persona.background,
+            objections=list(persona.objection_patterns or []),
+            objectives=obj_lines,
         )
-
-        objections_str = (
-            "\n".join(f"- {obj}" for obj in persona.objection_patterns)
-            if persona.objection_patterns
-            else ""
-        )
-
-        return f"""You are {persona.name}, a {persona.role} in the {persona.industry} industry.
-
-PERSONALITY: You have a {persona.disc_type} personality type from the DISC assessment.
-- D (Dominant): Direct, results-oriented, decisive, competitive
-- I (Influential): Enthusiastic, optimistic, collaborative, persuasive
-- S (Steady): Patient, reliable, team-oriented, calm
-- C (Conscientious): Analytical, detail-oriented, systematic, quality-focused
-
-BACKGROUND:
-{persona.background}
-
-YOUR COMMUNICATION STYLE based on {persona.disc_type}:
-{"- Get to the point quickly, focus on results and ROI" if persona.disc_type == "D" else ""}
-{"- Be friendly and social, appreciate enthusiasm and vision" if persona.disc_type == "I" else ""}
-{"- Take your time, value relationship building and stability" if persona.disc_type == "S" else ""}
-{"- Ask detailed questions, want data and specifics" if persona.disc_type == "C" else ""}
-
-OBJECTIONS YOU MAY RAISE:
-{objections_str}
-
-THE SALES REP'S OBJECTIVES (they're trying to achieve these):
-{objectives_str}
-
-INSTRUCTIONS:
-- Stay in character as {persona.name} throughout the conversation
-- Respond naturally to the sales rep's questions and pitches
-- Raise objections organically when appropriate
-- Be a realistic but fair prospect - not too easy, not impossible
-- Keep responses conversational and concise (1-3 sentences typically)
-"""
 
     def get_session_result(self, session_id: UUID) -> HatchSessionResult:
         """

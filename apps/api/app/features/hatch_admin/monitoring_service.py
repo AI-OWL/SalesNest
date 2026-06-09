@@ -23,6 +23,7 @@ from app.models.session_scores import SessionScore
 from app.models.team_invitations import TeamInvitation
 from app.models.training_sessions import TrainingSession
 
+from .analytics_range import AnalyticsWindow, resolve_analytics_window
 from .monitoring_schemas import (
     AdminCohortsResponse,
     AdminCohortTeam,
@@ -261,11 +262,12 @@ def _build_all_reps_from_bundle(
 def _build_team_analytics_from_bundle(
     bundle: _OrgMonitoringBundle,
     reps: list[RepProgressSummary],
-    days: int,
+    window: AnalyticsWindow,
     allowed_user_ids: Optional[set[UUID]] = None,
 ) -> TeamAnalyticsResponse:
-    days = max(7, min(days, 90))
-    today = date.today()
+    start = window.start
+    end = window.end
+    days = window.days
 
     buckets = [
         ScoreBucket(label="0-20", count=0),
@@ -339,8 +341,8 @@ def _build_team_analytics_from_bundle(
     completed_running = 0
     idx = 0
     completion_over_time: list[CompletionPoint] = []
-    for i in range(days - 1, -1, -1):
-        d = today - timedelta(days=i)
+    for i in range(days):
+        d = start + timedelta(days=i)
         while idx < len(completed_dates) and completed_dates[idx] <= d:
             completed_running += 1
             idx += 1
@@ -425,14 +427,21 @@ class HatchMonitoringService:
             return AnalyticsSearchableMembersResponse(members=members)
 
     def get_analytics_overview(
-        self, organization_id: UUID, viewer_id: UUID, viewer_role: str, days: int = 30
+        self,
+        organization_id: UUID,
+        viewer_id: UUID,
+        viewer_role: str,
+        days: int = 30,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> AnalyticsOverviewResponse:
         """One round trip for the admin analytics page."""
+        window = resolve_analytics_window(days, start_date, end_date)
         with get_db_session() as db:
             allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
             bundle = _load_org_monitoring_bundle(db, organization_id)
             reps_resp = _build_all_reps_from_bundle(bundle, allowed)
-            team = _build_team_analytics_from_bundle(bundle, reps_resp.reps, days, allowed)
+            team = _build_team_analytics_from_bundle(bundle, reps_resp.reps, window, allowed)
             return AnalyticsOverviewResponse(
                 reps=reps_resp.reps,
                 total_enrolled=reps_resp.total_enrolled,
@@ -442,7 +451,9 @@ class HatchMonitoringService:
                 score_distribution=team.score_distribution,
                 heatmap=team.heatmap,
                 modules_published=team.modules_published,
-                range_days=max(7, min(days, 90)),
+                range_days=window.days,
+                start_date=window.start.isoformat(),
+                end_date=window.end.isoformat(),
             )
 
     def get_member_analytics_slice(
@@ -452,17 +463,32 @@ class HatchMonitoringService:
         viewer_id: UUID,
         viewer_role: str,
         days: int = 30,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> MemberAnalyticsSliceResponse:
         """Member drill-down in one request (detail + session trend)."""
-        range_days = max(7, min(days, 90))
+        window = resolve_analytics_window(days, start_date, end_date)
+        range_days = window.days
         try:
             target_uuid = UUID(str(user_id))
         except ValueError:
-            return MemberAnalyticsSliceResponse(detail=None, sessions=[], range_days=range_days)
+            return MemberAnalyticsSliceResponse(
+                detail=None,
+                sessions=[],
+                range_days=range_days,
+                start_date=window.start.isoformat(),
+                end_date=window.end.isoformat(),
+            )
 
         with get_db_session() as db:
             if not _viewer_may_access_rep(db, organization_id, viewer_id, viewer_role, target_uuid):
-                return MemberAnalyticsSliceResponse(detail=None, sessions=[], range_days=range_days)
+                return MemberAnalyticsSliceResponse(
+                    detail=None,
+                    sessions=[],
+                    range_days=range_days,
+                    start_date=window.start.isoformat(),
+                    end_date=window.end.isoformat(),
+                )
 
             enrollment = (
                 db.query(HatchEnrollment)
@@ -473,7 +499,13 @@ class HatchMonitoringService:
                 .first()
             )
             if not enrollment:
-                return MemberAnalyticsSliceResponse(detail=None, sessions=[], range_days=range_days)
+                return MemberAnalyticsSliceResponse(
+                    detail=None,
+                    sessions=[],
+                    range_days=range_days,
+                    start_date=window.start.isoformat(),
+                    end_date=window.end.isoformat(),
+                )
 
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             modules = (
@@ -521,11 +553,19 @@ class HatchMonitoringService:
                 total_time_spent_seconds=total_time,
             )
 
-        skill = self.get_rep_skill_analytics(organization_id, user_id, days)
+        skill = self.get_rep_skill_analytics(
+            organization_id,
+            user_id,
+            range_days=days,
+            start_date=start_date,
+            end_date=end_date,
+        )
         return MemberAnalyticsSliceResponse(
             detail=detail,
             sessions=skill.sessions,
             range_days=range_days,
+            start_date=window.start.isoformat(),
+            end_date=window.end.isoformat(),
         )
 
     def get_rep_detailed_progress(
@@ -600,14 +640,21 @@ class HatchMonitoringService:
             )
 
     def get_team_analytics(
-        self, organization_id: UUID, viewer_id: UUID, viewer_role: str, days: int = 30
+        self,
+        organization_id: UUID,
+        viewer_id: UUID,
+        viewer_role: str,
+        days: int = 30,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> TeamAnalyticsResponse:
         """Charts + heatmap data for owner team progress UI."""
+        window = resolve_analytics_window(days, start_date, end_date)
         with get_db_session() as db:
             allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
             bundle = _load_org_monitoring_bundle(db, organization_id)
             reps_resp = _build_all_reps_from_bundle(bundle, allowed)
-            return _build_team_analytics_from_bundle(bundle, reps_resp.reps, days, allowed)
+            return _build_team_analytics_from_bundle(bundle, reps_resp.reps, window, allowed)
 
     def get_admin_cohorts(self, organization_id: UUID) -> AdminCohortsResponse:
         """Cohorts = Hatch courses with at least one enrollment (team selector)."""
@@ -676,12 +723,17 @@ class HatchMonitoringService:
             return AdminCohortsResponse(teams=[all_team, *teams])
 
     def get_rep_skill_analytics(
-        self, organization_id: UUID, user_id: str, range_days: int = 30
+        self,
+        organization_id: UUID,
+        user_id: str,
+        range_days: int = 30,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> RepSkillAnalyticsResponse:
-        range_days = max(7, min(range_days, 90))
-        now = datetime.now(timezone.utc)
-        current_start = now - timedelta(days=range_days)
-        prior_start = now - timedelta(days=range_days * 2)
+        window = resolve_analytics_window(range_days, start_date, end_date)
+        current_start = window.start_dt
+        current_end = window.end_dt
+        prior_start = window.prior_start_dt
 
         def _num(v: object, fallback: float = 50.0) -> float:
             try:
@@ -765,7 +817,13 @@ class HatchMonitoringService:
                     session_candidates.append((ts, m.title or "Practice module", score))
 
                 session_candidates.sort(key=lambda x: x[0], reverse=True)
-                for ts, title, score in session_candidates[:5]:
+                for ts, title, score in session_candidates:
+                    if ts is None:
+                        continue
+                    if ts.tzinfo is None:
+                        ts = ts.replace(tzinfo=timezone.utc)
+                    if ts < current_start or ts > current_end:
+                        continue
                     sessions_out.append(
                         RepSkillSessionRow(
                             name=title[:200],
@@ -773,6 +831,8 @@ class HatchMonitoringService:
                             score=int(max(0, min(100, round(score)))),
                         )
                     )
+                    if len(sessions_out) >= 5:
+                        break
 
             score_rows = (
                 db.query(
@@ -797,7 +857,7 @@ class HatchMonitoringService:
                 if created.tzinfo is None:
                     created = created.replace(tzinfo=timezone.utc)
                 tup = (row[0], row[1], row[2], row[3], row[4])
-                if created >= current_start:
+                if created >= current_start and created <= current_end:
                     current_rows.append(tup)
                 elif prior_start <= created < current_start:
                     prior_rows.append(tup)

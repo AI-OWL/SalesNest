@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { useAuthStore } from '@/store/authStore';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { useCRMStore } from '@/store/crmStore';
@@ -417,11 +418,9 @@ export function TeamOnboardingFlow() {
   const [sellWizardIndex, setSellWizardIndex] = useState(0);
   const [icpWizardIndex, setIcpWizardIndex] = useState(0);
   const [draftSyncVersion, setDraftSyncVersion] = useState(0);
-  /** checking: profile gate; prompt: show resume card; ready: main flow + autosave */
-  const [teamResumeUi, setTeamResumeUi] = useState<'checking' | 'prompt' | 'ready'>('checking');
-  /** After “Continue setup”, blocks the resume gate from re-opening on every fetchProfile() (autosave). */
-  const teamResumeDismissedRef = useRef(false);
-  /** Ensures one-shot draft hydration on reload after dismiss (sessionStorage persists; React refs do not). */
+  /** checking: profile gate + draft restore; ready: main flow + autosave */
+  const [teamResumeUi, setTeamResumeUi] = useState<'checking' | 'ready'>('checking');
+  /** Ensures draft hydration runs once per mount (autosave refetches must not reset step). */
   const teamDraftHydrateRanRef = useRef(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [finishingTeamSetup, setFinishingTeamSetup] = useState(false);
@@ -757,61 +756,21 @@ export function TeamOnboardingFlow() {
     void fetchProfile();
   }, [teamFlowReady, user, profile, fetchProfile]);
 
-  // ─── Resume gate: offer “Continue” when a server draft exists ────────────
   useEffect(() => {
-    if (!teamFlowReady) return;
-    const p = profile as Record<string, unknown> | null | undefined;
-    if (!p) return;
-    if (p.onboarding_completed) {
-      try {
-        sessionStorage.removeItem('sn_team_resume_dismissed');
-      } catch {
-        /* ignore */
-      }
-      teamResumeDismissedRef.current = false;
-      setTeamResumeUi('ready');
-      return;
-    }
-    if (typeof window !== 'undefined') {
-      const q = new URLSearchParams(window.location.search);
-      if (q.get('callback') === 'true' || q.get('crm') === '1') {
-        setTeamResumeUi('ready');
-        return;
-      }
-    }
-    let storedDismissed = false;
-    try {
-      storedDismissed = sessionStorage.getItem('sn_team_resume_dismissed') === '1';
-    } catch {
-      /* ignore */
-    }
-    if (teamResumeDismissedRef.current || storedDismissed) {
-      setTeamResumeUi('ready');
-      return;
-    }
-    const draft = getTeamOnboardingDraft(p);
-    if (draft && shouldOfferTeamResume(draft)) setTeamResumeUi('prompt');
-    else setTeamResumeUi('ready');
-  }, [teamFlowReady, profile]);
+    if (!teamFlowReady || !profile) return;
+    const completed = Boolean(
+      (profile as { onboarding_completed?: boolean }).onboarding_completed,
+    );
+    if (!completed) return;
+    router.replace(defaultAppHomeForRole(useAuthStore.getState().role));
+  }, [teamFlowReady, profile, router]);
 
   const applyTeamDraft = useCallback(() => {
     const p = profile as Record<string, unknown> | null | undefined;
     const draft = getTeamOnboardingDraft(p);
     if (!draft) {
-      try {
-        sessionStorage.removeItem('sn_team_resume_dismissed');
-      } catch {
-        /* ignore */
-      }
-      teamResumeDismissedRef.current = false;
       setTeamResumeUi('ready');
       return;
-    }
-    teamResumeDismissedRef.current = true;
-    try {
-      sessionStorage.setItem('sn_team_resume_dismissed', '1');
-    } catch {
-      /* ignore */
     }
     const fp = parseFlowProgress(draft.flow_progress);
     const ci = isRecord(draft.company_identity) ? draft.company_identity : null;
@@ -959,30 +918,37 @@ export function TeamOnboardingFlow() {
     setTeamResumeUi('ready');
   }, [profile, setOrganizationName, setTeamCompanyWebsite, setIndustry, setWhatSelling]);
 
-  // ─── After reload: restore wizard positions from server draft if user already dismissed the resume modal ─
+  // ─── Auto-restore saved step + answers on login / return ─────────────────
   useEffect(() => {
-    if (!teamFlowReady || !profile) return;
-    const p = profile as Record<string, unknown>;
-    if (p.onboarding_completed) return;
-    let dismissed = false;
-    try {
-      dismissed = sessionStorage.getItem('sn_team_resume_dismissed') === '1';
-    } catch {
+    if (!teamFlowReady) return;
+    const p = profile as Record<string, unknown> | null | undefined;
+    if (!p) return;
+
+    if (p.onboarding_completed) {
+      setTeamResumeUi('ready');
       return;
     }
-    if (!dismissed) return;
-    if (teamDraftHydrateRanRef.current) return;
-    const draft = getTeamOnboardingDraft(p);
-    if (!draft || !shouldOfferTeamResume(draft)) {
-      try {
-        sessionStorage.removeItem('sn_team_resume_dismissed');
-      } catch {
-        /* ignore */
+
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('callback') === 'true' || q.get('crm') === '1') {
+        setTeamResumeUi('ready');
+        return;
       }
+    }
+
+    if (teamDraftHydrateRanRef.current) {
+      setTeamResumeUi('ready');
       return;
     }
-    teamDraftHydrateRanRef.current = true;
-    applyTeamDraft();
+
+    const draft = getTeamOnboardingDraft(p);
+    if (draft && shouldOfferTeamResume(draft)) {
+      applyTeamDraft();
+      return;
+    }
+
+    setTeamResumeUi('ready');
   }, [teamFlowReady, profile, applyTeamDraft]);
 
   useEffect(() => {
@@ -2845,31 +2811,6 @@ export function TeamOnboardingFlow() {
 
   return (
     <div className={cn(shell, colorSchemeClass)} style={onbThemeStyle}>
-      {teamResumeUi === 'prompt' ? (
-        <div
-          className="fixed inset-0 z-[25] flex items-center justify-center bg-black/55 px-4 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="team-onboarding-resume-title"
-        >
-          <Card className="w-full max-w-md overflow-hidden rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] shadow-xl">
-            <CardHeader className="space-y-2 p-6 sm:p-7">
-              <CardTitle id="team-onboarding-resume-title" className="text-xl font-semibold text-black dark:text-[color:var(--t1)]">
-                Welcome back
-              </CardTitle>
-              <CardDescription className="text-[15px] leading-relaxed text-[color:var(--t2)]">
-                Continue your team setup where you left off. Your answers are saved to your profile.
-              </CardDescription>
-            </CardHeader>
-            <div className="flex flex-col gap-3 border-t border-[color:var(--line)] bg-[color:var(--s2)]/40 px-6 py-5 sm:px-7">
-              <Button type="button" className={onbPrimaryCta} onClick={() => applyTeamDraft()}>
-                Continue setup
-              </Button>
-            </div>
-          </Card>
-        </div>
-      ) : null}
-
       <StepProgress step={step} />
 
       <div

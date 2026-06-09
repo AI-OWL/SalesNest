@@ -401,10 +401,7 @@ async def generate_single_screen(
             if pedagogy_payload is not None:
                 return pedagogy_payload
 
-        from hatch.new_hire_bundles.registry import (
-            is_dna_backed_module,
-            payload_for_module_block,
-        )
+        from hatch.new_hire_bundles.registry import is_dna_backed_module, payload_for_module_block
 
         if is_dna_backed_module(module_title):
             if block_type == "intro":

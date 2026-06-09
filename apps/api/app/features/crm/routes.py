@@ -60,10 +60,14 @@ def get_organization_id(user) -> UUID:
     Get organization ID for the authenticated user.
 
     JWTUser from get_current_user has no organization_id; it must be loaded from Profile.
+    AuthContext from require_* deps exposes org_id and user_id directly.
     Never use user id / profile id as a substitute for org id (breaks HubSpot OAuth state).
     """
     org_id: Optional[UUID] = None
-    if hasattr(user, "organization_id") and getattr(user, "organization_id", None) is not None:
+    if hasattr(user, "org_id") and getattr(user, "org_id", None) is not None:
+        raw = user.org_id
+        org_id = UUID(str(raw)) if not isinstance(raw, UUID) else raw
+    elif hasattr(user, "organization_id") and getattr(user, "organization_id", None) is not None:
         raw = user.organization_id
         org_id = UUID(raw) if isinstance(raw, str) else raw
     elif isinstance(user, dict) and user.get("organization_id"):
@@ -73,9 +77,14 @@ def get_organization_id(user) -> UUID:
     if org_id is not None:
         return org_id
 
-    user_id = (
-        user.id if hasattr(user, "id") else (user.get("id") if isinstance(user, dict) else None)
-    )
+    user_id = None
+    if hasattr(user, "user_id") and getattr(user, "user_id", None) is not None:
+        user_id = user.user_id
+    elif hasattr(user, "id"):
+        user_id = user.id
+    elif isinstance(user, dict):
+        user_id = user.get("id") or user.get("sub")
+
     if not user_id:
         raise HTTPException(
             status_code=401,

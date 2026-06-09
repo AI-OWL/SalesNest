@@ -28,11 +28,8 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 
-function rangeStrFromDays(days: number): '7d' | '30d' | '90d' {
-  if (days <= 7) return '7d';
-  if (days >= 90) return '90d';
-  return '30d';
-}
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { analyticsRangeLegacyKey } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
   if (role === 'owner') return 'Owner';
@@ -74,8 +71,9 @@ export type WorkspaceDashboardProps = {
   dashboard: EnhancedDashboardData;
   displayFirstName: string;
   industryLine?: string | null;
+  dateRange: AnalyticsDateRange;
+  onDateRangeChange: (range: AnalyticsDateRange) => void;
   rangeDays: number;
-  onRangeDaysChange: (days: number) => void;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
   belowLeaderboard?: ReactNode;
@@ -90,8 +88,9 @@ export function WorkspaceDashboard({
   dashboard,
   displayFirstName,
   industryLine,
+  dateRange,
+  onDateRangeChange,
   rangeDays,
-  onRangeDaysChange,
   cc,
   teamAnalytics,
   belowLeaderboard,
@@ -100,7 +99,7 @@ export function WorkspaceDashboard({
   const { role } = useAuthStore();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const rangeKey = rangeStrFromDays(rangeDays);
+  const rangeKey = analyticsRangeLegacyKey(dateRange);
 
   const { data: bundle } = useQuery({
     queryKey: ['workspace-api-bundle', rangeKey],
@@ -194,8 +193,8 @@ export function WorkspaceDashboard({
           displayFirstName={displayFirstName}
           company={dashboard.organization_name}
           industryLine={industryLine}
-          rangeDays={rangeDays}
-          onRangeDaysChange={onRangeDaysChange}
+          dateRange={dateRange}
+          onDateRangeChange={onDateRangeChange}
         />
 
         {showDataSetupPrompt ? (

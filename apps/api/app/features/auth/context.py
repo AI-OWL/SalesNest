@@ -20,6 +20,7 @@ from fastapi import Depends, HTTPException
 from app.database import get_db_session
 from app.models.profiles import Profile
 
+from .dev_auth import profile_for_user
 from .rbac import UserRole, has_minimum_role, has_permission
 from .routes import get_current_user
 
@@ -57,9 +58,7 @@ async def get_auth_context(user=Depends(get_current_user)) -> AuthContext:
     user_id = _extract_user_id(user)
 
     with get_db_session() as db:
-        profile = db.query(Profile).filter(Profile.id == user_id).first()
-        if not profile:
-            raise HTTPException(status_code=404, detail="Profile not found")
+        profile = profile_for_user(db, UUID(str(user_id)))
         db.expunge(profile)
 
         role = profile.role.lower() if profile.role else "salesrep"

@@ -24,6 +24,10 @@ from app.features.company_dna.library_hatch_wizard import (
     extract_document_excerpt_bytes,
     run_library_hatch_wizard_step,
 )
+from app.features.company_dna.profile_strength import (
+    compute_profile_strength_gaps,
+    run_profile_strength_step,
+)
 from app.features.company_dna.schemas import (
     AddTextBody,
     AddUrlBody,
@@ -36,6 +40,9 @@ from app.features.company_dna.schemas import (
     LibraryHatchWizardStepRequest,
     LibraryHatchWizardStepResponse,
     ModuleSuggestion,
+    ProfileStrengthGapsResponse,
+    ProfileStrengthStepRequest,
+    ProfileStrengthStepResponse,
     RefreshDnaFromCrmRequest,
     RefreshDnaFromCrmResponse,
     RefreshDnaFromCrmStatusResponse,
@@ -222,6 +229,40 @@ async def add_company_url(body: AddUrlBody, auth: AuthContext = Depends(require_
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.get("/profile-strength/gaps", response_model=ProfileStrengthGapsResponse)
+async def profile_strength_gaps(auth: AuthContext = Depends(require_manager())):
+    """Structured breakdown of what is missing to reach 100% profile strength."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    return compute_profile_strength_gaps(wire)
+
+
+@router.post("/profile-strength/step", response_model=ProfileStrengthStepResponse)
+async def profile_strength_step(
+    body: ProfileStrengthStepRequest,
+    background_tasks: BackgroundTasks,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """LLM-guided Q&A to fill Company DNA gaps using existing profile context."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
+    step_resp, patch = await run_profile_strength_step(wire, body)
+    if patch is not None and patch.model_dump(exclude_none=True):
+        wire = await run_in_threadpool(_service.patch, auth.org_id, patch)
+        _schedule_new_hire_program_sync(background_tasks, auth.org_id, auth.user_id)
+        gaps_after = compute_profile_strength_gaps(wire)
+        return step_resp.model_copy(
+            update={
+                "company_dna": wire,
+                "overall": gaps_after.overall,
+                "remaining": gaps_after.remaining,
+            }
+        )
+    return step_resp
 
 
 @router.post("/library-hatch-wizard/step", response_model=LibraryHatchWizardStepResponse)

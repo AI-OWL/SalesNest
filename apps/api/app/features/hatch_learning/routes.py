@@ -836,9 +836,7 @@ async def hatch_module_assessment_voice_session(
             build_certification_voice_instructions,
             default_opening_line,
         )
-        from hatch.module_assessment.voice_digest import (
-            build_module_lesson_digest,
-        )
+        from hatch.module_assessment.voice_digest import build_module_lesson_digest
 
         module_title = module.title
         scenario_title = str(payload.get("scenarioTitle") or "").strip() or (

@@ -54,13 +54,22 @@ class WorkspaceData:
         )
 
     async def get_connections(self, organization_id: UUID) -> List[WorkspaceConnectionResponse]:
-        with get_db_session() as db:
-            rows = (
-                db.query(WorkspaceConnection)
-                .filter(WorkspaceConnection.organization_id == organization_id)
-                .all()
-            )
-            return [self.connection_to_response(r) for r in rows]
+        try:
+            with get_db_session() as db:
+                rows = (
+                    db.query(WorkspaceConnection)
+                    .filter(WorkspaceConnection.organization_id == organization_id)
+                    .all()
+                )
+                return [self.connection_to_response(r) for r in rows]
+        except Exception as e:
+            err = str(e).lower()
+            if "workspace_connections" in err and "does not exist" in err:
+                logger.warning(
+                    "workspace_connections table missing — run migrations/workspace_integrations.sql"
+                )
+                return []
+            raise
 
     async def get_connection(
         self, organization_id: UUID, provider: str

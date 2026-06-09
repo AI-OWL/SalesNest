@@ -13,6 +13,7 @@ from app.config import settings
 from app.database import get_db_session, get_supabase, get_supabase_admin
 from app.models import Lead, Profile
 
+from .dev_auth import dev_user_from_token
 from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest, UpdateMeProfileBody
 
 logger = logging.getLogger(__name__)
@@ -184,8 +185,13 @@ async def get_current_user(authorization: Optional[str] = Header(None, alias="Au
     """
     Dependency to get current authenticated user from JWT token.
     Decodes the JWT locally using the Supabase JWT secret (no network call).
+    In DEBUG mode, accepts the frontend local dev bearer (`dev-token`).
     """
     token = await get_token(authorization)
+
+    dev_user = dev_user_from_token(token)
+    if dev_user is not None:
+        return dev_user
 
     jwt_secret = settings.SUPABASE_JWT_SECRET
     if not jwt_secret:

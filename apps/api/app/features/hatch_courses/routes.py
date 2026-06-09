@@ -107,6 +107,7 @@ async def _run_course_content_generation(
     try:
         if module_id:
             from hatch.new_hire_bundles.registry import is_dna_backed_module
+
             from app.database import get_db_session
             from app.models.hatch_modules import HatchModule
 
@@ -123,9 +124,7 @@ async def _run_course_content_generation(
             title = (mod.title or "") if mod else ""
 
             if mod and is_dna_backed_module(title):
-                from hatch.new_hire_program.service import (
-                    regenerate_dna_backed_module,
-                )
+                from hatch.new_hire_program.service import regenerate_dna_backed_module
 
                 result = await regenerate_dna_backed_module(organization_id, module_id)
             else:

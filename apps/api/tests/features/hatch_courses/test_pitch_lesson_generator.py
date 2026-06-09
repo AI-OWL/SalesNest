@@ -1,11 +1,7 @@
 """Pitch lesson bundle."""
 
 import pytest
-
-from hatch.pitch.lesson_generator import (
-    PITCH_BLOCK_TYPES,
-    generate_pitch_bundle,
-)
+from hatch.pitch.lesson_generator import PITCH_BLOCK_TYPES, generate_pitch_bundle
 
 
 def test_pitch_block_types():

@@ -6,6 +6,11 @@ import {
   type RepCourseRecRow,
   type RepSkillSessionRow,
 } from '@/features/hatch-admin/api';
+import {
+  analyticsRangeQueryKey,
+  DEFAULT_ANALYTICS_DATE_RANGE,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
 
 export type RepSkillDetailSession = RepSkillSessionRow;
 export type RepSkillDetailRec = RepCourseRecRow & { iconShell: string };
@@ -16,12 +21,16 @@ const REC_ICON_SHELLS = [
   'bg-sky-500/10 text-sky-400 ring-sky-500/25',
 ] as const;
 
-export function useRepSkillDetail(repId: string | null, rangeDays: 7 | 30 | 90 = 30) {
+export function useRepSkillDetail(
+  repId: string | null,
+  dateRange: AnalyticsDateRange = DEFAULT_ANALYTICS_DATE_RANGE,
+) {
   const [sessions, setSessions] = useState<RepSkillDetailSession[]>([]);
   const [deltas, setDeltas] = useState<Record<string, number>>({});
   const [trend, setTrend] = useState(0);
   const [courseRecs, setCourseRecs] = useState<RepSkillDetailRec[]>([]);
   const [loading, setLoading] = useState(false);
+  const rangeKey = analyticsRangeQueryKey(dateRange);
 
   useEffect(() => {
     if (!repId) {
@@ -35,7 +44,7 @@ export function useRepSkillDetail(repId: string | null, rangeDays: 7 | 30 | 90 =
     let cancelled = false;
     setLoading(true);
     void (async () => {
-      const res = await fetchRepSkillAnalytics(repId, rangeDays);
+      const res = await fetchRepSkillAnalytics(repId, dateRange);
       if (cancelled) return;
       if (res.error || !res.data) {
         setSessions([]);
@@ -59,7 +68,7 @@ export function useRepSkillDetail(repId: string | null, rangeDays: 7 | 30 | 90 =
     return () => {
       cancelled = true;
     };
-  }, [repId, rangeDays]);
+  }, [repId, rangeKey, dateRange]);
 
   return { sessions, deltas, trend, courseRecs, loading };
 }

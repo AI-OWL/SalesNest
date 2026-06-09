@@ -57,9 +57,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   fetchConnections: async (token) => {
     try {
       const res = await getWorkspaceConnections({ token })
-      set({ connections: res.connections })
+      set({ connections: res.connections, error: null })
     } catch (e) {
-      set({ error: e instanceof Error ? e.message : 'Failed to load connections' })
+      const raw = e instanceof Error ? e.message : 'Failed to load connections'
+      set({ error: raw })
     }
   },
 

@@ -25,6 +25,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
+import { companyDnaWorkspaceQueryOptions } from '@/lib/companyDnaQuery';
 import {
   prefetchAnalyticsNav,
   prefetchCompanyDnaNav,
@@ -44,7 +45,8 @@ import {
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
-import { fetchCompanyDna } from '@/lib/api/companyDna';
+import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 
@@ -137,6 +139,7 @@ function SidebarNavLink({
   badgeVariant,
   onPrefetch,
   variant = 'default',
+  tourId,
 }: {
   href: string;
   label: string;
@@ -148,12 +151,14 @@ function SidebarNavLink({
   badgeVariant?: 'sessions' | 'alert';
   onPrefetch?: () => void;
   variant?: 'default' | 'cta';
+  tourId?: string;
 }) {
   const showBadge = badge !== undefined && badge > 0;
   return (
     <Link
       href={href}
       prefetch
+      data-tour-id={tourId}
       onClick={() => onNavigate?.()}
       onMouseEnter={() => onPrefetch?.()}
       onFocus={() => onPrefetch?.()}
@@ -258,7 +263,7 @@ export function Sidebar() {
 
   const router = useRouter();
 
-  const showTeam = role === 'manager' || role === 'admin';
+  const showTeam = role === 'manager';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
   const [libraryCourseCount, setLibraryCourseCount] = useState(0);
   useEffect(() => {
@@ -277,7 +282,6 @@ export function Sidebar() {
     role != null &&
     (role === 'salesrep' ||
       role === 'manager' ||
-      role === 'admin' ||
       (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn'))));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
@@ -334,13 +338,8 @@ export function Sidebar() {
   const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
 
   const { data: dnaSidebar } = useQuery({
-    queryKey: ['company-dna', 'sidebar'],
-    queryFn: async () => {
-      const r = await fetchCompanyDna();
-      return r.data ?? null;
-    },
+    ...companyDnaWorkspaceQueryOptions(),
     enabled: Boolean(user && (role === 'owner' || role === 'admin' || role === 'manager')),
-    staleTime: 120_000,
   });
   
   const workspaceDnaAttention =
@@ -395,7 +394,7 @@ export function Sidebar() {
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      { label: 'Team', href: '/team', icon: Users },
+      ...(role !== 'admin' ? [{ label: 'Team', href: '/team', icon: Users }] : []),
       ...(role === 'owner' || role === 'admin' || role === 'manager'
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),
@@ -560,6 +559,7 @@ export function Sidebar() {
                 badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
                 variant={item.variant}
                 onPrefetch={() => navPrefetchForHref(item.href)}
+                tourId={tourIdForNavItem(item.href, item.label)}
               />
             ))
           )}
@@ -623,6 +623,7 @@ export function Sidebar() {
               active={isActiveHref('/notifications')}
               collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
+              tourId="nav-notifications"
             />
             <SidebarNavLink
               href="/settings"
@@ -631,6 +632,7 @@ export function Sidebar() {
               active={isActiveHref('/settings')}
               collapsed={effectiveCollapsed}
               onNavigate={isMobile ? closeMobileMenu : undefined}
+              tourId="nav-settings"
             />
           </div>
         </div>
@@ -662,24 +664,24 @@ export function Sidebar() {
               </div>
             )}
             <div className="sn-sidebar__user-text hide-on-collapse">
-              <div className="sn-sidebar__user-name-row">
-                <p className="sn-sidebar__user-name">{displayName}</p>
-                <span className="sn-sidebar__online-dot" title="Online" aria-label="Online" />
-              </div>
+              <p className="sn-sidebar__user-name">{displayName}</p>
               <p className="sn-sidebar__user-role">
                 {role == null ? 'Loading…' : formatRoleLabel(profile?.role ?? role)}
               </p>
             </div>
           </button>
-          <button
-            type="button"
-            className="sn-sidebar__logout-btn sn-focus-ring"
-            aria-label="Log out"
-            title="Log out"
-            onClick={() => void signOut('/auth/login')}
-          >
-            <LogOut className="sn-sidebar__logout-icon" strokeWidth={2} aria-hidden />
-          </button>
+          <div className="sn-sidebar__footer-actions">
+            <SidebarThemeToggle collapsed={effectiveCollapsed} />
+            <button
+              type="button"
+              className="sn-sidebar__logout-btn sn-focus-ring"
+              aria-label="Log out"
+              title="Log out"
+              onClick={() => void signOut('/auth/login')}
+            >
+              <LogOut className="sn-sidebar__logout-icon" strokeWidth={2} aria-hidden />
+            </button>
+          </div>
         </div>
       </aside>
 

@@ -1,7 +1,7 @@
 """
-Register sibling app packages on sys.path (training-hub).
+Register sibling app packages on sys.path (training-hub, ai-orchestrator).
 
-Called from main.py before importing ``training_hub``.
+Called from main.py before importing ``training_hub`` or ``hatch``.
 """
 
 from __future__ import annotations
@@ -11,12 +11,14 @@ from pathlib import Path
 
 _APPS_DIR = Path(__file__).resolve().parents[2]
 _TRAINING_HUB = _APPS_DIR / "training-hub"
+_AI_ORCHESTRATOR = _APPS_DIR / "ai-orchestrator"
 
 
 def ensure_app_paths() -> None:
-    """Add ``apps/training-hub`` so ``import training_hub`` works without manual PYTHONPATH."""
-    if not _TRAINING_HUB.is_dir():
-        return
-    root = str(_TRAINING_HUB)
-    if root not in sys.path:
-        sys.path.insert(0, root)
+    """Add sibling apps so ``import training_hub`` / ``import hatch`` work without PYTHONPATH."""
+    for path in (_TRAINING_HUB, _AI_ORCHESTRATOR):
+        if not path.is_dir():
+            continue
+        root = str(path)
+        if root not in sys.path:
+            sys.path.insert(0, root)

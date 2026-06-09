@@ -89,7 +89,7 @@ def test_discovery_default_flow():
 
 
 def test_registry_dna_backed_modules():
-    from app.ai_orchestrator.hatch.new_hire_bundles.registry import is_dna_backed_module
+    from hatch.new_hire_bundles.registry import is_dna_backed_module
 
     assert is_dna_backed_module("Company DNA")
     assert is_dna_backed_module("Discovery")

@@ -2,7 +2,8 @@
 SalesNest FastAPI application entry point — initialization and lifespan hooks.
 
 Package layout: ``app/core`` (config, DB, security), ``app/features`` (routers),
-``app/ai_orchestrator`` (LangGraph), ``app/voice``. Training Hub routes come from ``apps/training-hub/``.
+``app/voice``. Training Hub routes come from ``apps/training-hub/``;
+LangGraph / Hatch AI live in ``apps/ai-orchestrator/``.
 """
 
 from app.bootstrap_paths import ensure_app_paths

@@ -20,7 +20,7 @@ def notify_admins_module_completed(
     performance: dict[str, Any],
 ) -> int:
     """Notify org admins when a rep completes a Hatch module."""
-    from app.ai_orchestrator.hatch.notifications.admin_module_complete import (
+    from hatch.notifications.admin_module_complete import (
         notify_admins_module_completed as _notify,
     )
 

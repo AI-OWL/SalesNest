@@ -11,3 +11,7 @@ os.environ["DIRECT_URL"] = ""
 os.environ["SUPABASE_URL"] = "https://x.supabase.co"
 os.environ["SUPABASE_ANON_KEY"] = "x"
 os.environ["OPENAI_API_KEY"] = "x"
+
+from app.bootstrap_paths import ensure_app_paths
+
+ensure_app_paths()

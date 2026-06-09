@@ -42,11 +42,17 @@ def _apply_prospect_identity_from_session_metadata(
 ) -> str:
     """
     When training metadata includes prospect_name (e.g. Hatch module_assessment block),
-    override the generic / placeholder voice persona name and first line of backstory.
+    override the generic / placeholder voice persona name and backstory.
     """
+    from app.prompts.loader import render_prompt
+
     pn = session_metadata.get("prospect_name")
+    mode = str(session_metadata.get("mode") or "")
     if not isinstance(pn, str) or not pn.strip():
-        return display_name
+        if mode not in ("hatch_module_assessment", "hatch_capstone", "scenario_practice"):
+            return display_name
+        pn = "Prospect"
+
     full_name = " ".join(pn.split())
     first = full_name.split()[0] if full_name else "Prospect"
     pr = session_metadata.get("prospect_role")
@@ -58,19 +64,30 @@ def _apply_prospect_identity_from_session_metadata(
     if role_line:
         persona_voice["role"] = role_line
 
-    bg = persona_voice.get("backstory")
-    if isinstance(bg, str) and bg.strip():
-        if role_line:
-            new_open = f"You are {full_name}, {role_line}."
-        else:
-            new_open = f"You are {full_name}."
-        persona_voice["backstory"] = re.sub(
-            r"^[^\n]+",
-            new_open,
-            bg.strip(),
-            count=1,
-            flags=re.MULTILINE,
+    if mode in ("hatch_module_assessment", "hatch_capstone", "scenario_practice"):
+        persona_voice["backstory"] = render_prompt(
+            "voice/prospect_backstory.j2",
+            {
+                "name": full_name,
+                "role_line": role_line,
+                "scenario_title": str(session_metadata.get("scenario_title") or "").strip(),
+                "module_title": str(session_metadata.get("module_title") or "").strip(),
+            },
         )
+    else:
+        bg = persona_voice.get("backstory")
+        if isinstance(bg, str) and bg.strip():
+            if role_line:
+                new_open = f"You are {full_name}, {role_line}."
+            else:
+                new_open = f"You are {full_name}."
+            persona_voice["backstory"] = re.sub(
+                r"^[^\n]+",
+                new_open,
+                bg.strip(),
+                count=1,
+                flags=re.MULTILINE,
+            )
 
     return out_display
 
@@ -185,15 +202,15 @@ def _persona_response_to_voice(persona: PersonaResponse) -> Dict[str, Any]:
     backstory = f"""{persona.system_prompt}
 
 ## Your situation
-You are a real **customer** in the transaction — buyer, seller, or stakeholder in the {persona.industry} space (not a coach, not the trainer, not the agent).
-The person on this call is a **real estate professional** practicing on you. Stay in character as {persona.name}.
+You are a real **prospect or customer** — buyer, evaluator, or stakeholder in the {persona.industry} space (not a coach, not the trainer, not the sales rep).
+The person on this call is a **sales professional** practicing on you. Stay in character as {persona.name}.
 {f"Background: {bg}" if bg else ""}
 {f"How you usually come across: {tone}." if tone else ""}
 {f"Personality type: {p16}. Cluster: {cluster}." if p16 or cluster else ""}
 {obj_txt}
 
 Rules: Respond as this person would on a real call — skeptical when it fits, engaged when they earn it.
-Do not break character. Do not say you are an AI. You are {persona.name}, the **customer**; never pitch or act as their broker."""
+Do not break character. Do not say you are an AI. You are {persona.name}, the **prospect/customer**; never pitch their product or act as their sales rep."""
 
     return {
         "name": persona.name,
@@ -217,15 +234,25 @@ def _dict_persona_to_voice(persona: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(talking_points, list):
         talking_points = list(talking_points) if talking_points else []
 
+    buyer_interests = persona.get("buyer_interests") or []
+    if not isinstance(buyer_interests, list):
+        buyer_interests = list(buyer_interests) if buyer_interests else []
+    interests_txt = (
+        f"Things you might want to understand: {', '.join(str(x) for x in buyer_interests[:6])}."
+        if buyer_interests
+        else ""
+    )
+
     backstory = f"""You are {name}, {role} at {company}.
 {f"Style cluster: {cluster}." if cluster else ""}
-You're on a **real estate practice** call as the **customer** (buyer/seller/client). The other party is the **real estate professional** in training.
+You're on a **sales practice** call as the **prospect or customer**. The other party is the **sales professional** in training.
 
 Things you might care about or push back on: {", ".join(str(x) for x in objections[:8])}.
-Topics that might interest you: {", ".join(str(x) for x in talking_points[:8])}.
+{interests_txt}
 
 Behave naturally: ask questions, raise objections when appropriate, show interest when they do well.
-Stay in character. You are the customer, not their assistant and not another agent."""
+Stay in character. You are the prospect/customer — not their assistant, not a coach, and not another sales rep.
+Never pitch their product or explain their company's value proposition for them."""
 
     first = name.split()[0] if name else "Prospect"
     return {

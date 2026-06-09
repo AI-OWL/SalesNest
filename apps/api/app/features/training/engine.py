@@ -327,6 +327,7 @@ class TrainingEngine:
             organization_id=organization_id,
             call_type=call_type,
             scouting_report=scouting_report_obj,
+            session_metadata=metadata if isinstance(metadata, dict) else {},
         )
 
         # Start session
@@ -426,10 +427,10 @@ class TrainingEngine:
                 "Feature requirements",
                 "Need to see ROI",
             ],
-            "talking_points": [
-                "Address pain points",
-                "Demonstrate value",
-                "Build trust",
+            "buyer_interests": [
+                "Understanding whether this fits our needs",
+                "Pricing and timeline",
+                "What makes this different from alternatives",
             ],
         }
 

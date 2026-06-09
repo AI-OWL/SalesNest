@@ -1,0 +1,26 @@
+Grade this sales call for the stage: {{ stage_title }}.
+
+PROSPECT: {{ prospect_name }} - {{ prospect_role }} at {{ prospect_company }}
+
+SUCCESS CRITERIA for this stage:
+{{ success_criteria }}
+
+COMMON MISTAKES to watch for:
+{{ common_mistakes }}
+
+CALL TRANSCRIPT (duration {{ duration_seconds }}s):
+{{ transcript_text }}
+
+Grading scale: 90-100 exceptional, 75-89 passed, 60-74 close, below 60 needs work. Pass threshold is {{ pass_threshold }}.
+
+Return JSON with:
+- score: number 0-100
+- passed: boolean (true if score >= {{ pass_threshold }})
+- strengths: array of 2-3 strings (what they did well — cite a quote or moment; plain language, no buzzwords)
+- weaknesses: array of 2-3 strings (what to fix — cite the moment; tell them what to do differently)
+- specific_moments: array of objects with keys: timestamp (optional), what_happened, what_should_have_happened, skill_area
+- feedback_for_next_attempt: single string, the ONE concrete focus for a retry (talk-track level, not vague advice)
+
+{{ coach_voice_rules }}
+
+Return ONLY valid JSON.

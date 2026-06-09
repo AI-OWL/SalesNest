@@ -21,15 +21,13 @@ app/
 │   ├── webhooks/         # Slack + GDrive inbound events
 │   ├── admin_dashboard/  # Admin alerts + course graph actions
 │   └── …                 # hatch_*, company_dna, workspace, etc.
-├── ai_orchestrator/      # LangGraph engine (Hatch + workspace watch)
-├── prompts/              # Centralized LLM instruction repository
-├── mcp_data_services/    # MCP client factory + server adapters
+├── prompts/              # Voice + API Jinja templates
 ├── workspace/            # Contracts, connectors, ingestion (no packages/ folder)
 ├── middleware/           # FastAPI request/response filters
 ├── utils/                # Text sanitization, logging helpers
 ├── voice/                # Real-time voice agent (WebSocket)
 ```
 
-Workspace connectors and ingestion helpers live in `app/workspace/` (no separate `packages/` folder).
+LangGraph orchestration lives in sibling **`apps/ai-orchestrator/`** (`graph`, `nodes`, `hatch`, `prompts`, `mcp_data_services`).
 
 Sibling deployables live under `apps/` (`training-hub`, `ingestion-worker`, `mcp-data-services`, `ai-orchestrator`, `hubspot`).

@@ -106,7 +106,7 @@ async def _run_course_content_generation(
     """Background task: create AI content blocks (full course or one module)."""
     try:
         if module_id:
-            from app.ai_orchestrator.hatch.new_hire_bundles.registry import is_dna_backed_module
+            from hatch.new_hire_bundles.registry import is_dna_backed_module
             from app.database import get_db_session
             from app.models.hatch_modules import HatchModule
 
@@ -123,7 +123,7 @@ async def _run_course_content_generation(
             title = (mod.title or "") if mod else ""
 
             if mod and is_dna_backed_module(title):
-                from app.ai_orchestrator.hatch.new_hire_program.service import (
+                from hatch.new_hire_program.service import (
                     regenerate_dna_backed_module,
                 )
 

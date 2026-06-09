@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.ai_orchestrator.hatch.icp_understanding.lesson_generator import (
+from hatch.icp_understanding.lesson_generator import (
     ICP_BLOCK_TYPES,
     _heuristic_prospect,
     generate_icp_bundle,
@@ -27,7 +27,7 @@ async def test_generate_icp_bundle_has_all_screens(monkeypatch):
     from uuid import uuid4
 
     monkeypatch.setattr(
-        "app.ai_orchestrator.hatch.icp_understanding.lesson_generator.build_full_generation_context",
+        "hatch.icp_understanding.lesson_generator.build_full_generation_context",
         lambda _oid: "COMPANY: Acme Corp\nPRODUCT: widgets",
     )
 
@@ -35,7 +35,7 @@ async def test_generate_icp_bundle_has_all_screens(monkeypatch):
         raise RuntimeError("no llm in test")
 
     monkeypatch.setattr(
-        "app.ai_orchestrator.hatch.icp_understanding.lesson_generator.openai_chat_json",
+        "hatch.icp_understanding.lesson_generator.openai_chat_json",
         _no_llm,
     )
 
@@ -54,7 +54,7 @@ async def test_generate_icp_bundle_has_all_screens(monkeypatch):
 
 
 def test_personality_profile_shape():
-    from app.ai_orchestrator.hatch.icp_understanding.lesson_generator import (
+    from hatch.icp_understanding.lesson_generator import (
         _heuristic_personality_profiles,
     )
 

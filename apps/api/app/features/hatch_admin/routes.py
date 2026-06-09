@@ -77,7 +77,7 @@ async def upsert_company_dna(
     dna = service.upsert_company_dna(auth.org_id, payload.model_dump(exclude_none=True))
     service.compute_checklist_progress(auth.org_id)
 
-    from app.ai_orchestrator.hatch.new_hire_program import schedule_new_hire_program_sync
+    from hatch.new_hire_program import schedule_new_hire_program_sync
 
     schedule_new_hire_program_sync(background_tasks, auth.org_id, auth.user_id)
     return dna
@@ -92,7 +92,7 @@ async def ensure_new_hire_program_route(
     Create or refresh the org Sales Ramp (new-hire) course from Company DNA.
     Scaffolding is synchronous; lesson content for all 13 modules runs in the background.
     """
-    from app.ai_orchestrator.hatch.new_hire_program import (
+    from hatch.new_hire_program import (
         ensure_new_hire_program,
         schedule_new_hire_content_from_result,
     )
@@ -124,7 +124,7 @@ async def new_hire_content_status_route(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Poll background new-hire lesson content generation (first login / DNA sync)."""
-    from app.ai_orchestrator.hatch.new_hire_program.service import get_new_hire_content_job
+    from hatch.new_hire_program.service import get_new_hire_content_job
 
     job = get_new_hire_content_job(auth.org_id)
     if not job:
@@ -147,7 +147,7 @@ async def get_new_hire_program_route(
     auth: AuthContext = Depends(require_admin()),
 ):
     """Return the org new-hire program course (Sales Ramp) if it exists."""
-    from app.ai_orchestrator.hatch.new_hire_program.service import _find_new_hire_course
+    from hatch.new_hire_program.service import _find_new_hire_course
     from app.features.hatch_courses.service import HatchCourseService
 
     with get_db_session() as db:

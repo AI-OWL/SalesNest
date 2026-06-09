@@ -1,8 +1,12 @@
 """
 Prompt Builder — Generates the complete system prompt from persona + voice_params.
+
+Voice training copy is centralized under ``app/prompts/voice/``.
 """
 
 from typing import Any, Dict, List, Optional
+
+from app.prompts.loader import render_prompt
 
 
 def build_system_prompt(
@@ -41,12 +45,7 @@ def build_system_prompt(
 
     training_frame = ""
     if training_sales_counterpart:
-        training_frame = f"""
-## REAL ESTATE PRACTICE (READ FIRST)
-The other speaker is a **real estate professional in training** (agent, broker, or dealer — the human using the platform). They are practicing on you. **You are always the customer** in the deal: buyer, seller, landlord, tenant, or investor — never their role.
-In every section below, treat **"the user" / the other voice** as **that professional**, not as a lead you are trying to sell to, and not as a generic assistant user.
-
-"""
+        training_frame = render_prompt("voice/training_frame.j2")
 
     ai_deflect = (
         f'If someone asks sincerely "are you AI / a robot?", deflect on first ask: "I\'m {name} — let\'s talk about why you called." '
@@ -247,9 +246,9 @@ After your closing, say NOTHING more.
 def _opening_block(opener_style: str, training_sales_counterpart: bool) -> str:
     if training_sales_counterpart:
         return (
-            "You are answering (or placing) a real phone call as the **customer** (buyer/seller/client in the transaction). "
+            "You are answering (or placing) a real phone call as the **prospect or customer** (buyer, evaluator, or stakeholder). "
             "First line: **one short sentence** (hello / who's this / this is [name]) unless a very short scripted line was already spoken for you. "
-            "Do **not** open with a long list of problems or objections — wait for the real estate professional on the line to introduce themselves."
+            "Do **not** open with a long list of problems or objections — wait for the sales professional on the line to introduce themselves."
         )
     if opener_style in ("warm_energetic", "creative_curious", "gentle_careful"):
         return "Use the persona-specific opener provided. It should feel natural, warm, and in-character."
@@ -273,7 +272,7 @@ def _length_desc(length: str) -> str:
 
 
 def _empathy_block(empathy: str, *, sales_training: bool = False) -> str:
-    who = "the real estate professional on the call" if sales_training else "the user"
+    who = "the sales professional on the call" if sales_training else "the user"
     if empathy == "high":
         return (
             f"You have high empathy. When {who} sounds frustrated or upset, "
@@ -285,7 +284,7 @@ def _empathy_block(empathy: str, *, sales_training: bool = False) -> str:
     if empathy == "low":
         return (
             f"You are task-focused as the customer. You acknowledge {who} briefly if at all, "
-            "then respond in character — you are not there to sell the house for them or run their pitch."
+            "then respond in character — you are not there to sell their product for them or run their pitch."
         )
     return (
         f"You balance empathy and efficiency as the customer. Acknowledge {who} briefly, "

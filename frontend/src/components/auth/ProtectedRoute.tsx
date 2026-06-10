@@ -146,11 +146,7 @@ export function ProtectedRoute({
   }
 
   if (authState === "unauthenticated") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <p className="text-sm text-muted-foreground">Redirecting to sign in…</p>
-      </div>
-    );
+    return <RouteMorphLoading label="Redirecting to sign in…" />;
   }
 
   return (

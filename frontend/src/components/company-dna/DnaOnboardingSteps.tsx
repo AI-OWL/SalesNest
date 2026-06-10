@@ -11,7 +11,7 @@
  * Save: saveTeamOnboardingDraft from @/lib/onboardingComplete
  */
 
-import { useState, useCallback, useEffect, useRef, useMemo, startTransition, type ReactNode } from 'react'
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import {
   BookOpen,
   Building2,
@@ -20,6 +20,7 @@ import {
   Database,
   FileText,
   Globe,
+  Info,
   Layers,
   Link2,
   MinusCircle,
@@ -37,10 +38,6 @@ import { saveTeamOnboardingDraft } from '@/lib/onboardingComplete'
 import { getTeamOnboardingDraft, isRecord } from '@/lib/teamOnboardingPersistence'
 import { useAuthStore } from '@/store/authStore'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
-import { ProfileStrengthFillCard } from '@/components/company-dna/ProfileStrengthFillCard'
-import { ProfileStrengthGapPanel } from '@/components/company-dna/ProfileStrengthGapPanel'
-import { ProfileStrengthGuidedModal } from '@/components/company-dna/ProfileStrengthGuidedModal'
-import { buildProfileStrengthGaps } from '@/lib/profileStrength/buildProfileStrengthGaps'
 import {
   collectOnboardingUrlHosts,
   extractBodiesForChannelsFromField,
@@ -64,7 +61,7 @@ import {
   getEffectiveStepStatus,
   mergeStepValuesForDisplay,
 } from '@/components/company-dna/dnaCrmStepOverlay'
-import type { CompanyDnaWire, ProfileStrengthDimension } from '@/types/companyDna'
+import type { CompanyDnaWire } from '@/types/companyDna'
 
 function formatDnaLastUpdated(iso: string | null | undefined): string {
   if (!iso) return 'Not saved yet'
@@ -549,13 +546,6 @@ function parseDraftText(raw: string): ParsedBlock[] {
       continue
     }
 
-    // ── Em dash / en dash key — value (e.g. "Empowerment — make AI accessible…")
-    const emDashMatch = seg.match(/^([^—–\n]+?)\s*[—–]\s+([\s\S]+)$/)
-    if (emDashMatch && emDashMatch[1].trim().length <= 48) {
-      blocks.push({ kind: 'keyvalue', key: emDashMatch[1].trim(), value: emDashMatch[2].trim() })
-      continue
-    }
-
     // ── Key: value — "Pitch Drill: ..." "The Problem: ..."
     // Key must be 2–35 chars, no digits, no sentence punctuation before colon
     const kvMatch = seg.match(/^([A-Za-z][A-Za-z\s]{1,33}[A-Za-z]):\s+([\s\S]{4,})$/)
@@ -617,12 +607,9 @@ function DraftBlock({ block }: { block: ParsedBlock }) {
 
   if (block.kind === 'keyvalue') {
     return (
-      <div className="flex gap-3 py-2.5 first:pt-0 last:pb-0">
-        <span className="mt-0.5 size-1.5 shrink-0 rounded-full bg-[color:var(--blue)] opacity-70" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">{block.key}</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">{block.value}</p>
-        </div>
+      <div className="rounded-lg border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] px-3.5 py-3">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">{block.key}</p>
+        <p className="mt-1 text-[13.5px] leading-relaxed text-[color:var(--t1)]">{block.value}</p>
       </div>
     )
   }
@@ -635,7 +622,7 @@ function DraftBlock({ block }: { block: ParsedBlock }) {
  * Renders draft text as clean structured content.
  * Groups consecutive bullets/numbered items, separates key-value cards.
  */
-function FormatDraftText({ text, label, showLabel = true, compact = false }: { text: string; label?: string; showLabel?: boolean; compact?: boolean }) {
+function FormatDraftText({ text, label }: { text: string; label?: string }) {
   const t = (text ?? '').trim()
   if (!t) {
     return <p className={cn('text-[13px]', DNA_CARD_MUTED)}>No saved text yet.</p>
@@ -647,7 +634,6 @@ function FormatDraftText({ text, label, showLabel = true, compact = false }: { t
   type Group =
     | { type: 'numbered'; items: Extract<ParsedBlock, { kind: 'numbered' }>[] }
     | { type: 'bullets'; items: Extract<ParsedBlock, { kind: 'bullet' }>[] }
-    | { type: 'keyvalues'; items: Extract<ParsedBlock, { kind: 'keyvalue' }>[] }
     | { type: 'single'; block: ParsedBlock }
 
   const groups: Group[] = []
@@ -668,13 +654,6 @@ function FormatDraftText({ text, label, showLabel = true, compact = false }: { t
         gi++
       }
       groups.push({ type: 'bullets', items })
-    } else if (b.kind === 'keyvalue') {
-      const items: Extract<ParsedBlock, { kind: 'keyvalue' }>[] = []
-      while (gi < blocks.length && blocks[gi].kind === 'keyvalue') {
-        items.push(blocks[gi] as Extract<ParsedBlock, { kind: 'keyvalue' }>)
-        gi++
-      }
-      groups.push({ type: 'keyvalues', items })
     } else {
       groups.push({ type: 'single', block: b })
       gi++
@@ -682,18 +661,16 @@ function FormatDraftText({ text, label, showLabel = true, compact = false }: { t
   }
 
   return (
-    <div className={cn(compact ? 'space-y-2' : 'space-y-3')}>
-      {label && showLabel ? (
+    <div className="space-y-3">
+      {label ? (
         <p className={cn('text-[10px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>{label}</p>
       ) : null}
       {groups.map((g, gi) => {
         if (g.type === 'numbered') {
           return (
-            <div key={gi} className="divide-y divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] px-4 py-1">
+            <div key={gi} className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
               {g.items.map((item, ii) => (
-                <div key={ii} className="py-3">
-                  <DraftBlock block={item} />
-                </div>
+                <DraftBlock key={ii} block={item} />
               ))}
             </div>
           )
@@ -701,15 +678,6 @@ function FormatDraftText({ text, label, showLabel = true, compact = false }: { t
         if (g.type === 'bullets') {
           return (
             <div key={gi} className="space-y-2 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] px-4 py-3.5">
-              {g.items.map((item, ii) => (
-                <DraftBlock key={ii} block={item} />
-              ))}
-            </div>
-          )
-        }
-        if (g.type === 'keyvalues') {
-          return (
-            <div key={gi} className="divide-y divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] px-4 py-1">
               {g.items.map((item, ii) => (
                 <DraftBlock key={ii} block={item} />
               ))}
@@ -733,107 +701,29 @@ function MergedReadOnlySegmented({ text }: { text: string }) {
   if (!hasMarkers) {
     const t = String(text ?? '').trim()
     if (!t) {
-      return <p className={cn('text-[13px]', DNA_CARD_MUTED)}>No saved text yet.</p>
+      return <p className={cn('text-[14px]', DNA_CARD_MUTED)}>No saved text yet.</p>
     }
-    return <FormatDraftText text={t} showLabel={false} compact />
+    return <FormatDraftText text={t} label="Draft" />
   }
 
   return (
-    <div className="space-y-3">
-      {preamble ? <FormatDraftText text={preamble} showLabel={false} compact /> : null}
+    <div className="space-y-4">
+      {preamble ? (
+        <div>
+          <p className={cn('mb-2 text-[10px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Your draft</p>
+          <FormatDraftText text={preamble} />
+        </div>
+      ) : null}
       {segments.map((seg, i) => (
         <div
           key={`${seg.header}-${i}`}
-          className="rounded-lg border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_4%,var(--s2))] px-3.5 py-3"
+          className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 shadow-sm"
         >
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-            {mergeChannelUiTitle(seg.channel)}
-          </p>
-          <FormatDraftText text={seg.body} showLabel={false} compact />
+          <p className="text-[11px] font-semibold text-[color:var(--blue)]">{mergeChannelUiTitle(seg.channel)}</p>
+          <p className={cn('mb-3 mt-0.5 text-[10px]', DNA_CARD_MUTED)}>{seg.header}</p>
+          <FormatDraftText text={seg.body} />
         </div>
       ))}
-    </div>
-  )
-}
-
-const DRAWER_TABS: { id: TabType; label: string; icon: typeof Layers }[] = [
-  { id: 'all', label: 'Answers', icon: Layers },
-  { id: 'docs', label: 'Files', icon: FileText },
-  { id: 'urls', label: 'Websites', icon: Link2 },
-  { id: 'crm', label: 'CRM', icon: Database },
-]
-
-function DrawerTabBar({ active, onChange }: { active: TabType; onChange: (tab: TabType) => void }) {
-  return (
-    <div className="px-5 pb-4">
-      <div
-        role="tablist"
-        aria-label="Section sources"
-        className="grid grid-cols-4 gap-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
-      >
-        {DRAWER_TABS.map((tab) => {
-          const TabIcon = tab.icon
-          const isActive = active === tab.id
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onChange(tab.id)}
-              className={cn(
-                'flex flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors sm:flex-row sm:gap-1.5 sm:px-2.5 sm:py-2 sm:text-[12px]',
-                isActive
-                  ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-inset ring-[color:var(--line2)]'
-                  : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-              )}
-            >
-              <TabIcon className={cn('size-3.5 shrink-0', isActive ? 'text-[color:var(--blue)]' : 'opacity-60')} aria-hidden />
-              <span className="truncate">{tab.label}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function DrawerFieldCard({
-  label,
-  badge,
-  children,
-}: {
-  label: string
-  badge?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <article className="overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s1))] px-4 py-2.5">
-        <h3 className="text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">{label}</h3>
-        {badge}
-      </div>
-      <div className="px-4 py-4">{children}</div>
-    </article>
-  )
-}
-
-function DrawerEmptyState({
-  icon: Icon,
-  title,
-  description,
-}: {
-  icon: typeof Link2
-  title: string
-  description: string
-}) {
-  return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-14 text-center">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-[color:var(--s3)] text-[color:var(--t2)]">
-        <Icon className="size-5 opacity-70" aria-hidden />
-      </span>
-      <p className="mt-4 text-[14px] font-medium text-[color:var(--t1)]">{title}</p>
-      <p className={cn('mt-1.5 max-w-xs text-[12px] leading-relaxed', DNA_CARD_MUTED)}>{description}</p>
     </div>
   )
 }
@@ -897,58 +787,68 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
 
   if (!hasFromDraft && matched.length === 0 && !hasFieldWeb && analyzerSnippets.length === 0) {
     return (
-      <DrawerEmptyState
-        icon={Link2}
-        title="No website content yet"
-        description="Add your company website during onboarding or save a URL to your DNA library."
-      />
+      <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-12 text-center">
+        <Link2 className="mx-auto mb-3 size-9 text-[color:var(--t2)] opacity-60" aria-hidden />
+        <p className="text-[14px] font-medium text-[color:var(--t1)]">No website content for this step yet</p>
+        <p className={cn('mx-auto mt-2 max-w-sm text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
+          Add your company website during onboarding, or include website-only notes in this step.
+        </p>
+      </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {hasFieldWeb ? (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">From this step</p>
-          <div className="space-y-3">
+        <section>
+          <p className={DNA_LABEL_UPPER}>From this step (website only)</p>
+          <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
+            Text that came only from your public website in this step.
+          </p>
+          <div className="mt-4 space-y-4">
             {fieldWebSlices!.map((row) => (
-              <DrawerFieldCard key={row.fieldLabel} label={row.fieldLabel}>
-                <FormatDraftText text={row.text} showLabel={false} compact />
-              </DrawerFieldCard>
+              <article key={row.fieldLabel} className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                <h3 className="mb-3 text-[12px] font-semibold text-[color:var(--t1)]">{row.fieldLabel}</h3>
+                <FormatDraftText text={row.text} />
+              </article>
             ))}
           </div>
         </section>
       ) : null}
 
       {analyzerSnippets.length > 0 ? (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">Website analysis</p>
-          <div className="space-y-3">
+        <section>
+          <p className={DNA_LABEL_UPPER}>From your website (early analysis)</p>
+          <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
+            Highlights from when we read your live site.
+          </p>
+          <div className="mt-4 space-y-4">
             {analyzerSnippets.map((sn) => (
-              <DrawerFieldCard key={sn.label} label={sn.label}>
-                <FormatDraftText text={sn.value} showLabel={false} compact />
-              </DrawerFieldCard>
+              <article key={sn.label} className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                <h3 className="mb-3 text-[12px] font-semibold text-[color:var(--t1)]">{sn.label}</h3>
+                <FormatDraftText text={sn.value} />
+              </article>
             ))}
           </div>
         </section>
       ) : null}
 
       {hasFromDraft && (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">Saved URLs</p>
-          <div className="space-y-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
+        <section>
+          <p className={DNA_LABEL_UPPER}>Saved websites and analysis details</p>
+          <div className="mt-3 space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
             {primary ? (
-              <div className="py-1">
-                <p className={cn('text-[10px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Primary</p>
-                <a href={primary.startsWith('http') ? primary : `https://${primary}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[13px] font-medium text-[color:var(--blue)] hover:underline break-all">
+              <div>
+                <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Primary site</p>
+                <a href={primary.startsWith('http') ? primary : `https://${primary}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[14px] font-medium text-[color:var(--blue)] hover:underline">
                   {primary}
                 </a>
               </div>
             ) : null}
             {linked.length > 0 ? (
-              <div className={cn(primary ? 'border-t border-[color:var(--line2)] pt-3' : 'py-1')}>
-                <p className={cn('text-[10px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Linked</p>
-                <ul className="mt-2 space-y-2">
+              <div>
+                <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Linked URLs</p>
+                <ul className="mt-2 space-y-1.5">
                   {linked.map((u) => (
                     <li key={u}>
                       <a href={u.startsWith('http') ? u : `https://${u}`} target="_blank" rel="noopener noreferrer" className="text-[13px] text-[color:var(--blue)] hover:underline break-all">
@@ -960,17 +860,17 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
               </div>
             ) : null}
             {scraped !== null ? (
-              <p className={cn('text-[12px] border-t border-[color:var(--line2)] pt-3', DNA_CARD_MUTED)}>
-                Live site read during analysis:{' '}
+              <p className={cn('text-[12px]', DNA_CARD_MUTED)}>
+                We read your live website during analysis:{' '}
                 <span className="font-medium text-[color:var(--t1)]">{scraped ? 'Yes' : 'No'}</span>
               </p>
             ) : null}
             {sourcesUsed.length > 0 ? (
-              <div className="border-t border-[color:var(--line2)] pt-3">
-                <p className={cn('text-[10px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Analyzer sources</p>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
+              <div>
+                <p className={cn('text-[11px] font-semibold uppercase tracking-wide', DNA_CARD_MUTED)}>Sources the analyzer noted</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
                   {sourcesUsed.map((s) => (
-                    <li key={s} className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t1)]">
+                    <li key={s} className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
                       {s}
                     </li>
                   ))}
@@ -982,14 +882,17 @@ function OnboardingUrlsTab({ draft, dnaSourceFiles, fieldWebSlices }: {
       )}
 
       {hosts.size > 0 && (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">DNA library matches</p>
+        <section>
+          <p className={DNA_LABEL_UPPER}>Your DNA library (same website addresses)</p>
+          <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
+            Saved sources whose web address matches ({[...hosts].join(', ')}).
+          </p>
           {matched.length === 0 ? (
-            <p className={cn('rounded-xl border border-dashed border-[color:var(--line2)] px-4 py-8 text-center text-[12px]', DNA_CARD_MUTED)}>
-              No matching website sources yet.
+            <p className={cn('mt-4 rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-6 text-center text-[13px]', DNA_CARD_MUTED)}>
+              No matching website sources in your library yet.
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="mt-4 space-y-2">
               {matched.map((row, idx) => (
                 <DnaWorkspaceSourceRow key={String((row as { id?: string }).id ?? `url-${idx}`)} raw={row} />
               ))}
@@ -1011,51 +914,57 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
 
   if (excerpts.length === 0 && namesOnly.length === 0 && matched.length === 0 && !hasBlendedInMergedFields) {
     return (
-      <DrawerEmptyState
-        icon={FileText}
-        title="No files saved yet"
-        description="Documents you upload during onboarding or in your DNA library appear here."
-      />
+      <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-12 text-center">
+        <FileText className="mx-auto mb-3 size-9 text-[color:var(--t2)] opacity-60" aria-hidden />
+        <p className="text-[14px] font-medium text-[color:var(--t1)]">No onboarding documents saved</p>
+        <p className={cn('mx-auto mt-2 max-w-sm text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
+          PDFs and documents you attached during team onboarding appear here.
+        </p>
+      </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <div className="rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_18%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_5%,var(--s2))] px-4 py-3">
+        <p className="text-[12px] font-semibold text-[color:var(--t1)]">Files only</p>
+        <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+          This tab shows <span className="font-medium text-[color:var(--t1)]">text pulled from files</span> you uploaded during onboarding.
+        </p>
+      </div>
+
       {hasBlendedInMergedFields && excerpts.length === 0 && namesOnly.length === 0 && matched.length === 0 ? (
-        <p className={cn('rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
-          Combined file and website text is in Answers; no file excerpts on this draft yet.
+        <p className={cn('rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4 text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
+          This step includes combined file-and-website text, but there are no file excerpts saved on this draft yet.
         </p>
       ) : null}
 
       {excerpts.length > 0 ? (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">File excerpts</p>
-          <div className="space-y-3">
+        <section>
+          <p className={DNA_LABEL_UPPER}>Excerpts on this draft</p>
+          <div className="mt-3 space-y-4">
             {excerpts.map((ex) => (
-              <DrawerFieldCard
-                key={ex.filename}
-                label={ex.filename}
-                badge={
-                  typeof ex.char_count === 'number' ? (
-                    <span className={cn('text-[10px] tabular-nums', DNA_CARD_MUTED)}>
-                      {ex.char_count.toLocaleString()} chars
-                    </span>
-                  ) : undefined
-                }
-              >
+              <article key={ex.filename} className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[color:var(--line2)] pb-2 mb-4">
+                  <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{ex.filename}</h3>
+                  {typeof ex.char_count === 'number' ? (
+                    <span className={cn('text-[11px] tabular-nums', DNA_CARD_MUTED)}>{ex.char_count.toLocaleString()} chars</span>
+                  ) : null}
+                </div>
                 {ex.excerpt
-                  ? <FormatDraftText text={ex.excerpt} showLabel={false} compact />
-                  : <p className={cn('text-[13px]', DNA_CARD_MUTED)}>No excerpt saved yet.</p>}
-              </DrawerFieldCard>
+                  ? <FormatDraftText text={ex.excerpt} />
+                  : <p className={cn('text-[13px]', DNA_CARD_MUTED)}>No excerpt saved for this file yet.</p>
+                }
+              </article>
             ))}
           </div>
         </section>
       ) : null}
 
       {namesOnly.length > 0 ? (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">Attached files</p>
-          <ul className="flex flex-wrap gap-2">
+        <section>
+          <p className={DNA_LABEL_UPPER}>File names without an excerpt yet</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
             {namesOnly.map((n) => (
               <li key={n} className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)]">
                 {n}
@@ -1065,14 +974,17 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
         </section>
       ) : null}
 
-      <section className="space-y-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">DNA library matches</p>
+      <section>
+        <p className={DNA_LABEL_UPPER}>Your DNA library (same file names)</p>
+        <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
+          Sources in your workspace whose file name matches what you uploaded in onboarding.
+        </p>
         {matched.length === 0 ? (
-          <p className={cn('rounded-xl border border-dashed border-[color:var(--line2)] px-4 py-8 text-center text-[12px]', DNA_CARD_MUTED)}>
-            No matching documents in your library yet.
+          <p className={cn('mt-4 rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-6 text-center text-[13px]', DNA_CARD_MUTED)}>
+            No matching document sources in your library yet.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="mt-4 space-y-2">
             {matched.map((row, idx) => (
               <DnaWorkspaceSourceRow key={String((row as { id?: string }).id ?? `doc-${idx}`)} raw={row} />
             ))}
@@ -1089,32 +1001,41 @@ function OnboardingCrmTab({ dna }: { dna?: CompanyDnaWire | null }) {
 
   if (!hasContent) {
     return (
-      <DrawerEmptyState
-        icon={Database}
-        title="No CRM data yet"
-        description="Connect HubSpot or Salesforce and sync deals. Pipeline insights appear here."
-      />
+      <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-12 text-center">
+        <Database className="mx-auto mb-3 size-9 text-[color:var(--t2)] opacity-60" aria-hidden />
+        <p className="text-[14px] font-medium text-[color:var(--t1)]">No CRM pipeline data yet</p>
+        <p className={cn('mx-auto mt-2 max-w-sm text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
+          Connect HubSpot or Salesforce and run a deal sync. Pulled objections, competitors, and deal
+          stats appear here only — not your manual onboarding answers.
+        </p>
+      </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
+      <p className={cn('text-[12px] leading-snug', DNA_CARD_MUTED)}>
+        Pipeline data from your CRM only. Your manual answers live under{' '}
+        <span className="font-medium text-[color:var(--t1)]">Your answers</span> (merged with CRM where
+        applicable).
+      </p>
+
       {(pipeline.dealSizeLabel || pipeline.salesCycleLabel || pipeline.winRate) && (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">Deal metrics</p>
-          <div className="flex flex-wrap gap-2">
+        <section>
+          <p className={DNA_LABEL_UPPER}>Deal metrics</p>
+          <div className="mt-3 flex flex-wrap gap-2">
             {pipeline.dealSizeLabel ? (
-              <span className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)]">
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
                 {pipeline.dealSizeLabel}
               </span>
             ) : null}
             {pipeline.salesCycleLabel ? (
-              <span className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)]">
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
                 {pipeline.salesCycleLabel}
               </span>
             ) : null}
             {pipeline.winRate ? (
-              <span className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)]">
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t1)]">
                 Win rate: {pipeline.winRate}
               </span>
             ) : null}
@@ -1123,13 +1044,14 @@ function OnboardingCrmTab({ dna }: { dna?: CompanyDnaWire | null }) {
       )}
 
       {pipeline.objections.length > 0 ? (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
-            Objections ({pipeline.objections.length})
-          </p>
-          <ul className="divide-y divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-1">
+        <section>
+          <p className={DNA_LABEL_UPPER}>Objections from closed-lost deals ({pipeline.objections.length})</p>
+          <ul className="mt-3 space-y-1.5">
             {pipeline.objections.map((o) => (
-              <li key={o} className="py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]">
+              <li
+                key={o}
+                className="rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-[13px] leading-relaxed text-[color:var(--t1)]"
+              >
                 {o}
               </li>
             ))}
@@ -1138,23 +1060,30 @@ function OnboardingCrmTab({ dna }: { dna?: CompanyDnaWire | null }) {
       ) : null}
 
       {pipeline.competitors.length > 0 ? (
-        <DrawerFieldCard label="Competitors in lost deals">
-          <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{pipeline.competitors.join(', ')}</p>
-        </DrawerFieldCard>
+        <section>
+          <p className={DNA_LABEL_UPPER}>Competitors in lost deals</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]">
+            {pipeline.competitors.join(', ')}
+          </p>
+        </section>
       ) : null}
 
       {pipeline.lostStages.length > 0 ? (
-        <DrawerFieldCard label="Top lost deal stages">
-          <p className="text-[13px] text-[color:var(--t1)]">{pipeline.lostStages.join(', ')}</p>
-        </DrawerFieldCard>
+        <section>
+          <p className={DNA_LABEL_UPPER}>Top lost deal stages</p>
+          <p className="mt-2 text-[13px] text-[color:var(--t1)]">{pipeline.lostStages.join(', ')}</p>
+        </section>
       ) : null}
 
       {pipeline.buyerLanguage.length > 0 ? (
-        <section className="space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">Buyer language</p>
-          <ul className="divide-y divide-[color:var(--line2)] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-1">
+        <section>
+          <p className={DNA_LABEL_UPPER}>Buyer language from deals</p>
+          <ul className="mt-3 space-y-1.5">
             {pipeline.buyerLanguage.map((phrase) => (
-              <li key={phrase} className="py-2.5 text-[13px] italic leading-relaxed text-[color:var(--t1)]">
+              <li
+                key={phrase}
+                className="rounded-lg bg-[color:var(--s3)] px-2.5 py-1.5 text-[13px] italic leading-relaxed text-[color:var(--t1)]"
+              >
                 {phrase}
               </li>
             ))}
@@ -1175,36 +1104,45 @@ function DrawerDnaLibraryActionStrip({
 
   if (variant === 'docs' && onAddDocument) {
     return (
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-        <p className="text-[12px] text-[color:var(--t2)]">Add a document to your DNA library</p>
+      <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
+        <p className={DNA_LABEL_UPPER}>Add another document</p>
+        <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+          Upload PDFs or Word files to your Company DNA library.
+        </p>
         <button type="button" onClick={onAddDocument}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:brightness-110">
-          <Upload className="size-3.5 shrink-0 opacity-90" aria-hidden />
-          Upload
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:brightness-110">
+          <Upload className="size-4 shrink-0 opacity-90" aria-hidden />
+          Upload a document
         </button>
       </div>
     )
   }
   if (variant === 'urls' && onAddWebsite) {
     return (
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-        <p className="text-[12px] text-[color:var(--t2)]">Save a public URL to your library</p>
+      <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
+        <p className={DNA_LABEL_UPPER}>Add a website</p>
+        <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+          Save a public URL to your DNA library.
+        </p>
         <button type="button" onClick={onAddWebsite}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:brightness-110">
-          <Link2 className="size-3.5 shrink-0 opacity-90" aria-hidden />
-          Add URL
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:brightness-110">
+          <Link2 className="size-4 shrink-0 opacity-90" aria-hidden />
+          Add website URL
         </button>
       </div>
     )
   }
   if (variant === 'crm' && onConnectCrm) {
     return (
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-        <p className="text-[12px] text-[color:var(--t2)]">Connect HubSpot or Salesforce</p>
+      <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--t1)_2%,var(--s2))] p-4">
+        <p className={DNA_LABEL_UPPER}>Connect your CRM</p>
+        <p className={cn('mt-1 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+          Link HubSpot or Salesforce under workspace integrations.
+        </p>
         <button type="button" onClick={onConnectCrm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:brightness-110">
-          <Plug className="size-3.5 shrink-0 opacity-90" aria-hidden />
-          Integrations
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white shadow-sm transition hover:brightness-110">
+          <Plug className="size-4 shrink-0 opacity-90" aria-hidden />
+          Open integrations
         </button>
       </div>
     )
@@ -1382,106 +1320,137 @@ function EditDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s1)]">
-          <div className="flex items-start justify-between px-5 pb-1 pt-5">
-            <div className="flex items-center gap-3">
-              <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ring-black/5', step.accentColor)}>
-                <Icon className="size-5 text-[color:var(--t1)]" aria-hidden />
+        <div className="shrink-0 bg-[color:var(--s1)]">
+          <div className="flex items-start justify-between px-6 pb-2 pt-6">
+            <div className="flex items-center gap-4">
+              <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset ring-black/5', step.accentColor)}>
+                <Icon className="size-[22px] text-[color:var(--t1)]" aria-hidden />
               </span>
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                   Step {stepIndex} of {STEPS.length}
                 </p>
-                <h2 id="dna-drawer-title" className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+                <h2 id="dna-drawer-title" className="text-[18px] font-semibold tracking-tight text-[color:var(--t1)]">
                   {step.title}
                 </h2>
               </div>
             </div>
             <button type="button" onClick={handleClose}
-              className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+              className="flex size-9 shrink-0 items-center justify-center rounded-md text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               aria-label="Close panel">
-              <X className="size-4" aria-hidden />
+              <X className="size-5" aria-hidden />
             </button>
           </div>
 
-          <DrawerTabBar active={activeTab} onChange={setActiveTab} />
+          {/* Tabs */}
+          <div className="flex gap-6 border-b border-[color:var(--line)] px-6 pt-3">
+            {[
+              { id: 'all', label: 'Your answers', icon: Layers },
+              { id: 'docs', label: 'Files you added', icon: FileText },
+              { id: 'urls', label: 'Websites', icon: Link2 },
+              { id: 'crm', label: 'CRM', icon: Database },
+            ].map((tab) => {
+              const TabIcon = tab.icon
+              const isActive = activeTab === tab.id
+              return (
+                <button key={tab.id} onClick={() => setActiveTab(tab.id as TabType)}
+                  className={cn(
+                    'group flex items-center gap-2 border-b-2 pb-3 text-[13px] font-medium transition-colors',
+                    isActive
+                      ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
+                      : 'border-transparent text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]',
+                  )}>
+                  <TabIcon className={cn('size-4', isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-100')} aria-hidden />
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-5 py-5">
+        <div className="flex-1 overflow-y-auto px-6 py-8">
 
           {activeTab === 'all' && (
             step.fields.length === 0 ? (
-              <p className="text-[13px] text-[color:var(--t2)]">No editable fields for this step.</p>
+              <p className="text-[14px] text-[color:var(--t2)]">No editable fields available for this step.</p>
             ) : (
-              <div className="space-y-4">
+              <div className="mx-auto max-w-3xl space-y-8">
                 {!editable && (
-                  <p className="text-[12px] text-[color:var(--t2)]">
-                    {crmFieldKeys.size > 0
-                      ? 'Saved answers with CRM data merged in. Use Edit section to update.'
-                      : 'Saved answers. Use Edit section below to update wording.'}
-                  </p>
+                  <div className="flex items-start gap-3 rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)] p-4 text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_15%,transparent)]">
+                    <Info className="mt-0.5 size-[18px] shrink-0" aria-hidden />
+                    <div>
+                      <h3 className="text-[13px] font-semibold">Read-only</h3>
+                      <p className="mt-1 text-[13px] leading-relaxed opacity-90">
+                        {crmFieldKeys.size > 0
+                          ? 'Your manual answers are shown first; new CRM pipeline items are appended below (duplicates removed). Choose Edit section to change or save.'
+                          : 'Showing your saved answers. Choose Edit section below to change the wording.'}
+                      </p>
+                    </div>
+                  </div>
                 )}
-                {step.fields.map((field) => (
-                  <DrawerFieldCard
-                    key={field.key}
-                    label={field.label}
-                    badge={
-                      crmFieldKeys.has(field.key) ? (
-                        <span className="rounded-md bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
-                          CRM
-                        </span>
-                      ) : undefined
-                    }
-                  >
-                    {field.multiline ? (
-                      editable ? (
-                        <AutoResizeTextarea
+                <div className="space-y-7">
+                  {step.fields.map((field) => (
+                    <div key={field.key}>
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <label htmlFor={`drawer-${field.key}`} className="text-[14px] font-medium text-[color:var(--t1)]">
+                          {field.label}
+                        </label>
+                        {crmFieldKeys.has(field.key) ? (
+                          <span className="rounded-full border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+                            Includes CRM
+                          </span>
+                        ) : null}
+                      </div>
+                      {field.multiline ? (
+                        editable ? (
+                          <AutoResizeTextarea
+                            id={`drawer-${field.key}`}
+                            value={values[field.key] ?? ''}
+                            onChange={(e) => setValues((p) => ({ ...p, [field.key]: e.target.value }))}
+                            editable
+                            placeholder={field.placeholder}
+                          />
+                        ) : (
+                          <MergedReadOnlySegmented text={values[field.key] ?? ''} />
+                        )
+                      ) : (
+                        <input
                           id={`drawer-${field.key}`}
+                          type="text"
+                          readOnly={!editable}
                           value={values[field.key] ?? ''}
                           onChange={(e) => setValues((p) => ({ ...p, [field.key]: e.target.value }))}
-                          editable
                           placeholder={field.placeholder}
+                          className={cn(
+                            'h-11 w-full rounded-lg border px-4 text-[14px] transition-all',
+                            editable
+                              ? 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] placeholder:text-[color:var(--t2)] shadow-sm focus:border-[color:var(--blue)] focus:outline-none focus:ring-1 focus:ring-[color:var(--blue)]'
+                              : 'cursor-default border-transparent bg-[color:color-mix(in_oklab,var(--t1)_3%,var(--s2))] text-[color:var(--t1)] focus:outline-none',
+                          )}
                         />
-                      ) : (
-                        <MergedReadOnlySegmented text={values[field.key] ?? ''} />
-                      )
-                    ) : (
-                      <input
-                        id={`drawer-${field.key}`}
-                        type="text"
-                        readOnly={!editable}
-                        value={values[field.key] ?? ''}
-                        onChange={(e) => setValues((p) => ({ ...p, [field.key]: e.target.value }))}
-                        placeholder={field.placeholder}
-                        className={cn(
-                          'h-10 w-full rounded-lg border px-3 text-[13px] transition-all',
-                          editable
-                            ? 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:outline-none focus:ring-1 focus:ring-[color:var(--blue)]'
-                            : 'cursor-default border-transparent bg-transparent px-0 text-[color:var(--t1)] focus:outline-none',
-                        )}
-                      />
-                    )}
-                  </DrawerFieldCard>
-                ))}
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             )
           )}
 
           {activeTab === 'urls' && (
-            <div className="pb-2">
+            <div className="mx-auto max-w-3xl pb-4">
               <DrawerDnaLibraryActionStrip variant="urls" actions={drawerActions} />
               <OnboardingUrlsTab draft={draft} dnaSourceFiles={dnaSourceFiles} fieldWebSlices={fieldWebSlices} />
             </div>
           )}
           {activeTab === 'docs' && (
-            <div className="pb-2">
+            <div className="mx-auto max-w-3xl pb-4">
               <DrawerDnaLibraryActionStrip variant="docs" actions={drawerActions} />
               <OnboardingDocsTab draft={draft} dnaSourceFiles={dnaSourceFiles} hasBlendedInMergedFields={hasBlendedInMergedFields} />
             </div>
           )}
           {activeTab === 'crm' && (
-            <div className="pb-2">
+            <div className="mx-auto max-w-3xl pb-4">
               <DrawerDnaLibraryActionStrip variant="crm" actions={drawerActions} />
               <OnboardingCrmTab dna={dna} />
             </div>
@@ -1489,12 +1458,12 @@ function EditDrawer({
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 flex-col-reverse items-center justify-between gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 sm:flex-row">
+        <div className="flex shrink-0 flex-col-reverse items-center justify-between gap-4 border-t border-[color:var(--line)] bg-[color:var(--s1)] px-6 py-5 sm:flex-row">
           <div className="w-full sm:w-auto">
             {error ? (
-              <p className="text-[12px] font-medium text-red-500">{error}</p>
+              <p className="text-[13px] font-medium text-red-500">{error}</p>
             ) : (
-              <p className="text-[11px] text-[color:var(--t3)]">Updated {formatDnaLastUpdated(displayUpdatedAt)}</p>
+              <p className="text-[13px] text-[color:var(--t2)]">Last updated: {formatDnaLastUpdated(displayUpdatedAt)}</p>
             )}
           </div>
           <div className="flex w-full shrink-0 gap-3 sm:w-auto">
@@ -1692,45 +1661,15 @@ function wrapDrawerSourceActionsForModal(
 
 export function DnaOnboardingSteps({
   profile, dna, dnaLastUpdatedAt, dnaSourceFiles, drawerSourceActions,
-  onNotify, onDnaUpdated, onAddSource, onRegisterGuidedOpen,
 }: {
   profile: Record<string, unknown> | null | undefined
   dna?: CompanyDnaWire | null
   dnaLastUpdatedAt?: string | null
   dnaSourceFiles?: Record<string, unknown>[]
   drawerSourceActions?: DnaOnboardingDrawerSourceActions
-  onNotify?: (text: string, kind?: 'success' | 'info' | 'error') => void
-  onDnaUpdated?: () => void
-  onAddSource?: () => void
-  onRegisterGuidedOpen?: (open: ((dimension?: ProfileStrengthDimension) => void) | null) => void
 }) {
   const [draft, setDraft] = useState<Record<string, unknown>>(() => resolveTeamDraftFromProfile(profile))
   const [openStep, setOpenStep] = useState<StepDef | null>(null)
-  const [guidedOpen, setGuidedOpen] = useState(false)
-  const [guidedFocus, setGuidedFocus] = useState<ProfileStrengthDimension | null>(null)
-
-  const strengthGaps = useMemo(
-    () => (dna ? buildProfileStrengthGaps(dna) : null),
-    [dna],
-  )
-
-  const openGuided = useCallback((dimension?: ProfileStrengthDimension) => {
-    startTransition(() => {
-      setGuidedFocus(dimension ?? null)
-      setGuidedOpen(true)
-    })
-  }, [])
-
-  const closeGuided = useCallback(() => {
-    setGuidedOpen(false)
-    setGuidedFocus(null)
-  }, [])
-
-  useEffect(() => {
-    if (!onRegisterGuidedOpen) return
-    onRegisterGuidedOpen(openGuided)
-    return () => onRegisterGuidedOpen(null)
-  }, [onRegisterGuidedOpen, openGuided])
 
   useEffect(() => {
     if (openStep) return
@@ -1755,28 +1694,10 @@ export function DnaOnboardingSteps({
           <div>
             <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Onboarding profile</h2>
             <p className={cn('mt-0.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>
-              {completedCount} of {STEPS.length} steps done
-              {strengthGaps ? (
-                <>
-                  {' · '}
-                  <span className="font-semibold text-[color:var(--t1)]">{strengthGaps.overall}%</span> profile strength
-                </>
-              ) : null}
-              {' · tap a card to review'}
+              {completedCount} of {STEPS.length} steps complete · click any card to review or edit
             </p>
           </div>
         </div>
-
-        {strengthGaps && strengthGaps.remaining > 0 ? (
-          <ProfileStrengthGapPanel
-            className="mb-4"
-            gaps={strengthGaps}
-            onGapClick={(dimension) => openGuided(dimension)}
-            onStartGuided={() => openGuided()}
-            onAddSource={onAddSource}
-          />
-        ) : null}
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {STEPS.map((step, idx) => (
             <StepCard
@@ -1788,27 +1709,8 @@ export function DnaOnboardingSteps({
               onClick={() => setOpenStep(step)}
             />
           ))}
-          {dna && strengthGaps ? (
-            <ProfileStrengthFillCard
-              remaining={strengthGaps.remaining}
-              onClick={() => openGuided()}
-            />
-          ) : null}
         </div>
       </section>
-
-      {dna && guidedOpen ? (
-        <ProfileStrengthGuidedModal
-          open={guidedOpen}
-          dna={dna}
-          focusDimension={guidedFocus}
-          onClose={closeGuided}
-          onUpdated={(_next, summary) => {
-            onNotify?.(summary || 'Saved to your profile', 'success')
-            onDnaUpdated?.()
-          }}
-        />
-      ) : null}
 
       {openStep && (
         <EditDrawer

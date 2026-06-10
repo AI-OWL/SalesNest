@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties, ComponentType, ReactNode } from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -19,22 +19,22 @@ import {
   Plug,
   Plus,
   RefreshCw,
-  TrendingUp,
+  Sparkles,
 } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { DnaOnboardingSteps } from '@/components/company-dna/DnaOnboardingSteps'
 import {
   companyDnaQueryKeys,
-  companyDnaSuggestionsQueryOptions,
-  companyDnaWorkspaceQueryOptions,
+  companyDnaStaleMs,
+  loadCompanyDnaWire,
+  loadModuleSuggestions,
 } from '@/lib/companyDnaQuery'
 import { fetchRefreshDnaFromCrmStatus, postRefreshDnaFromCrm } from '@/lib/api/companyDna'
 import type {
   CompanyDnaWire,
   HealthScores,
   ModuleSuggestion,
-  ProfileStrengthDimension,
   SourceFileType,
 } from '@/types/companyDna'
 import { AddContentModal, extractSavedWebSources } from '@/components/company-dna/AddContentModal'
@@ -46,13 +46,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
-import { CompanyDnaWorkspaceIntegrations } from '@/components/company-dna/CompanyDnaWorkspaceIntegrations'
-import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
 import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
-import { DnaMetricDetailDrawer, type DnaMetricDrawerKind } from '@/components/company-dna/DnaMetricDetailDrawer'
-import { buildDnaSourceInventory } from '@/lib/profileStrength/buildDnaSourceInventory'
-import { getTeamOnboardingDraft } from '@/lib/teamOnboardingPersistence'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
@@ -773,7 +768,7 @@ export function CompanyDnaPageClient() {
   const router = useRouter()
   const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
-  const profile = useAuthStore((s) => s.profile)
+  const profile = useAuthStore((s) => s.profile) as Record<string, unknown> | null | undefined
   const workspaceBackHref = defaultAppHomeForRole(role)
   const qc = useQueryClient()
 
@@ -783,9 +778,6 @@ export function CompanyDnaPageClient() {
   const [isRefreshing, setIsRefreshing]     = useState(false)
   const searchParams = useSearchParams()
   const [toasts, setToasts] = useState<{ id: string; kind: DnaPageToastKind; text: string }[]>([])
-  const [metricDrawer, setMetricDrawer] = useState<DnaMetricDrawerKind | null>(null)
-  const openGuidedRef = useRef<((dimension?: ProfileStrengthDimension) => void) | null>(null)
-  const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
 
   const pushToast = useCallback((text: string, kind: DnaPageToastKind = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -795,52 +787,25 @@ export function CompanyDnaPageClient() {
 
   const dismissToast = useCallback((id: string) => setToasts(p => p.filter(t => t.id !== id)), [])
 
-  useEffect(() => {
-    const err = searchParams.get('workspace_error')
-    if (err) {
-      pushToast(`Workspace connection failed: ${decodeURIComponent(err)}`, 'error')
-      router.replace('/companydna')
-    }
-  }, [searchParams, pushToast, router])
-
-  useEffect(() => {
-    if (searchParams.get('workspace_callback') !== 'true') return
-    const provider = searchParams.get('provider')
-    const code = searchParams.get('code')
-    const state = searchParams.get('state')
-    if (!provider || !code || !state) return
-
-    let cancelled = false
-    ;(async () => {
-      const token = await useAuthStore.getState().getToken()
-      if (!token || cancelled) return
-      try {
-        await completeWorkspaceOAuth(provider as 'google_drive', code, state, token)
-        pushToast('Workspace tool connected.', 'success')
-        router.replace('/companydna')
-      } catch {
-        pushToast('Workspace connection failed.', 'error')
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [searchParams, completeWorkspaceOAuth, pushToast, router])
-
   const { data: dna, isPending, isError, error } = useQuery({
-    ...companyDnaWorkspaceQueryOptions(),
-    placeholderData: (p) => p,
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
+    placeholderData: p => p,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   })
 
   useQuery({
-    ...companyDnaSuggestionsQueryOptions(Boolean(dna)),
+    queryKey: companyDnaQueryKeys.suggestions,
+    queryFn: async () => { try { return await loadModuleSuggestions() } catch { return [] as ModuleSuggestion[] } },
+    enabled: Boolean(dna),
+    staleTime: companyDnaStaleMs,
+    refetchOnWindowFocus: true,
   })
 
-  const syncDnaQueries = useCallback(async () => {
-    await qc.invalidateQueries({ queryKey: companyDnaQueryKeys.all })
-  }, [qc])
-
-  const refreshFromCrm = useCallback(async () => {
+  const refresh = useCallback(async () => {
     setIsRefreshing(true)
     try {
       const kickoff = await postRefreshDnaFromCrm(90)
@@ -849,6 +814,7 @@ export function CompanyDnaPageClient() {
       } else {
         pushToast('CRM import started. Refreshing Company DNA…', 'info')
         const startedAt = Date.now()
+        // Poll briefly so this button returns updated CRM context, not just cached DNA.
         while (Date.now() - startedAt < CRM_REFRESH_MAX_WAIT_MS) {
           await delay(CRM_REFRESH_POLL_INTERVAL_MS)
           const status = await fetchRefreshDnaFromCrmStatus()
@@ -863,53 +829,26 @@ export function CompanyDnaPageClient() {
           }
         }
       }
-      await syncDnaQueries()
-      try {
-        await useAuthStore.getState().fetchProfile()
-      } catch {
-        /* best effort */
-      }
+      await Promise.all([
+        qc.refetchQueries({ queryKey: companyDnaQueryKeys.workspace }),
+        qc.refetchQueries({ queryKey: companyDnaQueryKeys.suggestions }),
+        useAuthStore.getState().fetchProfile(),
+      ])
     } finally {
       setIsRefreshing(false)
     }
-  }, [pushToast, syncDnaQueries])
+  }, [pushToast, qc])
 
   const files = useMemo(
     () => (Array.isArray(dna?.source_files) ? (dna.source_files as Record<string, unknown>[]) : []),
     [dna],
   )
-  const teamDraft = useMemo(
-    () => getTeamOnboardingDraft(profile) ?? {},
-    [profile],
-  )
-  const sourceInventory = useMemo(
-    () => (dna ? buildDnaSourceInventory(dna, teamDraft) : null),
-    [dna, teamDraft],
-  )
   const savedWebSources = useMemo(() => extractSavedWebSources(files), [files])
+  const sourceKinds = useMemo(() => countSourceKinds(files), [files])
 
-  const openSourceModal = useCallback((tab: DnaSourceTab = 'url', opts?: { fileSubview?: 'upload' | 'paste' }) => {
-    setAddTab(tab)
-    setAddFileSubview(opts?.fileSubview ?? 'upload')
-    setAddOpen(true)
-  }, [])
-
-  const registerGuidedOpen = useCallback((fn: ((dimension?: ProfileStrengthDimension) => void) | null) => {
-    openGuidedRef.current = fn
-  }, [])
-
-  const openMetricDrawer = useCallback((kind: DnaMetricDrawerKind) => {
-    startTransition(() => setMetricDrawer(kind))
-  }, [])
-
-  const drawerSourceActions = useMemo(
-    () => ({
-      onAddDocument: () => openSourceModal('file', { fileSubview: 'upload' }),
-      onAddWebsite: () => openSourceModal('url'),
-      onConnectCrm: () => router.push('/settings/integrations?from=/companydna'),
-    }),
-    [openSourceModal, router],
-  )
+  const openSourceModal = (tab: DnaSourceTab = 'url', opts?: { fileSubview?: 'upload' | 'paste' }) => {
+    setAddTab(tab); setAddFileSubview(opts?.fileSubview ?? 'upload'); setAddOpen(true)
+  }
 
   useEffect(() => {
     if (!dna) return
@@ -960,7 +899,7 @@ export function CompanyDnaPageClient() {
                 className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90">
                 Add sources
               </button>
-              <button type="button" onClick={() => void refreshFromCrm()}
+              <button type="button" onClick={() => void refresh()}
                 className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">
                 Retry
               </button>
@@ -968,7 +907,7 @@ export function CompanyDnaPageClient() {
           </div>
         </div>
         <AddContentModal open={addOpen} onClose={() => setAddOpen(false)}
-          onUpdated={() => { setAddOpen(false); void syncDnaQueries() }}
+          onUpdated={() => { setAddOpen(false); void refresh() }}
           initialTab={addTab} initialFileSubview={addFileSubview} savedWebSources={[]} />
         <ToastStack items={toasts} onDismiss={dismissToast} />
       </div>
@@ -987,7 +926,7 @@ export function CompanyDnaPageClient() {
           dna={dna}
           score={score}
           isRefreshing={isRefreshing}
-          onRefresh={() => void refreshFromCrm()}
+          onRefresh={() => void refresh()}
           onPickAddSource={(choice) => {
             if (choice === 'integrations') router.push('/settings/integrations?from=/companydna')
             else if (choice === 'file') openSourceModal('file', { fileSubview: 'upload' })
@@ -1002,50 +941,44 @@ export function CompanyDnaPageClient() {
           <DnaMetricCard
             title="Profile strength"
             value={`${score}%`}
-            subtitle={canBuildModules ? 'Ready to generate modules.' : `Need ${MODULE_SCORE_MIN}% to build modules.`}
-            icon={TrendingUp}
+            subtitle={canBuildModules ? 'Ready to generate modules from DNA.' : `Reach at least ${MODULE_SCORE_MIN}% to unlock module builder.`}
+            icon={Sparkles}
             iconTone="sky"
-            onClick={() => openMetricDrawer('profile-strength')}
           />
           <DnaMetricCard
             title="Sources saved"
-            value={String(sourceInventory?.counts.total ?? 0)}
-            subtitle="From onboarding and your DNA library."
+            value={String(files.length)}
+            subtitle="Total items in your DNA library."
             icon={Database}
             iconTone="blue"
-            onClick={() => openMetricDrawer('sources')}
           />
           <DnaMetricCard
             title="Web & URLs"
-            value={String(sourceInventory?.counts.urls ?? 0)}
-            subtitle="Sites scraped during setup."
+            value={String(sourceKinds.urls)}
+            subtitle="Sites and scraped pages."
             icon={Link2}
             iconTone="violet"
-            onClick={() => openMetricDrawer('urls')}
           />
           <DnaMetricCard
             title="Documents"
-            value={String(sourceInventory?.counts.docs ?? 0)}
-            subtitle="PDFs and decks you uploaded."
+            value={String(sourceKinds.docs)}
+            subtitle="PDFs, decks, and uploads."
             icon={FileText}
             iconTone="amber"
-            onClick={() => openMetricDrawer('documents')}
           />
         </section>
 
         <DnaOnboardingSteps
-          profile={profile as Record<string, unknown> | null | undefined}
+          profile={profile}
           dna={dna}
           dnaLastUpdatedAt={dna.last_updated_at}
           dnaSourceFiles={files}
-          drawerSourceActions={drawerSourceActions}
-          onNotify={(text, kind = 'info') => pushToast(text, kind)}
-          onDnaUpdated={() => void syncDnaQueries()}
-          onAddSource={() => openSourceModal('url')}
-          onRegisterGuidedOpen={registerGuidedOpen}
+          drawerSourceActions={{
+            onAddDocument: () => openSourceModal('file', { fileSubview: 'upload' }),
+            onAddWebsite: () => openSourceModal('url'),
+            onConnectCrm: () => router.push('/settings/integrations?from=/companydna'),
+          }}
         />
-
-        <CompanyDnaWorkspaceIntegrations />
 
         <DnaCanvas
           dna={dna}
@@ -1061,7 +994,7 @@ export function CompanyDnaPageClient() {
       <AddContentModal
         open={addOpen} initialTab={addTab} initialFileSubview={addFileSubview}
         onClose={() => setAddOpen(false)} savedWebSources={savedWebSources}
-        onUpdated={() => void syncDnaQueries()}
+        onUpdated={() => void refresh()}
       />
       <CompanyDnaPlaybookPanel
         playbook={dna.company_playbook} salesMethodology={dna.sales_methodology}
@@ -1070,20 +1003,6 @@ export function CompanyDnaPageClient() {
       />
 
       <ToastStack items={toasts} onDismiss={dismissToast} />
-
-      {metricDrawer && sourceInventory ? (
-        <DnaMetricDetailDrawer
-          kind={metricDrawer}
-          dna={dna}
-          inventory={sourceInventory}
-          onClose={() => setMetricDrawer(null)}
-          onAddSource={() => {
-            if (metricDrawer === 'documents') openSourceModal('file', { fileSubview: 'upload' })
-            else openSourceModal('url')
-          }}
-          onStartGuided={() => openGuidedRef.current?.()}
-        />
-      ) : null}
     </div>
   )
 }

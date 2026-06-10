@@ -1,6 +1,139 @@
-/* Inner app typography — base smoothing inside .sn-inner-app */
+/* Inner app typography — Section 2 (use inside .sn-inner-app) */
 
 .sn-inner-app {
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.01em;
+}
+
+.sn-type-page-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--t1);
+  line-height: 1.25;
+}
+
+.sn-type-section-heading {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--t1);
+  line-height: 1.3;
+}
+
+.sn-type-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--t1);
+  line-height: 1.35;
+}
+
+.sn-type-stat-num {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--t1);
+  line-height: 1;
+}
+
+.sn-type-stat-unit {
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: 0;
+  color: var(--t3);
+}
+
+.sn-type-body {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--t3);
+  line-height: 1.5;
+}
+
+.sn-type-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+
+.sn-type-nav {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--t2);
+}
+
+.sn-type-nav-active {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--t1);
+}
+
+.sn-type-btn-primary {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.sn-type-btn-secondary {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--t2);
+}
+
+.sn-type-tab {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.sn-type-table-header {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+
+.sn-type-link {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--blue);
+}
+
+.sn-type-overline-blue {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.sn-type-footer {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--t3);
+}
+
+.sn-type-notice-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--t2);
+}
+
+.sn-type-notice-body {
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--t3);
+  line-height: 1.5;
 }

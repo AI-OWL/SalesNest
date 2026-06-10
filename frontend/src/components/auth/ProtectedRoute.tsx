@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { User, Session } from "@supabase/supabase-js";
 import { RouteMorphLoading } from "@/components/ui/route-morph-loading";
 import { useAuthStore } from "@/store/authStore";
-import { resolveIncompleteOnboardingEntryHref } from "@/lib/resolvePostAuthOnboardingHref";
+import { isFirstTimeCompanyDnaOnboardingUser } from "@/lib/firstTimeCompanyDnaOnboarding";
 import { profileMustChangePassword } from "@/lib/auth/mustChangePassword";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
 
@@ -48,10 +48,9 @@ export function ProtectedRoute({
 
   useEffect(() => {
     if (authState === "unauthenticated") {
-      const redirect = pathname ? `?redirect=${encodeURIComponent(pathname)}` : "";
-      router.replace(`/auth/login${redirect}`);
+      router.replace("/auth/login");
     }
-  }, [authState, router, pathname]);
+  }, [authState, router]);
 
   useEffect(() => {
     setOnboardingRefreshUserId(null);
@@ -91,7 +90,11 @@ export function ProtectedRoute({
         cancelled = true;
       };
     }
-    router.replace(resolveIncompleteOnboardingEntryHref(profile, user));
+    if (isFirstTimeCompanyDnaOnboardingUser(profile, user)) {
+      router.replace("/onboarding/company-dna");
+      return;
+    }
+    router.replace("/onboarding");
   }, [authState, profile, user, router, role, fetchProfile, onboardingRefreshUserId, checkingOnboarding, pathname]);
 
   useEffect(() => {

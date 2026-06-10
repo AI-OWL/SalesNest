@@ -3,11 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
-import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
-import { getTeamOnboardingDraft, shouldOfferTeamResume } from '@/lib/teamOnboardingPersistence';
 import { cn } from '@/lib/utils';
 import { onboardingShellRowClass } from '@/app/onboarding/onboardingShellClasses';
 import type { OnboardingPathChoice } from './components/PathSelector';
@@ -37,15 +35,15 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (!initialized) return;
 
-    // Sales reps never belong in onboarding — send to their workspace home
+    // Sales reps never belong in onboarding — send to /home immediately
     if (user && !user.is_anonymous && role === 'salesrep') {
-      router.replace(defaultAppHomeForRole(role));
+      router.replace('/home');
       return;
     }
 
-    // Real user with completed onboarding → admin panel or rep home
+    // Real user with completed onboarding → go to their home
     if (user && !user.is_anonymous && profile?.onboarding_completed) {
-      router.replace(defaultAppHomeForRole(role));
+      router.replace('/home');
       return;
     }
 
@@ -80,14 +78,6 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (user && !user.is_anonymous && profile && !profile.onboarding_completed) {
-      const draft = getTeamOnboardingDraft(profile as Record<string, unknown>);
-      if (draft && shouldOfferTeamResume(draft)) {
-        router.replace('/onboarding/team');
-        return;
-      }
-    }
-
     // No user at all → sign in anonymously (invisible)
     if (!user) {
       signInAnonymously().then(() => {
@@ -113,7 +103,7 @@ export default function OnboardingPage() {
         const message = error instanceof Error ? error.message : '';
         if (message.toLowerCase().includes('onboarding already completed')) {
           await fetchProfile();
-          router.replace(defaultAppHomeForRole(useAuthStore.getState().role));
+          router.replace('/home');
           return;
         }
         // Non-blocking — path is stored locally regardless

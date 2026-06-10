@@ -101,11 +101,9 @@ export type HorizontalBarBigProps = {
   title?: string;
   subtitle?: string;
   /** Controlled range key e.g. `7d` | `30d` | `90d` */
-  rangeValue?: string;
+  rangeValue: string;
   rangeOptions?: { value: string; label: string }[];
   onRangeChange?: (value: string) => void;
-  /** When false, hides the header range dropdown (parent owns date selection). */
-  showRangeSelector?: boolean;
   chartData: HorizontalBarDatum[];
   statLeft: HorizontalBarBigStat;
   statRight: HorizontalBarBigStat;
@@ -123,7 +121,6 @@ export function HorizontalBarBig({
     { value: '90d', label: 'Last 90 days' },
   ],
   onRangeChange,
-  showRangeSelector = true,
   chartData,
   statLeft,
   statRight,
@@ -161,25 +158,21 @@ export function HorizontalBarBig({
           <h3 className="text-left text-sm font-semibold tracking-tight text-[color:var(--t1)] sm:text-base">{title}</h3>
           <p className="mt-1 max-w-[48ch] text-[12px] leading-relaxed text-[color:var(--t2)] sm:text-[13px]">{subtitle}</p>
         </div>
-        {showRangeSelector ? (
-          <>
-            <label className="sr-only" htmlFor="horizontal-bar-range">
-              Time range
-            </label>
-            <select
-              id="horizontal-bar-range"
-              value={rangeValue}
-              onChange={(e) => onRangeChange?.(e.target.value)}
-              className="h-8 shrink-0 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 text-[11px] font-medium text-[color:var(--t1)] outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
-            >
-              {rangeOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </>
-        ) : null}
+        <label className="sr-only" htmlFor="horizontal-bar-range">
+          Time range
+        </label>
+        <select
+          id="horizontal-bar-range"
+          value={rangeValue}
+          onChange={(e) => onRangeChange?.(e.target.value)}
+          className="h-8 shrink-0 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 text-[11px] font-medium text-[color:var(--t1)] outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+        >
+          {rangeOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="min-h-[176px] w-full flex-1 px-1 pb-1 pt-2 sm:px-2">

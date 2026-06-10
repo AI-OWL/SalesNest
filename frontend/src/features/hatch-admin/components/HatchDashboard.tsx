@@ -23,9 +23,8 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
     error,
     fetchEnhancedDashboard,
     industryLine,
-    dateRange,
-    setDateRange,
     rangeDays,
+    setRangeDays,
     teamAnalytics,
     enrolledProgressReps,
   } = useHatchCommandCenterData();
@@ -100,9 +99,8 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
         dashboard={effectiveDashboard}
         displayFirstName={displayFirstName}
         industryLine={industryLine}
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
         rangeDays={rangeDays}
+        onRangeDaysChange={setRangeDays}
         teamAnalytics={teamAnalytics}
         enrolledProgressReps={enrolledProgressReps}
         layoutVariant={variant === 'enterprise' ? 'enterprise' : 'legacy'}

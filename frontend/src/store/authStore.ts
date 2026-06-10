@@ -370,7 +370,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         profile: {
           id: DEV_USER_ID,
           role: 'owner',
-          full_name: 'Dev Owner',
           onboarding_completed: true,
         },
         role: 'owner',
@@ -437,7 +436,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         profile: {
           id: DEV_USER_ID,
           role: 'owner',
-          full_name: 'Dev Owner',
           onboarding_completed: true,
         },
         role: 'owner',
@@ -527,20 +525,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       role: 'salesrep',
       permissions: [],
       loading: false,
-      initialized: true,
+      initialized: false,
     });
 
     if (isLocalMode) return;
 
     try {
-      await Promise.race([
-        supabase.auth.signOut({
-          scope: options?.revokeRemoteSession ? 'global' : 'local',
-        }),
-        new Promise<void>((_, reject) =>
-          window.setTimeout(() => reject(new Error('sign_out_timeout')), 4000),
-        ),
-      ]);
+      await supabase.auth.signOut({
+        scope: options?.revokeRemoteSession ? 'global' : 'local',
+      });
     } catch (error) {
       log.warn('begin_credential_login_sign_out', withError(error));
     }
@@ -557,12 +550,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         profile: {
           id: DEV_USER_ID,
           role: 'owner',
-          full_name: 'Dev Owner',
           onboarding_completed: true,
         },
         role: 'owner',
         loading: false,
-        initialized: true,
       });
       // Gamification init is handled by AppShell
       return { error: null };
@@ -848,7 +839,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         role: 'salesrep',
         permissions: [],
         loading: false,
-        initialized: true,
       });
       if (typeof window !== 'undefined') {
         try {
@@ -876,12 +866,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           useInvitationsStore.getState().reset?.();
           useVoiceSessionStore.getState().reset?.();
         } catch (_) { /* stores may not have reset */ }
-        const onLoginAlready =
-          window.location.pathname === loginUrl.split('?')[0] ||
-          window.location.pathname.startsWith('/auth/login');
-        if (!onLoginAlready) {
-          window.location.href = loginUrl;
-        }
+        window.location.href = loginUrl;
       }
       return;
     }
@@ -891,7 +876,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       await Promise.race([
         supabase.auth.signOut({ scope: signOutScope }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Signout timeout')), 4000)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Signout timeout')), 5000)),
       ]).catch((err) => {
         log.warn('supabase_sign_out_timeout', withError(err));
       });
@@ -925,14 +910,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         /* stores may not have reset */
       }
 
-      const onLoginAlready =
-        window.location.pathname === loginUrl.split('?')[0] ||
-        window.location.pathname.startsWith('/auth/login');
-      if (!onLoginAlready) {
-        window.location.replace(loginUrl);
-      } else {
-        set({ loading: false, initialized: true });
-      }
+      window.location.replace(loginUrl);
     }
   },
      

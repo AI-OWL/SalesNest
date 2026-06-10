@@ -22,9 +22,6 @@ import { useAuthStore } from '@/store/authStore';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
-import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
-import { analyticsRangeLegacyKey, effectiveRangeDays } from '@/lib/analytics/analyticsDateRange';
-import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 
 function programRoleEyebrow(role: UserRole): string {
   if (role === 'owner') return 'Owner';
@@ -46,10 +43,8 @@ export type HatchManagerCommandCenterProps = {
   dashboard: EnhancedDashboardData;
   displayFirstName: string;
   industryLine?: string | null;
-  dateRange: AnalyticsDateRange;
-  onDateRangeChange: (range: AnalyticsDateRange) => void;
-  /** Derived span for chart labels and KPI copy */
   rangeDays: number;
+  onRangeDaysChange: (days: number) => void;
   teamAnalytics: TeamAnalyticsLite;
   /** Hatch admin progress — merged into skill matrix / radar when heatmap has no row yet */
   enrolledProgressReps?: HatchRepProgressRow[];
@@ -81,13 +76,14 @@ function WeeklyInsightText({ text }: { text: string }) {
   );
 }
 
+const RANGE_OPTIONS = [7, 30, 90] as const;
+
 export function HatchManagerCommandCenter({
   dashboard,
   displayFirstName,
   industryLine,
-  dateRange,
-  onDateRangeChange,
   rangeDays,
+  onRangeDaysChange,
   teamAnalytics,
   enrolledProgressReps = [],
   layoutVariant = 'legacy',
@@ -102,7 +98,7 @@ export function HatchManagerCommandCenter({
     () => buildCommandCenterResponse(dashboard, teamAnalytics, enrolledProgressReps),
     [dashboard, teamAnalytics, enrolledProgressReps],
   );
-  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
     hasRepAnalyticsData:
@@ -110,10 +106,7 @@ export function HatchManagerCommandCenter({
       (cc.skill_matrix?.length ?? 0) > 0 ||
       (teamAnalytics?.heatmap?.length ?? 0) > 0,
   });
-  const skillMatrixEmptyCopy =
-    onboardingReady && onboardingPhase
-      ? workspaceEmptyStateCopy(onboardingPhase)
-      : { title: '', description: 'Invite reps and assign courses to populate skill scores.' };
+  const skillMatrixEmptyCopy = workspaceEmptyStateCopy(onboardingPhase);
   const [selectedRep, setSelectedRep] = useState<RepDetail | null>(null);
 
   const simHigh = cc.metrics.sim_mastery_pct > 80;
@@ -134,9 +127,8 @@ export function HatchManagerCommandCenter({
             dashboard={dashboard}
             displayFirstName={displayFirstName}
             industryLine={industryLine}
-            dateRange={dateRange}
-            onDateRangeChange={onDateRangeChange}
             rangeDays={rangeDays}
+            onRangeDaysChange={onRangeDaysChange}
             cc={cc}
             teamAnalytics={teamAnalytics}
             compactToLog
@@ -169,19 +161,43 @@ export function HatchManagerCommandCenter({
                     the path you designed.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-2 sm:hidden">
-                    <AnalyticsDateRangeControl
-                      value={dateRange}
-                      onChange={onDateRangeChange}
-                      ariaLabel="Dashboard time range"
-                    />
+                    <div className="flex min-w-0 flex-1 items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5">
+                      {RANGE_OPTIONS.map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => onRangeDaysChange(d)}
+                          className={cn(
+                            'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
+                            rangeDays === d
+                              ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                              : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                          )}
+                        >
+                          {d}d
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
                 <div className="hidden shrink-0 items-center gap-2 sm:flex">
-                  <AnalyticsDateRangeControl
-                    value={dateRange}
-                    onChange={onDateRangeChange}
-                    ariaLabel="Dashboard time range"
-                  />
+                  <div className="flex items-center gap-1 rounded-[var(--r-md)] border border-[color:var(--line)] bg-[color:var(--s1)] p-0.5">
+                    {RANGE_OPTIONS.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => onRangeDaysChange(d)}
+                        className={cn(
+                          'rounded-full px-3.5 py-2 text-xs font-semibold uppercase tracking-wide transition-colors duration-200',
+                          rangeDays === d
+                            ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                            : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
+                        )}
+                      >
+                        {d}d
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             </header>
@@ -395,8 +411,7 @@ export function HatchManagerCommandCenter({
           <TeamSkillRadar
             skill_radar_reps={cc.skill_radar_reps}
             team_focus_area={cc.team_focus_area}
-            onboardingEmptyPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
-            onboardingEmptyLoading={!onboardingReady}
+            onboardingEmptyPhase={isEnterprise ? onboardingPhase : undefined}
             flushSurface={false}
           />
           ) : null}
@@ -467,10 +482,7 @@ export function HatchManagerCommandCenter({
                   <p className="max-w-sm text-sm text-muted-foreground">
                     {skillMatrixEmptyCopy.description}
                   </p>
-                  <WorkspaceOnboardingEmptyActions
-                    phase={onboardingPhase}
-                    loading={!onboardingReady}
-                  />
+                  <WorkspaceOnboardingEmptyActions phase={onboardingPhase} />
                 </div>
               </div>
             ) : (

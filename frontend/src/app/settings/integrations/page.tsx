@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
@@ -24,8 +23,6 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
-import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
-import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -41,11 +38,9 @@ function useToast() {
 type SyncUiState = 'idle' | 'syncing' | 'done'
 
 export default function IntegrationsPage() {
-  const searchParams = useSearchParams()
   const [fromPath, setFromPath] = useState<string | null>(null)
   const { getToken } = useAuthStore()
   const { toast, showToast } = useToast()
-  const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
 
   const {
     providers,
@@ -126,43 +121,6 @@ export default function IntegrationsPage() {
     }
     init()
   }, [getToken, fetchProviders, fetchConnections])
-
-  useEffect(() => {
-    if (searchParams.get('workspace_callback') !== 'true') return
-    const provider = searchParams.get('provider')
-    const code = searchParams.get('code')
-    const state = searchParams.get('state')
-    if (!provider || !code || !state) return
-
-    let cancelled = false
-    void (async () => {
-      const token = await getToken()
-      if (!token || cancelled) return
-      try {
-        await completeWorkspaceOAuth(provider as 'google_drive', code, state, token)
-        showToast('Workspace tool connected.', 'success')
-        const back =
-          fromPath && fromPath.startsWith('/')
-            ? fromPath
-            : '/settings/integrations'
-        window.history.replaceState(
-          {},
-          '',
-          fromPath
-            ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
-            : '/settings/integrations',
-        )
-        if (back.startsWith('/companydna')) {
-          window.location.assign(back)
-        }
-      } catch {
-        showToast('Workspace connection failed.', 'error')
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [searchParams, completeWorkspaceOAuth, fromPath, getToken, showToast])
 
   useEffect(() => {
     let busy = false
@@ -423,16 +381,6 @@ export default function IntegrationsPage() {
     : undefined
 
   const backHref = fromPath && fromPath.startsWith('/') ? fromPath : '/workspace'
-  const backLabel =
-    fromPath === '/companydna'
-      ? 'Back to Company DNA'
-      : fromPath
-        ? 'Back'
-        : 'Back to workspace'
-
-  const workspaceOAuthReturn = fromPath
-    ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
-    : '/settings/integrations'
 
   const guideCanConnect =
     guideIntegrationId != null &&
@@ -470,7 +418,7 @@ export default function IntegrationsPage() {
               title="Connect your CRM pipeline"
               description="Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching."
               backHref={backHref}
-              backLabel={backLabel}
+              backLabel={fromPath ? 'Back' : 'Back to workspace'}
               actions={
                 !isInitializing ? (
                   <div
@@ -507,15 +455,10 @@ export default function IntegrationsPage() {
               ) : null}
 
               {!isInitializing ? (
-                <>
-                  <WorkspaceToolsIntegrationsSection returnTo={workspaceOAuthReturn} />
-                  <IntegrationsSection
-                    heading="CRM integrations"
-                    subheading="Pull pipeline, deals, and objections into Company DNA."
-                    items={sectionItems}
-                    onRequestIntegration={() => setShowRequestModal(true)}
-                  />
-                </>
+                <IntegrationsSection
+                  items={sectionItems}
+                  onRequestIntegration={() => setShowRequestModal(true)}
+                />
               ) : (
                 <div className="px-7 pb-12">
                   <RouteMorphLoading label="Loading integrations" variant="embedded" />

@@ -7,21 +7,17 @@ import { cn } from '@/lib/utils';
 import { patchAppearancePrefs } from '@/lib/appearance/applyAppearance';
 
 type ThemeChoice = 'light' | 'dark' | 'system';
-type ThemeMode = 'light' | 'dark';
 
-const ALL_MODES: ThemeChoice[] = ['light', 'dark', 'system'];
+const ROW: ThemeChoice[] = ['light', 'dark', 'system'];
 
 /**
  * Minimal segmented control for marketing/auth/onboarding (icon-only rows or compact toolbar).
  */
 export function MarketingThemeToggle({
   orientation = 'horizontal',
-  modes = 'all',
   className,
 }: {
   orientation?: 'horizontal' | 'vertical';
-  /** `light-dark` shows only sun/moon; `all` includes system default. */
-  modes?: 'all' | 'light-dark';
   className?: string;
 }) {
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -31,21 +27,8 @@ export function MarketingThemeToggle({
     setMounted(true);
   }, []);
 
-  const row: ThemeChoice[] = modes === 'light-dark' ? ['light', 'dark'] : ALL_MODES;
-
   const active: ThemeChoice =
     theme === 'light' || theme === 'dark' || theme === 'system' ? theme : 'system';
-
-  const activeMode: ThemeMode =
-    modes === 'light-dark'
-      ? resolvedTheme === 'dark'
-        ? 'dark'
-        : 'light'
-      : active === 'light' || active === 'dark'
-        ? active
-        : resolvedTheme === 'dark'
-          ? 'dark'
-          : 'light';
 
   const pick = (id: ThemeChoice) => {
     setTheme(id);
@@ -58,22 +41,13 @@ export function MarketingThemeToggle({
     system: `Match system (${resolvedTheme ?? '…'})`,
   };
 
-  const skeletonSize =
-    orientation === 'vertical'
-      ? modes === 'light-dark'
-        ? 'h-[76px] w-11'
-        : 'h-[108px] w-11'
-      : modes === 'light-dark'
-        ? 'h-11 w-[76px]'
-        : 'h-11 w-[108px]';
-
   if (!mounted) {
     return (
       <div
         className={cn(
           'rounded-xl border opacity-70',
           'border-[color:var(--border)] bg-[color:var(--bg2)]',
-          skeletonSize,
+          orientation === 'vertical' ? 'h-[108px] w-11' : 'h-11 w-[108px]',
           className,
         )}
         aria-hidden
@@ -91,8 +65,8 @@ export function MarketingThemeToggle({
         className,
       )}
     >
-      {row.map((id) => {
-        const pressed = modes === 'light-dark' ? activeMode === id : active === id;
+      {ROW.map((id) => {
+        const pressed = active === id;
         const Icon = id === 'light' ? Sun : id === 'dark' ? Moon : Computer;
         return (
           <button

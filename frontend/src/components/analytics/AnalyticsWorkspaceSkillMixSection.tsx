@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 
-import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import { WorkspaceKpiChartsRow } from '@/components/workspace/WorkspaceKpiChartsRow';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
 import { buildCommandCenterResponse } from '@/features/hatch-admin/lib/commandCenterBuilder';
@@ -21,8 +20,8 @@ export function AnalyticsWorkspaceSkillMixSection() {
   const {
     dashboard,
     enhancedDashboard,
-    dateRange,
-    setDateRange,
+    rangeDays,
+    setRangeDays,
     teamAnalytics,
     enrolledProgressReps,
   } = useHatchCommandCenterData();
@@ -61,19 +60,11 @@ export function AnalyticsWorkspaceSkillMixSection() {
   if (!effectiveDashboard || !cc) return null;
 
   return (
-    <section aria-label="Team skill mix charts" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <AnalyticsDateRangeControl
-          value={dateRange}
-          onChange={setDateRange}
-          ariaLabel="Skill mix time range"
-        />
-      </div>
-      <WorkspaceKpiChartsRow
-        dashboard={effectiveDashboard}
-        cc={cc}
-        dateRange={dateRange}
-      />
-    </section>
+    <WorkspaceKpiChartsRow
+      dashboard={effectiveDashboard}
+      cc={cc}
+      rangeDays={rangeDays}
+      onRangeDaysChange={setRangeDays}
+    />
   );
 }

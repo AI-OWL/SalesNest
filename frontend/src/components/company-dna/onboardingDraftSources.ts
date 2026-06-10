@@ -50,30 +50,6 @@ export function collectOnboardingUrlHosts(draft: Record<string, unknown>): Set<s
   return s
 }
 
-export function getOnboardingScrapedUrlExcerpts(draft: Record<string, unknown>): {
-  url: string
-  excerpt: string
-  char_count?: number
-  is_primary?: boolean
-}[] {
-  const en = isRecord(draft.enrichment) ? draft.enrichment : null
-  if (!en || !Array.isArray(en.scraped_url_excerpts)) return []
-  const out: { url: string; excerpt: string; char_count?: number; is_primary?: boolean }[] = []
-  for (const row of en.scraped_url_excerpts) {
-    if (!isRecord(row)) continue
-    const url = String(row.url ?? '').trim()
-    const excerpt = String(row.excerpt ?? '').trim()
-    if (!url && !excerpt) continue
-    out.push({
-      url: url || 'Website',
-      excerpt,
-      char_count: typeof row.char_count === 'number' ? row.char_count : undefined,
-      is_primary: row.is_primary === true,
-    })
-  }
-  return out
-}
-
 export function getOnboardingDraftDocExcerpts(draft: Record<string, unknown>): {
   excerpts: OnboardingDocExcerpt[]
   namesOnly: string[]

@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/authFetch';
 import { NOTIFICATION_POLL_EVENT } from '@/lib/notifications/inboxEvents';
-import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 
 /** React Query cache key — invalidate or setData when inbox changes. */
 export const notificationsUnreadCountQueryKey = ['notifications', 'unread-count'] as const;
@@ -13,9 +12,6 @@ export const notificationsUnreadCountQueryKey = ['notifications', 'unread-count'
 const POLL_MS = 15_000;
 
 export function useNotificationsUnreadCountQuery(enabled = true) {
-  const authReady = useAuthReadyForApi();
-  const queryEnabled = enabled && authReady;
-
   const query = useQuery({
     queryKey: notificationsUnreadCountQueryKey,
     queryFn: async () => {
@@ -23,20 +19,20 @@ export function useNotificationsUnreadCountQuery(enabled = true) {
       if (error || data == null || typeof data.count !== 'number') return 0;
       return data.count;
     },
-    enabled: queryEnabled,
-    staleTime: 30_000,
-    refetchInterval: queryEnabled ? POLL_MS : false,
-    refetchOnWindowFocus: queryEnabled,
+    enabled,
+    staleTime: 5_000,
+    refetchInterval: POLL_MS,
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {
-    if (!queryEnabled) return;
+    if (!enabled) return;
     const onPoll = () => {
       void query.refetch();
     };
     window.addEventListener(NOTIFICATION_POLL_EVENT, onPoll);
     return () => window.removeEventListener(NOTIFICATION_POLL_EVENT, onPoll);
-  }, [queryEnabled, query]);
+  }, [enabled, query]);
 
   return query;
 }

@@ -1,75 +1,69 @@
-# SalesNest Frontend
+# SalesNest Frontend — Quick Start
 
-Next.js 14 frontend with TypeScript, TailwindCSS, and Supabase.
+Next.js app. Runs at **http://localhost:3000**
 
-## Setup
+---
 
-1. Install dependencies:
+## 1. Prerequisites
+
+- Node.js **20.x**
+- API running at http://localhost:8000 — see [`apps/api/README.md`](../apps/api/README.md)
+
+---
+
+## 2. Setup (one time)
+
 ```bash
+cd frontend
 npm install
+cp .env.local.example .env.local    # add your keys (never commit .env.local)
 ```
 
-2. Set up environment variables:
-```bash
-cp .env.local.example .env.local
-# Edit .env.local with your configuration
-```
+See [`docs/SECRETS.md`](../docs/SECRETS.md).
 
-### Local dev without Supabase (local auth mode)
-
-If you want to run the UI **without Supabase configured**, set:
+Minimum `.env.local`:
 
 ```env
-NEXT_PUBLIC_AUTH_MODE=local
-NEXT_PUBLIC_API_URL=http://localhost:8000
-```
-
-This uses the built-in dev user/session and skips Supabase auth. (Supabase env vars are not required in this mode.)
-
-### Supabase-backed auth mode (recommended)
-
-Add these to `frontend/.env.local`:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_WS_URL=ws://localhost:8000
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-3. Run the development server:
+---
+
+## 3. Run
+
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 in your browser.
-
-## Architecture
-
-Feature-first structure:
-
-```
-src/
-├── app/              # Next.js App Router pages
-├── features/         # Feature modules
-│   └── {feature}/
-│       ├── components/   # Feature-specific components
-│       ├── hooks/        # Feature-specific hooks
-│       └── api/          # API calls for this feature
-├── lib/              # Shared utilities
-└── types/            # TypeScript types
-```
-
-## Key Technologies
-
-- **Next.js 14**: React framework with App Router
-- **TypeScript**: Type safety
-- **TailwindCSS**: Utility-first CSS
-- **Supabase**: Authentication and database
-
-## Building for Production
+Or from repo root (API + frontend together):
 
 ```bash
-npm run build
-npm start
+make dev
+```
+
+Open http://localhost:3000
+
+---
+
+## Common commands
+
+```bash
+npm run dev          # dev server
+npm run build        # production build
+npm run lint         # ESLint
+npm run dev:clean    # clear .next cache, then dev
+```
+
+---
+
+## Local auth (no Supabase)
+
+For UI-only work:
+
+```env
+NEXT_PUBLIC_AUTH_MODE=local
+NEXT_PUBLIC_API_URL=http://localhost:8000
 ```

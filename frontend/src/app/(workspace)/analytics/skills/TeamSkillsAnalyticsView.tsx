@@ -20,7 +20,12 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
+import { analyticsRangeComparisonLead } from '@/lib/analytics/analyticsDateRange';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
+import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
+import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
+import { workspaceEmptyStateCopy, onboardingAssignCtaPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
 import { useHatchCommandCenterData } from '@/features/hatch-admin/hooks/useHatchCommandCenterData';
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal';
@@ -54,18 +59,6 @@ import {
   resolveRepContext,
 } from '@/app/(workspace)/analytics/skills/teamSkillsRepUtils';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-type RangeDays = 7 | 30 | 90;
-
-const RANGES: { id: RangeDays; label: string }[] = [
-  { id: 7, label: '7D' },
-  { id: 30, label: '30D' },
-  { id: 90, label: '90D' },
-];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -189,12 +182,6 @@ function TeamSelector({
   );
 }
 
-function skillKpiComparisonLead(rangeDays: RangeDays): string {
-  if (rangeDays === 7) return 'prior week';
-  if (rangeDays === 90) return 'prior quarter';
-  return 'last month';
-}
-
 type SkillKpiCardDef = {
   title: string;
   valueDisplay: string;
@@ -209,7 +196,6 @@ type SkillKpiCardDef = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function TeamSkillsAnalyticsView() {
-  const [rangeDays, setRangeDays] = useState<RangeDays>(30);
   const [selectedTeam, setSelectedTeam] = useState<AdminTeam>({
     id: 'all',
     name: 'All teams',
@@ -246,7 +232,7 @@ export default function TeamSkillsAnalyticsView() {
   const {
     enhancedDashboard, dashboard, loading, initialized, error,
     fetchEnhancedDashboard, teamAnalytics, enrolledProgressReps,
-    setRangeDays: setCcRangeDays, refetchWorkspaceData, workspaceDataVersion,
+    dateRange, setDateRange, rangeDays, refetchWorkspaceData, workspaceDataVersion,
   } = useHatchCommandCenterData();
 
   const selectedRepUserId = useMemo(() => {
@@ -254,7 +240,7 @@ export default function TeamSkillsAnalyticsView() {
     return resolveRepContext(selectedRep, enrolledProgressReps).userId;
   }, [selectedRep, enrolledProgressReps]);
 
-  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(selectedRepUserId, rangeDays);
+  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(selectedRepUserId, dateRange);
 
   useEffect(() => {
     if (!teams.length) return;
@@ -317,7 +303,7 @@ export default function TeamSkillsAnalyticsView() {
     : (effectiveDashboard?.team_stats.in_progress ?? 0);
 
   const skillKpiCards = useMemo((): SkillKpiCardDef[] => {
-    const periodLead = skillKpiComparisonLead(rangeDays);
+    const periodLead = analyticsRangeComparisonLead(dateRange);
     const strongestScore = strongestDim ? dimAvg[strongestDim as SkillRadarDimension] : null;
     const focusPct = displayTeamFocus?.weakest[0]?.pct;
 
@@ -356,7 +342,7 @@ export default function TeamSkillsAnalyticsView() {
       },
     ];
   }, [
-    rangeDays,
+    dateRange,
     teamAvg,
     filteredReps.length,
     activeInProgram,
@@ -371,6 +357,21 @@ export default function TeamSkillsAnalyticsView() {
   const waitingForWorkspaceData = !workspaceDataLoaded && !hasSkillData;
   const isLoading = usingMockData ? false : !error && (!initialized || loading || waitingForWorkspaceData);
   const noTeamData = !error && !isLoading && filteredReps.length === 0;
+
+  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+    totalEnrolled: effectiveDashboard?.team_stats?.total_enrolled,
+    moduleCount: effectiveDashboard?.course_summary?.module_count,
+    hasRepAnalyticsData:
+      hasSkillData || (teamAnalytics?.heatmap?.length ?? 0) > 0,
+  });
+  const skillsEmptyCopy =
+    onboardingReady && onboardingPhase
+      ? workspaceEmptyStateCopy(onboardingAssignCtaPhase(onboardingPhase))
+      : {
+          title: 'No team skill data yet',
+          description:
+            'Enroll reps on a training course and run practice sessions. Skill profiles appear here once sessions are recorded.',
+        };
 
   const defaultCourseId = effectiveDashboard?.course_summary?.id ?? null;
   const defaultCourseTitle = effectiveDashboard?.course_summary?.title?.trim() || 'Training program';
@@ -440,7 +441,6 @@ export default function TeamSkillsAnalyticsView() {
     );
   };
 
-  const onRangeChange = (d: RangeDays) => { setRangeDays(d); setCcRangeDays(d); };
   const refresh = () => {
     setSelectedRep(null);
     void fetchEnhancedDashboard();
@@ -480,18 +480,11 @@ export default function TeamSkillsAnalyticsView() {
                   loading={teamsLoading}
                 />
 
-                <div className="flex items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
-                  {RANGES.map((r) => (
-                    <button
-                      key={r.id} type="button"
-                      onClick={() => onRangeChange(r.id)}
-                      className={cn(
-                        'rounded-md px-3.5 py-1.5 text-[11px] font-bold transition-all',
-                        rangeDays === r.id ? 'bg-[color:var(--blue)] text-white shadow-sm' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                      )}
-                    >{r.label}</button>
-                  ))}
-                </div>
+                <AnalyticsDateRangeControl
+                  value={dateRange}
+                  onChange={setDateRange}
+                  ariaLabel="Team skills time range"
+                />
 
                 <button
                   type="button" onClick={refresh} disabled={isLoading}
@@ -541,17 +534,21 @@ export default function TeamSkillsAnalyticsView() {
               <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)]">
                 <Users className="size-8 text-[color:var(--blue)]" />
               </div>
-              <h2 className="text-[17px] font-bold text-[color:var(--t1)]">No team skill data yet</h2>
+              <h2 className="text-[17px] font-bold text-[color:var(--t1)]">
+                {skillsEmptyCopy.title || 'No team skill data yet'}
+              </h2>
               <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
-                Enroll reps on a training course and run practice sessions. Skill profiles appear here once sessions are recorded.
+                {skillsEmptyCopy.description ||
+                  'Enroll reps on a training course and run practice sessions. Skill profiles appear here once sessions are recorded.'}
               </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <Link href="/team" className="inline-flex items-center gap-2 rounded-lg bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white hover:brightness-110">
-                  <Users className="size-4" /> Open Team
-                </Link>
-                <Link href="/analytics" className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-5 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">
-                  Command Center
-                </Link>
+              <div className="mt-6">
+                <WorkspaceOnboardingEmptyActions
+                  phase={onboardingPhase}
+                  loading={!onboardingReady}
+                  variant="repProgress"
+                  assignHref="/library?tab=courses"
+                  className="justify-center [&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
+                />
               </div>
             </motion.div>
           )}
@@ -581,7 +578,7 @@ export default function TeamSkillsAnalyticsView() {
                 ))}
               </section>
 
-              <TeamInsightBanner focus={displayTeamFocus} rangeDays={rangeDays} />
+              <TeamInsightBanner focus={displayTeamFocus} dateRange={dateRange} />
 
               {/* Radar */}
               <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-5 pt-5 shadow-sm">
@@ -594,7 +591,15 @@ export default function TeamSkillsAnalyticsView() {
                     <p className="text-[11px] text-[color:var(--t2)]">Cohort shape across eight voice dimensions</p>
                   </div>
                 </div>
-                <TeamSkillRadar skill_radar_reps={filteredReps} team_focus_area={displayTeamFocus} flushSurface analyticsVariant />
+                <TeamSkillRadar
+                  skill_radar_reps={filteredReps}
+                  team_focus_area={displayTeamFocus}
+                  onboardingEmptyPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
+                  onboardingEmptyLoading={!onboardingReady}
+                  onboardingEmptyVariant="repProgress"
+                  flushSurface
+                  analyticsVariant
+                />
               </div>
 
               {/* Rep table */}

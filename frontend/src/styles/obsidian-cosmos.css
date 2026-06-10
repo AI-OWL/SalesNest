@@ -102,35 +102,6 @@ html.cosmos-landing-snap {
   box-sizing: border-box;
 }
 
-/* Hero + ticker: hero centered in remaining space, ticker anchored to snap foot */
-.obsidian-cosmos .cosmos-launch-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.obsidian-cosmos .cosmos-launch-main {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-}
-
-.obsidian-cosmos .cosmos-launch-stack .cosmos-ticker-band {
-  flex-shrink: 0;
-}
-
-.obsidian-cosmos .cosmos-after-snap {
-  scroll-snap-align: none;
-  scroll-snap-stop: normal;
-  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
-}
-
-/* First block inside a snap region fills the viewport frame */
 .obsidian-cosmos .cosmos-snap-section > :first-child {
   position: relative;
   z-index: 1;
@@ -142,64 +113,10 @@ html.cosmos-landing-snap {
   min-height: 0;
 }
 
-.obsidian-cosmos .cosmos-ticker-band {
-  position: relative;
-  z-index: 1;
-}
-
 .obsidian-cosmos *,
 .obsidian-cosmos *::before,
 .obsidian-cosmos *::after {
   box-sizing: border-box;
-}
-
-.obsidian-cosmos .reveal {
-  opacity: 0;
-  transform: translate3d(0, 48px, 0);
-  transition:
-    opacity 0.95s var(--ease-expo),
-    transform 1.05s var(--ease-expo);
-  will-change: opacity, transform;
-}
-
-/* Entry directions — combine with `.reveal` + optional `.in` */
-.obsidian-cosmos .reveal.reveal-l {
-  transform: translate3d(-72px, 40px, 0);
-}
-.obsidian-cosmos .reveal.reveal-r {
-  transform: translate3d(72px, 40px, 0);
-}
-.obsidian-cosmos .reveal.reveal-up {
-  transform: translate3d(0, 72px, 0);
-}
-.obsidian-cosmos .reveal.reveal-scale {
-  transform: translate3d(0, 36px, 0) scale(0.94);
-}
-
-.obsidian-cosmos .reveal.in {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  will-change: auto;
-}
-
-.obsidian-cosmos .reveal.reveal-l.in,
-.obsidian-cosmos .reveal.reveal-r.in,
-.obsidian-cosmos .reveal.reveal-up.in,
-.obsidian-cosmos .reveal.reveal-scale.in {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-.obsidian-cosmos .reveal-d1 {
-  transition-delay: 0.1s;
-}
-.obsidian-cosmos .reveal-d2 {
-  transition-delay: 0.2s;
-}
-.obsidian-cosmos .reveal-d3 {
-  transition-delay: 0.3s;
-}
-.obsidian-cosmos .reveal-d4 {
-  transition-delay: 0.4s;
 }
 
 .obsidian-cosmos .section-eyebrow {
@@ -216,10 +133,6 @@ html.cosmos-landing-snap {
 }
 
 /* Marketing LP utilities — explicit brand blue (avoid broken oklch primary) */
-.obsidian-cosmos .lp-eyebrow {
-  color: var(--brand-soft);
-}
-
 .obsidian-cosmos .lp-cta {
   display: inline-flex;
   align-items: center;
@@ -235,15 +148,6 @@ html.cosmos-landing-snap {
 
 .obsidian-cosmos .lp-cta:hover {
   background: var(--brand-hover);
-}
-
-.obsidian-cosmos .lp-link {
-  color: var(--brand-soft);
-  transition: color 0.18s ease;
-}
-
-.obsidian-cosmos .lp-link:hover {
-  color: var(--brand);
 }
 
 .obsidian-cosmos .lp-icon-tile {
@@ -345,27 +249,6 @@ html.cosmos-landing-snap {
   color: var(--brand);
 }
 
-/* Legacy alias */
-.obsidian-cosmos .lp-card-hover {
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 1rem;
-  background: var(--bg2);
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-}
-
-.obsidian-cosmos .lp-card-hover:hover {
-  border-color: rgba(79, 142, 247, 0.22);
-  background: var(--bg3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 12px 40px rgba(0, 0, 0, 0.28);
-  transform: translateY(-2px);
-}
-
 /* ────────────────────────────────────────────────────────────────
    Light theme — inherits structure; only swaps palette + soft chrome
    ──────────────────────────────────────────────────────────────── */
@@ -427,16 +310,6 @@ html:not(.dark) .obsidian-cosmos .lp-surface-interactive:hover {
   box-shadow:
     0 1px 2px rgba(16, 24, 40, 0.05),
     0 16px 40px rgba(16, 24, 40, 0.08);
-}
-
-html:not(.dark) .obsidian-cosmos .lp-card-hover {
-  border: 1px solid rgba(15, 23, 40, 0.08);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-}
-
-html:not(.dark) .obsidian-cosmos .lp-card-hover:hover {
-  border-color: rgba(79, 140, 255, 0.28);
-  box-shadow: 0 12px 36px rgba(16, 24, 40, 0.1);
 }
 
 /* Hero stack + partner ticker — single place to tune landing gradients */
@@ -561,16 +434,8 @@ html.dark .obsidian-cosmos .sn-auth-form-glow {
   background-color: #141416;
 }
 
-.obsidian-cosmos .sn-auth-left-soft-top {
-  background: linear-gradient(180deg, rgba(245, 247, 250, 0.08) 0%, transparent 40%);
-}
-
 html:not(.dark) .obsidian-cosmos .sn-auth-left {
   background: linear-gradient(180deg, #f8fafc 0%, #eef4ff 100%);
-}
-
-html:not(.dark) .obsidian-cosmos .sn-auth-left-soft-top {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, transparent 45%);
 }
 
 .obsidian-cosmos .sn-auth-form-surface {
@@ -667,14 +532,5 @@ html:not(.dark) .obsidian-cosmos .sn-auth-form-surface {
   .obsidian-cosmos *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-  }
-  .obsidian-cosmos .reveal,
-  .obsidian-cosmos .reveal.reveal-l,
-  .obsidian-cosmos .reveal.reveal-r,
-  .obsidian-cosmos .reveal.reveal-up,
-  .obsidian-cosmos .reveal.reveal-scale {
-    opacity: 1;
-    transform: none;
-    will-change: auto;
   }
 }

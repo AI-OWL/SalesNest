@@ -23,6 +23,7 @@ import {
   prefetchAnalyticsOverview,
   prefetchAnalyticsSearchableMembers,
 } from '@/lib/analytics/analyticsQuery'
+import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -163,8 +164,8 @@ export function AuthPage() {
   const loginHint = loginHintFromSearchParams(searchParams)
   const showLoginSplash = useLoginSplashStore((s) => s.show)
   const hideLoginSplash = useLoginSplashStore((s) => s.hide)
-  const { signIn, signInWithGoogle, beginCredentialLogin, initialize, initialized } = useAuthStore()
-  const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(false)
+  const { signIn, signInWithGoogle, beginCredentialLogin } = useAuthStore()
+  const [loginSurfaceReady, setLoginSurfaceReady] = React.useState(isLocalMode)
   const { fetchEnhancedDashboard } = useHatchAdminStore()
   const queryClient = useQueryClient()
 
@@ -181,18 +182,31 @@ export function AuthPage() {
   }, [hideLoginSplash])
 
   React.useEffect(() => {
+    if (isLocalMode) {
+      setLoginSurfaceReady(true)
+      return
+    }
+
     let cancelled = false
     void (async () => {
       setLoginSurfaceReady(false)
-      await beginCredentialLogin({ revokeRemoteSession: inviteSwitch })
-      if (cancelled) return
-      await initialize()
-      if (!cancelled) setLoginSurfaceReady(true)
+      try {
+        await Promise.race([
+          beginCredentialLogin({ revokeRemoteSession: inviteSwitch }),
+          new Promise<void>((_, reject) =>
+            window.setTimeout(() => reject(new Error('login_prep_timeout')), 5000),
+          ),
+        ])
+      } catch {
+        /* still show the form — stale session cleanup is best-effort */
+      } finally {
+        if (!cancelled) setLoginSurfaceReady(true)
+      }
     })()
     return () => {
       cancelled = true
     }
-  }, [beginCredentialLogin, initialize, inviteSwitch])
+  }, [beginCredentialLogin, inviteSwitch])
 
   React.useEffect(() => {
     if (loginHint) setLoginEmail(loginHint)
@@ -232,27 +246,24 @@ export function AuthPage() {
     if (!loginSurfaceReady) return
     setLoading(true)
     setError(null)
-    const { error: err } = await signIn(loginEmail, loginPassword)
-    if (err) {
-      setError(err.message || 'Failed to sign in')
-      setLoading(false)
-    } else {
+    try {
+      const { error: err } = await signIn(loginEmail, loginPassword)
+      if (err) {
+        setError(err.message || 'Failed to sign in')
+        return
+      }
+
       queryClient.clear()
       showLoginSplash()
 
-      // Pre-fetch workspace data in parallel while the user sees the splash.
-      // This fills the Zustand store so KPI cards are ready when the workspace mounts.
       void fetchEnhancedDashboard()
 
       const loginRole = useAuthStore.getState().role
       if (loginRole === 'owner' || loginRole === 'admin' || loginRole === 'manager') {
-        void prefetchAnalyticsOverview(queryClient, 30)
+        void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE)
         void prefetchAnalyticsSearchableMembers(queryClient)
       }
 
-      // Pre-fetch Company DNA then module suggestions into the React Query cache.
-      // The banner strip (CompanyDnaResumeStrip) waits for BOTH before rendering,
-      // so we chain them so both are ready before navigation completes.
       void queryClient
         .prefetchQuery({
           queryKey: companyDnaQueryKeys.workspace,
@@ -277,9 +288,12 @@ export function AuthPage() {
         role: st.role,
       })
 
-      // Brief splash so the transition feels intentional; prefetch runs in parallel.
       await new Promise<void>((resolve) => window.setTimeout(resolve, 700))
       router.replace(next)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign in failed')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -329,7 +343,7 @@ export function AuthPage() {
         <div className="sn-auth-form-surface relative flex min-h-0 flex-col justify-center overflow-hidden p-4 sm:p-5">
           <div className="sn-auth-form-glow pointer-events-none absolute inset-0 -z-10" aria-hidden />
 
-          <div className="absolute left-3 top-3 z-20 flex items-center gap-2 sm:left-4 sm:top-4">
+          <div className="absolute left-3 top-3 z-20 sm:left-4 sm:top-4">
             <Button
               variant="ghost"
               size="sm"
@@ -341,7 +355,10 @@ export function AuthPage() {
                 Home
               </Link>
             </Button>
-            <MarketingThemeToggle />
+          </div>
+
+          <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
+            <MarketingThemeToggle modes="light-dark" />
           </div>
 
           <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-3 pt-10 sm:pt-8 lg:pt-0">

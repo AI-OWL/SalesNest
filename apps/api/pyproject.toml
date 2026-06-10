@@ -1,0 +1,23 @@
+[project]
+name = "salesnest-api"
+version = "1.0.0"
+description = "SalesNest FastAPI API (apps/api)"
+requires-python = ">=3.11"
+
+[tool.black]
+line-length = 100
+target-version = ['py311']
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_functions = "test_*"
+pythonpath = [".", "../training-hub"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# Manual enrichment script (not pytest); avoid importing it during CI collection.
+addopts = "--ignore=tests/test_enrichment.py"

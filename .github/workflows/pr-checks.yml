@@ -73,13 +73,13 @@ jobs:
         with:
           python-version: '3.11'
           cache: 'pip'
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: apps/api/requirements.txt
       - run: pip install -r requirements.txt black isort
-        working-directory: backend
+        working-directory: apps/api
       - run: black --check .
-        working-directory: backend
+        working-directory: apps/api
       - run: isort --check-only .
-        working-directory: backend
+        working-directory: apps/api
 
   backend-test:
     name: Backend Test
@@ -90,18 +90,19 @@ jobs:
         with:
           python-version: '3.11'
           cache: 'pip'
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: apps/api/requirements.txt
       - run: pip install -r requirements.txt
-        working-directory: backend
+        working-directory: apps/api
       - run: pytest
-        working-directory: backend
+        working-directory: apps/api
         env:
           DATABASE_URL: postgresql://u:p@localhost/d
           SUPABASE_URL: https://x.supabase.co
           SUPABASE_ANON_KEY: x
           OPENAI_API_KEY: x
+          PYTHONPATH: ../training-hub:.
       - name: Verify app imports
-        working-directory: backend
+        working-directory: apps/api
         run: |
           python -c "from app.config import settings; print('OK')"
           python -c "from main import app; print('OK')"
@@ -110,6 +111,7 @@ jobs:
           SUPABASE_URL: https://x.supabase.co
           SUPABASE_ANON_KEY: x
           OPENAI_API_KEY: x
+          PYTHONPATH: ../training-hub:.
 
   # ---- Docker (ensure images build; no push) ----
   docker-backend:
@@ -117,7 +119,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t salesnest-backend:pr ./backend
+      - run: docker build -f apps/api/Dockerfile -t salesnest-backend:pr .
 
   docker-frontend:
     name: Docker Frontend
@@ -229,7 +231,7 @@ jobs:
           ECR_REPO: ${{ vars.ECR_BACKEND_REPO_NAME }}
           IMAGE_TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          docker build -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest ./backend
+          docker build -f apps/api/Dockerfile -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_REPO:latest .
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:latest
           echo "image=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG" >> $GITHUB_OUTPUT

@@ -1,0 +1,1374 @@
+"""
+Hatch Learning Service - Business logic for the rep learning flow
+"""
+
+import logging
+from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from app.database import get_db_session
+from app.models.hatch_call_attempts import HatchCallAttempt
+from app.models.hatch_enrollments import HatchEnrollment
+from app.models.hatch_module_content_blocks import HatchModuleContentBlock
+from app.models.hatch_module_progress import HatchModuleProgress
+from app.models.hatch_modules import HatchModule
+from app.models.hatch_quiz_attempts import HatchQuizAttempt
+from app.models.profiles import Profile
+
+from .call_integration import HatchCallIntegration
+from .data import HatchLearningData
+from .experience import filter_modules_for_experience, get_profile_experience_level
+from .schemas import (
+    ArenaProgressSummary,
+    BlockCompleteResponse,
+    CallCompleteResponse,
+    CallStartResponse,
+    CoachingNudgeResponse,
+    ContentBlockResponse,
+    EnrollmentListItemResponse,
+    EnrollmentResponse,
+    GraduateResponse,
+    ModuleCompleteResponse,
+    ModuleDetailResponse,
+    ModulePracticeCompleteResponse,
+    ModuleSummary,
+    ProgressOverviewResponse,
+    QuizResultResponse,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class HatchLearningService:
+    def _ensure_module_practice_dict(self, progress) -> dict:
+        mp = getattr(progress, "module_practice", None)
+        if not isinstance(mp, dict):
+            mp = {}
+        return dict(mp)
+
+    def _recompute_module_score_snapshot(self, mp: dict) -> None:
+        components = []
+        for key in ("mcq_avg_score", "activity_avg_score", "voice_avg_score"):
+            v = mp.get(key)
+            if isinstance(v, (int, float)):
+                components.append(float(v))
+        if components:
+            mp["module_score"] = round(sum(components) / len(components), 1)
+
+    def _record_mcq_score(
+        self, progress, score: float, block_id: Optional[UUID] = None, score_type: str = "inline"
+    ) -> None:
+        mp = self._ensure_module_practice_dict(progress)
+        mcq_by_block = dict(mp.get("mcq_scores_by_block") or {})
+        if block_id is not None:
+            key = str(block_id)
+        else:
+            key = f"{score_type}_{int(mp.get('mcq_attempts', 0)) + 1}"
+        mcq_by_block[key] = float(score)
+        scores = [float(v) for v in mcq_by_block.values()]
+        mp["mcq_scores_by_block"] = mcq_by_block
+        if scores:
+            mp["mcq_avg_score"] = round(sum(scores) / len(scores), 1)
+        mp["mcq_attempts"] = int(mp.get("mcq_attempts", 0)) + 1
+        self._recompute_module_score_snapshot(mp)
+        progress.module_practice = mp
+
+    def _record_activity_score(self, progress, score: float, source: str) -> None:
+        mp = self._ensure_module_practice_dict(progress)
+        by_source = dict(mp.get("activity_scores_by_source") or {})
+        scores_for_source = list(by_source.get(source) or [])
+        scores_for_source.append(float(score))
+        by_source[source] = scores_for_source
+        all_scores = [float(v) for arr in by_source.values() for v in arr]
+        mp["activity_scores_by_source"] = by_source
+        if all_scores:
+            mp["activity_avg_score"] = round(sum(all_scores) / len(all_scores), 1)
+        self._recompute_module_score_snapshot(mp)
+        progress.module_practice = mp
+
+    def _record_voice_score(self, progress, score: float, source: str) -> None:
+        mp = self._ensure_module_practice_dict(progress)
+        by_source = dict(mp.get("voice_scores_by_source") or {})
+        scores_for_source = list(by_source.get(source) or [])
+        scores_for_source.append(float(score))
+        by_source[source] = scores_for_source
+        all_scores = [float(v) for arr in by_source.values() for v in arr]
+        mp["voice_scores_by_source"] = by_source
+        if all_scores:
+            mp["voice_avg_score"] = round(sum(all_scores) / len(all_scores), 1)
+        self._recompute_module_score_snapshot(mp)
+        progress.module_practice = mp
+
+    def _extract_module_scores(
+        self, progress
+    ) -> tuple[Optional[float], Optional[float], Optional[float], Optional[float]]:
+        mp = getattr(progress, "module_practice", None) if progress else None
+        if not isinstance(mp, dict):
+            return (None, None, None, None)
+        mcq = mp.get("mcq_avg_score")
+        activity = mp.get("activity_avg_score")
+        voice = mp.get("voice_avg_score")
+        module_score = mp.get("module_score")
+        return (
+            float(mcq) if isinstance(mcq, (int, float)) else None,
+            float(activity) if isinstance(activity, (int, float)) else None,
+            float(voice) if isinstance(voice, (int, float)) else None,
+            float(module_score) if isinstance(module_score, (int, float)) else None,
+        )
+
+    # --- Enrollment ---
+
+    def get_enrollment(self, user_id: str) -> Optional[EnrollmentResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            enrollment = data.get_active_enrollment(user_id)
+            if not enrollment:
+                return None
+
+            modules = data.get_course_modules(enrollment.course_id)
+            prof = db.query(Profile).filter(Profile.id == UUID(user_id)).first()
+            level = get_profile_experience_level(prof.onboarding_data if prof else None)
+            modules = filter_modules_for_experience(
+                modules,
+                level,
+                placement_completed=bool(getattr(enrollment, "placement_completed", False)),
+            )
+            all_progress = data.get_all_module_progress(enrollment.id)
+            progress_map = {str(p.module_id): p for p in all_progress}
+
+            module_summaries = []
+            completed_count = 0
+            for m in modules:
+                p = progress_map.get(str(m.id))
+                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(
+                    p
+                )
+                blocks_total = len(m.content_blocks) if m.content_blocks else 0
+                blocks_completed = len(p.content_blocks_completed) if p else 0
+                progress_status = p.status if p else "not_started"
+                if progress_status == "completed":
+                    completed_count += 1
+
+                archetype = getattr(m, "archetype", None)
+                arena_progress = None
+                if archetype == "arena" or (
+                    getattr(m, "block_flow", None)
+                    and len(m.block_flow) > 0
+                    and m.block_flow[0] == "arena_intro"
+                ):
+                    if p and getattr(p, "arena_state", None):
+                        ast = p.arena_state or {}
+                        stage_names = [
+                            ("opening", "Your pitch"),
+                            ("discovery", "Discovery"),
+                            ("objections", "Objection handling"),
+                            ("closing", "Closing"),
+                            ("full_conversation", "Final conversation"),
+                        ]
+                        stages_out = []
+                        current = ast.get("current_stage", "opening")
+                        stage_passed = ast.get("stage_passed") or {}
+                        stage_scores = ast.get("stage_scores") or {}
+                        for key, title in stage_names:
+                            scores = stage_scores.get(key, [])
+                            best = (
+                                max((s.get("score", 0) for s in scores), default=0) if scores else 0
+                            )
+                            stages_out.append(
+                                {
+                                    "stage": key,
+                                    "title": title,
+                                    "status": (
+                                        "passed"
+                                        if stage_passed.get(key)
+                                        else ("current" if current == key else "locked")
+                                    ),
+                                    "best_score": best,
+                                    "attempts": len(scores),
+                                    "passed": stage_passed.get(key, False),
+                                }
+                            )
+                        arena_progress = ArenaProgressSummary(
+                            stages=stages_out,
+                            total_sessions=ast.get("total_sessions", 0),
+                            graduated=ast.get("status") == "graduated",
+                            current_stage=ast.get("current_stage"),
+                            current_stage_attempt=ast.get("current_stage_attempt"),
+                        )
+                    else:
+                        arena_progress = ArenaProgressSummary()
+
+                module_summaries.append(
+                    ModuleSummary(
+                        id=m.id,
+                        title=m.title,
+                        description=m.description,
+                        order_index=m.order_index,
+                        is_required=m.is_required,
+                        has_milestone_call=m.has_milestone_call,
+                        has_assessment_quiz=m.has_assessment_quiz,
+                        status=m.status,
+                        progress_status=progress_status,
+                        blocks_completed=blocks_completed,
+                        blocks_total=blocks_total,
+                        archetype=archetype,
+                        arena_progress=arena_progress,
+                        assessment_quiz_score=(
+                            float(p.assessment_quiz_score)
+                            if p and p.assessment_quiz_score is not None
+                            else None
+                        ),
+                        mcq_score=mcq_score,
+                        activity_score=activity_score,
+                        voice_score=voice_score,
+                        module_score=module_score,
+                        last_touched_at=p.updated_at if p else None,
+                    )
+                )
+
+            total_modules = len(modules)
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+
+            vet_hint = None
+            if level.value == "veteran" and not getattr(enrollment, "placement_completed", False):
+                vet_hint = (
+                    "Based on your experience level, start with the placement assessment. "
+                    "Pass it to unlock advanced modules faster."
+                )
+
+            return EnrollmentResponse(
+                id=enrollment.id,
+                course_id=enrollment.course_id,
+                course_title=enrollment.course.title if enrollment.course else "",
+                course_description=(enrollment.course.description if enrollment.course else None),
+                course_version=enrollment.course_version,
+                status=enrollment.status,
+                enrolled_at=enrollment.enrolled_at,
+                started_at=enrollment.started_at,
+                completed_at=enrollment.completed_at,
+                graduated_at=enrollment.graduated_at,
+                modules=module_summaries,
+                completed_modules=completed_count,
+                total_modules=total_modules,
+                progress_percent=round(progress_percent, 1),
+                experience_level=level.value,
+                veteran_fast_track_hint=vet_hint,
+            )
+
+    # --- Module Detail ---
+
+    def _enrollment_for_module(
+        self, data: HatchLearningData, user_id: str, module: HatchModule
+    ) -> Optional[HatchEnrollment]:
+        enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+        if enrollment:
+            return enrollment
+        profile = data.get_profile(user_id)
+        if profile and profile.organization_id:
+            return data.ensure_enrollment_for_course(
+                user_id,
+                module.course_id,
+                profile.organization_id,
+            )
+        return None
+
+    def get_module_detail(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = self._enrollment_for_module(data, user_id, module)
+            if not enrollment:
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            completed_block_ids = (
+                [str(bid) for bid in progress.content_blocks_completed] if progress else []
+            )
+
+            blocks = []
+            for block in sorted(module.content_blocks, key=lambda b: b.order_index):
+                blocks.append(
+                    ContentBlockResponse(
+                        id=block.id,
+                        block_type=block.block_type,
+                        order_index=block.order_index,
+                        title=block.title,
+                        content=block.content,
+                        is_completed=str(block.id) in completed_block_ids,
+                    )
+                )
+
+            meta = getattr(module, "module_metadata", None) or {}
+            if not isinstance(meta, dict):
+                meta = {}
+            eomp = meta.get("end_of_module_practice")
+            if eomp is None:
+                eomp = {"enabled": False}
+            mp_prog = getattr(progress, "module_practice", None) if progress else None
+            if not isinstance(mp_prog, dict):
+                mp_prog = {}
+
+            return ModuleDetailResponse(
+                id=module.id,
+                title=module.title,
+                description=module.description,
+                order_index=module.order_index,
+                is_required=module.is_required,
+                has_milestone_call=module.has_milestone_call,
+                has_assessment_quiz=module.has_assessment_quiz,
+                block_flow=getattr(module, "block_flow", None),
+                archetype=getattr(module, "archetype", None),
+                milestone_call_config=module.milestone_call_config,
+                assessment_quiz_config=module.assessment_quiz_config,
+                content_blocks=blocks,
+                progress_status=progress.status if progress else "not_started",
+                blocks_completed=completed_block_ids,
+                milestone_call_passed=(progress.milestone_call_passed if progress else None),
+                milestone_call_score=(progress.milestone_call_score if progress else None),
+                milestone_call_attempts=(progress.milestone_call_attempts if progress else 0),
+                assessment_quiz_passed=(progress.assessment_quiz_passed if progress else None),
+                assessment_quiz_score=(progress.assessment_quiz_score if progress else None),
+                assessment_quiz_attempts=(progress.assessment_quiz_attempts if progress else 0),
+                time_spent_seconds=progress.time_spent_seconds if progress else 0,
+                end_of_module_practice=eomp if isinstance(eomp, dict) else {"enabled": False},
+                module_practice_progress=mp_prog,
+            )
+
+    # --- Start Module ---
+
+    def start_module(self, user_id: str, module_id: UUID) -> Optional[ModuleDetailResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = self._enrollment_for_module(data, user_id, module)
+            if not enrollment:
+                return None
+
+            # Update enrollment status to in_progress if first module start
+            if enrollment.status == "enrolled":
+                enrollment.status = "in_progress"
+                enrollment.started_at = datetime.utcnow()
+
+            # Get or create progress
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+
+            if progress.status == "not_started":
+                progress.status = "in_progress"
+                progress.started_at = datetime.utcnow()
+
+            db.flush()
+
+        # Return fresh detail from a new session
+        return self.get_module_detail(user_id, module_id)
+
+    # --- Block Completion ---
+
+    def complete_block(self, user_id: str, block_id: UUID) -> Optional[BlockCompleteResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            block = data.get_content_block_by_id(block_id)
+            if not block:
+                return None
+            module = data.get_module_by_id(block.module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            progress = data.get_module_progress(enrollment.id, block.module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, block.module_id)
+
+            # Add block to completed list if not already there
+            completed = list(progress.content_blocks_completed or [])
+            block_id_str = str(block_id)
+            if block_id_str not in [str(bid) for bid in completed]:
+                completed.append(block_id_str)
+                progress.content_blocks_completed = completed
+                db.flush()
+
+            return BlockCompleteResponse(block_id=block_id, is_completed=True)
+
+    # --- Inline Quiz ---
+
+    def submit_inline_quiz(
+        self, user_id: str, module_id: UUID, block_id: UUID, answers: list
+    ) -> Optional[QuizResultResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            block = data.get_content_block_by_id(block_id)
+            if not block or block.block_type != "inline_quiz":
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+
+            # Grade the quiz
+            score, correct, total = self._grade_quiz(block.content, answers)
+            passed = score >= 70.0
+
+            data.create_quiz_attempt(
+                module_progress_id=progress.id,
+                quiz_type="inline",
+                block_id=block_id,
+                answers=[a.model_dump() if hasattr(a, "model_dump") else a for a in answers],
+                score=score,
+                passed=passed,
+            )
+
+            # Persist inline quiz/activity scoring on module progress for history surfaces.
+            module_practice = self._ensure_module_practice_dict(progress)
+            inline_scores_by_block = dict(module_practice.get("inline_quiz_scores_by_block") or {})
+            inline_scores_by_block[str(block_id)] = float(score)
+            inline_scores = [float(v) for v in inline_scores_by_block.values()]
+            inline_avg = (
+                round(sum(inline_scores) / len(inline_scores), 1) if inline_scores else float(score)
+            )
+            module_practice["inline_quiz_scores_by_block"] = inline_scores_by_block
+            module_practice["inline_quiz_avg_score"] = inline_avg
+            module_practice["activity_score"] = inline_avg
+            module_practice["inline_quiz_attempts"] = (
+                int(module_practice.get("inline_quiz_attempts", 0)) + 1
+            )
+            progress.module_practice = module_practice
+            self._record_mcq_score(progress, float(score), block_id=block_id, score_type="inline")
+            self._record_activity_score(progress, float(score), source="inline_quiz")
+
+            # For modules without a separate assessment quiz, keep quiz fields populated from inline activity.
+            if not module.has_assessment_quiz:
+                progress.assessment_quiz_attempts += 1
+                progress.assessment_quiz_score = inline_avg
+                progress.assessment_quiz_passed = inline_avg >= 70.0
+
+            # Mark block as completed if passed
+            if passed:
+                completed = list(progress.content_blocks_completed or [])
+                bid_str = str(block_id)
+                if bid_str not in [str(b) for b in completed]:
+                    completed.append(bid_str)
+                    progress.content_blocks_completed = completed
+
+            if final_score is not None:
+                self._record_activity_score(progress, float(final_score), source="inline_call")
+
+            db.flush()
+
+            return QuizResultResponse(
+                score=score,
+                passed=passed,
+                total_questions=total,
+                correct_answers=correct,
+            )
+
+    # --- Assessment Quiz ---
+
+    def submit_assessment_quiz(
+        self, user_id: str, module_id: UUID, answers: list
+    ) -> Optional[QuizResultResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module or not module.has_assessment_quiz:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+
+            # Grade using assessment_quiz_config
+            score, correct, total = self._grade_quiz(module.assessment_quiz_config, answers)
+            threshold_decimal = (module.assessment_quiz_config or {}).get("pass_threshold", 0.7)
+            passed = score >= (threshold_decimal * 100)
+
+            progress.assessment_quiz_attempts += 1
+            progress.assessment_quiz_score = score
+            progress.assessment_quiz_passed = passed
+            self._record_mcq_score(progress, float(score), block_id=None, score_type="assessment")
+
+            data.create_quiz_attempt(
+                module_progress_id=progress.id,
+                quiz_type="assessment",
+                block_id=None,
+                answers=[a.model_dump() if hasattr(a, "model_dump") else a for a in answers],
+                score=score,
+                passed=passed,
+            )
+
+            db.flush()
+
+            return QuizResultResponse(
+                score=score,
+                passed=passed,
+                total_questions=total,
+                correct_answers=correct,
+            )
+
+    # --- Milestone Call ---
+
+    def start_milestone_call(self, user_id: str, module_id: UUID) -> Optional[CallStartResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module or not module.has_milestone_call:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+
+            # Get user's organization for persona enrichment
+            profile = data.get_profile(user_id)
+            organization_id = profile.organization_id if profile else None
+
+            # Extract call config
+            call_config = module.milestone_call_config or {}
+            objectives = call_config.get("objectives", []) if isinstance(call_config, dict) else []
+
+            # Create training session with enriched persona
+            session_data = None
+            if organization_id:
+                call_integration = HatchCallIntegration()
+                session_data = call_integration.create_hatch_training_session(
+                    user_id=user_id,
+                    organization_id=organization_id,
+                    call_config=call_config,
+                    call_type="milestone",
+                    module_id=module_id,
+                    block_id=None,
+                )
+
+            # Create call attempt with training session reference
+            attempt = data.create_call_attempt(
+                module_progress_id=progress.id,
+                call_type="milestone",
+                block_id=None,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+            )
+
+            return CallStartResponse(
+                call_attempt_id=attempt.id,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+                ws_url=session_data["ws_url"] if session_data else None,
+                persona_name=session_data["persona_name"] if session_data else None,
+                objectives=objectives,
+            )
+
+    def start_module_practice(self, user_id: str, module_id: UUID) -> Optional[CallStartResponse]:
+        """Start voice practice for end-of-module gate (Apply what you learned)."""
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            meta = getattr(module, "module_metadata", None) or {}
+            if not isinstance(meta, dict):
+                meta = {}
+            eomp = meta.get("end_of_module_practice") or {}
+            if not isinstance(eomp, dict) or not eomp.get("enabled"):
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+
+            profile = data.get_profile(user_id)
+            organization_id = profile.organization_id if profile else None
+
+            focus = eomp.get("focus_skills") or eomp.get("objectives")
+            if isinstance(focus, str):
+                objectives = [focus]
+            elif isinstance(focus, list):
+                objectives = [str(x) for x in focus if x]
+            else:
+                objectives = [f"Apply what you learned in {module.title}"]
+
+            scenario = (
+                eomp.get("scenario_description")
+                or eomp.get("scenario")
+                or (
+                    f"Role-play applying key ideas from «{module.title}» with realistic "
+                    "pushback and objections."
+                )
+            )
+
+            persona_cfg = eomp.get("persona_config")
+            if not isinstance(persona_cfg, dict):
+                persona_cfg = {}
+
+            call_config = {
+                "objectives": objectives,
+                "scenario": scenario,
+                "persona_config": persona_cfg,
+            }
+
+            session_data = None
+            if organization_id:
+                call_integration = HatchCallIntegration()
+                session_data = call_integration.create_hatch_training_session(
+                    user_id=user_id,
+                    organization_id=organization_id,
+                    call_config=call_config,
+                    call_type="module_practice",
+                    module_id=module_id,
+                    block_id=None,
+                )
+
+            attempt = data.create_call_attempt(
+                module_progress_id=progress.id,
+                call_type="module_practice",
+                block_id=None,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+            )
+
+            return CallStartResponse(
+                call_attempt_id=attempt.id,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+                ws_url=session_data["ws_url"] if session_data else None,
+                persona_name=session_data["persona_name"] if session_data else None,
+                objectives=objectives,
+            )
+
+    def complete_milestone_call(
+        self,
+        user_id: str,
+        module_id: UUID,
+        score: Optional[float] = None,
+        objectives_met: Optional[dict] = None,
+        duration_seconds: Optional[int] = None,
+    ) -> Optional[CallCompleteResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                return None
+
+            # Get the latest call attempt to check for training session
+            final_score = score
+            final_objectives_met = objectives_met
+            final_duration = duration_seconds
+
+            if progress.call_attempts:
+                latest = sorted(progress.call_attempts, key=lambda a: a.created_at)[-1]
+
+                # If we have a training session, fetch the result from it
+                if latest.training_session_id and final_score is None:
+                    call_integration = HatchCallIntegration()
+                    session_result = call_integration.get_session_result(latest.training_session_id)
+                    final_score = session_result.score
+                    final_objectives_met = session_result.objectives_met
+                    final_duration = session_result.duration_seconds
+
+            threshold_decimal = (
+                (module.milestone_call_config or {}).get("pass_threshold", 0.7) if module else 0.7
+            )
+            passed = (final_score or 0) >= (threshold_decimal * 100)
+            progress.milestone_call_attempts += 1
+            progress.milestone_call_score = final_score
+            progress.milestone_call_passed = passed
+            if final_score is not None:
+                self._record_voice_score(progress, float(final_score), source="milestone_call")
+
+            # Update the latest call attempt
+            if progress.call_attempts:
+                latest = sorted(progress.call_attempts, key=lambda a: a.created_at)[-1]
+                latest.score = final_score
+                latest.passed = passed
+                latest.objectives_met = final_objectives_met
+                latest.duration_seconds = final_duration
+
+            db.flush()
+
+            return CallCompleteResponse(
+                passed=passed,
+                score=final_score or 0,
+                objectives_met=final_objectives_met,
+                attempts=progress.milestone_call_attempts,
+            )
+
+    # --- Inline Call ---
+
+    def start_inline_call(
+        self, user_id: str, module_id: UUID, block_id: UUID
+    ) -> Optional[CallStartResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            block = data.get_content_block_by_id(block_id)
+            if not block or block.block_type not in ("inline_call", "interactive_call"):
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                progress = data.create_module_progress(enrollment.id, module_id)
+
+            # Get user's organization for persona enrichment
+            profile = data.get_profile(user_id)
+            organization_id = profile.organization_id if profile else None
+
+            # Extract call config from block content
+            call_config = block.content if isinstance(block.content, dict) else {}
+            objectives = (
+                call_config.get("objectives")
+                or call_config.get("coachingHints")
+                or call_config.get("coaching_hints")
+                or []
+            )
+
+            # Create training session with enriched persona
+            session_data = None
+            if organization_id:
+                call_integration = HatchCallIntegration()
+                session_data = call_integration.create_hatch_training_session(
+                    user_id=user_id,
+                    organization_id=organization_id,
+                    call_config=call_config,
+                    call_type="inline",
+                    module_id=module_id,
+                    block_id=block_id,
+                )
+
+            # Create call attempt with training session reference
+            attempt = data.create_call_attempt(
+                module_progress_id=progress.id,
+                call_type="inline",
+                block_id=block_id,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+            )
+
+            return CallStartResponse(
+                call_attempt_id=attempt.id,
+                training_session_id=(UUID(session_data["session_id"]) if session_data else None),
+                ws_url=session_data["ws_url"] if session_data else None,
+                persona_name=session_data["persona_name"] if session_data else None,
+                objectives=objectives,
+            )
+
+    def complete_inline_call(
+        self,
+        user_id: str,
+        module_id: UUID,
+        block_id: UUID,
+        score: Optional[float] = None,
+        objectives_met: Optional[dict] = None,
+        duration_seconds: Optional[int] = None,
+    ) -> Optional[CallCompleteResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                return None
+
+            # Get the latest inline call attempt for this block
+            final_score = score
+            final_objectives_met = objectives_met
+            final_duration = duration_seconds
+
+            matching_attempts = [
+                a
+                for a in progress.call_attempts
+                if a.call_type == "inline" and str(a.block_id) == str(block_id)
+            ]
+
+            if matching_attempts:
+                latest = sorted(matching_attempts, key=lambda a: a.created_at)[-1]
+
+                # If we have a training session, fetch the result from it
+                if latest.training_session_id and final_score is None:
+                    call_integration = HatchCallIntegration()
+                    session_result = call_integration.get_session_result(latest.training_session_id)
+                    final_score = session_result.score
+                    final_objectives_met = session_result.objectives_met
+                    final_duration = session_result.duration_seconds
+
+            passed = (final_score or 0) >= 70.0
+
+            # Update latest inline call attempt for this block
+            if matching_attempts:
+                latest = sorted(matching_attempts, key=lambda a: a.created_at)[-1]
+                latest.score = final_score
+                latest.passed = passed
+                latest.objectives_met = final_objectives_met
+                latest.duration_seconds = final_duration
+
+            # Mark block as completed if passed
+            if passed:
+                completed = list(progress.content_blocks_completed or [])
+                bid_str = str(block_id)
+                if bid_str not in [str(b) for b in completed]:
+                    completed.append(bid_str)
+                    progress.content_blocks_completed = completed
+
+            db.flush()
+
+            attempts_count = len(matching_attempts)
+            return CallCompleteResponse(
+                passed=passed,
+                score=final_score or 0,
+                objectives_met=final_objectives_met,
+                attempts=attempts_count,
+            )
+
+    # --- Module Completion ---
+
+    def complete_module_practice(
+        self, user_id: str, module_id: UUID, score: float, passed: bool
+    ) -> Optional[ModulePracticeCompleteResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                return None
+            mp = self._ensure_module_practice_dict(progress)
+            attempts = int(mp.get("attempts") or 0) + 1
+            mp["attempts"] = attempts
+            mp["last_score"] = float(score)
+            mp["passed"] = bool(passed)
+            progress.module_practice = mp
+            self._record_voice_score(progress, float(score), source="end_module_voice")
+            db.flush()
+            return ModulePracticeCompleteResponse(
+                passed=bool(passed), attempts=attempts, last_score=float(score)
+            )
+
+    def _module_assessment_passed(
+        self, db, user_id: str, module_id: UUID, passing: int = 65
+    ) -> bool:
+        from sqlalchemy import text
+        from sqlalchemy.orm import joinedload
+
+        from app.models.training_sessions import TrainingSession
+
+        mid = str(module_id)
+        sessions = (
+            db.query(TrainingSession)
+            .options(joinedload(TrainingSession.scores))
+            .filter(TrainingSession.user_id == user_id)
+            .filter(text("(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"))
+            .filter(text("(training_sessions.metadata->>'module_id') = :mid").bindparams(mid=mid))
+            .all()
+        )
+        for s in sessions:
+            row_score = getattr(s.scores, "overall_score", None) if s.scores else None
+            if row_score is None:
+                continue
+            try:
+                if int(round(float(row_score))) >= passing:
+                    return True
+            except (TypeError, ValueError):
+                continue
+        return False
+
+    def complete_module(self, user_id: str, module_id: UUID) -> Optional[ModuleCompleteResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            module = data.get_module_by_id(module_id)
+            if not module:
+                return None
+            enrollment = data.get_active_enrollment_for_course(user_id, module.course_id)
+            if not enrollment:
+                return None
+
+            progress = data.get_module_progress(enrollment.id, module_id)
+            if not progress:
+                return None
+
+            meta = getattr(module, "module_metadata", None) or {}
+            if isinstance(meta, dict):
+                eomp = meta.get("end_of_module_practice") or {}
+                company_dna = meta.get("company_dna_module") is True
+                if isinstance(eomp, dict) and eomp.get("enabled"):
+                    mp = getattr(progress, "module_practice", None) or {}
+                    if not isinstance(mp, dict) or not mp.get("passed"):
+                        raise ValueError("module_practice_required")
+                elif company_dna and not self._module_assessment_passed(db, user_id, module_id):
+                    raise ValueError("module_assessment_required")
+
+            # Mark module as completed
+            progress.status = "completed"
+            progress.completed_at = datetime.utcnow()
+
+            # Check if all modules are completed
+            all_modules = data.get_course_modules(enrollment.course_id)
+            all_progress = data.get_all_module_progress(enrollment.id)
+            completed_ids = {
+                str(p.module_id)
+                for p in all_progress
+                if p.status == "completed" or str(p.module_id) == str(module_id)
+            }
+            required_ids = {str(m.id) for m in all_modules if m.is_required}
+            course_completed = required_ids.issubset(completed_ids)
+
+            if course_completed:
+                enrollment.status = "completed"
+                enrollment.completed_at = datetime.utcnow()
+
+            # Find next module
+            next_module = data.get_next_module(enrollment.course_id, module.order_index)
+            is_last = next_module is None
+
+            db.flush()
+
+            try:
+                from hatch.notifications.admin_module_complete import (
+                    notify_admins_module_completed,
+                    performance_from_assessment,
+                )
+
+                from app.features.company_dna.company_overview_module import (
+                    is_company_overview_module,
+                )
+                from app.models.profiles import Profile
+
+                if is_company_overview_module(module.title or ""):
+                    rep = db.query(Profile).filter(Profile.id == user_id).first()
+                    if rep and rep.organization_id:
+                        best = None
+                        from sqlalchemy import text
+                        from sqlalchemy.orm import joinedload
+
+                        from app.models.training_sessions import TrainingSession
+
+                        mid = str(module_id)
+                        sessions = (
+                            db.query(TrainingSession)
+                            .options(joinedload(TrainingSession.scores))
+                            .filter(TrainingSession.user_id == user_id)
+                            .filter(
+                                text(
+                                    "(training_sessions.metadata->>'mode') = 'hatch_module_assessment'"
+                                )
+                            )
+                            .filter(
+                                text(
+                                    "(training_sessions.metadata->>'module_id') = :mid"
+                                ).bindparams(mid=mid)
+                            )
+                            .all()
+                        )
+                        for s in sessions:
+                            sc = getattr(s.scores, "overall_score", None) if s.scores else None
+                            if sc is not None:
+                                try:
+                                    val = int(round(float(sc)))
+                                    if best is None or val > best:
+                                        best = val
+                                except (TypeError, ValueError):
+                                    pass
+                        perf = performance_from_assessment(
+                            best_score=best,
+                            passing_score=65,
+                            mentor_summary=(
+                                "Certification call completed. See Hatch monitoring for transcript."
+                            ),
+                            rubric=[
+                                "Communication clarity",
+                                "Professionalism",
+                                "Confidence",
+                                "Brand understanding",
+                                "Flow",
+                            ],
+                        )
+                        notify_admins_module_completed(
+                            db,
+                            organization_id=rep.organization_id,
+                            rep_profile=rep,
+                            module_title=module.title or "Company DNA",
+                            module_id=str(module_id),
+                            performance=perf,
+                        )
+            except Exception as e:
+                logger.warning("Admin module completion notification failed: %s", e)
+
+            return ModuleCompleteResponse(
+                module_id=module_id,
+                module_title=module.title,
+                status="completed",
+                next_module_id=next_module.id if next_module else None,
+                is_last_module=is_last,
+                course_completed=course_completed,
+            )
+
+    # --- Progress Overview ---
+
+    def list_enrollments(self, user_id: str) -> list[EnrollmentListItemResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            rows = data.list_user_enrollments(user_id)
+            out: list[EnrollmentListItemResponse] = []
+            for e in rows:
+                mods = data.get_course_modules(e.course_id)
+                total_modules = len(mods)
+                outline = [
+                    {
+                        "id": m.id,
+                        "title": (m.title or "Module")[:255],
+                    }
+                    for m in mods
+                ]
+                if e.status in ("completed", "graduated"):
+                    completed_count = total_modules
+                    progress_percent = 100.0 if total_modules > 0 else 0.0
+                else:
+                    all_progress = data.get_all_module_progress(e.id)
+                    completed_count = sum(1 for p in all_progress if p.status == "completed")
+                    progress_percent = (
+                        (completed_count / total_modules * 100) if total_modules > 0 else 0.0
+                    )
+                out.append(
+                    EnrollmentListItemResponse(
+                        enrollment_id=e.id,
+                        course_id=e.course_id,
+                        course_title=(e.course.title if e.course else "") or "Course",
+                        status=e.status,
+                        updated_at=e.updated_at,
+                        module_count=total_modules,
+                        modules=outline,
+                        completed_modules=completed_count,
+                        progress_percent=round(progress_percent, 1),
+                    )
+                )
+            return out
+
+    def get_progress(
+        self,
+        user_id: str,
+        enrollment_id: Optional[UUID] = None,
+        course_id: Optional[UUID] = None,
+    ) -> Optional[ProgressOverviewResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            if enrollment_id is not None:
+                enrollment = data.get_enrollment_by_id(enrollment_id)
+                if not enrollment or str(enrollment.user_id) != str(user_id):
+                    return None
+                if enrollment.status not in (
+                    "enrolled",
+                    "in_progress",
+                    "completed",
+                    "graduated",
+                ):
+                    return None
+            elif course_id is not None:
+                enrollment = data.get_active_enrollment_for_course(user_id, course_id)
+                if not enrollment:
+                    return None
+            else:
+                enrollment = data.get_active_enrollment(user_id)
+                if not enrollment:
+                    return None
+
+            modules = data.get_course_modules(enrollment.course_id)
+            all_progress = data.get_all_module_progress(enrollment.id)
+            progress_map = {str(p.module_id): p for p in all_progress}
+
+            module_summaries = []
+            completed_count = 0
+            total_time = 0
+
+            for m in modules:
+                p = progress_map.get(str(m.id))
+                mcq_score, activity_score, voice_score, module_score = self._extract_module_scores(
+                    p
+                )
+                blocks_total = len(m.content_blocks) if m.content_blocks else 0
+                blocks_completed = len(p.content_blocks_completed) if p else 0
+                progress_status = p.status if p else "not_started"
+                if progress_status == "completed":
+                    completed_count += 1
+                if p:
+                    total_time += p.time_spent_seconds or 0
+
+                module_summaries.append(
+                    ModuleSummary(
+                        id=m.id,
+                        title=m.title,
+                        description=m.description,
+                        order_index=m.order_index,
+                        is_required=m.is_required,
+                        has_milestone_call=m.has_milestone_call,
+                        has_assessment_quiz=m.has_assessment_quiz,
+                        status=m.status,
+                        progress_status=progress_status,
+                        blocks_completed=blocks_completed,
+                        blocks_total=blocks_total,
+                        assessment_quiz_score=(
+                            float(p.assessment_quiz_score)
+                            if p and p.assessment_quiz_score is not None
+                            else None
+                        ),
+                        mcq_score=mcq_score,
+                        activity_score=activity_score,
+                        voice_score=voice_score,
+                        module_score=module_score,
+                        last_touched_at=p.updated_at if p else None,
+                    )
+                )
+
+            total_modules = len(modules)
+            progress_percent = (completed_count / total_modules * 100) if total_modules > 0 else 0
+
+            course = enrollment.course
+            return ProgressOverviewResponse(
+                enrollment_id=enrollment.id,
+                course_id=enrollment.course_id,
+                course_title=course.title if course else "",
+                course_description=course.description if course else None,
+                status=enrollment.status,
+                modules=module_summaries,
+                completed_modules=completed_count,
+                total_modules=total_modules,
+                progress_percent=round(progress_percent, 1),
+                total_time_spent_seconds=total_time,
+            )
+
+    def get_coaching_nudge(self, user_id: str) -> Optional[CoachingNudgeResponse]:
+        """Rule-based coaching prompt for the Hatch Overview (no LLM)."""
+        from app.features.hatch_leaderboard.service import build_hatch_leaderboard
+
+        overview = self.get_progress(user_id)
+        if not overview:
+            return None
+
+        first_mod = overview.modules[0] if overview.modules else None
+        first_href = (
+            f"/hatch/learn/modules/{first_mod.id}" if first_mod else "/hatch/learn/training"
+        )
+
+        total_mods = max(1, overview.total_modules or 1)
+        completed = overview.completed_modules
+
+        if completed >= total_mods:
+            return CoachingNudgeResponse(
+                message="You've finished the course — head to the Arena to sharpen your skills",
+                action_label="Go to My training",
+                action_href="/hatch/learn/training",
+            )
+
+        if completed == 0:
+            return CoachingNudgeResponse(
+                message="Your course is ready — start Module 1 to earn your first 100 XP",
+                action_label="Start Module 1",
+                action_href=first_href,
+            )
+
+        lb = build_hatch_leaderboard(user_id)
+        if not lb:
+            return CoachingNudgeResponse(
+                message="Keep going — every module you finish adds Hatch XP.",
+                action_label="My training",
+                action_href="/hatch/learn/training",
+            )
+
+        rows, _ = lb
+        me = next((r for r in rows if r.user_id == str(user_id)), None)
+        if not me:
+            return CoachingNudgeResponse(
+                message="Keep going — every module you finish adds Hatch XP.",
+                action_label="My training",
+                action_href="/hatch/learn/training",
+            )
+
+        others = [r for r in rows if r.user_id != str(user_id)]
+        cohort_avg = sum(r.modules_completed for r in others) / len(others) if others else 0.0
+
+        if others and me.modules_completed < cohort_avg:
+            return CoachingNudgeResponse(
+                message="Your teammates are ahead — complete one module today to close the gap",
+                action_label="My training",
+                action_href="/hatch/learn/training",
+            )
+
+        if me.quiz_avg_score > 0 and me.quiz_avg_score < 70:
+            weakest_title = "your weakest quiz module"
+            weak_href = "/hatch/learn/training"
+            for m in overview.modules:
+                if m.assessment_quiz_score is not None and m.assessment_quiz_score < 70:
+                    weakest_title = m.title
+                    weak_href = f"/hatch/learn/modules/{m.id}"
+                    break
+            return CoachingNudgeResponse(
+                message=f"Your quiz average is below 70% — revisit {weakest_title} before moving on",
+                action_label="Open module",
+                action_href=weak_href,
+            )
+
+        if me.streak == 0:
+            return CoachingNudgeResponse(
+                message="You haven't practiced in a while — even 10 minutes today keeps your streak alive",
+                action_label="Continue learning",
+                action_href="/hatch/learn/training",
+            )
+
+        return CoachingNudgeResponse(
+            message="Nice momentum — finish the next module to stack more Hatch XP.",
+            action_label="Continue",
+            action_href="/hatch/learn/training",
+        )
+
+    # --- Graduation ---
+
+    def graduate(self, user_id: str) -> Optional[GraduateResponse]:
+        with get_db_session() as db:
+            data = HatchLearningData(db)
+            enrollment = data.get_active_enrollment(user_id)
+            if not enrollment:
+                return None
+
+            if enrollment.status != "completed":
+                return GraduateResponse(
+                    success=False,
+                    message="Course not yet completed. Complete all required modules first.",
+                )
+
+            now = datetime.utcnow()
+            enrollment.status = "graduated"
+            enrollment.graduated_at = now
+
+            # Flip hatch_required to False on profile
+            data.set_hatch_required(user_id, False)
+
+            db.flush()
+
+            return GraduateResponse(
+                success=True,
+                message="Congratulations! You have graduated from the Hatch program.",
+                graduated_at=now,
+            )
+
+    # --- Dev Reset ---
+
+    def reset_hatch_progress(self, user_id: str) -> bool:
+        """DEV ONLY: Reset all Hatch progress for testing."""
+        with get_db_session() as db:
+            # Find ANY enrollment (including graduated) for reset purposes
+            enrollment = (
+                db.query(HatchEnrollment).filter(HatchEnrollment.user_id == user_id).first()
+            )
+            if not enrollment:
+                return False
+
+            data = HatchLearningData(db)
+
+            # Delete all call attempts for this enrollment's progress records
+            all_progress = data.get_all_module_progress(enrollment.id)
+            progress_ids = [p.id for p in all_progress]
+
+            if progress_ids:
+                db.query(HatchCallAttempt).filter(
+                    HatchCallAttempt.module_progress_id.in_(progress_ids)
+                ).delete(synchronize_session=False)
+
+                db.query(HatchQuizAttempt).filter(
+                    HatchQuizAttempt.module_progress_id.in_(progress_ids)
+                ).delete(synchronize_session=False)
+
+            # Delete all module progress records
+            db.query(HatchModuleProgress).filter(
+                HatchModuleProgress.enrollment_id == enrollment.id
+            ).delete(synchronize_session=False)
+
+            # Reset enrollment status
+            enrollment.status = "enrolled"
+            enrollment.started_at = None
+            enrollment.completed_at = None
+            enrollment.graduated_at = None
+
+            # Reset hatch_required on profile
+            data.set_hatch_required(user_id, True)
+
+            db.flush()
+            logger.info(f"Reset Hatch progress for user {user_id}")
+            return True
+
+    @staticmethod
+    def _grade_quiz(quiz_config: Optional[dict], answers: list) -> tuple[float, int, int]:
+        """Grade a quiz from config and answers. Returns (score_percent, correct, total)."""
+        if not quiz_config or not isinstance(quiz_config, dict):
+            return (100.0, 0, 0)
+
+        # Handle both formats: assessment quiz wraps in "questions" list,
+        # inline quiz IS the question directly (has correct_index at top level)
+        questions = quiz_config.get("questions", [])
+        if not questions and "correct_index" in quiz_config:
+            questions = [quiz_config]
+
+        if not questions:
+            return (100.0, 0, 0)
+
+        total = len(questions)
+        correct = 0
+
+        # Build answer map: question index (as string) -> selected answer index (as string)
+        answer_map = {}
+        for a in answers:
+            if hasattr(a, "question_id"):
+                answer_map[str(a.question_id)] = str(a.selected_answer)
+            elif isinstance(a, dict):
+                answer_map[str(a.get("question_id", ""))] = str(a.get("selected_answer", ""))
+
+        for i, q in enumerate(questions):
+            correct_index = q.get("correct_index")
+            if correct_index is None:
+                continue
+            selected = answer_map.get(str(i))
+            if selected is not None:
+                try:
+                    if int(selected) == int(correct_index):
+                        correct += 1
+                except (ValueError, TypeError):
+                    pass
+
+        score = (correct / total * 100) if total > 0 else 0
+        return (round(score, 1), correct, total)

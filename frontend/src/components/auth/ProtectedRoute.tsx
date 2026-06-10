@@ -7,6 +7,7 @@ import { useAuthStore } from "@/store/authStore";
 import { isFirstTimeCompanyDnaOnboardingUser } from "@/lib/firstTimeCompanyDnaOnboarding";
 import { profileMustChangePassword } from "@/lib/auth/mustChangePassword";
 import { useLoginSplashStore } from "@/store/loginSplashStore";
+import { formatAuthErrorForUser } from "@/lib/auth/formatAuthErrorForUser";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -37,6 +38,7 @@ export function ProtectedRoute({
   const { user, session, profile, loading, initialized, initialize, fetchProfile, role } = useAuthStore();
   const [onboardingRefreshUserId, setOnboardingRefreshUserId] = useState<string | null>(null);
   const [checkingOnboarding, setCheckingOnboarding] = useState(false);
+  const [sessionTabNotice, setSessionTabNotice] = useState<string | null>(null);
 
   const authState = resolveAuthState(initialized, loading, user, session);
 
@@ -45,6 +47,20 @@ export function ProtectedRoute({
       void initialize();
     }
   }, [initialized, initialize]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== localStorage) return;
+      if (!event.key?.includes("-auth-token")) return;
+      setSessionTabNotice(
+        formatAuthErrorForUser(
+          "Multiple GoTrueClient instances detected in the same browser context",
+        ),
+      );
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   useEffect(() => {
     if (authState === "unauthenticated") {
@@ -137,5 +153,32 @@ export function ProtectedRoute({
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {sessionTabNotice ? (
+        <div
+          role="status"
+          className="fixed inset-x-0 top-0 z-[200] flex items-center justify-center gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-center text-sm text-amber-50"
+        >
+          <span>{sessionTabNotice}</span>
+          <button
+            type="button"
+            className="shrink-0 rounded-md border border-amber-500/35 px-2.5 py-1 text-xs font-medium hover:bg-amber-500/15"
+            onClick={() => window.location.reload()}
+          >
+            Refresh
+          </button>
+          <button
+            type="button"
+            className="shrink-0 rounded-md px-2 py-1 text-xs text-amber-100/80 hover:text-amber-50"
+            onClick={() => setSessionTabNotice(null)}
+            aria-label="Dismiss"
+          >
+            Dismiss
+          </button>
+        </div>
+      ) : null}
+      {children}
+    </>
+  );
 }

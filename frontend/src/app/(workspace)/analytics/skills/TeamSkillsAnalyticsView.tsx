@@ -222,8 +222,7 @@ export default function TeamSkillsAnalyticsView() {
   const [selectedRep, setSelectedRep] = useState<SkillRadarRepSeries | null>(null);
   const [assignTarget, setAssignTarget] = useState<{
     rep: SkillRadarRepSeries;
-    courseId: string;
-    courseTitle: string;
+    initialCourseId?: string;
   } | null>(null);
   const { toast, show: showToast } = useToast();
   const { teams, loading: teamsLoading } = useAdminTeams();
@@ -391,7 +390,6 @@ export default function TeamSkillsAnalyticsView() {
         };
 
   const defaultCourseId = effectiveDashboard?.course_summary?.id ?? null;
-  const defaultCourseTitle = effectiveDashboard?.course_summary?.title?.trim() || 'Training program';
 
   const resolveCourseForAssign = (courseIdOverride?: string, repCtx?: { teamId: string | null }) => {
     const fromOverride = courseIdOverride?.trim();
@@ -403,21 +401,12 @@ export default function TeamSkillsAnalyticsView() {
     return published?.id ?? null;
   };
 
-  const courseTitleForId = (courseId: string) => {
-    const teamMatch = teams.find((t) => t.id === courseId);
-    if (teamMatch) return teamMatch.name;
-    const lib = libraryCourseOptions.find((c) => c.id === courseId);
-    if (lib) return lib.title;
-    return defaultCourseTitle;
-  };
-
   const openAssignForRep = (rep: SkillRadarRepSeries, courseIdOverride?: string) => {
-    const ctx = resolveRepContext(rep, enrolledProgressReps);
-    const courseId = resolveCourseForAssign(courseIdOverride, ctx);
-    if (!courseId) {
+    if (libraryCourseOptions.length === 0) {
       showToast('Publish a Hatch course in the Library before assigning.', 'error');
       return;
     }
+    const ctx = resolveRepContext(rep, enrolledProgressReps);
     const userId = ctx.userId;
     if (!userId) {
       showToast(
@@ -426,6 +415,7 @@ export default function TeamSkillsAnalyticsView() {
       );
       return;
     }
+    const suggestedCourseId = resolveCourseForAssign(courseIdOverride, ctx) ?? undefined;
     const enrichedRep: SkillRadarRepSeries = {
       ...rep,
       user_id: userId,
@@ -433,8 +423,7 @@ export default function TeamSkillsAnalyticsView() {
     };
     setAssignTarget({
       rep: enrichedRep,
-      courseId,
-      courseTitle: courseTitleForId(courseId),
+      initialCourseId: suggestedCourseId,
     });
   };
 
@@ -769,10 +758,16 @@ export default function TeamSkillsAnalyticsView() {
         isFlagged={Boolean(selectedRepUserId && flaggedRepIds.has(selectedRepUserId))}
       />
 
-      {assignTarget ? (
+      {assignTarget && libraryCourseOptions.length > 0 ? (
         <HatchCourseEnrollModal
-          courseId={assignTarget.courseId}
-          courseTitle={assignTarget.courseTitle}
+          courseId={assignTarget.initialCourseId ?? libraryCourseOptions[0]!.id}
+          courseTitle={
+            libraryCourseOptions.find(
+              (c) => c.id === (assignTarget.initialCourseId ?? libraryCourseOptions[0]!.id),
+            )?.title ?? 'Training program'
+          }
+          courseOptions={libraryCourseOptions}
+          initialCourseId={assignTarget.initialCourseId}
           initialProfileIds={assignTarget.rep.user_id ? [assignTarget.rep.user_id] : []}
           assignableReps={assignableReps}
           onClose={() => setAssignTarget(null)}

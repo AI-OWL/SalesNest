@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CornerDownLeft, GripVertical, Plus } from 'lucide-react'
 import { useHatchCourseStore, type Course, type Module } from '@/store/hatchCourseStore'
 import { cn } from '@/lib/utils'
@@ -19,6 +19,10 @@ function moduleStatusDot(status: string): string {
   return 'bg-[color:var(--t3)]'
 }
 
+function sortModules(modules: Module[]): Module[] {
+  return [...modules].sort((a, b) => a.order_index - b.order_index)
+}
+
 type CourseStructurePanelProps = {
   course: Course
   onModuleSelect: (moduleId: string) => void
@@ -35,12 +39,14 @@ export function CourseStructurePanel({
   const [newTitle, setNewTitle] = useState('')
   const [dragId, setDragId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
+  const [displayModules, setDisplayModules] = useState<Module[]>(() => sortModules(course.modules))
+  const [reordering, setReordering] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const didDragRef = useRef(false)
 
-  const sortedModules = useMemo(
-    () => [...course.modules].sort((a, b) => a.order_index - b.order_index),
-    [course.modules],
-  )
+  useEffect(() => {
+    setDisplayModules(sortModules(course.modules))
+  }, [course.modules])
 
   const startCreate = () => {
     setCreating(true)
@@ -61,7 +67,7 @@ export function CourseStructurePanel({
     }
     const ok = await addModule(course.id, {
       title,
-      order_index: sortedModules.length + 1,
+      order_index: displayModules.length + 1,
     })
     if (ok) {
       onStructureChange()
@@ -70,27 +76,47 @@ export function CourseStructurePanel({
   }
 
   const handleDrop = useCallback(
-    async (targetId: string) => {
-      if (!dragId || dragId === targetId) {
+    async (targetId: string, sourceId: string) => {
+      if (!sourceId || sourceId === targetId) {
         setDragId(null)
         setOverId(null)
         return
       }
-      const list = [...sortedModules]
-      const fromIdx = list.findIndex((m) => m.id === dragId)
+
+      const list = [...displayModules]
+      const fromIdx = list.findIndex((m) => m.id === sourceId)
       const toIdx = list.findIndex((m) => m.id === targetId)
       if (fromIdx < 0 || toIdx < 0) return
+
       const next = [...list]
       const [moved] = next.splice(fromIdx, 1)
       next.splice(toIdx, 0, moved)
       const items = next.map((m, i) => ({ id: m.id, order_index: i + 1 }))
+      const optimistic = next.map((m, i) => ({ ...m, order_index: i + 1 }))
+
       setDragId(null)
       setOverId(null)
-      await reorderModules(course.id, items)
+      setDisplayModules(optimistic)
+      setReordering(true)
+
+      const ok = await reorderModules(course.id, items)
+      setReordering(false)
+
+      if (!ok) {
+        setDisplayModules(sortModules(course.modules))
+        return
+      }
+
       onStructureChange()
     },
-    [dragId, sortedModules, course.id, reorderModules, onStructureChange],
+    [displayModules, course.id, course.modules, reorderModules, onStructureChange],
   )
+
+  const reorderHint = useMemo(() => {
+    if (reordering) return 'Saving order…'
+    if (displayModules.length < 2) return null
+    return 'Drag rows to reorder'
+  }, [reordering, displayModules.length])
 
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-[color:var(--s2)] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
@@ -105,36 +131,49 @@ export function CourseStructurePanel({
       </div>
 
       <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-        {sortedModules.length} {sortedModules.length === 1 ? 'module' : 'modules'}
-        <span className="ml-2 font-normal normal-case tracking-normal text-[color:var(--t3)]">
-          · Drag to reorder
-        </span>
+        {displayModules.length} {displayModules.length === 1 ? 'module' : 'modules'}
+        {reorderHint ? (
+          <span className="ml-2 font-normal normal-case tracking-normal text-[color:var(--t3)]">
+            · {reorderHint}
+          </span>
+        ) : null}
       </p>
 
       <div className="space-y-1.5">
-        {sortedModules.map((m, index) => (
+        {displayModules.map((m, index) => (
           <ModuleRow
             key={m.id}
             module={m}
             index={index}
+            disabled={reordering || saving}
             isDragging={dragId === m.id}
             isOver={overId === m.id && dragId !== m.id}
-            onSelect={() => onModuleSelect(m.id)}
-            onDragStart={() => setDragId(m.id)}
+            onSelect={() => {
+              if (didDragRef.current) return
+              onModuleSelect(m.id)
+            }}
+            onDragStart={() => {
+              didDragRef.current = true
+              setDragId(m.id)
+            }}
             onDragEnd={() => {
               setDragId(null)
               setOverId(null)
+              window.setTimeout(() => {
+                didDragRef.current = false
+              }, 0)
             }}
             onDragOver={(e) => {
               e.preventDefault()
+              e.dataTransfer.dropEffect = 'move'
               setOverId(m.id)
             }}
             onDragLeave={() => setOverId((id) => (id === m.id ? null : id))}
-            onDrop={() => void handleDrop(m.id)}
+            onDrop={(sourceId) => void handleDrop(m.id, sourceId)}
           />
         ))}
 
-        {sortedModules.length === 0 && !creating ? (
+        {displayModules.length === 0 && !creating ? (
           <p className="py-6 text-center text-[13px] text-[color:var(--t2)]">No modules yet.</p>
         ) : null}
       </div>
@@ -183,6 +222,7 @@ export function CourseStructurePanel({
 function ModuleRow({
   module: m,
   index,
+  disabled,
   isDragging,
   isOver,
   onSelect,
@@ -194,6 +234,7 @@ function ModuleRow({
 }: {
   module: Module
   index: number
+  disabled: boolean
   isDragging: boolean
   isOver: boolean
   onSelect: () => void
@@ -201,36 +242,41 @@ function ModuleRow({
   onDragEnd: () => void
   onDragOver: (e: React.DragEvent) => void
   onDragLeave: () => void
-  onDrop: () => void
+  onDrop: (sourceId: string) => void
 }) {
   return (
     <div
+      draggable={!disabled}
+      onDragStart={(e) => {
+        if (disabled) {
+          e.preventDefault()
+          return
+        }
+        onDragStart()
+        e.dataTransfer.effectAllowed = 'move'
+        e.dataTransfer.setData('text/plain', m.id)
+      }}
+      onDragEnd={onDragEnd}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={(e) => {
         e.preventDefault()
-        onDrop()
+        e.stopPropagation()
+        onDrop(e.dataTransfer.getData('text/plain'))
       }}
       className={cn(
         'flex items-center gap-2 rounded-lg bg-[color:var(--s3)]/80 transition-all duration-150',
+        !disabled && 'cursor-grab active:cursor-grabbing',
         isDragging && 'opacity-50',
         isOver && 'ring-2 ring-[color:var(--blue)]/50',
+        disabled && 'opacity-70',
       )}
     >
       <div
-        draggable
-        onDragStart={(e) => {
-          onDragStart()
-          e.dataTransfer.effectAllowed = 'move'
-          e.dataTransfer.setData('text/plain', m.id)
-        }}
-        onDragEnd={onDragEnd}
-        className="flex cursor-grab touch-none items-center px-2 py-3 text-[color:var(--t3)] active:cursor-grabbing"
-        aria-label={`Drag to reorder ${m.title}`}
-        role="button"
-        tabIndex={0}
+        className="flex touch-none items-center px-2 py-3 text-[color:var(--t3)]"
+        aria-hidden="true"
       >
-        <GripVertical className="size-4" aria-hidden="true" />
+        <GripVertical className="size-4" />
       </div>
 
       <button

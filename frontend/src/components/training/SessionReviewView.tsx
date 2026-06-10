@@ -7,6 +7,7 @@ import {
   Check,
   Clock3,
   MessageSquare,
+  Mic,
   Sparkles,
   Target,
   TrendingUp,
@@ -246,21 +247,67 @@ function CoachingSection({
         <InsightList title="Areas to improve" items={coaching.improvements ?? []} variant="growth" />
       </div>
 
-      {(coaching.next_steps?.length ?? 0) > 0 ? (
+      {(coaching.improvements?.length ?? 0) > 0 || (coaching.next_steps?.length ?? 0) > 0 ? (
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
-          <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Next steps
+          <h3 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <Mic className="size-3.5" aria-hidden />
+            Practice with the bot
           </h3>
-          <ul className="space-y-2">
-            {coaching.next_steps!.map((step, idx) => (
-              <li
-                key={idx}
-                className="text-[13px] leading-relaxed text-[color:var(--t1)] before:mr-2 before:font-bold before:text-[color:var(--blue)] before:content-['•']"
-              >
-                {step}
-              </li>
-            ))}
-          </ul>
+          <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            Run another live session and focus on these areas from your feedback — not pen-and-paper drills.
+          </p>
+          {(coaching.improvements?.length ?? 0) > 0 ? (
+            <ul className="mb-4 space-y-2">
+              {coaching.improvements!.map((item, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]"
+                >
+                  <Target className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {(coaching.next_steps?.length ?? 0) > 0 ? (
+            <ul className="mb-4 space-y-2 border-t border-[color:var(--line2)] pt-3">
+              {coaching.next_steps!.map((step, idx) => (
+                <li
+                  key={idx}
+                  className="text-[13px] leading-relaxed text-[color:var(--t2)] before:mr-2 before:font-bold before:text-[color:var(--blue)] before:content-['→']"
+                >
+                  {step}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {onPracticeAgain ? (
+            <Button
+              type="button"
+              onClick={onPracticeAgain}
+              className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6"
+            >
+              <Mic className="mr-2 size-4" aria-hidden />
+              Practice with the bot
+            </Button>
+          ) : null}
+        </div>
+      ) : onPracticeAgain ? (
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
+          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            Practice with the bot
+          </h3>
+          <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            Run another live session to apply what you learned — the bot gives you instant feedback on each call.
+          </p>
+          <Button
+            type="button"
+            onClick={onPracticeAgain}
+            className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6"
+          >
+            <Mic className="mr-2 size-4" aria-hidden />
+            Practice with the bot
+          </Button>
         </div>
       ) : null}
     </div>
@@ -350,10 +397,9 @@ export function SessionReviewView({
             <Button
               type="button"
               onClick={onPracticeAgain}
-              variant="outline"
-              className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+              className="h-9 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)]"
             >
-              Practice again
+              Practice with the bot
             </Button>
           ) : null}
         </div>

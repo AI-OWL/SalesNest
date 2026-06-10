@@ -15,6 +15,7 @@ import {
   Grid2x2Plus,
 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
+import { formatAuthErrorForUser } from '@/lib/auth/formatAuthErrorForUser'
 import { useHatchAdminStore } from '@/store/hatchAdminStore'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHref'
@@ -234,7 +235,7 @@ export function AuthPage() {
     setError(null)
     const { error: err } = await signIn(loginEmail, loginPassword)
     if (err) {
-      setError(err.message || 'Failed to sign in')
+      setError(formatAuthErrorForUser(err, 'Could not sign in. Please try again.'))
       setLoading(false)
     } else {
       queryClient.clear()
@@ -290,7 +291,7 @@ export function AuthPage() {
     try {
       const { error: err } = await signInWithGoogle(redirectTo || undefined, loginHint ?? undefined)
       if (err) {
-        setError(err.message || 'Could not sign in with Google')
+        setError(formatAuthErrorForUser(err, 'Could not sign in with Google. Please try again.'))
       }
     } finally {
       setGoogleLoading(false)
@@ -373,7 +374,11 @@ export function AuthPage() {
                 </AuthAlert>
               ) : null}
               {message ? <AuthAlert variant="ok">{message}</AuthAlert> : null}
-              {searchParams.get('error') ? <AuthAlert variant="error">{searchParams.get('error')}</AuthAlert> : null}
+              {searchParams.get('error') ? (
+                <AuthAlert variant="error">
+                  {formatAuthErrorForUser(searchParams.get('error'), 'Sign-in did not complete. Please try again.')}
+                </AuthAlert>
+              ) : null}
               {authOriginMismatch ? <AuthAlert variant="warn">{authOriginMismatch}</AuthAlert> : null}
               {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
 

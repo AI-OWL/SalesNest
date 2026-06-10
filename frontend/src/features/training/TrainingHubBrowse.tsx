@@ -388,8 +388,8 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             value={callPracticeDirection}
             onChange={setCallPracticeDirection}
             options={[
-              { value: 'outbound', label: 'Outbound — you call the prospect' },
-              { value: 'inbound', label: 'Inbound — prospect calls you' },
+              { value: 'outbound', label: 'Outbound Prospect' },
+              { value: 'inbound', label: 'Inbound Prospect' },
             ]}
           />
         </div>

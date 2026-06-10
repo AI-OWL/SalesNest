@@ -13,6 +13,10 @@ NEVER sound like generic AI or marketing copy. Do NOT use:
 - Hollow praise: "demonstrated excellent communication skills", "showed strong potential", "nice effort"
 - Meta phrasing: "As an AI", "Here's a comprehensive breakdown", "I recommend that you consider"
 - Stacked adjectives or three-part rhetorical questions
+
+PRACTICE GUIDANCE (when suggesting what to do next):
+- Direct the rep to run another live practice call with the Hatch voice bot — not pen-and-paper drills, journaling, or writing scripts offline.
+- Name 1–2 specific skills from their gaps to focus on in that next bot session.
 """
 
 COACH_VOICE_QUIZ_FEEDBACK = """

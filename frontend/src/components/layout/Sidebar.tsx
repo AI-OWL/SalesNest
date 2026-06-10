@@ -101,8 +101,6 @@ const HATCH_LEARN_ICONS: Record<string, LucideIcon> = {
   history: History,
 };
 
-const MANAGER_ITEMS = [{ label: 'Team insights', href: '/analytics/team', icon: Users }] as const;
-
 function formatRoleLabel(raw: string | undefined | null): string {
   if (raw == null || String(raw).trim() === '') return 'Sales rep';
   let t = String(raw).trim();
@@ -258,7 +256,6 @@ export function Sidebar() {
 
   const router = useRouter();
 
-  const showTeam = role === 'manager' || role === 'admin';
   const companyDna = useHatchAdminStore((s) => s.companyDna);
   const [libraryCourseCount, setLibraryCourseCount] = useState(0);
   useEffect(() => {
@@ -276,8 +273,6 @@ export function Sidebar() {
   const showLearnNav =
     role != null &&
     (role === 'salesrep' ||
-      role === 'manager' ||
-      role === 'admin' ||
       (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn'))));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
@@ -563,23 +558,6 @@ export function Sidebar() {
               />
             ))
           )}
-
-          {showTeam ? (
-            <>
-              <p className="sn-sidebar__section-label hide-on-collapse">Team</p>
-              {MANAGER_ITEMS.map((item) => (
-                <SidebarNavLink
-                  key={item.href}
-                  href={item.href}
-                  label={item.label}
-                  icon={item.icon}
-                  active={isActiveHref(item.href)}
-                  collapsed={effectiveCollapsed}
-                  onNavigate={isMobile ? closeMobileMenu : undefined}
-                />
-              ))}
-            </>
-          ) : null}
 
           {showLearnNav ? (
             <>

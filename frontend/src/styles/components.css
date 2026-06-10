@@ -238,54 +238,6 @@
   font: inherit;
 }
 
-.sn-ni--cta {
-  background: var(--blue);
-  color: #fff;
-  font-weight: 600;
-  margin-bottom: 8px;
-  box-shadow: 0 4px 16px rgba(79, 142, 247, 0.28);
-  transition:
-    background 120ms ease,
-    box-shadow 120ms ease,
-    transform 120ms ease;
-}
-
-.sn-ni--cta .sn-ni__icon {
-  color: #fff;
-}
-
-.sn-ni--cta:hover {
-  background: var(--blue-h);
-  color: #fff;
-}
-
-.sn-ni--cta:hover .sn-ni__icon {
-  color: #fff;
-}
-
-.sn-ni--cta.on {
-  background: var(--blue-h);
-  color: #fff;
-  box-shadow: 0 2px 10px rgba(79, 142, 247, 0.35);
-}
-
-.sn-ni--cta.on .sn-ni__icon {
-  color: #fff;
-}
-
-.sn-sidebar .sn-ni--cta:not(.on),
-.sn-sidebar .sn-ni--cta:not(.on) .sn-ni__icon {
-  color: #fff;
-}
-
-.sn-sidebar .sn-ni--cta:hover:not(.on) {
-  color: #fff;
-}
-
-.sn-sidebar .sn-ni--cta:hover:not(.on) .sn-ni__icon {
-  color: #fff;
-}
-
 .sn-sidebar.sn-sidebar--collapsed .sn-ni {
   justify-content: center;
 }

@@ -34,15 +34,12 @@ export function WorkspaceModuleThroughputSection({
     [teamAnalytics, dashboard, cc],
   );
 
-  const { repProgressActionPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+  const { phase } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
-    hasRepAnalyticsData: (moduleRows?.length ?? 0) > 0,
+    hasRepAnalyticsData: (teamAnalytics?.heatmap?.length ?? 0) > 0 || (moduleRows?.length ?? 0) > 0,
   });
-  const emptyCopy =
-    onboardingReady && repProgressActionPhase
-      ? workspaceEmptyStateCopy(repProgressActionPhase)
-      : null;
+  const emptyCopy = workspaceEmptyStateCopy(phase);
 
   return (
     <section aria-label="Module performance" className="min-w-0 shrink-0 pt-5 sm:pt-8">
@@ -77,22 +74,16 @@ export function WorkspaceModuleThroughputSection({
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">
-            {onboardingReady && repProgressActionPhase === 'assign_course'
+            {phase === 'assign_course'
               ? workspaceCopy.modulePerformance.emptyTitle
-              : emptyCopy?.title || workspaceCopy.modulePerformance.emptyTitle}
+              : emptyCopy.title || workspaceCopy.modulePerformance.emptyTitle}
           </p>
           <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {onboardingReady && repProgressActionPhase === 'assign_course'
+            {phase === 'assign_course'
               ? 'Your team is ready — assign a course so reps can practice and module scores appear here.'
-              : emptyCopy?.description || workspaceCopy.modulePerformance.emptySub}
+              : emptyCopy.description || workspaceCopy.modulePerformance.emptySub}
           </p>
-          <WorkspaceOnboardingEmptyActions
-            phase={repProgressActionPhase}
-            loading={!onboardingReady}
-            variant="repProgress"
-            assignHref="/library?tab=courses"
-            className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"
-          />
+          <WorkspaceOnboardingEmptyActions phase={phase} className="mt-3" />
         </div>
       )}
     </section>

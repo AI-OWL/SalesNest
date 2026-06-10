@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import '@/styles/obsidian-cosmos.css'
 import { LandingNav } from '@/components/nav/LandingNav'
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {

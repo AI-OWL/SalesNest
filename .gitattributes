@@ -1,7 +1,0 @@
-# Exclude heavy cleanup areas and style files from Copilot logic reviews
-*.css linguist-generated=true
-*.scss linguist-generated=true
-
-# Ignore deleted or refactored stale asset and route directories 
-src/backend/modules/* linguist-generated=true
-src/components/* linguist-generated=true

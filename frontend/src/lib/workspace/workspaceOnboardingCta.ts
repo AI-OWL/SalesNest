@@ -31,26 +31,6 @@ export function resolveWorkspaceOnboardingPhase(
   return 'assign_course';
 }
 
-export function hasWorkspaceTeam(
-  signals: Pick<WorkspaceOnboardingSignals, 'rosterMemberCount' | 'pendingInviteCount'>,
-): boolean {
-  const roster = signals.rosterMemberCount ?? 0;
-  const pending = signals.pendingInviteCount ?? 0;
-  return roster > 0 || pending > 0;
-}
-
-/** Rep-progress / module empty panels: invite team vs assign course (ignores enrolled analytics). */
-export function repProgressEmptyActionPhase(
-  signals: Pick<WorkspaceOnboardingSignals, 'rosterMemberCount' | 'pendingInviteCount'>,
-): 'invite_team' | 'assign_course' {
-  return hasWorkspaceTeam(signals) ? 'assign_course' : 'invite_team';
-}
-
-/** Analytics + rep-progress empty states: skip create-course step in favor of assign. */
-export function onboardingAssignCtaPhase(phase: WorkspaceOnboardingPhase): WorkspaceOnboardingPhase {
-  return phase === 'create_course' ? 'assign_course' : phase;
-}
-
 export function workspaceEmptyStateCopy(phase: WorkspaceOnboardingPhase): {
   title: string;
   description: string;

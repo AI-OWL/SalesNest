@@ -2,11 +2,8 @@
 
 import Link from 'next/link';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
-import {
-  workspaceEmptyStateCopy,
-  onboardingAssignCtaPhase,
-  type WorkspaceOnboardingPhase,
-} from '@/lib/workspace/workspaceOnboardingCta';
+import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
+import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { useCallback, useMemo, useState } from 'react';
 import {
   Legend,
@@ -257,8 +254,6 @@ export type TeamSkillRadarProps = {
   /** @deprecated Use `onboardingEmptyPhase` */
   inviteEmptyState?: boolean;
   onboardingEmptyPhase?: WorkspaceOnboardingPhase;
-  onboardingEmptyLoading?: boolean;
-  onboardingEmptyVariant?: 'default' | 'repProgress';
   flushSurface?: boolean;
   analyticsVariant?: boolean;
 };
@@ -272,21 +267,12 @@ export function TeamSkillRadar({
   team_focus_area,
   inviteEmptyState = false,
   onboardingEmptyPhase,
-  onboardingEmptyLoading = false,
-  onboardingEmptyVariant = 'default',
   flushSurface = false,
   analyticsVariant = false,
 }: TeamSkillRadarProps) {
   const emptyPhase =
     onboardingEmptyPhase ?? (inviteEmptyState ? ('invite_team' as const) : undefined);
-  const emptyCopy =
-    !onboardingEmptyLoading && emptyPhase
-      ? workspaceEmptyStateCopy(
-          onboardingEmptyVariant === 'repProgress'
-            ? onboardingAssignCtaPhase(emptyPhase)
-            : emptyPhase,
-        )
-      : null;
+  const emptyCopy = emptyPhase ? workspaceEmptyStateCopy(emptyPhase) : null;
   const strokePalette = analyticsVariant ? ANALYTICS_RADAR_STROKES : RADAR_STROKES;
 
   const chartReps = useMemo(() => skill_radar_reps.slice(0, MAX_REP_SPOKES), [skill_radar_reps]);
@@ -379,23 +365,17 @@ export function TeamSkillRadar({
           <div className={wellClass}>
             <div className="flex min-h-0 w-full flex-1 flex-col">
               {radarEmpty ? (
-                emptyPhase || onboardingEmptyLoading ? (
+                emptyPhase && emptyCopy ? (
                   <div className="flex max-w-md flex-col items-center justify-center gap-4 text-center">
                     <div>
                       <p className="text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
-                        {emptyCopy?.title || 'No skill data yet'}
+                        {emptyCopy.title}
                       </p>
                       <p className="mt-2 text-[11px] leading-snug text-[color:var(--t3)]">
-                        {emptyCopy?.description ||
-                          'Invite reps and assign courses to see skill profiles here.'}
+                        {emptyCopy.description}
                       </p>
                     </div>
-                    <WorkspaceOnboardingEmptyActions
-                      phase={emptyPhase ?? null}
-                      loading={onboardingEmptyLoading}
-                      variant={onboardingEmptyVariant}
-                      assignHref="/library?tab=courses"
-                    />
+                    <WorkspaceOnboardingEmptyActions phase={emptyPhase} />
                   </div>
                 ) : (
                   <p className="flex flex-1 items-center justify-center px-2 py-8 text-center text-[12px] text-[color:var(--t3)]">

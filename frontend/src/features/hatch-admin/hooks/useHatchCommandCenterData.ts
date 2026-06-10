@@ -2,12 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { authFetch } from '@/lib/api/authFetch';
-import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
-import {
-  DEFAULT_ANALYTICS_DATE_RANGE,
-  effectiveRangeDays,
-  type AnalyticsDateRange,
-} from '@/lib/analytics/analyticsDateRange';
 import { INDUSTRY_CONTEXTS } from '@/store/industryContextStore';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import {
@@ -18,7 +12,6 @@ import {
 import type { TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 
 export function useHatchCommandCenterData() {
-  const authReady = useAuthReadyForApi();
   const {
     dashboard,
     enhancedDashboard,
@@ -29,14 +22,12 @@ export function useHatchCommandCenterData() {
     fetchEnhancedDashboard,
   } = useHatchAdminStore();
   const [industryLine, setIndustryLine] = useState<string | null>(null);
-  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
-  const rangeDays = effectiveRangeDays(dateRange);
+  const [rangeDays, setRangeDays] = useState(30);
   const [teamAnalytics, setTeamAnalytics] = useState<TeamAnalyticsLite>(null);
   const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
   const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
 
   useEffect(() => {
-    if (!authReady) return;
     let cancelled = false;
     void (async () => {
       const res = await authFetch<{
@@ -51,12 +42,12 @@ export function useHatchCommandCenterData() {
     return () => {
       cancelled = true;
     };
-  }, [authReady]);
+  }, []);
 
   useEffect(() => {
-    if (!authReady) return;
     if (!initialized) {
       void fetchEnhancedDashboard();
+      // Fallback to lightweight dashboard payload if enhanced endpoint is slow.
       const t = window.setTimeout(() => {
         const s = useHatchAdminStore.getState();
         if (!s.enhancedDashboard && !s.dashboard) {
@@ -65,17 +56,14 @@ export function useHatchCommandCenterData() {
       }, 2500);
       return () => window.clearTimeout(t);
     }
-  }, [authReady, initialized, fetchDashboard, fetchEnhancedDashboard]);
+  }, [initialized, fetchDashboard, fetchEnhancedDashboard]);
 
   const refetchWorkspaceData = useCallback(async () => {
-    const [taRes, progRes] = await Promise.all([
-      fetchTeamAnalytics(dateRange),
-      fetchHatchAdminProgress(),
-    ]);
+    const [taRes, progRes] = await Promise.all([fetchTeamAnalytics(rangeDays), fetchHatchAdminProgress()]);
     if (!taRes.error && taRes.data) setTeamAnalytics(taRes.data);
     if (!progRes.error && progRes.data) setEnrolledProgressReps(progRes.data.reps ?? []);
     setWorkspaceDataVersion((v) => v + 1);
-  }, [dateRange]);
+  }, [rangeDays]);
 
   useEffect(() => {
     if (!initialized || (!enhancedDashboard && !dashboard)) return;
@@ -97,19 +85,13 @@ export function useHatchCommandCenterData() {
   return {
     dashboard,
     enhancedDashboard,
-    loading: loading || !authReady,
+    loading,
     initialized,
-    error: authReady ? error : null,
+    error,
     fetchEnhancedDashboard,
     industryLine,
-    dateRange,
-    setDateRange,
     rangeDays,
-    setRangeDays: (days: number) => {
-      if (days <= 1) setDateRange({ mode: 'preset', days: 1 });
-      else if (days <= 7) setDateRange({ mode: 'preset', days: 7 });
-      else setDateRange({ mode: 'preset', days: 30 });
-    },
+    setRangeDays,
     teamAnalytics,
     enrolledProgressReps,
     refetchWorkspaceData,

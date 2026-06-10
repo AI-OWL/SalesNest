@@ -10,8 +10,19 @@ import {
   type RepDetail,
   type SkillRadarDimension,
 } from '@/features/hatch-admin/types/commandCenterTypes';
-import { analyticsRangeLabel, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { HorizontalBarBig, type HorizontalBarBigMetric, type HorizontalBarDatum } from '@/components/ui/horizontal-bar-big';
+
+function rangeStrFromDays(days: number): '7d' | '30d' | '90d' {
+  if (days <= 7) return '7d';
+  if (days >= 90) return '90d';
+  return '30d';
+}
+
+function daysFromRangeKey(key: string): number {
+  if (key === '7d') return 7;
+  if (key === '90d') return 90;
+  return 30;
+}
 
 function repAvg(rep: RepDetail): number {
   return Math.round(
@@ -40,14 +51,15 @@ const FALLBACK_CHART: HorizontalBarDatum[] = [
 export type WorkspaceKpiChartsRowProps = {
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
-  dateRange: AnalyticsDateRange;
+  rangeDays: number;
+  onRangeDaysChange: (days: number) => void;
 };
 
 /**
  * Equal split below KPIs: skill trajectory (line chart) + rep cohort clustering.
  */
-export function WorkspaceKpiChartsRow({ dashboard, cc, dateRange }: WorkspaceKpiChartsRowProps) {
-  const rangeLabel = analyticsRangeLabel(dateRange);
+export function WorkspaceKpiChartsRow({ dashboard, cc, rangeDays, onRangeDaysChange }: WorkspaceKpiChartsRowProps) {
+  const rangeKey = rangeStrFromDays(rangeDays);
 
   const chartData = useMemo((): HorizontalBarDatum[] => {
     if (!cc.rep_details.length) return FALLBACK_CHART;
@@ -112,8 +124,14 @@ export function WorkspaceKpiChartsRow({ dashboard, cc, dateRange }: WorkspaceKpi
           <HorizontalBarBig
             className="min-h-0 flex-1"
             title="Skill mix"
-            subtitle={`Team average by dimension · ${rangeLabel}`}
-            showRangeSelector={false}
+            subtitle="Team average by dimension — line connects the story across skills."
+            rangeValue={rangeKey}
+            rangeOptions={[
+              { value: '7d', label: 'Last 7 days' },
+              { value: '30d', label: 'Last 30 days' },
+              { value: '90d', label: 'Last 90 days' },
+            ]}
+            onRangeChange={(v) => onRangeDaysChange(daysFromRangeKey(v))}
             chartData={chartData}
             statLeft={statLeft}
             statRight={statRight}

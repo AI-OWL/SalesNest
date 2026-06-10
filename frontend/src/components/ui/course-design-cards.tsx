@@ -18,6 +18,7 @@ import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/Workspac
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
+import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
 
 export type CourseDesignMember = {
@@ -202,9 +203,7 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
 export type CourseDesignCardsRowProps = {
   items: CourseDesignCardData[];
   className?: string;
-  /** Invite vs assign — based on team roster, not analytics “active” phase. */
-  emptyActionPhase?: 'invite_team' | 'assign_course' | null;
-  onboardingReady?: boolean;
+  onboardingPhase?: WorkspaceOnboardingPhase;
 };
 
 /**
@@ -213,16 +212,10 @@ export type CourseDesignCardsRowProps = {
 export function CourseDesignCardsRow({
   items,
   className,
-  emptyActionPhase = null,
-  onboardingReady = false,
+  onboardingPhase = 'invite_team',
 }: CourseDesignCardsRowProps) {
   const hasRepGroupingData = items.some((d) => d.id !== 'drafts' && d.repCount > 0);
-  const emptyCopy =
-    onboardingReady && emptyActionPhase
-      ? emptyActionPhase === 'invite_team'
-        ? workspaceEmptyStateCopy('invite_team')
-        : workspaceEmptyStateCopy('assign_course')
-      : null;
+  const emptyCopy = workspaceEmptyStateCopy(onboardingPhase);
   return (
     <section aria-label="Rep progress and drafts" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
@@ -245,18 +238,12 @@ export function CourseDesignCardsRow({
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">
-            {emptyCopy?.title || workspaceCopy.repProgress.emptyTitle}
+            {emptyCopy.title || workspaceCopy.repProgress.emptyTitle}
           </p>
           <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {emptyCopy?.description || workspaceCopy.repProgress.emptySub}
+            {emptyCopy.description || workspaceCopy.repProgress.emptySub}
           </p>
-          <WorkspaceOnboardingEmptyActions
-            phase={emptyActionPhase}
-            loading={!onboardingReady}
-            variant="repProgress"
-            assignHref="/library?tab=courses"
-            className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"
-          />
+          <WorkspaceOnboardingEmptyActions phase={onboardingPhase} className="mt-3" />
         </div>
       )}
     </section>
@@ -278,17 +265,13 @@ export function WorkspaceCourseDesignCards({
     () => buildWorkspaceCourseDesignCards(dashboard, cc, draftStats),
     [dashboard, cc, draftStats],
   );
-  const { repProgressActionPhase, onboardingReady } = useWorkspaceOnboardingPhase({
+  const { phase } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats.total_enrolled,
     moduleCount: dashboard.course_summary.module_count,
-    hasRepAnalyticsData: items.some((d) => d.id !== 'drafts' && d.repCount > 0),
+    hasRepAnalyticsData:
+      (cc.rep_details?.length ?? 0) > 0 ||
+      (cc.skill_radar_reps?.length ?? 0) > 0 ||
+      items.some((d) => d.id !== 'drafts' && d.repCount > 0),
   });
-  return (
-    <CourseDesignCardsRow
-      items={items}
-      emptyActionPhase={repProgressActionPhase}
-      onboardingReady={onboardingReady}
-      className={className}
-    />
-  );
+  return <CourseDesignCardsRow items={items} onboardingPhase={phase} className={className} />;
 }

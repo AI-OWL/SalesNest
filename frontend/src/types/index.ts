@@ -1,5 +1,6 @@
-/** Re-export workspace watch types; see also definitions below. */
-export * from './shared'
+/**
+ * Global TypeScript Types
+ */
 
 // Persona Types
 export interface Big5Traits {

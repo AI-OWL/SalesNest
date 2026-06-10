@@ -21,8 +21,6 @@ import {
   repHomeLearningResumeStripVisible,
 } from '@/features/home/repHomeLearningResumeStripVisibility';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
-import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
-import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange';
 import {
   prefetchAnalyticsOverview,
   prefetchAnalyticsSearchableMembers,
@@ -34,7 +32,6 @@ import { useAuthStore } from '@/store/authStore';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { getLeaderboard } from '@/features/gamification/api';
 import { useGamificationStore } from '@/store/gamificationStore';
-import { AppTourProvider } from '@/features/app-tour';
 import { prefetchLibraryNav, prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav';
 import { fetchDashboardRecentSessionItems } from '@/features/training/DashboardRecentSessions';
 import { fetchTrainingSessionsList } from '@/features/training/fetchTrainingSessionsList';
@@ -125,7 +122,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
     if (role === 'owner' || role === 'admin' || role === 'manager') {
-      void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE).catch(() => {
+      void prefetchAnalyticsOverview(queryClient, 30).catch(() => {
         /* analytics page handles errors */
       });
       void prefetchAnalyticsSearchableMembers(queryClient).catch(() => {
@@ -169,7 +166,6 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       )}
     >
       <Sidebar />
-      <AppTourProvider />
       <SettingsModal />
       {!suppressLearnerChrome ? <StreakAtRiskReminder /> : null}
       <main

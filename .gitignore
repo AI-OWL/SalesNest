@@ -10,24 +10,12 @@ env/
 ENV/
 .venv/
 
-# Secrets — real keys belong in local files only, never in git
+# Environment variables (do not commit secrets)
 .env
 .env.local
 .env.*.local
-!.env.example
-!.env.local.example
-**/.env
-**/.env.local
-**/.env.*.local
-!**/.env.example
-!**/.env.local.example
 backend/.env
-apps/api/.env
-apps/api/venv/
 frontend/.env.local
-
-# Cursor / IDE MCP config (may contain access tokens)
-.mcp.json
 # Next.js
 .next/
 out/
@@ -73,9 +61,8 @@ terraform.tfvars
 .turbo/
 
 # Local storage (audio files, etc.)
-apps/api/storage/audio/*.wav
-!apps/api/storage/audio/.gitkeep
+backend/storage/audio/*.wav
+!backend/storage/audio/.gitkeep
 # Voice in-memory SQLite session store (created at runtime)
-apps/api/voice_sessions.db
 backend/voice_sessions.db
 voice_sessions.db

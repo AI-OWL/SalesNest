@@ -99,7 +99,7 @@ function buildAttentionItems(
   cc: CommandCenterResponse,
   dashboard: EnhancedDashboardData,
   teamAnalytics: TeamAnalyticsLite,
-  onboardingPhase?: WorkspaceOnboardingPhase,
+  onboardingPhase: WorkspaceOnboardingPhase = 'invite_team',
 ): AttentionItem[] {
   const out: AttentionItem[] = [];
   const push = (item: AttentionItem) => {
@@ -114,7 +114,7 @@ function buildAttentionItems(
   const { trackedUsers, engagedUsers } = heatmapLearnerEngagement(teamAnalytics);
   const totalEnrolled = dashboard.team_stats.total_enrolled ?? 0;
 
-  if (totalEnrolled === 0 && onboardingPhase && onboardingPhase !== 'active' && out.length < ATTENTION_MAX) {
+  if (totalEnrolled === 0 && out.length < ATTENTION_MAX) {
     if (onboardingPhase === 'invite_team') {
       push({
         id: 'no-team',
@@ -142,7 +142,7 @@ function buildAttentionItems(
         noteType: 'warning',
         title: 'Assign a course to your team',
         detail: 'Reps have joined — assign a course from Library so practice sessions and scores appear here.',
-        href: '/library?tab=courses',
+        href: '/library',
         actionLabel: 'Fix',
       });
     }
@@ -298,7 +298,7 @@ export function WorkspaceAttentionPanel({
   cc,
   dashboard,
   teamAnalytics,
-  onboardingPhase,
+  onboardingPhase = 'invite_team',
   className,
 }: WorkspaceAttentionPanelProps) {
   const items = useMemo(

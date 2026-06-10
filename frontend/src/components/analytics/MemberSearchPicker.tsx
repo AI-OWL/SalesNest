@@ -3,8 +3,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Loader2, Search, User, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
-import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
 
 export type MemberOption = {
   userId: string;
@@ -21,9 +19,6 @@ type Props = {
   loading?: boolean;
   loadError?: string | null;
   className?: string;
-  onboardingPhase?: WorkspaceOnboardingPhase;
-  onboardingReady?: boolean;
-  onboardingVariant?: 'default' | 'repProgress';
 };
 
 export function MemberSearchPicker({
@@ -34,9 +29,6 @@ export function MemberSearchPicker({
   loading,
   loadError,
   className,
-  onboardingPhase,
-  onboardingReady = true,
-  onboardingVariant = 'default',
 }: Props) {
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -219,22 +211,9 @@ export function MemberSearchPicker({
             })}
 
             {members.length === 0 ? (
-              <div className="px-3 py-5 text-center">
-                <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
-                  No team members in analytics yet.
-                </p>
-                {onboardingReady && onboardingPhase && onboardingPhase !== 'active' ? (
-                  <WorkspaceOnboardingEmptyActions
-                    phase={onboardingPhase}
-                    loading={!onboardingReady}
-                    variant={onboardingVariant}
-                    assignHref="/library?tab=courses"
-                    className="mt-3 justify-center"
-                  />
-                ) : !onboardingReady ? (
-                  <WorkspaceOnboardingEmptyActions phase={null} loading className="mx-auto mt-3 justify-center" />
-                ) : null}
-              </div>
+              <p className="px-3 py-6 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+                No team members yet. Invite reps from Team settings.
+              </p>
             ) : hasQuery && filtered.length === 0 ? (
               <p className="px-3 py-6 text-center text-[12px] text-[color:var(--t3)]">
                 No members match &ldquo;{query.trim()}&rdquo;

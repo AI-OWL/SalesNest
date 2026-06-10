@@ -5,7 +5,7 @@
  */
 export const FIRST_TIME_COMPANY_DNA_ONBOARDING_EMAILS = [
   'nandini@aiowl.org',
-  /** Default account created by `apps/api/scripts/create_dna_onboarding_test_user.py` */
+  /** Default account created by `backend/scripts/create_dna_onboarding_test_user.py` */
   'dna-onboarding-admin@aiowl.org',
 ] as const
 

@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 export const PANEL_SURFACE =
   'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
 
-import { analyticsRangeLabel, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+type RangeDays = 7 | 30 | 90;
 
 function repSkillAvg(rep: SkillRadarRepSeries): number {
   return Math.round(
@@ -105,14 +105,14 @@ function DrawerStatTile({
 
 export function TeamInsightBanner({
   focus,
-  dateRange,
+  rangeDays,
 }: {
   focus: TeamFocusArea;
-  dateRange: AnalyticsDateRange;
+  rangeDays: RangeDays;
 }) {
   if (!focus.description) return null;
 
-  const rangeLabel = analyticsRangeLabel(dateRange);
+  const rangeLabel = rangeDays === 7 ? '7 days' : rangeDays === 90 ? '90 days' : '30 days';
 
   return (
     <motion.div

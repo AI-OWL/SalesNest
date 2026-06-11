@@ -12,7 +12,7 @@ import { useLoginSplashStore } from '@/store/loginSplashStore';
 export function OnboardingLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '';
   const router = useRouter();
-  const { initialized, role } = useAuthStore();
+  const { initialized, role, profile } = useAuthStore();
   const isTeamFullScreen = pathname === '/onboarding/team';
   const isPathPickerLanding = pathname === '/onboarding';
 
@@ -23,6 +23,11 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
       router.replace(defaultAppHomeForRole(role));
     }
   }, [initialized, role, router]);
+
+  useEffect(() => {
+    if (!initialized || !profile?.onboarding_completed) return;
+    router.replace(defaultAppHomeForRole(role));
+  }, [initialized, profile?.onboarding_completed, role, router]);
 
   useEffect(() => {
     const id = window.setTimeout(() => hideLoginSplash(), 600);

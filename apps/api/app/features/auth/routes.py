@@ -1,0 +1,651 @@
+"""
+Authentication API Routes
+"""
+
+import logging
+from typing import Any, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from jose import JWTError, jwt
+from sqlalchemy import text
+
+from app.config import settings
+from app.database import get_db_session, get_supabase, get_supabase_admin
+from app.models import Lead, Profile
+
+from .dev_auth import dev_user_from_token
+from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest, UpdateMeProfileBody
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+_VALID_TRAINING_DIFFICULTY = frozenset({"beginner", "intermediate", "advanced"})
+
+
+def _default_training_difficulty_for_client(
+    onboarding_data: Any, top_level_fallback: Any = None
+) -> Optional[str]:
+    od = onboarding_data if isinstance(onboarding_data, dict) else {}
+    raw = od.get("default_training_difficulty") or od.get("default_difficulty")
+    if isinstance(raw, str) and raw in _VALID_TRAINING_DIFFICULTY:
+        return raw
+    tl = top_level_fallback
+    if isinstance(tl, str) and tl in _VALID_TRAINING_DIFFICULTY:
+        return tl
+    return None
+
+
+def _must_change_password_from_onboarding(onboarding_data: Any) -> bool:
+    if not isinstance(onboarding_data, dict):
+        return False
+    return bool(onboarding_data.get("must_change_password"))
+
+
+def _client_profile_extras(onboarding_data: Any, top_level_fallback: Any = None) -> dict:
+    dd = _default_training_difficulty_for_client(onboarding_data, top_level_fallback)
+    extras: dict = {
+        "must_change_password": _must_change_password_from_onboarding(onboarding_data),
+    }
+    if dd is not None:
+        extras["default_difficulty"] = dd
+    return extras
+
+
+class JWTUser:
+    """Lightweight user object from a locally-decoded JWT."""
+
+    __slots__ = ("id", "email", "full_name")
+
+    def __init__(self, id: str, email: str, full_name: str = ""):
+        self.id = id
+        self.email = email
+        self.full_name = full_name or ""
+
+
+def ensure_default_lead_exists(user_id: str) -> None:
+    """
+    Ensure the user has at least the default 'John Doe' lead.
+    This is called on first login to give new users something to start with.
+    """
+    try:
+        with get_db_session() as db:
+            existing_lead = db.query(Lead).filter(Lead.user_id == user_id).first()
+            if existing_lead:
+                return
+
+            default_lead = Lead(
+                user_id=user_id,
+                first_name="John",
+                last_name="Doe",
+                email="john.doe@example.com",
+                phone="+1 (555) 123-4567",
+                company_name="Acme Corporation",
+                job_title="VP of Sales",
+                linkedin_url="https://linkedin.com/in/johndoe",
+                source="manual",
+                enrichment_status="pending",
+            )
+            db.add(default_lead)
+            logger.info(f"Created default lead for user {user_id}")
+    except Exception as e:
+        logger.error(f"Error creating default lead for user {user_id}: {e}")
+
+
+def _profile_to_dict_inside_session(p: Profile) -> dict:
+    """
+    Extract ALL Profile fields as plain Python primitives while the DB
+    session is still open. Must be called before the session closes to
+    avoid DetachedInstanceError (SQLAlchemy expires attributes on
+    session close / commit).
+    """
+    return {
+        "id": str(p.id),
+        "email": str(p.email) if p.email is not None else "",
+        "full_name": str(p.full_name) if p.full_name is not None else "",
+        "organization_id": str(p.organization_id) if p.organization_id is not None else None,
+        "role": str(p.role) if p.role is not None else "salesrep",
+        "onboarding_completed": (
+            bool(p.onboarding_completed) if p.onboarding_completed is not None else False
+        ),
+        "account_type": str(p.account_type) if p.account_type is not None else None,
+        "onboarding_path": str(p.onboarding_path) if p.onboarding_path is not None else None,
+        "onboarding_data": p.onboarding_data if p.onboarding_data is not None else None,
+        "hatch_required": bool(p.hatch_required) if p.hatch_required is not None else False,
+        "created_at": p.created_at.isoformat() if p.created_at else None,
+        "updated_at": p.updated_at.isoformat() if p.updated_at else None,
+    }
+
+
+def profile_to_client_dict(p) -> dict:
+    """
+    JSON shape close to PostgREST `profiles` for the web client.
+    Accepts either a Profile ORM object (when called from within an open
+    session) or a plain dict (when called after the session has closed).
+    Preferred over the Supabase JS `from('profiles')` read, which can mirror
+    a trigger-inserted row before the API updates role/org.
+    """
+    if isinstance(p, dict):
+        od = p.get("onboarding_data")
+        return {
+            "id": p.get("id", ""),
+            "email": p.get("email", ""),
+            "full_name": p.get("full_name", ""),
+            "organization_id": p.get("organization_id"),
+            "role": p.get("role", "salesrep"),
+            "onboarding_completed": p.get("onboarding_completed", False),
+            "account_type": p.get("account_type"),
+            "onboarding_path": p.get("onboarding_path"),
+            "onboarding_data": od,
+            "hatch_required": p.get("hatch_required", False),
+            "created_at": p.get("created_at"),
+            "updated_at": p.get("updated_at"),
+            **_client_profile_extras(od, p.get("default_difficulty")),
+        }
+    od = getattr(p, "onboarding_data", None)
+    # ORM object path — caller must ensure session is still open
+    return {
+        "id": str(p.id),
+        "email": p.email,
+        "full_name": p.full_name,
+        "organization_id": str(p.organization_id) if p.organization_id is not None else None,
+        "role": p.role,
+        "onboarding_completed": p.onboarding_completed,
+        "account_type": p.account_type,
+        "onboarding_path": p.onboarding_path,
+        "onboarding_data": od,
+        "hatch_required": p.hatch_required,
+        "created_at": p.created_at.isoformat() if p.created_at else None,
+        "updated_at": p.updated_at.isoformat() if p.updated_at else None,
+        **_client_profile_extras(od),
+    }
+
+
+async def get_token(authorization: Optional[str] = Header(None, alias="Authorization")) -> str:
+    """
+    Dependency to extract JWT token from Authorization header.
+    """
+    if not authorization:
+        logger.warning("[Auth] Missing authorization header")
+        raise HTTPException(status_code=401, detail="Missing authorization header")
+
+    try:
+        scheme, token = authorization.split(" ", 1)
+        if scheme.lower() != "bearer":
+            logger.warning(f"[Auth] Invalid authentication scheme: {scheme}")
+            raise HTTPException(status_code=401, detail="Invalid authentication scheme")
+        return token
+    except ValueError:
+        logger.warning(
+            f"[Auth] Invalid authorization header format: {authorization[:50] if authorization else 'None'}"
+        )
+        raise HTTPException(status_code=401, detail="Invalid authorization header format")
+
+
+async def get_current_user(authorization: Optional[str] = Header(None, alias="Authorization")):
+    """
+    Dependency to get current authenticated user from JWT token.
+    Decodes the JWT locally using the Supabase JWT secret (no network call).
+    In DEBUG mode, accepts the frontend local dev bearer (`dev-token`).
+    """
+    token = await get_token(authorization)
+
+    dev_user = dev_user_from_token(token)
+    if dev_user is not None:
+        return dev_user
+
+    jwt_secret = settings.SUPABASE_JWT_SECRET
+    if not jwt_secret:
+        raise HTTPException(status_code=500, detail="JWT secret not configured")
+
+    try:
+        payload = jwt.decode(token, jwt_secret, algorithms=["HS256"], audience="authenticated")
+        user_id = payload.get("sub")
+        if not user_id:
+            raise HTTPException(status_code=401, detail="Invalid token: missing sub claim")
+        user_meta = payload.get("user_metadata") or {}
+        full_name = user_meta.get("full_name") or user_meta.get("name") or ""
+        return JWTUser(id=user_id, email=payload.get("email", ""), full_name=full_name)
+    except JWTError as e:
+        logger.error(f"[Auth] JWT decode failed: {e}")
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+
+@router.post("/signup", response_model=AuthResponse)
+async def sign_up(request: SignUpRequest):
+    """Register a new user."""
+    from supabase import Client
+
+    supabase: Client = get_supabase()
+
+    try:
+        response = supabase.auth.sign_up(
+            {
+                "email": request.email,
+                "password": request.password,
+                "options": {"data": {"full_name": request.full_name}},
+            }
+        )
+
+        if not response.user:
+            raise HTTPException(status_code=400, detail="Sign up failed")
+
+        user_id = response.user.id
+
+        try:
+            from app.features.gamification.engine import GamificationEngine
+
+            engine = GamificationEngine()
+            engine.register_login(user_id)
+            logger.info(f"Gamification initialized for new user {user_id}")
+        except Exception as e:
+            logger.warning(f"Failed to initialize gamification for new user {user_id}: {e}")
+
+        return AuthResponse(
+            access_token=response.session.access_token if response.session else "",
+            user={
+                "id": user_id,
+                "email": response.user.email,
+                "full_name": request.full_name,
+            },
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/signin", response_model=AuthResponse)
+async def sign_in(request: SignInRequest):
+    """Sign in existing user."""
+    from supabase import Client
+
+    supabase: Client = get_supabase()
+
+    try:
+        response = supabase.auth.sign_in_with_password(
+            {"email": request.email, "password": request.password}
+        )
+
+        if not response.user or not response.session:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+
+        user_id = response.user.id
+
+        try:
+            from app.features.gamification.engine import GamificationEngine
+
+            engine = GamificationEngine()
+            engine.register_login(user_id)
+            logger.info(f"Gamification login registered for user {user_id}")
+        except Exception as e:
+            logger.warning(f"Failed to register gamification login for user {user_id}: {e}")
+
+        return AuthResponse(
+            access_token=response.session.access_token,
+            user={"id": user_id, "email": response.user.email},
+        )
+    except Exception as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+
+@router.post("/signout")
+async def sign_out(user=Depends(get_current_user)):
+    """Sign out current user"""
+    from supabase import Client
+
+    supabase: Client = get_supabase()
+
+    try:
+        supabase.auth.sign_out()
+        return {"message": "Signed out successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/me")
+async def get_me(user=Depends(get_current_user)):
+    """
+    Get current user profile. Reads from SQLAlchemy (source of truth).
+
+    KEY FIX: All Profile ORM attribute access happens INSIDE the session
+    context manager. We extract primitives to a plain dict before the
+    session closes, then pass the dict to profile_to_client_dict.
+    This prevents DetachedInstanceError which was causing /api/auth/me
+    to return 500 and the frontend to redirect users back to onboarding.
+    """
+    from supabase import Client
+
+    user_id = str(user.id)
+    profile_data: Optional[dict] = None
+
+    # ── Primary path: SQLAlchemy ─────────────────────────────────────────────
+    # Extract ALL fields as plain primitives INSIDE the session block.
+    # Do NOT pass the ORM object out of the `with` block.
+    with get_db_session() as db:
+        row = db.query(Profile).filter(Profile.id == user_id).first()
+        if row is not None:
+            # Serialize here while the session is still open
+            profile_data = _profile_to_dict_inside_session(row)
+
+    # ── Fallback: Supabase direct read ───────────────────────────────────────
+    if profile_data is None:
+        supabase: Client = get_supabase()
+        if supabase:
+            try:
+                pr = supabase.table("profiles").select("*").eq("id", user_id).single().execute()
+                profile_data = pr.data if pr.data else None
+            except Exception:
+                profile_data = None
+
+    # ── Last resort: create a new profile row ────────────────────────────────
+    if profile_data is None:
+        try:
+            with get_db_session() as db:
+                existing = db.query(Profile).filter(Profile.id == user_id).first()
+                if not existing:
+                    full_name = getattr(user, "full_name", None) or user.email or "User"
+                    new_profile = Profile(
+                        id=user_id,
+                        email=user.email or "",
+                        full_name=full_name,
+                        role="owner",
+                        organization_id=None,
+                    )
+                    db.add(new_profile)
+                    db.flush()
+                    logger.info(f"[Auth] Created profile for user {user_id} (OAuth / missing row)")
+                # Re-query and serialize inside the same session
+                row2 = db.query(Profile).filter(Profile.id == user_id).first()
+                if row2 is not None:
+                    profile_data = _profile_to_dict_inside_session(row2)
+        except Exception as e:
+            logger.warning(f"[Auth] Could not create profile for {user_id}: {e}")
+
+    ensure_default_lead_exists(user_id)
+
+    # profile_to_client_dict accepts a plain dict safely
+    return {
+        "id": user.id,
+        "email": user.email,
+        "profile": profile_to_client_dict(profile_data) if profile_data else None,
+    }
+
+
+@router.post("/me/complete-password-change")
+async def complete_password_change(user=Depends(get_current_user)):
+    """
+    Clear the must_change_password flag after the user sets a new password
+    (invite provisioning sets this on first login).
+    """
+    user_id = str(user.id)
+    profile_data_after: Optional[dict] = None
+
+    try:
+        with get_db_session() as db:
+            row = db.query(Profile).filter(Profile.id == user_id).first()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Profile not found")
+
+            od = dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
+            od.pop("must_change_password", None)
+            row.onboarding_data = od or None
+            db.commit()
+
+            refreshed = db.query(Profile).filter(Profile.id == user_id).first()
+            if refreshed is not None:
+                profile_data_after = _profile_to_dict_inside_session(refreshed)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[Auth] complete_password_change failed for {user_id}: {e}")
+        raise HTTPException(status_code=400, detail="Could not update profile")
+
+    supabase_admin = get_supabase_admin()
+    if supabase_admin:
+        try:
+            user_resp = supabase_admin.auth.admin.get_user_by_id(user_id)
+            meta = dict(getattr(user_resp.user, "user_metadata", None) or {})
+            meta.pop("must_change_password", None)
+            supabase_admin.auth.admin.update_user_by_id(
+                user_id,
+                {"user_metadata": meta},
+            )
+        except Exception as e:
+            logger.warning(
+                f"[Auth] complete_password_change: auth metadata sync failed for {user_id}: {e}"
+            )
+
+    return {
+        "profile": profile_to_client_dict(profile_data_after) if profile_data_after else None,
+    }
+
+
+@router.patch("/me/profile")
+async def patch_me_profile(body: UpdateMeProfileBody, user=Depends(get_current_user)):
+    """
+    Update the signed-in user's `profiles` row (SQLAlchemy source of truth).
+    Mirrors onboarding fields under `onboarding_data` JSONB and optionally
+    syncs display name into Supabase auth metadata when admin is configured.
+    """
+    user_id = str(user.id)
+    full_name = body.full_name
+
+    profile_data_after: Optional[dict] = None
+    try:
+        with get_db_session() as db:
+            row = db.query(Profile).filter(Profile.id == user_id).first()
+            if row is None:
+                row = Profile(
+                    id=user_id,
+                    email=(user.email or "")[:255],
+                    full_name=full_name[:500],
+                    role="salesrep",
+                    organization_id=None,
+                )
+                db.add(row)
+            else:
+                row.full_name = full_name[:500]
+
+            od: dict[str, Any] = (
+                dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
+            )
+            od["job_title"] = body.job_title[:255]
+            od["phone"] = body.phone[:128]
+            od["timezone"] = body.timezone[:128]
+            od["language"] = body.language[:32] if body.language else "en"
+            od["default_training_difficulty"] = body.default_difficulty
+
+            row.onboarding_data = od
+            if user.email:
+                row.email = user.email[:255]
+
+            db.commit()
+
+        with get_db_session() as db:
+            refreshed = db.query(Profile).filter(Profile.id == user_id).first()
+            if refreshed is not None:
+                profile_data_after = _profile_to_dict_inside_session(refreshed)
+    except Exception as e:
+        logger.error(f"[Auth] patch_me_profile failed for {user_id}: {e}")
+        raise HTTPException(status_code=400, detail="Could not update profile")
+
+    supabase_admin = get_supabase_admin()
+    if supabase_admin:
+        try:
+            supabase_admin.auth.admin.update_user_by_id(
+                user_id,
+                {"user_metadata": {"full_name": full_name}},
+            )
+        except Exception as e:
+            logger.warning(f"[Auth] patch_me_profile: auth metadata sync failed for {user_id}: {e}")
+
+    return {
+        "id": user.id,
+        "email": user.email,
+        "profile": profile_to_client_dict(profile_data_after) if profile_data_after else None,
+    }
+
+
+@router.post("/convert-anonymous")
+async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_current_user)):
+    """
+    Convert an anonymous user to a permanent user.
+    Uses the admin API to set email, password, and confirm email in one step
+    (bypassing the email confirmation flow).
+    """
+    user_id = str(user.id)
+
+    supabase_admin = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
+
+    try:
+        supabase_admin.auth.admin.update_user_by_id(
+            user_id,
+            {
+                "email": request.email,
+                "password": request.password,
+                "email_confirm": True,
+                "user_metadata": {"full_name": request.full_name},
+            },
+        )
+        logger.info(f"[Auth] Converted anonymous user {user_id} to permanent user {request.email}")
+    except Exception as e:
+        logger.error(f"[Auth] Failed to convert anonymous user {user_id}: {e}")
+        raise HTTPException(status_code=400, detail=f"Failed to convert user: {str(e)}")
+
+    try:
+        with get_db_session() as db:
+            existing = db.query(Profile).filter(Profile.id == user_id).first()
+            if not existing:
+                db.add(
+                    Profile(
+                        id=user_id,
+                        email=request.email,
+                        full_name=request.full_name,
+                        role="owner",
+                    )
+                )
+                logger.info(f"[Auth] Created profile for converted user {user_id}")
+            else:
+                existing.email = request.email
+                existing.full_name = request.full_name
+                existing.role = "owner"
+                logger.info(f"[Auth] Reset profile to team-owner signup defaults for {user_id}")
+            db.flush()
+    except Exception as e:
+        logger.error(f"[Auth] Failed to create/update profile for user {user_id}: {e}")
+
+    return {"success": True, "user_id": user_id}
+
+
+@router.get("/my-permissions")
+async def get_my_permissions(user=Depends(get_current_user)):
+    """
+    Get the current user's permissions from the RBAC database table.
+    Returns a list of permission keys that the user's role has been granted.
+    """
+    from app.models.rbac_role_permissions import RbacRolePermission
+
+    user_id = str(user.id)
+
+    with get_db_session() as db:
+        profile = db.query(Profile).filter(Profile.id == user_id).first()
+        if not profile:
+            raise HTTPException(status_code=404, detail="Profile not found")
+
+        role = profile.role.lower() if profile.role else "salesrep"
+        if role == "superadmin":
+            role = "owner"
+
+        permissions = (
+            db.query(RbacRolePermission.permission_key)
+            .filter(RbacRolePermission.role == role)
+            .all()
+        )
+
+        return {
+            "role": role,
+            "permissions": [p[0] for p in permissions],
+        }
+
+
+@router.get("/check-email")
+def check_email(email: Optional[str] = Query(None)):
+    """
+    Check if an account exists for the given email.
+    No auth required. Returns { "exists": true/false }.
+    """
+    if not email or not email.strip():
+        return {"exists": False}
+    email_clean = email.strip().lower()
+    try:
+        with get_db_session() as db:
+            if settings.DB_MODE == "supabase":
+                try:
+                    row = db.execute(
+                        text("SELECT 1 FROM auth.users WHERE LOWER(email) = :email LIMIT 1"),
+                        {"email": email_clean},
+                    ).fetchone()
+                    return {"exists": row is not None}
+                except Exception as auth_err:
+                    logger.warning(
+                        f"[Auth] check-email auth.users query failed: {auth_err}, falling back to profiles"
+                    )
+            profile = db.query(Profile).filter(Profile.email.ilike(email_clean)).first()
+            return {"exists": profile is not None}
+    except Exception as e:
+        logger.warning(f"[Auth] check-email failed: {e}")
+        return {"exists": False}
+
+
+@router.post("/register")
+async def register_user(request: ConvertAnonRequest):
+    """
+    Create a new user account with email auto-confirmed.
+    Uses the admin API so no email confirmation is needed.
+    No auth required — used by the onboarding signup step.
+    """
+    supabase_admin = get_supabase_admin()
+    if not supabase_admin:
+        raise HTTPException(status_code=500, detail="Supabase admin client not configured")
+
+    try:
+        result = supabase_admin.auth.admin.create_user(
+            {
+                "email": request.email,
+                "password": request.password,
+                "email_confirm": True,
+                "user_metadata": {"full_name": request.full_name},
+            }
+        )
+        user_id = str(result.user.id)
+        logger.info(f"[Auth] Created user {user_id} via register endpoint")
+    except Exception as e:
+        error_msg = str(e)
+        logger.error(f"[Auth] Failed to create user: {error_msg}")
+        if "already been registered" in error_msg or "duplicate" in error_msg.lower():
+            raise HTTPException(status_code=409, detail="An account with this email already exists")
+        raise HTTPException(status_code=400, detail=f"Failed to create account: {error_msg}")
+
+    try:
+        with get_db_session() as db:
+            existing = db.query(Profile).filter(Profile.id == user_id).first()
+            if not existing:
+                db.add(
+                    Profile(
+                        id=user_id,
+                        email=request.email,
+                        full_name=request.full_name,
+                        role="owner",
+                    )
+                )
+                logger.info(f"[Auth] Created profile for user {user_id}")
+            else:
+                existing.email = request.email
+                existing.full_name = request.full_name
+                existing.role = "owner"
+                logger.info(f"[Auth] Updated trigger-created profile for {user_id}")
+            db.flush()
+    except Exception as e:
+        logger.error(f"[Auth] Failed to create/update profile for user {user_id}: {e}")
+
+    return {"success": True, "user_id": user_id}

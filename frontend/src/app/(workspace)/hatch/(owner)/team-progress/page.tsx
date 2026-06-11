@@ -35,6 +35,7 @@ import {
   type HatchRepDetailedProgressPayload,
   type HatchTeamHeatmapCell,
 } from '@/features/hatch-admin/api';
+import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange';
 import { cn } from '@/lib/utils';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
@@ -95,7 +96,7 @@ export default function HatchTeamProgressPage() {
     setLoading(true);
     const [prog, team] = await Promise.all([
       fetchHatchAdminProgress(),
-      fetchTeamAnalytics(30),
+      fetchTeamAnalytics(DEFAULT_ANALYTICS_DATE_RANGE),
     ]);
     if (prog.data?.reps) setReps(prog.data.reps);
     if (team.data) setAnalytics(team.data);

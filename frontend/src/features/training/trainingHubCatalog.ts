@@ -124,6 +124,7 @@ export function isRealEstateIndustryScenario(tags: string[]): boolean {
 }
 
 function isSaasScenario(tags: string[]): boolean {
+  if (isAutomobileScenario(tags)) return false;
   const t = tagSet(tags);
   return t.has('saas') || t.has('b2b') || t.has('software') || t.has('tech-sales');
 }

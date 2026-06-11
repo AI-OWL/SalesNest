@@ -637,9 +637,9 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       const { course } = get();
       if (course) {
         const orderMap = new Map(items.map((i) => [i.id, i.order_index]));
-        const updatedModules = course.modules.map((m) =>
-          orderMap.has(m.id) ? { ...m, order_index: orderMap.get(m.id)! } : m
-        );
+        const updatedModules = course.modules
+          .map((m) => (orderMap.has(m.id) ? { ...m, order_index: orderMap.get(m.id)! } : m))
+          .sort((a, b) => a.order_index - b.order_index);
         set({ course: { ...course, modules: updatedModules }, saving: false });
       } else {
         set({ saving: false });

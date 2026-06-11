@@ -8,6 +8,8 @@ type HeatCell = {
   rep_name: string;
   score: number | null;
   status: string;
+  format?: 'live_sim' | 'async' | 'quiz' | 'milestone';
+  workspace_health_status?: 'on_track' | 'at_risk' | 'behind' | null;
 };
 
 export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): ModuleThroughputRow[] {
@@ -15,7 +17,16 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
 
   const byModule = new Map<
     string,
-    { title: string; passed: number; failed: number; notStarted: number; scoreSum: number; scoreN: number }
+    {
+      title: string;
+      format?: ModuleThroughputRow['format'];
+      healthStatus?: ModuleThroughputRow['healthStatus'];
+      passed: number;
+      failed: number;
+      notStarted: number;
+      scoreSum: number;
+      scoreN: number;
+    }
   >();
 
   for (const cell of heatmap) {
@@ -24,6 +35,7 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
     const title = String(cell.module_title || 'Module').trim() || 'Module';
     const cur = byModule.get(id) ?? {
       title,
+      format: cell.format,
       passed: 0,
       failed: 0,
       notStarted: 0,
@@ -31,6 +43,10 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
       scoreN: 0,
     };
     cur.title = title;
+    if (cell.format && !cur.format) cur.format = cell.format;
+    if (cell.workspace_health_status && !cur.healthStatus) {
+      cur.healthStatus = cell.workspace_health_status;
+    }
     const st = String(cell.status || '').toLowerCase();
     if (st === 'passed') cur.passed += 1;
     else if (st === 'failed') cur.failed += 1;
@@ -52,6 +68,8 @@ export function aggregateModuleThroughput(heatmap: HeatCell[] | undefined): Modu
       passRate,
       avgScore,
       repCount: denom,
+      format: v.format,
+      healthStatus: v.healthStatus,
     };
   });
 

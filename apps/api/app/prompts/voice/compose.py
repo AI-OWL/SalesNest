@@ -1,0 +1,59 @@
+"""Compose final voice system prompts — shared by human-parity and Realtime stacks."""
+
+from __future__ import annotations
+
+from typing import Any, Mapping, Optional
+
+from app.prompts.hatch.render import render_hatch_curriculum_context
+from app.prompts.voice.training_role_lock import (
+    TRAINING_PROSPECT_ROLE_LOCK,
+    client_description_context,
+)
+
+
+def compose_training_system_prompt(
+    base_prompt: str,
+    session_metadata: Optional[Mapping[str, Any]] = None,
+    *,
+    digest_max_chars: int = 4000,
+) -> str:
+    """
+    Layer role lock, optional client description, call direction, and Hatch digest
+    on top of any base system prompt (PromptBuilder render or voice prompt_builder).
+    """
+    meta = dict(session_metadata or {})
+    system_prompt = (base_prompt or "").strip()
+
+    system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
+
+    custom = str(meta.get("custom_prompt") or "").strip()
+    if custom:
+        ctx = client_description_context(custom)
+        if ctx:
+            system_prompt = f"{system_prompt}\n\n{ctx}"
+
+    from app.voice.training_call_direction import normalize_call_direction
+
+    call_direction = normalize_call_direction(meta.get("call_direction"))
+    if call_direction == "inbound":
+        inb_reason = str(
+            meta.get("inbound_reason") or meta.get("scenario_title") or meta.get("title") or ""
+        ).strip()
+        if inb_reason:
+            system_prompt = (
+                f"{system_prompt}\n\n## Why you called (inbound)\n"
+                f"You initiated this contact. Consistent motive: {inb_reason}\n"
+                "Open the call aligned with this motive and keep subsequent turns credible."
+            )
+
+    digest = str(meta.get("hatch_curriculum_digest") or "").strip()
+    if digest:
+        block = render_hatch_curriculum_context(
+            digest,
+            mode=str(meta.get("mode") or ""),
+            max_chars=digest_max_chars,
+        )
+        if block:
+            system_prompt = f"{system_prompt}\n\n{block}"
+
+    return system_prompt.strip()

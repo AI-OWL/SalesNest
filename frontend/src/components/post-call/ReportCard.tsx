@@ -25,13 +25,6 @@ interface TranscriptCorrectionApi {
   better_approach: string;
 }
 
-interface SkillRadarPointApi {
-  key: string;
-  label: string;
-  score: number;
-  insight?: string;
-}
-
 interface VocalSpeechApi {
   category_key: string;
   label: string;
@@ -40,7 +33,6 @@ interface VocalSpeechApi {
 }
 
 interface GrowthInsightsApi {
-  skill_radar?: SkillRadarPointApi[];
   vocal_speech?: VocalSpeechApi[];
   focus_areas?: string[];
   growth_narrative?: string;
@@ -271,7 +263,6 @@ export function ReportCard({
     !!gi &&
     (!!(gi.growth_narrative && gi.growth_narrative.trim()) ||
       (gi.focus_areas?.length ?? 0) > 0 ||
-      (gi.skill_radar?.length ?? 0) > 0 ||
       (gi.vocal_speech?.length ?? 0) > 0);
 
   return (
@@ -397,7 +388,7 @@ export function ReportCard({
             {gi.focus_areas && gi.focus_areas.length > 0 && (
               <section className="report-section mb-8">
                 <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Focus next (priority order)
+                  Focus in your next bot session
                 </h3>
                 <ol className="m-0 list-decimal space-y-2 pl-5 text-sm text-foreground">
                   {gi.focus_areas.map((item, i) => (
@@ -406,26 +397,6 @@ export function ReportCard({
                     </li>
                   ))}
                 </ol>
-              </section>
-            )}
-
-            {gi.skill_radar && gi.skill_radar.length > 0 && (
-              <section className="report-section mb-8">
-                <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Performance radar
-                </h3>
-                <div className="flex flex-col items-center gap-4 rounded-xl border border-border bg-muted/10 p-4 sm:flex-row sm:items-start sm:justify-center sm:gap-8">
-                  <ReportSkillRadar points={gi.skill_radar} />
-                  <ul className="max-w-md flex-1 space-y-2 text-xs text-muted-foreground">
-                    {gi.skill_radar.map((p) => (
-                      <li key={p.key}>
-                        <span className="font-semibold text-foreground">{p.label}</span>{' '}
-                        <span className="tabular-nums text-primary">({Math.round(p.score)})</span>
-                        {p.insight ? <span> — {p.insight}</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               </section>
             )}
 
@@ -704,7 +675,7 @@ export function ReportCard({
         {report.priority_coaching_points && report.priority_coaching_points.length > 0 && (
           <section className="report-section mb-8">
             <h3 className="report-section__title mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              Focus for next time
+              Focus on in your next bot session
             </h3>
             <ol className="coaching-list m-0 flex list-decimal flex-col gap-2.5 pl-5">
               {report.priority_coaching_points.map((point, i) => (
@@ -718,9 +689,14 @@ export function ReportCard({
 
         <div className="report-cta flex flex-col gap-2.5 border-t border-border pt-6">
           {onRestart && (
-            <Button className="w-full" size="lg" onClick={onRestart}>
-              Retry this scenario
-            </Button>
+            <>
+              <p className="text-center text-sm text-muted-foreground">
+                Run another live call with the bot and work on the areas above — not pen-and-paper rehearsal.
+              </p>
+              <Button className="w-full" size="lg" onClick={onRestart}>
+                Practice with the bot
+              </Button>
+            </>
           )}
           {report.recommended_next_scenario_id && onNextScenario && (
             <Button
@@ -740,92 +716,6 @@ export function ReportCard({
         </div>
       </div>
     </div>
-  );
-}
-
-function ReportSkillRadar({ points }: { points: SkillRadarPointApi[] }) {
-  if (!points.length) return null;
-  const size = 260;
-  const cx = size / 2;
-  const cy = size / 2;
-  const R = 92;
-  const n = points.length;
-  const angle = (i: number) => (Math.PI * 2 * i) / n - Math.PI / 2;
-  const pt = (i: number, r: number) => ({
-    x: cx + r * Math.cos(angle(i)),
-    y: cy + r * Math.sin(angle(i)),
-  });
-  const scorePolygon = points
-    .map((p, i) => {
-      const val = Math.max((p.score ?? 0) / 100, 0.04);
-      const pti = pt(i, R * val);
-      return `${pti.x},${pti.y}`;
-    })
-    .join(' ');
-  const rings = [20, 40, 60, 80, 100];
-  const avg = Math.round(points.reduce((s, p) => s + (p.score ?? 0), 0) / points.length);
-
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0">
-      {rings.map((r) => {
-        const pts = points
-          .map((_, i) => {
-            const p = pt(i, (R * r) / 100);
-            return `${p.x},${p.y}`;
-          })
-          .join(' ');
-        return (
-          <polygon
-            key={r}
-            points={pts}
-            fill="none"
-            stroke="rgba(255,255,255,0.06)"
-            strokeWidth="1"
-          />
-        );
-      })}
-      {points.map((_, i) => {
-        const p = pt(i, R);
-        return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke="rgba(255,255,255,0.1)" strokeWidth="1" />;
-      })}
-      <polygon
-        points={scorePolygon}
-        fill="rgba(45,212,191,0.15)"
-        stroke="#2dd4bf"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      {points.map((_, i) => {
-        const val = Math.max((points[i].score ?? 0) / 100, 0.04);
-        const p = pt(i, R * val);
-        return <circle key={i} cx={p.x} cy={p.y} r={4} fill="#2dd4bf" stroke="#fff" strokeWidth="1.5" />;
-      })}
-      {points.map((m, i) => {
-        const p = pt(i, R + 20);
-        const isLeft = p.x < cx - 5;
-        const isRight = p.x > cx + 5;
-        const anchor = isLeft ? 'end' : isRight ? 'start' : 'middle';
-        return (
-          <text
-            key={i}
-            x={p.x}
-            y={p.y + 4}
-            textAnchor={anchor}
-            fontSize="9"
-            fontWeight="600"
-            fill="rgba(255,255,255,0.55)"
-          >
-            {m.label.length > 14 ? `${m.label.slice(0, 12)}…` : m.label}
-          </text>
-        );
-      })}
-      <text x={cx} y={cy - 6} textAnchor="middle" fontSize="20" fontWeight="800" fill="#F59E0B">
-        {avg}
-      </text>
-      <text x={cx} y={cy + 10} textAnchor="middle" fontSize="8" fontWeight="600" fill="rgba(255,255,255,0.4)">
-        AVG
-      </text>
-    </svg>
   );
 }
 

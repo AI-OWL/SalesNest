@@ -4,7 +4,7 @@ import type { ModuleThroughputRow } from '@/features/hatch-admin/components/over
 import { type CommandCenterResponse, type TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import type { ModulePerformanceRow } from '@/components/ui/server-management-table';
 
-const FORMAT_ROTATION: ModulePerformanceRow['format'][] = ['live_sim', 'async', 'quiz', 'milestone', 'live_sim'];
+const FORMAT_FALLBACK: ModulePerformanceRow['format'][] = ['live_sim', 'async', 'quiz', 'milestone', 'live_sim'];
 
 function healthFromPassRate(passRate: number): ModulePerformanceRow['status'] {
   if (passRate >= 72) return 'on_track';
@@ -20,13 +20,13 @@ function throughputToModuleRows(throughput: ModuleThroughputRow[], courseTitle: 
       id: r.moduleId,
       number: String(i + 1).padStart(2, '0'),
       moduleTitle: r.title,
-      format: FORMAT_ROTATION[i % FORMAT_ROTATION.length]!,
+      format: r.format ?? FORMAT_FALLBACK[i % FORMAT_FALLBACK.length]!,
       track: courseTitle || 'Program',
       cohortLabel: `${r.repCount} rep${r.repCount === 1 ? '' : 's'} · ${r.passRate}% passed`,
       moduleCode: code,
       targetDate: 'Rolling',
       completionPct: Math.min(100, Math.max(0, pct)),
-      status: healthFromPassRate(r.passRate),
+      status: r.healthStatus ?? healthFromPassRate(r.passRate),
     };
   });
 }

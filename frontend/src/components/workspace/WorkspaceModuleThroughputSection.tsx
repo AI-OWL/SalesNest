@@ -19,6 +19,7 @@ export type WorkspaceModuleThroughputSectionProps = {
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
+  rangeDays?: number;
 };
 
 /**
@@ -28,6 +29,7 @@ export function WorkspaceModuleThroughputSection({
   dashboard,
   cc,
   teamAnalytics,
+  rangeDays = 30,
 }: WorkspaceModuleThroughputSectionProps) {
   const moduleRows = useMemo(
     () => buildModulePerformanceRows(teamAnalytics, dashboard, cc),
@@ -73,7 +75,7 @@ export function WorkspaceModuleThroughputSection({
         </Link>
       </div>
       {moduleRows?.length ? (
-        <ModulePerformanceTable bare modules={moduleRows} />
+        <ModulePerformanceTable bare modules={moduleRows} rangeDays={rangeDays} />
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">

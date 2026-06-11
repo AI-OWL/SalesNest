@@ -13,10 +13,12 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from app.database import get_db_session
+from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.hatch_modules import HatchModule
+from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from app.models.profiles import Profile
 from app.models.rep_flags import RepFlag
 from app.models.session_scores import SessionScore
@@ -34,7 +36,11 @@ from .monitoring_schemas import (
     CompletionPoint,
     HeatmapCell,
     MemberAnalyticsSliceResponse,
+    ModuleActivityRow,
+    ModuleAnalyticsResponse,
+    ModuleCoachingBullet,
     ModuleProgressSummary,
+    ModuleScoreTrendPoint,
     RepCourseRecRow,
     RepDetailedProgress,
     RepFlagsListResponse,
@@ -322,6 +328,9 @@ def _build_team_analytics_from_bundle(
             meta = getattr(m, "module_metadata", None)
             mp = getattr(p, "module_practice", None) if p else None
             ven, vpass, vatt, vscore = _voice_practice_fields(meta, mp)
+            md = meta if isinstance(meta, dict) else {}
+            ws_health = md.get("workspace_health_status")
+            health_override = ws_health if ws_health in ("on_track", "at_risk", "behind") else None
             heatmap.append(
                 HeatmapCell(
                     module_id=str(m.id),
@@ -330,6 +339,8 @@ def _build_team_analytics_from_bundle(
                     rep_name=rep_name,
                     score=score,
                     status=status,
+                    format=_derive_module_format(m),
+                    workspace_health_status=health_override,
                     end_of_module_voice_enabled=ven,
                     voice_practice_passed=vpass,
                     voice_practice_attempts=vatt,
@@ -358,6 +369,382 @@ def _build_team_analytics_from_bundle(
         score_distribution=buckets,
         heatmap=heatmap,
         modules_published=modules_published,
+    )
+
+
+def _derive_module_format(m: HatchModule) -> str:
+    if m.has_milestone_call or getattr(m, "archetype", None) == "arena":
+        return "live_sim"
+    if m.has_assessment_quiz:
+        return "quiz"
+    meta = getattr(m, "module_metadata", None) or {}
+    if _end_of_module_voice_enabled(meta):
+        return "live_sim"
+    flow = m.block_flow if isinstance(m.block_flow, list) else []
+    if m.is_required and any(str(x).lower() in ("milestone", "complete") for x in flow):
+        return "milestone"
+    return "async"
+
+
+def _health_from_pass_rate(pass_rate: float) -> str:
+    if pass_rate >= 72:
+        return "on_track"
+    if pass_rate >= 46:
+        return "at_risk"
+    return "behind"
+
+
+def _resolve_health_status(meta: object, pass_rate: float) -> tuple[str, str]:
+    md = meta if isinstance(meta, dict) else {}
+    override = md.get("workspace_health_status")
+    if override in ("on_track", "at_risk", "behind"):
+        return str(override), "manual"
+    return _health_from_pass_rate(pass_rate), "derived"
+
+
+def _format_target_date(course: Optional[HatchCourse]) -> str:
+    if course and course.published_at:
+        return f"Published · {course.published_at.strftime('%b %d, %Y')}"
+    return "Rolling"
+
+
+def _module_code(module_id: UUID) -> str:
+    s = str(module_id)
+    return s if len(s) <= 14 else f"{s[:12]}…"
+
+
+def _progress_score(p: HatchModuleProgress) -> Optional[float]:
+    if p.assessment_quiz_score is not None:
+        return float(p.assessment_quiz_score)
+    if p.milestone_call_score is not None:
+        return float(p.milestone_call_score)
+    return None
+
+
+def _build_module_score_trend(
+    progress_rows: list[HatchModuleProgress], days: int
+) -> list[ModuleScoreTrendPoint]:
+    days = max(7, min(days, 90))
+    today = date.today()
+    num_buckets = 6
+    bucket_len = max(1, days // num_buckets)
+    bucket_scores: list[list[float]] = [[] for _ in range(num_buckets)]
+    bucket_completions = [0] * num_buckets
+
+    for p in progress_rows:
+        if p.status != "completed" or p.completed_at is None:
+            continue
+        delta = (today - p.completed_at.date()).days
+        if delta < 0 or delta >= days:
+            continue
+        idx = min(num_buckets - 1, delta // bucket_len)
+        rev_idx = num_buckets - 1 - idx
+        score = _progress_score(p)
+        if score is not None:
+            bucket_scores[rev_idx].append(score)
+        bucket_completions[rev_idx] += 1
+
+    out: list[ModuleScoreTrendPoint] = []
+    for i in range(num_buckets):
+        day_offset = min(days - 1, i * bucket_len + bucket_len // 2)
+        d = today - timedelta(days=days - 1 - day_offset)
+        scores = bucket_scores[i]
+        avg = round(sum(scores) / len(scores), 1) if scores else 0.0
+        out.append(
+            ModuleScoreTrendPoint(
+                date=d.isoformat(),
+                avg_score=avg,
+                completions=bucket_completions[i],
+            )
+        )
+    return out
+
+
+def _activity_category_for_call(call_type: str) -> str:
+    return "simulation"
+
+
+def _friendly_rep_name(profile: Optional[Profile]) -> str:
+    if not profile:
+        return "A team member"
+    if profile.full_name and profile.full_name.strip():
+        return profile.full_name.strip().split()[0]
+    if profile.email:
+        return profile.email.split("@")[0]
+    return "A team member"
+
+
+def _friendly_module_title(module: HatchModule) -> str:
+    return (module.title or "this module").strip()
+
+
+def _progress_timestamp(
+    p: HatchModuleProgress,
+    enrollment: Optional[HatchEnrollment] = None,
+) -> datetime:
+    for ts in (p.completed_at, p.started_at, p.updated_at, p.created_at):
+        if ts is not None:
+            return ts
+    if enrollment and enrollment.enrolled_at is not None:
+        return enrollment.enrolled_at
+    return datetime.now(timezone.utc)
+
+
+def _build_module_activity(
+    module: HatchModule,
+    cohort: list[tuple[HatchEnrollment, Profile, Optional[HatchModuleProgress]]],
+    quiz_attempts: list[HatchQuizAttempt],
+    call_attempts: list[HatchCallAttempt],
+    progress_by_id: dict[UUID, HatchModuleProgress],
+    limit: int = 25,
+) -> list[ModuleActivityRow]:
+    events: list[tuple[datetime, str, str, str]] = []
+    title = _friendly_module_title(module)
+    blocks_total = len(module.content_blocks) if module.content_blocks else 0
+
+    for enrollment, profile, p in cohort:
+        rep = _friendly_rep_name(profile)
+        if p is None:
+            ts = enrollment.enrolled_at or datetime.now(timezone.utc)
+            events.append(
+                (
+                    ts,
+                    "operations",
+                    f"{rep} is enrolled but hasn't started {title} yet",
+                    f"pending-{enrollment.id}",
+                )
+            )
+            continue
+
+        ts = _progress_timestamp(p, enrollment)
+        status = (p.status or "not_started").lower()
+
+        if status == "completed":
+            score = _progress_score(p)
+            if score is not None:
+                body = f"{rep} completed {title} with a score of {int(round(score))}%"
+            else:
+                body = f"{rep} completed {title}"
+            cat = "simulation" if module.has_milestone_call else "operations"
+            events.append((p.completed_at or ts, cat, body, f"complete-{p.id}"))
+        elif status == "in_progress":
+            blocks_done = len(p.content_blocks_completed) if p.content_blocks_completed else 0
+            if blocks_total > 0 and blocks_done > 0:
+                body = f"{rep} is working through {title} ({blocks_done} of {blocks_total} sections done)"
+            else:
+                body = f"{rep} is working through {title}"
+            events.append((ts, "operations", body, f"progress-{p.id}"))
+        else:
+            events.append(
+                (
+                    ts,
+                    "operations",
+                    f"{rep} hasn't started {title} yet",
+                    f"not-started-{p.id}",
+                )
+            )
+
+        meta = getattr(module, "module_metadata", None)
+        mp = p.module_practice if isinstance(p.module_practice, dict) else {}
+        if _end_of_module_voice_enabled(meta) and int(mp.get("attempts") or 0) > 0:
+            vts = p.updated_at or ts
+            last = mp.get("last_score")
+            if last is not None:
+                body = f"{rep} practiced the voice drill — scored {int(round(float(last)))}%"
+            else:
+                body = f"{rep} attempted the voice drill"
+            events.append((vts, "simulation", body, f"voice-{p.id}"))
+
+    for qa in quiz_attempts:
+        prog = progress_by_id.get(qa.module_progress_id)
+        if not prog:
+            continue
+        profile = next((pr for _, pr, px in cohort if px and px.id == prog.id), None)
+        rep = _friendly_rep_name(profile)
+        if qa.score is not None:
+            body = f"{rep} took the {'assessment' if qa.quiz_type == 'assessment' else 'quiz'} — {int(round(qa.score))}%"
+        else:
+            body = f"{rep} submitted a {'assessment' if qa.quiz_type == 'assessment' else 'quiz'}"
+        events.append((qa.created_at, "operations", body, f"quiz-{qa.id}"))
+
+    for ca in call_attempts:
+        prog = progress_by_id.get(ca.module_progress_id)
+        if not prog:
+            continue
+        profile = next((pr for _, pr, px in cohort if px and px.id == prog.id), None)
+        rep = _friendly_rep_name(profile)
+        kind = "milestone call" if ca.call_type == "milestone" else "practice call"
+        if ca.score is not None:
+            body = f"{rep} finished a {kind} — scored {int(round(ca.score))}%"
+        else:
+            body = f"{rep} finished a {kind}"
+        events.append(
+            (
+                ca.created_at,
+                _activity_category_for_call(ca.call_type),
+                body,
+                f"call-{ca.id}",
+            )
+        )
+
+    events.sort(key=lambda x: x[0], reverse=True)
+    deduped: list[tuple[datetime, str, str, str]] = []
+    seen_ids: set[str] = set()
+    for ev in events:
+        if ev[3] in seen_ids:
+            continue
+        seen_ids.add(ev[3])
+        deduped.append(ev)
+
+    return [
+        ModuleActivityRow(
+            id=ev_id,
+            category=cat,
+            body=body,
+            occurred_at=ts.isoformat(),
+        )
+        for ts, cat, body, ev_id in deduped[:limit]
+    ]
+
+
+def _build_coaching_focus(
+    module: HatchModule,
+    pass_rate: int,
+    not_started: int,
+    low_scorers: int,
+    voice_pending: int,
+) -> list[ModuleCoachingBullet]:
+    bullets: list[ModuleCoachingBullet] = []
+    if low_scorers > 0:
+        bullets.append(
+            ModuleCoachingBullet(
+                text=(
+                    f"Review {low_scorers} rep(s) scoring below 55 on this module "
+                    "in your next 1:1 block."
+                )
+            )
+        )
+    if pass_rate < 55:
+        bullets.append(
+            ModuleCoachingBullet(text="Schedule a focused simulation if pass rate stays under 55%.")
+        )
+    if not_started > 0:
+        bullets.append(
+            ModuleCoachingBullet(
+                text=(
+                    f"{not_started} rep(s) have not started — nudge enrollment "
+                    "before the next sprint review."
+                )
+            )
+        )
+    meta = getattr(module, "module_metadata", None)
+    if voice_pending > 0 and _end_of_module_voice_enabled(meta):
+        bullets.append(
+            ModuleCoachingBullet(
+                text=(
+                    f"{voice_pending} rep(s) still need to pass the end-of-module " "voice drill."
+                )
+            )
+        )
+    if not bullets:
+        bullets.append(
+            ModuleCoachingBullet(
+                text="Module is on track — keep monitoring completion in Team progress."
+            )
+        )
+    return bullets[:3]
+
+
+def _build_module_analytics_from_bundle(
+    bundle: _OrgMonitoringBundle,
+    module: HatchModule,
+    course: HatchCourse,
+    days: int,
+    allowed_user_ids: Optional[set[UUID]],
+    quiz_attempts: list[HatchQuizAttempt],
+    call_attempts: list[HatchCallAttempt],
+) -> ModuleAnalyticsResponse:
+    days = max(7, min(days, 90))
+    module_id = module.id
+    progress_rows: list[HatchModuleProgress] = []
+    cohort: list[tuple[HatchEnrollment, Profile, Optional[HatchModuleProgress]]] = []
+
+    passed = in_progress = not_started = 0
+    score_vals: list[float] = []
+    low_scorers = 0
+    voice_pending = 0
+    meta = getattr(module, "module_metadata", None) or {}
+
+    for enrollment, profile in _iter_salesrep_enrollments(bundle, allowed_user_ids):
+        if enrollment.course_id != module.course_id:
+            continue
+        pmap = {str(p.module_id): p for p in bundle.progress_by_enrollment.get(enrollment.id, [])}
+        p = pmap.get(str(module_id))
+        cohort.append((enrollment, profile, p))
+        if p:
+            progress_rows.append(p)
+            if p.status == "completed":
+                passed += 1
+                sc = _progress_score(p)
+                if sc is not None:
+                    score_vals.append(sc)
+                    if sc < 55:
+                        low_scorers += 1
+            elif p.status == "in_progress":
+                in_progress += 1
+                sc = _progress_score(p)
+                if sc is not None and sc < 55:
+                    low_scorers += 1
+            else:
+                not_started += 1
+        else:
+            not_started += 1
+
+        if _end_of_module_voice_enabled(meta):
+            mp = getattr(p, "module_practice", None) if p else None
+            mp_dict = mp if isinstance(mp, dict) else {}
+            if not mp_dict.get("passed"):
+                voice_pending += 1
+
+    rep_count = passed + in_progress + not_started
+    pass_rate = round((passed / rep_count) * 100) if rep_count > 0 else 0
+    completion_pct = round((passed / rep_count) * 100, 1) if rep_count > 0 else 0.0
+    avg_score = round(sum(score_vals) / len(score_vals), 1) if score_vals else None
+    health_status, health_source = _resolve_health_status(meta, pass_rate)
+
+    progress_by_id = {p.id: p for p in progress_rows}
+    activity = _build_module_activity(
+        module,
+        cohort,
+        quiz_attempts,
+        call_attempts,
+        progress_by_id,
+    )
+
+    order_idx = int(module.order_index or 0)
+    return ModuleAnalyticsResponse(
+        module_id=str(module_id),
+        module_title=module.title or "Module",
+        module_code=_module_code(module_id),
+        order_index=order_idx,
+        format=_derive_module_format(module),
+        course_title=course.title or "Program",
+        target_date=_format_target_date(course),
+        rep_count=rep_count,
+        passed_count=passed,
+        in_progress_count=in_progress,
+        not_started_count=not_started,
+        pass_rate=pass_rate,
+        completion_pct=completion_pct,
+        avg_score=avg_score,
+        health_status=health_status,
+        health_status_source=health_source,
+        score_trend=_build_module_score_trend(progress_rows, days),
+        activity=activity,
+        coaching_focus=_build_coaching_focus(
+            module, pass_rate, not_started, low_scorers, voice_pending
+        ),
+        range_days=days,
     )
 
 
@@ -971,6 +1358,118 @@ class HatchMonitoringService:
             trend=trend,
             course_recs=course_recs[:3],
         )
+
+    def get_module_analytics(
+        self,
+        organization_id: UUID,
+        module_id: str,
+        viewer_id: UUID,
+        viewer_role: str,
+        days: int = 30,
+    ) -> Optional[ModuleAnalyticsResponse]:
+        """Per-module analytics for the workspace module detail modal."""
+        try:
+            mid = UUID(module_id)
+        except ValueError:
+            return None
+
+        with get_db_session() as db:
+            module = db.query(HatchModule).filter(HatchModule.id == mid).first()
+            if not module:
+                return None
+
+            course = (
+                db.query(HatchCourse)
+                .filter(
+                    HatchCourse.id == module.course_id,
+                    HatchCourse.organization_id == organization_id,
+                )
+                .first()
+            )
+            if not course:
+                return None
+
+            allowed = _scoped_rep_user_ids(db, organization_id, viewer_id, viewer_role)
+            bundle = _load_org_monitoring_bundle(db, organization_id)
+
+            progress_ids: list[UUID] = []
+            for enrollment in bundle.enrollments:
+                if enrollment.course_id != module.course_id:
+                    continue
+                if allowed is not None and enrollment.user_id not in allowed:
+                    continue
+                for p in bundle.progress_by_enrollment.get(enrollment.id, []):
+                    if p.module_id == mid:
+                        progress_ids.append(p.id)
+
+            quiz_attempts: list[HatchQuizAttempt] = []
+            call_attempts: list[HatchCallAttempt] = []
+            if progress_ids:
+                quiz_attempts = (
+                    db.query(HatchQuizAttempt)
+                    .filter(HatchQuizAttempt.module_progress_id.in_(progress_ids))
+                    .order_by(HatchQuizAttempt.created_at.desc())
+                    .limit(40)
+                    .all()
+                )
+                call_attempts = (
+                    db.query(HatchCallAttempt)
+                    .filter(HatchCallAttempt.module_progress_id.in_(progress_ids))
+                    .order_by(HatchCallAttempt.created_at.desc())
+                    .limit(40)
+                    .all()
+                )
+
+            return _build_module_analytics_from_bundle(
+                bundle,
+                module,
+                course,
+                days,
+                allowed,
+                quiz_attempts,
+                call_attempts,
+            )
+
+    def update_module_health(
+        self,
+        organization_id: UUID,
+        module_id: str,
+        health_status: str,
+    ) -> bool:
+        """Persist manager health override on module metadata."""
+        if health_status not in ("on_track", "at_risk", "behind"):
+            return False
+        try:
+            mid = UUID(module_id)
+        except ValueError:
+            return False
+
+        with get_db_session() as db:
+            module = db.query(HatchModule).filter(HatchModule.id == mid).first()
+            if not module:
+                return False
+
+            course = (
+                db.query(HatchCourse)
+                .filter(
+                    HatchCourse.id == module.course_id,
+                    HatchCourse.organization_id == organization_id,
+                )
+                .first()
+            )
+            if not course:
+                return False
+
+            meta = (
+                dict(module.module_metadata or {})
+                if isinstance(module.module_metadata, dict)
+                else {}
+            )
+            meta["workspace_health_status"] = health_status
+            module.module_metadata = meta
+            db.add(module)
+            db.commit()
+            return True
 
     def list_rep_flags(self, organization_id: UUID, admin_id: UUID) -> RepFlagsListResponse:
         with get_db_session() as db:

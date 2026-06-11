@@ -11,7 +11,6 @@ import {
   NOTIFICATION_POLL_EVENT,
   NOTIFICATION_PREFS_UPDATED_EVENT,
   NOTIFICATION_TOAST_EVENT,
-  requestNotificationsRefresh,
   type NotificationToastEventDetail,
 } from '@/lib/notifications/inboxEvents';
 import { shouldShowClientPushToast, shouldShowFeedPushToast } from '@/lib/notifications/pushToastPolicy';
@@ -23,7 +22,7 @@ import { shouldShowClientPushToast, shouldShowFeedPushToast } from '@/lib/notifi
 const NOTIFICATION_POPUPS_ENABLED =
   typeof process !== 'undefined' && process.env.NEXT_PUBLIC_NOTIFICATION_POPUPS === 'true';
 
-const POLL_MS = 15_000;
+const POLL_MS = 30_000;
 const TOAST_TTL_MS = 9_000;
 const BOOTSTRAP_RECENT_MS = 120_000;
 const MAX_STACK = 4;
@@ -138,7 +137,6 @@ export function NotificationPopupHost() {
     );
     if (error || !data?.notifications) return;
     processFeed(data.notifications);
-    requestNotificationsRefresh();
   }, [userId, processFeed]);
 
   // Reset when user changes

@@ -16,6 +16,9 @@ from .monitoring_schemas import (
     AnalyticsOverviewResponse,
     AnalyticsSearchableMembersResponse,
     MemberAnalyticsSliceResponse,
+    ModuleAnalyticsResponse,
+    ModuleHealthUpdateRequest,
+    ModuleHealthUpdateResponse,
     RepDetailedProgress,
     RepFlagCreateRequest,
     RepFlagsListResponse,
@@ -98,6 +101,41 @@ async def get_member_analytics_slice(
         days=range_days,
         start_date=start_date,
         end_date=end_date,
+    )
+
+
+@router.get("/analytics/module/{module_id}", response_model=ModuleAnalyticsResponse)
+async def get_module_analytics(
+    module_id: str,
+    range_days: int = 30,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Per-module drill-down for workspace module performance modal."""
+    service = HatchMonitoringService()
+    result = service.get_module_analytics(
+        auth.org_id, module_id, auth.user_id, auth.role, days=range_days
+    )
+    if not result:
+        raise HTTPException(status_code=404, detail="Module not found")
+    return result
+
+
+@router.patch("/analytics/module/{module_id}/health", response_model=ModuleHealthUpdateResponse)
+async def update_module_health(
+    module_id: str,
+    payload: ModuleHealthUpdateRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Persist manager health override for a module."""
+    if payload.health_status not in ("on_track", "at_risk", "behind"):
+        raise HTTPException(status_code=400, detail="Invalid health_status")
+    service = HatchMonitoringService()
+    ok = service.update_module_health(auth.org_id, module_id, payload.health_status)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Module not found")
+    return ModuleHealthUpdateResponse(
+        health_status=payload.health_status,
+        health_status_source="manual",
     )
 
 

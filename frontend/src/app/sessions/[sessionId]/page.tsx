@@ -243,10 +243,10 @@ export default function SessionDetailPage() {
                 <button
                   type="button"
                   className="btn-primary inline-flex items-center gap-2 text-[11px] font-semibold"
-                  onClick={() => router.push('/training')}
+                  onClick={() => router.push('/training#training-hub-practice')}
                 >
                   <Play className="h-4 w-4" />
-                  Practice Again
+                  Practice with the bot
                 </button>
               </>
             }
@@ -273,6 +273,7 @@ export default function SessionDetailPage() {
             strengths={strengths}
             improvements={improvements}
             nextSteps={nextSteps}
+            onPracticeWithBot={() => router.push('/training#training-hub-practice')}
           />
 
           {/* Session Info Card */}

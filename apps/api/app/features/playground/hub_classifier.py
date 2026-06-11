@@ -86,6 +86,8 @@ def _is_real_estate_industry(tags: List[str]) -> bool:
 
 def _is_saas(tags: List[str]) -> bool:
     t = _norm_tags(tags)
+    if _is_automobile(t):
+        return False
     return "saas" in t or "b2b" in t or "software" in t or "tech-sales" in t
 
 

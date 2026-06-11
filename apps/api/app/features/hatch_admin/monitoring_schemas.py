@@ -83,7 +83,9 @@ class HeatmapCell(BaseModel):
     user_id: str
     rep_name: str
     score: Optional[float] = None
-    status: str  # passed | failed | not_started
+    status: str  # passed | failed | not_started | in_progress
+    format: str = "async"  # live_sim | async | quiz | milestone
+    workspace_health_status: Optional[str] = None  # on_track | at_risk | behind
     end_of_module_voice_enabled: bool = False
     voice_practice_passed: Optional[bool] = None
     voice_practice_attempts: int = 0
@@ -181,3 +183,53 @@ class RepFlagRow(BaseModel):
 
 class RepFlagsListResponse(BaseModel):
     flagged_rep_ids: list[str] = []
+
+
+class ModuleActivityRow(BaseModel):
+    id: str
+    category: str  # simulation | coaching | operations | system
+    body: str
+    occurred_at: str
+
+
+class ModuleScoreTrendPoint(BaseModel):
+    date: str
+    avg_score: float
+    completions: int = 0
+
+
+class ModuleCoachingBullet(BaseModel):
+    text: str
+
+
+class ModuleAnalyticsResponse(BaseModel):
+    module_id: str
+    module_title: str
+    module_code: str
+    order_index: int
+    format: str  # live_sim | async | quiz | milestone
+    course_title: str
+    target_date: str
+    rep_count: int = 0
+    passed_count: int = 0
+    in_progress_count: int = 0
+    not_started_count: int = 0
+    pass_rate: int = 0
+    completion_pct: float = 0.0
+    avg_score: Optional[float] = None
+    health_status: str = "on_track"  # on_track | at_risk | behind
+    health_status_source: str = "derived"  # derived | manual
+    score_trend: list[ModuleScoreTrendPoint] = []
+    activity: list[ModuleActivityRow] = []
+    coaching_focus: list[ModuleCoachingBullet] = []
+    range_days: int = 30
+
+
+class ModuleHealthUpdateRequest(BaseModel):
+    health_status: str  # on_track | at_risk | behind
+
+
+class ModuleHealthUpdateResponse(BaseModel):
+    ok: bool = True
+    health_status: str
+    health_status_source: str = "manual"

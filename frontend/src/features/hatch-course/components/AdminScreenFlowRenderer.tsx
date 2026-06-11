@@ -244,8 +244,6 @@ export function AdminScreenFlowRenderer({
                 variant="admin"
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
-                onBack={isIntroScreen ? onBack : undefined}
-                backLabel={embedded ? (embeddedBackLabel ?? "Back to editor") : "Back"}
               />
             )}
           </div>

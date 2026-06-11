@@ -429,11 +429,52 @@ export type HatchTeamHeatmapCell = {
   rep_name: string;
   score: number | null;
   status: string;
+  format?: 'live_sim' | 'async' | 'quiz' | 'milestone';
+  workspace_health_status?: 'on_track' | 'at_risk' | 'behind' | null;
   end_of_module_voice_enabled?: boolean;
   voice_practice_passed?: boolean | null;
   voice_practice_attempts?: number;
   voice_practice_last_score?: number | null;
 };
+
+export type ModuleAnalyticsPayload = {
+  module_id: string;
+  module_title: string;
+  module_code: string;
+  order_index: number;
+  format: 'live_sim' | 'async' | 'quiz' | 'milestone';
+  course_title: string;
+  target_date: string;
+  rep_count: number;
+  passed_count: number;
+  in_progress_count: number;
+  not_started_count: number;
+  pass_rate: number;
+  completion_pct: number;
+  avg_score: number | null;
+  health_status: 'on_track' | 'at_risk' | 'behind';
+  health_status_source: 'derived' | 'manual';
+  score_trend: { date: string; avg_score: number; completions: number }[];
+  activity: { id: string; category: string; body: string; occurred_at: string }[];
+  coaching_focus: { text: string }[];
+  range_days: number;
+};
+
+export async function fetchModuleAnalytics(moduleId: string, rangeDays = 30) {
+  return api.get<ModuleAnalyticsPayload>(
+    `/api/hatch/admin/analytics/module/${encodeURIComponent(moduleId)}?range_days=${rangeDays}`,
+  );
+}
+
+export async function patchModuleHealth(
+  moduleId: string,
+  healthStatus: 'on_track' | 'at_risk' | 'behind',
+) {
+  return api.patch<{ ok: boolean; health_status: string; health_status_source: string }>(
+    `/api/hatch/admin/analytics/module/${encodeURIComponent(moduleId)}/health`,
+    { health_status: healthStatus },
+  );
+}
 
 export async function fetchHatchAdminProgress() {
   return api.get<{

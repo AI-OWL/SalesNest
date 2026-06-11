@@ -8,6 +8,15 @@ import type { AssignedRep } from '@/types/module'
 import { cn } from '@/lib/utils'
 import { postHatchCourseEnroll } from '@/features/hatch-admin/api'
 import { getTeamMembers } from '@/features/settings/api'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+
+export type HatchCourseEnrollOption = { id: string; title: string }
 
 type HatchCourseEnrollModalProps = {
   courseId: string
@@ -17,6 +26,10 @@ type HatchCourseEnrollModalProps = {
   initialProfileIds?: string[]
   /** When set, used instead of `/api/reps` mock list. */
   assignableReps?: AssignedRep[]
+  /** When set, manager can pick which course to assign (e.g. from Team tab). */
+  courseOptions?: HatchCourseEnrollOption[]
+  /** Preferred course when `courseOptions` is provided. */
+  initialCourseId?: string
 }
 
 function initialsFromName(name: string): string {
@@ -32,7 +45,17 @@ export function HatchCourseEnrollModal({
   onEnrolled,
   initialProfileIds = [],
   assignableReps,
+  courseOptions,
+  initialCourseId,
 }: HatchCourseEnrollModalProps) {
+  const pickCourseId = useCallback(() => {
+    if (!courseOptions?.length) return courseId
+    const preferred = initialCourseId?.trim()
+    if (preferred && courseOptions.some((c) => c.id === preferred)) return preferred
+    return courseOptions[0]!.id
+  }, [courseId, courseOptions, initialCourseId])
+
+  const [selectedCourseId, setSelectedCourseId] = useState(pickCourseId)
   const [selectedRepIds, setSelectedRepIds] = useState<string[]>(() => [...initialProfileIds])
   const [searchRep, setSearchRep] = useState('')
   const [loading, setLoading] = useState(false)
@@ -47,8 +70,16 @@ export function HatchCourseEnrollModal({
   useEffect(() => setMounted(true), [])
 
   useEffect(() => {
+    setSelectedCourseId(pickCourseId())
+  }, [pickCourseId])
+
+  useEffect(() => {
     setSelectedRepIds([...initialProfileIds])
   }, [courseId, initialProfileIds])
+
+  const activeCourseId = courseOptions?.length ? selectedCourseId : courseId
+  const activeCourseTitle =
+    courseOptions?.find((c) => c.id === activeCourseId)?.title ?? courseTitle
 
   useEffect(() => {
     if (assignableReps?.length) {
@@ -109,7 +140,7 @@ export function HatchCourseEnrollModal({
     setSummary(null)
     setLastResults(null)
     try {
-      const res = await postHatchCourseEnroll(courseId, selectedRepIds)
+      const res = await postHatchCourseEnroll(activeCourseId, selectedRepIds)
       if (res.error || !res.data) {
         setSummary(res.error || 'Enrollment failed')
         return
@@ -127,7 +158,7 @@ export function HatchCourseEnrollModal({
     } finally {
       setLoading(false)
     }
-  }, [courseId, onEnrolled, selectedRepIds])
+  }, [activeCourseId, onEnrolled, selectedRepIds])
 
   const assignLabel =
     selectedRepIds.length === 0
@@ -164,9 +195,32 @@ export function HatchCourseEnrollModal({
             <h2 id="hatch-enroll-modal-title" className="text-[17px] font-bold tracking-tight text-[color:var(--t1)]">
               Assign course
             </h2>
-            <p className="mt-1 truncate text-[14px] font-medium text-[color:var(--t1)]/85" title={courseTitle}>
-              {courseTitle}
-            </p>
+            {courseOptions && courseOptions.length > 1 ? (
+              <div className="mt-2">
+                <label htmlFor="hatch-enroll-course" className="sr-only">
+                  Course to assign
+                </label>
+                <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+                  <SelectTrigger
+                    id="hatch-enroll-course"
+                    className="h-10 w-full border-[color:rgba(255,255,255,0.14)] bg-[color:var(--s2)] text-[14px] font-medium text-[color:var(--t1)]"
+                  >
+                    <SelectValue placeholder="Select a course…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courseOptions.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <p className="mt-1 truncate text-[14px] font-medium text-[color:var(--t1)]/85" title={activeCourseTitle}>
+                {activeCourseTitle}
+              </p>
+            )}
           </div>
           <button
             type="button"

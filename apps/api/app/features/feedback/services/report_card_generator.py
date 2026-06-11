@@ -659,20 +659,20 @@ Return ONLY valid JSON, no markdown:
                 )
         if not focus:
             focus = [
-                "Open with a crisp purpose for the call in one sentence.",
-                "Ask one open question before you explain your offer.",
-                "Mirror the prospect’s concern, then answer.",
+                "Run another Hatch bot call — open with a crisp purpose in one sentence.",
+                "In your next bot session, ask one open question before you explain your offer.",
+                "Practice mirroring the prospect’s concern with the bot, then answer.",
             ]
 
         narrative = (summary_paragraph or "").strip()
         if len(narrative) < 40:
             narrative = (
                 "Here is a structured snapshot from your rubric and transcript stats. "
-                "Use the focus list and line-level corrections (if any) as your rehearsal checklist."
+                "Take your lowest-scoring skills into the next Hatch bot practice call."
             )
         narrative = (
             narrative
-            + " Keep rehearsing the lowest-scoring skills first — they move the needle fastest."
+            + " Your fastest path forward is another live bot session focused on the gaps above — not pen-and-paper rehearsal."
         )[:4000]
 
         return GrowthInsights(
@@ -748,8 +748,8 @@ Return ONLY valid JSON with this exact shape:
     {{"category_key": "fillers_disfluency", "label": "Fillers & disfluency", "score": 0-100, "insight": "..."}},
     {{"category_key": "structure_confidence", "label": "Structure & confidence", "score": 0-100, "insight": "..."}}
   ],
-  "focus_areas": ["5–8 concise bullets: what to prioritize next, ordered by impact"],
-  "growth_narrative": "3–5 sentences: encouragement, biggest lever for growth, and how to practice (include delivery if relevant)"
+  "focus_areas": ["5–8 concise bullets: skills to prioritize in the next Hatch bot practice call, ordered by impact — not offline homework"],
+  "growth_narrative": "3–5 sentences: encouragement, biggest lever for growth, and a clear nudge to run another bot practice session focused on those gaps (not pen-and-paper rehearsal)"
 }}
 
 Scores must be integers 0–100. Be specific and actionable; avoid generic praise."""

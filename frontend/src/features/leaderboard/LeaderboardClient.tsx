@@ -269,7 +269,7 @@ function ProfileMetricBars({ entry, caps }: { entry: LeaderboardEntry; caps: Boa
 function LeaderboardDualRadar({
   axes,
   centerTop = 'YOU',
-  centerBottom = 'vs cohort',
+  centerBottom = 'vs board',
 }: {
   axes: InsightAxis[]
   centerTop?: string

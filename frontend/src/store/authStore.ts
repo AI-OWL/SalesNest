@@ -11,8 +11,13 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
 import { isLocalMode } from '@/lib/auth/authMode';
 import { clearClientAuthStorage } from '@/lib/auth/clearClientAuthStorage';
+import { formatAuthErrorForUser } from '@/lib/auth/formatAuthErrorForUser';
 
 const log = createLogger('store.auth');
+
+function toUserAuthError(error: unknown) {
+  return { message: formatAuthErrorForUser(error) };
+}
 
 export { isLocalMode };
 
@@ -579,7 +584,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         password: normalizedPassword,
       });
 
-      if (error) return { error };
+      if (error) return { error: toUserAuthError(error) };
 
       set({
         session: data.session,
@@ -601,7 +606,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { error: null };
     } catch (error: any) {
       log.error('sign_in_exception', withError(error));
-      return { error };
+      return { error: toUserAuthError(error) };
     }
   },
 
@@ -631,10 +636,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           queryParams,
         },
       });
-      return { error: error ?? null };
+      return { error: error ? toUserAuthError(error) : null };
     } catch (error: any) {
       log.error('sign_in_google_exception', withError(error));
-      return { error: error ?? null };
+      return { error: toUserAuthError(error) };
     }
   },
 

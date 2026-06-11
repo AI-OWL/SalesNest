@@ -431,7 +431,7 @@ export default function HatchLeaderboardPage() {
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
-              {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} in cohort
+              {leaderboardData.length} learner{leaderboardData.length !== 1 ? 's' : ''} ranked
             </span>
           </div>
         </header>
@@ -506,7 +506,7 @@ export default function HatchLeaderboardPage() {
               <div className="min-w-0">
                 <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Full leaderboard</h2>
                 <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-                  Everyone in your cohort — search by name or open a row for a coaching compare.
+                  Everyone on the board — search by name or open a row for a coaching compare.
                 </p>
               </div>
               <div className="relative w-full sm:max-w-[280px]">

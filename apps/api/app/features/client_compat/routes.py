@@ -271,7 +271,7 @@ async def notifications_unread_count(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = profile_for_user(db, uid)
-        raw = nf.build_notifications(db, uid, profile)
+        raw = nf.build_notifications_cached(db, uid, profile)
         all_sorted = sorted(raw, key=lambda x: x.get("created_at") or "", reverse=True)
         return {"count": nf.count_unread(all_sorted)}
 
@@ -286,7 +286,7 @@ async def notifications_list(
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = profile_for_user(db, uid)
-        raw = nf.build_notifications(db, uid, profile)
+        raw = nf.build_notifications_cached(db, uid, profile)
         all_sorted = sorted(raw, key=lambda x: x.get("created_at") or "", reverse=True)
         filtered = nf.sort_and_filter(all_sorted, filter)
         total = len(filtered)
@@ -318,6 +318,7 @@ async def notification_mark_read(notification_id: str, current_user=Depends(get_
         inbox = {**inbox, "read_ids": read_ids}
         profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
         db.commit()
+    nf.invalidate_notification_feed_cache(uid)
     return {"ok": True}
 
 
@@ -334,6 +335,7 @@ async def notification_delete(notification_id: str, current_user=Depends(get_cur
         inbox = {**inbox, "dismissed_ids": dismissed}
         profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
         db.commit()
+    nf.invalidate_notification_feed_cache(uid)
     return {"ok": True}
 
 
@@ -342,7 +344,7 @@ async def notifications_read_all(current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
         profile = _notification_profile(db, uid)
-        raw = nf.build_notifications(db, uid, profile)
+        raw = nf.build_notifications_cached(db, uid, profile)
         ids = [str(n["id"]) for n in raw if n.get("id")]
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
@@ -353,6 +355,7 @@ async def notifications_read_all(current_user=Depends(get_current_user)):
         inbox = {**inbox, "read_ids": list(read_set)}
         profile.onboarding_data = {**od, nf.INBOX_KEY: inbox}
         db.commit()
+    nf.invalidate_notification_feed_cache(uid)
     return {"ok": True}
 
 

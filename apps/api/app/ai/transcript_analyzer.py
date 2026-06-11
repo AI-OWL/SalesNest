@@ -59,7 +59,7 @@ Also provide:
 - **Overall Score**: Weighted average (0-100)
 - **Key Strengths**: 2-3 things they did well
 - **Areas for Improvement**: 2-3 specific things to work on
-- **Next Steps**: 1-2 actionable recommendations
+- **Next Steps**: 1–2 recommendations to start another practice call with the Hatch voice bot, naming the exact skills from their gaps to focus on (e.g. objection handling, discovery questions). Do NOT suggest pen-and-paper exercises, offline script writing, or reviewing without practicing live with the bot.
 - **User line coaching** (`user_turn_coaching`): For **each** substantive **user** (sales rep) turn in the transcript (up to **8** entries), provide coaching. Prioritize turns that are unclear, pushy, weak on discovery, or miss rapport. `user_said` must be an **exact or near-verbatim quote** from the transcript (do not invent lines). For each: `what_was_wrong` (one short sentence — what hurt the call at that moment) and `better_approach` (one or two sentences the rep can say next time; conversational, not corporate). If the rep only had one short turn, still coach it unless it is already excellent. If there were zero user turns, return [].
 - **Objection Analysis**: For EACH objection raised by the buyer, provide:
   - The objection itself (what they said)
@@ -312,8 +312,8 @@ Analyze this sales conversation and provide scores."""
                 "Focus on specific objection handling techniques",
             ],
             "next_steps": [
-                "Review transcript and identify improvement areas",
-                "Try another session with a different persona type",
+                "Start another practice call with the Hatch bot and focus on objection handling",
+                "Run the same scenario again and work on open discovery questions before you pitch",
             ],
             "metrics": {
                 **basic_metrics,

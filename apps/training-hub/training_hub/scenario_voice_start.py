@@ -6,11 +6,12 @@ Shared by Training Hub API routes and Playground (predefined slug ids).
 
 from __future__ import annotations
 
+import uuid
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
-from app.features.personas.dto import PersonaCreate
-from app.features.personas.engine import PersonaEngine
+from app.features.personas.dto import PersonaCreate, PersonaResponse
 from app.features.training.dto import TrainingSessionCreate
 from app.features.training.engine import TrainingEngine
 from app.features.training.voice_persona_bridge import SCENARIO_PRACTICE_TAG
@@ -113,8 +114,43 @@ def persona_payload_from_predefined(
     )
 
 
+def persona_response_from_predefined(
+    scenario: PredefinedScenario,
+    user_name: str,
+    *,
+    call_direction: str = "outbound",
+) -> PersonaResponse:
+    """In-memory persona for voice — no DB row (faster session start)."""
+    payload = persona_payload_from_predefined(scenario, user_name, call_direction=call_direction)
+    now = datetime.now(timezone.utc)
+    return PersonaResponse(
+        id=uuid.uuid4(),
+        name=payload.name,
+        industry=payload.industry,
+        disc_type=payload.disc_type,
+        gender=payload.gender,
+        age_range=payload.age_range,
+        tone=payload.tone,
+        objection_patterns=list(payload.objection_patterns or []),
+        background=payload.background,
+        system_prompt=payload.system_prompt,
+        is_active=True,
+        big5_traits=dict(payload.big5_traits or {}),
+        vad_valence=payload.vad_valence,
+        vad_arousal=payload.vad_arousal,
+        vad_dominance=payload.vad_dominance,
+        dominant_emotion=payload.dominant_emotion,
+        created_at=now,
+        updated_at=now,
+    )
+
+
 def session_metadata_from_predefined(
-    scenario: PredefinedScenario, *, call_direction: str, training_case: str
+    scenario: PredefinedScenario,
+    *,
+    call_direction: str,
+    training_case: str,
+    user_name: Optional[str] = None,
 ) -> dict:
     vd = scenario.voice_directives
     voice = (vd.preferred_tts_voice or "").strip().lower()
@@ -134,6 +170,8 @@ def session_metadata_from_predefined(
         "call_direction": direction,
         "training_case": training_case,
     }
+    if user_name:
+        meta["practice_user_name"] = user_name.strip()[:200]
     if direction == "inbound":
         reason = (scenario.card_description or scenario.title or "").strip()
         if reason:
@@ -162,23 +200,17 @@ async def start_predefined_scenario_session(
     direction = normalize_call_direction(call_direction)
     tcase = normalize_training_case(training_case)
 
-    pe = PersonaEngine()
-    persona = await pe.create_persona(
-        persona_payload_from_predefined(scenario, user_name, call_direction=direction)
-    )
-    if not persona or not persona.id:
-        raise RuntimeError("Failed to create scenario persona")
-
     engine = TrainingEngine(token=token)
     meta = session_metadata_from_predefined(
         scenario,
         call_direction=direction,
         training_case=tcase,
+        user_name=user_name,
     )
     created = await engine.create_session(
         TrainingSessionCreate(
             user_id=str(user_id),
-            persona_id=str(persona.id),
+            persona_id=None,
             lead_id=None,
             session_type="voice",
             metadata=meta,
@@ -187,4 +219,5 @@ async def start_predefined_scenario_session(
     if not created:
         raise RuntimeError("Failed to create training session")
 
-    return str(created.id), str(persona.id)
+    # No DB persona row — voice agent resolves prospect from session metadata at connect time.
+    return str(created.id), scenario.id

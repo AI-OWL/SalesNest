@@ -262,7 +262,7 @@ export function WorkspaceDashboard({
           <WorkspaceCourseDesignCards dashboard={dashboard} cc={cc} draftStats={draftStats} />
         </div>
 
-        <WorkspaceModuleThroughputSection dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
+        <WorkspaceModuleThroughputSection dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} rangeDays={rangeDays} />
 
         {!compactToLog ? (
           <>

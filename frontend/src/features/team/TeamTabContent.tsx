@@ -99,7 +99,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   const [members, setMembers]         = useState<TeamMember[]>([])
   const [loading, setLoading]         = useState(true)
   const [profileRep, setProfileRep]   = useState<SkillRadarRepSeries | null>(null)
-  const [assignTarget, setAssignTarget] = useState<{ rep: SkillRadarRepSeries; courseId: string; courseTitle: string } | null>(null)
+  const [assignTarget, setAssignTarget] = useState<{ rep: SkillRadarRepSeries; initialCourseId?: string } | null>(null)
   const [libraryCourseOptions, setLibraryCourseOptions] = useState<{ id: string; title: string }[]>([])
   const [repsPage, setRepsPage] = useState(1)
 
@@ -147,16 +147,13 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
     return () => { cancelled = true }
   }, [])
 
-  const resolveCourseForAssign = useCallback(() => {
-    return libraryCourseOptions.find((c) => c.id)?.id ?? null
-  }, [libraryCourseOptions])
-
-  const openAssignForMember = useCallback((member: TeamMember) => {
-    const courseId = resolveCourseForAssign()
-    if (!courseId) { showToast('Publish a Hatch course in the Library before assigning.', 'error'); return }
-    const lib = libraryCourseOptions.find((c) => c.id === courseId)
-    setAssignTarget({ rep: memberToSkillRep(member), courseId, courseTitle: lib?.title ?? 'Training program' })
-  }, [libraryCourseOptions, resolveCourseForAssign, showToast])
+  const openAssignForMember = useCallback((member: TeamMember, initialCourseId?: string) => {
+    if (libraryCourseOptions.length === 0) {
+      showToast('Publish a Hatch course in the Library before assigning.', 'error')
+      return
+    }
+    setAssignTarget({ rep: memberToSkillRep(member), initialCourseId })
+  }, [libraryCourseOptions, showToast])
 
   const handleFlagMember = useCallback(async (member: TeamMember) => {
     if (flaggedRepIds.has(member.id)) { showToast('Already flagged for coaching follow-up.', 'success'); return }
@@ -488,10 +485,11 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         onClose={() => setProfileRep(null)}
         onAssignCourse={(rep, courseId) => {
           const member = members.find((m) => m.id === rep.user_id)
-          if (member) openAssignForMember(member)
-          else if (courseId && rep.user_id) {
-            const lib = libraryCourseOptions.find((c) => c.id === courseId)
-            setAssignTarget({ rep, courseId, courseTitle: lib?.title ?? 'Training program' })
+          if (member) openAssignForMember(member, courseId)
+          else if (libraryCourseOptions.length === 0) {
+            showToast('Publish a Hatch course in the Library before assigning.', 'error')
+          } else {
+            setAssignTarget({ rep, initialCourseId: courseId })
           }
         }}
         onFlagRep={(rep) => {
@@ -501,10 +499,15 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         isFlagged={Boolean(profileUserId && flaggedRepIds.has(profileUserId))}
       />
 
-      {assignTarget && (
+      {assignTarget && libraryCourseOptions.length > 0 && (
         <HatchCourseEnrollModal
-          courseId={assignTarget.courseId}
-          courseTitle={assignTarget.courseTitle}
+          courseId={assignTarget.initialCourseId ?? libraryCourseOptions[0]!.id}
+          courseTitle={
+            libraryCourseOptions.find((c) => c.id === (assignTarget.initialCourseId ?? libraryCourseOptions[0]!.id))
+              ?.title ?? 'Training program'
+          }
+          courseOptions={libraryCourseOptions}
+          initialCourseId={assignTarget.initialCourseId}
           initialProfileIds={assignTarget.rep.user_id ? [assignTarget.rep.user_id] : []}
           assignableReps={assignableReps}
           onClose={() => setAssignTarget(null)}

@@ -1,0 +1,286 @@
+"""
+SalesNest FastAPI application entry point — initialization and lifespan hooks.
+
+Package layout: ``app/core`` (config, DB, security), ``app/features`` (routers),
+``app/voice``. Training Hub routes come from ``apps/training-hub/``;
+LangGraph / Hatch AI live in ``apps/ai-orchestrator/``.
+"""
+
+from app.bootstrap_paths import ensure_app_paths
+
+ensure_app_paths()
+
+import logging
+
+from app.config import settings
+from app.core.logging_config import configure_logging
+
+_log_level = getattr(logging, settings.LOG_LEVEL.upper(), logging.INFO)
+configure_logging(level=_log_level, json_logs=bool(settings.LOG_JSON))
+
+import app.models
+
+# Create logger instance (stdlib; goes through configured root handler)
+logger = logging.getLogger(__name__)
+
+# IMPORTANT: Apply httpx compatibility patch BEFORE any Supabase imports
+from app.utils.httpx_compat import ensure_proxy_keyword_support
+
+ensure_proxy_keyword_support()
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import Response
+from training_hub.routes import router as training_hub_router
+
+from app.core.http_helpers import (
+    correlation_id_from_request,
+    internal_error_message,
+    json_error_body,
+)
+from app.features.admin_dashboard import router as admin_dashboard_router
+from app.features.analytics import routes as analytics_routes
+from app.features.auth import routes as auth_routes
+from app.features.client_compat import routes as client_compat_routes
+from app.features.company_dna import routes as company_dna_routes
+from app.features.crm import routes as crm_routes
+from app.features.gamification import routes as gamification_routes
+from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
+from app.features.hatch_admin import routes as hatch_admin_routes
+from app.features.hatch_ai import routes as hatch_ai_routes
+from app.features.hatch_courses import routes as hatch_courses_routes
+from app.features.hatch_leaderboard import routes as hatch_leaderboard_routes
+from app.features.hatch_learning import routes as hatch_learning_routes
+from app.features.hatch_placement import routes as hatch_placement_routes
+from app.features.health import routes as health_routes
+from app.features.heatmap import routes as heatmap_routes
+from app.features.intelligence import routes as intelligence_routes
+from app.features.intelligence.company_intelligence_routes import (
+    router as company_intelligence_router,
+)
+from app.features.intelligence.location_routes import router as location_intel_router
+from app.features.invitations import routes as invitation_routes
+from app.features.onboarding import routes as onboarding_routes
+from app.features.personas import routes as persona_routes
+from app.features.playground import routes as playground_routes
+from app.features.scoring import routes as scoring_routes
+from app.features.settings import routes as settings_routes
+from app.features.training import routes as training_routes
+from app.features.user import routes as user_routes
+from app.features.webhooks import router as webhooks_router
+from app.features.workspace import routes as workspace_routes
+from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
+from app.voice.compat_router import router as voice_compat_router
+
+app = FastAPI(
+    title="SalesNest API",
+    description="AI-powered sales training platform",
+    version="1.0.0",
+)
+
+# CORS configuration - allow both ports for development
+allowed_origins = [
+    "http://localhost:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
+]
+
+# Add FRONTEND_URL if it's set and not already in the list
+if settings.FRONTEND_URL and settings.FRONTEND_URL not in allowed_origins:
+    allowed_origins.append(settings.FRONTEND_URL)
+
+# Remove duplicates and None values
+allowed_origins = list(set([origin for origin in allowed_origins if origin]))
+
+# Log CORS configuration for debugging
+logger.info("CORS allowed origins: %s", allowed_origins)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allow all origins in development
+    allow_credentials=True,
+    allow_methods=["*"],  # Allow all methods
+    allow_headers=["*"],  # Allow all headers
+    expose_headers=[
+        "*",
+        "X-Correlation-ID",
+        "X-Response-Time",
+        "X-Total-Count",
+    ],
+    max_age=600,
+)
+
+# Compress JSON responses larger than 1KB (outer middleware runs first on request)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(RequestTracingMiddleware)
+
+
+def _error_cors_headers(request: Request) -> dict[str, str]:
+    """CORS + tracing headers on error responses (middleware may have set correlation_id)."""
+    h = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Methods": "*",
+        "Access-Control-Allow-Headers": "*",
+    }
+    cid = correlation_id_from_request(request)
+    if cid:
+        h[CORRELATION_HEADER] = cid
+    return h
+
+
+# Global exception handlers to ensure CORS headers are always sent
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """Ensure CORS headers are sent even on HTTP exceptions"""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=json_error_body(exc.detail, request),
+        headers=_error_cors_headers(request),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content=json_error_body(exc.errors(), request, code="VALIDATION_ERROR"),
+        headers=_error_cors_headers(request),
+    )
+
+
+@app.exception_handler(Exception)
+async def general_exception_handler(request: Request, exc: Exception):
+    """Ensure CORS headers are sent even on unhandled exceptions"""
+    import traceback
+
+    cid = correlation_id_from_request(request)
+    logger.error(
+        "Unhandled exception%s: %s\n%s",
+        f" [correlation_id={cid}]" if cid else "",
+        exc,
+        traceback.format_exc(),
+    )
+    return JSONResponse(
+        status_code=500,
+        content=json_error_body(internal_error_message(exc), request, code="INTERNAL_ERROR"),
+        headers=_error_cors_headers(request),
+    )
+
+
+# Health check (short public cache — safe: no auth, version only)
+_HEALTH_CACHE = {"Cache-Control": "public, max-age=15"}
+
+
+# Health check
+@app.get("/")
+async def root():
+    return JSONResponse(
+        content={"status": "healthy", "service": "SalesNest API", "version": app.version},
+        headers=_HEALTH_CACHE,
+    )
+
+
+@app.get("/health")
+async def health_check():
+    return JSONResponse(
+        content={"status": "ok", "version": app.version},
+        headers=_HEALTH_CACHE,
+    )
+
+
+@app.head("/")
+async def root_head():
+    """Support curl -I / (no body)."""
+    return Response(status_code=200)
+
+
+@app.head("/health")
+async def health_head():
+    """Support curl -I /health (no body)."""
+    return Response(status_code=200)
+
+
+@app.get("/api/cors-test")
+async def cors_test():
+    """Test endpoint to verify CORS is working"""
+    return {
+        "status": "ok",
+        "message": "CORS is configured correctly",
+        "allowed_origins": allowed_origins,
+    }
+
+
+# Include feature routers
+app.include_router(auth_routes.router, prefix="/api/auth", tags=["Authentication"])
+app.include_router(webhooks_router.router, prefix="/api/webhooks", tags=["Webhooks"])
+app.include_router(
+    admin_dashboard_router.router,
+    prefix="/api/admin-dashboard",
+    tags=["Admin Dashboard"],
+)
+app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
+app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
+app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
+app.include_router(training_hub_router, prefix="/api/training-hub", tags=["Training Hub"])
+app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
+app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
+app.include_router(
+    location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]
+)
+app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
+app.include_router(
+    workspace_routes.router,
+    prefix="/api/workspace",
+    tags=["Workspace Integrations"],
+)
+app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
+app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])
+app.include_router(heatmap_routes.router, prefix="/api/heatmap", tags=["Skill Heatmaps"])
+app.include_router(health_routes.router, prefix="/api/health", tags=["Health"])
+app.include_router(onboarding_routes.router, prefix="/api/onboarding", tags=["Onboarding"])
+app.include_router(company_dna_routes.router, prefix="/api/company-dna", tags=["Company DNA"])
+app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
+app.include_router(
+    company_intelligence_router,
+    prefix="/api/hatch/admin",
+    tags=["Hatch Company Intelligence"],
+)
+app.include_router(hatch_ai_routes.router, prefix="/api/hatch/ai", tags=["Hatch AI"])
+app.include_router(
+    hatch_leaderboard_routes.router,
+    prefix="/api/hatch",
+    tags=["Hatch Leaderboard"],
+)
+app.include_router(hatch_learning_routes.router, prefix="/api/hatch/learn", tags=["Hatch Learning"])
+app.include_router(
+    hatch_monitoring_routes.router,
+    prefix="/api/hatch/admin",
+    tags=["Hatch Admin Monitoring"],
+)
+app.include_router(
+    hatch_placement_routes.router,
+    prefix="/api/hatch/placement",
+    tags=["Hatch Placement"],
+)
+app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
+app.include_router(settings_routes.router, prefix="/api", tags=["Settings"])
+app.include_router(
+    hatch_courses_routes.router,
+    prefix="/api/hatch/courses",
+    tags=["Hatch Courses"],
+)
+app.include_router(
+    playground_routes.router,
+    prefix="/api/playground",
+    tags=["Playground"],
+)
+app.include_router(client_compat_routes.router)
+
+# Human-parity voice agent — WebSocket at /api/voice/agent/ws/{session_id}
+app.include_router(voice_compat_router)

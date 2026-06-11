@@ -27,7 +27,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout';
 import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
 import { useAuthStore } from '@/store/authStore';
-import { ScoreDisplay } from '@/components/gamification';
+import { ScoreDisplay } from '@/components/gamification/ScoreDisplay';
 import { cn } from '@/lib/utils';
 
 interface TranscriptEntry {

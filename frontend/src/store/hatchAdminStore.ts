@@ -28,6 +28,10 @@ import {
   getCoursePreview,
 } from '@/features/hatch-admin/api';
 
+function isTransientAuthError(error: string | null, status?: number): boolean {
+  return status === 401 || error === 'Not authenticated' || error === 'Session expired';
+}
+
 interface HatchAdminState {
   // Data
   companyDna: CompanyDna | null;
@@ -89,7 +93,11 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     try {
       const result = await getDashboard();
       if (result.error) {
-        set({ error: result.error, loading: false, initialized: true });
+        set({
+          error: result.error,
+          loading: false,
+          initialized: isTransientAuthError(result.error, result.status) ? get().initialized : true,
+        });
         return;
       }
       set({
@@ -109,7 +117,11 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     try {
       const result = await getEnhancedDashboard();
       if (result.error) {
-        set({ error: result.error, loading: false, initialized: true });
+        set({
+          error: result.error,
+          loading: false,
+          initialized: isTransientAuthError(result.error, result.status) ? get().initialized : true,
+        });
         return;
       }
       set({

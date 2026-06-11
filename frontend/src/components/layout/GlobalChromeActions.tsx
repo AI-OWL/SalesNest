@@ -16,6 +16,7 @@ export function GlobalChromeActions({ className }: { className?: string }) {
 
   return (
     <div
+      data-tour-id="global-chrome"
       className={cn(
         'flex items-center gap-0.5 rounded-2xl bg-[color:var(--s2)]/95 p-1',
         'ring-1 ring-inset ring-white/[0.1] shadow-[0_8px_28px_-12px_rgba(0,0,0,0.45)]',

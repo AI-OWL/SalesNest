@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Search, LayoutDashboard, Users, Phone, Trophy,
   Settings, Bell, GraduationCap, Zap, Swords,
-  ShoppingBag, Award, MessageSquare, Mic, BarChart2,
+  Award, MessageSquare, Mic, BarChart2,
   ChevronRight, Clock, X, ArrowRight
 } from 'lucide-react'
 import { useAuthStore, type UserRole } from '@/store/authStore'
@@ -53,7 +53,6 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     nav('Voice Mirror', Mic, '/analytics/voice-mirror', 'WPM, fillers, pacing'),
     nav('Daily Challenge', Zap, '/daily-challenge', "Today's scenario"),
     nav('Certifications', Award, '/certifications', 'Earn verified certs'),
-    nav('Power-Up Shop', ShoppingBag, '/shop', 'Spend XP on power-ups'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
     nav('Settings', Settings, '/settings', 'Profile, security, appearance'),
     nav('Training courses', GraduationCap, '/hatch/learn', 'Hatch-powered learning'),

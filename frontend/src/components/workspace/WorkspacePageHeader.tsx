@@ -1,12 +1,7 @@
 'use client';
 
-import { RangeSegmentedControl, type RangeSegmentOption } from '@/components/ui/range-segmented-control';
-
-const RANGE_OPTIONS: readonly RangeSegmentOption[] = [
-  { key: '7d', value: 7, label: '7D' },
-  { key: '30d', value: 30, label: '30D' },
-  { key: '90d', value: 90, label: '90D' },
-];
+import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
 export type WorkspacePageHeaderProps = {
   roleLabel: string;
@@ -14,8 +9,8 @@ export type WorkspacePageHeaderProps = {
   displayFirstName: string;
   company: string;
   industryLine?: string | null;
-  rangeDays: number;
-  onRangeDaysChange: (days: number) => void;
+  dateRange: AnalyticsDateRange;
+  onDateRangeChange: (range: AnalyticsDateRange) => void;
 };
 
 export function WorkspacePageHeader({
@@ -24,8 +19,8 @@ export function WorkspacePageHeader({
   displayFirstName,
   company,
   industryLine,
-  rangeDays,
-  onRangeDaysChange,
+  dateRange,
+  onDateRangeChange,
 }: WorkspacePageHeaderProps) {
   return (
     <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -45,10 +40,9 @@ export function WorkspacePageHeader({
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <RangeSegmentedControl
-          value={rangeDays}
-          options={RANGE_OPTIONS}
-          onChange={onRangeDaysChange}
+        <AnalyticsDateRangeControl
+          value={dateRange}
+          onChange={onDateRangeChange}
           ariaLabel="Dashboard time range"
           className="shrink-0"
         />

@@ -41,6 +41,7 @@ export type DnaMetricCardProps = {
   icon: ComponentType<{ className?: string }>
   iconTone?: DnaMetricIconTone
   className?: string
+  onClick?: () => void
 }
 
 /** KPI tile on Company DNA and Integrations — matches enterprise surface panels. */
@@ -51,10 +52,13 @@ export function DnaMetricCard({
   icon: Icon,
   iconTone = 'blue',
   className,
+  onClick,
 }: DnaMetricCardProps) {
   const tone = METRIC_ICON_TONE[iconTone]
-  return (
-    <article className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-4', className)}>
+  const interactive = Boolean(onClick)
+
+  const inner = (
+    <>
       <div className="mb-3 flex items-start justify-between gap-3">
         <p className={cn('text-[12px] font-medium', DNA_CARD_MUTED)}>{title}</p>
         <span className={cn('rounded-lg p-1.5', tone.wrap)}>
@@ -65,6 +69,31 @@ export function DnaMetricCard({
         {value}
       </p>
       <p className={cn('mt-1.5 text-[13px] leading-snug', DNA_CARD_MUTED)}>{subtitle}</p>
+      {interactive ? (
+        <p className="mt-3 text-[11px] font-medium text-[color:var(--blue)]">Tap to view details →</p>
+      ) : null}
+    </>
+  )
+
+  if (interactive) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn(
+          ENTERPRISE_SURFACE_PANEL,
+          'w-full px-5 py-4 text-left transition hover:-translate-y-0.5 hover:border-[color:var(--line)] hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.35)]',
+          className,
+        )}
+      >
+        {inner}
+      </button>
+    )
+  }
+
+  return (
+    <article className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-4', className)}>
+      {inner}
     </article>
   )
 }

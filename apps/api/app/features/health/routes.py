@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.config import settings
-from app.database import engine
+from app.database import database_configuration_hint, engine
 
 router = APIRouter()
 
@@ -35,13 +35,17 @@ async def db_connectivity_check():
             "version": version,
         }
     except Exception as e:
-        # Return a normal response (not an unhandled exception) so CORS headers can be applied.
+        config_hint = database_configuration_hint()
+        hint = config_hint or (
+            "Check apps/api/.env DATABASE_URL / DIRECT_URL points to a reachable Postgres host "
+            "and includes sslmode=require for Supabase."
+        )
         return JSONResponse(
             status_code=500,
             content={
                 "ok": False,
                 "db_mode": settings.DB_MODE,
                 "error": str(e),
-                "hint": "Check apps/api/.env DATABASE_URL points to Supabase Postgres (not localhost) and includes sslmode=require.",
+                "hint": hint,
             },
         )

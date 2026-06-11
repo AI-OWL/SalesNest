@@ -489,13 +489,21 @@ export async function fetchRepDetailedProgress(userId: string) {
   return api.get<HatchRepDetailedProgressPayload>(`/api/hatch/admin/progress/${userId}`);
 }
 
-export async function fetchTeamAnalytics(rangeDays = 30) {
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { analyticsRangeQueryString } from '@/lib/analytics/analyticsDateRange';
+
+function withAnalyticsRange(path: string, range: AnalyticsDateRange): string {
+  const qs = analyticsRangeQueryString(range);
+  return `${path}?${qs}`;
+}
+
+export async function fetchTeamAnalytics(range: AnalyticsDateRange) {
   return api.get<{
     completion_over_time: { date: string; completion_pct: number }[];
     score_distribution: { label: string; count: number }[];
     heatmap: HatchTeamHeatmapCell[];
     modules_published: number;
-  }>(`/api/hatch/admin/analytics/team?range_days=${rangeDays}`);
+  }>(withAnalyticsRange('/api/hatch/admin/analytics/team', range));
 }
 
 export type AnalyticsOverviewPayload = {
@@ -508,12 +516,16 @@ export type AnalyticsOverviewPayload = {
   heatmap: HatchTeamHeatmapCell[];
   modules_published: number;
   range_days: number;
+  start_date?: string | null;
+  end_date?: string | null;
 };
 
 export type MemberAnalyticsSlicePayload = {
   detail: HatchRepDetailedProgressPayload | null;
   sessions: RepSkillSessionRow[];
   range_days: number;
+  start_date?: string | null;
+  end_date?: string | null;
 };
 
 export type AnalyticsSearchableMemberRow = {
@@ -529,15 +541,15 @@ export async function fetchAnalyticsSearchableMembers() {
   );
 }
 
-export async function fetchAnalyticsOverview(rangeDays = 30) {
+export async function fetchAnalyticsOverview(range: AnalyticsDateRange) {
   return api.get<AnalyticsOverviewPayload>(
-    `/api/hatch/admin/analytics/overview?range_days=${rangeDays}`,
+    withAnalyticsRange('/api/hatch/admin/analytics/overview', range),
   );
 }
 
-export async function fetchMemberAnalyticsSlice(userId: string, rangeDays = 30) {
+export async function fetchMemberAnalyticsSlice(userId: string, range: AnalyticsDateRange) {
   return api.get<MemberAnalyticsSlicePayload>(
-    `/api/hatch/admin/analytics/member/${encodeURIComponent(userId)}?range_days=${rangeDays}`,
+    withAnalyticsRange(`/api/hatch/admin/analytics/member/${encodeURIComponent(userId)}`, range),
   );
 }
 
@@ -555,13 +567,13 @@ export async function fetchAdminCohorts() {
 export type RepSkillSessionRow = { name: string; date: string; score: number };
 export type RepCourseRecRow = { title: string; reason: string; course_id: string };
 
-export async function fetchRepSkillAnalytics(userId: string, rangeDays = 30) {
+export async function fetchRepSkillAnalytics(userId: string, range: AnalyticsDateRange) {
   return api.get<{
     sessions: RepSkillSessionRow[];
     deltas: Record<string, number>;
     trend: number;
     course_recs: RepCourseRecRow[];
-  }>(`/api/hatch/admin/reps/${encodeURIComponent(userId)}/skill-analytics?range_days=${rangeDays}`);
+  }>(withAnalyticsRange(`/api/hatch/admin/reps/${encodeURIComponent(userId)}/skill-analytics`, range));
 }
 
 export async function fetchRepFlags() {

@@ -10,6 +10,7 @@
 
 import { createLogger, withError } from '@/lib/logging'
 import { useAuthStore } from '@/store/authStore'
+import { isLocalMode } from '@/lib/auth/authMode'
 
 const log = createLogger('api.authFetch')
 
@@ -20,11 +21,17 @@ let refreshPromise: Promise<string | null> | null = null
 let lastTokenFetch = 0
 const TOKEN_CACHE_MS = 2000 // Cache token for 2 seconds to reduce stale-token window
 
+function onAuthRoute(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.location.pathname.startsWith('/auth')
+}
+
 /**
  * Validate that a token looks like a valid JWT
  */
 function isValidJWT(token: string | null | undefined): token is string {
   if (!token || typeof token !== 'string') return false
+  if (isLocalMode && token === 'dev-token') return true
   const parts = token.split('.')
   return parts.length === 3 && parts.every(part => part.length > 0)
 }
@@ -229,8 +236,11 @@ export async function authFetch<T = unknown>(
       headers,
     })
 
-    // Handle 401 — refresh token and retry once
+    // Handle 401 — refresh token and retry once (skip in local dev: dev-token never refreshes)
     if (response.status === 401 && !skipAuth) {
+      if (isLocalMode) {
+        return { data: null, error: 'Not authenticated', status: 401 }
+      }
       log.info('http_401_attempt_refresh', { endpoint })
       lastTokenFetch = 0 // Invalidate cache
       const freshToken = await useAuthStore.getState().forceRefreshToken()
@@ -251,12 +261,16 @@ export async function authFetch<T = unknown>(
         // Retry also failed — fall through to sign out
         if (retryResponse.status === 401) {
           log.error('retry_still_401_sign_out', { endpoint })
-          await useAuthStore.getState().signOut()
+          if (!onAuthRoute()) {
+            await useAuthStore.getState().signOut()
+          }
           return { data: null, error: 'Session expired', status: 401 }
         }
       } else {
         log.error('refresh_failed_sign_out', { endpoint })
-        await useAuthStore.getState().signOut()
+        if (!onAuthRoute()) {
+          await useAuthStore.getState().signOut()
+        }
         return { data: null, error: 'Session expired', status: 401 }
       }
     }
@@ -389,6 +403,10 @@ export async function authSSE(
 
     // Handle 401 — refresh token and retry once
     if (response.status === 401) {
+      if (isLocalMode) {
+        onError?.('Not authenticated')
+        return () => {}
+      }
       log.info('sse_401_attempt_refresh', { endpoint })
       lastTokenFetch = 0
       const freshToken = await useAuthStore.getState().forceRefreshToken()
@@ -405,7 +423,9 @@ export async function authSSE(
         if (retryResponse.ok) {
           response = retryResponse
         } else if (retryResponse.status === 401) {
-          await useAuthStore.getState().signOut()
+          if (!onAuthRoute()) {
+            await useAuthStore.getState().signOut()
+          }
           onError?.('Session expired')
           return () => {}
         } else {
@@ -413,7 +433,9 @@ export async function authSSE(
           return () => {}
         }
       } else {
-        await useAuthStore.getState().signOut()
+        if (!onAuthRoute()) {
+          await useAuthStore.getState().signOut()
+        }
         onError?.('Session expired')
         return () => {}
       }

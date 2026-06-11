@@ -5,4 +5,5 @@ from app.features.auth.rbac import UserRole
 
 
 def require_manager():
-    return require_minimum_role_ctx(UserRole.MANAGER)
+    """Org admins and legacy manager/owner roles."""
+    return require_minimum_role_ctx(UserRole.ADMIN)

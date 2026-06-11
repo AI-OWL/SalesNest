@@ -130,6 +130,8 @@ class AnalyticsOverviewResponse(BaseModel):
     heatmap: list[HeatmapCell] = []
     modules_published: int = 0
     range_days: int = 30
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
 
 
 class MemberAnalyticsSliceResponse(BaseModel):
@@ -138,6 +140,8 @@ class MemberAnalyticsSliceResponse(BaseModel):
     detail: Optional[RepDetailedProgress] = None
     sessions: list[RepSkillSessionRow] = []
     range_days: int = 30
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
 
 
 class AdminCohortTeam(BaseModel):

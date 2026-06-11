@@ -6,6 +6,7 @@ import { Bell, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api/authFetch';
 import { useAuthStore } from '@/store/authStore';
+import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 import {
   NOTIFICATION_POLL_EVENT,
   NOTIFICATION_PREFS_UPDATED_EVENT,
@@ -64,6 +65,8 @@ export function NotificationPopupHost() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const userId = user?.id ?? null;
+  const authReady = useAuthReadyForApi();
+  const popupsEnabled = NOTIFICATION_POPUPS_ENABLED;
 
   const seenRef = useRef<Set<string>>(new Set());
   const bootstrappedRef = useRef(false);
@@ -151,7 +154,7 @@ export function NotificationPopupHost() {
 
   // Load prefs, then poll; keep prefs in sync with the settings screen
   useEffect(() => {
-    if (!userId) return;
+    if (!popupsEnabled || !userId || !authReady) return;
 
     let intervalId: number | undefined;
 
@@ -190,11 +193,11 @@ export function NotificationPopupHost() {
       document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener(NOTIFICATION_POLL_EVENT, onPollEvent);
     };
-  }, [userId, poll]);
+  }, [popupsEnabled, userId, authReady, poll]);
 
   // Client-triggered toasts (e.g. call completed before feed catches up)
   useEffect(() => {
-    if (!userId) return;
+    if (!popupsEnabled || !userId) return;
 
     const onToast = (e: Event) => {
       const ce = e as CustomEvent<NotificationToastEventDetail>;
@@ -216,13 +219,9 @@ export function NotificationPopupHost() {
 
     window.addEventListener(NOTIFICATION_TOAST_EVENT, onToast as EventListener);
     return () => window.removeEventListener(NOTIFICATION_TOAST_EVENT, onToast as EventListener);
-  }, [userId, pushToast]);
+  }, [popupsEnabled, userId, pushToast]);
 
-  if (!userId) return null;
-
-  if (!NOTIFICATION_POPUPS_ENABLED) {
-    return null;
-  }
+  if (!popupsEnabled || !userId) return null;
 
   return (
     <div

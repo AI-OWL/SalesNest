@@ -14,9 +14,10 @@ import { AnalyticsDashboardSkeleton } from '@/components/analytics/AnalyticsDash
 import { MemberAnalyticsDashboard } from '@/components/analytics/MemberAnalyticsDashboard';
 import { MemberSearchPicker, type MemberOption } from '@/components/analytics/MemberSearchPicker';
 import type { HatchRepProgressRow } from '@/features/hatch-admin/api';
+import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import {
-  analyticsMemberQueryKey,
   analyticsOverviewQueryKey,
+  analyticsMemberQueryKey,
   analyticsSearchableMembersQueryKey,
   ANALYTICS_MEMBER_STALE_MS,
   ANALYTICS_MEMBERS_STALE_MS,
@@ -25,18 +26,18 @@ import {
   loadAnalyticsSearchableMembers,
   loadMemberAnalyticsSlice,
   prefetchMemberAnalyticsSlice,
-  type AnalyticsRangeDays,
 } from '@/lib/analytics/analyticsQuery';
+import {
+  analyticsRangeLabel,
+  analyticsRangeQueryKey,
+  DEFAULT_ANALYTICS_DATE_RANGE,
+  effectiveRangeDays,
+  type AnalyticsDateRange,
+} from '@/lib/analytics/analyticsDateRange';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { workspaceEmptyStateCopy, onboardingAssignCtaPhase } from '@/lib/workspace/workspaceOnboardingCta';
 import { cn } from '@/lib/utils';
-
-const RANGES: { id: AnalyticsRangeDays; label: string }[] = [
-  { id: 7, label: '7D' },
-  { id: 30, label: '30D' },
-  { id: 90, label: '90D' },
-];
 
 function repLabel(rep: HatchRepProgressRow): string {
   return rep.full_name?.trim() || rep.email?.split('@')[0]?.trim() || 'Member';
@@ -49,7 +50,8 @@ function teamLabel(rep: HatchRepProgressRow): string {
 
 export default function LearningAnalyticsClient() {
   const queryClient = useQueryClient();
-  const [rangeDays, setRangeDays] = useState<AnalyticsRangeDays>(30);
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
+  const rangeDays = effectiveRangeDays(dateRange);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
 
   const membersQuery = useQuery({
@@ -59,15 +61,15 @@ export default function LearningAnalyticsClient() {
   });
 
   const overviewQuery = useQuery({
-    queryKey: analyticsOverviewQueryKey(rangeDays),
-    queryFn: () => loadAnalyticsOverview(rangeDays),
+    queryKey: analyticsOverviewQueryKey(dateRange),
+    queryFn: () => loadAnalyticsOverview(dateRange),
     staleTime: ANALYTICS_OVERVIEW_STALE_MS,
     placeholderData: keepPreviousData,
   });
 
   const memberQuery = useQuery({
-    queryKey: analyticsMemberQueryKey(selectedMemberId ?? '', rangeDays),
-    queryFn: () => loadMemberAnalyticsSlice(selectedMemberId!, rangeDays),
+    queryKey: analyticsMemberQueryKey(selectedMemberId ?? '', dateRange),
+    queryFn: () => loadMemberAnalyticsSlice(selectedMemberId!, dateRange),
     enabled: Boolean(selectedMemberId),
     staleTime: ANALYTICS_MEMBER_STALE_MS,
     placeholderData: keepPreviousData,
@@ -127,7 +129,7 @@ export default function LearningAnalyticsClient() {
     utils.book_append_sheet(
       wb,
       utils.json_to_sheet([
-        { scope, range_days: rangeDays, exported_at: new Date().toISOString() },
+        { scope, range_key: analyticsRangeQueryKey(dateRange), range_days: rangeDays, exported_at: new Date().toISOString() },
       ]),
       'summary',
     );
@@ -160,7 +162,7 @@ export default function LearningAnalyticsClient() {
         'member_modules',
       );
     }
-    writeFileXLSX(wb, `analytics-${scope.toLowerCase().replace(/\s+/g, '-')}-${rangeDays}d.xlsx`);
+    writeFileXLSX(wb, `analytics-${scope.toLowerCase().replace(/\s+/g, '-')}-${analyticsRangeQueryKey(dateRange)}.xlsx`);
   };
 
   const overviewPending = overviewQuery.isPending && !overview;
@@ -217,7 +219,7 @@ export default function LearningAnalyticsClient() {
                 onboardingReady={onboardingReady}
                 onboardingVariant="repProgress"
                 onMemberPrefetch={(userId) => {
-                  void prefetchMemberAnalyticsSlice(queryClient, userId, rangeDays);
+                  void prefetchMemberAnalyticsSlice(queryClient, userId, dateRange);
                 }}
                 className="w-full sm:min-w-[260px] sm:max-w-[300px]"
               />
@@ -229,23 +231,11 @@ export default function LearningAnalyticsClient() {
               >
                 <Download className="size-3.5" /> Export
               </button>
-              <div className="inline-flex h-9 items-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
-                {RANGES.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setRangeDays(r.id)}
-                    className={cn(
-                      'rounded-[8px] px-3 py-1 text-[12px] font-semibold transition-colors',
-                      rangeDays === r.id
-                        ? 'bg-[color:var(--blue)] text-white'
-                        : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                    )}
-                  >
-                    {r.label}
-                  </button>
-                ))}
-              </div>
+              <AnalyticsDateRangeControl
+                value={dateRange}
+                onChange={setDateRange}
+                ariaLabel="Analytics time range"
+              />
             </div>
           </div>
         </header>
@@ -314,8 +304,8 @@ export default function LearningAnalyticsClient() {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 text-[13px] text-[color:var(--t2)]">
             <span>
               {selectedDisplayName
-                ? `Viewing ${selectedDisplayName} · ${rangeDays}-day window`
-                : `Team overview · ${rangeDays}-day window`}
+                ? `Viewing ${selectedDisplayName} · ${analyticsRangeLabel(dateRange)}`
+                : `Team overview · ${analyticsRangeLabel(dateRange)}`}
             </span>
             <div className="inline-flex items-center gap-3">
               <Link

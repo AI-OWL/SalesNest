@@ -3,6 +3,8 @@ Hatch Admin Monitoring Routes - Endpoints for monitoring rep progress
 """
 
 import logging
+from datetime import date
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -47,32 +49,58 @@ async def get_analytics_searchable_members(auth: AuthContext = Depends(require_a
 @router.get("/analytics/team", response_model=TeamAnalyticsResponse)
 async def get_team_analytics(
     range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchMonitoringService()
-    return service.get_team_analytics(auth.org_id, auth.user_id, auth.role, days=range_days)
+    return service.get_team_analytics(
+        auth.org_id,
+        auth.user_id,
+        auth.role,
+        days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+    )
 
 
 @router.get("/analytics/overview", response_model=AnalyticsOverviewResponse)
 async def get_analytics_overview(
     range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
     """Unified admin analytics payload — one request for the overview page."""
     service = HatchMonitoringService()
-    return service.get_analytics_overview(auth.org_id, auth.user_id, auth.role, days=range_days)
+    return service.get_analytics_overview(
+        auth.org_id,
+        auth.user_id,
+        auth.role,
+        days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+    )
 
 
 @router.get("/analytics/member/{user_id}", response_model=MemberAnalyticsSliceResponse)
 async def get_member_analytics_slice(
     user_id: str,
     range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
     """Member drill-down without reloading team overview."""
     service = HatchMonitoringService()
     return service.get_member_analytics_slice(
-        auth.org_id, user_id, auth.user_id, auth.role, days=range_days
+        auth.org_id,
+        user_id,
+        auth.user_id,
+        auth.role,
+        days=range_days,
+        start_date=start_date,
+        end_date=end_date,
     )
 
 
@@ -132,10 +160,18 @@ async def get_admin_cohorts(auth: AuthContext = Depends(require_admin())):
 async def get_rep_skill_analytics(
     user_id: str,
     range_days: int = 30,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
     auth: AuthContext = Depends(require_admin()),
 ):
     service = HatchMonitoringService()
-    return service.get_rep_skill_analytics(auth.org_id, user_id, days=range_days)
+    return service.get_rep_skill_analytics(
+        auth.org_id,
+        user_id,
+        range_days=range_days,
+        start_date=start_date,
+        end_date=end_date,
+    )
 
 
 @router.get("/rep-flags", response_model=RepFlagsListResponse)

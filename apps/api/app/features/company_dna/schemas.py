@@ -234,6 +234,47 @@ class LibraryHatchWizardExtractResponse(BaseModel):
     truncated: bool = False
 
 
+ProfileStrengthDimension = Literal["product", "objections", "icp", "competitors", "pricing"]
+
+
+class ProfileStrengthGapItem(BaseModel):
+    dimension: ProfileStrengthDimension
+    label: str
+    score: int = Field(ge=0, le=100)
+    weight_pct: int = Field(ge=0, le=100)
+    potential_gain: int = Field(ge=0, le=100)
+    missing: List[str] = Field(default_factory=list)
+
+
+class ProfileStrengthGapsResponse(BaseModel):
+    overall: int = Field(ge=0, le=100)
+    remaining: int = Field(ge=0, le=100)
+    health_scores: HealthScores
+    gaps: List[ProfileStrengthGapItem] = Field(default_factory=list)
+    coach_tips: List[str] = Field(default_factory=list)
+
+
+class ProfileStrengthStepRequest(BaseModel):
+    messages: List[LibraryHatchWizardMessage] = Field(default_factory=list, max_length=48)
+    focus_dimension: Optional[ProfileStrengthDimension] = None
+
+
+class ProfileStrengthStepResponse(BaseModel):
+    complete: bool = False
+    headline: str = ""
+    subline: str = ""
+    question: str = ""
+    ui_kind: Literal["free_text", "single_select", "multi_select"] = "free_text"
+    suggested_replies: List[str] = Field(default_factory=list)
+    placeholder: str = ""
+    assistant_message: str = ""
+    applied_summary: str = ""
+    overall: int = Field(default=0, ge=0, le=100)
+    remaining: int = Field(default=0, ge=0, le=100)
+    focus_dimension: ProfileStrengthDimension = "product"
+    company_dna: Optional[CompanyDnaWire] = None
+
+
 class SectionUpdateBody(BaseModel):
     content: Any
 

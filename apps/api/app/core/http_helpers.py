@@ -31,6 +31,15 @@ def json_error_body(
 
 def internal_error_message(exc: Exception) -> str:
     """Avoid leaking internals when DEBUG is off."""
+    from app.core.database import DATABASE_URL
+    from app.core.db_config_check import database_config_error_message
+
+    msg = str(exc)
+    if "could not translate host name" in msg and "REGION.pooler.supabase.com" in msg:
+        hint = database_config_error_message(settings.DB_MODE, DATABASE_URL)
+        if hint:
+            return hint
+
     if settings.DEBUG:
         return f"Internal server error: {exc!s}"
     return "Internal server error"

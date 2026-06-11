@@ -13,6 +13,7 @@ import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollMo
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary'
 import { useRepFlags } from '@/hooks/useRepFlags'
 import { useRepSkillDetail } from '@/hooks/useRepSkillDetail'
+import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange'
 import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCenterTypes'
 import {
   buildAssignableFromMembers,
@@ -133,7 +134,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   )
 
   const profileUserId = profileRep?.user_id ?? null
-  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(profileUserId, 30)
+  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(profileUserId, DEFAULT_ANALYTICS_DATE_RANGE)
   const assignableReps = useMemo(() => buildAssignableFromMembers(members), [members])
 
   useEffect(() => {

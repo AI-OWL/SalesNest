@@ -6,10 +6,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, X } from 'lucide-react'
 import {
-  companyDnaQueryKeys,
-  companyDnaStaleMs,
-  loadCompanyDnaWire,
-  loadModuleSuggestions,
+  companyDnaSuggestionsQueryOptions,
+  companyDnaWorkspaceQueryOptions,
 } from '@/lib/companyDnaQuery'
 import type { CompanyDnaWire, HealthScores, ModuleSuggestion } from '@/types/companyDna'
 import { useAuthStore } from '@/store/authStore'
@@ -188,21 +186,12 @@ export function CompanyDnaResumeStrip({ className }: CompanyDnaResumeStripProps)
   const stripEnabled = !hideByRoute && DNA_ROLES.has(role)
 
   const dnaQuery = useQuery({
-    queryKey: companyDnaQueryKeys.workspace,
-    queryFn: loadCompanyDnaWire,
-    staleTime: companyDnaStaleMs,
+    ...companyDnaWorkspaceQueryOptions(),
     enabled: stripEnabled,
-    refetchOnWindowFocus: true,
-    refetchInterval: 30_000,
   })
 
   const suggestionsQuery = useQuery({
-    queryKey: companyDnaQueryKeys.suggestions,
-    queryFn: loadModuleSuggestions,
-    staleTime: companyDnaStaleMs,
-    enabled: stripEnabled && Boolean(dnaQuery.data),
-    refetchOnWindowFocus: true,
-    refetchInterval: 30_000,
+    ...companyDnaSuggestionsQueryOptions(stripEnabled && Boolean(dnaQuery.data)),
   })
 
   if (!stripEnabled || dismissed) return null

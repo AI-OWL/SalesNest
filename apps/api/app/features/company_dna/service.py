@@ -308,8 +308,9 @@ class CompanyDnaSalesnestService:
         with get_db_session() as db:
             row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if row:
-                rehydrate_structured_dna_from_saved_blocks(row)
-                cfg_row = None
+                changed = False
+                if rehydrate_structured_dna_from_saved_blocks(row):
+                    changed = True
                 from app.models.hatch_config import HatchConfig
 
                 cfg_row = (
@@ -322,12 +323,16 @@ class CompanyDnaSalesnestService:
                 )
 
                 if backfill_structured_dna_from_crm_snapshot(row, cfg_row):
+                    changed = True
+                new_hs = recalculate_health_scores(row)
+                old_hs = row.health_scores if isinstance(row.health_scores, dict) else {}
+                if new_hs != old_hs:
+                    row.health_scores = new_hs
+                    changed = True
+                if changed:
+                    row.updated_at = _utcnow()
                     db.flush()
-                hs = recalculate_health_scores(row)
-                row.health_scores = hs
-                row.updated_at = _utcnow()
-                db.flush()
-                apply_admin_brief_if_needed(db, row, allow_llm=False)
+                    apply_admin_brief_if_needed(db, row, allow_llm=False)
                 return _dna_to_wire(row)
 
             org = db.query(Organization).filter(Organization.id == organization_id).first()

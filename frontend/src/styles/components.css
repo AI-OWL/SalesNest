@@ -375,16 +375,91 @@
   gap: 2px;
 }
 
-.sn-sidebar__user-name-row {
+.sn-sidebar__footer-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
-.sn-sidebar__user-name-row .sn-sidebar__user-name {
-  flex: 1 1 0;
-  min-width: 0;
+.sn-sidebar__theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid var(--line2);
+  background: color-mix(in oklab, var(--t1) 3%, var(--s2));
+  flex-shrink: 0;
+}
+
+.sn-sidebar__theme-toggle--skeleton {
+  width: 56px;
+  height: 32px;
+  opacity: 0.45;
+}
+
+.sn-sidebar__theme-toggle--skeleton.sn-sidebar__theme-toggle--collapsed {
+  width: 32px;
+}
+
+.sn-sidebar__theme-toggle--collapsed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: color-mix(in oklab, var(--t2) 88%, var(--t1) 12%);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.sn-sidebar__theme-toggle--collapsed:hover {
+  background: color-mix(in oklab, var(--t1) 6%, var(--s3));
+  color: var(--t1);
+}
+
+.sn-sidebar__theme-segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in oklab, var(--t2) 82%, var(--t1) 18%);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.sn-sidebar__theme-segment:hover {
+  color: var(--t1);
+  background: color-mix(in oklab, var(--t1) 5%, transparent);
+}
+
+.sn-sidebar__theme-segment--active {
+  background: color-mix(in oklab, var(--blue) 14%, var(--s3));
+  color: var(--blue);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--blue) 12%, transparent);
+}
+
+.sn-sidebar__theme-segment:focus-visible {
+  outline: none;
+}
+
+.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__footer-actions {
+  flex-direction: column;
+  gap: 6px;
 }
 
 .sn-sidebar__logout-btn {
@@ -394,7 +469,7 @@
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  margin-left: auto;
+  margin-left: 0;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -424,10 +499,6 @@
   stroke-linejoin: round;
 }
 
-.sn-sidebar.sn-sidebar--collapsed .sn-sidebar__logout-btn {
-  margin-left: 0;
-}
-
 .sn-sidebar__avatar {
   width: 28px;
   height: 28px;
@@ -440,14 +511,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.sn-sidebar__online-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--g);
-  flex-shrink: 0;
 }
 
 .sn-sidebar__brand-wordmark {

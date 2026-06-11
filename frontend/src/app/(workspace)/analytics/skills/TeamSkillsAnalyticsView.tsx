@@ -20,6 +20,8 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
+import { analyticsRangeComparisonLead } from '@/lib/analytics/analyticsDateRange';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
@@ -57,18 +59,6 @@ import {
   resolveRepContext,
 } from '@/app/(workspace)/analytics/skills/teamSkillsRepUtils';
 import { fetchHatchCoursesForLibrary } from '@/lib/library/hatchCoursesForLibrary';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-type RangeDays = 7 | 30 | 90;
-
-const RANGES: { id: RangeDays; label: string }[] = [
-  { id: 7, label: '7D' },
-  { id: 30, label: '30D' },
-  { id: 90, label: '90D' },
-];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -192,12 +182,6 @@ function TeamSelector({
   );
 }
 
-function skillKpiComparisonLead(rangeDays: RangeDays): string {
-  if (rangeDays === 7) return 'prior week';
-  if (rangeDays === 90) return 'prior quarter';
-  return 'last month';
-}
-
 type SkillKpiCardDef = {
   title: string;
   valueDisplay: string;
@@ -212,7 +196,6 @@ type SkillKpiCardDef = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function TeamSkillsAnalyticsView() {
-  const [rangeDays, setRangeDays] = useState<RangeDays>(30);
   const [selectedTeam, setSelectedTeam] = useState<AdminTeam>({
     id: 'all',
     name: 'All teams',
@@ -248,7 +231,7 @@ export default function TeamSkillsAnalyticsView() {
   const {
     enhancedDashboard, dashboard, loading, initialized, error,
     fetchEnhancedDashboard, teamAnalytics, enrolledProgressReps,
-    setRangeDays: setCcRangeDays, refetchWorkspaceData, workspaceDataVersion,
+    dateRange, setDateRange, rangeDays, refetchWorkspaceData, workspaceDataVersion,
   } = useHatchCommandCenterData();
 
   const selectedRepUserId = useMemo(() => {
@@ -256,7 +239,7 @@ export default function TeamSkillsAnalyticsView() {
     return resolveRepContext(selectedRep, enrolledProgressReps).userId;
   }, [selectedRep, enrolledProgressReps]);
 
-  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(selectedRepUserId, rangeDays);
+  const { sessions, deltas, trend, courseRecs } = useRepSkillDetail(selectedRepUserId, dateRange);
 
   useEffect(() => {
     if (!teams.length) return;
@@ -319,7 +302,7 @@ export default function TeamSkillsAnalyticsView() {
     : (effectiveDashboard?.team_stats.in_progress ?? 0);
 
   const skillKpiCards = useMemo((): SkillKpiCardDef[] => {
-    const periodLead = skillKpiComparisonLead(rangeDays);
+    const periodLead = analyticsRangeComparisonLead(dateRange);
     const strongestScore = strongestDim ? dimAvg[strongestDim as SkillRadarDimension] : null;
     const focusPct = displayTeamFocus?.weakest[0]?.pct;
 
@@ -358,7 +341,7 @@ export default function TeamSkillsAnalyticsView() {
       },
     ];
   }, [
-    rangeDays,
+    dateRange,
     teamAvg,
     filteredReps.length,
     activeInProgram,
@@ -447,7 +430,6 @@ export default function TeamSkillsAnalyticsView() {
     );
   };
 
-  const onRangeChange = (d: RangeDays) => { setRangeDays(d); setCcRangeDays(d); };
   const refresh = () => {
     setSelectedRep(null);
     void fetchEnhancedDashboard();
@@ -487,18 +469,11 @@ export default function TeamSkillsAnalyticsView() {
                   loading={teamsLoading}
                 />
 
-                <div className="flex items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
-                  {RANGES.map((r) => (
-                    <button
-                      key={r.id} type="button"
-                      onClick={() => onRangeChange(r.id)}
-                      className={cn(
-                        'rounded-md px-3.5 py-1.5 text-[11px] font-bold transition-all',
-                        rangeDays === r.id ? 'bg-[color:var(--blue)] text-white shadow-sm' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                      )}
-                    >{r.label}</button>
-                  ))}
-                </div>
+                <AnalyticsDateRangeControl
+                  value={dateRange}
+                  onChange={setDateRange}
+                  ariaLabel="Team skills time range"
+                />
 
                 <button
                   type="button" onClick={refresh} disabled={isLoading}
@@ -592,7 +567,7 @@ export default function TeamSkillsAnalyticsView() {
                 ))}
               </section>
 
-              <TeamInsightBanner focus={displayTeamFocus} rangeDays={rangeDays} />
+              <TeamInsightBanner focus={displayTeamFocus} dateRange={dateRange} />
 
               {/* Radar */}
               <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 pb-5 pt-5 shadow-sm">

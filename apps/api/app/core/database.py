@@ -13,6 +13,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from app.core.config import settings
+from app.core.db_config_check import (
+    database_config_error_message,
+    database_url_looks_like_placeholder,
+)
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +63,20 @@ else:
     else:
         # Fallback to DATABASE_URL
         DATABASE_URL = settings.DATABASE_URL
+
+
+_DB_CONFIG_HINT = database_config_error_message(settings.DB_MODE, DATABASE_URL)
+if _DB_CONFIG_HINT:
+    log.error("[Database] %s", _DB_CONFIG_HINT)
+elif database_url_looks_like_placeholder(DATABASE_URL):
+    log.error(
+        "[Database] DIRECT_URL/DATABASE_URL looks like a template — API requests that hit Postgres will fail."
+    )
+
+
+def database_configuration_hint() -> Optional[str]:
+    """Non-None when .env still contains example placeholders."""
+    return _DB_CONFIG_HINT or database_config_error_message(settings.DB_MODE, DATABASE_URL)
 
 
 # Create SQLAlchemy engine

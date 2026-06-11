@@ -18,7 +18,6 @@ import {
   TrendingUp,
   Trophy,
   Users,
-  Zap,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -82,19 +81,6 @@ type GoldenPatternItem = { title: string; body: string; badge: string };
 
 type PracticeVolPoint = { label: string; count: number; startMs: number };
 type ScoreTrendPoint = { idx: number; label: string; raw: number; roll: number; tipDate: string };
-type WeeklyNarrative = {
-  headline: string;
-  summary: string;
-  one_thing_to_do: string;
-  encouragement: string;
-};
-type WeeklyIntelligence = {
-  total_sessions: number;
-  score_delta: number;
-  overall_score_this_week: number;
-  narrative: WeeklyNarrative | null;
-  narrative_pending: boolean;
-};
 
 // ─── Data helpers ─────────────────────────────────────────────────────────────
 
@@ -790,17 +776,6 @@ export default function HatchLearnAnalyticsPage() {
     staleTime: 60_000,
   });
 
-  const { data: weeklyIntel } = useQuery({
-    queryKey: ['weekly-intelligence', user?.id],
-    queryFn: async () => {
-      const r = await authFetch<WeeklyIntelligence>('/api/analytics/weekly-intelligence');
-      if (r.error || !r.data) return null;
-      return r.data;
-    },
-    enabled: Boolean(user?.id && initialized),
-    staleTime: 60_000,
-  });
-
   const g = dash?.gamification;
 
   const periodSessions = useMemo(() => sessionsInTimeframe(allSessions, timeframe), [allSessions, timeframe]);
@@ -848,9 +823,11 @@ export default function HatchLearnAnalyticsPage() {
 
   const timeframeLabel = TIMEFRAMES.find((t) => t.id === timeframe)?.label ?? 'This period';
 
+  const hasSkillData = (skillRadarData?.current?.calls_analyzed ?? 0) > 0;
+
   const skillInsights = useMemo(() => {
     const current = skillRadarData?.current;
-    if (!current) return null;
+    if (!current || !hasSkillData) return null;
     const rows = Object.entries(current)
       .filter(([k, v]) => typeof v === 'number' && !['calls_analyzed', 'computed_at'].includes(k))
       .map(([key, value]) => ({ key, score: Number(value) }))
@@ -866,7 +843,7 @@ export default function HatchLearnAnalyticsPage() {
       weakest: growth[0] ? fmt(growth[0].key) : null,
       weakestScore: growth[0]?.score ?? null,
     };
-  }, [skillRadarData]);
+  }, [skillRadarData, hasSkillData]);
 
   const waiting = Boolean(user?.id && initialized) && dashPending;
 
@@ -891,7 +868,7 @@ export default function HatchLearnAnalyticsPage() {
     'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
   );
 
-  const scoreDeltaRounded = Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta);
+  const scoreDeltaRounded = Math.round(weekOverWeek.delta);
   const sessionD = kpiWeekSessionDelta.delta;
   const sessionChange =
     sessionD === 0 ? 'Same pace' : sessionD > 0 ? `+${sessionD} vs prior week` : `${sessionD} vs prior week`;
@@ -979,99 +956,6 @@ export default function HatchLearnAnalyticsPage() {
                 </DropdownMenu>
               </div>
             </header>
-
-            {isNewToAnalytics && (
-              <section
-                aria-label="Getting started"
-                className="rounded-[12px] border border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6"
-              >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
-                <h2 className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-                  Your performance report fills in as you practice
-                </h2>
-                <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  You do not have scored simulations yet, so charts and averages stay quiet. That is normal on day one — run a short practice or finish a module quiz, then come back to see trends and coaching tailored to you.
-                </p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link
-                    href="/training"
-                    className={cn(
-                      'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
-                      'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
-                    )}
-                  >
-                    <Play className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                    Practice hub
-                    <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-                  </Link>
-                  <Link
-                    href="/hatch/learn"
-                    className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
-                  >
-                    Training course
-                  </Link>
-                </div>
-              </section>
-            )}
-
-            {/* ── AI Coach Summary ─────────────────────────────────────────── */}
-            <section className={cn(SURFACE, 'border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6')}>
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
-                  <Zap className="size-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Hatch Coach Summary</p>
-                  {weeklyIntel?.narrative ? (
-                    <>
-                      <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
-                        {weeklyIntel.narrative.headline}
-                      </p>
-                      <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-                        {weeklyIntel.narrative.summary}
-                        {weeklyIntel.narrative.one_thing_to_do && (
-                          <> <strong className="text-[color:var(--t1)]">Next step:</strong> {weeklyIntel.narrative.one_thing_to_do}</>
-                        )}
-                        {weeklyIntel.narrative.encouragement && <> {weeklyIntel.narrative.encouragement}</>}
-                      </p>
-                    </>
-                  ) : weeklyIntel?.narrative_pending ? (
-                    <>
-                      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">Generating your Hatch coaching summary...</p>
-                      <p className="mt-1 text-[13px] text-[color:var(--t2)]">We are analyzing your latest performance data. Refresh in a moment.</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">
-                        {isNewToAnalytics
-                          ? 'Welcome — your Hatch coaching summary appears after your first scored runs'
-                          : 'Complete scored sessions to unlock your Hatch coaching summary'}
-                      </p>
-                      <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                        {isNewToAnalytics
-                          ? 'We will highlight strengths, growth areas, and one clear next step as soon as we have a bit of signal from your practice.'
-                          : "Run a few practice sessions and we'll tell you exactly what to work on and why."}
-                      </p>
-                    </>
-                  )}
-                </div>
-                {(weeklyIntel?.overall_score_this_week != null || g?.average_score != null) && (
-                  <div className="hidden shrink-0 text-right sm:block">
-                    <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">
-                      {Math.round(weeklyIntel?.overall_score_this_week ?? g?.average_score ?? 0)}
-                    </p>
-                    <p className="mt-1 text-[11px] text-[color:var(--t2)]">avg score</p>
-                    {((weeklyIntel?.score_delta ?? weekOverWeek.delta) !== 0) && (
-                      <p className={cn('mt-1 text-[12px] font-semibold', (weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0 ? 'text-[color:var(--blue)]' : 'text-red-400')}>
-                        {(weeklyIntel?.score_delta ?? weekOverWeek.delta) > 0
-                          ? `↑ +${Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta)}`
-                          : `↓ ${Math.round(weeklyIntel?.score_delta ?? weekOverWeek.delta)}`} this week
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </section>
 
             {/* ── KPI tiles (same shell as Learning Analytics / B2B program view) ─ */}
             <section aria-label="Summary metrics">
@@ -1164,6 +1048,40 @@ export default function HatchLearnAnalyticsPage() {
               </dl>
             </section>
 
+            {isNewToAnalytics && (
+              <section
+                aria-label="Getting started"
+                className="rounded-[12px] border border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6"
+              >
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
+                <h2 className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+                  Your performance report fills in as you practice
+                </h2>
+                <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  You do not have scored simulations yet, so charts and averages stay quiet. That is normal on day one — run a short practice or finish a module quiz, then come back to see trends and coaching tailored to you.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link
+                    href="/training"
+                    className={cn(
+                      'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+                      'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
+                    )}
+                  >
+                    <Play className="size-3.5 text-[color:var(--blue)]" aria-hidden />
+                    Practice hub
+                    <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
+                  </Link>
+                  <Link
+                    href="/hatch/learn"
+                    className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
+                  >
+                    Training course
+                  </Link>
+                </div>
+              </section>
+            )}
+
             {/* ── Practice cadence + score signal (single story) ──────────── */}
             <section aria-label="Practice cadence and score trend">
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -1200,14 +1118,40 @@ export default function HatchLearnAnalyticsPage() {
             {/* ── Skill web + Skill analysis ────────────────────────────────── */}
             <section aria-label="Skill profile" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
-                <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Skill web</h2>
-                <p className="mb-4 text-[12px] text-[color:var(--t2)]">Your communication profile — asymmetric shape shows where to focus</p>
-                <SkillRadar data={skillRadarData ?? undefined} loading={skillRadarPending} compact />
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Skill web</h2>
+                    <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                      Your communication profile from scored practice sessions
+                    </p>
+                  </div>
+                  {hasSkillData ? (
+                    <p className="text-[11px] font-medium tabular-nums text-[color:var(--t3)]">
+                      {skillRadarData?.current?.calls_analyzed} session
+                      {(skillRadarData?.current?.calls_analyzed ?? 0) === 1 ? '' : 's'} scored
+                    </p>
+                  ) : null}
+                </div>
+                {skillRadarPending ? (
+                  <div className="flex min-h-[220px] items-center justify-center">
+                    <Loader2 className="size-6 animate-spin text-[color:var(--t2)]" aria-label="Loading skill web" />
+                  </div>
+                ) : hasSkillData && skillRadarData?.current ? (
+                  <SkillRadar data={skillRadarData} loading={false} compact />
+                ) : (
+                  <EmptyInsight message="Complete scored practice sessions to see your skill web." />
+                )}
               </div>
               <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
                 <h2 className="mb-1 text-[15px] font-semibold text-[color:var(--t1)]">Skill analysis</h2>
-                <p className="mb-4 text-[12px] text-[color:var(--t2)]">Ranked strengths and growth areas from your scored sessions</p>
-                {skillInsights ? (
+                <p className="mb-4 text-[12px] text-[color:var(--t2)]">
+                  Ranked strengths and growth areas from your session scorecards
+                </p>
+                {skillRadarPending ? (
+                  <div className="flex min-h-[220px] items-center justify-center">
+                    <Loader2 className="size-6 animate-spin text-[color:var(--t2)]" aria-label="Loading skill analysis" />
+                  </div>
+                ) : skillInsights ? (
                   <div className="space-y-5">
                     <div>
                       <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--g)]">
@@ -1272,7 +1216,7 @@ export default function HatchLearnAnalyticsPage() {
                     )}
                   </div>
                 ) : (
-                  <EmptyInsight message="Complete a few scored sessions to unlock skill analysis." />
+                  <EmptyInsight message="Complete scored practice sessions to unlock skill analysis." />
                 )}
               </div>
             </section>

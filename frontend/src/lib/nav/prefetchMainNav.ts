@@ -1,13 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query'
-import {
-  companyDnaQueryKeys,
-  companyDnaStaleMs,
-  loadCompanyDnaWire,
-} from '@/lib/companyDnaQuery'
+import { companyDnaWorkspaceQueryOptions } from '@/lib/companyDnaQuery'
 import {
   prefetchAnalyticsOverview,
   prefetchAnalyticsSearchableMembers,
 } from '@/lib/analytics/analyticsQuery'
+import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange'
 import { fetchHatchCoursesForLibraryWithMeta } from '@/lib/library/hatchCoursesForLibrary'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import { setCachedLibraryCourse } from '@/lib/library/courseLessonNavCache'
@@ -31,18 +28,12 @@ export function prefetchWorkspaceNav(): void {
 }
 
 export function prefetchAnalyticsNav(queryClient: QueryClient): void {
-  void prefetchAnalyticsOverview(queryClient, 30).catch(() => {})
+  void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE).catch(() => {})
   void prefetchAnalyticsSearchableMembers(queryClient).catch(() => {})
 }
 
 export function prefetchCompanyDnaNav(queryClient: QueryClient): void {
-  void queryClient
-    .prefetchQuery({
-      queryKey: companyDnaQueryKeys.workspace,
-      queryFn: loadCompanyDnaWire,
-      staleTime: companyDnaStaleMs,
-    })
-    .catch(() => {})
+  void queryClient.prefetchQuery(companyDnaWorkspaceQueryOptions()).catch(() => {})
 }
 
 /** Warm a single course detail route (library grid hover). */

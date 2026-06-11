@@ -22,7 +22,7 @@ export default function TrainingSessionReportPage() {
           <ReportCard
             sessionId={sessionId}
             wideLayout
-            onRestart={() => router.push('/training')}
+            onRestart={() => router.push('/training#training-hub-practice')}
             onGoHome={() => router.push('/team')}
           />
         </div>

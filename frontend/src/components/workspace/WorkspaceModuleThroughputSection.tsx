@@ -19,6 +19,7 @@ export type WorkspaceModuleThroughputSectionProps = {
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
+  rangeDays?: number;
 };
 
 /**
@@ -28,18 +29,22 @@ export function WorkspaceModuleThroughputSection({
   dashboard,
   cc,
   teamAnalytics,
+  rangeDays = 30,
 }: WorkspaceModuleThroughputSectionProps) {
   const moduleRows = useMemo(
     () => buildModulePerformanceRows(teamAnalytics, dashboard, cc),
     [teamAnalytics, dashboard, cc],
   );
 
-  const { phase } = useWorkspaceOnboardingPhase({
+  const { repProgressActionPhase, onboardingReady } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
-    hasRepAnalyticsData: (teamAnalytics?.heatmap?.length ?? 0) > 0 || (moduleRows?.length ?? 0) > 0,
+    hasRepAnalyticsData: (moduleRows?.length ?? 0) > 0,
   });
-  const emptyCopy = workspaceEmptyStateCopy(phase);
+  const emptyCopy =
+    onboardingReady && repProgressActionPhase
+      ? workspaceEmptyStateCopy(repProgressActionPhase)
+      : null;
 
   return (
     <section aria-label="Module performance" className="min-w-0 shrink-0 pt-5 sm:pt-8">
@@ -70,20 +75,26 @@ export function WorkspaceModuleThroughputSection({
         </Link>
       </div>
       {moduleRows?.length ? (
-        <ModulePerformanceTable bare modules={moduleRows} />
+        <ModulePerformanceTable bare modules={moduleRows} rangeDays={rangeDays} />
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">
-            {phase === 'assign_course'
+            {onboardingReady && repProgressActionPhase === 'assign_course'
               ? workspaceCopy.modulePerformance.emptyTitle
-              : emptyCopy.title || workspaceCopy.modulePerformance.emptyTitle}
+              : emptyCopy?.title || workspaceCopy.modulePerformance.emptyTitle}
           </p>
           <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {phase === 'assign_course'
+            {onboardingReady && repProgressActionPhase === 'assign_course'
               ? 'Your team is ready — assign a course so reps can practice and module scores appear here.'
-              : emptyCopy.description || workspaceCopy.modulePerformance.emptySub}
+              : emptyCopy?.description || workspaceCopy.modulePerformance.emptySub}
           </p>
-          <WorkspaceOnboardingEmptyActions phase={phase} className="mt-3" />
+          <WorkspaceOnboardingEmptyActions
+            phase={repProgressActionPhase}
+            loading={!onboardingReady}
+            variant="repProgress"
+            assignHref="/library?tab=courses"
+            className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"
+          />
         </div>
       )}
     </section>

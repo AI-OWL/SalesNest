@@ -108,7 +108,7 @@ export default function HatchLearnSessionDetailPage() {
         durationSeconds={durationSeconds}
         isLoading={loading}
         coaching={coaching}
-        onPracticeAgain={() => router.push('/hatch/learn')}
+        onPracticeAgain={() => router.push('/training#training-hub-practice')}
       />
     </HatchLearnDashboardShell>
   );

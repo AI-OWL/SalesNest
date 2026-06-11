@@ -10,12 +10,17 @@ import {
   CreditCard,
   ExternalLink,
   Mail,
+  Map,
   Plug,
   RotateCcw,
   Send,
   Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { restartAppTourForCurrentUser } from '@/features/app-tour';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { useRouter } from 'next/navigation';
 import { getContactInboxEmail } from '@/config/contact-inbox';
 import { cn } from '@/lib/utils';
 
@@ -316,6 +321,8 @@ function ContactSupportForm({
 }
 
 export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) {
+  const router = useRouter();
+  const role = useAuthRole();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [topic, setTopic] = useState<string>(TOPIC_OPTIONS[0].value);
@@ -369,6 +376,13 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
 
   const formProps = { topic, setTopic, name, setName, email, setEmail, message, setMessage, onSubmit };
 
+  const handleRestartTour = () => {
+    const started = restartAppTourForCurrentUser();
+    if (!started) return;
+    const home = role ? defaultAppHomeForRole(role) : '/home';
+    router.push(home);
+  };
+
   if (embedded) {
     return (
       <div className="space-y-6 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -387,6 +401,36 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
         </div>
 
         <div className="h-px bg-[color:var(--line)]" />
+
+        {/* Product tour */}
+        <div className={cn(cardShell, 'p-4')}>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[color:var(--blue)]/10 ring-1 ring-inset ring-[color:var(--blue)]/20">
+                <Map className="h-4 w-4 text-[color:var(--blue)]" aria-hidden />
+              </span>
+              <div>
+                <p className="text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                  Product tour
+                </p>
+                <p className="mt-0.5 max-w-md text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  Walk through navigation, courses, analytics, and settings step by step. Pick up where
+                  you left off or replay anytime.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="shrink-0 gap-1.5 rounded-[8px] border-[color:var(--line)] bg-[color:var(--s3)] text-[12px] font-semibold"
+              onClick={handleRestartTour}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Restart tour
+            </Button>
+          </div>
+        </div>
 
         {/* Quick jump */}
         <div className="flex items-center gap-2">

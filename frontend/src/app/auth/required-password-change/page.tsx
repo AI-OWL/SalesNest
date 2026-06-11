@@ -205,7 +205,7 @@ function RequiredPasswordChangeContent() {
           <div className="sn-auth-form-glow pointer-events-none absolute inset-0 -z-10" aria-hidden />
 
           <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
-            <MarketingThemeToggle />
+            <MarketingThemeToggle modes="light-dark" />
           </div>
 
           <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-4 pt-10 sm:pt-8 lg:pt-0">

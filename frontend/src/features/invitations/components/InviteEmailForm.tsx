@@ -1,12 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Send, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Loader2, Mail, Plus, Send, ShieldCheck, UserCog, Users, X } from 'lucide-react';
 import type { SendInvitationsResponse } from '@/features/invitations/api';
+import { cn } from '@/lib/utils';
 
 interface InviteEmailFormProps {
   onSend: (
@@ -16,38 +13,73 @@ interface InviteEmailFormProps {
   ) => Promise<SendInvitationsResponse | null>;
   sending: boolean;
   disabled?: boolean;
-  /** Prefill from query (e.g. Hatch setup → /team/invite?email=) */
   initialEmail?: string | null;
+  embedded?: boolean;
 }
 
-export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: InviteEmailFormProps) {
+const ROLES = [
+  {
+    value: 'salesrep',
+    label: 'Sales rep',
+    shortLabel: 'Rep',
+    description: 'Practice calls, courses, and personal progress',
+    icon: Users,
+  },
+  {
+    value: 'manager',
+    label: 'Manager',
+    shortLabel: 'Manager',
+    description: 'Team visibility, assignments, and analytics',
+    icon: UserCog,
+  },
+] as const;
+
+const TEAM_PANEL = 'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]';
+
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+export function InviteEmailForm({
+  onSend,
+  sending,
+  disabled,
+  initialEmail,
+  embedded = false,
+}: InviteEmailFormProps) {
   const [emailInput, setEmailInput] = useState('');
   const [emails, setEmails] = useState<string[]>([]);
   const [role, setRole] = useState('salesrep');
-  const [hatchRequired, setHatchRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const e = initialEmail?.trim();
+    const e = initialEmail?.trim().toLowerCase();
     if (!e) return;
-    setEmailInput(e.toLowerCase());
+    setEmailInput(e);
   }, [initialEmail]);
+
+  const pendingCount = useMemo(() => {
+    const normalized = emailInput.trim().toLowerCase();
+    if (!normalized || !isValidEmail(normalized) || emails.includes(normalized)) {
+      return emails.length;
+    }
+    return emails.length + 1;
+  }, [emailInput, emails]);
 
   const addEmail = () => {
     const trimmed = emailInput.trim().toLowerCase();
     if (!trimmed) return;
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmed)) {
-      setError('Invalid email address');
+    if (!isValidEmail(trimmed)) {
+      setError('Enter a valid email address.');
       return;
     }
     if (emails.includes(trimmed)) {
-      setError('Email already added');
+      setError('That email is already on the list.');
       return;
     }
     if (emails.length >= 50) {
-      setError('Maximum 50 emails per batch');
+      setError('Maximum 50 emails per batch.');
       return;
     }
 
@@ -65,124 +97,207 @@ export function InviteEmailForm({ onSend, sending, disabled, initialEmail }: Inv
       e.preventDefault();
       addEmail();
     }
+    if (e.key === 'Backspace' && !emailInput && emails.length > 0) {
+      setEmails(emails.slice(0, -1));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (emailInput.trim()) addEmail();
-    if (emails.length === 0 && !emailInput.trim()) {
-      setError('Add at least one email');
+    const normalized = emailInput.trim().toLowerCase();
+    const allEmails =
+      normalized && isValidEmail(normalized) && !emails.includes(normalized)
+        ? [...emails, normalized]
+        : emails;
+    if (allEmails.length === 0) {
+      setError('Add at least one email address.');
       return;
     }
-    const allEmails = emailInput.trim()
-      ? [...emails, emailInput.trim().toLowerCase()]
-      : emails;
-    const result = await onSend(allEmails, role, hatchRequired);
+    const result = await onSend(allEmails, role, false);
     const failed = result?.failed ?? [];
     if (failed.length === 0) {
       setEmails([]);
       setEmailInput('');
+      setError(null);
+    } else {
+      setError(failed.map((item) => `${item.email}: ${item.error}`).join(' · '));
     }
   };
 
-  return (
+  const formDisabled = disabled || sending;
+
+  const form = (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label>Email addresses</Label>
-        <div className="flex gap-2">
-          <Input
-            type="text"
-            placeholder="Enter email and press Enter"
-            value={emailInput}
-            onChange={(e) => {
-              setEmailInput(e.target.value);
-              setError(null);
-            }}
-            onKeyDown={handleKeyDown}
-            disabled={disabled || sending}
-            className="h-10 border-input bg-background text-sm"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addEmail}
-            disabled={disabled || sending}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="team-invite-email-input"
+            className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]"
           >
-            Add
-          </Button>
+            Recipients
+          </label>
+          {emails.length > 0 ? (
+            <span className="text-[10px] font-semibold tabular-nums text-[color:var(--blue)]">
+              {emails.length} added
+            </span>
+          ) : null}
         </div>
-        {emails.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-2">
+
+        <div className="flex gap-2">
+          <div
+            className={cn(
+              'flex min-h-9 min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-1',
+              'transition-[border-color] duration-150 focus-within:border-[color:color-mix(in_oklab,var(--blue)_40%,transparent)]',
+            )}
+          >
             {emails.map((email) => (
               <span
                 key={email}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted text-sm"
+                className="inline-flex max-w-full items-center gap-1 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] py-0.5 pl-2 pr-0.5 text-[11px] font-medium text-[color:var(--t1)]"
               >
-                {email}
+                <span className="max-w-[180px] truncate">{email}</span>
                 <button
                   type="button"
                   onClick={() => removeEmail(email)}
-                  className="text-muted-foreground hover:text-foreground"
+                  disabled={formDisabled}
+                  className="rounded p-0.5 text-[color:var(--t3)] hover:text-[color:var(--t1)] disabled:opacity-50"
+                  aria-label={`Remove ${email}`}
                 >
-                  <X className="h-3 w-3" />
+                  <X className="size-3" />
                 </button>
               </span>
             ))}
+            <input
+              id="team-invite-email-input"
+              type="email"
+              autoComplete="off"
+              placeholder={emails.length === 0 ? 'name@company.com' : 'Add another…'}
+              value={emailInput}
+              onChange={(e) => {
+                setEmailInput(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={handleKeyDown}
+              disabled={formDisabled}
+              className="min-w-[120px] flex-1 border-0 bg-transparent py-0.5 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:outline-none focus:ring-0"
+            />
           </div>
-        )}
-        {error && (
-          <Alert variant="destructive" className="mt-2">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-[180px_minmax(0,1fr)] md:items-end">
-        <div className="space-y-2 max-w-[180px]">
-          <Label>Role</Label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            disabled={disabled || sending}
-            className="flex h-10 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+          <button
+            type="button"
+            onClick={addEmail}
+            disabled={formDisabled || !emailInput.trim()}
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s1)] disabled:opacity-40"
           >
-            <option value="salesrep">Sales Rep</option>
-            <option value="manager">Manager</option>
-          </select>
+            <Plus className="size-3.5" aria-hidden />
+            <span className="hidden sm:inline">Add</span>
+          </button>
         </div>
-
-        <div className="flex items-center gap-2 pb-2">
-          <input
-            type="checkbox"
-            id="hatch-required-email"
-            checked={hatchRequired}
-            onChange={(e) => setHatchRequired(e.target.checked)}
-            disabled={disabled || sending}
-            className="h-4 w-4 rounded border-border accent-emerald-600 dark:accent-emerald-500"
-          />
-          <Label htmlFor="hatch-required-email" className="text-sm">
-            Require Hatch onboarding
-          </Label>
-        </div>
+        <p className="text-[11px] text-[color:var(--t3)]">Press Enter or comma to add multiple addresses.</p>
       </div>
 
-      <Button
-        type="submit"
-        className="gap-2 font-semibold"
-        disabled={disabled || sending || (emails.length === 0 && !emailInput.trim())}
-      >
-        {sending ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Sending…
-          </>
-        ) : (
-          <>
-            <Send className="h-4 w-4" />
-            Send invitations ({emails.length || (emailInput.trim() ? 1 : 0)})
-          </>
-        )}
-      </Button>
+      <div className="space-y-1.5">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">Role</p>
+        <div
+          className="inline-flex w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5 sm:w-auto"
+          role="radiogroup"
+          aria-label="Invite role"
+        >
+          {ROLES.map((option) => {
+            const Icon = option.icon;
+            const selected = role === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={formDisabled}
+                onClick={() => setRole(option.value)}
+                className={cn(
+                  'inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[12px] font-semibold transition-all sm:flex-none sm:px-4',
+                  selected
+                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
+                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  formDisabled && 'opacity-50',
+                )}
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden />
+                <span className="sm:hidden">{option.shortLabel}</span>
+                <span className="hidden sm:inline">{option.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-[color:var(--t3)]">
+          {ROLES.find((r) => r.value === role)?.description ?? ''}
+        </p>
+      </div>
+
+      {error ? (
+        <p
+          className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-[12px] leading-snug text-red-300"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      {disabled ? (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-amber-400" aria-hidden />
+          <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
+            Upgrade your plan to invite more team members.
+          </p>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-3 border-t border-white/[0.04] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[11px] text-[color:var(--t2)]">
+          {pendingCount > 0 ? (
+            <>
+              <span className="font-semibold tabular-nums text-[color:var(--t1)]">{pendingCount}</span>{' '}
+              {pendingCount === 1 ? 'invite' : 'invites'} ready to send
+            </>
+          ) : (
+            'Add at least one email to continue'
+          )}
+        </p>
+        <button
+          type="submit"
+          disabled={formDisabled || pendingCount === 0}
+          className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-40 sm:w-auto"
+        >
+          {sending ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              Sending…
+            </>
+          ) : (
+            <>
+              <Send className="size-3.5" aria-hidden />
+              Send invites
+            </>
+          )}
+        </button>
+      </div>
     </form>
+  );
+
+  if (embedded) return form;
+
+  return (
+    <section id="team-invite-form" className={TEAM_PANEL}>
+      <div className="flex items-center justify-between border-b border-white/[0.04] px-5 py-3.5">
+        <div>
+          <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Invite by email</h3>
+          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
+            We email login credentials — teammates join your roster after they accept.
+          </p>
+        </div>
+        <Mail className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+      </div>
+      <div className="px-5 py-4">{form}</div>
+    </section>
   );
 }

@@ -116,14 +116,21 @@ function ChangeIndicator({ change }: { change: number }) {
 }
 
 const RANGE_PILL_GROUP =
-  'flex items-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-1'
+  'inline-flex items-center gap-0.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5'
+
+const RANGE_PILL_LABELS: Record<RangeKey, string> = {
+  week: 'Week',
+  month: 'Month',
+  year: 'Year',
+}
 
 function rangePillClass(active: boolean) {
   return cn(
-    'rounded-md px-3.5 py-1.5 text-[11px] font-bold capitalize transition-all',
+    'rounded-[8px] px-3.5 py-1.5 text-[12px] font-semibold transition-all duration-150',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--s2)]',
     active
-      ? 'bg-[color:var(--blue)] text-white shadow-sm'
-      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+      ? 'bg-[color:var(--blue)] text-white shadow-[0_1px_2px_rgba(0,0,0,0.14)]'
+      : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
   )
 }
 
@@ -725,20 +732,50 @@ export function RankingsTabContent({
 
       {/* ── Rankings table ── */}
       <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')} aria-label="Team rankings">
-        <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">
-                {isOwner ? 'Full team board' : 'Practice leaderboard'}
+        <div className="bg-[color:var(--s2)]">
+          <div className="flex flex-col gap-4 px-5 py-4 sm:px-6 sm:py-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+                Practice leaderboard
+              </p>
+              <h2 className="mt-1 text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[17px]">
+                {isOwner ? 'Full team board' : 'Everyone on the board'}
               </h2>
-              <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
+              <p className="mt-1.5 max-w-[52ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
                 {isOwner
                   ? 'Search by name, compare two reps, or open a row for a coaching brief.'
-                  : 'Everyone on the board — search by name or open a row for a peer snapshot.'}
+                  : 'Search by name or open a row for a peer snapshot.'}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Time range">
+            <div className="relative w-full shrink-0 lg:w-[min(100%,300px)]">
+              <label htmlFor="rankings-search" className="sr-only">
+                Search reps
+              </label>
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+                aria-hidden
+              />
+              <input
+                id="rankings-search"
+                type="search"
+                placeholder="Search reps…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={cn(
+                  'h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
+                  'pl-9 pr-3 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
+                  'outline-none transition-[border-color,box-shadow,background-color] duration-150',
+                  'hover:border-[color:var(--line)]',
+                  'focus-visible:border-[color:var(--bb)] focus-visible:bg-[color:var(--s2)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20',
+                )}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 px-5 pb-4 pt-0 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pb-4">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="text-[11px] font-medium text-[color:var(--t3)]">Period</span>
+              <div className={RANGE_PILL_GROUP} role="tablist" aria-label="Leaderboard time range">
                 {(['week', 'month', 'year'] as const).map((k) => (
                   <button
                     key={k}
@@ -748,48 +785,50 @@ export function RankingsTabContent({
                     onClick={() => setUiRange(k)}
                     className={rangePillClass(uiRange === k)}
                   >
-                    {k}
+                    {RANGE_PILL_LABELS[k]}
                   </button>
                 ))}
               </div>
-              {isOwner && (
-                <>
-                  {compareIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setCompareIds([])}
-                      className="h-10 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]"
-                    >
-                      Clear
-                    </button>
-                  )}
+              <span className="text-[11px] text-[color:var(--t3)]" aria-live="polite">
+                {RANGE_LABELS[uiRange]}
+                {filtered.length > 0
+                  ? ` · ${filtered.length} rep${filtered.length === 1 ? '' : 's'}`
+                  : ''}
+              </span>
+            </div>
+
+            {isOwner ? (
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                {compareIds.length > 0 ? (
                   <button
                     type="button"
-                    disabled={compareIds.length < 2}
-                    onClick={() => setCompareOpen(true)}
+                    onClick={() => setCompareIds([])}
                     className={cn(
-                      'flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-[12px] font-semibold transition-colors',
-                      compareIds.length >= 2
-                        ? 'bg-[color:var(--blue)] text-white hover:brightness-110'
-                        : 'cursor-not-allowed border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t3)]',
+                      'inline-flex h-9 items-center rounded-[9px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
+                      'px-3 text-[12px] font-medium text-[color:var(--t2)] transition-colors',
+                      'hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
                     )}
                   >
-                    <GitCompareArrows className="h-3.5 w-3.5" />
-                    Compare {compareIds.length > 0 ? `(${compareIds.length}/2)` : ''}
+                    Clear
                   </button>
-                </>
-              )}
-              <div className="relative w-full sm:max-w-[280px]">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" aria-hidden />
-                <input
-                  type="search"
-                  placeholder="Search reps…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t2)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25"
-                />
+                ) : null}
+                <button
+                  type="button"
+                  disabled={compareIds.length < 2}
+                  onClick={() => setCompareOpen(true)}
+                  className={cn(
+                    'inline-flex h-9 items-center gap-1.5 rounded-[9px] px-3.5 text-[12px] font-semibold transition-all',
+                    compareIds.length >= 2
+                      ? 'bg-[color:var(--blue)] text-white hover:brightness-110'
+                      : 'cursor-not-allowed border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t3)]',
+                  )}
+                >
+                  <GitCompareArrows className="size-3.5" aria-hidden />
+                  Compare
+                  {compareIds.length > 0 ? ` (${compareIds.length}/2)` : ''}
+                </button>
               </div>
-            </div>
+            ) : null}
           </div>
         </div>
         <div className="overflow-x-auto">

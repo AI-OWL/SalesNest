@@ -46,6 +46,51 @@ export interface HealthScores {
   pricing: number
 }
 
+export type ProfileStrengthDimension = 'product' | 'objections' | 'icp' | 'competitors' | 'pricing'
+
+export interface ProfileStrengthGapItemWire {
+  dimension: ProfileStrengthDimension
+  label: string
+  score: number
+  weight_pct: number
+  potential_gain: number
+  missing: string[]
+}
+
+export interface ProfileStrengthGapsWire {
+  overall: number
+  remaining: number
+  health_scores: HealthScores
+  gaps: ProfileStrengthGapItemWire[]
+  coach_tips: string[]
+}
+
+export interface ProfileStrengthStepMessageWire {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface ProfileStrengthStepRequestWire {
+  messages: ProfileStrengthStepMessageWire[]
+  focus_dimension?: ProfileStrengthDimension
+}
+
+export interface ProfileStrengthStepResponseWire {
+  complete: boolean
+  headline: string
+  subline: string
+  question: string
+  ui_kind: 'free_text' | 'single_select' | 'multi_select'
+  suggested_replies: string[]
+  placeholder: string
+  assistant_message: string
+  applied_summary: string
+  overall: number
+  remaining: number
+  focus_dimension: ProfileStrengthDimension
+  company_dna?: CompanyDnaWire
+}
+
 export interface CompanyDnaWire {
   id: string
   workspace_id: string

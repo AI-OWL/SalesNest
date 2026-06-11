@@ -28,11 +28,8 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 
-function rangeStrFromDays(days: number): '7d' | '30d' | '90d' {
-  if (days <= 7) return '7d';
-  if (days >= 90) return '90d';
-  return '30d';
-}
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { analyticsRangeLegacyKey } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
   if (role === 'owner') return 'Owner';
@@ -74,8 +71,9 @@ export type WorkspaceDashboardProps = {
   dashboard: EnhancedDashboardData;
   displayFirstName: string;
   industryLine?: string | null;
+  dateRange: AnalyticsDateRange;
+  onDateRangeChange: (range: AnalyticsDateRange) => void;
   rangeDays: number;
-  onRangeDaysChange: (days: number) => void;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
   belowLeaderboard?: ReactNode;
@@ -90,8 +88,9 @@ export function WorkspaceDashboard({
   dashboard,
   displayFirstName,
   industryLine,
+  dateRange,
+  onDateRangeChange,
   rangeDays,
-  onRangeDaysChange,
   cc,
   teamAnalytics,
   belowLeaderboard,
@@ -100,7 +99,7 @@ export function WorkspaceDashboard({
   const { role } = useAuthStore();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-  const rangeKey = rangeStrFromDays(rangeDays);
+  const rangeKey = analyticsRangeLegacyKey(dateRange);
 
   const { data: bundle } = useQuery({
     queryKey: ['workspace-api-bundle', rangeKey],
@@ -174,13 +173,16 @@ export function WorkspaceDashboard({
     (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
     (dashboard.team_stats?.total_enrolled ?? 0) === 0;
 
-  const { phase: onboardingPhase } = useWorkspaceOnboardingPhase({
+  const { phase: onboardingPhase, onboardingReady } = useWorkspaceOnboardingPhase({
     totalEnrolled: dashboard.team_stats?.total_enrolled,
     moduleCount: dashboard.course_summary?.module_count,
     hasRepAnalyticsData:
       (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
   });
-  const setupCopy = workspaceEmptyStateCopy(onboardingPhase);
+  const setupCopy =
+    onboardingReady && onboardingPhase
+      ? workspaceEmptyStateCopy(onboardingPhase)
+      : { title: workspaceCopy.firstRun.title, description: workspaceCopy.firstRun.sub };
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
@@ -191,8 +193,8 @@ export function WorkspaceDashboard({
           displayFirstName={displayFirstName}
           company={dashboard.organization_name}
           industryLine={industryLine}
-          rangeDays={rangeDays}
-          onRangeDaysChange={onRangeDaysChange}
+          dateRange={dateRange}
+          onDateRangeChange={onDateRangeChange}
         />
 
         {showDataSetupPrompt ? (
@@ -212,7 +214,9 @@ export function WorkspaceDashboard({
             <div className="mt-5">
               <WorkspaceOnboardingEmptyActions
                 phase={onboardingPhase}
+                loading={!onboardingReady}
                 createCourseHref="/library/create?cohort=new_hire&from=workspace"
+                assignHref="/library?tab=courses"
                 className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
               />
             </div>
@@ -247,7 +251,7 @@ export function WorkspaceDashboard({
                 cc={cc}
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
-                onboardingPhase={onboardingPhase}
+                onboardingPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
                 className="min-h-0 flex-1"
               />
             </div>

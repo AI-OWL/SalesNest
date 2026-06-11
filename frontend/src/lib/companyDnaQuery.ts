@@ -11,6 +11,36 @@ export const companyDnaQueryKeys = {
 
 export const companyDnaStaleMs = queryStale.reference
 
+/** Shared React Query options — one cache entry for sidebar, DNA page, and prefetch. */
+export function companyDnaWorkspaceQueryOptions() {
+  return {
+    queryKey: companyDnaQueryKeys.workspace,
+    queryFn: loadCompanyDnaWire,
+    staleTime: companyDnaStaleMs,
+    refetchOnMount: false as const,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query: { state: { data?: CompanyDnaWire | undefined } }) =>
+      query.state.data?.crm_refresh_status === 'pending' ? 5_000 : false,
+  }
+}
+
+export function companyDnaSuggestionsQueryOptions(enabled = true) {
+  return {
+    queryKey: companyDnaQueryKeys.suggestions,
+    queryFn: async (): Promise<ModuleSuggestion[]> => {
+      try {
+        return await loadModuleSuggestions()
+      } catch {
+        return []
+      }
+    },
+    enabled,
+    staleTime: companyDnaStaleMs,
+    refetchOnMount: false as const,
+    refetchOnWindowFocus: true,
+  }
+}
+
 export async function loadCompanyDnaWire(): Promise<CompanyDnaWire> {
   const r = await fetchCompanyDna()
   if (r.error || !r.data) throw new Error(r.error || 'Failed to load Company DNA')

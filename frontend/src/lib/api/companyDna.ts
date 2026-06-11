@@ -6,6 +6,9 @@ import type {
   LibraryHatchWizardStepRequestWire,
   LibraryHatchWizardStepResponseWire,
   ModuleSuggestion,
+  ProfileStrengthGapsWire,
+  ProfileStrengthStepRequestWire,
+  ProfileStrengthStepResponseWire,
 } from '@/types/companyDna'
 
 const BASE = '/api/company-dna'
@@ -69,6 +72,18 @@ export async function fetchLibraryCourseJob(jobId: string) {
   return authFetch<LibraryCourseJobStatusWire>(
     `${BASE}/generate-library-course/jobs/${encodeURIComponent(jobId)}`,
   )
+}
+
+export async function fetchProfileStrengthGaps() {
+  return authFetch<ProfileStrengthGapsWire>(`${BASE}/profile-strength/gaps`)
+}
+
+export async function postProfileStrengthStep(body: ProfileStrengthStepRequestWire) {
+  return authFetch<ProfileStrengthStepResponseWire>(`${BASE}/profile-strength/step`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    timeoutMs: 90000,
+  })
 }
 
 export async function postLibraryHatchWizardStep(body: LibraryHatchWizardStepRequestWire) {

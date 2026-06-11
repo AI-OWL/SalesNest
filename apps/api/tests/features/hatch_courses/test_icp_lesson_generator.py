@@ -1,7 +1,6 @@
 """ICP lesson bundle heuristics."""
 
 import pytest
-
 from hatch.icp_understanding.lesson_generator import (
     ICP_BLOCK_TYPES,
     _heuristic_prospect,
@@ -54,9 +53,7 @@ async def test_generate_icp_bundle_has_all_screens(monkeypatch):
 
 
 def test_personality_profile_shape():
-    from hatch.icp_understanding.lesson_generator import (
-        _heuristic_personality_profiles,
-    )
+    from hatch.icp_understanding.lesson_generator import _heuristic_personality_profiles
 
     profiles = _heuristic_personality_profiles()
     dom = profiles["read_icp_personality_dominant"]

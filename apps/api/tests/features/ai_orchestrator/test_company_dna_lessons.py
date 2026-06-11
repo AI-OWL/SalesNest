@@ -3,7 +3,6 @@
 from uuid import uuid4
 
 import pytest
-
 from hatch.company_dna.lesson_generator import (
     COMPANY_DNA_BLOCK_TYPES,
     _heuristic_who_we_are,

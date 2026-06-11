@@ -1,7 +1,6 @@
 """Role impact LLM bundle (heuristic fallback)."""
 
 import pytest
-
 from hatch.role_impact.lesson_generator import (
     ROLE_IMPACT_BLOCK_TYPES,
     clear_role_impact_bundle_cache,

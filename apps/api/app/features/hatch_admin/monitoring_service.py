@@ -624,9 +624,7 @@ def _build_coaching_focus(
         )
     if pass_rate < 55:
         bullets.append(
-            ModuleCoachingBullet(
-                text="Schedule a focused simulation if pass rate stays under 55%."
-            )
+            ModuleCoachingBullet(text="Schedule a focused simulation if pass rate stays under 55%.")
         )
     if not_started > 0:
         bullets.append(
@@ -642,8 +640,7 @@ def _build_coaching_focus(
         bullets.append(
             ModuleCoachingBullet(
                 text=(
-                    f"{voice_pending} rep(s) still need to pass the end-of-module "
-                    "voice drill."
+                    f"{voice_pending} rep(s) still need to pass the end-of-module " "voice drill."
                 )
             )
         )
@@ -1317,11 +1314,7 @@ class HatchMonitoringService:
             return None
 
         with get_db_session() as db:
-            module = (
-                db.query(HatchModule)
-                .filter(HatchModule.id == mid)
-                .first()
-            )
+            module = db.query(HatchModule).filter(HatchModule.id == mid).first()
             if not module:
                 return None
 
@@ -1392,11 +1385,7 @@ class HatchMonitoringService:
             return False
 
         with get_db_session() as db:
-            module = (
-                db.query(HatchModule)
-                .filter(HatchModule.id == mid)
-                .first()
-            )
+            module = db.query(HatchModule).filter(HatchModule.id == mid).first()
             if not module:
                 return False
 
@@ -1411,7 +1400,11 @@ class HatchMonitoringService:
             if not course:
                 return False
 
-            meta = dict(module.module_metadata or {}) if isinstance(module.module_metadata, dict) else {}
+            meta = (
+                dict(module.module_metadata or {})
+                if isinstance(module.module_metadata, dict)
+                else {}
+            )
             meta["workspace_health_status"] = health_status
             module.module_metadata = meta
             db.add(module)

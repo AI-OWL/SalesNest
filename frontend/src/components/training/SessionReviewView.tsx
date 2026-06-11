@@ -182,12 +182,14 @@ function CoachingSection({
   ready,
   coaching,
   overall,
+  onPracticeAgain,
 }: {
   isLoading: boolean;
   pending: boolean;
   ready: boolean;
   coaching: SessionCoachingData;
   overall: number;
+  onPracticeAgain?: () => void;
 }) {
   if (isLoading) {
     return (
@@ -418,6 +420,7 @@ export function SessionReviewView({
           ready={Boolean(ready)}
           coaching={coaching ?? { status: 'pending' }}
           overall={overall ?? 0}
+          onPracticeAgain={onPracticeAgain}
         />
       </section>
 

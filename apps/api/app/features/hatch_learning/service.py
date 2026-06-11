@@ -965,6 +965,7 @@ class HatchLearningService:
                     notify_admins_module_completed,
                     performance_from_assessment,
                 )
+
                 from app.features.company_dna.company_overview_module import (
                     is_company_overview_module,
                 )

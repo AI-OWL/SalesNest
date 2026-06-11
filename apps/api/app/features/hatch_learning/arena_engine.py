@@ -417,7 +417,9 @@ Do NOT increase resistance, add extra objections, or target the rep's weak areas
             stage_title=config["title"],
             stage_description=config["description"],
             prospect_behavior=config["prospect_behavior"],
-            duration_seconds=config.get("duration_seconds", STAGE_DURATIONS.get(state.current_stage, 300)),
+            duration_seconds=config.get(
+                "duration_seconds", STAGE_DURATIONS.get(state.current_stage, 300)
+            ),
         )
 
         try:

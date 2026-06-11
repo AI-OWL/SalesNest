@@ -29,7 +29,7 @@ import {
   filterScenariosByCategory,
   filterScenariosBySubcategory,
 } from './trainingHubCatalog';
-import { DASHBOARD_INDUSTRY_TO_HUB } from './industryContextMapping';
+import { resolveDashboardIndustryToHub } from './industryContextMapping';
 import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
 import { type CallDirection } from './components/CallDirectionSelector';
 import { type TrainingCallCase } from './components/TrainingCaseSelector';
@@ -133,13 +133,19 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     (async () => {
       const res = await authFetch<{ industry_id: string }>('/api/user/industry-context');
       if (cancelled) return;
-      if (res.error || !res.data) { setIndustryContext(INDUSTRY_CONTEXTS[0]); return; }
+      if (res.error || !res.data) {
+        setIndustryContext(INDUSTRY_CONTEXTS[0]);
+        setIndustryId(resolveDashboardIndustryToHub('automobile'));
+        return;
+      }
       const raw = String(res.data.industry_id ?? 'automobile').trim().toLowerCase();
       const normalized = raw.replace(/-/g, '_');
       const match =
         INDUSTRY_CONTEXTS.find((c) => c.id === normalized) ??
         INDUSTRY_CONTEXTS.find((c) => c.id === raw);
       setIndustryContext(match ?? INDUSTRY_CONTEXTS[0]);
+      setIndustryId(resolveDashboardIndustryToHub(normalized));
+      setFocusId('');
     })();
     return () => { cancelled = true; };
   }, [setIndustryContext, user?.id]);
@@ -160,7 +166,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     queryFn: async () => {
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
-      return getPlaygroundScenarios(token);
+      let data = await getPlaygroundScenarios(token);
+      if (data.scenarios.length === 0 && data.has_company_dna) {
+        data = await generatePlaygroundScenarios(token);
+      }
+      return data;
     },
     enabled: Boolean(user?.id),
     staleTime: 30_000,
@@ -208,9 +218,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   const filteredScenarios = useMemo(() => {
     const inCat = filterScenariosByCategory(scenarios, category);
-    if (!effectiveFocusId) return inCat;
+    const bucket = inCat.length > 0 ? inCat : scenarios;
+    if (!effectiveFocusId) return bucket;
     const sub = category.subcategories.find((s) => s.id === effectiveFocusId);
-    return sub ? filterScenariosBySubcategory(inCat, sub) : inCat;
+    const focused = sub ? filterScenariosBySubcategory(bucket, sub) : bucket;
+    return focused.length > 0 ? focused : bucket;
   }, [scenarios, category, effectiveFocusId]);
 
   const totalScenarioPages = Math.max(1, Math.ceil(filteredScenarios.length / SCENARIO_PAGE_SIZE));
@@ -248,8 +260,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   useEffect(() => {
     if (coachPreset?.industryId && coachPreset?.focusId) return;
-    const hubId = DASHBOARD_INDUSTRY_TO_HUB[activeIndustryContext.id];
-    if (!hubId) return;
+    const hubId = resolveDashboardIndustryToHub(activeIndustryContext.id);
     const cat = TRAINING_HUB_CATEGORIES.find((c) => c.id === hubId);
     if (!cat) return;
     setIndustryId(hubId);
@@ -368,7 +379,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           </div>
 
           {/* Regenerate — top right of section */}
-          {!isPending && scenarios.length > 0 && (
+          {!isPending && (scenarios.length > 0 || hasCompanyDna) && (
             <button
               type="button"
               disabled={regenerate.isPending}
@@ -376,7 +387,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               className="flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-all hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:opacity-40"
             >
               <RefreshCw className={cn('h-3.5 w-3.5', regenerate.isPending && 'animate-spin')} />
-              Regenerate
+              {scenarios.length === 0 ? 'Generate scenarios' : 'Regenerate'}
             </button>
           )}
         </div>
@@ -464,9 +475,15 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             <ScenarioGrid scenarios={[]} loading onSelect={openScenarioPreview} />
           ) : filteredScenarios.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[color:var(--line2)] py-14 text-center">
-              <p className="text-[13px] font-medium text-[color:var(--t1)]">No scenarios for this focus yet</p>
+              <p className="text-[13px] font-medium text-[color:var(--t1)]">
+                {scenarios.length === 0 ? 'No scenarios in your workspace yet' : 'No scenarios for this focus yet'}
+              </p>
               <p className="mx-auto mt-1 max-w-sm text-[13px] text-[color:var(--t2)]">
-                Try another focus, regenerate, or use custom practice below.
+                {scenarios.length === 0
+                  ? hasCompanyDna
+                    ? 'Tap Generate scenarios above — Hatch builds practice cards from your Company DNA (first load can take up to a minute).'
+                    : 'Ask your admin to complete Company DNA, or use custom practice below to describe a buyer and start a call.'
+                  : 'Try another focus area, regenerate, or use custom practice below.'}
               </p>
             </div>
           ) : (

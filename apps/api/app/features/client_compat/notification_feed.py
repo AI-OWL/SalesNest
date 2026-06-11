@@ -6,6 +6,7 @@ Read/dismiss state lives on profiles.onboarding_data.notification_inbox.
 
 from __future__ import annotations
 
+import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -667,3 +668,25 @@ def compute_tab_counts(all_items: List[Dict[str, Any]]) -> Dict[str, int]:
         if tab_matches_filter("system", nt):
             counts["system"] += 1
     return counts
+
+
+_FEED_CACHE_TTL_SEC = 45.0
+_feed_cache: Dict[str, tuple[float, List[Dict[str, Any]]]] = {}
+
+
+def build_notifications_cached(
+    db: Session, user_id: Any, profile: Optional[Profile]
+) -> List[Dict[str, Any]]:
+    """TTL cache — notification feed is expensive and polled often from the client."""
+    key = str(_as_uuid(user_id))
+    now = time.monotonic()
+    hit = _feed_cache.get(key)
+    if hit and (now - hit[0]) < _FEED_CACHE_TTL_SEC:
+        return hit[1]
+    items = build_notifications(db, user_id, profile)
+    _feed_cache[key] = (now, items)
+    return items
+
+
+def invalidate_notification_feed_cache(user_id: Any) -> None:
+    _feed_cache.pop(str(_as_uuid(user_id)), None)

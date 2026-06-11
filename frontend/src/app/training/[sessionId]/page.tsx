@@ -165,9 +165,9 @@ export default function TrainingSessionPage() {
     }
   }, [resumeAudioFromUserGesture]);
 
-  // WebSocket only after explicit mic permission (same gesture unlocks TTS playback in many browsers).
+  // WebSocket as soon as we have auth — overlaps with mic permission (faster "Almost ready").
   useEffect(() => {
-    if (!token || !sessionId || micPermission !== 'granted') {
+    if (!token || !sessionId) {
       return;
     }
     connect(sessionId, token);
@@ -175,8 +175,8 @@ export default function TrainingSessionPage() {
     return () => {
       disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId+mic
-  }, [token, sessionId, micPermission]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- voice session: mount once per token+sessionId
+  }, [token, sessionId]);
 
   // Start mic only after the server has acknowledged the session (avoids echo during opening TTS setup).
   useEffect(() => {
@@ -278,6 +278,11 @@ export default function TrainingSessionPage() {
               SalesNest needs access to your microphone so the practice prospect can hear you. Your browser will ask
               for permission next — and we unlock speaker audio in the same step so the voice bot can greet you.
             </p>
+            {(isConnecting || isConnected) && !isWsReady && (
+              <p className="text-xs text-center text-[color:var(--blue)]" role="status">
+                Preparing voice agent in the background…
+              </p>
+            )}
             <Button className="w-full bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]" size="lg" onClick={handleAllowMicrophoneAndJoin}>
               Allow microphone &amp; join call
             </Button>

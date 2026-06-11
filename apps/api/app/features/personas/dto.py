@@ -4,8 +4,9 @@ Personas Data Transfer Objects (DTOs)
 
 from datetime import datetime
 from typing import Any, Dict, List, Optional
+from uuid import UUID
 
-from pydantic import UUID4, BaseModel, Field
+from pydantic import BaseModel, Field
 
 
 class PersonaCreate(BaseModel):
@@ -33,7 +34,7 @@ class PersonaCreate(BaseModel):
 class PersonaResponse(BaseModel):
     """Schema for persona response"""
 
-    id: UUID4
+    id: UUID
     name: str
     industry: str
     disc_type: str

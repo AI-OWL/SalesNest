@@ -117,6 +117,26 @@ def resolve_scenario_opening_line_override(session_metadata: Dict[str, Any]) -> 
     return ol
 
 
+def persona_from_predefined_metadata(session_metadata: Dict[str, Any]) -> Optional[PersonaResponse]:
+    """Build catalog scenario persona in-memory (no DB row — matches fast session start)."""
+    if str(session_metadata.get("mode") or "") != "scenario_practice":
+        return None
+    scenario_id = session_metadata.get("scenario_id")
+    if not scenario_id:
+        return None
+    from training_hub.data.real_estate_scenarios import get_scenario_by_id
+    from training_hub.scenario_voice_start import persona_response_from_predefined
+
+    scenario = get_scenario_by_id(str(scenario_id))
+    if not scenario:
+        return None
+    user_name = (
+        str(session_metadata.get("practice_user_name") or "the agent").strip() or "the agent"
+    )
+    direction = normalize_call_direction(session_metadata.get("call_direction"))
+    return persona_response_from_predefined(scenario, user_name, call_direction=direction)
+
+
 def decode_jwt_sub(token: str) -> Optional[str]:
     """Return Supabase user id (sub) or None."""
     secret = settings.SUPABASE_JWT_SECRET
@@ -435,9 +455,13 @@ async def prepare_human_agent_session(
         )
         return {"ok": False, "error": "You do not have access to this session"}
 
-    persona = None
+    session_metadata: Dict[str, Any] = {}
+    if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
+        session_metadata = dict(ts.metadata)
+
+    persona: Optional[PersonaResponse] = persona_from_predefined_metadata(session_metadata)
     pe = PersonaEngine()
-    if ts.persona_id:
+    if not persona and ts.persona_id:
         persona = await pe.get_persona(ts.persona_id)
         if not persona:
             log.warning("voice_persona.persona_missing", persona_id=ts.persona_id)
@@ -450,10 +474,6 @@ async def prepare_human_agent_session(
 
     pv, ocean, display_name = voice_persona_bundle(persona)
     _inject_industry_into_voice_persona(pv, str(ts.user_id))
-
-    session_metadata: Dict[str, Any] = {}
-    if getattr(ts, "metadata", None) and isinstance(ts.metadata, dict):
-        session_metadata = dict(ts.metadata)
 
     display_name = _apply_prospect_identity_from_session_metadata(
         pv, session_metadata, display_name

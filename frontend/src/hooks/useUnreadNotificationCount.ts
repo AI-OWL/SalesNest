@@ -9,7 +9,7 @@ import { NOTIFICATION_POLL_EVENT } from '@/lib/notifications/inboxEvents';
 /** React Query cache key — invalidate or setData when inbox changes. */
 export const notificationsUnreadCountQueryKey = ['notifications', 'unread-count'] as const;
 
-const POLL_MS = 15_000;
+const POLL_MS = 30_000;
 
 export function useNotificationsUnreadCountQuery(enabled = true) {
   const query = useQuery({

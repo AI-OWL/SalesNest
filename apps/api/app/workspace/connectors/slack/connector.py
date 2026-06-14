@@ -122,6 +122,7 @@ class SlackConnector(BaseWorkspaceConnector):
                         "channel_id": channel_id,
                         "channel_name": ch.get("name"),
                         "thread_ts": msg.get("thread_ts"),
+                        "actor_external_id": msg.get("user"),
                         "latest_ts": history.get("messages", [{}])[0].get("ts") if history.get("messages") else None,
                     },
                 )

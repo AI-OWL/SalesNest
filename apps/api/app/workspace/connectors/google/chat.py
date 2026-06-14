@@ -76,19 +76,24 @@ class GoogleChatConnector(GoogleAppConnector):
                         occurred = datetime.fromisoformat(create_time.replace("Z", "+00:00"))
                     except ValueError:
                         occurred = datetime.now(timezone.utc)
-                sender = (msg.get("sender") or {}).get("name")
+                sender = (msg.get("sender") or {})
+                sender_name = sender.get("displayName") or sender.get("name")
                 text = (msg.get("text") or "")[:500]
                 yield IngestEventV1(
                     provider=self.provider_id,
                     external_id=str(msg.get("name", "")),
                     event_type="chat.message",
                     occurred_at=occurred,
-                    actor_email=sender,
+                    actor_email=sender_name,
                     snippet=text,
                     payload={
                         "space": space_name,
                         "space_display_name": space.get("displayName"),
+                        "channel_name": space.get("displayName"),
                         "thread": msg.get("thread"),
+                        "actor_external_id": sender_name,
+                        "actor_display_name": sender.get("displayName"),
+                        "message_id": msg.get("name"),
                         "next_page_token": msgs.get("nextPageToken"),
                     },
                 )

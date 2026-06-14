@@ -1,4 +1,4 @@
-"""Microsoft Teams workspace connector — pull chats and team activity via Graph."""
+"""Microsoft Teams workspace connector — teams, chats, and channel messages."""
 
 from __future__ import annotations
 
@@ -14,7 +14,15 @@ from app.workspace.connectors.microsoft.oauth import (
 )
 from app.workspace.contracts import ConnectorCredentials, IngestEventV1
 
-TEAMS_SCOPES = ["Team.ReadBasic.All", "Chat.Read", "User.Read", "offline_access"]
+TEAMS_SCOPES = [
+    "Team.ReadBasic.All",
+    "Channel.ReadBasic.All",
+    "ChannelMessage.Read.All",
+    "Chat.Read",
+    "Chat.ReadBasic",
+    "User.Read",
+    "offline_access",
+]
 
 
 class MicrosoftTeamsConnector(BaseWorkspaceConnector):
@@ -83,7 +91,7 @@ class MicrosoftTeamsConnector(BaseWorkspaceConnector):
 
     async def validate_credentials(self, credentials: ConnectorCredentials) -> bool:
         try:
-            await microsoft_get_json(credentials, "/me/joinedTeams", params={"$top": 1})
+            await microsoft_get_json(credentials, "/me/chats", params={"$top": 1})
             return True
         except Exception:
             return False
@@ -92,7 +100,7 @@ class MicrosoftTeamsConnector(BaseWorkspaceConnector):
         self, credentials: ConnectorCredentials, limit: int = 50
     ) -> List[Dict[str, Any]]:
         data = await microsoft_get_json(
-            credentials, "/me/joinedTeams", params={"$top": min(limit, 50)}
+            credentials, "/me/chats", params={"$top": min(limit, 50)}
         )
         return list(data.get("value") or [])
 
@@ -103,42 +111,114 @@ class MicrosoftTeamsConnector(BaseWorkspaceConnector):
         *,
         page_size: int = 100,
     ) -> AsyncIterator[IngestEventV1]:
-        teams_data = await microsoft_get_json(
-            credentials, "/me/joinedTeams", params={"$top": min(page_size, 50)}
-        )
-        for team in teams_data.get("value") or []:
-            team_id = team.get("id")
-            if not team_id:
-                continue
-            yield IngestEventV1(
-                provider=self.provider_id,
-                external_id=f"team:{team_id}",
-                event_type="teams.team_joined",
-                occurred_at=datetime.now(timezone.utc),
-                snippet=(team.get("displayName") or "")[:500],
-                payload={
-                    "team_id": team_id,
-                    "description": team.get("description"),
-                    "web_url": team.get("webUrl"),
-                },
-            )
+        limit = min(page_size, 50)
 
         chats_data = await microsoft_get_json(
-            credentials, "/me/chats", params={"$top": min(page_size, 50)}
+            credentials, "/me/chats", params={"$top": limit}
         )
         for chat in chats_data.get("value") or []:
             chat_id = chat.get("id")
             if not chat_id:
                 continue
-            yield IngestEventV1(
-                provider=self.provider_id,
-                external_id=f"chat:{chat_id}",
-                event_type="teams.chat",
-                occurred_at=datetime.now(timezone.utc),
-                snippet=(chat.get("topic") or "Teams chat")[:500],
-                payload={
-                    "chat_id": chat_id,
-                    "chat_type": chat.get("chatType"),
-                    "web_url": chat.get("webUrl"),
-                },
-            )
+            try:
+                msgs = await microsoft_get_json(
+                    credentials,
+                    f"/chats/{chat_id}/messages",
+                    params={"$top": limit},
+                )
+            except Exception:
+                continue
+            topic = chat.get("topic") or "Teams chat"
+            for msg in msgs.get("value") or []:
+                body = (msg.get("body") or {}).get("content") or ""
+                snippet = _strip_html(body)[:500]
+                if not snippet:
+                    continue
+                sender = (msg.get("from") or {}).get("user") or {}
+                occurred = _parse_dt(msg.get("createdDateTime"))
+                yield IngestEventV1(
+                    provider=self.provider_id,
+                    external_id=f"chatmsg:{chat_id}:{msg.get('id')}",
+                    event_type="teams.chat_message",
+                    occurred_at=occurred,
+                    actor_email=sender.get("id"),
+                    snippet=snippet,
+                    payload={
+                        "chat_id": chat_id,
+                        "channel_name": topic,
+                        "team_name": topic,
+                        "message_id": msg.get("id"),
+                        "actor_external_id": sender.get("id"),
+                        "actor_display_name": sender.get("displayName"),
+                        "chat_type": chat.get("chatType"),
+                    },
+                )
+
+        teams_data = await microsoft_get_json(
+            credentials, "/me/joinedTeams", params={"$top": 10}
+        )
+        for team in teams_data.get("value") or []:
+            team_id = team.get("id")
+            team_name = team.get("displayName") or "Team"
+            if not team_id:
+                continue
+            try:
+                channels = await microsoft_get_json(
+                    credentials,
+                    f"/teams/{team_id}/channels",
+                    params={"$top": 10},
+                )
+            except Exception:
+                continue
+            for ch in channels.get("value") or []:
+                channel_id = ch.get("id")
+                if not channel_id:
+                    continue
+                try:
+                    msgs = await microsoft_get_json(
+                        credentials,
+                        f"/teams/{team_id}/channels/{channel_id}/messages",
+                        params={"$top": min(limit, 25)},
+                    )
+                except Exception:
+                    continue
+                ch_name = ch.get("displayName") or team_name
+                for msg in msgs.get("value") or []:
+                    body = (msg.get("body") or {}).get("content") or ""
+                    snippet = _strip_html(body)[:500]
+                    if not snippet:
+                        continue
+                    sender = (msg.get("from") or {}).get("user") or {}
+                    occurred = _parse_dt(msg.get("createdDateTime"))
+                    yield IngestEventV1(
+                        provider=self.provider_id,
+                        external_id=f"channelmsg:{team_id}:{channel_id}:{msg.get('id')}",
+                        event_type="teams.channel_message",
+                        occurred_at=occurred,
+                        actor_email=sender.get("id"),
+                        snippet=snippet,
+                        payload={
+                            "team_id": team_id,
+                            "team_name": team_name,
+                            "channel_id": channel_id,
+                            "channel_name": ch_name,
+                            "message_id": msg.get("id"),
+                            "actor_external_id": sender.get("id"),
+                            "actor_display_name": sender.get("displayName"),
+                        },
+                    )
+
+
+def _parse_dt(val: Optional[str]) -> datetime:
+    if not val:
+        return datetime.now(timezone.utc)
+    try:
+        return datetime.fromisoformat(val.replace("Z", "+00:00"))
+    except ValueError:
+        return datetime.now(timezone.utc)
+
+
+def _strip_html(text: str) -> str:
+    import re
+
+    return re.sub(r"<[^>]+>", " ", text or "").strip()

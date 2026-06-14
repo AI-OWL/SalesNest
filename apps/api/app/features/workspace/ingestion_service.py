@@ -9,6 +9,7 @@ from app.models import WorkspaceConnection
 from app.services.workspace_token_vault import WorkspaceTokenVault
 from app.workspace.connectors.env import ConnectorEnv
 from app.workspace.connectors.registry import get_connector
+from app.workspace.coaching.identity_enrichment import resolve_event_identity
 from app.workspace.ingestion.masking import mask_ingest_event
 from app.workspace.ingestion.structuring import attach_structured_payload
 
@@ -41,7 +42,12 @@ class WorkspaceIngestionService:
         cursor = dict(connection.sync_cursor or {})
         try:
             async for raw_event in connector.fetch_events_since(credentials, cursor):
-                event = attach_structured_payload(mask_ingest_event(raw_event))
+                resolved = await resolve_event_identity(
+                    raw_event,
+                    organization_id=connection.organization_id,
+                    credentials=credentials,
+                )
+                event = attach_structured_payload(mask_ingest_event(resolved))
                 inserted = self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
@@ -102,7 +108,12 @@ class WorkspaceIngestionService:
         ingested = 0
         try:
             for raw_event in events:
-                event = attach_structured_payload(mask_ingest_event(raw_event))
+                resolved = await resolve_event_identity(
+                    raw_event,
+                    organization_id=connection.organization_id,
+                    credentials=credentials,
+                )
+                event = attach_structured_payload(mask_ingest_event(resolved))
                 if self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
@@ -138,7 +149,12 @@ class WorkspaceIngestionService:
         extra = 0
         cursor = dict(connection.sync_cursor or {})
         async for raw_event in connector.fetch_events_since(credentials, cursor, page_size=25):
-            event = attach_structured_payload(mask_ingest_event(raw_event))
+            resolved = await resolve_event_identity(
+                raw_event,
+                organization_id=connection.organization_id,
+                credentials=credentials,
+            )
+            event = attach_structured_payload(mask_ingest_event(resolved))
             if self.data.upsert_ingest_event(
                 organization_id=connection.organization_id,
                 connection_id=connection.id,

@@ -28,3 +28,10 @@ def route_is_issue(state: dict[str, Any]) -> str:
     if state.get("has_issue"):
         return "hitl_pause"
     return "done"
+
+
+def route_is_attention(state: dict[str, Any]) -> str:
+    """Route to alert creation when coaching or compliance needs admin attention."""
+    if state.get("has_issue"):
+        return "create_alerts"
+    return "done"

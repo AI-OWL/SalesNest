@@ -13,6 +13,7 @@ from app.features.auth.routes import get_current_user
 from app.features.company_dna.deps import require_manager
 from app.features.crm.routes import get_organization_id
 
+from .coaching_routes import router as coaching_alerts_router
 from .dto import (
     ApiKeyConnectRequest,
     McpToolRegistryListResponse,
@@ -182,3 +183,6 @@ async def update_mcp_tool(
     if not result:
         raise HTTPException(status_code=404, detail="Tool not found")
     return result
+
+
+router.include_router(coaching_alerts_router)

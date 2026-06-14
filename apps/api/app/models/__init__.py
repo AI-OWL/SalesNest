@@ -57,6 +57,7 @@ from .workspace import (
     WorkspaceOAuthState,
     WorkspaceSyncRun,
 )
+from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
 
 __all__ = [
     "AuditLog",
@@ -85,6 +86,8 @@ __all__ = [
     "WorkspaceDocumentChunk",
     "OrgMcpToolRegistry",
     "AgentMemoryEntry",
+    "WorkspaceCoachingAlert",
+    "WorkspaceIdentityLink",
     "UserGamification",
     "XpEvent",
     "Achievement",

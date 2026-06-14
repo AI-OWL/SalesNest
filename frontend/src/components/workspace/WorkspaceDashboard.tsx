@@ -27,6 +27,7 @@ import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta'
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
+import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { analyticsRangeLegacyKey } from '@/lib/analytics/analyticsDateRange';
@@ -252,6 +253,10 @@ export function WorkspaceDashboard({
             </div>
           </div>
         </section>
+
+        {role === 'admin' ? (
+          <WorkspaceCoachingAlertsPanel className="shrink-0" />
+        ) : null}
 
         <div className="min-w-0 shrink-0">
           <WorkspaceCourseDesignCards

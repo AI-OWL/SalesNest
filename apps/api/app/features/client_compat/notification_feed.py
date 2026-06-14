@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from sqlalchemy import Date, cast, func
 from sqlalchemy.orm import Session, joinedload
 
+from app.features.auth.role_model import is_admin_role
 from app.models import (
     Achievement,
     Lead,
@@ -25,8 +26,10 @@ from app.models import (
     TrainingSession,
     UserAchievement,
     UserGamification,
+    WorkspaceCoachingAlert,
     XpEvent,
 )
+from app.models.hatch_library_course_generation_job import HatchLibraryCourseGenerationJob
 
 INBOX_KEY = "notification_inbox"
 PREFS_KEY = "notification_preferences"
@@ -110,7 +113,14 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
     if t == "team":
         return ntype in ("team", "invite_accepted", "invite_received")
     if t == "system":
-        return ntype in ("system", "security", "update", "research")
+        return ntype in (
+            "system",
+            "security",
+            "update",
+            "research",
+            "coaching_alert",
+            "coaching_course_ready",
+        )
     return True
 
 
@@ -580,6 +590,86 @@ def build_notifications(
                 action_label="View team",
             )
         )
+
+    if profile and profile.organization_id and is_admin_role(profile.role):
+        coaching_cutoff = datetime.now(timezone.utc) - timedelta(days=14)
+        coaching_rows = (
+            db.query(WorkspaceCoachingAlert)
+            .filter(
+                WorkspaceCoachingAlert.organization_id == profile.organization_id,
+                WorkspaceCoachingAlert.status.in_(("pending", "approved", "course_generated")),
+                WorkspaceCoachingAlert.created_at >= coaching_cutoff,
+            )
+            .order_by(WorkspaceCoachingAlert.created_at.desc())
+            .limit(20)
+            .all()
+        )
+        for alert in coaching_rows:
+            if alert.status in ("pending", "approved"):
+                nid = f"coaching_alert_{alert.id}"
+                if nid in dismissed:
+                    continue
+                providers = alert.providers if isinstance(alert.providers, list) else []
+                prov_txt = ", ".join(str(p) for p in providers[:3]) if providers else "workspace"
+                signal_n = int(alert.signal_count or 0)
+                body_parts = [alert.summary] if alert.summary else []
+                if alert.suggested_focus:
+                    body_parts.append(f"Suggested focus: {alert.suggested_focus}")
+                if signal_n:
+                    body_parts.append(f"{signal_n} signal{'s' if signal_n != 1 else ''} in {prov_txt}.")
+                items.append(
+                    _serialize(
+                        nid,
+                        "coaching_alert",
+                        alert.title or "Coaching signal needs attention",
+                        " ".join(x for x in body_parts if x) or None,
+                        alert.created_at or datetime.now(timezone.utc),
+                        read_ids,
+                        action_url="/workspace#coaching-alerts",
+                        action_label="Review signals",
+                    )
+                )
+            elif alert.status == "course_generated" and alert.course_id and alert.generation_job_id:
+                job = (
+                    db.query(HatchLibraryCourseGenerationJob)
+                    .filter(HatchLibraryCourseGenerationJob.id == alert.generation_job_id)
+                    .first()
+                )
+                job_status = str(job.status or "") if job else ""
+                if job_status in ("queued", "running"):
+                    nid = f"coaching_course_generating_{alert.id}"
+                    if nid in dismissed:
+                        continue
+                    pct = int(job.progress_pct or 0) if job else 0
+                    items.append(
+                        _serialize(
+                            nid,
+                            "coaching_alert",
+                            f"Generating course: {alert.title}",
+                            job.step_label or f"Building training content ({pct}% complete).",
+                            job.updated_at or alert.updated_at or alert.created_at or datetime.now(timezone.utc),
+                            read_ids,
+                            action_url="/workspace#coaching-alerts",
+                            action_label="View progress",
+                        )
+                    )
+                elif job_status == "complete":
+                    nid = f"coaching_course_ready_{alert.id}"
+                    if nid in dismissed:
+                        continue
+                    items.append(
+                        _serialize(
+                            nid,
+                            "coaching_course_ready",
+                            f"Training course ready: {alert.title}",
+                            alert.suggested_focus
+                            or "Generated from workspace coaching signals. Review and assign in the library.",
+                            alert.updated_at or alert.created_at or datetime.now(timezone.utc),
+                            read_ids,
+                            action_url=f"/library/courses/{alert.course_id}",
+                            action_label="Open course",
+                        )
+                    )
 
     return items
 

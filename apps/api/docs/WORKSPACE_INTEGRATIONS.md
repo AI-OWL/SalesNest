@@ -96,10 +96,28 @@ Examples: `google_gmail`, `slack`, `outlook`, `microsoft_teams`
 After each sync, `WorkspaceIngestOrchestrator` runs `graph_ingest.py`:
 
 1. **load_queue** — load structured payloads from `workspace_ingest_events`
-2. **enrich_context** + **analyze_content** (parallel) — history enrichment + compliance scan
-3. **merge_results** — combine outputs
-4. **is_issue?** — route to HITL or end
-5. **hitl_pause** — write `agent_memory_entries` with `notify_role: admin`
+2. **enrich_context** — 7-day channel history, Company DNA objections, CRM snippets, org memory
+3. **detect_coaching** — rules + LLM classify sales struggle patterns
+4. **analyze_content** — compliance / PII scan (parallel)
+5. **cluster_patterns** — group signals by theme, score attention, update org memory
+6. **merge_results** — combine coaching + compliance
+7. **create_alerts** — persist `workspace_coaching_alerts` for admin HITL
+
+## Coaching alerts API
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/api/workspace/coaching-alerts` | List pending alerts (admin/manager) |
+| POST | `/api/workspace/coaching-alerts/{id}/approve` | Admin approves alert |
+| POST | `/api/workspace/coaching-alerts/{id}/dismiss` | Admin dismisses |
+| POST | `/api/workspace/coaching-alerts/{id}/generate-course` | Generate Hatch course from alert |
+
+Apply migration: `apps/api/migrations/workspace_coaching_alerts.sql`
+
+## Memory retention
+
+- **Long-term org context** — `agent_memory_entries` key `coaching_context_{org_id}` (30-day rolling patterns)
+- **Identity cache** — `workspace_identity_links` maps Slack/Teams/GChat users → profiles by email
 
 ## Run MCP servers
 
@@ -127,3 +145,12 @@ This runs the same auth graph, structured ingestion, LangGraph analysis, and MCP
 
 - Settings: `/settings/integrations` → **Workspace tools** section
 - OAuth callback: `/settings/integrations/callback/[provider]`
+
+## Setup & testing
+
+See **[COACHING_PIPELINE_SETUP_AND_TESTING.md](./COACHING_PIPELINE_SETUP_AND_TESTING.md)** for:
+
+- Step-by-step `.env` / `.env.local` API key setup
+- Database migration commands
+- OAuth app registration (Slack, Google Chat, Teams)
+- End-to-end coaching pipeline test checklist

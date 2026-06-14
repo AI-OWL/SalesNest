@@ -365,6 +365,36 @@ class WorkspaceData:
                 for r in rows
             ]
 
+    def list_org_ingest_events(
+        self,
+        *,
+        organization_id: UUID,
+        providers: Optional[List[str]] = None,
+        limit: int = 50,
+    ) -> List[dict]:
+        with get_db_session() as db:
+            q = (
+                db.query(WorkspaceIngestEvent)
+                .filter(WorkspaceIngestEvent.organization_id == organization_id)
+                .order_by(WorkspaceIngestEvent.created_at.desc())
+            )
+            if providers:
+                q = q.filter(WorkspaceIngestEvent.provider.in_(providers))
+            rows = q.limit(limit).all()
+            return [
+                {
+                    "id": str(r.id),
+                    "provider": r.provider,
+                    "external_id": r.external_id,
+                    "event_type": r.event_type,
+                    "occurred_at": r.occurred_at.isoformat() if r.occurred_at else None,
+                    "actor_email": r.actor_email,
+                    "snippet": r.snippet,
+                    "payload": dict(r.payload or {}),
+                }
+                for r in rows
+            ]
+
     def upsert_agent_memory(
         self,
         *,

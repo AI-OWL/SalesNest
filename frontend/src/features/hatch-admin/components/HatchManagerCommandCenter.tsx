@@ -27,10 +27,9 @@ import { analyticsRangeLegacyKey, effectiveRangeDays } from '@/lib/analytics/ana
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 
 function programRoleEyebrow(role: UserRole): string {
-  if (role === 'admin') return 'Owner';
   if (role === 'admin') return 'Admin';
-  if (role === 'manager') return 'Manager';
-  return 'Rep';
+  if (role === 'salesrep') return 'Rep';
+  return 'Workspace';
 }
 
 const SKILL_MATRIX_COLS = [
@@ -396,7 +395,7 @@ export function HatchManagerCommandCenter({
             skill_radar_reps={cc.skill_radar_reps}
             team_focus_area={cc.team_focus_area}
             onboardingEmptyPhase={onboardingReady ? onboardingPhase ?? undefined : undefined}
-            onboardingEmptyLoading={!onboardingReady}
+            onboardingEmptyLoading={false}
             flushSurface={false}
           />
           ) : null}
@@ -469,7 +468,6 @@ export function HatchManagerCommandCenter({
                   </p>
                   <WorkspaceOnboardingEmptyActions
                     phase={onboardingPhase}
-                    loading={!onboardingReady}
                   />
                 </div>
               </div>

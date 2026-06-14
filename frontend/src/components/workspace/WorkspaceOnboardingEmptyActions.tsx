@@ -10,7 +10,7 @@ const primaryBtn =
 
 type WorkspaceOnboardingEmptyActionsProps = {
   phase: WorkspaceOnboardingPhase | null;
-  /** Wait for roster + invites before showing invite vs assign. */
+  /** @deprecated Buttons render immediately; phase falls back to invite_team while loading. */
   loading?: boolean;
   className?: string;
   assignHref?: string;
@@ -29,29 +29,23 @@ export function WorkspaceOnboardingEmptyActions({
   createCourseHref = '/library/create',
   variant = 'default',
 }: WorkspaceOnboardingEmptyActionsProps) {
-  if (loading) {
-    return (
-      <div
-        className={cn('h-10 min-w-[8.5rem] animate-pulse rounded-[8px] bg-[color:var(--s3)]', className)}
-        aria-hidden
-      />
-    );
-  }
+  const effectivePhase: WorkspaceOnboardingPhase | null =
+    phase ?? (loading ? 'invite_team' : null);
 
-  if (!phase || phase === 'active') return null;
+  if (!effectivePhase || effectivePhase === 'active') return null;
 
   let href: string = inviteHref;
   let label: string = workspaceCopy.repProgress.inviteReps;
 
   if (variant === 'repProgress') {
-    if (phase !== 'invite_team') {
+    if (effectivePhase !== 'invite_team') {
       href = assignHref;
       label = workspaceCopy.repProgress.assignCourse;
     }
-  } else if (phase === 'create_course') {
+  } else if (effectivePhase === 'create_course') {
     href = createCourseHref;
     label = workspaceCopy.modulePerformance.createCourse;
-  } else if (phase === 'assign_course') {
+  } else if (effectivePhase === 'assign_course') {
     href = assignHref;
     label = workspaceCopy.repProgress.assignCourse;
   }

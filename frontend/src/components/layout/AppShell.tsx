@@ -49,7 +49,7 @@ import {
   TRAINING_HUB_COACH_SESSIONS_LIMIT,
 } from '@/features/training/dashboardQuery';
 
-const DNA_PREFETCH_ROLES = ['owner', 'admin', 'manager'] as const;
+const DNA_PREFETCH_ROLES = ['admin'] as const;
 
 export type AppShellProps = {
   children: React.ReactNode;
@@ -124,7 +124,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       queryFn: () => getLeaderboard(lbLimit),
       staleTime: TRAINING_DASHBOARD_STALE_MS,
     });
-    if (role === 'owner' || role === 'admin' || role === 'manager') {
+    if (role === 'admin') {
       void prefetchAnalyticsOverview(queryClient, DEFAULT_ANALYTICS_DATE_RANGE).catch(() => {
         /* analytics page handles errors */
       });

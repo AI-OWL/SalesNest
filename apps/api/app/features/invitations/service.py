@@ -31,9 +31,10 @@ INVITE_EXPIRY_DAYS = 7
 ROLE_ALIASES = {
     "rep": "salesrep",
     "salesrep": "salesrep",
-    "manager": "manager",
+    "manager": "admin",
     "admin": "admin",
-    "owner": "owner",
+    "owner": "admin",
+    "superadmin": "admin",
 }
 
 
@@ -489,7 +490,7 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
         db.query(Profile)
         .filter(
             Profile.organization_id == organization_id,
-            Profile.role.in_(["owner", "admin"]),
+            Profile.role.in_(["admin"]),
         )
         .first()
     )

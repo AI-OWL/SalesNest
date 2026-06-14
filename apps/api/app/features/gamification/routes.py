@@ -220,7 +220,7 @@ async def get_team_leaderboard(
     Only owner, admin, or manager roles may access; roster is filtered to auth.org_id (never cross-org).
     Owners/admins/managers are not listed on the board — only matching sales reps.
     """
-    if auth.role not in ("owner", "admin", "manager"):
+    if auth.role != "admin":
         raise HTTPException(
             status_code=403,
             detail="Team leaderboard is only available for organization admins and managers",
@@ -565,7 +565,7 @@ async def leaderboard_rep_coach_insight(
     auth: AuthContext = Depends(get_auth_context),
 ):
     """Org coach view for a rep: objections, playbook, strengths, how to help (owner/admin/manager)."""
-    if auth.role not in ("owner", "admin", "manager"):
+    if auth.role != "admin":
         raise HTTPException(
             status_code=403,
             detail="Team coaching insights are only for organization admins and managers",

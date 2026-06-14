@@ -686,7 +686,7 @@ function TeamSection({
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null);
 
-  const canManage = profile && ['owner', 'admin', 'manager'].includes(profile.role || '');
+  const canManage = profile && ['admin'].includes(profile.role || '');
 
   const loadMembers = useCallback(async () => {
     setMembersLoading(true);
@@ -768,9 +768,7 @@ function TeamSection({
   };
 
   const roleStyle = (role: string) => {
-    if (role === 'owner') return { color: 'var(--a)', background: 'var(--at)', border: '1px solid var(--ab)' };
-    if (role === 'admin') return { color: 'var(--blue)', background: 'var(--bt)', border: '1px solid var(--bb)' };
-    if (role === 'manager') return { color: 'var(--pu)', background: 'rgba(167,139,250,0.09)', border: '1px solid rgba(167,139,250,0.2)' };
+    if (role === 'admin') return { color: 'var(--a)', background: 'var(--at)', border: '1px solid var(--ab)' };
     return { color: 'var(--t2)', background: 'var(--s4)', border: '1px solid var(--line2)' };
   };
 
@@ -810,10 +808,10 @@ function TeamSection({
                     <p className="truncate text-[11px] text-[color:var(--t2)]">{member.email}</p>
                   </div>
                   <span className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize" style={roleStyle(member.role)}>
-                    {member.role === 'owner' && <Crown className="mr-1 inline h-3 w-3" />}{member.role}
+                    {member.role === 'admin' && <Crown className="mr-1 inline h-3 w-3" />}{member.role}
                   </span>
                   <div className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--g)' }} title="Active" />
-                  {canManage && !member.is_current_user && member.role !== 'owner' && (
+                  {canManage && !member.is_current_user && member.role !== 'admin' && (
                     <div className="relative">
                       <button onClick={() => setActiveMenu(activeMenu === member.id ? null : member.id)} className="rounded-lg p-1.5 text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]">
                         <MoreHorizontal className="h-4 w-4" />

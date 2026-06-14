@@ -54,6 +54,7 @@ from .workspace import (
     WorkspaceConnection,
     WorkspaceDocumentChunk,
     WorkspaceIngestEvent,
+    WorkspaceOAuthState,
     WorkspaceSyncRun,
 )
 
@@ -79,7 +80,7 @@ __all__ = [
     "ResearchCache",
     "CRMConnection",
     "WorkspaceConnection",
-    "WorkspaceSyncRun",
+    "WorkspaceOAuthState",
     "WorkspaceIngestEvent",
     "WorkspaceDocumentChunk",
     "OrgMcpToolRegistry",

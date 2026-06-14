@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Apply workspace_oauth_states.sql (PKCE OAuth state persistence).
+
+Usage (from apps/api):
+
+  PYTHONPATH=. python scripts/apply_workspace_oauth_states_migration.py --dry-run
+  PYTHONPATH=. python scripts/apply_workspace_oauth_states_migration.py --apply
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
+
+from sqlalchemy import text  # noqa: E402
+
+from app.database import get_db_session  # noqa: E402
+
+MIGRATION_SQL = BACKEND_ROOT / "migrations" / "workspace_oauth_states.sql"
+
+
+def table_exists(db, name: str) -> bool:
+    row = db.execute(
+        text(
+            "SELECT 1 FROM information_schema.tables "
+            "WHERE table_schema = 'public' AND table_name = :name LIMIT 1"
+        ),
+        {"name": name},
+    ).first()
+    return row is not None
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Apply workspace OAuth states migration")
+    parser.add_argument("--dry-run", action="store_true", help="Check only; do not apply")
+    parser.add_argument("--apply", action="store_true", help="Run migration SQL")
+    args = parser.parse_args()
+    if not args.dry_run and not args.apply:
+        parser.error("Specify --dry-run or --apply")
+
+    if not MIGRATION_SQL.is_file():
+        print(f"Missing migration file: {MIGRATION_SQL}", file=sys.stderr)
+        return 1
+
+    sql = MIGRATION_SQL.read_text(encoding="utf-8")
+
+    with get_db_session() as db:
+        exists = table_exists(db, "workspace_oauth_states")
+        if exists:
+            print("workspace_oauth_states already exists — nothing to do.")
+            return 0
+
+        if args.dry_run:
+            print("workspace_oauth_states is missing. Run with --apply to create table.")
+            return 0
+
+        print("Applying workspace_oauth_states.sql …")
+        db.execute(text(sql))
+        db.commit()
+        print("Done. workspace_oauth_states table created.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

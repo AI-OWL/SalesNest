@@ -88,10 +88,8 @@ def _serialize_member(profile: Profile, email: str, viewer_id: UUID) -> TeamMemb
 def _can_manage_target(actor: AuthContext, target: Profile) -> None:
     if str(target.id) == str(actor.user_id):
         raise HTTPException(status_code=400, detail="You cannot modify your own membership here")
-    if (target.role or "").lower() in ("owner", "superadmin"):
-        raise HTTPException(status_code=403, detail="Cannot modify the workspace owner")
-    if actor.role == "manager" and normalize_invite_role(target.role) != "salesrep":
-        raise HTTPException(status_code=403, detail="Managers can only manage sales reps")
+    if normalize_invite_role(target.role) == "admin":
+        raise HTTPException(status_code=403, detail="Cannot modify the workspace admin")
 
 
 def _assert_same_org(auth: AuthContext, target: Profile) -> None:
@@ -101,7 +99,7 @@ def _assert_same_org(auth: AuthContext, target: Profile) -> None:
 
 @router.get("/members", response_model=TeamMembersListResponse)
 async def list_team_members(
-    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """List active profiles in the caller's organization."""
@@ -131,18 +129,16 @@ async def list_team_members(
 async def update_team_member_role(
     member_id: UUID,
     body: UpdateMemberRoleBody,
-    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
 
     new_role = normalize_invite_role(body.role)
-    if auth.role == "manager" and new_role != "salesrep":
-        raise HTTPException(status_code=403, detail="Managers can only assign the rep role")
-    if new_role == "owner" and auth.role != "owner":
+    if new_role == "admin" and auth.role != "admin":
         raise HTTPException(
-            status_code=403, detail="Only the workspace owner can assign the owner role"
+            status_code=403, detail="Only workspace admins can assign the admin role"
         )
 
     target = db.query(Profile).filter(Profile.id == member_id).first()
@@ -162,7 +158,7 @@ async def update_team_member_role(
 @router.delete("/members/{member_id}")
 async def remove_team_member(
     member_id: UUID,
-    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     if not auth.org_id:

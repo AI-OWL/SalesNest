@@ -2,7 +2,7 @@
 Cross-service workspace contracts. Connectors emit IngestEventV1; ingestion persists them.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Dict, List, Literal, Optional
 
@@ -43,10 +43,11 @@ class ConnectorCredentials(BaseModel):
     scopes: List[str] = Field(default_factory=list)
     extra: Dict[str, Any] = Field(default_factory=dict)
 
-    def is_expired(self) -> bool:
+    def is_expired(self, buffer_seconds: int = 0) -> bool:
         if self.expires_at is None:
             return False
-        return datetime.utcnow() >= self.expires_at
+        threshold = self.expires_at - timedelta(seconds=buffer_seconds)
+        return datetime.utcnow() >= threshold
 
 
 class IngestEventV1(BaseModel):

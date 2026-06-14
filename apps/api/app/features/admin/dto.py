@@ -24,7 +24,7 @@ class UserSummary(BaseModel):
 
 class ChangeRoleRequest(BaseModel):
     user_id: UUID
-    new_role: str = Field(..., pattern="^(owner|admin|manager|salesrep)$")
+    new_role: str = Field(..., pattern="^(admin|salesrep)$")
 
 
 class RbacPermissionRow(BaseModel):

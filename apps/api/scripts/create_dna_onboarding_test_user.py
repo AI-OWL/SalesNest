@@ -2,7 +2,7 @@
 """
 Create a Supabase Auth user + SQLAlchemy profile for Company DNA onboarding QA.
 
-- Role: admin (or owner via --role) so Hatch / admin surfaces work after onboarding.
+- Role: admin (test-prefix emails are always admin).
 - onboarding_completed: False so the pilot Company DNA wizard can run.
 
 Requires: DB_MODE=supabase, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (via backend/.env or env).
@@ -45,9 +45,9 @@ def main() -> int:
     parser.add_argument("--password", default=DEFAULT_PASSWORD, help="Initial password")
     parser.add_argument(
         "--role",
-        choices=("admin", "owner"),
+        choices=("admin", "salesrep"),
         default="admin",
-        help="App role after signup (admin recommended for Hatch admin QA)",
+        help="App role after signup (admin for workspace QA; salesrep for rep flows)",
     )
     parser.add_argument("--full-name", dest="full_name", default=DEFAULT_FULL_NAME)
     args = parser.parse_args()
@@ -70,6 +70,7 @@ def main() -> int:
     email = args.email.strip().lower()
     password = args.password
     full_name = args.full_name.strip() or "Test User"
+    role = "admin" if email.startswith("test") or full_name.lower().startswith("test") else args.role
 
     try:
         result = supabase_admin.auth.admin.create_user(
@@ -101,7 +102,7 @@ def main() -> int:
                         id=user_id,
                         email=email,
                         full_name=full_name,
-                        role=args.role,
+                        role=role,
                         onboarding_completed=False,
                         organization_id=None,
                     )
@@ -109,7 +110,7 @@ def main() -> int:
             else:
                 existing.email = email
                 existing.full_name = full_name
-                existing.role = args.role
+                existing.role = role
                 existing.onboarding_completed = False
                 # Leave organization_id as-is if a trigger already set it; new users are typically None.
             db.commit()

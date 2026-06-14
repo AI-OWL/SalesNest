@@ -32,11 +32,13 @@ class BaseWorkspaceConnector(ABC):
         pass
 
     @abstractmethod
-    def get_oauth_url(self, state: str, redirect_uri: str) -> str:
+    def get_oauth_url(self, state: str, redirect_uri: str, **kwargs) -> str:
         pass
 
     @abstractmethod
-    async def exchange_code(self, code: str, redirect_uri: str) -> ConnectorCredentials:
+    async def exchange_code(
+        self, code: str, redirect_uri: str, *, code_verifier: Optional[str] = None
+    ) -> ConnectorCredentials:
         pass
 
     @abstractmethod
@@ -78,8 +80,8 @@ class BaseWorkspaceConnector(ABC):
         return []
 
     async def ensure_fresh_credentials(
-        self, credentials: ConnectorCredentials
+        self, credentials: ConnectorCredentials, *, buffer_seconds: int = 300
     ) -> ConnectorCredentials:
-        if credentials.is_expired() and credentials.refresh_token:
+        if credentials.is_expired(buffer_seconds) and credentials.refresh_token:
             return await self.refresh_credentials(credentials)
         return credentials

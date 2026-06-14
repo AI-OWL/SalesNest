@@ -44,15 +44,13 @@ router = APIRouter()
 @router.post("/send", response_model=SendInvitationsResponse)
 async def send_invitations(
     payload: SendInvitationsRequest,
-    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """Send email invitations to join the organization."""
     requested_role = service.normalize_invite_role(payload.role)
 
-    # Managers can only invite reps
-    if auth.role == "manager" and requested_role != "salesrep":
-        raise HTTPException(status_code=403, detail="Managers can only invite reps")
+    # Admins may invite admins or reps; endpoint already requires admin role.
 
     # Check paywall
     paywall = service.check_paywall(db, auth.org_id)
@@ -122,13 +120,11 @@ async def send_invitations(
 @router.post("/create-link", response_model=InviteLinkResponse)
 async def create_invite_link(
     payload: CreateInviteLinkRequest,
-    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """Generate a shareable invite link."""
     requested_role = service.normalize_invite_role(payload.role)
-    if auth.role == "manager" and requested_role != "salesrep":
-        raise HTTPException(status_code=403, detail="Managers can only invite reps")
 
     paywall = service.check_paywall(db, auth.org_id)
     if paywall["requires_payment"]:
@@ -171,7 +167,7 @@ async def create_invite_link(
 
 @router.get("/list", response_model=InvitationListResponse)
 async def list_invitations(
-    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.MANAGER)),
+    auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
     """List all invitations and invite links for the organization."""

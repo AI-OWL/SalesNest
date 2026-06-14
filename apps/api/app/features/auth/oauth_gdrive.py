@@ -2,6 +2,8 @@
 Google Workspace OAuth connect callback — Google Drive and future Gmail scopes.
 """
 
+from uuid import UUID
+
 from app.core.config import settings
 from app.features.workspace.dto import (
     OAuthCallbackRequest,
@@ -13,7 +15,7 @@ from app.features.workspace.engine import WorkspaceEngine
 
 async def get_google_drive_oauth_url(
     engine: WorkspaceEngine,
-    org_id: str,
+    org_id: UUID,
 ) -> OAuthURLResponse:
     """Build the Google Drive OAuth authorization URL for an organization."""
     redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/google_drive"

@@ -23,7 +23,7 @@ import {
 } from '@/lib/companyDna/dnaGuidance'
 import { cn } from '@/lib/utils'
 
-const DNA_ROLES = new Set(['owner', 'admin', 'manager'])
+const DNA_ROLES = new Set(['admin'])
 
 type PillarKey = keyof Omit<HealthScores, 'overall'>
 

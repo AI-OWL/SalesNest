@@ -22,6 +22,7 @@ from app.models.profiles import Profile
 
 from .dev_auth import profile_for_user
 from .rbac import UserRole, has_minimum_role, has_permission
+from .role_model import is_admin_role, normalize_role
 from .routes import get_current_user
 
 
@@ -36,12 +37,8 @@ class AuthContext:
     profile: Profile
 
     @property
-    def is_owner(self) -> bool:
-        return self.role in ("owner", "superadmin")
-
-    @property
     def is_admin(self) -> bool:
-        return self.role in ("owner", "admin", "superadmin")
+        return is_admin_role(self.role)
 
 
 def _extract_user_id(user) -> str:
@@ -61,11 +58,7 @@ async def get_auth_context(user=Depends(get_current_user)) -> AuthContext:
         profile = profile_for_user(db, UUID(str(user_id)))
         db.expunge(profile)
 
-        role = profile.role.lower() if profile.role else "salesrep"
-        if role == "superadmin":
-            role = "owner"
-        if role == "rep":
-            role = "salesrep"
+        role = normalize_role(profile.role)
 
         return AuthContext(
             user_id=UUID(str(profile.id)),
@@ -88,7 +81,7 @@ def require_org():
 
 
 def require_admin():
-    """Requires owner/admin role + organization membership."""
+    """Requires admin role + organization membership."""
 
     async def _dep(auth: AuthContext = Depends(get_auth_context)) -> AuthContext:
         if not auth.org_id:

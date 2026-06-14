@@ -15,6 +15,7 @@ from app.models import Lead, Profile
 
 from .dev_auth import dev_user_from_token
 from .dto import AuthResponse, ConvertAnonRequest, SignInRequest, SignUpRequest, UpdateMeProfileBody
+from .role_model import default_role_for_signup, normalize_role, org_creator_role
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -346,7 +347,7 @@ async def get_me(user=Depends(get_current_user)):
                         id=user_id,
                         email=user.email or "",
                         full_name=full_name,
-                        role="owner",
+                        role=default_role_for_signup(email=user.email or "", full_name=full_name),
                         organization_id=None,
                     )
                     db.add(new_profile)
@@ -521,14 +522,14 @@ async def convert_anonymous(request: ConvertAnonRequest, user=Depends(get_curren
                         id=user_id,
                         email=request.email,
                         full_name=request.full_name,
-                        role="owner",
+                        role=org_creator_role(),
                     )
                 )
                 logger.info(f"[Auth] Created profile for converted user {user_id}")
             else:
                 existing.email = request.email
                 existing.full_name = request.full_name
-                existing.role = "owner"
+                existing.role = org_creator_role()
                 logger.info(f"[Auth] Reset profile to team-owner signup defaults for {user_id}")
             db.flush()
     except Exception as e:
@@ -552,9 +553,7 @@ async def get_my_permissions(user=Depends(get_current_user)):
         if not profile:
             raise HTTPException(status_code=404, detail="Profile not found")
 
-        role = profile.role.lower() if profile.role else "salesrep"
-        if role == "superadmin":
-            role = "owner"
+        role = normalize_role(profile.role)
 
         permissions = (
             db.query(RbacRolePermission.permission_key)
@@ -635,14 +634,14 @@ async def register_user(request: ConvertAnonRequest):
                         id=user_id,
                         email=request.email,
                         full_name=request.full_name,
-                        role="owner",
+                        role=org_creator_role(),
                     )
                 )
                 logger.info(f"[Auth] Created profile for user {user_id}")
             else:
                 existing.email = request.email
                 existing.full_name = request.full_name
-                existing.role = "owner"
+                existing.role = org_creator_role()
                 logger.info(f"[Auth] Updated trigger-created profile for {user_id}")
             db.flush()
     except Exception as e:

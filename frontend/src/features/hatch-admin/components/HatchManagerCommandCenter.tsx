@@ -27,7 +27,7 @@ import { analyticsRangeLegacyKey, effectiveRangeDays } from '@/lib/analytics/ana
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 
 function programRoleEyebrow(role: UserRole): string {
-  if (role === 'owner') return 'Owner';
+  if (role === 'admin') return 'Owner';
   if (role === 'admin') return 'Admin';
   if (role === 'manager') return 'Manager';
   return 'Rep';

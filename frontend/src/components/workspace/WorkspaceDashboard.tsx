@@ -32,7 +32,7 @@ import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { analyticsRangeLegacyKey } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
-  if (role === 'owner') return 'Owner';
+  if (role === 'admin') return 'Owner';
   if (role === 'admin') return 'Admin';
   if (role === 'manager') return 'Manager';
   return 'Rep';

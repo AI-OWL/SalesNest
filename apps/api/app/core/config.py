@@ -73,6 +73,12 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
     WORKSPACE_SYNC_INTERVAL_SECONDS: int = 300
+    # Local dev Supabase seed user (dev-token / dev@localhost) — DEBUG only
+    DEV_AUTH_PASSWORD: str = "DevLocalOnly1!"
+    # OAuth 2.1 PKCE state TTL (seconds) — standard 10 minutes
+    WORKSPACE_OAUTH_STATE_TTL_SECONDS: int = 600
+    # Proactive token refresh buffer before access-token expiry (seconds)
+    WORKSPACE_TOKEN_REFRESH_BUFFER_SECONDS: int = 300
 
     # MCP data services (stdio servers for LLM tool discovery)
     MCP_GOOGLE_DRIVE_ENABLED: bool = True

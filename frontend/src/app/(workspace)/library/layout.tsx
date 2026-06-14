@@ -6,7 +6,7 @@ import '@/features/module-library/module-library.css';
 
 export default function LibraryLayout({ children }: { children: ReactNode }) {
   return (
-    <RoleProtectedRoute requiredRoles={['owner', 'admin', 'manager', 'salesrep']} fallbackPath="/home">
+    <RoleProtectedRoute requiredRoles={['admin', 'salesrep']} fallbackPath="/home">
       {children}
     </RoleProtectedRoute>
   );

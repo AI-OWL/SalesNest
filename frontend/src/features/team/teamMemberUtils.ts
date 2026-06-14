@@ -12,7 +12,7 @@ export function isRepRole(role: string): boolean {
 }
 
 export function canManageTeamMembers(actorRole: string | null | undefined): boolean {
-  return actorRole === 'owner' || actorRole === 'admin' || actorRole === 'manager';
+  return actorRole === 'admin';
 }
 
 export function canManageMember(
@@ -21,7 +21,7 @@ export function canManageMember(
 ): boolean {
   if (!canManageTeamMembers(actorRole)) return false;
   if (member.is_current_user) return false;
-  if (member.role === 'owner') return false;
+  if (member.role === 'admin') return false;
   return true;
 }
 

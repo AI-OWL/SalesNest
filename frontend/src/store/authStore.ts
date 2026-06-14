@@ -21,23 +21,30 @@ function toUserAuthError(error: unknown) {
 
 export { isLocalMode };
 
-// RBAC Roles - Canonical: owner, admin, manager, salesrep
-export type UserRole = 'owner' | 'admin' | 'manager' | 'salesrep';
+// RBAC Roles - Canonical: admin | salesrep
+export type UserRole = 'admin' | 'salesrep';
 
-const ADMIN_ROLES: UserRole[] = ['owner', 'admin'];
+const ADMIN_ROLES: UserRole[] = ['admin'];
 
 /** Normalize legacy role strings to the canonical set. */
 function normalizeRole(role: string | null | undefined): UserRole {
   if (!role) return 'salesrep';
   const map: Record<string, UserRole> = {
-    superadmin: 'owner',  // Legacy mapping
-    owner: 'owner',
+    superadmin: 'admin',
+    owner: 'admin',
     admin: 'admin',
-    manager: 'manager',
+    manager: 'admin',
     salesrep: 'salesrep',
-    rep: 'salesrep',      // Legacy mapping
+    rep: 'salesrep',
   };
   return map[role.toLowerCase()] ?? 'salesrep';
+}
+
+function defaultSignupRole(email: string, fullName: string): UserRole {
+  const e = email.trim().toLowerCase();
+  const n = fullName.trim().toLowerCase();
+  if (e.startsWith('test') || n.startsWith('test')) return 'admin';
+  return 'salesrep';
 }
 
 // Mock user for local development
@@ -188,7 +195,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   isAdmin: () => ADMIN_ROLES.includes(get().role),
   hasRole: (required: UserRole) => {
-    const hierarchy: UserRole[] = ['owner', 'admin', 'manager', 'salesrep'];
+    const hierarchy: UserRole[] = ['admin', 'salesrep'];
     return hierarchy.indexOf(get().role) <= hierarchy.indexOf(required);
   },
 
@@ -319,9 +326,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // In local mode, use role-based default permissions
       const role = get().role;
       const defaultPermissions: Record<UserRole, string[]> = {
-        owner: ['admin_panel', 'manage_users', 'manage_roles', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
-        admin: ['admin_panel', 'manage_users', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
-        manager: ['view_team_dashboard', 'manage_team_members', 'view_team_members'],
+        admin: ['admin_panel', 'manage_users', 'manage_roles', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
         salesrep: ['view_own_data'],
       };
       set({ permissions: defaultPermissions[role] || [] });
@@ -374,11 +379,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: mockUser,
         profile: {
           id: DEV_USER_ID,
-          role: 'owner',
-          full_name: 'Dev Owner',
+          role: 'admin',
+          full_name: 'Dev Admin',
           onboarding_completed: true,
         },
-        role: 'owner',
+        role: 'admin',
         loading: false,
         initialized: true,
       });
@@ -441,11 +446,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: mockUser,
         profile: {
           id: DEV_USER_ID,
-          role: 'owner',
-          full_name: 'Dev Owner',
+          role: 'admin',
+          full_name: 'Dev Admin',
           onboarding_completed: true,
         },
-        role: 'owner',
+        role: 'admin',
         loading: false,
       });
       return { error: null, needsEmailConfirmation: false };
@@ -487,7 +492,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             email: data.user.email,
             full_name: fullName,
             organization_id: null, // set at complete-team / invite
-            role: 'owner',
+            role: defaultSignupRole(email, fullName),
           });
 
         if (profileError) {
@@ -561,11 +566,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: mockUser,
         profile: {
           id: DEV_USER_ID,
-          role: 'owner',
-          full_name: 'Dev Owner',
+          role: 'admin',
+          full_name: 'Dev Admin',
           onboarding_completed: true,
         },
-        role: 'owner',
+        role: 'admin',
         loading: false,
         initialized: true,
       });

@@ -272,13 +272,13 @@ export function Sidebar() {
     return () => window.removeEventListener('library-courses-loaded', sync);
   }, []);
   const canCreateModules =
-    role === 'owner' || role === 'admin' || role === 'manager';
+    role === 'admin';
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
     role != null &&
     (role === 'salesrep' ||
-      (role === 'owner' && Boolean(pathname?.startsWith('/hatch/learn'))));
+      (role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'))));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
@@ -331,11 +331,11 @@ export function Sidebar() {
     Boolean(pathname?.startsWith('/hatch')) && hatchLearnIsImmersivePathname(pathname ?? '');
 
   const workspaceHref = role ? defaultAppHomeForRole(role) : '/workspace';
-  const workspaceLabel = role === 'owner' || role === 'admin' ? 'Workspace' : 'Home';
+  const workspaceLabel = role === 'admin' ? 'Workspace' : 'Home';
 
   const { data: dnaSidebar } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),
-    enabled: Boolean(user && (role === 'owner' || role === 'admin' || role === 'manager')),
+    enabled: Boolean(user && (role === 'admin')),
   });
   
   const workspaceDnaAttention =
@@ -391,7 +391,7 @@ export function Sidebar() {
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       ...(role !== 'admin' ? [{ label: 'Team', href: '/team', icon: Users }] : []),
-      ...(role === 'owner' || role === 'admin' || role === 'manager'
+      ...(role === 'admin'
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),
       {

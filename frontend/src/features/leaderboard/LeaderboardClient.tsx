@@ -550,7 +550,7 @@ export function LeaderboardClient({
   const { initialized, initialize, summary } = useGamificationStore()
 
   /** Owners/admins see only their org's sales reps (team-scoped); reps keep the global board. */
-  const isOwnerLeaderboard = user?.role === 'owner' || user?.role === 'admin'
+  const isOwnerLeaderboard = user?.role === 'admin'
 
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)

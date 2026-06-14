@@ -7,7 +7,9 @@ from uuid import UUID
 
 from app.config import settings
 from app.models import WorkspaceConnection
+from app.services.workspace_token_vault import WorkspaceTokenVault
 from app.workspace.connectors.registry import get_connector
+from app.workspace.ingestion.masking import mask_ingest_event
 
 from .data import WorkspaceData
 
@@ -17,6 +19,7 @@ logger = logging.getLogger(__name__)
 class WorkspaceIngestionService:
     def __init__(self):
         self.data = WorkspaceData()
+        self.token_vault = WorkspaceTokenVault(self.data)
 
     def _connector_for(self, provider: str):
         return get_connector(
@@ -32,16 +35,13 @@ class WorkspaceIngestionService:
         if not connector:
             raise ValueError(f"No connector for provider: {connection.provider}")
 
-        credentials = self.data.load_credentials(connection)
-        if not credentials:
-            raise ValueError("Missing credentials")
-
-        credentials = await connector.ensure_fresh_credentials(credentials)
+        credentials = await self.token_vault.load_fresh_credentials(connection)
         run = self.data.create_sync_run(connection, trigger=trigger, mode="pull")
         ingested = 0
         cursor = dict(connection.sync_cursor or {})
         try:
-            async for event in connector.fetch_events_since(credentials, cursor):
+            async for raw_event in connector.fetch_events_since(credentials, cursor):
+                event = mask_ingest_event(raw_event)
                 if self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
@@ -82,15 +82,18 @@ class WorkspaceIngestionService:
         connector = self._connector_for(connection.provider)
         if not connector:
             return 0
-        credentials = self.data.load_credentials(connection)
-        if credentials:
-            credentials = await connector.ensure_fresh_credentials(credentials)
+        credentials = None
+        try:
+            credentials = await self.token_vault.load_fresh_credentials(connection)
+        except ValueError:
+            credentials = None
 
         events = await connector.parse_webhook(payload, headers)
         run = self.data.create_sync_run(connection, trigger="webhook", mode="webhook")
         ingested = 0
         try:
-            for event in events:
+            for raw_event in events:
+                event = mask_ingest_event(raw_event)
                 if self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
@@ -125,7 +128,8 @@ class WorkspaceIngestionService:
             return 0
         extra = 0
         cursor = dict(connection.sync_cursor or {})
-        async for event in connector.fetch_events_since(credentials, cursor, page_size=25):
+        async for raw_event in connector.fetch_events_since(credentials, cursor, page_size=25):
+            event = mask_ingest_event(raw_event)
             if self.data.upsert_ingest_event(
                 organization_id=connection.organization_id,
                 connection_id=connection.id,

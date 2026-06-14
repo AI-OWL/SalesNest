@@ -1,12 +1,12 @@
 import logging
-import secrets
-from datetime import datetime
-from typing import Dict, List, Optional
+from typing import List, Optional
 from uuid import UUID
 
 from app.config import settings
+from app.workspace.connectors.google.oauth import generate_pkce_pair
 from app.workspace.connectors.registry import get_connector
 
+from .auth_orchestrator import WorkspaceAuthOrchestrator
 from .data import WorkspaceData
 from .dto import (
     OAuthURLResponse,
@@ -15,6 +15,7 @@ from .dto import (
     WorkspaceProvidersResponse,
 )
 from .ingestion_service import WorkspaceIngestionService
+from .oauth_state_store import WorkspaceOAuthStateStore
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,8 @@ class WorkspaceEngine:
     def __init__(self):
         self.data = WorkspaceData()
         self.ingestion = WorkspaceIngestionService()
-        self._oauth_states: Dict[str, Dict[str, str]] = {}
+        self.oauth_states = WorkspaceOAuthStateStore()
+        self.auth_orchestrator = WorkspaceAuthOrchestrator()
 
     async def list_providers(self) -> WorkspaceProvidersResponse:
         available = []
@@ -63,13 +65,15 @@ class WorkspaceEngine:
         )
         if not connector:
             raise ValueError(f"Unknown provider: {provider_id}")
-        state = secrets.token_urlsafe(32)
-        self._oauth_states[state] = {
-            "organization_id": str(organization_id),
-            "provider": provider_id,
-            "created_at": datetime.utcnow().isoformat(),
-        }
-        url = connector.get_oauth_url(state, redirect_uri)
+
+        code_verifier, code_challenge = generate_pkce_pair()
+        state = self.oauth_states.create(
+            organization_id=organization_id,
+            provider=provider_id,
+            code_verifier=code_verifier,
+            redirect_uri=redirect_uri,
+        )
+        url = connector.get_oauth_url(state, redirect_uri, code_challenge=code_challenge)
         return OAuthURLResponse(url=url, state=state)
 
     async def handle_oauth_callback(
@@ -79,13 +83,13 @@ class WorkspaceEngine:
         state: str,
         redirect_uri: str,
     ) -> WorkspaceConnectionResponse:
-        stored = self._oauth_states.pop(state, None)
+        stored = self.oauth_states.consume(state, provider_id)
         if not stored:
             raise ValueError("Invalid or expired OAuth state")
-        organization_id = UUID(stored["organization_id"])
-        if stored["provider"] != provider_id:
-            raise ValueError("Provider mismatch")
+        if stored.redirect_uri != redirect_uri:
+            raise ValueError("Redirect URI mismatch")
 
+        organization_id = stored.organization_id
         connector = get_connector(
             provider_id,
             google_client_id=settings.GOOGLE_CLIENT_ID,
@@ -94,14 +98,46 @@ class WorkspaceEngine:
         if not connector:
             raise ValueError(f"Unknown provider: {provider_id}")
 
-        credentials = await connector.exchange_code(code, redirect_uri)
-        return await self.data.upsert_credentials(
+        credentials = await connector.exchange_code(
+            code,
+            redirect_uri,
+            code_verifier=stored.code_verifier,
+        )
+        connection = await self.data.upsert_credentials(
             organization_id,
             provider_id,
             credentials,
             sync_mode="hybrid",
             mcp_server_id=f"mcp-{provider_id}",
         )
+
+        auth_result = await self.auth_orchestrator.run_post_connect(
+            organization_id=organization_id,
+            provider=provider_id,
+            connection_id=connection.id,
+            mcp_server_id=connection.mcp_server_id,
+        )
+        if auth_result.get("auth_status") == "failed":
+            logger.error(
+                "Post-connect auth orchestration failed org=%s provider=%s errors=%s",
+                organization_id,
+                provider_id,
+                auth_result.get("errors"),
+            )
+            raise ValueError("Connection established but token validation failed")
+
+        row = self.data.get_connection_row(organization_id, provider_id)
+        if row:
+            try:
+                await self.ingestion.run_pull_sync(row, trigger="oauth_connect")
+            except Exception:
+                logger.exception(
+                    "Initial ingestion after OAuth failed org=%s provider=%s",
+                    organization_id,
+                    provider_id,
+                )
+
+        return connection
 
     async def disconnect(self, organization_id: UUID, provider: str) -> bool:
         return await self.data.disconnect(organization_id, provider)

@@ -204,6 +204,26 @@ class OrgMcpToolRegistry(Base):
     )
 
 
+class WorkspaceOAuthState(Base):
+    """Short-lived PKCE OAuth state — persisted for multi-instance API safety."""
+
+    __tablename__ = "workspace_oauth_states"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    state_token = Column(String(128), nullable=False, unique=True)
+    organization_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    provider = Column(String(50), nullable=False)
+    code_verifier = Column(String(128), nullable=False)
+    redirect_uri = Column(Text, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    consumed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
+
+
 class AgentMemoryEntry(Base):
     __tablename__ = "agent_memory_entries"
     __table_args__ = (

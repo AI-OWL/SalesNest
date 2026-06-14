@@ -25,7 +25,7 @@ export const MOCK_TEAM_MEMBERS: TeamMember[] = [
     id: 'mock-owner',
     full_name: 'Alex Morgan',
     email: 'alex.morgan@acme.co',
-    role: 'owner',
+    role: 'admin',
     status: 'active',
     joined_at: joined(14),
     is_current_user: true,

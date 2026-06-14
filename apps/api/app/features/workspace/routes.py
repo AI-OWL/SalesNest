@@ -14,6 +14,7 @@ from app.features.company_dna.deps import require_manager
 from app.features.crm.routes import get_organization_id
 
 from .dto import (
+    ApiKeyConnectRequest,
     McpToolRegistryListResponse,
     OAuthCallbackRequest,
     OAuthURLResponse,
@@ -87,6 +88,19 @@ async def oauth_callback(
             return await handle_slack_oauth_callback(engine, body)
         redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/{provider}"
         return await engine.handle_oauth_callback(provider, body.code, body.state, redirect_uri)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/connections/{provider}/connect", response_model=WorkspaceConnectionResponse)
+async def connect_api_key(
+    provider: str,
+    body: ApiKeyConnectRequest,
+    user=Depends(require_manager()),
+):
+    org_id = get_organization_id(user)
+    try:
+        return await get_engine().handle_api_key_connect(org_id, provider, body.api_key)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

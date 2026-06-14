@@ -256,11 +256,12 @@ class CRMEngine:
         # Check if connection already exists
         existing = await self.data.get_connection(organization_id, provider_id)
         if existing:
-            # Update existing connection - returns CRMConnectionResponse directly
-            return await self.data.update_credentials(organization_id, provider_id, credentials)
+            connection = await self.data.update_credentials(organization_id, provider_id, credentials)
         else:
-            # Create new connection - returns CRMConnectionResponse directly
-            return await self.data.create_connection(organization_id, provider_id, credentials)
+            connection = await self.data.create_connection(organization_id, provider_id, credentials)
+
+        await self._bridge_to_workspace(organization_id, provider_id, credentials)
+        return connection
 
     # =========================================================================
     # API Key Connection
@@ -304,11 +305,12 @@ class CRMEngine:
         # Check if connection already exists
         existing = await self.data.get_connection(organization_id, provider_id)
         if existing:
-            # Update existing connection - returns CRMConnectionResponse directly
-            return await self.data.update_credentials(organization_id, provider_id, credentials)
+            connection = await self.data.update_credentials(organization_id, provider_id, credentials)
         else:
-            # Create new connection - returns CRMConnectionResponse directly
-            return await self.data.create_connection(organization_id, provider_id, credentials)
+            connection = await self.data.create_connection(organization_id, provider_id, credentials)
+
+        await self._bridge_to_workspace(organization_id, provider_id, credentials)
+        return connection
 
     # =========================================================================
     # Sync Operations
@@ -786,3 +788,24 @@ class CRMEngine:
                 error="Token refresh failed. Please reconnect.",
             )
             return False
+
+    async def _bridge_to_workspace(
+        self,
+        organization_id: UUID,
+        provider_id: str,
+        credentials: CRMCredentials,
+    ) -> None:
+        try:
+            from app.features.workspace.crm_bridge import mirror_crm_to_workspace_pipeline
+
+            await mirror_crm_to_workspace_pipeline(
+                organization_id=organization_id,
+                provider=provider_id,
+                credentials=credentials,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to mirror CRM connection to workspace pipeline org=%s provider=%s",
+                organization_id,
+                provider_id,
+            )

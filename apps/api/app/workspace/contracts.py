@@ -12,7 +12,14 @@ from pydantic import BaseModel, Field
 class WorkspaceProviderId(str, Enum):
     GOOGLE_DRIVE = "google_drive"
     GOOGLE_GMAIL = "google_gmail"
+    GOOGLE_CALENDAR = "google_calendar"
+    GOOGLE_CHAT = "google_chat"
     SLACK = "slack"
+    OUTLOOK = "outlook"
+    MICROSOFT_TEAMS = "microsoft_teams"
+    HUBSPOT = "hubspot"
+    SALESFORCE = "salesforce"
+    FOLLOWUPBOSS = "followupboss"
     NOTION = "notion"
 
 
@@ -60,6 +67,22 @@ class IngestEventV1(BaseModel):
     actor_email: Optional[str] = None
     snippet: Optional[str] = None
     payload: Dict[str, Any] = Field(default_factory=dict)
+
+
+class StructuredIngestPayloadV1(BaseModel):
+    """Clean structured payload queued for multi-agent LangGraph analysis."""
+
+    schema_version: Literal["v1"] = "v1"
+    provider: str
+    external_id: str
+    event_type: str
+    source_app: str
+    occurred_at: Optional[datetime] = None
+    actor: Optional[str] = None
+    title: Optional[str] = None
+    summary: Optional[str] = None
+    content: Dict[str, Any] = Field(default_factory=dict)
+    metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
 class SyncRunV1(BaseModel):

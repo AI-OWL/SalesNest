@@ -5,7 +5,18 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 const BASE = `${API_BASE}/api/workspace`
 
-export type WorkspaceProviderId = 'google_drive' | 'google_gmail' | 'slack' | 'notion'
+export type WorkspaceProviderId =
+  | 'google_drive'
+  | 'google_gmail'
+  | 'google_calendar'
+  | 'google_chat'
+  | 'slack'
+  | 'outlook'
+  | 'microsoft_teams'
+  | 'hubspot'
+  | 'salesforce'
+  | 'followupboss'
+  | 'notion'
 export type SyncMode = 'pull' | 'webhook' | 'hybrid'
 
 export interface WorkspaceProviderInfo {
@@ -72,6 +83,17 @@ export async function completeWorkspaceOAuth(
   return authFetch(`/connections/${provider}/oauth/callback`, token, {
     method: 'POST',
     body: JSON.stringify({ code, state }),
+  }) as Promise<WorkspaceConnection>
+}
+
+export async function connectWorkspaceApiKey(
+  provider: WorkspaceProviderId,
+  apiKey: string,
+  { token }: RequestOpts,
+) {
+  return authFetch(`/connections/${provider}/connect`, token, {
+    method: 'POST',
+    body: JSON.stringify({ api_key: apiKey }),
   }) as Promise<WorkspaceConnection>
 }
 

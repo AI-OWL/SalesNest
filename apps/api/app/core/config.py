@@ -69,9 +69,14 @@ class Settings(BaseSettings):
     # CRM Security
     CREDENTIALS_ENCRYPTION_KEY: str = ""  # Fernet key for encrypting OAuth tokens
 
-    # Workspace integrations (Google Drive, Gmail, Slack — Drive first)
+    # Workspace integrations (Google, Microsoft, Slack)
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
+    SLACK_CLIENT_ID: str = ""
+    SLACK_CLIENT_SECRET: str = ""
+    MICROSOFT_CLIENT_ID: str = ""
+    MICROSOFT_CLIENT_SECRET: str = ""
+    MICROSOFT_TENANT_ID: str = "common"
     WORKSPACE_SYNC_INTERVAL_SECONDS: int = 300
     # Local dev Supabase seed user (dev-token / dev@localhost) — DEBUG only
     DEV_AUTH_PASSWORD: str = "DevLocalOnly1!"

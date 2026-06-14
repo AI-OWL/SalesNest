@@ -1,7 +1,7 @@
 """
 Stdio MCP-compatible server — one process per connector family.
 
-  python -m salesnest_mcp --server google_drive
+  python -m salesnest_mcp --server google_gmail
 """
 
 import argparse
@@ -9,10 +9,34 @@ import asyncio
 import sys
 
 from salesnest_mcp.protocol import parse_request, rpc_error, rpc_response
-from salesnest_mcp.servers import google_drive as gdrive_server
+from salesnest_mcp.servers import (
+    followupboss,
+    google_calendar,
+    google_chat,
+    google_drive,
+    google_gmail,
+    hubspot,
+    microsoft_teams,
+    outlook,
+    salesforce,
+    slack,
+)
+
+_SERVERS = {
+    "google_drive": google_drive,
+    "google_gmail": google_gmail,
+    "google_calendar": google_calendar,
+    "google_chat": google_chat,
+    "slack": slack,
+    "outlook": outlook,
+    "microsoft_teams": microsoft_teams,
+    "hubspot": hubspot,
+    "salesforce": salesforce,
+    "followupboss": followupboss,
+}
 
 
-async def handle_message(msg: dict) -> str:
+async def handle_message(server_mod, msg: dict) -> str:
     req_id = msg.get("id")
     method = msg.get("method", "")
 
@@ -22,19 +46,19 @@ async def handle_message(msg: dict) -> str:
             {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {}},
-                "serverInfo": gdrive_server.SERVER_INFO,
+                "serverInfo": server_mod.SERVER_INFO,
             },
         )
 
     if method == "tools/list":
-        return rpc_response(req_id, {"tools": gdrive_server.TOOLS})
+        return rpc_response(req_id, {"tools": server_mod.TOOLS})
 
     if method == "tools/call":
         params = msg.get("params") or {}
         name = params.get("name", "")
         arguments = params.get("arguments") or {}
         try:
-            content = await gdrive_server.call_tool(name, arguments)
+            content = await server_mod.call_tool(name, arguments)
             return rpc_response(
                 req_id,
                 {"content": [{"type": "text", "text": str(content)}]},
@@ -45,7 +69,7 @@ async def handle_message(msg: dict) -> str:
     return rpc_error(req_id, -32601, f"Method not found: {method}")
 
 
-async def stdio_loop() -> None:
+async def stdio_loop(server_mod) -> None:
     loop = asyncio.get_event_loop()
     while True:
         line = await loop.run_in_executor(None, sys.stdin.readline)
@@ -55,7 +79,7 @@ async def stdio_loop() -> None:
             msg = parse_request(line)
             if not msg:
                 continue
-            out = await handle_message(msg)
+            out = await handle_message(server_mod, msg)
             sys.stdout.write(out)
             sys.stdout.flush()
         except Exception as e:
@@ -67,10 +91,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--server", default="google_drive")
     args = parser.parse_args()
-    if args.server != "google_drive":
-        print(f"Unsupported server: {args.server}", file=sys.stderr)
+    server_mod = _SERVERS.get(args.server)
+    if not server_mod:
+        print(
+            f"Unsupported server: {args.server}. Choose from: {', '.join(_SERVERS)}",
+            file=sys.stderr,
+        )
         sys.exit(1)
-    asyncio.run(stdio_loop())
+    asyncio.run(stdio_loop(server_mod))
 
 
 if __name__ == "__main__":

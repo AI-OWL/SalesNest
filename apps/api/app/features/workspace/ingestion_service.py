@@ -5,13 +5,15 @@ Async workspace pull/webhook ingestion — used by API (manual sync) and ingesti
 import logging
 from uuid import UUID
 
-from app.config import settings
 from app.models import WorkspaceConnection
 from app.services.workspace_token_vault import WorkspaceTokenVault
+from app.workspace.connectors.env import ConnectorEnv
 from app.workspace.connectors.registry import get_connector
 from app.workspace.ingestion.masking import mask_ingest_event
+from app.workspace.ingestion.structuring import attach_structured_payload
 
 from .data import WorkspaceData
+from .ingest_orchestrator import WorkspaceIngestOrchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -20,13 +22,11 @@ class WorkspaceIngestionService:
     def __init__(self):
         self.data = WorkspaceData()
         self.token_vault = WorkspaceTokenVault(self.data)
+        self.ingest_orchestrator = WorkspaceIngestOrchestrator()
+        self._connector_env = ConnectorEnv.from_settings()
 
     def _connector_for(self, provider: str):
-        return get_connector(
-            provider,
-            google_client_id=settings.GOOGLE_CLIENT_ID,
-            google_client_secret=settings.GOOGLE_CLIENT_SECRET,
-        )
+        return get_connector(provider, env=self._connector_env)
 
     async def run_pull_sync(
         self, connection: WorkspaceConnection, *, trigger: str = "manual"
@@ -41,13 +41,14 @@ class WorkspaceIngestionService:
         cursor = dict(connection.sync_cursor or {})
         try:
             async for raw_event in connector.fetch_events_since(credentials, cursor):
-                event = mask_ingest_event(raw_event)
-                if self.data.upsert_ingest_event(
+                event = attach_structured_payload(mask_ingest_event(raw_event))
+                inserted = self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
                     sync_run_id=run.id,
                     event=event,
-                ):
+                )
+                if inserted:
                     ingested += 1
                 next_token = (event.payload or {}).get("next_page_token")
                 if next_token:
@@ -61,6 +62,14 @@ class WorkspaceIngestionService:
                 events_ingested=ingested,
                 cursor_after=cursor,
             )
+            if ingested:
+                await self.ingest_orchestrator.run_post_sync(
+                    organization_id=connection.organization_id,
+                    connection_id=connection.id,
+                    provider=connection.provider,
+                    sync_run_id=run.id,
+                    events_ingested=ingested,
+                )
             return ingested
         except Exception as e:
             logger.exception("Pull sync failed connection=%s", connection.id)
@@ -93,7 +102,7 @@ class WorkspaceIngestionService:
         ingested = 0
         try:
             for raw_event in events:
-                event = mask_ingest_event(raw_event)
+                event = attach_structured_payload(mask_ingest_event(raw_event))
                 if self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
@@ -129,7 +138,7 @@ class WorkspaceIngestionService:
         extra = 0
         cursor = dict(connection.sync_cursor or {})
         async for raw_event in connector.fetch_events_since(credentials, cursor, page_size=25):
-            event = mask_ingest_event(raw_event)
+            event = attach_structured_payload(mask_ingest_event(raw_event))
             if self.data.upsert_ingest_event(
                 organization_id=connection.organization_id,
                 connection_id=connection.id,

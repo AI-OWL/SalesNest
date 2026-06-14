@@ -14,6 +14,7 @@ from uuid import UUID
 from app.config import settings
 from app.features.workspace.data import WorkspaceData
 from app.models import WorkspaceConnection
+from app.workspace.connectors.env import ConnectorEnv
 from app.workspace.connectors.registry import get_connector
 from app.workspace.contracts import ConnectorCredentials
 
@@ -25,11 +26,7 @@ class WorkspaceTokenVault:
         self.data = data or WorkspaceData()
 
     def _connector_for(self, provider: str):
-        return get_connector(
-            provider,
-            google_client_id=settings.GOOGLE_CLIENT_ID,
-            google_client_secret=settings.GOOGLE_CLIENT_SECRET,
-        )
+        return get_connector(provider, env=ConnectorEnv.from_settings())
 
     async def load_fresh_credentials(
         self,

@@ -1,11 +1,11 @@
 # Workspace integrations (Flow B)
 
-End-to-end path for **Google Drive** (Slack/Gmail follow the same layout).
+End-to-end path for **workspace tools and CRM apps** (Gmail, Slack, HubSpot, Salesforce, Follow Up Boss, etc.).
 
 ## Architecture
 
 ```text
-Company DNA UI → /api/workspace (OAuth 2.1 + PKCE)
+Integrations UI → /api/workspace (OAuth 2.1 + PKCE)
        ↓
 workspace_oauth_states (CSRF + code_verifier, 10 min TTL)
        ↓
@@ -13,23 +13,41 @@ workspace_connections (encrypted tokens — token vault)
        ↓
 LangGraph auth graph (fetch_tokens → validate → prepare_mcp_context)
        ↓
-app/workspace/connectors/google/drive.py  (pull + search)
+app/workspace/connectors/*  (per-app pull → structure payload)
        ↓
-ingestion layer (mask PII → workspace_ingest_events)
+ingestion layer (mask PII → workspace_ingest_events with structured payload)
+       ↓
+LangGraph ingest graph (parallel multi-agent analysis)
+  load_queue → enrich_context + analyze_content → merge → is_issue?
+       ↓ YES                          ↓ NO
+  HITL pause (admin notification)     End
        ↓
 ingestion-worker/run_worker.py  (heartbeat, hybrid webhook+pull)
        ↓
-apps/mcp-data-services  (org-scoped JSON-RPC tools for LLMs)
-       ↓
-apps/ai-orchestrator  (LangGraph workspace_watch multi-agent)
+apps/mcp-data-services  (one MCP server per app, org-scoped tools)
 ```
 
-## OAuth 2.1 (Google)
+## Supported providers
 
-- **PKCE (S256)** on authorization and token exchange
-- **Persistent OAuth state** in `workspace_oauth_states` (multi-instance safe)
+| Provider | Connector | MCP server | OAuth env |
+|----------|-----------|------------|-----------|
+| `google_drive` | `google/drive.py` | `mcp-google-drive` | `GOOGLE_CLIENT_*` |
+| `google_gmail` | `google/gmail.py` | `mcp-google-gmail` | `GOOGLE_CLIENT_*` |
+| `google_calendar` | `google/calendar.py` | `mcp-google-calendar` | `GOOGLE_CLIENT_*` |
+| `google_chat` | `google/chat.py` | `mcp-google-chat` | `GOOGLE_CLIENT_*` |
+| `slack` | `slack/connector.py` | `mcp-slack` | `SLACK_CLIENT_*` |
+| `outlook` | `microsoft/outlook.py` | `mcp-outlook` | `MICROSOFT_CLIENT_*` |
+| `microsoft_teams` | `microsoft/teams.py` | `mcp-microsoft-teams` | `MICROSOFT_CLIENT_*` |
+| `hubspot` | `crm/hubspot.py` | `mcp-hubspot` | `HUBSPOT_CLIENT_*` |
+| `salesforce` | `crm/salesforce.py` | `mcp-salesforce` | `SALESFORCE_CLIENT_*` |
+| `followupboss` | `crm/followupboss.py` | `mcp-followupboss` | API key via `/connect` |
+
+## OAuth 2.1
+
+- **Google apps**: PKCE (S256) via shared `google/oauth.py`
+- **Microsoft apps**: PKCE via `microsoft/oauth.py` (Graph API)
+- **Slack**: OAuth v2 via `slack/oauth.py`
 - **Token vault** refreshes access tokens 5 minutes before expiry (configurable)
-- Users stay connected via refresh tokens — no re-auth on every sync
 
 ## Database
 
@@ -40,64 +58,72 @@ psql "$DIRECT_URL" -f apps/api/migrations/workspace_integrations.sql
 psql "$DIRECT_URL" -f apps/api/migrations/workspace_oauth_states.sql
 ```
 
-Or use helper scripts:
+## Environment variables
 
 ```bash
-cd apps/api
-PYTHONPATH=. python scripts/apply_workspace_integrations_migration.py --apply
-PYTHONPATH=. python scripts/apply_workspace_oauth_states_migration.py --apply
+# Google (Drive, Gmail, Calendar, Chat)
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+
+# Slack
+SLACK_CLIENT_ID=...
+SLACK_CLIENT_SECRET=...
+
+# Microsoft (Outlook, Teams)
+MICROSOFT_CLIENT_ID=...
+MICROSOFT_CLIENT_SECRET=...
+MICROSOFT_TENANT_ID=common
+
+# CRM (HubSpot, Salesforce)
+HUBSPOT_CLIENT_ID=...
+HUBSPOT_CLIENT_SECRET=...
+SALESFORCE_CLIENT_ID=...
+SALESFORCE_CLIENT_SECRET=...
+
+# Optional tuning
+WORKSPACE_OAUTH_STATE_TTL_SECONDS=600
+WORKSPACE_TOKEN_REFRESH_BUFFER_SECONDS=300
 ```
 
-## Configure Google OAuth
+Redirect URIs (one per provider):
 
-1. Google Cloud Console → OAuth client (Web).
-2. Redirect URI: `{FRONTEND_URL}/settings/integrations/callback/google_drive`
-3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env`.
-4. Optional tuning:
-   - `WORKSPACE_OAUTH_STATE_TTL_SECONDS=600` (default 10 min)
-   - `WORKSPACE_TOKEN_REFRESH_BUFFER_SECONDS=300` (default 5 min)
+`{FRONTEND_URL}/settings/integrations/callback/{provider}`
 
-## API routes (`/api/workspace`)
+Examples: `google_gmail`, `slack`, `outlook`, `microsoft_teams`
 
-| Method | Path | Purpose |
-|--------|------|---------|
-| GET | `/providers` | List workspace providers |
-| GET | `/connections` | Org connections |
-| GET | `/connections/{provider}/oauth/url` | Start OAuth 2.1 + PKCE |
-| POST | `/connections/{provider}/oauth/callback` | Finish OAuth, run auth graph, initial sync |
-| PATCH | `/connections/{provider}` | `watch_enabled`, `sync_mode` |
-| POST | `/connections/{provider}/sync` | Manual pull (async) |
-| POST | `/webhooks/{provider}` | Push notifications (hybrid mode) |
-| GET | `/mcp-tools` | Per-org tool registry |
+## LangGraph ingest pipeline
 
-## Post-connect flow
+After each sync, `WorkspaceIngestOrchestrator` runs `graph_ingest.py`:
 
-1. User completes Google OAuth → tokens encrypted in `workspace_connections`
-2. LangGraph auth graph validates tokens and prepares MCP context
-3. Initial pull sync ingests masked events into `workspace_ingest_events`
-4. Heartbeat worker keeps tokens fresh and polls on schedule
+1. **load_queue** — load structured payloads from `workspace_ingest_events`
+2. **enrich_context** + **analyze_content** (parallel) — history enrichment + compliance scan
+3. **merge_results** — combine outputs
+4. **is_issue?** — route to HITL or end
+5. **hitl_pause** — write `agent_memory_entries` with `notify_role: admin`
 
-## Run services
+## Run MCP servers
 
 ```bash
-# API
-cd apps/api && source venv/bin/activate && pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-
-# Heartbeat worker
-python ../ingestion-worker/run_worker.py
-
-# MCP server (production — org-scoped token from vault)
 export MCP_ORGANIZATION_ID=<org-uuid>
-export GOOGLE_CLIENT_ID=...
-export GOOGLE_CLIENT_SECRET=...
-cd apps/mcp-data-services && python -m salesnest_mcp --server google_drive
+cd apps/mcp-data-services
 
-# MCP server (dev fallback)
-export MCP_GOOGLE_ACCESS_TOKEN=...
+python -m salesnest_mcp --server google_gmail
+python -m salesnest_mcp --server google_calendar
+python -m salesnest_mcp --server google_chat
+python -m salesnest_mcp --server slack
+python -m salesnest_mcp --server outlook
+python -m salesnest_mcp --server microsoft_teams
+python -m salesnest_mcp --server hubspot
+python -m salesnest_mcp --server salesforce
+python -m salesnest_mcp --server followupboss
 ```
+
+## CRM bridge
+
+Existing `/api/crm` connections automatically mirror into `workspace_connections` on connect.
+This runs the same auth graph, structured ingestion, LangGraph analysis, and MCP tooling.
 
 ## Frontend
 
 - Settings: `/settings/integrations` → **Workspace tools** section
-- OAuth callback: `/settings/integrations/callback/google_drive`
+- OAuth callback: `/settings/integrations/callback/[provider]`

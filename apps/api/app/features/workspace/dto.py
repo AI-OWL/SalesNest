@@ -80,6 +80,10 @@ class McpToolRegistryListResponse(BaseModel):
     tools: List[McpToolRegistryItem]
 
 
+class ApiKeyConnectRequest(BaseModel):
+    api_key: str
+
+
 class UpdateMcpToolRequest(BaseModel):
     enabled: Optional[bool] = None
     visibility_roles: Optional[List[str]] = None

@@ -151,11 +151,11 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
   return (
     <IntegrationsSection
       heading="Workspace tools"
-      subheading="Google Drive, Slack, and other apps that feed Company DNA and coaching context."
+      subheading="Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline."
       items={items}
       belowGrid={
         <p className="px-7 pb-2 text-[11px] text-[color:var(--t3)]">
-          After connecting, return to Company DNA to see live sync status. Use Sync now to pull the latest files.
+          After connecting, data is structured and analyzed in parallel. Flagged issues notify admins for review.
         </p>
       }
       className="border-t border-[color:var(--line)] pt-2"

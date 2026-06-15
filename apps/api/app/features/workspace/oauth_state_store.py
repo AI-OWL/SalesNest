@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
@@ -34,7 +34,9 @@ class WorkspaceOAuthStateStore:
         redirect_uri: str,
     ) -> str:
         state_token = secrets.token_urlsafe(32)
-        expires_at = datetime.utcnow() + timedelta(seconds=settings.WORKSPACE_OAUTH_STATE_TTL_SECONDS)
+        expires_at = datetime.now(timezone.utc) + timedelta(
+            seconds=settings.WORKSPACE_OAUTH_STATE_TTL_SECONDS
+        )
         with get_db_session() as db:
             db.add(
                 WorkspaceOAuthState(
@@ -63,10 +65,11 @@ class WorkspaceOAuthStateStore:
             if row.provider != provider:
                 logger.warning("OAuth state provider mismatch expected=%s got=%s", provider, row.provider)
                 return None
-            if row.expires_at < datetime.utcnow():
+            now = datetime.now(timezone.utc)
+            if row.expires_at < now:
                 logger.warning("OAuth state expired for provider=%s", provider)
                 return None
-            row.consumed_at = datetime.utcnow()
+            row.consumed_at = now
             return OAuthStateRecord(
                 organization_id=row.organization_id,
                 provider=row.provider,
@@ -75,7 +78,7 @@ class WorkspaceOAuthStateStore:
             )
 
     def purge_expired(self) -> int:
-        cutoff = datetime.utcnow() - timedelta(hours=24)
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
         with get_db_session() as db:
             deleted = (
                 db.query(WorkspaceOAuthState)

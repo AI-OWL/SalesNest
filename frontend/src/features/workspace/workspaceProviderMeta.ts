@@ -2,7 +2,7 @@ import { Calendar, Cloud, HardDrive, Inbox, Mail, MessageSquare, MessagesSquare,
 import type { LucideIcon } from 'lucide-react'
 import type { WorkspaceConnection, WorkspaceProviderId } from '@/features/workspace/api'
 
-export type WorkspaceLiveStatus = 'live' | 'syncing' | 'disconnected'
+export type WorkspaceLiveStatus = 'live' | 'syncing' | 'needs_attention' | 'disconnected'
 
 export type WorkspaceProviderMeta = {
   label: string
@@ -118,16 +118,17 @@ export function workspaceProviderMeta(providerId: string, fallbackName?: string)
 }
 
 export function resolveWorkspaceLiveStatus(conn: WorkspaceConnection): WorkspaceLiveStatus {
-  if (conn.status !== 'connected') return 'disconnected'
+  if (conn.status !== 'connected' && conn.status !== 'error') return 'disconnected'
   const sync = (conn.last_sync_status ?? '').toLowerCase()
   if (sync === 'running' || sync === 'syncing' || sync === 'in_progress') return 'syncing'
-  if (conn.last_sync_error) return 'disconnected'
+  if (conn.status === 'error' || conn.last_sync_error) return 'needs_attention'
   return 'live'
 }
 
 export function workspaceStatusLabel(status: WorkspaceLiveStatus): string {
   if (status === 'live') return 'Live'
   if (status === 'syncing') return 'Syncing'
+  if (status === 'needs_attention') return 'Needs attention'
   return 'Disconnected'
 }
 

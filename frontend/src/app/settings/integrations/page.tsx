@@ -26,6 +26,11 @@ import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
+import {
+  isWorkspaceOAuthProvider,
+} from '@/features/workspace/api'
+
+const CRM_OAUTH_PROVIDERS = new Set<CRMProvider>(['hubspot', 'salesforce', 'followupboss'])
 
 const API_KEY_PROVIDERS = ['followupboss'] as const
 
@@ -132,14 +137,16 @@ export default function IntegrationsPage() {
     const provider = searchParams.get('provider')
     const code = searchParams.get('code')
     const state = searchParams.get('state')
-    if (!provider || !code || !state) return
+    if (!provider || !code || !state || !isWorkspaceOAuthProvider(provider)) return
 
     let cancelled = false
     void (async () => {
       const token = await getToken()
       if (!token || cancelled) return
       try {
-        await completeWorkspaceOAuth(provider as 'google_drive', code, state, token)
+        console.info('[workspace] OAuth callback', { provider })
+        await completeWorkspaceOAuth(provider, code, state, token)
+        await useWorkspaceStore.getState().fetchConnections(token)
         showToast('Workspace tool connected.', 'success')
         const back =
           fromPath && fromPath.startsWith('/')
@@ -155,7 +162,8 @@ export default function IntegrationsPage() {
         if (back.startsWith('/companydna')) {
           window.location.assign(back)
         }
-      } catch {
+      } catch (e) {
+        console.error('[workspace] OAuth callback failed', { provider, error: e })
         showToast('Workspace connection failed.', 'error')
       }
     })()
@@ -169,6 +177,7 @@ export default function IntegrationsPage() {
     const run = async () => {
       if (typeof window === 'undefined') return
       const params = new URLSearchParams(window.location.search)
+      if (params.get('workspace_callback') === 'true') return
       let provider = params.get('provider') as CRMProvider | null
       const code = params.get('code')
       const state = params.get('state')
@@ -176,6 +185,8 @@ export default function IntegrationsPage() {
         provider = localStorage.getItem('crm_oauth_provider') as CRMProvider | null
       }
       if (!provider || !code || !state || busy) return
+      if (isWorkspaceOAuthProvider(provider)) return
+      if (!CRM_OAUTH_PROVIDERS.has(provider)) return
       const key = `oauth_processed_${code}`
       if (sessionStorage.getItem(key)) return
       busy = true

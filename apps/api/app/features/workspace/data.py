@@ -90,7 +90,7 @@ class WorkspaceData:
         self, organization_id: UUID, provider: str
     ) -> Optional[WorkspaceConnection]:
         with get_db_session() as db:
-            return (
+            row = (
                 db.query(WorkspaceConnection)
                 .filter(
                     WorkspaceConnection.organization_id == organization_id,
@@ -98,14 +98,32 @@ class WorkspaceData:
                 )
                 .first()
             )
+            if row:
+                db.expunge(row)
+            return row
+
+    def get_connection_id(self, organization_id: UUID, provider: str) -> Optional[UUID]:
+        with get_db_session() as db:
+            row = (
+                db.query(WorkspaceConnection.id)
+                .filter(
+                    WorkspaceConnection.organization_id == organization_id,
+                    WorkspaceConnection.provider == provider,
+                )
+                .first()
+            )
+            return row[0] if row else None
 
     def get_connection_by_id(self, connection_id: UUID) -> Optional[WorkspaceConnection]:
         with get_db_session() as db:
-            return (
+            row = (
                 db.query(WorkspaceConnection)
                 .filter(WorkspaceConnection.id == connection_id)
                 .first()
             )
+            if row:
+                db.expunge(row)
+            return row
 
     async def upsert_credentials(
         self,
@@ -134,6 +152,8 @@ class WorkspaceData:
                 row.status = "connected"
                 row.sync_mode = sync_mode
                 row.mcp_server_id = mcp_server_id or row.mcp_server_id
+                row.last_sync_error = None
+                row.last_sync_status = None
                 row.updated_at = datetime.utcnow()
             else:
                 row = WorkspaceConnection(
@@ -248,7 +268,7 @@ class WorkspaceData:
         *,
         trigger: str,
         mode: str,
-    ) -> WorkspaceSyncRun:
+    ) -> UUID:
         with get_db_session() as db:
             run = WorkspaceSyncRun(
                 connection_id=connection.id,
@@ -260,8 +280,7 @@ class WorkspaceData:
             )
             db.add(run)
             db.flush()
-            db.refresh(run)
-            return run
+            return run.id
 
     def finish_sync_run(
         self,
@@ -485,3 +504,32 @@ class WorkspaceData:
                 enabled=row.enabled,
                 visibility_roles=list(row.visibility_roles or []),
             )
+
+    def get_latest_sync_run(
+        self,
+        organization_id: UUID,
+        connection_id: UUID,
+    ) -> Optional[dict]:
+        with get_db_session() as db:
+            row = (
+                db.query(WorkspaceSyncRun)
+                .filter(
+                    WorkspaceSyncRun.organization_id == organization_id,
+                    WorkspaceSyncRun.connection_id == connection_id,
+                )
+                .order_by(WorkspaceSyncRun.started_at.desc())
+                .first()
+            )
+            if not row:
+                return None
+            return {
+                "id": row.id,
+                "connection_id": row.connection_id,
+                "status": row.status,
+                "mode": row.mode,
+                "trigger": row.trigger,
+                "events_ingested": row.events_ingested,
+                "started_at": row.started_at,
+                "finished_at": row.finished_at,
+                "error_message": row.error_message,
+            }

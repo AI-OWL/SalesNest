@@ -37,7 +37,15 @@ class WorkspaceIngestionService:
             raise ValueError(f"No connector for provider: {connection.provider}")
 
         credentials = await self.token_vault.load_fresh_credentials(connection)
-        run = self.data.create_sync_run(connection, trigger=trigger, mode="pull")
+        granted = (credentials.extra or {}).get("granted_scope") or credentials.scopes
+        logger.info(
+            "Workspace pull sync start provider=%s connection=%s trigger=%s granted_scope=%s",
+            connection.provider,
+            connection.id,
+            trigger,
+            granted,
+        )
+        run_id = self.data.create_sync_run(connection, trigger=trigger, mode="pull")
         ingested = 0
         cursor = dict(connection.sync_cursor or {})
         try:
@@ -51,7 +59,7 @@ class WorkspaceIngestionService:
                 inserted = self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
-                    sync_run_id=run.id,
+                    sync_run_id=run_id,
                     event=event,
                 )
                 if inserted:
@@ -63,7 +71,7 @@ class WorkspaceIngestionService:
                     cursor["modified_after"] = event.occurred_at.isoformat()
 
             self.data.finish_sync_run(
-                run.id,
+                run_id,
                 status="success",
                 events_ingested=ingested,
                 cursor_after=cursor,
@@ -73,14 +81,19 @@ class WorkspaceIngestionService:
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
                     provider=connection.provider,
-                    sync_run_id=run.id,
+                    sync_run_id=run_id,
                     events_ingested=ingested,
                 )
             return ingested
         except Exception as e:
-            logger.exception("Pull sync failed connection=%s", connection.id)
+            logger.exception(
+                "Pull sync failed provider=%s connection=%s error=%s",
+                connection.provider,
+                connection.id,
+                e,
+            )
             self.data.finish_sync_run(
-                run.id,
+                run_id,
                 status="failed",
                 events_ingested=ingested,
                 cursor_after=cursor,
@@ -104,7 +117,7 @@ class WorkspaceIngestionService:
             credentials = None
 
         events = await connector.parse_webhook(payload, headers)
-        run = self.data.create_sync_run(connection, trigger="webhook", mode="webhook")
+        run_id = self.data.create_sync_run(connection, trigger="webhook", mode="webhook")
         ingested = 0
         try:
             for raw_event in events:
@@ -117,14 +130,14 @@ class WorkspaceIngestionService:
                 if self.data.upsert_ingest_event(
                     organization_id=connection.organization_id,
                     connection_id=connection.id,
-                    sync_run_id=run.id,
+                    sync_run_id=run_id,
                     event=event,
                 ):
                     ingested += 1
             if connection.sync_mode in ("hybrid", "pull") and credentials:
-                ingested += await self._pull_after_webhook(connection, credentials, run.id)
+                ingested += await self._pull_after_webhook(connection, credentials, run_id)
             self.data.finish_sync_run(
-                run.id,
+                run_id,
                 status="success",
                 events_ingested=ingested,
                 cursor_after=dict(connection.sync_cursor or {}),
@@ -132,7 +145,7 @@ class WorkspaceIngestionService:
             return ingested
         except Exception as e:
             self.data.finish_sync_run(
-                run.id,
+                run_id,
                 status="failed",
                 events_ingested=ingested,
                 cursor_after=dict(connection.sync_cursor or {}),
@@ -179,6 +192,8 @@ class WorkspaceIngestionService:
                 )
                 .all()
             )
+            for row in rows:
+                db.expunge(row)
             connections = list(rows)
 
         for conn in connections:

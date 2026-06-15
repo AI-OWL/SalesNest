@@ -47,6 +47,13 @@ export type IntegrationsSectionItem = {
     loading?: boolean
     variant?: 'default' | 'secondary' | 'outline' | 'destructive'
   }
+  secondaryAction?: {
+    label: string
+    onClick: () => void
+    disabled?: boolean
+    loading?: boolean
+    variant?: 'default' | 'secondary' | 'outline' | 'destructive'
+  }
   onManage?: () => void
   /** Opens CRM-specific connection guide (replaces generic help link). */
   onLearnMore?: () => void
@@ -280,6 +287,21 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
             ) : isSoon ? (
               <Button type="button" size="sm" variant="secondary" disabled className="rounded-lg shadow-none">
                 Coming soon
+              </Button>
+            ) : null}
+            {showTools && item.secondaryAction ? (
+              <Button
+                type="button"
+                variant={item.secondaryAction.variant ?? 'outline'}
+                size="sm"
+                className="gap-1.5 rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)] shadow-none hover:bg-[color:var(--s3)]"
+                disabled={item.secondaryAction.disabled || item.secondaryAction.loading}
+                onClick={item.secondaryAction.onClick}
+              >
+                {item.secondaryAction.loading ? (
+                  <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden />
+                ) : null}
+                {item.secondaryAction.label}
               </Button>
             ) : null}
             {showTools && item.onManage ? (

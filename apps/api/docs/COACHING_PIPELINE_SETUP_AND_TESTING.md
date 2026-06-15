@@ -182,6 +182,7 @@ Add these **Bot Token Scopes**:
 - `channels:history`
 - `channels:read`
 - `groups:history`
+- `groups:read`
 - `users:read`
 
 Install the app to your workspace before syncing.

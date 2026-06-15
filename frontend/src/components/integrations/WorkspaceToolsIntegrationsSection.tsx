@@ -9,9 +9,12 @@ import type { WorkspaceProviderId } from '@/features/workspace/api'
 import {
   formatWorkspaceSyncTime,
   resolveWorkspaceLiveStatus,
+  sanitizeWorkspaceError,
   workspaceProviderMeta,
   workspaceStatusLabel,
 } from '@/features/workspace/workspaceProviderMeta'
+import { WorkspaceSyncResultModal } from '@/components/integrations/WorkspaceSyncResultModal'
+import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 
 type WorkspaceToolsIntegrationsSectionProps = {
   returnTo?: string | null
@@ -27,10 +30,15 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
     fetchConnections,
     startOAuth,
     syncNow,
+    disconnect,
     getConnection,
   } = useWorkspaceStore()
 
   const [busy, setBusy] = useState<string | null>(null)
+  const [disconnecting, setDisconnecting] = useState<string | null>(null)
+  const [syncModalOpen, setSyncModalOpen] = useState(false)
+  const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
+  const [syncResult, setSyncResult] = useState<WorkspaceSyncOutcome | null>(null)
 
   const load = useCallback(async () => {
     const token = await getToken()
@@ -64,17 +72,21 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
 
     return list.map((p) => {
       const conn = getConnection(p.id)
-      const connected = conn?.status === 'connected'
+      const linked = conn?.status === 'connected' || conn?.status === 'error'
       const liveStatus = conn ? resolveWorkspaceLiveStatus(conn) : 'disconnected'
       const meta = workspaceProviderMeta(p.id, p.name)
       const isConnecting = connecting === p.id
       const isBusy = busy === p.id
+      const isDisconnecting = disconnecting === p.id
 
       const statusMap = {
         live: 'connected' as const,
         syncing: 'connected' as const,
-        disconnected: connected ? ('connected_warning' as const) : ('disconnected' as const),
+        needs_attention: 'connected_warning' as const,
+        disconnected: linked ? ('connected_warning' as const) : ('disconnected' as const),
       }
+
+      const syncError = conn?.last_sync_error ? sanitizeWorkspaceError(conn.last_sync_error) : null
 
       return {
         id: p.id,
@@ -89,10 +101,12 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
         accentColor: meta.iconWrap,
         icon: meta.icon,
         status: statusMap[liveStatus],
-        meta: connected
-          ? `${workspaceStatusLabel(liveStatus)} · Last sync ${formatWorkspaceSyncTime(conn?.last_sync_at)}`
+        meta: linked
+          ? syncError
+            ? `${workspaceStatusLabel(liveStatus)} · ${syncError}`
+            : `${workspaceStatusLabel(liveStatus)} · Last sync ${formatWorkspaceSyncTime(conn?.last_sync_at)}`
           : 'Not connected',
-        primaryAction: connected
+        primaryAction: linked
           ? {
               label: isBusy ? 'Syncing…' : 'Sync now',
               onClick: () => {
@@ -101,16 +115,19 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
                   if (!token) return
                   setBusy(p.id)
                   try {
-                    await syncNow(p.id, token)
+                    const result = await syncNow(p.id, token)
                     await fetchConnections(token)
+                    setSyncModalProvider(p.id as WorkspaceProviderId)
+                    setSyncResult(result)
+                    setSyncModalOpen(true)
                   } finally {
                     setBusy(null)
                   }
                 })()
               },
-              disabled: isBusy || liveStatus === 'syncing',
+              disabled: isBusy || isDisconnecting || liveStatus === 'syncing',
               loading: isBusy || liveStatus === 'syncing',
-              variant: 'default' as const,
+              variant: liveStatus === 'needs_attention' ? ('outline' as const) : ('default' as const),
             }
           : {
               label: isConnecting ? 'Connecting…' : 'Connect',
@@ -125,6 +142,30 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
               loading: isConnecting,
               variant: 'default' as const,
             },
+        secondaryAction: linked
+          ? {
+              label: isDisconnecting ? 'Disconnecting…' : 'Disconnect',
+              onClick: () => {
+                if (!window.confirm(`Disconnect ${meta.label}? You can reconnect anytime from Integrations.`)) {
+                  return
+                }
+                void (async () => {
+                  const token = await getToken()
+                  if (!token) return
+                  setDisconnecting(p.id)
+                  try {
+                    await disconnect(p.id as WorkspaceProviderId, token)
+                    await fetchConnections(token)
+                  } finally {
+                    setDisconnecting(null)
+                  }
+                })()
+              },
+              disabled: isBusy || isDisconnecting,
+              loading: isDisconnecting,
+              variant: 'outline' as const,
+            }
+          : undefined,
       }
     })
   }, [
@@ -132,8 +173,10 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
     getConnection,
     connecting,
     busy,
+    disconnecting,
     getToken,
     syncNow,
+    disconnect,
     fetchConnections,
     startOAuth,
     oauthReturnTo,
@@ -149,16 +192,26 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
   }
 
   return (
-    <IntegrationsSection
-      heading="Workspace tools"
-      subheading="Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline."
-      items={items}
-      belowGrid={
-        <p className="px-7 pb-2 text-[11px] text-[color:var(--t3)]">
-          After connecting, data is structured and analyzed in parallel. Flagged issues notify admins for review.
-        </p>
-      }
-      className="border-t border-[color:var(--line)] pt-2"
-    />
+    <>
+      <IntegrationsSection
+        heading="Workspace tools"
+        subheading="Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline."
+        items={items}
+        belowGrid={
+          <p className="px-7 pb-2 text-[11px] text-[color:var(--t3)]">
+            After connecting, data is structured and analyzed in parallel. Flagged issues notify admins for review.
+          </p>
+        }
+        className="border-t border-[color:var(--line)] pt-2"
+      />
+      {syncModalProvider ? (
+        <WorkspaceSyncResultModal
+          open={syncModalOpen}
+          onClose={() => setSyncModalOpen(false)}
+          provider={syncModalProvider}
+          result={syncResult}
+        />
+      ) : null}
+    </>
   )
 }

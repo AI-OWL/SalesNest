@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any, AsyncIterator, Dict, List, Optional
 
@@ -13,7 +14,15 @@ from app.workspace.connectors.slack.oauth import (
 )
 from app.workspace.contracts import ConnectorCredentials, IngestEventV1
 
-SLACK_SCOPES = ["channels:history", "channels:read", "groups:history", "users:read"]
+logger = logging.getLogger(__name__)
+
+SLACK_SCOPES = [
+    "channels:history",
+    "channels:read",
+    "groups:history",
+    "groups:read",
+    "users:read",
+]
 
 
 class SlackConnector(BaseWorkspaceConnector):
@@ -83,14 +92,25 @@ class SlackConnector(BaseWorkspaceConnector):
         *,
         page_size: int = 100,
     ) -> AsyncIterator[IngestEventV1]:
+        list_params = {"limit": 20, "types": "public_channel,private_channel"}
+        logger.info("Slack sync starting conversations.list params=%s", list_params)
         channels = await slack_get_json(
             credentials,
             "conversations.list",
-            params={"limit": 20, "types": "public_channel,private_channel"},
+            params=list_params,
         )
-        for ch in channels.get("channels") or []:
+        channel_rows = channels.get("channels") or []
+        logger.info("Slack sync conversations.list returned %s channels", len(channel_rows))
+        for ch in channel_rows:
             channel_id = ch.get("id")
             if not channel_id:
+                continue
+            if not ch.get("is_member"):
+                logger.info(
+                    "Slack sync skipped channel=%s name=%s (bot not in channel — invite the app with /invite)",
+                    channel_id,
+                    ch.get("name"),
+                )
                 continue
             oldest = cursor.get(f"oldest:{channel_id}")
             params: Dict[str, Any] = {
@@ -101,7 +121,13 @@ class SlackConnector(BaseWorkspaceConnector):
                 params["oldest"] = oldest
             try:
                 history = await slack_get_json(credentials, "conversations.history", params=params)
-            except Exception:
+            except Exception as exc:
+                logger.warning(
+                    "Slack sync skipped channel=%s name=%s error=%s",
+                    channel_id,
+                    ch.get("name"),
+                    exc,
+                )
                 continue
             for msg in history.get("messages") or []:
                 ts = msg.get("ts")

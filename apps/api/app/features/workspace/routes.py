@@ -23,7 +23,10 @@ from .dto import (
     UpdateWorkspaceConnectionRequest,
     WorkspaceConnectionListResponse,
     WorkspaceConnectionResponse,
+    WorkspaceIngestEventItem,
     WorkspaceProvidersResponse,
+    WorkspaceSyncResultResponse,
+    WorkspaceSyncRunResponse,
 )
 from .engine import WorkspaceEngine
 from .ingestion_service import WorkspaceIngestionService
@@ -150,6 +153,102 @@ async def manual_sync(
 
     background_tasks.add_task(_run)
     return {"status": "started", "provider": provider}
+
+
+@router.get("/connections/{provider}/sync/latest", response_model=WorkspaceSyncResultResponse)
+async def latest_sync_result(provider: str, user=Depends(require_manager())):
+    org_id = get_organization_id(user)
+    engine = get_engine()
+    connection_id = engine.data.get_connection_id(org_id, provider)
+    if not connection_id:
+        raise HTTPException(status_code=404, detail="Connection not found")
+
+    sync_run = engine.data.get_latest_sync_run(org_id, connection_id)
+    if not sync_run:
+        return WorkspaceSyncResultResponse(sync_run=None, events=[])
+
+    raw_events = engine.data.list_recent_ingest_events(
+        organization_id=org_id,
+        connection_id=connection_id,
+        sync_run_id=sync_run["id"],
+        limit=25,
+    )
+    events = [
+        WorkspaceIngestEventItem(
+            id=e["id"],
+            provider=e["provider"],
+            event_type=e["event_type"],
+            occurred_at=e.get("occurred_at"),
+            actor_email=e.get("actor_email"),
+            snippet=e.get("snippet"),
+            channel_name=(e.get("payload") or {}).get("channel_name")
+            or (e.get("payload") or {}).get("space_display_name"),
+        )
+        for e in raw_events
+    ]
+    return WorkspaceSyncResultResponse(
+        sync_run=WorkspaceSyncRunResponse(
+            id=sync_run["id"],
+            connection_id=sync_run["connection_id"],
+            status=sync_run["status"],
+            mode=sync_run["mode"],
+            trigger=sync_run["trigger"],
+            events_ingested=sync_run["events_ingested"],
+            started_at=sync_run["started_at"],
+            finished_at=sync_run["finished_at"],
+            error_message=sync_run["error_message"],
+        ),
+        events=events,
+    )
+
+
+@router.get("/connections/{provider}/diagnostics")
+async def connection_diagnostics(provider: str, user=Depends(require_manager())):
+    """Test stored OAuth token against the provider (Slack supported first)."""
+    org_id = get_organization_id(user)
+    engine = get_engine()
+    row = engine.data.get_connection_row(org_id, provider)
+    if not row or row.status not in ("connected", "error"):
+        raise HTTPException(status_code=404, detail="Connection not found")
+
+    if provider != "slack":
+        raise HTTPException(status_code=400, detail="Diagnostics only supported for slack currently")
+
+    from app.services.workspace_token_vault import WorkspaceTokenVault
+    from app.workspace.connectors.base import ConnectorError
+    from app.workspace.connectors.slack.oauth import slack_get_json
+
+    vault = WorkspaceTokenVault(engine.data)
+    credentials = await vault.load_fresh_credentials(row)
+    token = credentials.access_token or ""
+    token_kind = "bot" if token.startswith("xoxb-") else "user" if token.startswith("xoxp-") else "unknown"
+    granted_scope = credentials.extra.get("granted_scope") or credentials.scopes
+    result = {
+        "provider": provider,
+        "status": row.status,
+        "token_kind": token_kind,
+        "granted_scope": granted_scope,
+        "last_sync_error": row.last_sync_error,
+        "checks": {},
+    }
+
+    for label, method, params in (
+        ("auth_test", "auth.test", None),
+        ("list_public_channels", "conversations.list", {"limit": 1, "types": "public_channel"}),
+        (
+            "list_private_channels",
+            "conversations.list",
+            {"limit": 1, "types": "private_channel"},
+        ),
+    ):
+        try:
+            data = await slack_get_json(credentials, method, params=params)
+            result["checks"][label] = {"ok": True, "summary": data.get("team") or data.get("url") or "ok"}
+        except ConnectorError as exc:
+            result["checks"][label] = {"ok": False, "error": str(exc)}
+
+    result["ok"] = all(c.get("ok") for c in result["checks"].values())
+    return result
 
 
 @router.post("/webhooks/{provider}")

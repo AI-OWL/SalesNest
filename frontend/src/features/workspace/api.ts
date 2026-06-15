@@ -19,6 +19,21 @@ export type WorkspaceProviderId =
   | 'notion'
 export type SyncMode = 'pull' | 'webhook' | 'hybrid'
 
+/** Providers that must complete OAuth via /api/workspace, not /api/crm */
+export const WORKSPACE_OAUTH_PROVIDER_IDS = new Set<WorkspaceProviderId>([
+  'google_drive',
+  'google_gmail',
+  'google_calendar',
+  'google_chat',
+  'slack',
+  'outlook',
+  'microsoft_teams',
+])
+
+export function isWorkspaceOAuthProvider(provider: string): provider is WorkspaceProviderId {
+  return WORKSPACE_OAUTH_PROVIDER_IDS.has(provider as WorkspaceProviderId)
+}
+
 export interface WorkspaceProviderInfo {
   id: WorkspaceProviderId
   name: string
@@ -114,6 +129,43 @@ export async function disconnectWorkspace(provider: WorkspaceProviderId, { token
 
 export async function triggerWorkspaceSync(provider: WorkspaceProviderId, { token }: RequestOpts) {
   return authFetch(`/connections/${provider}/sync`, token, { method: 'POST' })
+}
+
+export interface WorkspaceIngestEventItem {
+  id: string
+  provider: string
+  event_type: string
+  occurred_at?: string | null
+  actor_email?: string | null
+  snippet?: string | null
+  channel_name?: string | null
+}
+
+export interface WorkspaceSyncRunInfo {
+  id: string
+  status: string
+  events_ingested: number
+  error_message?: string | null
+  finished_at?: string | null
+}
+
+export interface WorkspaceSyncResult {
+  sync_run: WorkspaceSyncRunInfo | null
+  events: WorkspaceIngestEventItem[]
+}
+
+export async function getLatestWorkspaceSyncResult(
+  provider: WorkspaceProviderId,
+  { token }: RequestOpts,
+) {
+  return authFetch(`/connections/${provider}/sync/latest`, token) as Promise<WorkspaceSyncResult>
+}
+
+export type WorkspaceSyncOutcome = {
+  status: 'success' | 'failed' | 'timeout'
+  eventsIngested: number
+  error?: string | null
+  events: WorkspaceIngestEventItem[]
 }
 
 export const WORKSPACE_OAUTH_RETURN_PREFIX = 'workspace_oauth_return_to_'

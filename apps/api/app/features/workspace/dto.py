@@ -65,6 +65,21 @@ class WorkspaceSyncRunResponse(BaseModel):
     error_message: Optional[str] = None
 
 
+class WorkspaceIngestEventItem(BaseModel):
+    id: str
+    provider: str
+    event_type: str
+    occurred_at: Optional[datetime] = None
+    actor_email: Optional[str] = None
+    snippet: Optional[str] = None
+    channel_name: Optional[str] = None
+
+
+class WorkspaceSyncResultResponse(BaseModel):
+    sync_run: Optional[WorkspaceSyncRunResponse] = None
+    events: List[WorkspaceIngestEventItem] = Field(default_factory=list)
+
+
 class McpToolRegistryItem(BaseModel):
     id: UUID
     tool_id: str

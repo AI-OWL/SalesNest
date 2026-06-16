@@ -8,6 +8,10 @@ import { useOnboardingStore } from '@/lib/onboardingStore';
 import { CompanySourcesPanel } from '@/features/onboarding/company-dna-create/CompanySourcesPanel';
 import { hasCompanySourcesInput } from '@/features/onboarding/company-dna-create/CompanyDnaCreateScreen';
 import { setPendingOnboardingEntryDocs } from '@/features/onboarding/onboardingEntryDocs';
+import {
+  TEAM_ONBOARDING_DOC_ACCEPT,
+  isAcceptedOnboardingDoc,
+} from '@/features/onboarding/teamOnboardingDocAttach';
 import { analyzeOnboardingSources } from '@/features/onboarding/analyzeOnboardingSources';
 import { onbCardShell } from '@/app/onboarding/onboardingBlockTheme';
 import { TeamSizePicker, useTeamSizePickerState } from './TeamSizePicker';
@@ -69,8 +73,8 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
     if (!files?.length) return;
     const additions: { id: string; file: File }[] = [];
     for (const f of Array.from(files)) {
-      if (!/\.(pdf|docx)$/i.test(f.name)) {
-        setDocError('Use PDF or DOCX only');
+      if (!isAcceptedOnboardingDoc(f.name)) {
+        setDocError('Use PDF, Word, PowerPoint, Excel, HTML, or an image');
         continue;
       }
       additions.push({ id: `${f.name}-${Date.now()}-${Math.random().toString(36).slice(2)}`, file: f });
@@ -171,7 +175,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        accept={TEAM_ONBOARDING_DOC_ACCEPT}
         className="sr-only"
         multiple
         onChange={(e) => {

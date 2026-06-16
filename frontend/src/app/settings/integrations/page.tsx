@@ -25,7 +25,6 @@ import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
-import { TeamWorkspaceConnectionStatus } from '@/components/integrations/TeamWorkspaceConnectionStatus'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import {
   isWorkspaceOAuthProvider,
@@ -578,7 +577,6 @@ export default function IntegrationsPage() {
                       onRequestIntegration={() => setShowRequestModal(true)}
                     />
                   ) : null}
-                  {!isSalesRep ? <TeamWorkspaceConnectionStatus /> : null}
                 </>
               ) : (
                 <div className="px-7 pb-12">

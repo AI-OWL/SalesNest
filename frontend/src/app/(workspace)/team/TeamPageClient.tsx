@@ -2,6 +2,8 @@
 
 import { Suspense, useCallback, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { UserPlus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PageHeader } from '@/components/ui/PageHeader';
 import type { SessionsPageData } from '@/lib/types/sessions';
@@ -94,11 +96,19 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
             title={isManagerView ? 'Team & rankings' : 'Practice sessions'}
             description={
               isManagerView
-                ? 'Manage your roster, invite reps, and see how everyone ranks on the practice board.'
+                ? 'Manage your roster, track workspace connections, and see how everyone ranks.'
                 : 'Review your practice sessions and track how you are performing.'
             }
             actions={
-              !isManagerView ? (
+              isManagerView ? (
+                <Link
+                  href="/team/invite"
+                  className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
+                >
+                  <UserPlus className="size-4" aria-hidden />
+                  Invite rep
+                </Link>
+              ) : (
                 <>
                   <button
                     type="button"
@@ -115,13 +125,15 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                     Start session
                   </button>
                 </>
-              ) : null
+              )
             }
           />
 
-          {isManagerView && (
-            <TeamManagerTabBar active={managerTab} onChange={(tab) => switchManagerTab(tab)} />
-          )}
+          {isManagerView ? (
+            <div className="mx-auto w-full max-w-[1400px] px-7 pb-2 pt-1">
+              <TeamManagerTabBar active={managerTab} onChange={(tab) => switchManagerTab(tab)} />
+            </div>
+          ) : null}
 
           {isManagerView ? (
             <>

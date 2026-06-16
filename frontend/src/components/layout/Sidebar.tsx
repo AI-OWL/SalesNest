@@ -392,7 +392,7 @@ export function Sidebar() {
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-      ...(role !== 'admin' ? [{ label: 'Team', href: '/team', icon: Users }] : []),
+      { label: 'Team', href: '/team', icon: Users },
       ...(role === 'admin'
         ? [{ label: 'Company DNA', href: '/companydna', icon: Sparkles }]
         : []),

@@ -49,6 +49,87 @@ function defaultSignupRole(email: string, fullName: string): UserRole {
 
 // Mock user for local development
 const DEV_USER_ID = '00000000-0000-0000-0000-000000000001';
+const DEV_SALESREP_USER_ID = '00000000-0000-0000-0000-000000000003';
+const DEV_LOCAL_PERSONA_KEY = 'salesnest_dev_persona';
+
+const LOCAL_SALESREP_EMAILS = new Set([
+  'salesrep1@dev.local',
+  'test1salesrep@test.com',
+]);
+
+function isLocalSalesrepEmail(email: string): boolean {
+  return LOCAL_SALESREP_EMAILS.has(email.trim().toLowerCase());
+}
+
+function readLocalDevPersona(): 'admin' | 'salesrep' {
+  if (typeof window === 'undefined') return 'admin';
+  const stored = window.localStorage.getItem(DEV_LOCAL_PERSONA_KEY);
+  return stored === 'salesrep' ? 'salesrep' : 'admin';
+}
+
+function writeLocalDevPersona(persona: 'admin' | 'salesrep') {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(DEV_LOCAL_PERSONA_KEY, persona);
+}
+
+function buildLocalDevAuth(persona: 'admin' | 'salesrep') {
+  if (persona === 'salesrep') {
+    const user = {
+      id: DEV_SALESREP_USER_ID,
+      email: 'salesrep1@dev.local',
+      user_metadata: { full_name: 'Sales Rep One' },
+      app_metadata: {},
+      aud: 'authenticated',
+      created_at: new Date().toISOString(),
+    } as User;
+    const session = {
+      access_token: 'dev-salesrep-token',
+      refresh_token: 'dev-salesrep-refresh',
+      expires_in: 3600,
+      token_type: 'bearer',
+      user,
+    } as Session;
+    return {
+      session,
+      user,
+      profile: {
+        id: DEV_SALESREP_USER_ID,
+        role: 'salesrep' as const,
+        full_name: 'Sales Rep One',
+        onboarding_completed: true,
+      },
+      role: 'salesrep' as const,
+    };
+  }
+
+  const user = {
+    id: DEV_USER_ID,
+    email: 'dev@localhost',
+    user_metadata: { full_name: 'Dev Admin' },
+    app_metadata: {},
+    aud: 'authenticated',
+    created_at: new Date().toISOString(),
+  } as User;
+  const session = {
+    access_token: 'dev-token',
+    refresh_token: 'dev-refresh-token',
+    expires_in: 3600,
+    token_type: 'bearer',
+    user,
+  } as Session;
+  return {
+    session,
+    user,
+    profile: {
+      id: DEV_USER_ID,
+      role: 'admin' as const,
+      full_name: 'Dev Admin',
+      onboarding_completed: true,
+    },
+    role: 'admin' as const,
+  };
+}
+
 const mockUser = {
   id: DEV_USER_ID,
   email: 'dev@localhost',
@@ -212,7 +293,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
    */
   fetchProfile: async (options?: { force?: boolean }) => {
     const user = get().user;
-    if (!user || isLocalMode) return;
+    if (!user) return;
 
     const now = Date.now();
     const cachedProfile = get().profile;
@@ -271,17 +352,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           log.info('profile_loaded', { userId: user.id, role: row?.role });
         } else {
           log.warn('fetch_me_http', { status: meRes.status });
-          const { data, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .single();
-          if (error) {
-            log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
-            return;
+          if (!isLocalMode) {
+            const { data, error } = await supabase
+              .from('profiles')
+              .select('*')
+              .eq('id', user.id)
+              .single();
+            if (error) {
+              log.error('fetch_profile_supabase_fallback_failed', { ...withError(error) });
+              return;
+            }
+            row = data ? { ...data } : null;
+            log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
           }
-          row = data ? { ...data } : null;
-          log.info('profile_loaded_supabase_fallback', { userId: user.id, role: row?.role });
         }
 
         if (!row) {
@@ -374,19 +457,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     initializing = true;
 
     if (isLocalMode) {
+      const persona = readLocalDevPersona();
+      const local = buildLocalDevAuth(persona);
       set({
-        session: mockSession,
-        user: mockUser,
-        profile: {
-          id: DEV_USER_ID,
-          role: 'admin',
-          full_name: 'Dev Admin',
-          onboarding_completed: true,
-        },
-        role: 'admin',
+        ...local,
         loading: false,
         initialized: true,
       });
+      await get().fetchProfile({ force: true });
       if (initResolve) { initResolve(); initResolve = null; }
       initializing = false;
       return;
@@ -558,23 +636,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signIn: async (email: string, password: string) => {
-    // Local mode: instant signin
+    // Local mode: pick admin vs salesrep by email (password ignored)
     if (isLocalMode) {
       clearStaleAuthIdentity(set);
+      const persona = isLocalSalesrepEmail(email) ? 'salesrep' : 'admin';
+      writeLocalDevPersona(persona);
+      const local = buildLocalDevAuth(persona);
       set({
-        session: mockSession,
-        user: mockUser,
-        profile: {
-          id: DEV_USER_ID,
-          role: 'admin',
-          full_name: 'Dev Admin',
-          onboarding_completed: true,
-        },
-        role: 'admin',
+        ...local,
         loading: false,
         initialized: true,
       });
-      // Gamification init is handled by AppShell
+      await get().fetchProfile({ force: true });
       return { error: null };
     }
 
@@ -1068,7 +1141,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   forceRefreshToken: async () => {
-    if (isLocalMode) return 'dev-token';
+    if (isLocalMode) {
+      return readLocalDevPersona() === 'salesrep' ? 'dev-salesrep-token' : 'dev-token';
+    }
     try {
       const { data, error } = await supabase.auth.refreshSession();
       if (error || !data.session) return null;
@@ -1080,9 +1155,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   getToken: async () => {
-    // Local mode: return dev token
     if (isLocalMode) {
-      return 'dev-token';
+      return readLocalDevPersona() === 'salesrep' ? 'dev-salesrep-token' : 'dev-token';
     }
 
     // Check if we have a session in state

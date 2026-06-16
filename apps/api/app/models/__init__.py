@@ -59,6 +59,13 @@ from .workspace import (
     WorkspaceUserConnection,
 )
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
+from .call_capture import (
+    CallCaptureConnection,
+    CallCaptureOAuthState,
+    CapturedCall,
+    CapturedCallTranscript,
+    UnifiedSession,
+)
 
 __all__ = [
     "AuditLog",
@@ -90,6 +97,11 @@ __all__ = [
     "AgentMemoryEntry",
     "WorkspaceCoachingAlert",
     "WorkspaceIdentityLink",
+    "CallCaptureConnection",
+    "CallCaptureOAuthState",
+    "CapturedCall",
+    "CapturedCallTranscript",
+    "UnifiedSession",
     "UserGamification",
     "XpEvent",
     "Achievement",

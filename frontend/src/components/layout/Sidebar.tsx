@@ -9,7 +9,9 @@ import {
   Briefcase,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   LogOut,
+  Link2,
   Menu,
   Settings,
   Users,
@@ -45,6 +47,7 @@ import {
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { CALL_CAPTURE_LINK, CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
@@ -278,15 +281,25 @@ export function Sidebar() {
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
-    role != null &&
-    (role === 'salesrep' ||
-      (role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'))));
+    role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
   const brandHomeHref = role ? defaultAppHomeForRole(role) : '/workspace';
 
   const isActiveHref = (href: string) => {
+    if (href === '/home/call-connect') {
+      return pathname === '/home/call-connect' || pathname.startsWith('/home/call-connect/');
+    }
+    if (href === '/home/call-insights') {
+      return pathname === '/home/call-insights' || pathname.startsWith('/home/call-insights/');
+    }
+    if (href === '/training') {
+      return pathname === '/training' || pathname.startsWith('/training/');
+    }
+    if (href === '/hatch/learn/history') {
+      return pathname === '/hatch/learn/history' || pathname.startsWith('/hatch/learn/history/');
+    }
     if (href === '/home') return pathname === '/home' || pathname === '/';
     if (href === '/home/programs') {
       return pathname === '/home/programs' || pathname.startsWith('/home/programs/');
@@ -375,7 +388,11 @@ export function Sidebar() {
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
         { label: 'Courses', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
+        { label: CALL_CAPTURE_LINK.navLabel, href: '/home/call-connect', icon: Link2 },
+        { label: CALL_CAPTURE_REVIEW.navLabel, href: '/home/call-insights', icon: ClipboardList },
+        { label: 'Training Hub', href: '/training', icon: Phone },
         { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
+        { label: 'History', href: '/hatch/learn/history', icon: History },
       ];
     }
 

@@ -106,6 +106,22 @@ class Settings(BaseSettings):
     MICROSOFT_CLIENT_SECRET: str = ""
     MICROSOFT_TENANT_ID: str = "common"
     WORKSPACE_SYNC_INTERVAL_SECONDS: int = 300
+
+    # Call capture (Fireflies-style) — rep-scoped meeting bots
+    ZOOM_CLIENT_ID: str = ""
+    ZOOM_CLIENT_SECRET: str = ""
+    WEBEX_CLIENT_ID: str = ""
+    WEBEX_CLIENT_SECRET: str = ""
+    RECALL_API_KEY: str = ""
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_VOICE_NUMBER: str = ""
+    CALL_CAPTURE_OAUTH_STATE_TTL_SECONDS: int = 600
+    CALL_INGEST_GATEWAY_URL: str = "http://localhost:8090"
+    CALL_INGEST_GATEWAY_SECRET: str = ""
+    RECALL_BOT_NAME: str = "AI Insights Agent"
+    NYLAS_CLIENT_ID: str = ""
+    NYLAS_CLIENT_SECRET: str = ""
     # Local dev Supabase seed user (dev-token / dev@localhost) — DEBUG only
     DEV_AUTH_PASSWORD: str = "DevLocalOnly1!"
     # OAuth 2.1 PKCE state TTL (seconds) — standard 10 minutes

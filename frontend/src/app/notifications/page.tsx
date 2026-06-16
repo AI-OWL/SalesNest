@@ -81,6 +81,7 @@ const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   research: { icon: Search, iconColor: 'text-primary' },
   coaching_alert: { icon: AlertTriangle, iconColor: 'text-warning' },
   coaching_course_ready: { icon: Sparkles, iconColor: 'text-primary' },
+  call_insight_pending: { icon: Mic, iconColor: 'text-primary' },
   system: { icon: Info, iconColor: 'text-muted-foreground' },
   update: { icon: Info, iconColor: 'text-muted-foreground' },
   security: { icon: Shield, iconColor: 'text-destructive' },

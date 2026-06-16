@@ -23,12 +23,17 @@ from app.models.profiles import Profile
 logger = logging.getLogger(__name__)
 
 DEV_AUTH_TOKEN = "dev-token"
+DEV_SALESREP_TOKEN = "dev-salesrep-token"
 DEV_USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
+DEV_SALESREP_USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000003")
 DEV_ORG_ID = uuid.UUID("00000000-0000-0000-0000-000000000002")
 DEV_USER_EMAIL = "dev@localhost"
+DEV_SALESREP_EMAIL = "salesrep1@dev.local"
 DEV_USER_NAME = "Dev Admin"
+DEV_SALESREP_NAME = "Sales Rep One"
 DEV_ORG_NAME = "Dev Workspace"
 DEV_AUTH_PASSWORD_DEFAULT = "DevLocalOnly1!"
+DEV_SALESREP_PASSWORD_DEFAULT = "TestSalesRep1!"
 
 
 def dev_auth_enabled() -> bool:
@@ -37,7 +42,7 @@ def dev_auth_enabled() -> bool:
 
 
 def is_dev_auth_token(token: str) -> bool:
-    return dev_auth_enabled() and token == DEV_AUTH_TOKEN
+    return dev_auth_enabled() and token in (DEV_AUTH_TOKEN, DEV_SALESREP_TOKEN)
 
 
 def _auth_users_table_exists(db: Session) -> bool:
@@ -53,12 +58,13 @@ def _auth_users_table_exists(db: Session) -> bool:
         return False
 
 
-def _apply_dev_db_context(db: Session) -> None:
+def _apply_dev_db_context(db: Session, user_id: uuid.UUID | None = None) -> None:
     """Set Supabase RLS JWT claims so the dev user row is visible to SQLAlchemy."""
+    sub = str(user_id or DEV_USER_ID)
     try:
         db.execute(
             text("SELECT set_config('request.jwt.claim.sub', :sub, true)"),
-            {"sub": str(DEV_USER_ID)},
+            {"sub": sub},
         )
         db.execute(text("SELECT set_config('request.jwt.claim.role', 'authenticated', true)"))
     except Exception:
@@ -267,22 +273,88 @@ def ensure_dev_profile(db: Session) -> Profile:
     return profile
 
 
+def ensure_dev_salesrep_profile(db: Session) -> Profile:
+    """Get or create the local dev salesrep profile (same org as dev admin)."""
+    _apply_dev_db_context(db, DEV_SALESREP_USER_ID)
+
+    profile = db.query(Profile).filter(Profile.id == DEV_SALESREP_USER_ID).first()
+    if profile:
+        changed = False
+        if profile.role != "salesrep":
+            profile.role = "salesrep"
+            changed = True
+        if profile.organization_id != DEV_ORG_ID:
+            profile.organization_id = DEV_ORG_ID
+            changed = True
+        if changed:
+            db.flush()
+            db.refresh(profile)
+        return profile
+
+    ensure_dev_profile(db)
+
+    db.execute(
+        text(
+            """
+            INSERT INTO profiles (
+                id, email, full_name, organization_id, role,
+                onboarding_completed, account_type, created_at, updated_at
+            )
+            VALUES (
+                CAST(:id AS uuid), :email, :full_name, CAST(:org_id AS uuid), 'salesrep',
+                true, 'company', now(), now()
+            )
+            ON CONFLICT (id) DO UPDATE SET
+                email = EXCLUDED.email,
+                full_name = EXCLUDED.full_name,
+                organization_id = EXCLUDED.organization_id,
+                role = 'salesrep',
+                onboarding_completed = true,
+                account_type = 'company',
+                updated_at = now()
+            """
+        ),
+        {
+            "id": str(DEV_SALESREP_USER_ID),
+            "email": DEV_SALESREP_EMAIL,
+            "full_name": DEV_SALESREP_NAME,
+            "org_id": str(DEV_ORG_ID),
+        },
+    )
+    db.flush()
+    profile = db.query(Profile).filter(Profile.id == DEV_SALESREP_USER_ID).first()
+    if not profile:
+        raise HTTPException(status_code=500, detail="Dev salesrep profile upsert failed")
+    logger.info("[Auth] Ensured local dev salesrep profile %s", DEV_SALESREP_USER_ID)
+    return profile
+
+
 def profile_for_user(db: Session, user_id: uuid.UUID) -> Profile:
     """Load profile, auto-provisioning the local dev admin when needed."""
-    if user_id == DEV_USER_ID:
-        _apply_dev_db_context(db)
+    if user_id in (DEV_USER_ID, DEV_SALESREP_USER_ID):
+        _apply_dev_db_context(db, user_id)
     profile = db.query(Profile).filter(Profile.id == user_id).first()
     if profile:
         return profile
     if user_id == DEV_USER_ID:
         return ensure_dev_profile(db)
+    if user_id == DEV_SALESREP_USER_ID:
+        return ensure_dev_salesrep_profile(db)
     raise HTTPException(status_code=404, detail="Profile not found")
 
 
 def dev_user_from_token(token: str) -> Optional["JWTUser"]:
     """Return a lightweight dev user when token matches, else None."""
-    if not is_dev_auth_token(token):
+    if not dev_auth_enabled():
         return None
     from .routes import JWTUser
 
-    return JWTUser(id=str(DEV_USER_ID), email=DEV_USER_EMAIL, full_name=DEV_USER_NAME)
+    if token == DEV_SALESREP_TOKEN:
+        return JWTUser(
+            id=str(DEV_SALESREP_USER_ID),
+            email=DEV_SALESREP_EMAIL,
+            full_name=DEV_SALESREP_NAME,
+        )
+    if token == DEV_AUTH_TOKEN:
+        return JWTUser(id=str(DEV_USER_ID), email=DEV_USER_EMAIL, full_name=DEV_USER_NAME)
+    return None

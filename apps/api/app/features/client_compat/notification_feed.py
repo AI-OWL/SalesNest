@@ -112,7 +112,7 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
         return ntype in ("streak", "streak_risk", "streak_milestone")
     if t == "team":
         return ntype in ("team", "invite_accepted", "invite_received")
-    if t == "system":
+    if (t == "system"):
         return ntype in (
             "system",
             "security",
@@ -120,6 +120,7 @@ def tab_matches_filter(tab: str, ntype: str) -> bool:
             "research",
             "coaching_alert",
             "coaching_course_ready",
+            "call_insight_pending",
         )
     return True
 

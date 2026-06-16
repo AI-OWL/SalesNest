@@ -74,6 +74,7 @@ from app.features.training import routes as training_routes
 from app.features.user import routes as user_routes
 from app.features.webhooks import router as webhooks_router
 from app.features.workspace import routes as workspace_routes
+from app.features.call_capture.routes import router as call_capture_router
 from app.middleware.request_tracing import CORRELATION_HEADER, RequestTracingMiddleware
 from app.voice.compat_router import router as voice_compat_router
 
@@ -239,6 +240,11 @@ app.include_router(
     workspace_routes.router,
     prefix="/api/workspace",
     tags=["Workspace Integrations"],
+)
+app.include_router(
+    call_capture_router,
+    prefix="/api/call-capture",
+    tags=["Call Capture"],
 )
 app.include_router(gamification_routes.router, prefix="/api/gamification", tags=["Gamification"])
 app.include_router(analytics_routes.router, prefix="/api/analytics", tags=["Analytics"])

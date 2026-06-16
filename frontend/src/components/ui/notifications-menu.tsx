@@ -33,7 +33,7 @@ export function matchesNotificationCategory(type: string, category: Notification
   if (category === 'streak') return ['streak', 'streak_risk', 'streak_milestone'].includes(type);
   if (category === 'team') return ['team', 'invite_accepted', 'invite_received'].includes(type);
   if (category === 'system') {
-    return ['system', 'security', 'update', 'research', 'coaching_alert', 'coaching_course_ready'].includes(
+    return ['system', 'security', 'update', 'research', 'coaching_alert', 'coaching_course_ready', 'call_insight_pending'].includes(
       type,
     );
   }

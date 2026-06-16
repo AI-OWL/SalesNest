@@ -378,11 +378,15 @@ def _load_rep_connect_reminder_context(db, auth: AuthContext, profile_id: UUID):
     if not rep or rep.organization_id != auth.org_id:
         raise HTTPException(status_code=404, detail="Team member not found")
     if normalize_invite_role(rep.role) != "salesrep":
-        raise HTTPException(status_code=400, detail="Only sales reps receive workspace connection reminders")
+        raise HTTPException(
+            status_code=400, detail="Only sales reps receive workspace connection reminders"
+        )
 
     missing = rep_missing_required_providers(db, rep.id, auth.org_id)
     if not missing:
-        raise HTTPException(status_code=400, detail="This rep has already connected all required workspace tools")
+        raise HTTPException(
+            status_code=400, detail="This rep has already connected all required workspace tools"
+        )
 
     rep_display_name = (rep.full_name or rep.email or "rep").strip()
     rep_email = (rep.email or "").strip()
@@ -393,7 +397,9 @@ def _load_rep_connect_reminder_context(db, auth: AuthContext, profile_id: UUID):
     return rep, missing, rep_display_name, rep_email, admin_name
 
 
-@router.get("/notify-rep-connect/{profile_id}/draft", response_model=RepWorkspaceConnectDraftResponse)
+@router.get(
+    "/notify-rep-connect/{profile_id}/draft", response_model=RepWorkspaceConnectDraftResponse
+)
 async def get_rep_connect_reminder_draft(
     profile_id: UUID,
     auth: AuthContext = Depends(require_manager()),

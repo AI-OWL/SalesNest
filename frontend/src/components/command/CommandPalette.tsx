@@ -97,7 +97,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     },
     ...(role === 'salesrep'
       ? []
-      : [
+      : ([
           {
             id: 'settings-appearance',
             label: 'Appearance Settings',
@@ -107,7 +107,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
             action: () => router.push('/settings?tab=appearance'),
             keywords: 'appearance theme dark light',
           },
-        ]),
+        ] satisfies PaletteItem[])),
   ]
 
   return [...navigation, ...actions, ...settingsShortcuts]

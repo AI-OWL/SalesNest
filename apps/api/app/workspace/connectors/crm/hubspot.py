@@ -68,7 +68,9 @@ class HubSpotConnector(BaseWorkspaceConnector):
                 },
             )
         if resp.status_code != 200:
-            raise ConnectorAuthError(self.provider_id, f"Token exchange failed: {resp.text}", resp.status_code)
+            raise ConnectorAuthError(
+                self.provider_id, f"Token exchange failed: {resp.text}", resp.status_code
+            )
         data = resp.json()
         from datetime import timedelta
 
@@ -94,7 +96,9 @@ class HubSpotConnector(BaseWorkspaceConnector):
                 },
             )
         if resp.status_code != 200:
-            raise ConnectorAuthError(self.provider_id, f"Refresh failed: {resp.text}", resp.status_code)
+            raise ConnectorAuthError(
+                self.provider_id, f"Refresh failed: {resp.text}", resp.status_code
+            )
         data = resp.json()
         from datetime import timedelta
 

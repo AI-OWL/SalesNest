@@ -11,12 +11,8 @@ import httpx
 from app.workspace.connectors.base import ConnectorAuthError, ConnectorError
 from app.workspace.contracts import ConnectorCredentials
 
-MICROSOFT_TOKEN_URL_TEMPLATE = (
-    "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
-)
-MICROSOFT_AUTH_URL_TEMPLATE = (
-    "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize"
-)
+MICROSOFT_TOKEN_URL_TEMPLATE = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
+MICROSOFT_AUTH_URL_TEMPLATE = "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize"
 GRAPH_BASE = "https://graph.microsoft.com/v1.0"
 
 

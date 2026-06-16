@@ -256,9 +256,13 @@ class CRMEngine:
         # Check if connection already exists
         existing = await self.data.get_connection(organization_id, provider_id)
         if existing:
-            connection = await self.data.update_credentials(organization_id, provider_id, credentials)
+            connection = await self.data.update_credentials(
+                organization_id, provider_id, credentials
+            )
         else:
-            connection = await self.data.create_connection(organization_id, provider_id, credentials)
+            connection = await self.data.create_connection(
+                organization_id, provider_id, credentials
+            )
 
         await self._bridge_to_workspace(organization_id, provider_id, credentials)
         return connection
@@ -305,9 +309,13 @@ class CRMEngine:
         # Check if connection already exists
         existing = await self.data.get_connection(organization_id, provider_id)
         if existing:
-            connection = await self.data.update_credentials(organization_id, provider_id, credentials)
+            connection = await self.data.update_credentials(
+                organization_id, provider_id, credentials
+            )
         else:
-            connection = await self.data.create_connection(organization_id, provider_id, credentials)
+            connection = await self.data.create_connection(
+                organization_id, provider_id, credentials
+            )
 
         await self._bridge_to_workspace(organization_id, provider_id, credentials)
         return connection

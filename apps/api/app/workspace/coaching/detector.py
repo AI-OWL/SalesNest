@@ -67,7 +67,9 @@ async def detect_signals_from_payloads(
                 pattern_tags=sorted(tags),
                 severity=severity,
                 snippet=(p.get("summary") or text)[:500],
-                channel_label=content.get("channel_name") or content.get("space_display_name") or p.get("title"),
+                channel_label=content.get("channel_name")
+                or content.get("space_display_name")
+                or p.get("title"),
                 occurred_at=p.get("occurred_at"),
                 actor_external_id=actor.get("external_id"),
                 actor_display_name=actor.get("display_name"),

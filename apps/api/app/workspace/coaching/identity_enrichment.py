@@ -35,7 +35,9 @@ async def resolve_event_identity(
     )
 
     payload["actor_external_id"] = str(external_id)
-    payload["actor_display_name"] = identity.get("display_name") or payload.get("actor_display_name")
+    payload["actor_display_name"] = identity.get("display_name") or payload.get(
+        "actor_display_name"
+    )
     payload["actor_email"] = identity.get("email") or payload.get("actor_email")
     if identity.get("profile_id"):
         payload["actor_profile_id"] = identity["profile_id"]

@@ -30,8 +30,12 @@ class WorkspaceCoachingAlert(Base):
     affected_profile_ids = Column(JSONB, nullable=False, default=list)
     providers = Column(JSONB, nullable=False, default=list)
     cluster_data = Column(JSONB, nullable=False, default=dict)
-    sync_run_id = Column(UUID(as_uuid=True), ForeignKey("workspace_sync_runs.id", ondelete="SET NULL"))
-    connection_id = Column(UUID(as_uuid=True), ForeignKey("workspace_connections.id", ondelete="SET NULL"))
+    sync_run_id = Column(
+        UUID(as_uuid=True), ForeignKey("workspace_sync_runs.id", ondelete="SET NULL")
+    )
+    connection_id = Column(
+        UUID(as_uuid=True), ForeignKey("workspace_connections.id", ondelete="SET NULL")
+    )
     course_id = Column(UUID(as_uuid=True), ForeignKey("hatch_courses.id", ondelete="SET NULL"))
     generation_job_id = Column(UUID(as_uuid=True), nullable=True)
     reviewed_by = Column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"))

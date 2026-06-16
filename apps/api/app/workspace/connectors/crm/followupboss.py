@@ -116,9 +116,7 @@ class FollowUpBossConnector(BaseWorkspaceConnector):
             phones = person.get("phones") or []
             email = emails[0].get("value") if emails else None
             phone = phones[0].get("value") if phones else None
-            name = " ".join(
-                p for p in [person.get("firstName"), person.get("lastName")] if p
-            )
+            name = " ".join(p for p in [person.get("firstName"), person.get("lastName")] if p)
             yield IngestEventV1(
                 provider=self.provider_id,
                 external_id=f"person:{person.get('id')}",

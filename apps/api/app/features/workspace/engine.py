@@ -8,7 +8,6 @@ from app.workspace.connectors.registry import get_connector
 
 from .auth_orchestrator import WorkspaceAuthOrchestrator
 from .data import WorkspaceData
-from .user_data import CRM_PROVIDERS, WorkspaceUserData
 from .dto import (
     OAuthURLResponse,
     WorkspaceConnectionResponse,
@@ -17,6 +16,7 @@ from .dto import (
 )
 from .ingestion_service import WorkspaceIngestionService
 from .oauth_state_store import WorkspaceOAuthStateStore
+from .user_data import CRM_PROVIDERS, WorkspaceUserData
 
 logger = logging.getLogger(__name__)
 
@@ -124,8 +124,15 @@ class WorkspaceEngine:
 
         return normalize_role(role) == "salesrep" and provider_id not in CRM_PROVIDERS
 
-    async def list_connections(self, organization_id: UUID, *, profile_id: Optional[UUID] = None, role: Optional[str] = None):
+    async def list_connections(
+        self,
+        organization_id: UUID,
+        *,
+        profile_id: Optional[UUID] = None,
+        role: Optional[str] = None,
+    ):
         from app.features.auth.role_model import normalize_role
+
         from .dto import WorkspaceConnectionListResponse
 
         if profile_id and normalize_role(role) == "salesrep":

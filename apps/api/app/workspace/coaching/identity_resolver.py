@@ -74,7 +74,9 @@ class WorkspaceIdentityResolver:
                     user = info.get("user") or {}
                     profile = user.get("profile") or {}
                     email = profile.get("email") or user.get("name")
-                    display_name = profile.get("real_name") or user.get("real_name") or user.get("name")
+                    display_name = (
+                        profile.get("real_name") or user.get("real_name") or user.get("name")
+                    )
                 elif provider == "google_chat" and "@" in external_user_id:
                     email = external_user_id
                 elif provider == "microsoft_teams" and credentials:

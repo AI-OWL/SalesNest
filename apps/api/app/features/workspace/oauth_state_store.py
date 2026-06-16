@@ -63,7 +63,9 @@ class WorkspaceOAuthStateStore:
             if not row:
                 return None
             if row.provider != provider:
-                logger.warning("OAuth state provider mismatch expected=%s got=%s", provider, row.provider)
+                logger.warning(
+                    "OAuth state provider mismatch expected=%s got=%s", provider, row.provider
+                )
                 return None
             now = datetime.now(timezone.utc)
             if row.expires_at < now:

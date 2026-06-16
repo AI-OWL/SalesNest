@@ -81,11 +81,7 @@ async def exchange_slack_code(
         refresh_token=authed.get("refresh_token"),
         expires_at=expires_at,
         token_type="Bearer",
-        scopes=[
-            s.strip()
-            for s in (data.get("scope") or ",".join(scopes)).split(",")
-            if s.strip()
-        ],
+        scopes=[s.strip() for s in (data.get("scope") or ",".join(scopes)).split(",") if s.strip()],
         extra={
             "team_id": team.get("id"),
             "team_name": team.get("name"),

@@ -81,7 +81,9 @@ class SlackConnector(BaseWorkspaceConnector):
         self, credentials: ConnectorCredentials, limit: int = 50
     ) -> List[Dict[str, Any]]:
         data = await slack_get_json(
-            credentials, "conversations.list", params={"limit": min(limit, 50), "types": "public_channel,private_channel"}
+            credentials,
+            "conversations.list",
+            params={"limit": min(limit, 50), "types": "public_channel,private_channel"},
         )
         return list(data.get("channels") or [])
 
@@ -149,6 +151,10 @@ class SlackConnector(BaseWorkspaceConnector):
                         "channel_name": ch.get("name"),
                         "thread_ts": msg.get("thread_ts"),
                         "actor_external_id": msg.get("user"),
-                        "latest_ts": history.get("messages", [{}])[0].get("ts") if history.get("messages") else None,
+                        "latest_ts": (
+                            history.get("messages", [{}])[0].get("ts")
+                            if history.get("messages")
+                            else None
+                        ),
                     },
                 )

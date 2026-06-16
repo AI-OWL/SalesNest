@@ -7,8 +7,8 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from app.features.auth.role_model import org_creator_role
 from app.database import get_db_session
+from app.features.auth.role_model import org_creator_role
 from app.features.user.industry_resolution import resolve_industry_to_context
 from app.models import CRMConnection
 from app.models.organizations import Organization

@@ -6,7 +6,10 @@ import logging
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-from app.features.company_dna.library_course_jobs import create_library_course_job, run_library_course_job
+from app.features.company_dna.library_course_jobs import (
+    create_library_course_job,
+    run_library_course_job,
+)
 from app.workspace.coaching.alert_repository import CoachingAlertRepository
 from app.workspace.coaching.contracts import CoachingAlertV1
 
@@ -180,7 +183,7 @@ class CoachingCourseBridge:
         profile_ids: List[str],
     ) -> None:
         from app.database import get_db_session
-        from app.models import HatchEnrollment, HatchCourse
+        from app.models import HatchCourse, HatchEnrollment
 
         with get_db_session() as db:
             course = db.query(HatchCourse).filter(HatchCourse.id == course_id).first()

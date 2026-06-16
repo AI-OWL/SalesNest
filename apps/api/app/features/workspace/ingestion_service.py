@@ -7,9 +7,9 @@ from uuid import UUID
 
 from app.models import WorkspaceConnection
 from app.services.workspace_token_vault import WorkspaceTokenVault
+from app.workspace.coaching.identity_enrichment import resolve_event_identity
 from app.workspace.connectors.env import ConnectorEnv
 from app.workspace.connectors.registry import get_connector
-from app.workspace.coaching.identity_enrichment import resolve_event_identity
 from app.workspace.ingestion.masking import mask_ingest_event
 from app.workspace.ingestion.structuring import attach_structured_payload
 

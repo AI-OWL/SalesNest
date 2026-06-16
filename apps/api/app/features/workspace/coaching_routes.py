@@ -10,14 +10,14 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from app.features.auth.context import AuthContext, require_admin
 from app.features.company_dna.deps import require_manager
+from app.workspace.coaching.alert_repository import CoachingAlertRepository
+from app.workspace.coaching.course_bridge import CoachingCourseBridge
 
 from .coaching_dto import (
     CoachingAlertListResponse,
     CoachingAlertResponse,
     GenerateCourseFromAlertResponse,
 )
-from app.workspace.coaching.alert_repository import CoachingAlertRepository
-from app.workspace.coaching.course_bridge import CoachingCourseBridge
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/coaching-alerts", tags=["workspace-coaching"])

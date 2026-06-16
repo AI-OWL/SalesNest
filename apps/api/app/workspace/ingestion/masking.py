@@ -34,7 +34,11 @@ def mask_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
             result[key] = mask_payload(value)
         elif isinstance(value, list):
             result[key] = [
-                mask_payload(item) if isinstance(item, dict) else mask_text(item) if isinstance(item, str) else item
+                (
+                    mask_payload(item)
+                    if isinstance(item, dict)
+                    else mask_text(item) if isinstance(item, str) else item
+                )
                 for item in value
             ]
         else:

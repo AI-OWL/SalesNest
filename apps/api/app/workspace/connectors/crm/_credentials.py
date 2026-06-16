@@ -23,11 +23,17 @@ def crm_to_connector(credentials: CRMCredentials, *, provider: str) -> Connector
 def connector_to_crm(credentials: ConnectorCredentials) -> CRMCredentials:
     extra = dict(credentials.extra or {})
     api_key = extra.pop("api_key", None) or (
-        credentials.access_token if not credentials.refresh_token and not credentials.expires_at else None
+        credentials.access_token
+        if not credentials.refresh_token and not credentials.expires_at
+        else None
     )
     instance_url = extra.pop("instance_url", None)
     return CRMCredentials(
-        access_token=credentials.access_token if credentials.refresh_token or credentials.expires_at else None,
+        access_token=(
+            credentials.access_token
+            if credentials.refresh_token or credentials.expires_at
+            else None
+        ),
         refresh_token=credentials.refresh_token,
         expires_at=credentials.expires_at,
         api_key=api_key,

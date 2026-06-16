@@ -2,9 +2,8 @@
 Google Workspace OAuth connect callback — Google Drive and future Gmail scopes.
 """
 
-from uuid import UUID
-
 from typing import Optional
+from uuid import UUID
 
 from app.core.config import settings
 from app.features.workspace.dto import (

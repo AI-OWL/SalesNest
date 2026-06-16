@@ -2,9 +2,8 @@
 Slack OAuth connect callback — workspace thread ingestion (planned).
 """
 
-from uuid import UUID
-
 from typing import Optional
+from uuid import UUID
 
 from app.core.config import settings
 from app.features.workspace.dto import (

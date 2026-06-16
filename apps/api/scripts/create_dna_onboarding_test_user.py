@@ -70,7 +70,9 @@ def main() -> int:
     email = args.email.strip().lower()
     password = args.password
     full_name = args.full_name.strip() or "Test User"
-    role = "admin" if email.startswith("test") or full_name.lower().startswith("test") else args.role
+    role = (
+        "admin" if email.startswith("test") or full_name.lower().startswith("test") else args.role
+    )
 
     try:
         result = supabase_admin.auth.admin.create_user(

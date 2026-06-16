@@ -99,9 +99,7 @@ class MicrosoftTeamsConnector(BaseWorkspaceConnector):
     async def list_resources(
         self, credentials: ConnectorCredentials, limit: int = 50
     ) -> List[Dict[str, Any]]:
-        data = await microsoft_get_json(
-            credentials, "/me/chats", params={"$top": min(limit, 50)}
-        )
+        data = await microsoft_get_json(credentials, "/me/chats", params={"$top": min(limit, 50)})
         return list(data.get("value") or [])
 
     async def fetch_events_since(
@@ -113,9 +111,7 @@ class MicrosoftTeamsConnector(BaseWorkspaceConnector):
     ) -> AsyncIterator[IngestEventV1]:
         limit = min(page_size, 50)
 
-        chats_data = await microsoft_get_json(
-            credentials, "/me/chats", params={"$top": limit}
-        )
+        chats_data = await microsoft_get_json(credentials, "/me/chats", params={"$top": limit})
         for chat in chats_data.get("value") or []:
             chat_id = chat.get("id")
             if not chat_id:
@@ -154,9 +150,7 @@ class MicrosoftTeamsConnector(BaseWorkspaceConnector):
                     },
                 )
 
-        teams_data = await microsoft_get_json(
-            credentials, "/me/joinedTeams", params={"$top": 10}
-        )
+        teams_data = await microsoft_get_json(credentials, "/me/joinedTeams", params={"$top": 10})
         for team in teams_data.get("value") or []:
             team_id = team.get("id")
             team_name = team.get("displayName") or "Team"

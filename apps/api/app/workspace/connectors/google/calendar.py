@@ -84,7 +84,9 @@ class GoogleCalendarConnector(GoogleAppConnector):
                 payload={
                     "status": ev.get("status"),
                     "html_link": ev.get("htmlLink"),
-                    "attendees": [a.get("email") for a in (ev.get("attendees") or []) if a.get("email")],
+                    "attendees": [
+                        a.get("email") for a in (ev.get("attendees") or []) if a.get("email")
+                    ],
                     "next_page_token": data.get("nextPageToken"),
                 },
             )

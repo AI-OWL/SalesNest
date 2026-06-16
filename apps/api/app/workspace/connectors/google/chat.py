@@ -76,7 +76,7 @@ class GoogleChatConnector(GoogleAppConnector):
                         occurred = datetime.fromisoformat(create_time.replace("Z", "+00:00"))
                     except ValueError:
                         occurred = datetime.now(timezone.utc)
-                sender = (msg.get("sender") or {})
+                sender = msg.get("sender") or {}
                 sender_name = sender.get("displayName") or sender.get("name")
                 text = (msg.get("text") or "")[:500]
                 yield IngestEventV1(

@@ -265,7 +265,9 @@ async def connection_diagnostics(provider: str, auth: AuthContext = Depends(requ
         raise HTTPException(status_code=404, detail="Connection not found")
 
     if provider != "slack":
-        raise HTTPException(status_code=400, detail="Diagnostics only supported for slack currently")
+        raise HTTPException(
+            status_code=400, detail="Diagnostics only supported for slack currently"
+        )
 
     from app.services.workspace_token_vault import WorkspaceTokenVault
     from app.workspace.connectors.base import ConnectorError
@@ -274,7 +276,9 @@ async def connection_diagnostics(provider: str, auth: AuthContext = Depends(requ
     vault = WorkspaceTokenVault(engine.data)
     credentials = await vault.load_fresh_credentials(row)
     token = credentials.access_token or ""
-    token_kind = "bot" if token.startswith("xoxb-") else "user" if token.startswith("xoxp-") else "unknown"
+    token_kind = (
+        "bot" if token.startswith("xoxb-") else "user" if token.startswith("xoxp-") else "unknown"
+    )
     granted_scope = credentials.extra.get("granted_scope") or credentials.scopes
     result = {
         "provider": provider,
@@ -296,7 +300,10 @@ async def connection_diagnostics(provider: str, auth: AuthContext = Depends(requ
     ):
         try:
             data = await slack_get_json(credentials, method, params=params)
-            result["checks"][label] = {"ok": True, "summary": data.get("team") or data.get("url") or "ok"}
+            result["checks"][label] = {
+                "ok": True,
+                "summary": data.get("team") or data.get("url") or "ok",
+            }
         except ConnectorError as exc:
             result["checks"][label] = {"ok": False, "error": str(exc)}
 
@@ -344,6 +351,7 @@ router.include_router(coaching_alerts_router)
 async def team_connection_status(auth: AuthContext = Depends(require_manager())):
     """Admin view: which reps have connected the workspace tools the team uses."""
     from app.database import get_db_session
+
     from .team_status import build_team_connection_status
 
     if not auth.org_id:

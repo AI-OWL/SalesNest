@@ -45,9 +45,11 @@ def cluster_signals(signals: List[CoachingSignalV1]) -> List[PatternClusterV1]:
         providers = sorted({s.provider for s in items})
         profile_ids = sorted({s.profile_id for s in items if s.profile_id})
         severity = _cluster_severity(items)
-        attention = "needs_manager_attention" if any(
-            s.attention_type == "needs_manager_attention" for s in items
-        ) else "needs_training"
+        attention = (
+            "needs_manager_attention"
+            if any(s.attention_type == "needs_manager_attention" for s in items)
+            else "needs_training"
+        )
         evidence = [
             {
                 "snippet": s.snippet,
@@ -61,7 +63,11 @@ def cluster_signals(signals: List[CoachingSignalV1]) -> List[PatternClusterV1]:
             for s in items[:8]
         ]
         label = _TAG_LABELS.get(tag, tag.replace("_", " ").title())
-        rep_phrase = f"{len(profile_ids)} rep{'s' if len(profile_ids) != 1 else ''}" if profile_ids else "the team"
+        rep_phrase = (
+            f"{len(profile_ids)} rep{'s' if len(profile_ids) != 1 else ''}"
+            if profile_ids
+            else "the team"
+        )
         clusters.append(
             PatternClusterV1(
                 pattern_key=tag,

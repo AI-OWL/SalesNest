@@ -616,7 +616,9 @@ def build_notifications(
                 if alert.suggested_focus:
                     body_parts.append(f"Suggested focus: {alert.suggested_focus}")
                 if signal_n:
-                    body_parts.append(f"{signal_n} signal{'s' if signal_n != 1 else ''} in {prov_txt}.")
+                    body_parts.append(
+                        f"{signal_n} signal{'s' if signal_n != 1 else ''} in {prov_txt}."
+                    )
                 items.append(
                     _serialize(
                         nid,
@@ -647,7 +649,10 @@ def build_notifications(
                             "coaching_alert",
                             f"Generating course: {alert.title}",
                             job.step_label or f"Building training content ({pct}% complete).",
-                            job.updated_at or alert.updated_at or alert.created_at or datetime.now(timezone.utc),
+                            job.updated_at
+                            or alert.updated_at
+                            or alert.created_at
+                            or datetime.now(timezone.utc),
                             read_ids,
                             action_url="/workspace#coaching-alerts",
                             action_label="View progress",

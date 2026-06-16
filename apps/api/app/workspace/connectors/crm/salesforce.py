@@ -73,7 +73,9 @@ class SalesforceConnector(BaseWorkspaceConnector):
         async with httpx.AsyncClient(timeout=60.0) as client:
             resp = await client.post(SF_TOKEN_URL, data=payload)
         if resp.status_code != 200:
-            raise ConnectorAuthError(self.provider_id, f"Token exchange failed: {resp.text}", resp.status_code)
+            raise ConnectorAuthError(
+                self.provider_id, f"Token exchange failed: {resp.text}", resp.status_code
+            )
         data = resp.json()
         return ConnectorCredentials(
             access_token=data.get("access_token"),
@@ -97,7 +99,9 @@ class SalesforceConnector(BaseWorkspaceConnector):
                 },
             )
         if resp.status_code != 200:
-            raise ConnectorAuthError(self.provider_id, f"Refresh failed: {resp.text}", resp.status_code)
+            raise ConnectorAuthError(
+                self.provider_id, f"Refresh failed: {resp.text}", resp.status_code
+            )
         data = resp.json()
         extra = dict(credentials.extra or {})
         if data.get("instance_url"):

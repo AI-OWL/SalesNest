@@ -21,11 +21,7 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.database import get_db_session  # noqa: E402
-from app.features.auth.dev_auth import (  # noqa: E402
-    DEV_USER_EMAIL,
-    DEV_USER_ID,
-    ensure_dev_profile,
-)
+from app.features.auth.dev_auth import DEV_USER_EMAIL, DEV_USER_ID, ensure_dev_profile  # noqa: E402
 
 
 def main() -> int:

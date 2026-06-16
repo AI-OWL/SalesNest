@@ -61,11 +61,7 @@ def notify_admins_rep_workspace_gap(
     if len(labels) > 4:
         tools_txt += f" (+{len(labels) - 4} more)"
 
-    admins = (
-        db.query(Profile)
-        .filter(Profile.organization_id == organization_id)
-        .all()
-    )
+    admins = db.query(Profile).filter(Profile.organization_id == organization_id).all()
     admins = [a for a in admins if is_admin_role(a.role) and str(a.id) != str(rep_profile.id)]
 
     now = datetime.now(timezone.utc)

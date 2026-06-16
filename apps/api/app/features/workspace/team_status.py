@@ -29,11 +29,7 @@ def get_team_workspace_providers(db: Session, organization_id: UUID) -> List[str
     providers = {r[0] for r in org_rows}
 
     if not providers:
-        admin_profiles = (
-            db.query(Profile)
-            .filter(Profile.organization_id == organization_id)
-            .all()
-        )
+        admin_profiles = db.query(Profile).filter(Profile.organization_id == organization_id).all()
         admin_ids = [p.id for p in admin_profiles if is_admin_role(p.role)]
         if admin_ids:
             user_rows = (
@@ -101,7 +97,11 @@ def build_team_connection_status(db: Session, organization_id: UUID) -> dict:
                 "label": _provider_label(prov),
             }
 
-        missing = [p for p in required if provider_status.get(p, {}).get("status") not in ("connected", "error")]
+        missing = [
+            p
+            for p in required
+            if provider_status.get(p, {}).get("status") not in ("connected", "error")
+        ]
         is_full = len(required) == 0 or len(missing) == 0
 
         if len(required) == 0:

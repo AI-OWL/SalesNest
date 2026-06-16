@@ -213,3 +213,37 @@ export interface TeamConnectionStatusResponse {
 export async function getTeamWorkspaceConnectionStatus({ token }: RequestOpts) {
   return authFetch('/team-connection-status', token) as Promise<TeamConnectionStatusResponse>
 }
+
+export interface RepWorkspaceConnectDraft {
+  profile_id: string
+  rep_name: string
+  rep_email: string
+  missing_providers: string[]
+  missing_provider_labels: string[]
+  title: string
+  body: string
+  action_url: string
+  action_label: string
+}
+
+export async function getRepWorkspaceConnectDraft({
+  token,
+  profileId,
+}: RequestOpts & { profileId: string }) {
+  return authFetch(
+    `/notify-rep-connect/${encodeURIComponent(profileId)}/draft`,
+    token,
+  ) as Promise<RepWorkspaceConnectDraft>
+}
+
+export async function notifyRepWorkspaceConnect({
+  token,
+  profileId,
+  title,
+  body,
+}: RequestOpts & { profileId: string; title?: string; body?: string }) {
+  return authFetch(`/notify-rep-connect/${encodeURIComponent(profileId)}`, token, {
+    method: 'POST',
+    body: JSON.stringify({ title, body }),
+  }) as Promise<{ ok: boolean; message: string; missing_providers: string[] }>
+}

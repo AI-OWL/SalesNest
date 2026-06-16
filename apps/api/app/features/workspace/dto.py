@@ -136,3 +136,20 @@ class TeamConnectionStatusResponse(BaseModel):
     required_provider_labels: List[str]
     members: List[TeamMemberConnectionStatus]
     summary: TeamConnectionStatusSummary
+
+
+class RepWorkspaceConnectDraftResponse(BaseModel):
+    profile_id: str
+    rep_name: str
+    rep_email: str
+    missing_providers: List[str]
+    missing_provider_labels: List[str]
+    title: str
+    body: str
+    action_url: str
+    action_label: str
+
+
+class RepWorkspaceConnectNotifyRequest(BaseModel):
+    title: Optional[str] = None
+    body: Optional[str] = None

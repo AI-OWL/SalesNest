@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { UserPlus } from 'lucide-react';
@@ -11,7 +11,12 @@ import { SessionsMetrics } from '@/components/sessions/SessionsMetrics';
 import type { SessionTabId } from '@/components/sessions/sessionFilters';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import { TeamTabContent } from '@/features/team/TeamTabContent';
-import { TeamManagerTabBar, type TeamManagerTabId } from '@/features/team/TeamManagerTabBar';
+import { TeamConnectionsTabContent } from '@/features/team/TeamConnectionsTabContent';
+import {
+  TeamManagerTabBar,
+  parseTeamManagerTab,
+  type TeamManagerTabId,
+} from '@/features/team/TeamManagerTabBar';
 import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/lib/utils';
 
@@ -49,11 +54,11 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
   const { role } = useAuthStore();
 
   const isManagerView = role !== 'salesrep' && role != null;
+  const isAdmin = role === 'admin';
 
-  const [managerTab, setManagerTab] = useState<TeamManagerTabId>(() => {
-    const tab = searchParams.get('tab');
-    return tab === 'rankings' ? 'rankings' : 'team';
-  });
+  const [managerTab, setManagerTab] = useState<TeamManagerTabId>(() =>
+    parseTeamManagerTab(searchParams.get('tab')),
+  );
 
   const [rankingsFocusUserId, setRankingsFocusUserId] = useState<string | null>(() =>
     searchParams.get('rep'),
@@ -61,19 +66,31 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
 
   const switchManagerTab = useCallback(
     (tab: TeamManagerTabId, repId?: string | null) => {
+      if (tab === 'connections' && !isAdmin) {
+        tab = 'team';
+      }
       setManagerTab(tab);
       if (tab === 'rankings' && repId) {
         setRankingsFocusUserId(repId);
         router.replace(`/team?tab=rankings&rep=${encodeURIComponent(repId)}`, { scroll: false });
       } else if (tab === 'rankings') {
         router.replace('/team?tab=rankings', { scroll: false });
+      } else if (tab === 'connections') {
+        setRankingsFocusUserId(null);
+        router.replace('/team?tab=connections', { scroll: false });
       } else {
         setRankingsFocusUserId(null);
         router.replace('/team?tab=team', { scroll: false });
       }
     },
-    [router],
+    [router, isAdmin],
   );
+
+  useEffect(() => {
+    if (managerTab === 'connections' && !isAdmin) {
+      switchManagerTab('team');
+    }
+  }, [managerTab, isAdmin, switchManagerTab]);
 
   const handleViewRankings = useCallback(
     (userId: string) => {
@@ -89,14 +106,34 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
     exportRef.current = fn;
   }, []);
 
+  const managerHeader = (() => {
+    if (managerTab === 'connections') {
+      return {
+        title: 'Workspace connections',
+        description:
+          'See which reps have linked Slack, Gmail, and other team tools. Send reminders to reps who still need to connect.',
+      };
+    }
+    if (managerTab === 'rankings') {
+      return {
+        title: 'Team & rankings',
+        description: 'See how everyone ranks on the practice board and open coaching insights.',
+      };
+    }
+    return {
+      title: 'Team & rankings',
+      description: 'Manage your roster, coach reps, and see how everyone ranks.',
+    };
+  })();
+
   return (
     <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-[var(--bg)]">
           <PageHeader
             overline="Team"
-            title={isManagerView ? 'Team & rankings' : 'Practice sessions'}
+            title={isManagerView ? managerHeader.title : 'Practice sessions'}
             description={
               isManagerView
-                ? 'Manage your roster, track workspace connections, and see how everyone ranks.'
+                ? managerHeader.description
                 : 'Review your practice sessions and track how you are performing.'
             }
             actions={
@@ -131,7 +168,11 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
 
           {isManagerView ? (
             <div className="mx-auto w-full max-w-[1400px] px-7 pb-2 pt-1">
-              <TeamManagerTabBar active={managerTab} onChange={(tab) => switchManagerTab(tab)} />
+              <TeamManagerTabBar
+                active={managerTab}
+                onChange={(tab) => switchManagerTab(tab)}
+                showConnectionsTab={isAdmin}
+              />
             </div>
           ) : null}
 
@@ -146,6 +187,11 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                   onFocusConsumed={() => setRankingsFocusUserId(null)}
                 />
               </div>
+              {isAdmin ? (
+                <div className={cn(managerTab !== 'connections' && 'hidden')} aria-hidden={managerTab !== 'connections'}>
+                  <TeamConnectionsTabContent />
+                </div>
+              ) : null}
             </>
           ) : (
             <div className="mx-auto w-full max-w-[1400px] space-y-4 px-7 pb-10 pt-2">

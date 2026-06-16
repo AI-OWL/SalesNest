@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Clock, UserPlus, Users, Shield } from 'lucide-react'
+import { AlertTriangle, Clock, Loader2, Trash2, UserPlus, Users, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
-import { getTeamMembers, type TeamMember } from '@/features/settings/api'
+import { getTeamMembers, removeMember, updateMemberRole, type TeamMember } from '@/features/settings/api'
 import { useToast, Toast } from '@/app/settings/settings-sections'
 import { RepProfileDrawer } from '@/app/(workspace)/analytics/skills/teamSkillsAnalyticsPanels'
 import { HatchCourseEnrollModal } from '@/components/library/HatchCourseEnrollModal'
@@ -17,11 +17,13 @@ import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange
 import type { SkillRadarRepSeries } from '@/features/hatch-admin/types/commandCenterTypes'
 import {
   buildAssignableFromMembers,
+  canManageMember,
   isRepRole,
+  memberRoleMatches,
   memberToSkillRep,
 } from '@/features/team/teamMemberUtils'
 import { TeamMemberRowActions } from '@/features/team/TeamMemberRowActions'
-import { TeamWorkspaceConnectionStatus } from '@/components/integrations/TeamWorkspaceConnectionStatus'
+import { TeamMemberCrudDialogs } from '@/features/team/TeamMemberCrudDialogs'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
@@ -71,9 +73,51 @@ function avatarColors(_name: string): { bg: string; text: string } {
 }
 
 function scoreBgClass(v: number): string {
-  if (v >= 70) return 'bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)]'
-  if (v >= 40) return 'bg-amber-500/10 text-amber-400'
-  return 'bg-[color:var(--s3)] text-[color:var(--t2)]'
+  if (v >= 70) return 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] text-[color:var(--blue)]'
+  if (v >= 40) return 'border-amber-500/25 bg-amber-500/10 text-amber-300'
+  return 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]'
+}
+
+function RepAttentionBadge() {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-md border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+      Needs attention
+    </span>
+  )
+}
+
+function RepSkillScore({ score }: { score: number | null }) {
+  if (score === null) {
+    return <span className="text-[12px] text-[color:var(--t3)]">—</span>
+  }
+  return (
+    <span
+      className={cn(
+        'inline-flex size-9 items-center justify-center rounded-full border text-[13px] font-bold tabular-nums',
+        scoreBgClass(score),
+      )}
+    >
+      {score}
+    </span>
+  )
+}
+
+function RepActivityCell({
+  sessionCount,
+  lastActiveLabel,
+}: {
+  sessionCount: number | null
+  lastActiveLabel: string
+}) {
+  const hasSessions = sessionCount != null && sessionCount > 0
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[12px] font-medium tabular-nums text-[color:var(--t1)]">
+        {hasSessions ? `${sessionCount} session${sessionCount !== 1 ? 's' : ''}` : 'No sessions'}
+      </span>
+      <span className="text-[11px] text-[color:var(--t3)]">{lastActiveLabel}</span>
+    </div>
+  )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -110,8 +154,13 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   const [profileRep, setProfileRep]   = useState<SkillRadarRepSeries | null>(null)
   const [assignTarget, setAssignTarget] = useState<{ rep: SkillRadarRepSeries; initialCourseId?: string } | null>(null)
   const [libraryCourseOptions, setLibraryCourseOptions] = useState<{ id: string; title: string }[]>([])
+  const [roleTarget, setRoleTarget] = useState<TeamMember | null>(null)
+  const [removeTarget, setRemoveTarget] = useState<TeamMember | null>(null)
+  const [pendingRole, setPendingRole] = useState<'rep' | 'admin'>('rep')
+  const [saving, setSaving] = useState(false)
+  const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null)
 
-  const { invitations, loading: invitesLoading, fetchInvitations } = useInvitationsStore()
+  const { invitations, loading: invitesLoading, fetchInvitations, revokeInvitation } = useInvitationsStore()
 
   const metricsEnabled = !USE_MOCK_TEAM_TAB
   const { metrics: repMetrics, loading: metricsLoading, enrolledInHatch, refetch: refetchRepMetrics } =
@@ -168,6 +217,67 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
     const result = await flagRep(member.id)
     showToast(result.ok ? `${member.full_name} flagged for coaching.` : (result.error ?? 'Could not flag rep.'), result.ok ? 'success' : 'error')
   }, [flagRep, flaggedRepIds, showToast])
+
+  const isAdmin = actorRole === 'admin'
+
+  const openRoleDialog = useCallback((member: TeamMember) => {
+    setRoleTarget(member)
+    setPendingRole(memberRoleMatches(member.role, 'admin') ? 'admin' : 'rep')
+  }, [])
+
+  const handleRoleSave = useCallback(async () => {
+    if (!roleTarget) return
+    setSaving(true)
+    const apiRole = pendingRole === 'admin' ? 'admin' : 'salesrep'
+    const { error } = await updateMemberRole(roleTarget.id, apiRole)
+    setSaving(false)
+    if (error) {
+      showToast(error, 'error')
+      return
+    }
+    showToast(`Updated role for ${roleTarget.full_name}`, 'success')
+    setRoleTarget(null)
+    void loadMembers()
+  }, [roleTarget, pendingRole, showToast, loadMembers])
+
+  const handleRemove = useCallback(async () => {
+    if (!removeTarget) return
+    setSaving(true)
+    const { error } = await removeMember(removeTarget.id)
+    setSaving(false)
+    if (error) {
+      showToast(error, 'error')
+      return
+    }
+    showToast(`${removeTarget.full_name} removed from team`, 'success')
+    setRemoveTarget(null)
+    void loadMembers()
+  }, [removeTarget, showToast, loadMembers])
+
+  const handleRevokeInvite = useCallback(
+    async (inviteId: string, email: string) => {
+      setRevokingInviteId(inviteId)
+      const ok = await revokeInvitation(inviteId)
+      setRevokingInviteId(null)
+      if (!ok) {
+        showToast('Could not revoke invitation', 'error')
+        return
+      }
+      showToast(`Revoked invite for ${email}`, 'success')
+    },
+    [revokeInvitation, showToast],
+  )
+
+  const memberCrudProps = useCallback(
+    (member: TeamMember) =>
+      canManageMember(actorRole, member)
+        ? {
+            onChangeRole: () => openRoleDialog(member),
+            onRemove: () => setRemoveTarget(member),
+          }
+        : {},
+    [actorRole, openRoleDialog],
+  )
 
   // ── Derived lists ─────────────────────────────────────────────────────────
 
@@ -294,6 +404,21 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
                 <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
                   {roleLabel(inv.role || 'rep')}
                 </span>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    disabled={revokingInviteId === inv.id}
+                    onClick={() => void handleRevokeInvite(inv.id, inv.email)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] px-2 py-1 text-[10px] font-semibold text-[#ff6b6b] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
+                  >
+                    {revokingInviteId === inv.id ? (
+                      <Loader2 className="size-3 animate-spin" aria-hidden />
+                    ) : (
+                      <Trash2 className="size-3" aria-hidden />
+                    )}
+                    Revoke
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -361,7 +486,11 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
                   {formatJoined(member.joined_at)}
                 </TeamTableCell>
                 <TeamTableCell compact className="text-right">
-                  <TeamMemberRowActions member={member} actorRole={actorRole} />
+                  <TeamMemberRowActions
+                    member={member}
+                    actorRole={actorRole}
+                    {...memberCrudProps(member)}
+                  />
                 </TeamTableCell>
               </tr>
             )
@@ -369,11 +498,11 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
         </TeamTablePanel>
       ) : null}
 
-      {/* Sales reps — taller fixed-height table */}
+      {/* Sales reps */}
       {reps.length > 0 ? (
         <TeamTablePanel
           title="Sales reps"
-          description="Practice activity, skill scores, and coaching actions for each rep."
+          description="Skill scores, practice activity, and coaching tools for each rep on your team."
           icon={Users}
           count={reps.length}
           pageSize={TEAM_REPS_PAGE_SIZE}
@@ -381,14 +510,15 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           totalPages={repsPagination.totalPages}
           totalItems={reps.length}
           onPageChange={repsPagination.setPage}
-          minWidth="800px"
+          minWidth="720px"
           thead={
             <TeamTableHeadRow>
-              <TeamTableHeadCell className="w-[32%] text-left">Rep</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[38%] text-left">Rep</TeamTableHeadCell>
               <TeamTableHeadCell className="w-[12%] text-left">Skill</TeamTableHeadCell>
-              <TeamTableHeadCell className="hidden w-[16%] text-left md:table-cell">Sessions</TeamTableHeadCell>
-              <TeamTableHeadCell className="hidden w-[16%] text-left lg:table-cell">Last active</TeamTableHeadCell>
-              <TeamTableHeadCell className="w-[24%] text-right">Actions</TeamTableHeadCell>
+              <TeamTableHeadCell className="hidden w-[22%] text-left md:table-cell">Activity</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[28%] text-right">
+                <span className="sr-only">Actions</span>
+              </TeamTableHeadCell>
             </TeamTableHeadRow>
           }
         >
@@ -406,51 +536,40 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
                 className={teamTableDataRowClass({ attention: needsCoach })}
               >
                 <TeamTableCell>
-                  <div className="flex items-center gap-2.5">
-                    {needsCoach ? (
-                      <span className="size-1.5 shrink-0 rounded-full bg-amber-400" title="Needs attention" />
-                    ) : (
-                      <span className="size-1.5 shrink-0" aria-hidden />
-                    )}
+                  <div className="flex items-center gap-3">
                     <div
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1 ring-[color:var(--line2)]"
+                      className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1',
+                        needsCoach
+                          ? 'ring-amber-500/30'
+                          : 'ring-[color:var(--line2)]',
+                      )}
                       style={{ background: colors.bg, color: colors.text }}
                     >
                       {memberInitials(member.full_name)}
                     </div>
-                    <div className="min-w-0">
-                      <div className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
-                        {member.full_name}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                          {member.full_name}
+                        </span>
+                        {needsCoach ? <RepAttentionBadge /> : null}
                       </div>
-                      <div className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</div>
+                      <p className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</p>
+                      <p className="mt-0.5 text-[11px] text-[color:var(--t3)] md:hidden">
+                        {sessionCount != null && sessionCount > 0
+                          ? `${sessionCount} session${sessionCount !== 1 ? 's' : ''} · `
+                          : 'No sessions · '}
+                        {lastActiveLabel}
+                      </p>
                     </div>
                   </div>
                 </TeamTableCell>
                 <TeamTableCell>
-                  {skillScore !== null ? (
-                    <span
-                      className={cn(
-                        'inline-flex h-7 min-w-[2.25rem] items-center justify-center rounded-lg px-2 text-[12px] font-bold tabular-nums',
-                        scoreBgClass(skillScore),
-                      )}
-                    >
-                      {skillScore}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-[color:var(--t3)]">—</span>
-                  )}
+                  <RepSkillScore score={skillScore} />
                 </TeamTableCell>
                 <TeamTableCell className="hidden md:table-cell">
-                  {sessionCount != null && sessionCount > 0 ? (
-                    <span className="text-[12px] tabular-nums text-[color:var(--t2)]">
-                      {sessionCount}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-[color:var(--t3)]">—</span>
-                  )}
-                </TeamTableCell>
-                <TeamTableCell className="hidden lg:table-cell">
-                  <span className="text-[12px] text-[color:var(--t2)]">{lastActiveLabel}</span>
+                  <RepActivityCell sessionCount={sessionCount} lastActiveLabel={lastActiveLabel} />
                 </TeamTableCell>
                 <TeamTableCell className="text-right">
                   <TeamMemberRowActions
@@ -461,6 +580,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
                     onViewProfile={() => setProfileRep(memberToSkillRep(member))}
                     onViewRankings={onViewRankings ? () => onViewRankings(member.id) : undefined}
                     onAssignTraining={() => openAssignForMember(member)}
+                    {...memberCrudProps(member)}
                   />
                 </TeamTableCell>
               </tr>
@@ -468,8 +588,6 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           })}
         </TeamTablePanel>
       ) : null}
-
-      <TeamWorkspaceConnectionStatus embedded />
 
       {/* Modals & drawers */}
       <RepProfileDrawer
@@ -514,6 +632,18 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
           }}
         />
       )}
+
+      <TeamMemberCrudDialogs
+        roleTarget={roleTarget}
+        removeTarget={removeTarget}
+        pendingRole={pendingRole}
+        saving={saving}
+        onPendingRoleChange={setPendingRole}
+        onRoleClose={() => setRoleTarget(null)}
+        onRemoveClose={() => setRemoveTarget(null)}
+        onRoleSave={() => void handleRoleSave()}
+        onRemoveConfirm={() => void handleRemove()}
+      />
 
       <Toast toast={toast} />
     </div>

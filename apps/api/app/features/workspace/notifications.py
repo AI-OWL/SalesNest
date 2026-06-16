@@ -33,6 +33,39 @@ def _provider_label(provider: str) -> str:
     return provider.replace("_", " ").replace("google ", "Google ").title()
 
 
+def _missing_tools_text(missing: List[str]) -> str:
+    labels = [_provider_label(p) for p in missing]
+    tools_txt = ", ".join(labels[:4])
+    if len(labels) > 4:
+        tools_txt += f" (+{len(labels) - 4} more)"
+    return tools_txt
+
+
+REP_CONNECT_REMINDER_TITLE = "Connect your workspace tools"
+REP_CONNECT_REMINDER_ACTION_URL = "/settings/integrations"
+REP_CONNECT_REMINDER_ACTION_LABEL = "Open Connected apps"
+
+
+def build_rep_workspace_connect_draft(
+    *,
+    admin_name: Optional[str] = None,
+    missing_providers: List[str],
+) -> Dict[str, Any]:
+    """Default inbox reminder copy for a rep workspace connection nudge."""
+    admin_txt = (admin_name or "Your admin").strip()
+    tools_txt = _missing_tools_text(missing_providers)
+    return {
+        "title": REP_CONNECT_REMINDER_TITLE,
+        "body": (
+            f"{admin_txt} asked you to connect: {tools_txt}. "
+            "Open Connected apps to link the tools your team uses."
+        ),
+        "action_url": REP_CONNECT_REMINDER_ACTION_URL,
+        "action_label": REP_CONNECT_REMINDER_ACTION_LABEL,
+        "missing_provider_labels": [_provider_label(p) for p in missing_providers],
+    }
+
+
 def notify_admins_rep_workspace_gap(
     db: Session,
     *,
@@ -79,7 +112,7 @@ def notify_admins_rep_workspace_gap(
                     f"Your team uses these tools for coaching context — ask them to connect in Connected apps."
                 )[:1200],
                 "created_at": now.isoformat(),
-                "action_url": "/team#team-workspace-status",
+                "action_url": "/team?tab=connections",
                 "action_label": "View team connections",
                 "metadata": {
                     "rep_id": str(rep_profile.id),
@@ -99,3 +132,58 @@ def notify_admins_rep_workspace_gap(
             missing,
         )
     return notified
+
+
+def notify_rep_workspace_connect(
+    db: Session,
+    *,
+    organization_id: UUID,
+    rep_profile: Profile,
+    missing_providers: Optional[List[str]] = None,
+    admin_name: Optional[str] = None,
+    title: Optional[str] = None,
+    body: Optional[str] = None,
+) -> bool:
+    """
+    Push inbox notification to a sales rep asking them to connect required workspace tools.
+    Returns True if a notification was sent.
+    """
+    from app.features.invitations.service import normalize_invite_role
+
+    if normalize_invite_role(rep_profile.role) != "salesrep":
+        return False
+
+    required = get_team_workspace_providers(db, organization_id)
+    if not required:
+        return False
+
+    missing = missing_providers
+    if missing is None:
+        missing = rep_missing_required_providers(db, rep_profile.id, organization_id)
+    if not missing:
+        return False
+
+    draft = build_rep_workspace_connect_draft(admin_name=admin_name, missing_providers=missing)
+    final_title = (title or draft["title"]).strip()[:200] or draft["title"]
+    final_body = (body or draft["body"]).strip()[:1200] or draft["body"]
+
+    now = datetime.now(timezone.utc)
+    _append_inbox_item(
+        rep_profile,
+        {
+            "id": "workspace_connect_nudge",
+            "type": "workspace_connect_reminder",
+            "title": final_title,
+            "body": final_body,
+            "created_at": now.isoformat(),
+            "action_url": draft["action_url"],
+            "action_label": draft["action_label"],
+            "metadata": {
+                "missing_providers": missing,
+                "organization_id": str(organization_id),
+            },
+        },
+    )
+    db.commit()
+    logger.info("Notified rep=%s to connect workspace tools missing=%s", rep_profile.id, missing)
+    return True

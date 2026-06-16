@@ -20,6 +20,8 @@ from .dto import (
     McpToolRegistryListResponse,
     OAuthCallbackRequest,
     OAuthURLResponse,
+    RepWorkspaceConnectDraftResponse,
+    RepWorkspaceConnectNotifyRequest,
     TeamConnectionStatusResponse,
     UpdateMcpToolRequest,
     UpdateWorkspaceConnectionRequest,
@@ -360,3 +362,100 @@ async def team_connection_status(auth: AuthContext = Depends(require_manager()))
     with get_db_session() as db:
         payload = build_team_connection_status(db, auth.org_id)
     return TeamConnectionStatusResponse(**payload)
+
+
+def _load_rep_connect_reminder_context(db, auth: AuthContext, profile_id: UUID):
+    """Validate rep + missing tools for workspace connection reminders."""
+    from app.features.invitations.service import normalize_invite_role
+    from app.models import Profile
+
+    from .team_status import rep_missing_required_providers
+
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+
+    rep = db.query(Profile).filter(Profile.id == profile_id).first()
+    if not rep or rep.organization_id != auth.org_id:
+        raise HTTPException(status_code=404, detail="Team member not found")
+    if normalize_invite_role(rep.role) != "salesrep":
+        raise HTTPException(status_code=400, detail="Only sales reps receive workspace connection reminders")
+
+    missing = rep_missing_required_providers(db, rep.id, auth.org_id)
+    if not missing:
+        raise HTTPException(status_code=400, detail="This rep has already connected all required workspace tools")
+
+    rep_display_name = (rep.full_name or rep.email or "rep").strip()
+    rep_email = (rep.email or "").strip()
+
+    admin = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    admin_name = (admin.full_name or admin.email or "Your admin").strip() if admin else "Your admin"
+
+    return rep, missing, rep_display_name, rep_email, admin_name
+
+
+@router.get("/notify-rep-connect/{profile_id}/draft", response_model=RepWorkspaceConnectDraftResponse)
+async def get_rep_connect_reminder_draft(
+    profile_id: UUID,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """Preview the inbox reminder that would be sent to a sales rep."""
+    from app.database import get_db_session
+
+    from .notifications import build_rep_workspace_connect_draft
+
+    with get_db_session() as db:
+        rep, missing, rep_display_name, rep_email, admin_name = _load_rep_connect_reminder_context(
+            db, auth, profile_id
+        )
+        draft = build_rep_workspace_connect_draft(admin_name=admin_name, missing_providers=missing)
+
+    return RepWorkspaceConnectDraftResponse(
+        profile_id=str(profile_id),
+        rep_name=rep_display_name,
+        rep_email=rep_email,
+        missing_providers=missing,
+        missing_provider_labels=draft["missing_provider_labels"],
+        title=draft["title"],
+        body=draft["body"],
+        action_url=draft["action_url"],
+        action_label=draft["action_label"],
+    )
+
+
+@router.post("/notify-rep-connect/{profile_id}")
+async def notify_rep_connect_workspace(
+    profile_id: UUID,
+    payload: Optional[RepWorkspaceConnectNotifyRequest] = None,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """Send an inbox reminder asking a sales rep to connect required workspace tools."""
+    from app.database import get_db_session
+
+    from .notifications import notify_rep_workspace_connect
+
+    req = payload or RepWorkspaceConnectNotifyRequest()
+    rep_display_name = "rep"
+    missing = []
+
+    with get_db_session() as db:
+        rep, missing, rep_display_name, _rep_email, admin_name = _load_rep_connect_reminder_context(
+            db, auth, profile_id
+        )
+
+        ok = notify_rep_workspace_connect(
+            db,
+            organization_id=auth.org_id,
+            rep_profile=rep,
+            missing_providers=missing,
+            admin_name=admin_name,
+            title=req.title,
+            body=req.body,
+        )
+        if not ok:
+            raise HTTPException(status_code=400, detail="Could not send reminder")
+
+    return {
+        "ok": True,
+        "message": f"Reminder sent to {rep_display_name}",
+        "missing_providers": missing,
+    }

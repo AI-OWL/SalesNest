@@ -164,13 +164,16 @@ export function TeamTableCell({
   children,
   className,
   compact,
+  colSpan,
 }: {
   children: ReactNode
   className?: string
   compact?: boolean
+  colSpan?: number
 }) {
   return (
     <td
+      colSpan={colSpan}
       className={cn(
         'px-5 align-middle',
         compact ? 'py-2.5' : 'py-3.5',

@@ -568,3 +568,17 @@ def save_personal_setup(
         "profile_id": profile_id,
         "setup_completed": True,
     }
+
+
+def complete_rep_workspace_integrations_onboarding(db: Session, profile_id: UUID) -> dict:
+    """Mark rep workspace integrations onboarding step complete (profile onboarding_data)."""
+    profile = db.query(Profile).filter(Profile.id == profile_id).first()
+    if not profile:
+        return {"success": False, "message": "Profile not found"}
+
+    od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+    od["rep_workspace_integrations_completed"] = True
+    profile.onboarding_data = od
+    db.flush()
+
+    return {"success": True, "completed": True}

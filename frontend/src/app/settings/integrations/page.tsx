@@ -48,7 +48,8 @@ type SyncUiState = 'idle' | 'syncing' | 'done'
 export default function IntegrationsPage() {
   const searchParams = useSearchParams()
   const [fromPath, setFromPath] = useState<string | null>(null)
-  const { getToken } = useAuthStore()
+  const { getToken, role } = useAuthStore()
+  const isSalesRep = role === 'salesrep'
   const { toast, showToast } = useToast()
   const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
 
@@ -115,22 +116,26 @@ export default function IntegrationsPage() {
     const init = async () => {
       const token = await getToken()
       if (token) {
-        await Promise.all([fetchProviders(token), fetchConnections(token)])
-        const list = useCRMStore.getState().connections
-        list.forEach((conn) => {
-          if (conn.last_sync_at) {
-            localStorage.setItem(`last_sync_${conn.provider}`, conn.last_sync_at)
-          }
-          localStorage.setItem(
-            `last_deals_${conn.provider}`,
-            String(conn.last_sync_deals_count || 0),
-          )
-        })
+        if (isSalesRep) {
+          await useWorkspaceStore.getState().initialize(token)
+        } else {
+          await Promise.all([fetchProviders(token), fetchConnections(token)])
+          const list = useCRMStore.getState().connections
+          list.forEach((conn) => {
+            if (conn.last_sync_at) {
+              localStorage.setItem(`last_sync_${conn.provider}`, conn.last_sync_at)
+            }
+            localStorage.setItem(
+              `last_deals_${conn.provider}`,
+              String(conn.last_sync_deals_count || 0),
+            )
+          })
+        }
       }
       setIsInitializing(false)
     }
     init()
-  }, [getToken, fetchProviders, fetchConnections])
+  }, [getToken, fetchProviders, fetchConnections, isSalesRep])
 
   useEffect(() => {
     if (searchParams.get('workspace_callback') !== 'true') return
@@ -478,12 +483,16 @@ export default function IntegrationsPage() {
               className="border-b border-[color:var(--line)] bg-transparent"
               relaxedTitleSpacing
               overline="Integrations"
-              title="Connect your CRM pipeline"
-              description="Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching."
+              title={isSalesRep ? 'Connect your workspace tools' : 'Connect your CRM pipeline'}
+              description={
+                isSalesRep
+                  ? 'Link Gmail, Slack, Google Calendar, and other apps you use — your coach uses this context to personalize practice.'
+                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching.'
+              }
               backHref={backHref}
               backLabel={backLabel}
               actions={
-                !isInitializing ? (
+                !isInitializing && !isSalesRep ? (
                   <div
                     className={cn(
                       'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold',
@@ -505,13 +514,15 @@ export default function IntegrationsPage() {
             />
 
             <div className="flex flex-col gap-6 sm:gap-7">
-              <IntegrationsStatsStrip
-                availableCount={providers.length}
-                metrics={pageData.metrics}
-                loading={isInitializing}
-              />
+              {!isSalesRep ? (
+                <IntegrationsStatsStrip
+                  availableCount={providers.length}
+                  metrics={pageData.metrics}
+                  loading={isInitializing}
+                />
+              ) : null}
 
-              {!isInitializing && manualSyncingId && syncProgress ? (
+              {!isInitializing && !isSalesRep && manualSyncingId && syncProgress ? (
                 <div className="px-7">
                   <CRMSyncProgress provider={manualSyncingId} progress={syncProgress} />
                 </div>
@@ -520,12 +531,14 @@ export default function IntegrationsPage() {
               {!isInitializing ? (
                 <>
                   <WorkspaceToolsIntegrationsSection returnTo={workspaceOAuthReturn} />
-                  <IntegrationsSection
-                    heading="CRM integrations"
-                    subheading="Pull pipeline, deals, and objections into Company DNA."
-                    items={sectionItems}
-                    onRequestIntegration={() => setShowRequestModal(true)}
-                  />
+                  {!isSalesRep ? (
+                    <IntegrationsSection
+                      heading="CRM integrations"
+                      subheading="Pull pipeline, deals, and objections into Company DNA."
+                      items={sectionItems}
+                      onRequestIntegration={() => setShowRequestModal(true)}
+                    />
+                  ) : null}
                 </>
               ) : (
                 <div className="px-7 pb-12">

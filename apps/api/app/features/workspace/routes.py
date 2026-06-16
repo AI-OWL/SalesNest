@@ -9,6 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
 from app.config import settings
+from app.features.auth import AuthContext, require_org
 from app.features.auth.routes import get_current_user
 from app.features.company_dna.deps import require_manager
 from app.features.crm.routes import get_organization_id
@@ -50,14 +51,13 @@ async def list_providers(user=Depends(get_current_user)):
 
 
 @router.get("/connections", response_model=WorkspaceConnectionListResponse)
-async def list_connections(user=Depends(require_manager())):
-    org_id = get_organization_id(user)
-    return await get_engine().list_connections(org_id)
+async def list_connections(auth: AuthContext = Depends(require_org())):
+    return await get_engine().list_connections(auth.org_id)
 
 
 @router.get("/connections/{provider}/oauth/url", response_model=OAuthURLResponse)
-async def get_oauth_url(provider: str, user=Depends(require_manager())):
-    org_id = get_organization_id(user)
+async def get_oauth_url(provider: str, auth: AuthContext = Depends(require_org())):
+    org_id = auth.org_id
     engine = get_engine()
     try:
         if provider == "google_drive":
@@ -78,7 +78,7 @@ async def get_oauth_url(provider: str, user=Depends(require_manager())):
 async def oauth_callback(
     provider: str,
     body: OAuthCallbackRequest,
-    user=Depends(require_manager()),
+    auth: AuthContext = Depends(require_org()),
 ):
     from app.workspace.connectors.base import ConnectorError
 
@@ -105,9 +105,9 @@ async def oauth_callback(
 async def connect_api_key(
     provider: str,
     body: ApiKeyConnectRequest,
-    user=Depends(require_manager()),
+    auth: AuthContext = Depends(require_org()),
 ):
-    org_id = get_organization_id(user)
+    org_id = auth.org_id
     try:
         return await get_engine().handle_api_key_connect(org_id, provider, body.api_key)
     except ValueError as e:
@@ -118,9 +118,9 @@ async def connect_api_key(
 async def update_connection(
     provider: str,
     body: UpdateWorkspaceConnectionRequest,
-    user=Depends(require_manager()),
+    auth: AuthContext = Depends(require_org()),
 ):
-    org_id = get_organization_id(user)
+    org_id = auth.org_id
     result = await get_engine().update_connection(
         org_id,
         provider,
@@ -133,8 +133,8 @@ async def update_connection(
 
 
 @router.delete("/connections/{provider}")
-async def disconnect(provider: str, user=Depends(require_manager())):
-    org_id = get_organization_id(user)
+async def disconnect(provider: str, auth: AuthContext = Depends(require_org())):
+    org_id = auth.org_id
     ok = await get_engine().disconnect(org_id, provider)
     if not ok:
         raise HTTPException(status_code=404, detail="Connection not found")
@@ -145,9 +145,9 @@ async def disconnect(provider: str, user=Depends(require_manager())):
 async def manual_sync(
     provider: str,
     background_tasks: BackgroundTasks,
-    user=Depends(require_manager()),
+    auth: AuthContext = Depends(require_org()),
 ):
-    org_id = get_organization_id(user)
+    org_id = auth.org_id
     engine = get_engine()
     row = engine.data.get_connection_row(org_id, provider)
     if not row:
@@ -161,8 +161,8 @@ async def manual_sync(
 
 
 @router.get("/connections/{provider}/sync/latest", response_model=WorkspaceSyncResultResponse)
-async def latest_sync_result(provider: str, user=Depends(require_manager())):
-    org_id = get_organization_id(user)
+async def latest_sync_result(provider: str, auth: AuthContext = Depends(require_org())):
+    org_id = auth.org_id
     engine = get_engine()
     connection_id = engine.data.get_connection_id(org_id, provider)
     if not connection_id:
@@ -208,9 +208,9 @@ async def latest_sync_result(provider: str, user=Depends(require_manager())):
 
 
 @router.get("/connections/{provider}/diagnostics")
-async def connection_diagnostics(provider: str, user=Depends(require_manager())):
+async def connection_diagnostics(provider: str, auth: AuthContext = Depends(require_org())):
     """Test stored OAuth token against the provider (Slack supported first)."""
-    org_id = get_organization_id(user)
+    org_id = auth.org_id
     engine = get_engine()
     row = engine.data.get_connection_row(org_id, provider)
     if not row or row.status not in ("connected", "error"):

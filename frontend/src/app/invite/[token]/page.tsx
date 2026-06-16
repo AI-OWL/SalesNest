@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuthStore } from '@/store/authStore';
 import { buildInviteSwitchLoginUrl } from '@/lib/auth/inviteAuth';
 import { profileMustChangePassword, requiredPasswordChangeHref } from '@/lib/auth/mustChangePassword';
+import { REP_WORKSPACE_INTEGRATIONS_PATH } from '@/lib/repWorkspaceIntegrationsOnboarding';
 import {
   validateToken,
   acceptInvitation,
@@ -47,7 +48,7 @@ function postAcceptDestination(data: Pick<
   AcceptInvitationResponse,
   'requires_personal_setup' | 'requires_hatch'
 >): string {
-  if (data.requires_personal_setup) return '/onboarding/personal-setup';
+  if (data.requires_personal_setup) return REP_WORKSPACE_INTEGRATIONS_PATH;
   if (data.requires_hatch) return '/home#rep-course-map';
   return '/home';
 }
@@ -91,7 +92,7 @@ export default function InviteLandingPage() {
   useEffect(() => {
     if (!initialized || !user || !profile || !token) return;
     if (profileMustChangePassword(profile)) {
-      router.replace(requiredPasswordChangeHref(`/invite/${encodeURIComponent(token)}`));
+      router.replace(requiredPasswordChangeHref(REP_WORKSPACE_INTEGRATIONS_PATH));
     }
   }, [initialized, user, profile, token, router]);
 

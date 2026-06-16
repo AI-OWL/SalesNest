@@ -117,3 +117,8 @@ class PersonalSetupResponse(BaseModel):
     success: bool
     profile_id: Optional[UUID] = None
     setup_completed: bool = False
+
+
+class RepWorkspaceIntegrationsCompleteResponse(BaseModel):
+    success: bool
+    completed: bool = False

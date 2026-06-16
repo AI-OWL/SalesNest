@@ -32,6 +32,7 @@ from .schemas import (
     PaywallCheckResponse,
     PersonalSetupRequest,
     PersonalSetupResponse,
+    RepWorkspaceIntegrationsCompleteResponse,
     SendInvitationsRequest,
     SendInvitationsResponse,
     ValidateTokenResponse,
@@ -344,3 +345,21 @@ async def save_personal_setup(
     db.commit()
 
     return PersonalSetupResponse(**result)
+
+
+@router.post(
+    "/rep-workspace-integrations/complete",
+    response_model=RepWorkspaceIntegrationsCompleteResponse,
+)
+async def complete_rep_workspace_integrations(
+    auth: AuthContext = Depends(get_auth_context),
+    db: Session = Depends(get_db),
+):
+    """Mark the rep workspace integrations onboarding step complete."""
+    if auth.role != "salesrep":
+        raise HTTPException(status_code=403, detail="Sales reps only")
+    result = service.complete_rep_workspace_integrations_onboarding(db, auth.user_id)
+    if not result["success"]:
+        raise HTTPException(status_code=400, detail=result.get("message", "Failed"))
+    db.commit()
+    return RepWorkspaceIntegrationsCompleteResponse(**result)

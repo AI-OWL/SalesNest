@@ -67,6 +67,12 @@ export type IntegrationsSectionProps = {
   belowGrid?: React.ReactNode
   onRequestIntegration?: () => void
   className?: string
+  /** Grid section label (default: CRM connectors). Pass empty string to hide. */
+  gridLabel?: string
+  gridClassName?: string
+  compact?: boolean
+  /** Tighter cards for dense multi-column grids (onboarding). */
+  compactTiles?: boolean
 }
 
 const CRM_ACCENT: Record<string, string> = {
@@ -138,7 +144,7 @@ function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
   )
 }
 
-function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
+function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionItem; compact?: boolean }) {
   const showTools = item.status === 'connected' || item.status === 'connected_warning'
   const isSoon = item.status === 'coming_soon'
   const isDisconnected = item.status === 'disconnected'
@@ -178,9 +184,9 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
           'ring-1 ring-[color:color-mix(in_oklab,var(--a)_18%,var(--line2))]',
       )}
     >
-      <div className="flex flex-1 flex-col p-5">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', accent)}>
+      <div className={cn('flex flex-1 flex-col', compact ? 'p-4' : 'p-5')}>
+        <div className={cn('flex items-start justify-between gap-2', compact ? 'mb-3' : 'mb-4')}>
+          <div className={cn('flex shrink-0 items-center justify-center rounded-lg', accent, compact ? 'size-9' : 'size-10')}>
             {item.initials && item.status !== 'coming_soon' ? (
               <span
                 className="text-[11px] font-bold tracking-tight"
@@ -196,14 +202,15 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
           <StatusBadge status={item.status} />
         </div>
 
-        <div className="mb-4">
-          <h3 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
+        <div className={compact ? 'mb-3' : 'mb-4'}>
+          <h3 className={cn('font-semibold tracking-tight text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]', compact ? 'text-[14px]' : 'text-[15px]')}>
             {item.title}
           </h3>
-          <p className={cn('mt-1.5 line-clamp-2 text-[13px] leading-snug', DNA_CARD_MUTED)}>{item.description}</p>
-          {item.meta ? <p className={cn('mt-2 text-[12px] leading-snug', DNA_CARD_MUTED)}>{item.meta}</p> : null}
+          <p className={cn('mt-1 leading-snug', DNA_CARD_MUTED, compact ? 'line-clamp-2 text-[12px]' : 'line-clamp-2 text-[13px]')}>{item.description}</p>
+          {item.meta && !compact ? <p className={cn('mt-2 text-[12px] leading-snug', DNA_CARD_MUTED)}>{item.meta}</p> : null}
         </div>
 
+        {!compact ? (
         <div className="mb-5 flex-1">
           {statLines.length > 0 || featureBadges.length > 0 ? (
             <div className="flex flex-col gap-3">
@@ -239,11 +246,12 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
             </p>
           )}
         </div>
+        ) : null}
 
-        {item.extra ? <div className="mb-4">{item.extra}</div> : null}
+        {item.extra ? <div className={cn(compact ? 'mb-2' : 'mb-4')}>{item.extra}</div> : null}
 
-        <div className="mt-auto border-t border-[color:var(--line2)] pt-4">
-          {features.length > 0 && !isSoon ? (
+        <div className={cn('mt-auto border-t border-[color:var(--line2)]', compact ? 'pt-3' : 'pt-4')}>
+          {features.length > 0 && !isSoon && !compact ? (
             <div className="mb-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className={cn('text-[11px] font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Capabilities</p>
@@ -337,23 +345,32 @@ function IntegrationGrid({
   label,
   items,
   id,
+  className,
+  compactTiles = false,
 }: {
   label: string
   items: IntegrationsSectionItem[]
   id: string
+  className?: string
+  compactTiles?: boolean
 }) {
   if (items.length === 0) return null
   return (
     <div className="flex flex-col gap-4">
-      <h2 id={id} className="px-7 text-[14px] font-semibold text-[color:var(--t1)]">
-        {label}
-      </h2>
+      {label ? (
+        <h2 id={id} className="px-7 text-[14px] font-semibold text-[color:var(--t1)]">
+          {label}
+        </h2>
+      ) : null}
       <div
-        className="grid grid-cols-1 gap-4 px-7 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
-        aria-labelledby={id}
+        className={cn(
+          'grid grid-cols-1 gap-4 px-7 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4',
+          className,
+        )}
+        aria-labelledby={label ? id : undefined}
       >
         {items.map((item) => (
-          <IntegrationTile key={item.id} item={item} />
+          <IntegrationTile key={item.id} item={item} compact={compactTiles} />
         ))}
       </div>
     </div>
@@ -370,14 +387,18 @@ export function IntegrationsSection({
   belowGrid,
   onRequestIntegration,
   className,
+  gridLabel = 'CRM connectors',
+  gridClassName,
+  compact = false,
+  compactTiles = false,
 }: IntegrationsSectionProps) {
   const crmItems = items.filter((i) => i.status !== 'coming_soon')
   const soonItems = items.filter((i) => i.status === 'coming_soon')
 
   return (
-    <section className={cn('pb-12', className)}>
+    <section className={cn(compact ? 'pb-4' : 'pb-12', className)}>
       {heading ? (
-        <div className="mb-8 px-7 text-center sm:text-left">
+        <div className={cn('mb-8 px-7 text-center sm:text-left', compact && 'mb-5')}>
           <h2 className="text-balance text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
             {heading}
           </h2>
@@ -387,12 +408,20 @@ export function IntegrationsSection({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-8 sm:gap-10">
-        <IntegrationGrid label="CRM connectors" items={crmItems} id="integrations-crm-heading" />
-        <IntegrationGrid label="Coming soon" items={soonItems} id="integrations-soon-heading" />
+      <div className={cn('flex flex-col gap-8 sm:gap-10', compact && 'gap-5')}>
+        <IntegrationGrid
+          label={gridLabel}
+          items={crmItems}
+          id="integrations-crm-heading"
+          className={gridClassName}
+          compactTiles={compactTiles}
+        />
+        {!compact ? (
+          <IntegrationGrid label="Coming soon" items={soonItems} id="integrations-soon-heading" />
+        ) : null}
       </div>
 
-      {belowGrid ? <div className="mt-8 px-7">{belowGrid}</div> : null}
+      {belowGrid ? <div className={cn('mt-8 px-7', compact && 'mt-4')}>{belowGrid}</div> : null}
 
       {onRequestIntegration ? (
         <div className="mt-10 flex justify-center px-7">

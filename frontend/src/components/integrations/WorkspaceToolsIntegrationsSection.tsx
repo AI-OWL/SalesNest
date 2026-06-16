@@ -21,15 +21,18 @@ type WorkspaceToolsIntegrationsSectionProps = {
   returnTo?: string | null
   variant?: 'default' | 'onboarding'
   subheading?: string
+  /** Sales rep view — only their own connections; never org/admin state. */
+  repView?: boolean
 }
 
 export function WorkspaceToolsIntegrationsSection({
   returnTo,
   variant = 'default',
   subheading,
+  repView = false,
 }: WorkspaceToolsIntegrationsSectionProps) {
   const isOnboarding = variant === 'onboarding'
-  const { getToken } = useAuthStore()
+  const { getToken, user } = useAuthStore()
   const {
     providers,
     loading,
@@ -52,8 +55,12 @@ export function WorkspaceToolsIntegrationsSection({
   const load = useCallback(async () => {
     const token = await getToken()
     if (!token) return
-    await initialize(token)
-  }, [getToken, initialize])
+    await initialize(token, {
+      force: true,
+      repView: repView || isOnboarding,
+      ownerId: user?.id,
+    })
+  }, [getToken, initialize, repView, isOnboarding, user?.id])
 
   useEffect(() => {
     void load()
@@ -81,8 +88,11 @@ export function WorkspaceToolsIntegrationsSection({
 
     return list.map((p) => {
       const conn = getConnection(p.id)
-      const linked = conn?.status === 'connected' || conn?.status === 'error'
-      const liveStatus = conn ? resolveWorkspaceLiveStatus(conn) : 'disconnected'
+      const isRepFlow = repView || isOnboarding
+      const linked = isRepFlow
+        ? conn?.status === 'connected'
+        : conn?.status === 'connected' || conn?.status === 'error'
+      const liveStatus = linked && conn ? resolveWorkspaceLiveStatus(conn) : 'disconnected'
       const meta = workspaceProviderMeta(p.id, p.name)
       const isConnecting = connecting === p.id
       const isBusy = busy === p.id
@@ -111,13 +121,28 @@ export function WorkspaceToolsIntegrationsSection({
         icon: meta.icon,
         status: statusMap[liveStatus],
         meta: linked
-          ? syncError
-            ? `${workspaceStatusLabel(liveStatus)} · ${syncError}`
-            : `${workspaceStatusLabel(liveStatus)} · Last sync ${formatWorkspaceSyncTime(conn?.last_sync_at)}`
+          ? isRepFlow
+            ? 'Connected'
+            : syncError
+              ? `${workspaceStatusLabel(liveStatus)} · ${syncError}`
+              : `${workspaceStatusLabel(liveStatus)} · Last sync ${formatWorkspaceSyncTime(conn?.last_sync_at)}`
           : 'Not connected',
         primaryAction:
-          isOnboarding && linked && liveStatus !== 'needs_attention'
-            ? undefined
+          isOnboarding
+            ? {
+                label: isConnecting ? 'Connecting…' : linked ? 'Connected' : 'Connect',
+                onClick: () => {
+                  if (linked || isConnecting) return
+                  void (async () => {
+                    const token = await getToken()
+                    if (!token) return
+                    await startOAuth(p.id as WorkspaceProviderId, token, oauthReturnTo)
+                  })()
+                },
+                disabled: isConnecting || linked,
+                loading: isConnecting,
+                variant: linked ? ('outline' as const) : ('default' as const),
+              }
             : linked
               ? {
                   label: isBusy ? 'Syncing…' : 'Sync now',
@@ -128,7 +153,7 @@ export function WorkspaceToolsIntegrationsSection({
                       setBusy(p.id)
                       try {
                         const result = await syncNow(p.id, token)
-                        await fetchConnections(token, { force: true })
+                        await fetchConnections(token, { force: true, ownerId: user?.id })
                         setSyncModalProvider(p.id as WorkspaceProviderId)
                         setSyncResult(result)
                         setSyncModalOpen(true)
@@ -169,7 +194,7 @@ export function WorkspaceToolsIntegrationsSection({
                     setDisconnecting(p.id)
                     try {
                       await disconnect(p.id as WorkspaceProviderId, token)
-                      await fetchConnections(token, { force: true })
+                      await fetchConnections(token, { force: true, ownerId: user?.id })
                     } finally {
                       setDisconnecting(null)
                     }
@@ -193,6 +218,7 @@ export function WorkspaceToolsIntegrationsSection({
     fetchConnections,
     startOAuth,
     oauthReturnTo,
+    repView,
     isOnboarding,
   ])
 

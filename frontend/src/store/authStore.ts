@@ -876,6 +876,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
           const { useInvitationsStore } = await import('@/store/invitationsStore');
           const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
+          const { useWorkspaceStore } = await import('@/features/workspace/workspaceStore');
           useGamificationStore.getState().reset?.();
           useCRMStore.getState().reset?.();
           useHatchAdminStore.getState().reset?.();
@@ -885,6 +886,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           useHatchPlacementStore.getState().reset?.();
           useInvitationsStore.getState().reset?.();
           useVoiceSessionStore.getState().reset?.();
+          useWorkspaceStore.getState().reset();
         } catch (_) { /* stores may not have reset */ }
         const onLoginAlready =
           window.location.pathname === loginUrl.split('?')[0] ||
@@ -922,6 +924,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const { useHatchPlacementStore } = await import('@/store/hatchPlacementStore');
         const { useInvitationsStore } = await import('@/store/invitationsStore');
         const { useVoiceSessionStore } = await import('@/store/voiceSessionStore');
+        const { useWorkspaceStore } = await import('@/features/workspace/workspaceStore');
         useGamificationStore.getState().reset?.();
         useCRMStore.getState().reset?.();
         useHatchAdminStore.getState().reset?.();
@@ -931,6 +934,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         useHatchPlacementStore.getState().reset?.();
         useInvitationsStore.getState().reset?.();
         useVoiceSessionStore.getState().reset?.();
+        useWorkspaceStore.getState().reset();
       } catch (_) {
         /* stores may not have reset */
       }

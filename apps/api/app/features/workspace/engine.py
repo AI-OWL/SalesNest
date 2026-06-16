@@ -8,6 +8,7 @@ from app.workspace.connectors.registry import get_connector
 
 from .auth_orchestrator import WorkspaceAuthOrchestrator
 from .data import WorkspaceData
+from .user_data import CRM_PROVIDERS, WorkspaceUserData
 from .dto import (
     OAuthURLResponse,
     WorkspaceConnectionResponse,
@@ -99,22 +100,38 @@ WORKSPACE_PROVIDERS: List[WorkspaceProviderInfo] = [
 class WorkspaceEngine:
     def __init__(self):
         self.data = WorkspaceData()
+        self.user_data = WorkspaceUserData()
         self.ingestion = WorkspaceIngestionService()
         self.oauth_states = WorkspaceOAuthStateStore()
         self.auth_orchestrator = WorkspaceAuthOrchestrator()
         self._connector_env = ConnectorEnv.from_settings()
 
-    async def list_providers(self) -> WorkspaceProvidersResponse:
+    async def list_providers(self, rep_view: bool = False) -> WorkspaceProvidersResponse:
         available = []
         for p in WORKSPACE_PROVIDERS:
+            if rep_view and p.id in CRM_PROVIDERS:
+                continue
             conn = get_connector(p.id, env=self._connector_env)
             if conn and getattr(conn, "is_configured", lambda: True)():
                 available.append(p)
+        if rep_view:
+            fallback = [p for p in WORKSPACE_PROVIDERS if p.id not in CRM_PROVIDERS]
+            return WorkspaceProvidersResponse(providers=available or fallback)
         return WorkspaceProvidersResponse(providers=available or WORKSPACE_PROVIDERS)
 
-    async def list_connections(self, organization_id: UUID):
+    def _use_user_connections(self, role: Optional[str], provider_id: str) -> bool:
+        from app.features.auth.role_model import normalize_role
+
+        return normalize_role(role) == "salesrep" and provider_id not in CRM_PROVIDERS
+
+    async def list_connections(self, organization_id: UUID, *, profile_id: Optional[UUID] = None, role: Optional[str] = None):
+        from app.features.auth.role_model import normalize_role
         from .dto import WorkspaceConnectionListResponse
 
+        if profile_id and normalize_role(role) == "salesrep":
+            connections = await self.user_data.get_connections(profile_id, organization_id)
+            active = [c for c in connections if c.status in ("connected", "error")]
+            return WorkspaceConnectionListResponse(connections=active)
         connections = await self.data.get_connections(organization_id)
         return WorkspaceConnectionListResponse(connections=connections)
 
@@ -141,6 +158,9 @@ class WorkspaceEngine:
         code: str,
         state: str,
         redirect_uri: str,
+        *,
+        profile_id: Optional[UUID] = None,
+        role: Optional[str] = None,
     ) -> WorkspaceConnectionResponse:
         stored = self.oauth_states.consume(state, provider_id)
         if not stored:
@@ -158,13 +178,24 @@ class WorkspaceEngine:
             redirect_uri,
             code_verifier=stored.code_verifier,
         )
+
+        use_user = profile_id and self._use_user_connections(role, provider_id)
+        if use_user:
+            connection = await self.user_data.upsert_credentials(
+                profile_id,
+                organization_id,
+                provider_id,
+                credentials,
+            )
+            return connection
+
         connection = await self.data.upsert_credentials(
             organization_id,
             provider_id,
             credentials,
             sync_mode="hybrid",
             mcp_server_id=f"mcp-{provider_id}",
-            connection_kind="crm" if provider_id in ("hubspot", "salesforce", "followupboss") else "workspace",
+            connection_kind="crm" if provider_id in CRM_PROVIDERS else "workspace",
         )
 
         auth_result = await self.auth_orchestrator.run_post_connect(
@@ -236,7 +267,16 @@ class WorkspaceEngine:
                 )
         return connection
 
-    async def disconnect(self, organization_id: UUID, provider: str) -> bool:
+    async def disconnect(
+        self,
+        organization_id: UUID,
+        provider: str,
+        *,
+        profile_id: Optional[UUID] = None,
+        role: Optional[str] = None,
+    ) -> bool:
+        if profile_id and self._use_user_connections(role, provider):
+            return await self.user_data.disconnect(profile_id, organization_id, provider)
         return await self.data.disconnect(organization_id, provider)
 
     async def update_connection(

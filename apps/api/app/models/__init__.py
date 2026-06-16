@@ -56,6 +56,7 @@ from .workspace import (
     WorkspaceIngestEvent,
     WorkspaceOAuthState,
     WorkspaceSyncRun,
+    WorkspaceUserConnection,
 )
 from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
 
@@ -81,6 +82,7 @@ __all__ = [
     "ResearchCache",
     "CRMConnection",
     "WorkspaceConnection",
+    "WorkspaceUserConnection",
     "WorkspaceOAuthState",
     "WorkspaceIngestEvent",
     "WorkspaceDocumentChunk",

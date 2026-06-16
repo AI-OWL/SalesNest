@@ -102,3 +102,37 @@ class ApiKeyConnectRequest(BaseModel):
 class UpdateMcpToolRequest(BaseModel):
     enabled: Optional[bool] = None
     visibility_roles: Optional[List[str]] = None
+
+
+class TeamMemberProviderStatus(BaseModel):
+    status: str
+    last_sync_at: Optional[str] = None
+    label: str
+
+
+class TeamMemberConnectionStatus(BaseModel):
+    profile_id: str
+    full_name: str
+    email: str
+    role: str
+    providers: Dict[str, TeamMemberProviderStatus]
+    connected_count: int
+    missing_count: int
+    missing_providers: List[str]
+    is_fully_connected: bool
+    connection_bucket: str
+
+
+class TeamConnectionStatusSummary(BaseModel):
+    total_reps: int
+    fully_connected: int
+    partial: int
+    none_connected: int
+    required_count: int
+
+
+class TeamConnectionStatusResponse(BaseModel):
+    required_providers: List[str]
+    required_provider_labels: List[str]
+    members: List[TeamMemberConnectionStatus]
+    summary: TeamConnectionStatusSummary

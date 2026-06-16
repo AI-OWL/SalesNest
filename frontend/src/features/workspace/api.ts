@@ -30,6 +30,13 @@ export const WORKSPACE_OAUTH_PROVIDER_IDS = new Set<WorkspaceProviderId>([
   'microsoft_teams',
 ])
 
+/** CRM providers — admin/org only; reps connect personal workspace apps separately. */
+export const WORKSPACE_CRM_PROVIDER_IDS = new Set<WorkspaceProviderId>([
+  'hubspot',
+  'salesforce',
+  'followupboss',
+])
+
 export function isWorkspaceOAuthProvider(provider: string): provider is WorkspaceProviderId {
   return WORKSPACE_OAUTH_PROVIDER_IDS.has(provider as WorkspaceProviderId)
 }
@@ -59,7 +66,7 @@ export interface WorkspaceConnection {
   updated_at: string
 }
 
-type RequestOpts = { token: string }
+type RequestOpts = { token: string; repView?: boolean }
 
 async function authFetch(path: string, token: string, init?: RequestInit) {
   const res = await fetch(`${BASE}${path}`, {
@@ -77,8 +84,9 @@ async function authFetch(path: string, token: string, init?: RequestInit) {
   return res.json()
 }
 
-export async function getWorkspaceProviders({ token }: RequestOpts) {
-  return authFetch('/providers', token) as Promise<{ providers: WorkspaceProviderInfo[] }>
+export async function getWorkspaceProviders({ token, repView }: RequestOpts) {
+  const qs = repView ? '?scope=rep' : ''
+  return authFetch(`/providers${qs}`, token) as Promise<{ providers: WorkspaceProviderInfo[] }>
 }
 
 export async function getWorkspaceConnections({ token }: RequestOpts) {
@@ -169,3 +177,39 @@ export type WorkspaceSyncOutcome = {
 }
 
 export const WORKSPACE_OAUTH_RETURN_PREFIX = 'workspace_oauth_return_to_'
+
+export interface TeamMemberProviderStatus {
+  status: string
+  last_sync_at?: string | null
+  label: string
+}
+
+export interface TeamMemberConnectionStatus {
+  profile_id: string
+  full_name: string
+  email: string
+  role: string
+  providers: Record<string, TeamMemberProviderStatus>
+  connected_count: number
+  missing_count: number
+  missing_providers: string[]
+  is_fully_connected: boolean
+  connection_bucket: string
+}
+
+export interface TeamConnectionStatusResponse {
+  required_providers: string[]
+  required_provider_labels: string[]
+  members: TeamMemberConnectionStatus[]
+  summary: {
+    total_reps: number
+    fully_connected: number
+    partial: number
+    none_connected: number
+    required_count: number
+  }
+}
+
+export async function getTeamWorkspaceConnectionStatus({ token }: RequestOpts) {
+  return authFetch('/team-connection-status', token) as Promise<TeamConnectionStatusResponse>
+}

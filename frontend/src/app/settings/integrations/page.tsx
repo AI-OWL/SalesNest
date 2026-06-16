@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { WorkspaceToolsIntegrationsSection } from '@/components/integrations/WorkspaceToolsIntegrationsSection'
+import { TeamWorkspaceConnectionStatus } from '@/components/integrations/TeamWorkspaceConnectionStatus'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import {
   isWorkspaceOAuthProvider,
@@ -48,7 +49,7 @@ type SyncUiState = 'idle' | 'syncing' | 'done'
 export default function IntegrationsPage() {
   const searchParams = useSearchParams()
   const [fromPath, setFromPath] = useState<string | null>(null)
-  const { getToken, role } = useAuthStore()
+  const { getToken, role, user } = useAuthStore()
   const isSalesRep = role === 'salesrep'
   const { toast, showToast } = useToast()
   const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
@@ -118,7 +119,11 @@ export default function IntegrationsPage() {
       const token = await getToken()
       if (token) {
         if (isSalesRep) {
-          await useWorkspaceStore.getState().initialize(token)
+          await useWorkspaceStore.getState().initialize(token, {
+            force: true,
+            repView: true,
+            ownerId: user?.id,
+          })
         } else {
           await Promise.all([fetchProviders(token), fetchConnections(token)])
           const list = useCRMStore.getState().connections
@@ -136,7 +141,7 @@ export default function IntegrationsPage() {
       setIsInitializing(false)
     }
     init()
-  }, [getToken, fetchProviders, fetchConnections, isSalesRep])
+  }, [getToken, fetchProviders, fetchConnections, isSalesRep, user?.id])
 
   useEffect(() => {
     if (searchParams.get('workspace_callback') !== 'true') return
@@ -152,7 +157,15 @@ export default function IntegrationsPage() {
       try {
         console.info('[workspace] OAuth callback', { provider })
         await completeWorkspaceOAuth(provider, code, state, token)
-        await useWorkspaceStore.getState().fetchConnections(token)
+        if (isSalesRep) {
+          await useWorkspaceStore.getState().initialize(token, {
+            force: true,
+            repView: true,
+            ownerId: user?.id,
+          })
+        } else {
+          await useWorkspaceStore.getState().fetchConnections(token, { force: true })
+        }
         showToast('Workspace tool connected.', 'success')
         const back =
           fromPath && fromPath.startsWith('/')
@@ -176,7 +189,7 @@ export default function IntegrationsPage() {
     return () => {
       cancelled = true
     }
-  }, [searchParams, completeWorkspaceOAuth, fromPath, getToken, showToast])
+  }, [searchParams, completeWorkspaceOAuth, fromPath, getToken, showToast, isSalesRep, user?.id])
 
   useEffect(() => {
     let busy = false
@@ -456,7 +469,7 @@ export default function IntegrationsPage() {
 
   const connectedWorkspaceCount = useMemo(
     () =>
-      workspaceConnections.filter((c) => c.status === 'connected' || c.status === 'error').length,
+      workspaceConnections.filter((c) => c.status === 'connected').length,
     [workspaceConnections],
   )
 
@@ -550,6 +563,7 @@ export default function IntegrationsPage() {
                 <>
                   <WorkspaceToolsIntegrationsSection
                     returnTo={workspaceOAuthReturn}
+                    repView={isSalesRep}
                     subheading={
                       isSalesRep
                         ? 'Connect Gmail, Slack, Google Calendar, and other apps. Disconnect anytime and reconnect when you need to.'
@@ -564,6 +578,7 @@ export default function IntegrationsPage() {
                       onRequestIntegration={() => setShowRequestModal(true)}
                     />
                   ) : null}
+                  {!isSalesRep ? <TeamWorkspaceConnectionStatus /> : null}
                 </>
               ) : (
                 <div className="px-7 pb-12">

@@ -20,6 +20,7 @@ from .dto import (
     McpToolRegistryListResponse,
     OAuthCallbackRequest,
     OAuthURLResponse,
+    TeamConnectionStatusResponse,
     UpdateMcpToolRequest,
     UpdateWorkspaceConnectionRequest,
     WorkspaceConnectionListResponse,
@@ -46,13 +47,23 @@ def get_engine() -> WorkspaceEngine:
 
 
 @router.get("/providers", response_model=WorkspaceProvidersResponse)
-async def list_providers(user=Depends(get_current_user)):
-    return await get_engine().list_providers()
+async def list_providers(
+    scope: Optional[str] = None,
+    auth: AuthContext = Depends(require_org()),
+):
+    from app.features.auth.role_model import normalize_role
+
+    rep_view = scope == "rep" or normalize_role(auth.role) == "salesrep"
+    return await get_engine().list_providers(rep_view=rep_view)
 
 
 @router.get("/connections", response_model=WorkspaceConnectionListResponse)
 async def list_connections(auth: AuthContext = Depends(require_org())):
-    return await get_engine().list_connections(auth.org_id)
+    return await get_engine().list_connections(
+        auth.org_id,
+        profile_id=auth.user_id,
+        role=auth.role,
+    )
 
 
 @router.get("/connections/{provider}/oauth/url", response_model=OAuthURLResponse)
@@ -87,13 +98,24 @@ async def oauth_callback(
         if provider == "google_drive":
             from app.features.auth.oauth_gdrive import handle_google_drive_oauth_callback
 
-            return await handle_google_drive_oauth_callback(engine, body)
+            return await handle_google_drive_oauth_callback(
+                engine, body, profile_id=auth.user_id, role=auth.role
+            )
         if provider == "slack":
             from app.features.auth.oauth_slack import handle_slack_oauth_callback
 
-            return await handle_slack_oauth_callback(engine, body)
+            return await handle_slack_oauth_callback(
+                engine, body, profile_id=auth.user_id, role=auth.role
+            )
         redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/{provider}"
-        return await engine.handle_oauth_callback(provider, body.code, body.state, redirect_uri)
+        return await engine.handle_oauth_callback(
+            provider,
+            body.code,
+            body.state,
+            redirect_uri,
+            profile_id=auth.user_id,
+            role=auth.role,
+        )
     except ConnectorError as e:
         status = e.status_code if e.status_code and 400 <= e.status_code < 600 else 502
         raise HTTPException(status_code=status, detail=str(e)) from e
@@ -135,9 +157,35 @@ async def update_connection(
 @router.delete("/connections/{provider}")
 async def disconnect(provider: str, auth: AuthContext = Depends(require_org())):
     org_id = auth.org_id
-    ok = await get_engine().disconnect(org_id, provider)
+    ok = await get_engine().disconnect(
+        org_id,
+        provider,
+        profile_id=auth.user_id,
+        role=auth.role,
+    )
     if not ok:
         raise HTTPException(status_code=404, detail="Connection not found")
+
+    from app.features.auth.role_model import normalize_role
+
+    if normalize_role(auth.role) == "salesrep":
+        try:
+            from app.database import get_db_session
+            from app.features.workspace.notifications import notify_admins_rep_workspace_gap
+            from app.models import Profile
+
+            with get_db_session() as db:
+                profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+                if profile:
+                    notify_admins_rep_workspace_gap(
+                        db,
+                        organization_id=auth.org_id,
+                        rep_profile=profile,
+                        reason="disconnect",
+                    )
+        except Exception:
+            logger.exception("Failed to notify admins after rep disconnect user=%s", auth.user_id)
+
     return {"ok": True}
 
 
@@ -290,3 +338,17 @@ async def update_mcp_tool(
 
 
 router.include_router(coaching_alerts_router)
+
+
+@router.get("/team-connection-status", response_model=TeamConnectionStatusResponse)
+async def team_connection_status(auth: AuthContext = Depends(require_manager())):
+    """Admin view: which reps have connected the workspace tools the team uses."""
+    from app.database import get_db_session
+    from .team_status import build_team_connection_status
+
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="User has no organization")
+
+    with get_db_session() as db:
+        payload = build_team_connection_status(db, auth.org_id)
+    return TeamConnectionStatusResponse(**payload)

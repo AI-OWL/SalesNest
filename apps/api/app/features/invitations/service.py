@@ -581,4 +581,20 @@ def complete_rep_workspace_integrations_onboarding(db: Session, profile_id: UUID
     profile.onboarding_data = od
     db.flush()
 
+    try:
+        from app.features.workspace.notifications import notify_admins_rep_workspace_gap
+
+        notify_admins_rep_workspace_gap(
+            db,
+            organization_id=profile.organization_id,
+            rep_profile=profile,
+            reason="onboarding",
+        )
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Failed to notify admins about rep workspace gap profile=%s", profile_id
+        )
+
     return {"success": True, "completed": True}

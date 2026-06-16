@@ -25,11 +25,14 @@ interface WorkspaceState {
   loading: boolean
   providersLoaded: boolean
   connectionsLoaded: boolean
+  /** Tracks which user loaded connections — prevents org/admin cache leaking to reps. */
+  connectionsOwnerId: string | null
   connecting: WorkspaceProviderId | null
   error: string | null
-  fetchProviders: (token: string, options?: WorkspaceFetchOptions) => Promise<void>
-  fetchConnections: (token: string, options?: WorkspaceFetchOptions) => Promise<void>
-  initialize: (token: string, options?: WorkspaceFetchOptions) => Promise<void>
+  reset: () => void
+  fetchProviders: (token: string, options?: WorkspaceFetchOptions & { repView?: boolean }) => Promise<void>
+  fetchConnections: (token: string, options?: WorkspaceFetchOptions & { ownerId?: string }) => Promise<void>
+  initialize: (token: string, options?: WorkspaceFetchOptions & { ownerId?: string; repView?: boolean }) => Promise<void>
   startOAuth: (provider: WorkspaceProviderId, token: string, returnTo?: string) => Promise<void>
   completeOAuth: (
     provider: WorkspaceProviderId,
@@ -50,18 +53,31 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   loading: false,
   providersLoaded: false,
   connectionsLoaded: false,
+  connectionsOwnerId: null,
   connecting: null,
   error: null,
 
+  reset: () =>
+    set({
+      providers: [],
+      connections: [],
+      loading: false,
+      providersLoaded: false,
+      connectionsLoaded: false,
+      connectionsOwnerId: null,
+      connecting: null,
+      error: null,
+    }),
+
   fetchProviders: async (token, options = {}) => {
-    const { force = false } = options
+    const { force = false, repView = false } = options as WorkspaceFetchOptions & { repView?: boolean }
     const state = get()
     if (!force && state.providersLoaded) return
 
     const firstLoad = !state.providersLoaded
     if (firstLoad) set({ loading: true, error: null })
     try {
-      const res = await getWorkspaceProviders({ token })
+      const res = await getWorkspaceProviders({ token, repView })
       set({ providers: res.providers, providersLoaded: true, loading: false })
     } catch (e) {
       set({
@@ -72,15 +88,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   fetchConnections: async (token, options = {}) => {
-    const { force = false } = options
+    const { force = false, ownerId } = options
     const state = get()
-    if (!force && state.connectionsLoaded) return
+    const ownerChanged = ownerId && state.connectionsOwnerId && state.connectionsOwnerId !== ownerId
+    if (!force && !ownerChanged && state.connectionsLoaded) return
 
-    const firstLoad = !state.connectionsLoaded
+    const firstLoad = !state.connectionsLoaded || ownerChanged
     if (firstLoad && !state.loading) set({ loading: true, error: null })
     try {
       const res = await getWorkspaceConnections({ token })
-      set({ connections: res.connections, connectionsLoaded: true, loading: false, error: null })
+      set({
+        connections: res.connections,
+        connectionsLoaded: true,
+        connectionsOwnerId: ownerId ?? state.connectionsOwnerId,
+        loading: false,
+        error: null,
+      })
     } catch (e) {
       const raw = e instanceof Error ? e.message : 'Failed to load connections'
       set({ error: raw, loading: false })
@@ -88,9 +111,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   initialize: async (token, options = {}) => {
+    const { ownerId, repView, force = false } = options
+    if (repView || ownerId) {
+      get().reset()
+    }
     await Promise.all([
-      get().fetchProviders(token, options),
-      get().fetchConnections(token, options),
+      get().fetchProviders(token, { force: true, repView }),
+      get().fetchConnections(token, { force: true, ownerId }),
     ])
   },
 

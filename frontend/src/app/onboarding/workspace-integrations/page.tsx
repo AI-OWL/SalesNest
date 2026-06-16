@@ -65,8 +65,7 @@ function RepWorkspaceIntegrationsContent() {
   const [toast, setToast] = useState<{ message: string; kind: 'success' | 'error' } | null>(null)
 
   const connectedCount = useMemo(
-    () =>
-      connections.filter((c) => c.status === 'connected' || c.status === 'error').length,
+    () => connections.filter((c) => c.status === 'connected').length,
     [connections],
   )
 
@@ -83,7 +82,11 @@ function RepWorkspaceIntegrationsContent() {
       if (!token || cancelled) return
       try {
         await completeWorkspaceOAuth(provider, code, state, token)
-        await useWorkspaceStore.getState().fetchConnections(token, { force: true })
+        await useWorkspaceStore.getState().initialize(token, {
+          force: true,
+          repView: true,
+          ownerId: useAuthStore.getState().user?.id,
+        })
         setToast({ message: 'Connected successfully — your coach can use this context.', kind: 'success' })
         window.history.replaceState({}, '', REP_WORKSPACE_INTEGRATIONS_PATH)
       } catch {
@@ -219,6 +222,7 @@ function RepWorkspaceIntegrationsContent() {
           <WorkspaceToolsIntegrationsSection
             returnTo={REP_WORKSPACE_INTEGRATIONS_PATH}
             variant="onboarding"
+            repView
           />
         </div>
 

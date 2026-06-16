@@ -130,7 +130,9 @@ def rag_session(pg_engine, monkeypatch):
 
     # Teardown: delete everything for this session (jobs cascade docs+chunks).
     with pg_engine.begin() as conn:
-        conn.execute(text("DELETE FROM onboarding_rag_autofill_maps WHERE session_id=:s"), {"s": sid})
+        conn.execute(
+            text("DELETE FROM onboarding_rag_autofill_maps WHERE session_id=:s"), {"s": sid}
+        )
         conn.execute(text("DELETE FROM onboarding_rag_jobs WHERE session_id=:s"), {"s": sid})
         conn.execute(text("DELETE FROM onboarding_rag_chunks WHERE session_id=:s"), {"s": sid})
         conn.execute(text("DELETE FROM onboarding_rag_documents WHERE session_id=:s"), {"s": sid})
@@ -147,8 +149,13 @@ def test_job_lifecycle(rag_session):
     assert job["status"] == "pending"
     assert job["session_id"] == sid
 
-    store.update_job(job_id, status="completed", tier="small", progress=100,
-                     stats={"documents": 2, "fields_filled": 5})
+    store.update_job(
+        job_id,
+        status="completed",
+        tier="small",
+        progress=100,
+        stats={"documents": 2, "fields_filled": 5},
+    )
     job = store.get_job(job_id)
     assert job["status"] == "completed"
     assert job["tier"] == "small"
@@ -167,10 +174,24 @@ def test_job_lifecycle(rag_session):
 def test_documents_listing(rag_session):
     sid = rag_session
     job_id = store.create_job(sid)
-    store.add_document(sid, job_id, filename="a.pdf", source_type="document",
-                       num_pages=3, char_count=100, extraction_backend="basic")
-    store.add_document(sid, job_id, filename="notes.txt", source_type="note",
-                       num_pages=1, char_count=20, extraction_backend="text")
+    store.add_document(
+        sid,
+        job_id,
+        filename="a.pdf",
+        source_type="document",
+        num_pages=3,
+        char_count=100,
+        extraction_backend="basic",
+    )
+    store.add_document(
+        sid,
+        job_id,
+        filename="notes.txt",
+        source_type="note",
+        num_pages=1,
+        char_count=20,
+        extraction_backend="text",
+    )
     docs = store.list_documents(sid)
     assert {d["filename"] for d in docs} == {"a.pdf", "notes.txt"}
 
@@ -181,8 +202,15 @@ def test_documents_listing(rag_session):
 def test_store_and_search_vectors_orders_by_cosine(rag_session):
     sid = rag_session
     job_id = store.create_job(sid)
-    doc_id = store.add_document(sid, job_id, filename="deck.pdf", source_type="document",
-                                num_pages=3, char_count=30, extraction_backend="basic")
+    doc_id = store.add_document(
+        sid,
+        job_id,
+        filename="deck.pdf",
+        source_type="document",
+        num_pages=3,
+        char_count=30,
+        extraction_backend="basic",
+    )
 
     chunks = [
         _chunk(0, 1, "deck.pdf", "alpha content"),
@@ -208,9 +236,18 @@ def test_store_and_search_vectors_orders_by_cosine(rag_session):
 def test_text_only_chunks_excluded_from_ann_search(rag_session):
     sid = rag_session
     job_id = store.create_job(sid)
-    doc_id = store.add_document(sid, job_id, filename="notes.txt", source_type="note",
-                                num_pages=1, char_count=10, extraction_backend="text")
-    n = vector_store.store_chunks_text_only(sid, doc_id, [_chunk(0, 1, "notes.txt", "just text", "note")])
+    doc_id = store.add_document(
+        sid,
+        job_id,
+        filename="notes.txt",
+        source_type="note",
+        num_pages=1,
+        char_count=10,
+        extraction_backend="text",
+    )
+    n = vector_store.store_chunks_text_only(
+        sid, doc_id, [_chunk(0, 1, "notes.txt", "just text", "note")]
+    )
     assert n == 1
 
     # all_chunks returns it (no embedding required)...
@@ -222,8 +259,15 @@ def test_text_only_chunks_excluded_from_ann_search(rag_session):
 def test_delete_session_clears_chunks(rag_session):
     sid = rag_session
     job_id = store.create_job(sid)
-    doc_id = store.add_document(sid, job_id, filename="d.pdf", source_type="document",
-                                num_pages=1, char_count=5, extraction_backend="basic")
+    doc_id = store.add_document(
+        sid,
+        job_id,
+        filename="d.pdf",
+        source_type="document",
+        num_pages=1,
+        char_count=5,
+        extraction_backend="basic",
+    )
     vector_store.store_chunks(sid, doc_id, [_chunk(0, 1, "d.pdf", "x")], [_unit(0)])
     assert vector_store.all_chunks(sid)
 
@@ -238,16 +282,25 @@ def test_autofill_map_upsert_and_merge(rag_session):
     sid = rag_session
     job_id = store.create_job(sid)
 
-    store.upsert_autofill_map(sid, job_id=job_id, status="partial",
-                              fields={"icp.ideal_customer_profile": {"value": "VPs", "confidence": 0.8}})
+    store.upsert_autofill_map(
+        sid,
+        job_id=job_id,
+        status="partial",
+        fields={"icp.ideal_customer_profile": {"value": "VPs", "confidence": 0.8}},
+    )
     m = store.get_autofill_map(sid)
     assert m["status"] == "partial"
     assert m["fields"]["icp.ideal_customer_profile"]["value"] == "VPs"
     assert m["generated_at"] is None
 
     store.upsert_autofill_map(
-        sid, job_id=job_id, status="completed",
-        fields={"icp.ideal_customer_profile": {"value": "VPs"}, "products.top_competitors": {"value": ["X"]}},
+        sid,
+        job_id=job_id,
+        status="completed",
+        fields={
+            "icp.ideal_customer_profile": {"value": "VPs"},
+            "products.top_competitors": {"value": ["X"]},
+        },
         generated=True,
     )
     m = store.get_autofill_map(sid)

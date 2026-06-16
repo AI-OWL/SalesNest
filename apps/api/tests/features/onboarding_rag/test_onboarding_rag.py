@@ -16,15 +16,9 @@ from fastapi import HTTPException
 from starlette.background import BackgroundTasks
 from starlette.datastructures import Headers, UploadFile
 
-from app.features.onboarding_rag import (
-    chunking,
-    embeddings,
-    extraction,
-    field_registry,
-    pipeline,
-    routes as rag_routes,
-    vector_store,
-)
+from app.features.onboarding_rag import chunking, embeddings, extraction, field_registry, pipeline
+from app.features.onboarding_rag import routes as rag_routes
+from app.features.onboarding_rag import vector_store
 from app.features.onboarding_rag.extraction import ExtractedDocument, ExtractedPage
 from app.features.onboarding_rag.extractor_llm import ContextChunk, ExtractedField
 from app.features.onboarding_rag.field_registry import FIELD_BY_KEY
@@ -320,7 +314,9 @@ def _patch_pipeline(monkeypatch, *, tier_chunks, extract_result):
         return [[0.0] * 4 for _ in texts]
 
     monkeypatch.setattr(pipeline, "embed_texts", fake_embed_texts)
-    monkeypatch.setattr(vector_store, "store_chunks", lambda *a, **k: len(a[2]) if len(a) > 2 else 0)
+    monkeypatch.setattr(
+        vector_store, "store_chunks", lambda *a, **k: len(a[2]) if len(a) > 2 else 0
+    )
     monkeypatch.setattr(vector_store, "store_chunks_text_only", lambda *a, **k: 0)
     monkeypatch.setattr(vector_store, "all_chunks", lambda sid, limit=80: tier_chunks)
     monkeypatch.setattr(vector_store, "search", lambda sid, vec, k: tier_chunks)
@@ -342,11 +338,17 @@ async def test_run_ingestion_small_tier_fills_map(monkeypatch):
     def extract_result(group_name, specs, chunks):
         # Fill the first field of each group with high confidence + a citation.
         first = specs[0]
-        return {first.key: ExtractedField(value="grounded value", confidence=0.95, source_numbers=[1])}
+        return {
+            first.key: ExtractedField(value="grounded value", confidence=0.95, source_numbers=[1])
+        }
 
     fake = _patch_pipeline(monkeypatch, tier_chunks=tier_chunks, extract_result=extract_result)
 
-    sources = [pipeline.SourceInput(text="Some company context. " * 20, filename="notes.txt", source_type="note")]
+    sources = [
+        pipeline.SourceInput(
+            text="Some company context. " * 20, filename="notes.txt", source_type="note"
+        )
+    ]
     await pipeline.run_ingestion("job-small", "sess-small", sources)
 
     job = fake.jobs["job-small"]
@@ -387,7 +389,11 @@ async def test_run_ingestion_medium_tier_embeds_and_retrieves(monkeypatch):
 
     monkeypatch.setattr(vector_store, "store_chunks", counting_store_chunks)
 
-    sources = [pipeline.SourceInput(text="Long document body. " * 50, filename="deck.txt", source_type="document")]
+    sources = [
+        pipeline.SourceInput(
+            text="Long document body. " * 50, filename="deck.txt", source_type="document"
+        )
+    ]
     await pipeline.run_ingestion("job-med", "sess-med", sources)
 
     job = fake.jobs["job-med"]
@@ -417,7 +423,8 @@ async def test_refresh_single_field(monkeypatch):
 
     monkeypatch.setattr(pipeline, "embed_query", fake_embed_query)
     monkeypatch.setattr(
-        vector_store, "search",
+        vector_store,
+        "search",
         lambda sid, vec, k: [RetrievedChunk(1, 5, None, "document", "deck.pdf", "ctx", 0.1)],
     )
 
@@ -480,7 +487,10 @@ async def test_ingest_rejects_unsupported_file(monkeypatch):
     bt = BackgroundTasks()
     with pytest.raises(HTTPException) as ei:
         await rag_routes.ingest(
-            bt, session_id="s", notes=None, website_text=None,
+            bt,
+            session_id="s",
+            notes=None,
+            website_text=None,
             files=[_upload("malware.exe", b"x", "application/octet-stream")],
         )
     assert ei.value.status_code == 400
@@ -498,16 +508,30 @@ async def test_ingest_requires_some_source(monkeypatch):
 
 def test_status_route(monkeypatch):
     monkeypatch.setattr(
-        rag_routes.store, "get_job",
+        rag_routes.store,
+        "get_job",
         lambda jid: {
-            "id": jid, "session_id": "s1", "status": "completed", "tier": "small",
-            "progress": 100, "error": None, "stats": {"documents": 2},
+            "id": jid,
+            "session_id": "s1",
+            "status": "completed",
+            "tier": "small",
+            "progress": 100,
+            "error": None,
+            "stats": {"documents": 2},
         },
     )
     monkeypatch.setattr(
-        rag_routes.store, "list_documents",
-        lambda sid: [{"filename": "a.pdf", "source_type": "document", "num_pages": 3,
-                      "char_count": 1000, "extraction_backend": "basic"}],
+        rag_routes.store,
+        "list_documents",
+        lambda sid: [
+            {
+                "filename": "a.pdf",
+                "source_type": "document",
+                "num_pages": 3,
+                "char_count": 1000,
+                "extraction_backend": "basic",
+            }
+        ],
     )
     resp = rag_routes.job_status("job-1")
     assert resp.status == "completed"
@@ -534,9 +558,15 @@ def test_autofill_map_route(monkeypatch):
         "sources": [{"filename": "deck.pdf", "page": 4, "source_type": "document"}],
     }
     monkeypatch.setattr(
-        rag_routes.store, "get_autofill_map",
-        lambda sid: {"session_id": sid, "job_id": "j", "status": "completed",
-                     "fields": {"icp.ideal_customer_profile": field}, "generated_at": None},
+        rag_routes.store,
+        "get_autofill_map",
+        lambda sid: {
+            "session_id": sid,
+            "job_id": "j",
+            "status": "completed",
+            "fields": {"icp.ideal_customer_profile": field},
+            "generated_at": None,
+        },
     )
     resp = rag_routes.autofill_map(session_id="s1")
     assert resp.status == "completed"
@@ -556,8 +586,14 @@ async def test_refresh_field_route(monkeypatch):
 
     async def fake_refresh(session_id, field_key):
         return AutofillFieldValue(
-            field_key=field_key, step_key="icp", question_key="ideal_customer_profile",
-            group="icp", value="refreshed", confidence=0.9, autofill="auto_apply", sources=[],
+            field_key=field_key,
+            step_key="icp",
+            question_key="ideal_customer_profile",
+            group="icp",
+            value="refreshed",
+            confidence=0.9,
+            autofill="auto_apply",
+            sources=[],
         )
 
     monkeypatch.setattr(rag_routes, "refresh_single_field", fake_refresh)

@@ -6,9 +6,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-JobStatus = Literal[
-    "pending", "extracting", "indexing", "extracting_fields", "completed", "failed"
-]
+JobStatus = Literal["pending", "extracting", "indexing", "extracting_fields", "completed", "failed"]
 MapStatus = Literal["pending", "partial", "completed", "failed"]
 AutofillPolicy = Literal["auto_apply", "suggest", "skip"]
 

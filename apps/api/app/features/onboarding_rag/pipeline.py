@@ -21,12 +21,7 @@ from app.config import settings
 from . import store, vector_store
 from .chunking import Chunk, chunk_document
 from .embeddings import embed_query, embed_texts
-from .extraction import (
-    ExtractedDocument,
-    approx_token_count,
-    extract_document,
-    text_to_document,
-)
+from .extraction import ExtractedDocument, approx_token_count, extract_document, text_to_document
 from .extractor_llm import ContextChunk, ExtractedField, extract_group
 from .field_registry import FIELD_BY_KEY, FieldSpec, groups
 from .schemas import AutofillFieldValue, AutofillSource
@@ -53,8 +48,10 @@ def _decide_tier(total_tokens: int) -> str:
 
 
 def _policy(spec: FieldSpec, value: object, confidence: float) -> str:
-    empty = value is None or (isinstance(value, str) and not value.strip()) or (
-        isinstance(value, list) and len(value) == 0
+    empty = (
+        value is None
+        or (isinstance(value, str) and not value.strip())
+        or (isinstance(value, list) and len(value) == 0)
     )
     if empty or confidence <= 0:
         return "skip"
@@ -164,22 +161,32 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
         store.update_job(job_id, status="extracting", progress=10)
         docs = await _extract_all(sources)
         if not docs:
-            store.update_job(job_id, status="failed", error="No readable text extracted from sources.")
+            store.update_job(
+                job_id, status="failed", error="No readable text extracted from sources."
+            )
             store.upsert_autofill_map(session_id, job_id=job_id, status="failed", fields={})
             return
 
         total_text = "\n\n".join(d.full_text for d in docs)
         tier = _decide_tier(approx_token_count(total_text))
-        store.update_job(job_id, status="indexing", tier=tier, progress=30,
-                         stats={"documents": len(docs), "approx_tokens": approx_token_count(total_text)})
+        store.update_job(
+            job_id,
+            status="indexing",
+            tier=tier,
+            progress=30,
+            stats={"documents": len(docs), "approx_tokens": approx_token_count(total_text)},
+        )
 
         # Persist documents + chunks (embed for medium/large).
         chunk_offset = 0
         for doc in docs:
             doc_id = store.add_document(
-                session_id, job_id,
-                filename=doc.filename, source_type=doc.source_type,
-                num_pages=doc.num_pages, char_count=doc.char_count,
+                session_id,
+                job_id,
+                filename=doc.filename,
+                source_type=doc.source_type,
+                num_pages=doc.num_pages,
+                char_count=doc.char_count,
                 extraction_backend=doc.backend,
             )
             chunks: List[Chunk] = chunk_document(doc, start_index=chunk_offset)
@@ -187,10 +194,14 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
             if not chunks:
                 continue
             if tier == "small":
-                await asyncio.to_thread(vector_store.store_chunks_text_only, session_id, doc_id, chunks)
+                await asyncio.to_thread(
+                    vector_store.store_chunks_text_only, session_id, doc_id, chunks
+                )
             else:
                 vectors = await embed_texts([c.content_text for c in chunks])
-                await asyncio.to_thread(vector_store.store_chunks, session_id, doc_id, chunks, vectors)
+                await asyncio.to_thread(
+                    vector_store.store_chunks, session_id, doc_id, chunks, vectors
+                )
 
         store.update_job(job_id, status="extracting_fields", progress=55)
 
@@ -225,8 +236,12 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
         store.upsert_autofill_map(
             session_id, job_id=job_id, status="completed", fields=accumulated, generated=True
         )
-        store.update_job(job_id, status="completed", progress=100,
-                         stats={"documents": len(docs), "fields_filled": len(accumulated), "tier": tier})
+        store.update_job(
+            job_id,
+            status="completed",
+            progress=100,
+            stats={"documents": len(docs), "fields_filled": len(accumulated), "tier": tier},
+        )
     except Exception as exc:  # noqa: BLE001
         logger.exception("onboarding_rag ingestion failed job=%s", job_id)
         store.update_job(job_id, status="failed", error=f"{type(exc).__name__}: {exc}")
@@ -244,7 +259,9 @@ async def refresh_single_field(session_id: str, field_key: str) -> Optional[Auto
 
     # Use ANN if embeddings exist for this session; else fall back to all chunks.
     vec = await embed_query(spec.query)
-    retrieved = await asyncio.to_thread(vector_store.search, session_id, vec, settings.ONBOARDING_RAG_TOP_K * 2)
+    retrieved = await asyncio.to_thread(
+        vector_store.search, session_id, vec, settings.ONBOARDING_RAG_TOP_K * 2
+    )
     if not retrieved:
         retrieved = vector_store.all_chunks(session_id, limit=40)
     if not retrieved:

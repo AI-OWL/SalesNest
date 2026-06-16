@@ -45,10 +45,12 @@ class ExtractedField:
 
 def _kind_instruction(spec: FieldSpec) -> str:
     if spec.kind == "list":
-        return "Return a JSON array of short strings (one item per line of meaning). Use [] if absent."
+        return (
+            "Return a JSON array of short strings (one item per line of meaning). Use [] if absent."
+        )
     if spec.kind == "short":
-        return "Return a short string (a few words to one sentence). Use \"\" if absent."
-    return "Return a concise string (1-5 sentences). Use \"\" if absent."
+        return 'Return a short string (a few words to one sentence). Use "" if absent.'
+    return 'Return a concise string (1-5 sentences). Use "" if absent.'
 
 
 def build_context(chunks: Sequence[ContextChunk]) -> str:
@@ -77,9 +79,7 @@ async def extract_group(
     context = build_context(chunks)
     field_lines: List[str] = []
     for spec in specs:
-        field_lines.append(
-            f'- "{spec.key}": {spec.query}. {_kind_instruction(spec)}'
-        )
+        field_lines.append(f'- "{spec.key}": {spec.query}. {_kind_instruction(spec)}')
     fields_block = "\n".join(field_lines)
 
     system = (
@@ -125,7 +125,9 @@ Only include the field_keys listed above. Confidence reflects how directly the c
             confidence = 0.0
         confidence = max(0.0, min(1.0, confidence))
         src = payload.get("source_chunks") or []
-        source_numbers = [int(n) for n in src if isinstance(n, (int, float))] if isinstance(src, list) else []
+        source_numbers = (
+            [int(n) for n in src if isinstance(n, (int, float))] if isinstance(src, list) else []
+        )
         out[key] = ExtractedField(value=value, confidence=confidence, source_numbers=source_numbers)
 
     return out

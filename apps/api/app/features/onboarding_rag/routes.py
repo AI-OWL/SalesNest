@@ -86,7 +86,9 @@ async def ingest(
         accepted.append(safe_name)
 
     if website_text and website_text.strip():
-        sources.append(SourceInput(text=website_text, filename="website.txt", source_type="website"))
+        sources.append(
+            SourceInput(text=website_text, filename="website.txt", source_type="website")
+        )
     if notes and notes.strip():
         sources.append(SourceInput(text=notes, filename="notes.txt", source_type="note"))
 
@@ -137,7 +139,9 @@ def autofill_map(session_id: str = Query(..., min_length=1, max_length=128)) -> 
     return AutofillMapResponse(
         session_id=session_id,
         status=row.get("status") or "pending",
-        generated_at=generated_at.isoformat() if hasattr(generated_at, "isoformat") else generated_at,
+        generated_at=(
+            generated_at.isoformat() if hasattr(generated_at, "isoformat") else generated_at
+        ),
         fields=fields,
     )
 

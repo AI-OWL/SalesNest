@@ -129,9 +129,7 @@ def search(session_id: str, query_embedding: Sequence[float], top_k: int) -> Lis
     """Return the top_k nearest chunks (cosine distance) for a session."""
     q = to_pgvector_literal(query_embedding)
     with get_db_session() as db:
-        result = db.execute(
-            _SEARCH_SQL, {"session_id": session_id, "q": q, "top_k": int(top_k)}
-        )
+        result = db.execute(_SEARCH_SQL, {"session_id": session_id, "q": q, "top_k": int(top_k)})
         rows = result.mappings().all()
 
     return [
@@ -162,7 +160,9 @@ _ALL_SQL = text(
 def all_chunks(session_id: str, limit: int = 80) -> List[RetrievedChunk]:
     """Return up to `limit` chunks for a session (used for the small tier / no-retrieval path)."""
     with get_db_session() as db:
-        rows = db.execute(_ALL_SQL, {"session_id": session_id, "limit": int(limit)}).mappings().all()
+        rows = (
+            db.execute(_ALL_SQL, {"session_id": session_id, "limit": int(limit)}).mappings().all()
+        )
     return [
         RetrievedChunk(
             chunk_index=r["chunk_index"],

@@ -59,13 +59,15 @@ async def _embed_one_batch(client: httpx.AsyncClient, batch: Sequence[str]) -> L
             last_exc = exc
             if attempt >= _MAX_ATTEMPTS - 1:
                 raise EmbeddingError("Could not reach OpenAI embeddings endpoint") from exc
-            await asyncio.sleep(min(30.0, 1.5 ** attempt + random.uniform(0, 0.75)))
+            await asyncio.sleep(min(30.0, 1.5**attempt + random.uniform(0, 0.75)))
             continue
 
         if resp.status_code == 429 or resp.status_code >= 500:
             if attempt >= _MAX_ATTEMPTS - 1:
-                raise EmbeddingError(f"OpenAI embeddings failed ({resp.status_code}): {resp.text[:300]}")
-            await asyncio.sleep(min(60.0, 2.0 ** attempt + random.uniform(0, 1.5)))
+                raise EmbeddingError(
+                    f"OpenAI embeddings failed ({resp.status_code}): {resp.text[:300]}"
+                )
+            await asyncio.sleep(min(60.0, 2.0**attempt + random.uniform(0, 1.5)))
             continue
 
         try:

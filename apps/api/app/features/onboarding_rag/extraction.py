@@ -28,8 +28,18 @@ logger = logging.getLogger(__name__)
 
 # Formats Docling can handle that the basic backend cannot.
 _DOCLING_ONLY_EXTENSIONS = {
-    ".pptx", ".ppt", ".xlsx", ".html", ".htm",
-    ".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".gif",
+    ".pptx",
+    ".ppt",
+    ".xlsx",
+    ".html",
+    ".htm",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".tiff",
+    ".tif",
+    ".bmp",
+    ".gif",
 }
 _BASIC_EXTENSIONS = {".pdf", ".docx"}
 
@@ -67,7 +77,9 @@ def _resolve_backend(ext: str) -> str:
     if configured == "docling":
         return "docling"
     # auto: prefer docling when it's configured & the file needs it or it's available.
-    docling_ready = bool(settings.DOCLING_PROJECT_DIR) and Path(settings.DOCLING_PROJECT_DIR).is_dir()
+    docling_ready = (
+        bool(settings.DOCLING_PROJECT_DIR) and Path(settings.DOCLING_PROJECT_DIR).is_dir()
+    )
     if ext in _DOCLING_ONLY_EXTENSIONS:
         return "docling"  # basic cannot handle these; try docling regardless
     if docling_ready:
@@ -120,7 +132,9 @@ def _extract_with_docling(path: Path) -> Optional[ExtractedDocument]:
         return None
 
     if proc.returncode != 0:
-        logger.error("Docling conversion failed (%s): %s", proc.returncode, (proc.stderr or "")[:600])
+        logger.error(
+            "Docling conversion failed (%s): %s", proc.returncode, (proc.stderr or "")[:600]
+        )
         return None
 
     stem = path.stem
@@ -160,10 +174,7 @@ def _extract_with_docling(path: Path) -> Optional[ExtractedDocument]:
 # Basic backend (pypdf / python-docx) — reuses the existing extractor
 # ---------------------------------------------------------------------------
 def _extract_with_basic(path: Path) -> Optional[ExtractedDocument]:
-    from app.features.hatch_admin.doc_extract import (
-        extract_text_from_docx,
-        extract_text_from_pdf,
-    )
+    from app.features.hatch_admin.doc_extract import extract_text_from_docx, extract_text_from_pdf
 
     ext = path.suffix.lower()
     try:
@@ -184,7 +195,9 @@ def _extract_with_basic(path: Path) -> Optional[ExtractedDocument]:
                 if txt:
                     pages.append(ExtractedPage(page_no=i + 1, text=txt))
             if pages:
-                return ExtractedDocument(filename=path.name, backend="basic", pages=pages, num_pages=len(pages))
+                return ExtractedDocument(
+                    filename=path.name, backend="basic", pages=pages, num_pages=len(pages)
+                )
         except Exception as exc:  # noqa: BLE001
             logger.warning("pypdf per-page extraction failed, falling back to flat text: %s", exc)
         text = extract_text_from_pdf(content)
@@ -249,4 +262,7 @@ def supported_extension(filename: str) -> bool:
 
 
 def extension_backends() -> Dict[str, str]:
-    return {"basic": ",".join(sorted(_BASIC_EXTENSIONS)), "docling": ",".join(sorted(_DOCLING_ONLY_EXTENSIONS))}
+    return {
+        "basic": ",".join(sorted(_BASIC_EXTENSIONS)),
+        "docling": ",".join(sorted(_DOCLING_ONLY_EXTENSIONS)),
+    }

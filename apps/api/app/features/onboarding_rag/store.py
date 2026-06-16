@@ -75,15 +75,19 @@ def update_job(
 
 def get_job(job_id: str) -> Optional[Dict[str, Any]]:
     with get_db_session() as db:
-        row = db.execute(
-            text(
-                """
+        row = (
+            db.execute(
+                text(
+                    """
                 SELECT id, session_id, status, tier, progress, error, stats, created_at, updated_at
                 FROM onboarding_rag_jobs WHERE id = :id
                 """
-            ),
-            {"id": job_id},
-        ).mappings().first()
+                ),
+                {"id": job_id},
+            )
+            .mappings()
+            .first()
+        )
     return dict(row) if row else None
 
 
@@ -130,16 +134,20 @@ def add_document(
 
 def list_documents(session_id: str) -> List[Dict[str, Any]]:
     with get_db_session() as db:
-        rows = db.execute(
-            text(
-                """
+        rows = (
+            db.execute(
+                text(
+                    """
                 SELECT filename, source_type, num_pages, char_count, extraction_backend
                 FROM onboarding_rag_documents WHERE session_id = :sid
                 ORDER BY created_at ASC
                 """
-            ),
-            {"sid": session_id},
-        ).mappings().all()
+                ),
+                {"sid": session_id},
+            )
+            .mappings()
+            .all()
+        )
     return [dict(r) for r in rows]
 
 
@@ -187,20 +195,26 @@ def merge_autofill_fields(session_id: str, new_fields: Dict[str, Any]) -> None:
     fields = dict(existing.get("fields") or {}) if existing else {}
     fields.update(new_fields)
     job_id = existing.get("job_id") if existing else None
-    upsert_autofill_map(session_id, job_id=job_id, status="completed", fields=fields, generated=True)
+    upsert_autofill_map(
+        session_id, job_id=job_id, status="completed", fields=fields, generated=True
+    )
 
 
 def get_autofill_map(session_id: str) -> Optional[Dict[str, Any]]:
     with get_db_session() as db:
-        row = db.execute(
-            text(
-                """
+        row = (
+            db.execute(
+                text(
+                    """
                 SELECT session_id, job_id, status, fields, generated_at, updated_at
                 FROM onboarding_rag_autofill_maps WHERE session_id = :sid
                 """
-            ),
-            {"sid": session_id},
-        ).mappings().first()
+                ),
+                {"sid": session_id},
+            )
+            .mappings()
+            .first()
+        )
     if not row:
         return None
     out = dict(row)

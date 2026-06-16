@@ -21,6 +21,7 @@ import {
   Plus,
   Sparkles,
   Trophy,
+  Plug,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -46,6 +47,7 @@ import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
+import { SALES_REP_CONNECTED_APPS_PATH } from '@/components/settings/settings-menu-config';
 import { SidebarThemeToggle } from '@/components/layout/SidebarThemeToggle';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
@@ -604,6 +606,16 @@ export function Sidebar() {
               onNavigate={isMobile ? closeMobileMenu : undefined}
               tourId="nav-notifications"
             />
+            {role === 'salesrep' ? (
+              <SidebarNavLink
+                href={SALES_REP_CONNECTED_APPS_PATH}
+                label="Connected apps"
+                icon={Plug}
+                active={isActiveHref(SALES_REP_CONNECTED_APPS_PATH)}
+                collapsed={effectiveCollapsed}
+                onNavigate={isMobile ? closeMobileMenu : undefined}
+              />
+            ) : null}
             <SidebarNavLink
               href="/settings"
               label="Settings"

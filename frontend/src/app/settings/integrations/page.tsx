@@ -52,6 +52,7 @@ export default function IntegrationsPage() {
   const isSalesRep = role === 'salesrep'
   const { toast, showToast } = useToast()
   const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
+  const workspaceConnections = useWorkspaceStore((s) => s.connections)
 
   const {
     providers,
@@ -438,13 +439,26 @@ export default function IntegrationsPage() {
     ? connections.find((c) => c.provider === selectedProvider)
     : undefined
 
-  const backHref = fromPath && fromPath.startsWith('/') ? fromPath : '/workspace'
+  const backHref =
+    fromPath && fromPath.startsWith('/')
+      ? fromPath
+      : isSalesRep
+        ? '/settings'
+        : '/workspace'
   const backLabel =
     fromPath === '/companydna'
       ? 'Back to Company DNA'
       : fromPath
         ? 'Back'
-        : 'Back to workspace'
+        : isSalesRep
+          ? 'Back to settings'
+          : 'Back to workspace'
+
+  const connectedWorkspaceCount = useMemo(
+    () =>
+      workspaceConnections.filter((c) => c.status === 'connected' || c.status === 'error').length,
+    [workspaceConnections],
+  )
 
   const workspaceOAuthReturn = fromPath
     ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
@@ -492,11 +506,11 @@ export default function IntegrationsPage() {
               backHref={backHref}
               backLabel={backLabel}
               actions={
-                !isInitializing && !isSalesRep ? (
+                !isInitializing ? (
                   <div
                     className={cn(
                       'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold',
-                      connections.length > 0
+                      (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
                     )}
@@ -504,10 +518,14 @@ export default function IntegrationsPage() {
                     <span
                       className={cn(
                         'size-1.5 rounded-full',
-                        connections.length > 0 ? 'bg-[color:var(--blue)]' : 'bg-[color:var(--t2)]',
+                        (isSalesRep ? connectedWorkspaceCount : connections.length) > 0
+                          ? 'bg-[color:var(--blue)]'
+                          : 'bg-[color:var(--t2)]',
                       )}
                     />
-                    {connections.length > 0 ? `${connections.length} connected` : 'None connected'}
+                    {(isSalesRep ? connectedWorkspaceCount : connections.length) > 0
+                      ? `${isSalesRep ? connectedWorkspaceCount : connections.length} connected`
+                      : 'None connected'}
                   </div>
                 ) : null
               }
@@ -530,7 +548,14 @@ export default function IntegrationsPage() {
 
               {!isInitializing ? (
                 <>
-                  <WorkspaceToolsIntegrationsSection returnTo={workspaceOAuthReturn} />
+                  <WorkspaceToolsIntegrationsSection
+                    returnTo={workspaceOAuthReturn}
+                    subheading={
+                      isSalesRep
+                        ? 'Connect Gmail, Slack, Google Calendar, and other apps. Disconnect anytime and reconnect when you need to.'
+                        : undefined
+                    }
+                  />
                   {!isSalesRep ? (
                     <IntegrationsSection
                       heading="CRM integrations"

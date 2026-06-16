@@ -8,8 +8,10 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   SETTINGS_MENU_SECTIONS,
+  filterSettingsMenuSectionsForRole,
   type TabId,
 } from '@/components/settings/settings-menu-config';
+import { useAuthStore } from '@/store/authStore';
 
 function rowClasses(active: boolean, opts?: { destructive?: boolean }) {
   return cn(
@@ -45,6 +47,7 @@ export function SettingsMenuPanel({
   onLeave,
 }: SettingsMenuPanelProps) {
   const router = useRouter();
+  const role = useAuthStore((s) => s.role);
 
   const leaveSettings = () => {
     if (onLeave) {
@@ -88,10 +91,13 @@ export function SettingsMenuPanel({
   const q = '';
   const rowMatches = (label: string) => !q || label.toLowerCase().includes(q);
 
-  const filteredSections = SETTINGS_MENU_SECTIONS.map((section) => ({
-    ...section,
-    rows: section.rows.filter((row) => rowMatches(row.label)),
-  })).filter((s) => s.rows.length > 0);
+  const filteredSections = filterSettingsMenuSectionsForRole(
+    SETTINGS_MENU_SECTIONS.map((section) => ({
+      ...section,
+      rows: section.rows.filter((row) => rowMatches(row.label)),
+    })).filter((s) => s.rows.length > 0),
+    role,
+  );
 
   return (
     <div className={cn('flex flex-col min-h-0 max-h-full flex-1', className)}>

@@ -20,11 +20,13 @@ import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 type WorkspaceToolsIntegrationsSectionProps = {
   returnTo?: string | null
   variant?: 'default' | 'onboarding'
+  subheading?: string
 }
 
 export function WorkspaceToolsIntegrationsSection({
   returnTo,
   variant = 'default',
+  subheading,
 }: WorkspaceToolsIntegrationsSectionProps) {
   const isOnboarding = variant === 'onboarding'
   const { getToken } = useAuthStore()
@@ -213,9 +215,10 @@ export function WorkspaceToolsIntegrationsSection({
       <IntegrationsSection
         heading={isOnboarding ? undefined : 'Workspace tools'}
         subheading={
-          isOnboarding
+          subheading ??
+          (isOnboarding
             ? undefined
-            : 'Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.'
+            : 'Connect workspace tools and CRMs — Gmail, Slack, HubSpot, Salesforce, and more. Each app feeds structured data into the coaching pipeline.')
         }
         items={items}
         gridLabel={isOnboarding ? '' : 'Workspace apps'}

@@ -25,9 +25,10 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
   const {
     providers,
     loading,
+    providersLoaded,
     connecting,
-    fetchProviders,
     fetchConnections,
+    initialize,
     startOAuth,
     syncNow,
     disconnect,
@@ -43,8 +44,8 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
   const load = useCallback(async () => {
     const token = await getToken()
     if (!token) return
-    await Promise.all([fetchProviders(token), fetchConnections(token)])
-  }, [getToken, fetchProviders, fetchConnections])
+    await initialize(token)
+  }, [getToken, initialize])
 
   useEffect(() => {
     void load()
@@ -116,7 +117,7 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
                   setBusy(p.id)
                   try {
                     const result = await syncNow(p.id, token)
-                    await fetchConnections(token)
+                    await fetchConnections(token, { force: true })
                     setSyncModalProvider(p.id as WorkspaceProviderId)
                     setSyncResult(result)
                     setSyncModalOpen(true)
@@ -155,7 +156,7 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
                   setDisconnecting(p.id)
                   try {
                     await disconnect(p.id as WorkspaceProviderId, token)
-                    await fetchConnections(token)
+                    await fetchConnections(token, { force: true })
                   } finally {
                     setDisconnecting(null)
                   }
@@ -182,7 +183,7 @@ export function WorkspaceToolsIntegrationsSection({ returnTo }: WorkspaceToolsIn
     oauthReturnTo,
   ])
 
-  if (loading && !providers.length) {
+  if (loading && !providersLoaded) {
     return (
       <div className="flex items-center gap-2 px-7 py-8 text-[13px] text-[color:var(--t2)]">
         <Loader2 className="size-4 animate-spin" aria-hidden />

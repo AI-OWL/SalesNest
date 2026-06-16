@@ -17,14 +17,19 @@ import {
 } from '@/features/workspace/api'
 import { isSafeInternalReturnPath } from '@/lib/crmOAuthReturnTo'
 
+type WorkspaceFetchOptions = { force?: boolean }
+
 interface WorkspaceState {
   providers: WorkspaceProviderInfo[]
   connections: WorkspaceConnection[]
   loading: boolean
+  providersLoaded: boolean
+  connectionsLoaded: boolean
   connecting: WorkspaceProviderId | null
   error: string | null
-  fetchProviders: (token: string) => Promise<void>
-  fetchConnections: (token: string) => Promise<void>
+  fetchProviders: (token: string, options?: WorkspaceFetchOptions) => Promise<void>
+  fetchConnections: (token: string, options?: WorkspaceFetchOptions) => Promise<void>
+  initialize: (token: string, options?: WorkspaceFetchOptions) => Promise<void>
   startOAuth: (provider: WorkspaceProviderId, token: string, returnTo?: string) => Promise<void>
   completeOAuth: (
     provider: WorkspaceProviderId,
@@ -43,27 +48,50 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   providers: [],
   connections: [],
   loading: false,
+  providersLoaded: false,
+  connectionsLoaded: false,
   connecting: null,
   error: null,
 
-  fetchProviders: async (token) => {
-    set({ loading: true, error: null })
+  fetchProviders: async (token, options = {}) => {
+    const { force = false } = options
+    const state = get()
+    if (!force && state.providersLoaded) return
+
+    const firstLoad = !state.providersLoaded
+    if (firstLoad) set({ loading: true, error: null })
     try {
       const res = await getWorkspaceProviders({ token })
-      set({ providers: res.providers, loading: false })
+      set({ providers: res.providers, providersLoaded: true, loading: false })
     } catch (e) {
-      set({ error: e instanceof Error ? e.message : 'Failed to load providers', loading: false })
+      set({
+        error: e instanceof Error ? e.message : 'Failed to load providers',
+        loading: false,
+      })
     }
   },
 
-  fetchConnections: async (token) => {
+  fetchConnections: async (token, options = {}) => {
+    const { force = false } = options
+    const state = get()
+    if (!force && state.connectionsLoaded) return
+
+    const firstLoad = !state.connectionsLoaded
+    if (firstLoad && !state.loading) set({ loading: true, error: null })
     try {
       const res = await getWorkspaceConnections({ token })
-      set({ connections: res.connections, error: null })
+      set({ connections: res.connections, connectionsLoaded: true, loading: false, error: null })
     } catch (e) {
       const raw = e instanceof Error ? e.message : 'Failed to load connections'
-      set({ error: raw })
+      set({ error: raw, loading: false })
     }
+  },
+
+  initialize: async (token, options = {}) => {
+    await Promise.all([
+      get().fetchProviders(token, options),
+      get().fetchConnections(token, options),
+    ])
   },
 
   startOAuth: async (provider, token, returnTo) => {
@@ -86,7 +114,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ connecting: provider, error: null })
     try {
       await completeWorkspaceOAuth(provider, code, state, { token })
-      await get().fetchConnections(token)
+      await get().fetchConnections(token, { force: true })
       set({ connecting: null })
     } catch (e) {
       set({
@@ -99,12 +127,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setWatch: async (provider, enabled, token) => {
     await updateWorkspaceConnection(provider, { watch_enabled: enabled }, { token })
-    await get().fetchConnections(token)
+    await get().fetchConnections(token, { force: true })
   },
 
   setSyncMode: async (provider, mode, token) => {
     await updateWorkspaceConnection(provider, { sync_mode: mode }, { token })
-    await get().fetchConnections(token)
+    await get().fetchConnections(token, { force: true })
   },
 
   syncNow: async (provider, token) => {
@@ -117,7 +145,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     for (let attempt = 0; attempt < 12; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 1500))
-      await get().fetchConnections(token)
+      await get().fetchConnections(token, { force: true })
       const conn = get().connections.find((c) => c.provider === provider)
       const syncStatus = (conn?.last_sync_status ?? '').toLowerCase()
 
@@ -160,7 +188,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   disconnect: async (provider, token) => {
     await disconnectWorkspace(provider, { token })
-    await get().fetchConnections(token)
+    await get().fetchConnections(token, { force: true })
   },
 
   getConnection: (provider) => get().connections.find((c) => c.provider === provider),

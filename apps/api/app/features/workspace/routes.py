@@ -80,6 +80,8 @@ async def oauth_callback(
     body: OAuthCallbackRequest,
     user=Depends(require_manager()),
 ):
+    from app.workspace.connectors.base import ConnectorError
+
     engine = get_engine()
     try:
         if provider == "google_drive":
@@ -92,6 +94,9 @@ async def oauth_callback(
             return await handle_slack_oauth_callback(engine, body)
         redirect_uri = f"{settings.FRONTEND_URL}/settings/integrations/callback/{provider}"
         return await engine.handle_oauth_callback(provider, body.code, body.state, redirect_uri)
+    except ConnectorError as e:
+        status = e.status_code if e.status_code and 400 <= e.status_code < 600 else 502
+        raise HTTPException(status_code=status, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

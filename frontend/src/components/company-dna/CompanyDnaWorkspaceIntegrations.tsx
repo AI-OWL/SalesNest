@@ -139,7 +139,8 @@ function EmptyWorkspaceState() {
 
 export function CompanyDnaWorkspaceIntegrations() {
   const { getToken } = useAuthStore()
-  const { connections, loading, error, fetchConnections, syncNow } = useWorkspaceStore()
+  const { connections, loading, connectionsLoaded, error, fetchConnections, syncNow } =
+    useWorkspaceStore()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [syncModalOpen, setSyncModalOpen] = useState(false)
   const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
@@ -197,7 +198,7 @@ export function CompanyDnaWorkspaceIntegrations() {
             </p>
           ) : null}
 
-          {loading && !connections.length ? (
+          {loading && !connectionsLoaded ? (
             <div className="flex items-center gap-2 py-8 text-[13px] text-[color:var(--t2)]">
               <Loader2 className="size-4 animate-spin" aria-hidden />
               Loading connected workspaces…
@@ -218,7 +219,7 @@ export function CompanyDnaWorkspaceIntegrations() {
                       setBusyId(conn.provider)
                       try {
                         const result = await syncNow(conn.provider, token)
-                        await fetchConnections(token)
+                        await fetchConnections(token, { force: true })
                         setSyncModalProvider(conn.provider)
                         setSyncResult(result)
                         setSyncModalOpen(true)

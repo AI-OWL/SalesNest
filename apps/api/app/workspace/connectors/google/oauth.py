@@ -70,8 +70,15 @@ async def exchange_google_code(
     if code_verifier:
         payload["code_verifier"] = code_verifier
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.post(GOOGLE_TOKEN_URL, data=payload)
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(GOOGLE_TOKEN_URL, data=payload)
+    except httpx.RequestError as exc:
+        raise ConnectorAuthError(
+            provider,
+            "Could not reach Google OAuth servers. Check your network, VPN, or firewall and try connecting again.",
+            502,
+        ) from exc
     if resp.status_code != 200:
         raise ConnectorAuthError(provider, f"Token exchange failed: {resp.text}", resp.status_code)
     data = resp.json()
@@ -96,16 +103,23 @@ async def refresh_google_tokens(
 ) -> ConnectorCredentials:
     if not credentials.refresh_token:
         raise ConnectorAuthError(provider, "No refresh token available")
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        resp = await client.post(
-            GOOGLE_TOKEN_URL,
-            data={
-                "client_id": client_id,
-                "client_secret": client_secret,
-                "refresh_token": credentials.refresh_token,
-                "grant_type": "refresh_token",
-            },
-        )
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                GOOGLE_TOKEN_URL,
+                data={
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "refresh_token": credentials.refresh_token,
+                    "grant_type": "refresh_token",
+                },
+            )
+    except httpx.RequestError as exc:
+        raise ConnectorAuthError(
+            provider,
+            "Could not reach Google OAuth servers. Check your network, VPN, or firewall and try again.",
+            502,
+        ) from exc
     if resp.status_code != 200:
         raise ConnectorAuthError(provider, f"Refresh failed: {resp.text}", resp.status_code)
     data = resp.json()

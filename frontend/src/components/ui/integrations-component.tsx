@@ -98,7 +98,7 @@ function integrationIcon(item: IntegrationsSectionItem): LucideIcon {
 function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
   if (status === 'connected') {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--blue)]">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:color-mix(in_oklab,#30d158_12%,var(--s3))] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#30d158]">
         <CheckCircle2 className="size-3" aria-hidden />
         Connected
       </span>
@@ -254,7 +254,7 @@ function IntegrationTile({ item }: { item: IntegrationsSectionItem }) {
                   className={cn(
                     'h-full rounded-full transition-all duration-500 ease-out',
                     progressStatus === 'complete'
-                      ? 'bg-[color:var(--blue)]'
+                      ? 'bg-[#30d158]'
                       : progressStatus === 'partial'
                         ? 'bg-amber-400'
                         : 'bg-transparent',

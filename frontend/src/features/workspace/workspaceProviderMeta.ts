@@ -126,7 +126,7 @@ export function resolveWorkspaceLiveStatus(conn: WorkspaceConnection): Workspace
 }
 
 export function workspaceStatusLabel(status: WorkspaceLiveStatus): string {
-  if (status === 'live') return 'Live'
+  if (status === 'live') return 'Connected'
   if (status === 'syncing') return 'Syncing'
   if (status === 'needs_attention') return 'Needs attention'
   return 'Disconnected'

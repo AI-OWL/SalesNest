@@ -8,6 +8,7 @@ from uuid import UUID
 from app.call_capture.analysis.sales_coach_analyzer import analyze_for_rep
 from app.call_capture.analysis.transcript_corrector import correct_transcript
 from app.call_capture.sessions.repository import UnifiedSessionRepository
+from app.call_capture.sessions.state_machine import PENDING_REP_REVIEW, RELEASED_TO_ADMIN
 from app.database import get_db_session
 from app.models.profiles import Profile
 
@@ -24,21 +25,36 @@ class PostCallWorker:
             logger.warning("post_call: session not found %s", session_id)
             return
 
-        self.sessions.mark_processing(session_id)
+        if row.state == RELEASED_TO_ADMIN:
+            return
+        if row.state == PENDING_REP_REVIEW and row.ai_analysis and row.raw_transcript:
+            summary = str((row.ai_analysis or {}).get("summary") or "")
+            if summary and summary != "No transcript captured.":
+                logger.info("post_call: already ready session=%s", session_id)
+                return
+
         raw = list(row.raw_transcript or [])
 
         try:
             corrected, corrections = await correct_transcript(raw)
             analysis, tactical = await analyze_for_rep(corrected)
-            self.sessions.complete_processing(
+            updated = self.sessions.complete_processing(
                 session_id,
                 corrected_transcript=corrected,
                 transcript_corrections=corrections,
                 ai_analysis=analysis,
                 tactical_corrections=tactical,
             )
+            if not updated:
+                logger.warning("post_call: complete_processing returned none session=%s", session_id)
+                return
             self._push_rep_notification(row.sales_rep_id, session_id)
-            logger.info("post_call complete session=%s segments=%s", session_id, len(raw))
+            logger.info(
+                "post_call complete session=%s segments=%s state=%s",
+                session_id,
+                len(raw),
+                updated.state,
+            )
         except Exception as e:
             logger.exception("post_call failed session=%s", session_id)
             self.sessions.mark_processing_failed(session_id, str(e))

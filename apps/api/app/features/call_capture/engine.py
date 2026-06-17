@@ -165,7 +165,7 @@ class CallCaptureEngine:
         if not connector:
             raise ValueError(f"Unknown provider: {provider}")
         patch = await connector.provision_connection(profile_email=profile_email, config=config)
-        return self.upsert_provision_connection(
+        return self.data.upsert_provision_connection(
             organization_id=organization_id,
             profile_id=profile_id,
             provider=provider,

@@ -14,6 +14,7 @@ from app.features.auth.context import AuthContext, require_org
 
 from app.call_capture.analysis.post_call_worker import PostCallWorker
 from app.call_capture.bot.recall_adapter import RecallBotAdapter
+from app.call_capture.bot.recall_completion import RecallCompletionService
 from app.call_capture.contracts import BotJoinRequestV1
 from app.call_capture.sessions.repository import UnifiedSessionRepository
 from app.call_capture.telephony.twilio_handler import build_stream_twiml, gateway_public_url
@@ -23,6 +24,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["call-capture-ingest"])
 _repo = UnifiedSessionRepository()
 _worker = PostCallWorker()
+_recall_completion = RecallCompletionService()
 _capture_data = CallCaptureData()
 
 
@@ -130,7 +132,6 @@ async def schedule_recall_bot(
         raise HTTPException(status_code=404, detail="Session not found")
 
     adapter = RecallBotAdapter()
-    gw_url = f"{gateway_public_url().rstrip('/')}/bridge/recall/{row.gateway_session_key}"
     result = await adapter.schedule_bot(
         BotJoinRequestV1(
             provider=body.provider,
@@ -138,25 +139,34 @@ async def schedule_recall_bot(
             title=body.title,
         ),
         session_id=session_id,
-        gateway_ws_url=gw_url,
     )
     if result.get("bot_id"):
         _repo.set_recall_bot_id(session_id, str(result["bot_id"]))
     return result
 
 
+@router.post("/ingest/sessions/{session_id}/finalize-from-recall")
+async def finalize_session_from_recall(
+    session_id: UUID,
+    auth: AuthContext = Depends(require_org()),
+):
+    row = _repo.get(session_id)
+    if not row or row.sales_rep_id != auth.user_id:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return await _recall_completion.finalize_session_from_recall(session_id)
+
+
+@router.post("/ingest/sessions/sync-my-recall-calls")
+async def sync_my_recall_calls(auth: AuthContext = Depends(require_org())):
+    """Poll Recall for completed bots and generate insights for the rep's live sessions."""
+    return await _recall_completion.sync_rep_sessions(auth.user_id)
+
+
 @router.post("/webhooks/recall")
-async def recall_webhook(request: Request, background_tasks: BackgroundTasks):
+async def recall_webhook(request: Request):
     payload = await request.json()
-    adapter = RecallBotAdapter()
-    done = adapter.parse_bot_done(payload)
-    if done and done.get("session_id"):
-        try:
-            sid = UUID(str(done["session_id"]))
-            background_tasks.add_task(_worker.run, sid)
-        except ValueError:
-            pass
-    return {"ok": True}
+    logger.info("Recall webhook received: event=%s", payload.get("event"))
+    return await _recall_completion.handle_recall_webhook(payload)
 
 
 @router.post("/webhooks/twilio/voice/{session_id}")

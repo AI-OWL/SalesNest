@@ -1,14 +1,27 @@
 /** Shared, non-technical copy for call capture surfaces (nav + pages). */
 
 export const CALL_CAPTURE_LINK = {
-  navLabel: 'Link calls',
-  pageTitle: 'Link your calls',
+  navLabel: 'Connect calls',
+  pageTitle: 'Connect your calls',
   pageSubtitle:
     'Connect how you talk to customers — video meetings or your phone. We join your calls, take notes, and help you get better after each conversation.',
+  scheduleTitle: 'Send the bot to a meeting',
+  scheduleSubtitle:
+    'Paste your Google Meet, Zoom, or Webex link. Our AI Insights Agent will join the call, take notes, and your summary will appear in Call insights when the meeting ends.',
+  meetingUrlPlaceholder: 'Paste your meeting link here',
+  scheduleButton: 'Send bot to meeting',
+  scheduling: 'Scheduling bot…',
+  scheduleSuccessTitle: 'Bot scheduled',
+  scheduleSuccessBody:
+    'The AI Insights Agent will join when the meeting starts. After the call ends, we fetch the transcript and generate your summary automatically.',
+  waitingForCallEnd: 'Bot is in the meeting. When you hang up, we will generate your insights here.',
+  generatingInsights: 'Call ended — generating your insights…',
+  insightsReady: 'Your call insights are ready.',
+  viewInsights: 'View call insights',
 } as const
 
 export const CALL_CAPTURE_REVIEW = {
-  navLabel: 'Call reviews',
+  navLabel: 'Call insights',
   pageTitle: 'Review your calls',
   pageSubtitle:
     'See what went well, what to improve, and share feedback with your manager when you are ready.',

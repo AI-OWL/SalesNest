@@ -63,12 +63,21 @@ class CallCaptureOAuthStateStore:
                 .first()
             )
             if not row:
+                logger.warning(
+                    "call capture OAuth state not found or already consumed provider=%s",
+                    provider,
+                )
                 return None
             if row.provider != provider:
                 logger.warning("call capture OAuth provider mismatch")
                 return None
             now = datetime.now(timezone.utc)
             if row.expires_at < now:
+                logger.warning(
+                    "call capture OAuth state expired provider=%s expired_at=%s",
+                    provider,
+                    row.expires_at,
+                )
                 return None
             row.consumed_at = now
             return CallCaptureOAuthStateRecord(

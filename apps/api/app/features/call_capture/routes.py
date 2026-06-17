@@ -74,10 +74,15 @@ async def oauth_callback(
             state=body.state,
         )
     except CallCaptureConnectorError as e:
+        logger.warning("call_capture oauth failed provider=%s: %s", provider, e)
         status = e.status_code if e.status_code and 400 <= e.status_code < 600 else 502
         raise HTTPException(status_code=status, detail=str(e)) from e
     except ValueError as e:
+        logger.warning("call_capture oauth rejected provider=%s: %s", provider, e)
         raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("call_capture oauth unexpected error provider=%s", provider)
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/connections/{provider}/provision")
@@ -89,6 +94,8 @@ async def provision_connection(
     try:
         if provider == "twilio_voice":
             number = body.twilio_phone_number or body.phone_number
+            if not number:
+                number = (getattr(settings, "TWILIO_VOICE_NUMBER", None) or "").strip() or None
             if number:
                 return await get_engine().activate_twilio_number(
                     organization_id=auth.org_id,
@@ -106,6 +113,9 @@ async def provision_connection(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        logger.exception("call_capture provision unexpected error provider=%s", provider)
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.post("/connections/{provider}/disconnect")

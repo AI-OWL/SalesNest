@@ -70,6 +70,7 @@ class GoogleMeetCaptureConnector(BaseCallCaptureConnector):
             client_secret=self._client_secret,
             code=code,
             redirect_uri=redirect_uri,
+            provider=self.provider_id,
             scopes=GOOGLE_MEET_SCOPES,
             code_verifier=code_verifier,
         )
@@ -80,4 +81,5 @@ class GoogleMeetCaptureConnector(BaseCallCaptureConnector):
             client_id=self._client_id,
             client_secret=self._client_secret,
             credentials=credentials,
+            provider=self.provider_id,
         )

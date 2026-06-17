@@ -1,11 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { CheckCircle2, Clock, Link2, Loader2, Phone, Video } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import {
-  completeCallCaptureOAuth,
   disconnectCallCapture,
   getCallCaptureOAuthUrl,
   listCallCaptureConnections,
@@ -18,15 +17,16 @@ import {
 } from '@/features/call-capture/api'
 import { CALL_CAPTURE_LINK, FRIENDLY_PROVIDER_COPY } from '@/features/call-capture/labels'
 import { callCaptureProviderMeta } from '@/features/call-capture/providerMeta'
+import { ScheduleMeetingBot } from '@/components/call-capture/ScheduleMeetingBot'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const OAUTH_PROVIDERS = new Set<CallCaptureProviderId>(['google_meet', 'zoom', 'webex'])
 
 const STEPS = [
-  { title: 'Link your tools', body: 'Connect Zoom, Meet, Webex, or your phone.' },
-  { title: 'We take notes', body: 'SalesNest joins your calls and captures what was said.' },
-  { title: 'You review', body: 'Read feedback and share with your manager when ready.' },
+  { title: 'Link your tools', body: 'Connect Google Meet, Zoom, Webex, or your phone.' },
+  { title: 'Paste meeting link', body: 'Copy the Meet link and send our bot to join the call.' },
+  { title: 'Review insights', body: 'After the call, read your summary in Call insights.' },
 ] as const
 
 function ConnectionCard({
@@ -104,7 +104,6 @@ function ConnectionCard({
 }
 
 export function CallConnectPage({ className }: { className?: string }) {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const { getToken } = useAuthStore()
   const [providers, setProviders] = useState<CallCaptureProvider[]>([])
@@ -132,6 +131,7 @@ export function CallConnectPage({ className }: { className?: string }) {
       setProviders(provRes.providers)
       setConnections(connRes.connections)
     } catch (e) {
+      console.error('[call-capture] load failed', e)
       setError(e instanceof Error ? e.message : 'Could not load your connections')
     } finally {
       setLoading(false)
@@ -143,28 +143,19 @@ export function CallConnectPage({ className }: { className?: string }) {
   }, [load])
 
   useEffect(() => {
-    const callback = searchParams.get('call_capture_callback')
-    const provider = searchParams.get('provider') as CallCaptureProviderId | null
-    const code = searchParams.get('code')
-    const state = searchParams.get('state')
-    if (callback !== 'true' || !provider || !code || !state) return
+    const urlError = searchParams.get('error')
+    if (urlError) {
+      console.error('[call-capture] oauth returned with error param', { error: urlError })
+      setError(urlError)
+    }
+  }, [searchParams])
 
-    void (async () => {
-      const token = await getToken()
-      if (!token) return
-      setBusyId(provider)
-      try {
-        await completeCallCaptureOAuth(provider, code, state, { token })
-        router.replace('/home/call-connect?connected=' + provider)
-        await load()
-      } catch (e) {
-        setError(e instanceof Error ? e.message : 'Could not finish linking')
-        router.replace('/home/call-connect')
-      } finally {
-        setBusyId(null)
-      }
-    })()
-  }, [searchParams, getToken, router, load])
+  useEffect(() => {
+    const connected = searchParams.get('connected')
+    if (connected) {
+      void load()
+    }
+  }, [searchParams, load])
 
   const startOAuth = async (provider: CallCaptureProviderId) => {
     const token = await getToken()
@@ -172,10 +163,12 @@ export function CallConnectPage({ className }: { className?: string }) {
     setBusyId(provider)
     setError(null)
     try {
+      console.log('[call-capture] starting oauth', { provider })
       const { url, state } = await getCallCaptureOAuthUrl(provider, { token })
       saveCallCaptureOAuthReturn(state, '/home/call-connect')
       window.location.href = url
     } catch (e) {
+      console.error('[call-capture] oauth start failed', { provider, error: e })
       setError(e instanceof Error ? e.message : 'Could not start linking')
       setBusyId(null)
     }
@@ -300,6 +293,8 @@ export function CallConnectPage({ className }: { className?: string }) {
           ))}
         </div>
       </section>
+
+      <ScheduleMeetingBot />
 
       {grouped.video.length > 0 ? (
         <section className="space-y-4">

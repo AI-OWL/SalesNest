@@ -13,7 +13,7 @@ from app.features.auth.context import AuthContext, require_org
 from .deps import require_session_access, require_session_owner
 from app.call_capture.analysis.post_call_worker import PostCallWorker
 from app.call_capture.sessions.repository import UnifiedSessionRepository
-from app.call_capture.sessions.state_machine import PENDING_REP_REVIEW, RELEASED_TO_ADMIN
+from app.call_capture.sessions.state_machine import LIVE, PENDING_REP_REVIEW, PROCESSING, RELEASED_TO_ADMIN
 
 router = APIRouter(prefix="/sessions", tags=["call-capture-sessions"])
 _repo = UnifiedSessionRepository()
@@ -103,9 +103,12 @@ async def list_my_sessions(auth: AuthContext = Depends(require_org())):
 async def list_pending_review(auth: AuthContext = Depends(require_org())):
     rows = _repo.list_for_rep(
         sales_rep_id=auth.user_id,
-        states=[PENDING_REP_REVIEW],
+        states=[LIVE, PROCESSING, PENDING_REP_REVIEW],
+        limit=50,
     )
-    return SessionListResponse(sessions=[_to_response(r) for r in rows])
+    # LIVE without a Recall bot cannot complete — hide until sync resolves them.
+    visible = [r for r in rows if r.state != LIVE or r.recall_bot_id]
+    return SessionListResponse(sessions=[_to_response(r) for r in visible])
 
 
 @router.get("/{session_id}", response_model=UnifiedSessionResponse)

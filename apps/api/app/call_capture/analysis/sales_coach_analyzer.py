@@ -45,8 +45,8 @@ async def analyze_for_rep(corrected_transcript: List[dict]) -> Tuple[dict, List[
     )
     try:
         result = await openai_chat_json(
-            system_prompt=_SYSTEM,
-            user_prompt=f"Transcript:\n{lines}",
+            _SYSTEM,
+            f"Transcript:\n{lines}",
             model=settings.DEFAULT_CHAT_MODEL,
             temperature=0.3,
         )

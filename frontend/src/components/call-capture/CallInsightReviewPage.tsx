@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckCircle2, Loader2, ClipboardList, Send } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
@@ -10,6 +10,7 @@ import {
   releaseSessionToAdmin,
   type UnifiedSession,
 } from '@/features/call-capture/sessionsApi'
+import { finalizeCallFromRecall } from '@/features/call-capture/api'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,8 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
   const { getToken } = useAuthStore()
   const [session, setSession] = useState<UnifiedSession | null>(null)
   const [loading, setLoading] = useState(true)
+  const [fetchingTranscript, setFetchingTranscript] = useState(false)
+  const fetchedTranscriptRef = useRef(false)
   const [busy, setBusy] = useState(false)
   const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -46,9 +49,35 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
     }
   }, [getToken, sessionId])
 
+  const fetchTranscript = useCallback(async () => {
+    const token = await getToken()
+    if (!token) return
+    setFetchingTranscript(true)
+    setError(null)
+    try {
+      await finalizeCallFromRecall(sessionId, { token })
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not fetch transcript')
+    } finally {
+      setFetchingTranscript(false)
+    }
+  }, [getToken, sessionId, load])
+
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (loading || !session || fetchedTranscriptRef.current) return
+    const empty =
+      !session.corrected_transcript?.length &&
+      (session.ai_analysis?.summary === 'No transcript captured.' || !session.ai_analysis?.summary)
+    if (empty) {
+      fetchedTranscriptRef.current = true
+      void fetchTranscript()
+    }
+  }, [loading, session, fetchTranscript])
 
   const handleRelease = async () => {
     const token = await getToken()
@@ -65,11 +94,11 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
     }
   }
 
-  if (loading) {
+  if (loading || fetchingTranscript) {
     return (
       <div className="flex items-center gap-2 text-[13px] text-[color:var(--t2)]">
         <Loader2 className="size-4 animate-spin" />
-        Loading…
+        {fetchingTranscript ? 'Fetching transcript from recording…' : 'Loading…'}
       </div>
     )
   }
@@ -101,6 +130,11 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
           <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
             {session.ai_analysis.summary}
           </p>
+          {session.ai_analysis.summary === 'No transcript captured.' ? (
+            <Button variant="outline" size="sm" className="mt-3" onClick={() => void fetchTranscript()}>
+              Try fetching transcript again
+            </Button>
+          ) : null}
           {session.ai_analysis.overall_score != null ? (
             <p className="mt-2 text-[12px] text-[color:var(--t3)]">
               Overall score: {session.ai_analysis.overall_score}/10

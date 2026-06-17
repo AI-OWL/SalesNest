@@ -22,9 +22,26 @@ logger = logging.getLogger(__name__)
 
 
 class UnifiedSessionRepository:
+    @staticmethod
+    def _detach(db, row: Optional[UnifiedSession]) -> Optional[UnifiedSession]:
+        """Flush pending writes and detach so callers can use the row after the session closes."""
+        if row is None:
+            return None
+        db.flush()
+        db.expunge(row)
+        return row
+
+    @staticmethod
+    def _detach_all(db, rows: List[UnifiedSession]) -> List[UnifiedSession]:
+        db.flush()
+        for row in rows:
+            db.expunge(row)
+        return rows
+
     def get(self, session_id: UUID) -> Optional[UnifiedSession]:
         with get_db_session() as db:
-            return db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
+            row = db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
+            return self._detach(db, row)
 
     def list_for_rep(
         self,
@@ -38,9 +55,15 @@ class UnifiedSessionRepository:
             if states:
                 q = q.filter(UnifiedSession.state.in_(states))
             return (
-                q.order_by(UnifiedSession.created_at.desc())
-                .limit(limit)
-                .all()
+                self._detach_all(
+                    db,
+                    q.order_by(
+                        UnifiedSession.started_at.desc().nullslast(),
+                        UnifiedSession.created_at.desc(),
+                    )
+                    .limit(limit)
+                    .all(),
+                )
             )
 
     def list_for_org_admin(
@@ -50,7 +73,8 @@ class UnifiedSessionRepository:
         limit: int = 50,
     ) -> List[UnifiedSession]:
         with get_db_session() as db:
-            return (
+            return self._detach_all(
+                db,
                 db.query(UnifiedSession)
                 .filter(
                     UnifiedSession.organization_id == organization_id,
@@ -58,7 +82,7 @@ class UnifiedSessionRepository:
                 )
                 .order_by(UnifiedSession.released_at.desc().nullslast())
                 .limit(limit)
-                .all()
+                .all(),
             )
 
     def create_live_session(
@@ -89,8 +113,25 @@ class UnifiedSessionRepository:
             db.flush()
             row.gateway_session_key = gateway_session_key or str(row.id)
             db.flush()
-            db.refresh(row)
-            return row
+            return self._detach(db, row)
+
+    def reset_for_recall_retry(self, session_id: UUID) -> bool:
+        """Move session back to PROCESSING so transcript can be re-imported from Recall."""
+        with get_db_session() as db:
+            row = db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
+            if not row:
+                return False
+            if row.state not in (LIVE, PENDING_REP_REVIEW):
+                return row.state == PROCESSING
+            row.state = PROCESSING
+            row.raw_transcript = []
+            row.corrected_transcript = []
+            row.transcript_corrections = []
+            row.ai_analysis = None
+            row.tactical_corrections = []
+            row.processing_error = None
+            row.updated_at = datetime.now(timezone.utc)
+            return True
 
     def append_transcript_chunks(
         self,
@@ -114,13 +155,15 @@ class UnifiedSessionRepository:
             row = db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
             if not row:
                 return None
-            assert_transition(row.state, PROCESSING)
-            row.state = PROCESSING
+            if row.state == LIVE:
+                assert_transition(row.state, PROCESSING)
+                row.state = PROCESSING
+            elif row.state != PROCESSING:
+                assert_transition(row.state, PROCESSING)
+                row.state = PROCESSING
             row.ended_at = row.ended_at or datetime.now(timezone.utc)
             row.updated_at = datetime.now(timezone.utc)
-            db.flush()
-            db.refresh(row)
-            return row
+            return self._detach(db, row)
 
     def complete_processing(
         self,
@@ -135,6 +178,22 @@ class UnifiedSessionRepository:
             row = db.query(UnifiedSession).filter(UnifiedSession.id == session_id).first()
             if not row:
                 return None
+            if row.state == RELEASED_TO_ADMIN:
+                return self._detach(db, row)
+            if row.state == PENDING_REP_REVIEW:
+                row.corrected_transcript = corrected_transcript
+                row.transcript_corrections = transcript_corrections
+                row.ai_analysis = ai_analysis
+                row.tactical_corrections = tactical_corrections
+                row.processing_error = None
+                row.updated_at = datetime.now(timezone.utc)
+                return self._detach(db, row)
+            if row.state == LIVE:
+                row.state = PROCESSING
+            elif row.state != PROCESSING:
+                assert_transition(row.state, PROCESSING)
+                row.state = PROCESSING
+            row.ended_at = row.ended_at or datetime.now(timezone.utc)
             assert_transition(row.state, PENDING_REP_REVIEW)
             row.corrected_transcript = corrected_transcript
             row.transcript_corrections = transcript_corrections
@@ -143,9 +202,7 @@ class UnifiedSessionRepository:
             row.state = PENDING_REP_REVIEW
             row.processing_error = None
             row.updated_at = datetime.now(timezone.utc)
-            db.flush()
-            db.refresh(row)
-            return row
+            return self._detach(db, row)
 
     def mark_processing_failed(self, session_id: UUID, error: str) -> None:
         with get_db_session() as db:
@@ -172,9 +229,7 @@ class UnifiedSessionRepository:
             row.released_by = sales_rep_id
             row.released_at = datetime.now(timezone.utc)
             row.updated_at = datetime.now(timezone.utc)
-            db.flush()
-            db.refresh(row)
-            return row
+            return self._detach(db, row)
 
     def set_recall_bot_id(self, session_id: UUID, bot_id: str) -> None:
         with get_db_session() as db:

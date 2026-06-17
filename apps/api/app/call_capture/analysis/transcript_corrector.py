@@ -44,8 +44,8 @@ async def correct_transcript(raw_chunks: List[Dict[str, Any]]) -> Tuple[List[dic
 
     try:
         result = await openai_chat_json(
-            system_prompt=_SYSTEM,
-            user_prompt=json.dumps({"segments": compact[:200]}),
+            _SYSTEM,
+            json.dumps({"segments": compact[:200]}),
             model=settings.DEFAULT_CHAT_MODEL,
             temperature=0.2,
         )

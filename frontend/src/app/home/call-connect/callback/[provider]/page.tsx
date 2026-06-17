@@ -1,21 +1,24 @@
 'use client'
 
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { getCallCaptureOAuthReturn } from '@/features/call-capture/api'
-import type { CallCaptureProviderId } from '@/features/call-capture/api'
+import { useAuthStore } from '@/store/authStore'
+import {
+  completeCallCaptureOAuth,
+  listCallCaptureConnections,
+  type CallCaptureProviderId,
+} from '@/features/call-capture/api'
 
-const VALID = new Set<CallCaptureProviderId>([
-  'google_meet',
-  'zoom',
-  'webex',
-])
+const VALID = new Set<CallCaptureProviderId>(['google_meet', 'zoom', 'webex'])
+const OAUTH_PROCESSED_PREFIX = 'call_capture_oauth_processed_'
 
 function CallbackHandler() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const params = useParams()
+  const { getToken } = useAuthStore()
   const providerParam = String(params.provider ?? '')
+  const startedRef = useRef(false)
 
   useEffect(() => {
     const provider = VALID.has(providerParam as CallCaptureProviderId)
@@ -26,21 +29,75 @@ function CallbackHandler() {
     const error = searchParams.get('error')
 
     if (error) {
+      console.error('[call-capture] oauth provider error', {
+        provider: providerParam,
+        error,
+        errorDescription: searchParams.get('error_description'),
+      })
       router.replace(`/home/call-connect?error=${encodeURIComponent(error)}`)
       return
     }
 
     if (!provider || !code || !state) {
+      console.error('[call-capture] oauth callback missing params', {
+        provider: providerParam,
+        hasCode: Boolean(code),
+        hasState: Boolean(state),
+      })
       router.replace('/home/call-connect?error=missing_code')
       return
     }
 
-    const returnTo = getCallCaptureOAuthReturn(state)
-    const sep = returnTo.includes('?') ? '&' : '?'
-    router.replace(
-      `${returnTo}${sep}call_capture_callback=true&provider=${provider}&code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
-    )
-  }, [router, searchParams, providerParam])
+    const dedupeKey = `${OAUTH_PROCESSED_PREFIX}${state}`
+    if (sessionStorage.getItem(dedupeKey) || startedRef.current) {
+      router.replace(`/home/call-connect?connected=${provider}`)
+      return
+    }
+    startedRef.current = true
+    sessionStorage.setItem(dedupeKey, 'true')
+
+    console.log('[call-capture] oauth redirect received', { provider, state })
+
+    void (async () => {
+      const token = await getToken()
+      if (!token) {
+        sessionStorage.removeItem(dedupeKey)
+        router.replace('/home/call-connect?error=auth_required')
+        return
+      }
+
+      console.log('[call-capture] completing oauth', { provider, state })
+      try {
+        await completeCallCaptureOAuth(provider, code, state, { token })
+        console.log('[call-capture] oauth connected', { provider })
+        router.replace(`/home/call-connect?connected=${provider}`)
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Could not finish linking'
+        if (message.includes('Invalid or expired OAuth state')) {
+          try {
+            const connRes = await listCallCaptureConnections({ token })
+            const linked = connRes.connections.some(
+              (c) =>
+                c.provider === provider &&
+                (c.status === 'connected' || c.status === 'pending'),
+            )
+            if (linked) {
+              console.log('[call-capture] oauth already linked (duplicate callback)', {
+                provider,
+              })
+              router.replace(`/home/call-connect?connected=${provider}`)
+              return
+            }
+          } catch {
+            /* fall through */
+          }
+        }
+        sessionStorage.removeItem(dedupeKey)
+        console.error('[call-capture] oauth callback failed', { provider, state, error: e })
+        router.replace(`/home/call-connect?error=${encodeURIComponent(message)}`)
+      }
+    })()
+  }, [router, searchParams, providerParam, getToken])
 
   return (
     <div className="text-center">

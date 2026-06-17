@@ -220,6 +220,7 @@ export function WorkspaceToolsIntegrationsSection({
     oauthReturnTo,
     repView,
     isOnboarding,
+    user?.id,
   ])
 
   if (loading && !providersLoaded) {

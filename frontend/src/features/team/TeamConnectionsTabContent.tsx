@@ -107,7 +107,10 @@ export function TeamConnectionsTabContent() {
 
   const requiredProviders = connectionData?.required_providers ?? []
   const requiredLabels = connectionData?.required_provider_labels ?? []
-  const repConnections = connectionData?.members ?? []
+  const repConnections = useMemo(
+    () => connectionData?.members ?? [],
+    [connectionData?.members],
+  )
 
   const filteredRepConnections = useMemo(() => {
     const q = search.trim().toLowerCase()

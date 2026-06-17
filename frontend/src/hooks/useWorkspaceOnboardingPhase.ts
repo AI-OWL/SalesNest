@@ -50,17 +50,20 @@ export function useWorkspaceOnboardingPhase(overrides: WorkspaceOnboardingOverri
 
   const { totalEnrolled, moduleCount, hasRepAnalyticsData } = overrides;
 
-  const signals: WorkspaceOnboardingSignals = {
-    rosterMemberCount,
-    pendingInviteCount: invitationsInitialized ? pendingInviteCount : 0,
-    totalEnrolled,
-    moduleCount,
-    hasRepAnalyticsData,
-  };
+  const signals: WorkspaceOnboardingSignals = useMemo(
+    () => ({
+      rosterMemberCount,
+      pendingInviteCount: invitationsInitialized ? pendingInviteCount : 0,
+      totalEnrolled,
+      moduleCount,
+      hasRepAnalyticsData,
+    }),
+    [rosterMemberCount, pendingInviteCount, invitationsInitialized, totalEnrolled, moduleCount, hasRepAnalyticsData],
+  );
 
   const phase: WorkspaceOnboardingPhase = useMemo(
     () => resolveWorkspaceOnboardingPhase(signals),
-    [rosterMemberCount, pendingInviteCount, invitationsInitialized, totalEnrolled, moduleCount, hasRepAnalyticsData],
+    [signals],
   );
 
   const repProgressActionPhase = repProgressEmptyActionPhase(signals);
